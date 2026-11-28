@@ -12,6 +12,8 @@ const CAGE := Vector3(9.0, 0.0, -9.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.40, 0.44, 0.30)
+	vie = {"herbes": 380, "fleurs": 14, "papillons": 1, "betes": 0, "oiseaux": 2,
+		"couleur_herbe": Color(0.42, 0.44, 0.34), "couleur_feuillage_2": Color(0.45, 0.45, 0.43)}
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_montee"] = Vector3(0.0, 1.0, -22.0)
@@ -25,8 +27,9 @@ func _construire_decor() -> void:
 	var toile_mat := _materiau(Color(0.62, 0.16, 0.20))
 	var fer_mat := _materiau(Color(0.18, 0.18, 0.20))
 
-	_ajouter_bande(Vector3(0.0, 0.0, 14.0), Vector2(4.0, 22.0), Color(0.58, 0.48, 0.34))
+	_ajouter_bande(Vector3(0.0, 0.0, 16.5), Vector2(4.0, 27.0), Color(0.58, 0.48, 0.34))
 	_ajouter_bande(CENTRE, Vector2(18.0, 16.0), Color(0.46, 0.40, 0.30))
+	_ajouter_bande(Vector3(0.0, 0.0, -21.0), Vector2(4.0, 18.0), Color(0.58, 0.48, 0.34))
 
 	# Palissade : un anneau de pieux, ouvert au sud (entrée gardée) et à l'ouest (brèche discrète).
 	for i in 40:
@@ -103,7 +106,7 @@ func _construire_decor() -> void:
 		pe.size = Vector3(0.5, 1.0 + (i % 3) * 0.4, 0.5)
 		pe.material = cristal
 		eclat.mesh = pe
-		eclat.position = Vector3(-6.0 + i * 2.0, 0.6, -18.0 + (i % 2) * 0.8)
+		eclat.position = Vector3(-9.0 + i * 3.0 + (2.0 if i >= 3 else 0.0), 0.6, -18.0 + (i % 2) * 0.8)
 		eclat.rotation.z = (i % 3 - 1) * 0.3
 		add_child(eclat)
 

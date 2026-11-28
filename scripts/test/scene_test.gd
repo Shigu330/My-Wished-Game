@@ -9,6 +9,8 @@ const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 
 
 func _init() -> void:
+	# Le bois grise : moins de fleurs, des lisières mêlées de cendre, quelques lucioles.
+	vie = {"herbes": 480, "fleurs": 30, "papillons": 2, "lucioles": 6, "betes": 2, "couleur_feuillage_2": Color(0.46, 0.46, 0.44)}
 	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, -24.0)
 	points_arrivee["cercle"] = CERCLE + Vector3(-2.5, 1.0, 1.5)
 	points_arrivee["depuis_hameau"] = Vector3(0.0, 1.0, 24.0)
@@ -23,7 +25,7 @@ func _construire_decor() -> void:
 	var roche_mat := _materiau(Color(0.50, 0.50, 0.54))
 
 	# Chemin vers le nord, jusqu'au passage.
-	_ajouter_bande(Vector3(0.0, 0.0, -15.0), Vector2(3.0, 30.0), Color(0.55, 0.45, 0.32))
+	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(4.0, 60.0), Color(0.55, 0.45, 0.32))
 
 	# Graine fixe : la forêt est la même à chaque lancement.
 	var hasard := RandomNumberGenerator.new()

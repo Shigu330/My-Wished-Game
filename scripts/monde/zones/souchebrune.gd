@@ -9,9 +9,9 @@ const MAISON := Vector3(0.0, 0.0, 14.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.34, 0.46, 0.28)
-	taille_terrain = 50.0
+	taille_terrain = 60.0
 	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -8.0)
-	points_arrivee["depuis_bois"] = Vector3(0.0, 1.0, -20.0)
+	points_arrivee["depuis_bois"] = Vector3(0.0, 1.0, -25.0)
 
 
 func _construire_decor() -> void:
@@ -21,7 +21,7 @@ func _construire_decor() -> void:
 	var roche_mat := _materiau(Color(0.52, 0.52, 0.55))
 
 	# Chemins : la grand-rue du sud au nord, et une place au centre.
-	_ajouter_bande(Vector3(0.0, 0.0, -2.0), Vector2(3.0, 40.0), Color(0.56, 0.46, 0.33))
+	_ajouter_bande(Vector3(0.0, 0.0, -6.0), Vector2(4.0, 48.0), Color(0.56, 0.46, 0.33))
 	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(10.0, 10.0), Color(0.58, 0.48, 0.35))
 
 	# Les maisons-souches.
@@ -103,13 +103,13 @@ func _construire_decor() -> void:
 	_ajouter_pnj("Tobie, bûcheron", PackedStringArray([
 		"Tu as vu les arbres au nord ? Gris jusqu'au cœur. On dirait de la cendre froide.",
 		"Mon père disait que la forêt boit la lumière du plafond. Si le plafond pâlit, la forêt meurt avec.",
-	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35))
+	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0)
 	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray([
 		"Ma grand-mère racontait que la Mère-Racine porte tout l'étage sur son dos.",
 		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
-	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45))
+	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5)
 
-	_ajouter_passage(Vector3(0.0, 1.0, -23.5), Vector3(4.0, 2.0, 2.0), FORET, "depuis_hameau", "Bois de Cendre")
+	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), FORET, "depuis_hameau", "Bois de Cendre")
 
 
 func _nom_heros() -> String:
@@ -128,7 +128,7 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	cyl.top_radius = rayon * 0.9
 	cyl.bottom_radius = rayon * 1.1
 	cyl.height = rayon * 1.3
-	cyl.material = _materiau(Color(0.42, 0.30, 0.20))
+	cyl.material = _materiau(Color(0.42, 0.30, 0.20), true, true)
 	tronc.mesh = cyl
 	tronc.position.y = rayon * 0.65
 	corps.add_child(tronc)
@@ -137,7 +137,7 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	cone.top_radius = 0.0
 	cone.bottom_radius = rayon * 1.2
 	cone.height = rayon * 0.9
-	cone.material = _materiau(Color(0.30, 0.46, 0.27))
+	cone.material = _materiau(Color(0.30, 0.46, 0.27), true, true)
 	toit.mesh = cone
 	toit.position.y = rayon * 1.3 + rayon * 0.45
 	corps.add_child(toit)
@@ -146,7 +146,7 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	var porte := MeshInstance3D.new()
 	var bp := BoxMesh.new()
 	bp.size = Vector3(0.9, 1.6, 0.2)
-	bp.material = _materiau(Color(0.20, 0.13, 0.08), false)
+	bp.material = _materiau(Color(0.20, 0.13, 0.08), false, true)
 	porte.mesh = bp
 	porte.position = vers * (rayon * 1.02) + Vector3(0.0, 0.8, 0.0)
 	porte.look_at_from_position(porte.position, porte.position + vers, Vector3.UP)
@@ -177,16 +177,6 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	corps.set_meta("hauteur_estompe", rayon * 2.2)
 	add_child(corps)
 	_marquer_bati(pos, Vector2.ONE * rayon * 2.2, Color(0.42, 0.30, 0.20), true)
-	if nom != "":
-		var panneau := Label3D.new()
-		panneau.text = nom
-		panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		panneau.font_size = 48
-		panneau.outline_size = 12
-		panneau.pixel_size = 0.007
-		panneau.modulate = Color(0.95, 0.85, 0.6)
-		panneau.position = pos + Vector3(0.0, rayon * 2.4, 0.0)
-		add_child(panneau)
 
 
 func _lanterne(pos: Vector3) -> void:

@@ -23,13 +23,31 @@ static func creer(nom: String) -> Node3D:
 
 static func materiau(couleur: Color, contour := true) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = SHADER_TOON
+	m.shader = fixe(SHADER_TOON)
 	m.set_shader_parameter("couleur", couleur)
 	if contour:
 		var c := ShaderMaterial.new()
-		c.shader = SHADER_CONTOUR
+		c.shader = fixe(SHADER_CONTOUR)
 		m.next_pass = c
 	return m
+
+
+static var _fixes := {}
+
+## Variante d'un shader toon sans la trame d'estompe par objet (« instance uniform ») :
+## chaque objet qui en a une prend une place dans un tampon limité (4096 sur certaines cartes),
+## alors on la réserve au décor que la caméra peut estomper (arbres, maisons).
+static func fixe(shader: Shader) -> Shader:
+	if not _fixes.has(shader):
+		var s := Shader.new()
+		var code := shader.code
+		var debut := code.find("instance uniform float estompe")
+		if debut >= 0:
+			var fin := code.find(";", debut)
+			code = code.substr(0, debut) + "const float estompe = 0.0" + code.substr(fin)
+		s.code = code
+		_fixes[shader] = s
+	return _fixes[shader]
 
 
 static func lumineux(couleur: Color, energie := 1.6) -> StandardMaterial3D:

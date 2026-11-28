@@ -31,6 +31,8 @@ var _mousse: Material
 
 func _init() -> void:
 	couleur_sol = Color(0.27, 0.21, 0.16)
+	vie = {"herbes": 220, "fleurs": 10, "oiseaux": 0, "papillons": 0, "lucioles": 14, "betes": 0,
+		"couleur_herbe": Color(0.30, 0.34, 0.22), "couleur_feuillage": Color(0.20, 0.30, 0.20), "couleur_feuillage_2": Color(0.30, 0.30, 0.28)}
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_poste"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["sommet"] = SOMMET + Vector3(6.0, 1.0, 0.0)
@@ -46,7 +48,7 @@ func _construire_decor() -> void:
 	_mousse = _materiau(Color(0.30, 0.44, 0.25))
 	_paroi()
 	_rais_de_lumiere()
-	_ajouter_bande(Vector3(0.0, 0.0, 19.0), Vector2(4.0, 18.0), Color(0.42, 0.33, 0.24))
+	_ajouter_bande(Vector3(0.0, 0.0, 19.5), Vector2(4.0, 21.0), Color(0.42, 0.33, 0.24))
 
 	# 1er palier, au sol : des bêtes nichées dans les racines.
 	_ajouter_ennemi("montee_palier_1", PALIER_1, "montee_palier_1")
@@ -439,15 +441,6 @@ func _escalier(ouvert: bool) -> void:
 	forme.shape = bf
 	zone.add_child(forme)
 	add_child(zone)
-	var panneau := Label3D.new()
-	panneau.text = "Étage 2 · Les Bassins"
-	panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	panneau.position = haut + Vector3(-1.5, 3.6, 0.0)
-	panneau.font_size = 56
-	panneau.outline_size = 14
-	panneau.pixel_size = 0.008
-	panneau.modulate = Color(0.95, 0.80, 0.50)
-	add_child(panneau)
 	carte.append({"type": "passage", "pos": haut, "texte": "Escalier", "ouvert": true})
 	zone.body_entered.connect(func(corps: Node3D) -> void:
 		if corps.is_in_group("heros") and not _fin_lancee:

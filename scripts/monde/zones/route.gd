@@ -6,6 +6,7 @@ const FORET := "res://scenes/test/scene_test.tscn"
 
 func _init() -> void:
 	couleur_sol = Color(0.50, 0.55, 0.34)
+	vie = {"herbes": 600, "fleurs": 110, "papillons": 7, "betes": 3, "couleur_herbe": Color(0.42, 0.52, 0.28)}
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_foret"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_poste"] = Vector3(0.0, 1.0, -24.0)
@@ -18,7 +19,7 @@ func _construire_decor() -> void:
 	var bois_mat := _materiau(Color(0.48, 0.36, 0.24))
 
 	# La route traverse la zone du sud au nord.
-	_ajouter_bande(Vector3.ZERO, Vector2(5.0, 60.0), Color(0.62, 0.52, 0.38))
+	_ajouter_bande(Vector3.ZERO, Vector2(4.0, 60.0), Color(0.62, 0.52, 0.38))
 
 	# Clôtures de part et d'autre de la route.
 	for z in range(-26, 27, 4):

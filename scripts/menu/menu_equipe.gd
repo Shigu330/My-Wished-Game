@@ -145,11 +145,19 @@ func _ready() -> void:
 	var aide := _label("Échap ou %s : fermer · %s : onglet suivant · ↑/↓ : personnage · → : détail des stats" % [Controles.touche("equipe"), Controles.touche("carte")], 13, Charte.couleur("brume"))
 	col.add_child(aide)
 
+	var entete_reserve := false
 	for e in _ordre:
+		if e.has("reserve") and not entete_reserve:
+			entete_reserve = true
+			var sep := _label("RÉSERVE · %d" % Partie.reserve.size(), 12, Charte.couleur("brume"), "chiffres")
+			sep.custom_minimum_size.y = 30
+			sep.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			_liste.add_child(sep)
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = ("    " if e.creature else "") + e.nom
+		b.text = ("    " if e.creature and not e.has("reserve") else "") + e.nom
 		b.add_theme_font_size_override("font_size", 15 if e.creature else 18)
+		b.set_meta("cle", e.cle)
 		b.pressed.connect(func(): _choisir(e.cle))
 		b.focus_entered.connect(func(): _choisir(e.cle))
 		b.mouse_entered.connect(func(): b.grab_focus())
@@ -198,15 +206,25 @@ func _preparer() -> void:
 			_c[cle] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": cr}
 			_ordre.append({"cle": cle, "nom": Creature.nom(cr), "niveau": int(cr.niveau), "creature": true, "id_heros": id})
 
+	# Les créatures apprivoisées, en réserve : mêmes fiches, sans héros lié.
+	for i in Partie.reserve.size():
+		var rc: Dictionary = Partie.reserve[i]
+		if rc.is_empty() or Creature.animal(str(rc.get("animal", ""))).is_empty():
+			continue
+		var fr := Creature.fiche_combat(rc, "", Creature.animal(rc.animal).get("rangee", "avant"))
+		var cle_r := "reserve_%d" % i
+		_c[cle_r] = {"c": Combattant.creer(fr), "base": fr, "modifs": {}, "etat": rc}
+		_ordre.append({"cle": cle_r, "nom": Creature.nom(rc), "niveau": int(rc.niveau), "creature": true, "id_heros": "", "reserve": i})
+
 
 func _choisir(cle: String) -> void:
 	if cle == _sel:
 		return
 	_sel = cle
-	for i in _ordre.size():
-		var b: Button = _liste.get_child(i) if _liste and i < _liste.get_child_count() else null
-		if b:
-			b.add_theme_color_override("font_color", Charte.couleur("ivoire") if _ordre[i].cle == cle else Charte.couleur("brume"))
+	if _liste:
+		for b in _liste.get_children():
+			if b is Button:
+				b.add_theme_color_override("font_color", Charte.couleur("ivoire") if b.get_meta("cle", "") == cle else Charte.couleur("brume"))
 	_maj_portrait()
 	_maj_contenu()
 
@@ -249,7 +267,8 @@ func _maj_portrait() -> void:
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.add_child(ic)
 	t.add_child(_label(Elements.nom(el), 15, coul.lightened(0.15), "chiffres"))
-	var sous := "Créature de %s · %s" % [_c[e.id_heros].base.get("nom", e.id_heros), "avant" if c.rangee == "avant" else "arrière"] if e.creature \
+	var sous := ("En réserve · rangée %s" % ("avant" if c.rangee == "avant" else "arrière")) if e.has("reserve") \
+		else ("Créature de %s · %s" % [_c[e.id_heros].base.get("nom", e.id_heros), "avant" if c.rangee == "avant" else "arrière"]) if e.creature \
 		else "%s · rangée %s" % [str(c.role).capitalize(), "avant" if c.rangee == "avant" else "arrière"]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
@@ -307,6 +326,34 @@ func _maj_portrait() -> void:
 		f.set_corner_radius_all(4)
 		b.add_theme_stylebox_override("fill", f)
 		_portrait.add_child(b)
+	# Une créature de la réserve peut prendre la place de celle d'un héros.
+	if e.has("reserve"):
+		for id in Partie.equipe_active():
+			var nom_h := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
+			var bt := Button.new()
+			bt.text = "Confier à %s" % nom_h
+			bt.tooltip_text = "Elle devient la créature de %s ; l'actuelle passe en réserve." % nom_h
+			var i_r: int = e.reserve
+			bt.pressed.connect(func(): _echanger(i_r, str(id)))
+			_portrait.add_child(bt)
+
+
+## Échange une créature de la réserve avec celle d'un héros, puis rouvre le menu à jour.
+func _echanger(i_reserve: int, id_heros: String) -> void:
+	if i_reserve < 0 or i_reserve >= Partie.reserve.size():
+		return
+	var nouvelle: Dictionary = Partie.reserve[i_reserve]
+	var ancienne := Partie.creature(id_heros)
+	Partie.etat_heros(id_heros).creature = nouvelle
+	if ancienne.is_empty():
+		Partie.reserve.remove_at(i_reserve)
+	else:
+		Partie.reserve[i_reserve] = ancienne
+	Journal.info("%s prend %s comme créature." % [id_heros, Creature.nom(nouvelle)])
+	var parent := get_parent()
+	var neuf = load("res://scripts/menu/menu_equipe.gd").new()
+	queue_free()
+	parent.add_child(neuf)
 
 
 func _maj_contenu() -> void:
@@ -474,7 +521,7 @@ func _onglet_competences() -> void:
 
 func _onglet_creature() -> void:
 	var e := _entree()
-	var cle := "creature_" + str(e.id_heros)
+	var cle: String = str(e.cle) if e.has("reserve") else "creature_" + str(e.id_heros)
 	if not _c.has(cle):
 		_contenu.add_child(_label("Pas encore de créature : le Pacte se scelle au Cercle, dans le Bois de Cendre.", 15, Charte.couleur("brume")))
 		return
@@ -521,6 +568,9 @@ func _onglet_creature() -> void:
 
 func _onglet_pacte() -> void:
 	var e := _entree()
+	if e.has("reserve"):
+		_contenu.add_child(_label("Pas de Pacte : cette créature attend dans la réserve.", 15, Charte.couleur("brume")))
+		return
 	var id: String = e.id_heros
 	var etat := Partie.etat_heros(id)
 	_contenu.add_child(_label("Alignement %+d · %s" % [Partie.jauge_alignement(id), Partie.alignement(id).capitalize()], 20, Charte.couleur("or_pale"), "titre"))

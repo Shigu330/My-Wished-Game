@@ -16,6 +16,8 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
 
 const Personnages := preload("res://scripts/monde/personnages.gd")
+const Vie := preload("res://scripts/monde/vie.gd")
+const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 
 ## Taille du terrain carré, en mètres.
@@ -38,6 +40,8 @@ var _ouvertures: Array = []
 ## à la zone, ou « noeud » pour ce qui bouge) : [{type, pos, taille, rayon, couleur, noeud, texte}].
 ## Types : bande, bati, arbre, roche, pnj, lieu, ennemi, passage. Un mod peut en ajouter.
 var carte: Array = []
+## Réglages de la vie de la zone (herbes, oiseaux, bêtes, lisière…), voir vie.gd.
+var vie := {}
 
 
 func _ready() -> void:
@@ -45,6 +49,7 @@ func _ready() -> void:
 		_creer_sol()
 		_construire_decor()
 		_ajouter_bordures()
+		Vie.peupler(self, hash(id_troncon))
 		return
 	Outils.installer(get_tree())
 	Partie.charger()
@@ -60,6 +65,7 @@ func _ready() -> void:
 	_ajouter_bordures()
 	add_child(BoiteDialogue.new())
 	_construire_decor()
+	Vie.peupler(self, hash(scene_file_path))
 	heros = _creer_heros()
 	heros.global_position = _position_depart()
 	_creer_camera(heros)
@@ -177,15 +183,32 @@ func _creer_controles() -> void:
 	Controles.installer()
 
 
-func _materiau(couleur: Color, contour := true) -> ShaderMaterial:
+func _materiau(couleur: Color, contour := true, estompable := false) -> ShaderMaterial:
+	# Seul le décor que la caméra peut estomper garde la trame par objet (tampon limité).
 	var mat := ShaderMaterial.new()
-	mat.shader = SHADER_TOON
+	mat.shader = SHADER_TOON if estompable else Silhouettes.fixe(SHADER_TOON)
 	mat.set_shader_parameter("couleur", couleur)
 	if contour:
 		var contour_mat := ShaderMaterial.new()
-		contour_mat.shader = SHADER_CONTOUR
+		contour_mat.shader = SHADER_CONTOUR if estompable else Silhouettes.fixe(SHADER_CONTOUR)
 		mat.next_pass = contour_mat
 	return mat
+
+
+var _versions_estompables := {}
+
+## La même matière, en version que la caméra peut estomper (pour les arbres).
+func _estompable(mat: Material) -> Material:
+	if not mat is ShaderMaterial:
+		return mat
+	if not _versions_estompables.has(mat):
+		var m := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+		m.shader = SHADER_TOON
+		if m.next_pass is ShaderMaterial:
+			m.next_pass = m.next_pass.duplicate()
+			m.next_pass.shader = SHADER_CONTOUR
+		_versions_estompables[mat] = m
+	return _versions_estompables[mat]
 
 
 func _creer_ambiance() -> void:
@@ -298,9 +321,11 @@ func _ajouter_capsule(modele: Node3D) -> void:
 func _ajouter_bordures() -> void:
 	# Murs invisibles au bord du terrain, coupés là où un tronçon voisin s'ouvre.
 	var demi := taille_terrain / 2.0
+	var ouvertures: Array = _ouvertures.duplicate()
+	ouvertures.append_array(_bords_partages())
 	for cote in ["nord", "sud", "ouest", "est"]:
 		var segments := [[-demi, demi]]
-		for o in _ouvertures:
+		for o in ouvertures:
 			if o.cote != cote:
 				continue
 			var reste := []
@@ -339,6 +364,47 @@ func _ajouter_bordures() -> void:
 const ECHELLE_ARBRES := 0.7
 
 
+## Dans un étage, les bords collés à un autre tronçon restent ouverts sur toute leur longueur :
+## on passe d'une zone à l'autre partout, pas seulement par le chemin.
+func _bords_partages() -> Array:
+	var liste: Array = []
+	if etage_parent == null:
+		return liste
+	var demi := taille_terrain / 2.0
+	for cote in ["nord", "sud", "ouest", "est"]:
+		var debut := INF
+		var k := -demi
+		while k <= demi + 0.01:
+			var local := Vector3(k, 0.0, -demi - 0.6) if cote == "nord" else (Vector3(k, 0.0, demi + 0.6) if cote == "sud" \
+				else (Vector3(-demi - 0.6, 0.0, k) if cote == "ouest" else Vector3(demi + 0.6, 0.0, k)))
+			var voisin := Etages.troncon_a(etage_parent.id_etage, position + local)
+			var libre: bool = not voisin.is_empty() and str(voisin.get("id", "")) != id_troncon
+			if libre and debut == INF:
+				debut = k
+			if (not libre or k + 1.0 > demi + 0.01) and debut != INF:
+				var fin := k if libre else k - 1.0
+				liste.append({"cote": cote, "centre": (debut + fin) / 2.0, "largeur": fin - debut + 1.2})
+				debut = INF
+			k += 1.0
+	return liste
+
+
+## Les côtés qui donnent sur le vide (aucun tronçon voisin en leur milieu) : la lisière y pousse.
+func cotes_exterieurs() -> Array:
+	var liste: Array = []
+	var demi := taille_terrain / 2.0
+	for cote in ["nord", "sud", "ouest", "est"]:
+		if etage_parent == null:
+			liste.append(cote)
+			continue
+		var local := Vector3(0.0, 0.0, -demi - 0.6) if cote == "nord" else (Vector3(0.0, 0.0, demi + 0.6) if cote == "sud" \
+			else (Vector3(-demi - 0.6, 0.0, 0.0) if cote == "ouest" else Vector3(demi + 0.6, 0.0, 0.0)))
+		var voisin := Etages.troncon_a(etage_parent.id_etage, position + local)
+		if voisin.is_empty() or str(voisin.get("id", "")) == id_troncon:
+			liste.append(cote)
+	return liste
+
+
 func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
 	taille *= ECHELLE_ARBRES
 	var arbre := StaticBody3D.new()
@@ -348,7 +414,7 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	cyl.top_radius = 0.18 * taille
 	cyl.bottom_radius = 0.25 * taille
 	cyl.height = 1.6 * taille
-	cyl.material = tronc_mat
+	cyl.material = _estompable(tronc_mat)
 	tronc.mesh = cyl
 	tronc.position.y = 0.8 * taille
 	arbre.add_child(tronc)
@@ -357,7 +423,7 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	cone.top_radius = 0.0
 	cone.bottom_radius = 0.95 * taille
 	cone.height = 2.6 * taille
-	cone.material = feuille_mat
+	cone.material = _estompable(feuille_mat)
 	feuillage.mesh = cone
 	feuillage.position.y = 2.6 * taille
 	arbre.add_child(feuillage)
@@ -415,13 +481,14 @@ func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite:
 	return lieu
 
 
-func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color) -> void:
+func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0) -> void:
 	# PNJ avec un visuel provisoire (capsule).
 	var pnj := Node3D.new()
 	pnj.set_script(Pnj)
 	pnj.nom = nom
 	pnj.lignes = lignes
 	pnj.position = pos
+	pnj.errance = errance
 	var corps := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.3
@@ -455,20 +522,6 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 			var nord_sud := cote == "nord" or cote == "sud"
 			_ouvertures.append({"cote": cote, "centre": centre.x if nord_sud else centre.z,
 				"largeur": maxf(taille.x if nord_sud else taille.z, 4.0) + 1.0})
-			var borne := Label3D.new()
-			borne.text = texte
-			borne.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			borne.position = Vector3(centre.x, 2.5, centre.z)
-			if nord_sud:
-				borne.position.z = signf(centre.z) * (demi - 3.0)
-			else:
-				borne.position.x = signf(centre.x) * (demi - 3.0)
-			borne.font_size = 56
-			borne.outline_size = 14
-			borne.pixel_size = 0.008
-			borne.modulate = Color(0.95, 0.80, 0.50)
-			add_child(borne)
-			carte.append({"type": "passage", "pos": centre, "texte": texte})
 			return
 	var passage := Area3D.new()
 	passage.position = centre
@@ -479,15 +532,6 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 	passage.add_child(forme)
 	add_child(passage)
 	carte.append({"type": "passage", "pos": centre, "texte": texte, "ouvert": zone_cible != "" and ResourceLoader.exists(zone_cible)})
-	var panneau := Label3D.new()
-	panneau.text = texte
-	panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	panneau.position = centre + Vector3(0.0, 1.5, 0.0)
-	panneau.font_size = 56
-	panneau.outline_size = 14
-	panneau.pixel_size = 0.008
-	panneau.modulate = Color(0.95, 0.80, 0.50)
-	add_child(panneau)
 	passage.body_entered.connect(func(corps: Node3D) -> void:
 		if corps.is_in_group("heros"):
 			Partie.changer_zone(get_tree(), zone_cible, arrivee))
@@ -531,15 +575,6 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 		corps.mesh = capsule
 		corps.position.y = 0.75
 		ennemi.add_child(corps)
-	var etiquette := Label3D.new()
-	etiquette.text = nom
-	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.position.y = float(visuel.get_meta("hauteur_nom", 2.0)) if visuel else 2.0
-	etiquette.font_size = 44
-	etiquette.outline_size = 12
-	etiquette.pixel_size = 0.006
-	etiquette.modulate = Color(1.0, 0.6, 0.55)
-	ennemi.add_child(etiquette)
 	var zone_contact := Area3D.new()
 	var forme := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
