@@ -64,6 +64,8 @@ func _deroule() -> void:
 		["Commencer"])
 	var resultats: Array = []
 	for id in equipe:
+		if Partie.a_une_creature(str(id)):
+			continue  # déjà lié (Appelé qui rejoint en cours de route : seul le nouveau passe le Pacte)
 		var fiche := Donnees.entree("combattants", "combattants", id)
 		var infos: Dictionary = q.get(id, {})
 		var nom_heros: String = fiche.get("nom", id)
@@ -109,6 +111,15 @@ func _deroule() -> void:
 	Partie.drapeaux["pacte_fait"] = true
 	Partie.Plateforme.debloquer_succes("pacte_scelle")
 	Journal.info("Pacte scellé : " + ", ".join(resultats.map(func(r): return "%s + %s (%+d)" % [r.id, r.animal, r.jauge])))
+	if Partie.retour_pacte != "":
+		# Pacte lancé ailleurs (Appelé délivré) : retour à l'endroit sauvegardé juste avant.
+		var z := Partie.retour_pacte
+		Partie.retour_pacte = ""
+		Partie.zone = z
+		Partie.a_une_position = true
+		Partie.sauver(z, Partie.position)
+		get_tree().change_scene_to_file.call_deferred(z)
+		return
 	Partie.zone = RETOUR
 	Partie.arrivee = "cercle"
 	Partie.a_une_position = false

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/zones/poste.gd" id="1_poste"]
+
+[node name="PosteImperial" type="Node3D"]
+script = ExtResource("1_poste")

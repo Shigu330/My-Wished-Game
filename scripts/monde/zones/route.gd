@@ -8,6 +8,7 @@ func _init() -> void:
 	couleur_sol = Color(0.50, 0.55, 0.34)
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_foret"] = Vector3(0.0, 1.0, 24.0)
+	points_arrivee["depuis_poste"] = Vector3(0.0, 1.0, -24.0)
 
 
 func _construire_decor() -> void:
@@ -56,4 +57,4 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("route_patrouille_1", Vector3(0.0, 0.0, -6.0), "patrouille_imperiale")
 
 	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), FORET, "depuis_route", "Bois de Cendre")
-	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(5.0, 2.0, 2.0), "", "", "Suite bientôt…")
+	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(5.0, 2.0, 2.0), "res://scenes/zones/poste.tscn", "depuis_route", "Poste impérial")

@@ -177,6 +177,32 @@
 			"camp": "ennemis",
 			"volonte": 10,
 			"niveau": 2
+		},
+		"sergent_dabrel": {
+			"nom": "Sergent Dabrel",
+			"role": "chef éclaireur",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 170,
+			"attaque": 16,
+			"defense": 10,
+			"magie": 12,
+			"resistance": 8,
+			"vitesse": 12,
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"attaque",
+				"eclair",
+				"affaiblir"
+			],
+			"camp": "ennemis",
+			"volonte": 16,
+			"niveau": 4
 		}
 	}
 }

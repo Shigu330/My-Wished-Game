@@ -109,6 +109,31 @@
 			],
 			"menace": "moderee",
 			"max": 3
+		},
+		"garde_poste": {
+			"nom": "Garde du Poste",
+			"couleur": "#8c2e33",
+			"menace": "moderee",
+			"max": 3,
+			"xp": 60,
+			"ennemis": [
+				"eclaireur_imperial",
+				"arbaletrier_imperial"
+			]
+		},
+		"sergent_dabrel": {
+			"nom": "Sergent Dabrel",
+			"couleur": "#a32a36",
+			"menace": "extreme",
+			"max": 4,
+			"xp": 120,
+			"boss": true,
+			"ennemis": [
+				"sergent_dabrel",
+				"loup_de_cendre",
+				"eclaireur_imperial",
+				"arbaletrier_imperial"
+			]
 		}
 	}
 }

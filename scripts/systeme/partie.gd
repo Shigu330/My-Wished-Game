@@ -24,12 +24,14 @@ const NOMS_ZONES := {
 	"res://scenes/zones/souchebrune.tscn": "Hameau de Souchebrune",
 	"res://scenes/test/scene_test.tscn": "Bois de Cendre",
 	"res://scenes/zones/route.tscn": "Route marchande",
+	"res://scenes/zones/poste.tscn": "Poste impérial",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
 	"hameau": "res://scenes/zones/souchebrune.tscn",
 	"foret": "res://scenes/test/scene_test.tscn",
 	"route": "res://scenes/zones/route.tscn",
+	"poste": "res://scenes/zones/poste.tscn",
 }
 
 # --- Monde ---
@@ -38,6 +40,8 @@ static var position := Vector3.ZERO
 static var a_une_position := false
 ## Point d'arrivée demandé par le dernier passage emprunté.
 static var arrivee := ""
+## Zone où revenir après un Pacte lancé hors du Cercle (Appelé délivré en route). Vide = le Cercle.
+static var retour_pacte := ""
 ## Ennemis de la carte déjà battus.
 static var ennemis_vaincus: Array = []
 ## Bêtes sauvages battues ou capturées : elles reviennent au prochain lancement (non sauvegardé).
