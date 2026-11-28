@@ -263,6 +263,7 @@ static func texte_bilan() -> String:
 	var lignes: PackedStringArray = []
 	var t := int(Partie.temps_jeu)
 	lignes.append("[center][color=#%s]Temps de jeu : %d h %02d[/color][/center]" % [brume, t / 3600, (t / 60) % 60])
+	lignes.append("[center][color=#%s]%s[/color][/center]" % [brume, texte_sections()])
 	lignes.append("")
 	var sorts_racine := {"libere": "libérée, endormie en graine", "honore": "honorée, gardienne de l'escalier", "absorbe": "absorbée, sa sève bue"}
 	var sorts_dabrel := {"epargne": "épargné", "interroge": "interrogé, prisonnier au hameau", "livre": "livré à son loup"}
@@ -281,6 +282,18 @@ static func texte_bilan() -> String:
 		captures += int(Partie.bestiaire[a].get("captures", 0))
 	lignes.append("[b][color=#%s]Créatures apprivoisées[/color][/b] : %d · en réserve : %d" % [or_pale, captures, Partie.reserve.size()])
 	return "\n".join(lignes)
+
+
+## Temps par lieu, du plus long au plus court : « Bois de Cendre 9 min · Combats 12 min · … ».
+static func texte_sections() -> String:
+	var cles: Array = Partie.temps_sections.keys()
+	cles.sort_custom(func(a, b): return float(Partie.temps_sections[a]) > float(Partie.temps_sections[b]))
+	var parts: PackedStringArray = []
+	for k in cles:
+		var s := int(Partie.temps_sections[k])
+		if s >= 30:
+			parts.append("%s %d min" % [k, int(round(s / 60.0))])
+	return " · ".join(parts)
 
 
 ## Retour au sommet de la Montée, devant l'escalier.

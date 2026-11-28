@@ -61,6 +61,10 @@ func _process(delta: float) -> void:
 	var sc := get_tree().current_scene
 	if not get_tree().paused and sc and not sc.scene_file_path.begins_with("res://scenes/menu"):
 		Partie.temps_jeu += delta
+		# Temps par section (pour mesurer la durée de la démo) : combats à part, sinon le lieu.
+		var section := "Combats" if sc.scene_file_path.ends_with("arene.tscn") else (
+			str(sc.nom_lieu()) if sc.has_method("nom_lieu") else sc.scene_file_path.get_file().get_basename())
+		Partie.temps_sections[section] = float(Partie.temps_sections.get(section, 0.0)) + delta
 	if _overlay.visible:
 		_overlay_minuteur -= delta
 		if _overlay_minuteur <= 0.0:
@@ -296,6 +300,7 @@ func _maj_overlay() -> void:
 func _enregistrer_commandes() -> void:
 	ajouter_commande("aide", _cmd_aide, "aide [commande]", "Liste les commandes, ou détaille l'une d'elles.")
 	ajouter_commande("effacer", _cmd_effacer, "effacer", "Vide la console.")
+	ajouter_commande("temps", _cmd_temps, "temps", "Temps de jeu total et par lieu (mesure de la démo).")
 	ajouter_commande("journal", _cmd_journal, "journal", "Dernières lignes du journal et emplacement du fichier.")
 	ajouter_commande("debug", _cmd_debug, "debug", "Affiche ou cache les infos de debug (F3).")
 	ajouter_commande("editeur", _cmd_editeur, "editeur", "Ouvre l'éditeur de données (F4).")
@@ -372,6 +377,11 @@ func _cmd_aide(a: Array) -> String:
 		t += "[color=#%s]%s[/color]  %s%s\n" % [C_OR.to_html(false), c.usage, c.aide,
 			"  [color=#ff9e80](triche)[/color]" if c.triche else ""]
 	return t
+
+
+func _cmd_temps(_args: Array) -> String:
+	var t := int(Partie.temps_jeu)
+	return "Temps de jeu : %d min %02d s.\n%s" % [t / 60, t % 60, load("res://scripts/menu/fin_demo.gd").texte_sections()]
 
 
 func _cmd_journal(_a: Array) -> String:

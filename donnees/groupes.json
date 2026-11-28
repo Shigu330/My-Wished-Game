@@ -1,5 +1,5 @@
 {
-	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = liste d'ennemis possibles, dans l'ordre de priorité : identifiant de combattants.json, ou {animal, niveau} pour une bête. menace = trivial, faible, moderee, severe ou extreme : le jeu remplit le budget de cette menace selon le nombre de héros (voir rencontres). max = nombre d'ennemis maximum. xp : expérience donnée à chaque créature en cas de victoire (la même quelle que soit la taille de l'équipe). sauvage : bêtes capturables, qui reviennent au prochain lancement.",
+	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = liste d'ennemis possibles, dans l'ordre de priorité : identifiant de combattants.json, ou {id, niveau} pour le monter à ce niveau (il grandit comme un héros), ou {animal, niveau} pour une bête. menace = trivial, faible, moderee, severe ou extreme : le jeu remplit le budget de cette menace selon le nombre de héros (voir rencontres). max = nombre d'ennemis maximum. xp : expérience donnée à chaque créature en cas de victoire (la même quelle que soit la taille de l'équipe). sauvage : bêtes capturables, qui reviennent au prochain lancement.",
 	"equipe_depart": [
 		"aren",
 		"kael",
@@ -7,31 +7,10 @@
 		"sena"
 	],
 	"rencontres": {
-		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut 20 % du budget (25 % dans le JDR d'origine) : en jeu vidéo, une petite équipe face à un seul ennemi a déjà l'avantage du nombre de tours.",
+		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut environ 8 % du budget (25 % dans le JDR d'origine) : avec les Voies, l'équipement et sa créature, un héros seul pèse plus qu'un personnage de JDR (réglé au simulateur, novembre 2026).",
 		"heros_de_reference": 4,
 		"niveaux_par_rang": 3,
-		"budget": {
-			"trivial": [
-				40,
-				8
-			],
-			"faible": [
-				60,
-				12
-			],
-			"moderee": [
-				80,
-				16
-			],
-			"severe": [
-				120,
-				24
-			],
-			"extreme": [
-				160,
-				32
-			]
-		},
+		"budget": {"trivial": [40, 4], "faible": [60, 6], "moderee": [80, 7], "severe": [120, 10], "extreme": [160, 13]},
 		"cout_par_ecart": {
 			"-4": 10,
 			"-3": 15,
@@ -74,7 +53,7 @@
 				"eclaireur_imperial",
 				"arbaletrier_imperial"
 			],
-			"xp": 60,
+			"xp": 40,
 			"menace": "severe",
 			"max": 4
 		},
@@ -82,7 +61,7 @@
 			"nom": "Renard roux sauvage",
 			"couleur": "#db5429",
 			"sauvage": true,
-			"xp": 35,
+			"xp": 20,
 			"ennemis": [
 				{
 					"animal": "renard_roux",
@@ -96,7 +75,7 @@
 			"nom": "Sangliers sauvages",
 			"couleur": "#b34773",
 			"sauvage": true,
-			"xp": 50,
+			"xp": 30,
 			"ennemis": [
 				{
 					"animal": "sanglier",
@@ -110,37 +89,29 @@
 			"menace": "moderee",
 			"max": 3
 		},
-		"ronde_poste": {"nom": "Ronde impériale", "couleur": "#8c2e33", "menace": "moderee", "max": 2, "xp": 50, "ennemis": ["eclaireur_imperial", "arbaletrier_imperial"]},
+		"ronde_poste": {"nom": "Ronde impériale", "couleur": "#8c2e33", "menace": "moderee", "max": 2, "xp": 25, "ennemis": [{"id": "eclaireur_imperial", "niveau": 3}, {"id": "arbaletrier_imperial", "niveau": 3}]},
 		"garde_poste": {
 			"nom": "Garde du Poste",
 			"couleur": "#8c2e33",
 			"menace": "moderee",
 			"max": 3,
-			"xp": 60,
-			"ennemis": [
-				"eclaireur_imperial",
-				"arbaletrier_imperial"
-			]
+			"xp": 35,
+			"ennemis": [{"id": "eclaireur_imperial", "niveau": 3}, {"id": "arbaletrier_imperial", "niveau": 3}]
 		},
 		"sergent_dabrel": {
 			"nom": "Sergent Dabrel",
 			"couleur": "#a32a36",
 			"menace": "extreme",
 			"max": 4,
-			"xp": 120,
+			"xp": 70,
 			"boss": true,
-			"ennemis": [
-				"sergent_dabrel",
-				"loup_de_cendre",
-				"eclaireur_imperial",
-				"arbaletrier_imperial"
-			]
+			"ennemis": [{"id": "sergent_dabrel", "niveau": 5}, {"id": "loup_de_cendre", "niveau": 3}, {"id": "eclaireur_imperial", "niveau": 3}, {"id": "arbaletrier_imperial", "niveau": 3}]
 		},
 		"montee_palier_1": {
 			"nom": "Bêtes des racines",
 			"couleur": "#8c6640",
 			"sauvage": true,
-			"xp": 70,
+			"xp": 40,
 			"menace": "moderee",
 			"max": 3,
 			"ennemis": [
@@ -158,7 +129,7 @@
 			"nom": "Nichée de la Montée",
 			"couleur": "#73b3c7",
 			"sauvage": true,
-			"xp": 80,
+			"xp": 45,
 			"menace": "moderee",
 			"max": 3,
 			"ennemis": [
@@ -175,19 +146,15 @@
 		"montee_palier_3": {
 			"nom": "Avant-garde impériale",
 			"couleur": "#8c2e33",
-			"xp": 90,
+			"xp": 50,
 			"menace": "severe",
 			"max": 4,
-			"ennemis": [
-				"eclaireur_imperial",
-				"loup_de_cendre",
-				"arbaletrier_imperial"
-			]
+			"ennemis": [{"id": "eclaireur_imperial", "niveau": 5}, {"id": "loup_de_cendre", "niveau": 5}, {"id": "arbaletrier_imperial", "niveau": 5}]
 		},
 		"mere_racine": {
 			"nom": "La Mère-Racine",
 			"couleur": "#409952",
-			"xp": 200,
+			"xp": 120,
 			"menace": "extreme",
 			"max": 1,
 			"boss": true,

@@ -385,6 +385,8 @@ func _verifier_fin() -> void:
 
 func _fin_combat(victoire: bool) -> void:
 	_fini = true
+	if Partie.simulation:
+		return
 	_vider_menu()
 	_anneau_actif.visible = false
 	if victoire and combattants.any(func(x): return not x.gardien.is_empty()):
@@ -1280,6 +1282,8 @@ func _niveau_equipe() -> int:
 func _niveau_entree(e) -> int:
 	if e is Dictionary and e.has("animal"):
 		return int(e.get("niveau", 1))
+	if e is Dictionary and e.has("niveau"):
+		return int(e.niveau)
 	var id = e.id if e is Dictionary else e
 	return int(Donnees.entree("combattants", "combattants", str(id)).get("niveau", 1))
 
@@ -1326,7 +1330,9 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 func _fiches(ids: Array) -> Array:
 	var liste: Array = []
 	for id in ids:
+		var niv_impose := 0
 		if id is Dictionary and id.has("id"):
+			niv_impose = int(id.get("niveau", 0))  # {id, niveau} : combattant monté à ce niveau
 			id = id.id  # {id} : combattant ordinaire
 		if id is Dictionary:
 			# Bête sauvage : {animal, niveau} → stats de créature de ce niveau.
@@ -1357,6 +1363,14 @@ func _fiches(ids: Array) -> Array:
 			d = Voies.fiche(str(id))
 		else:
 			d.id = id
+			# Niveau imposé par le groupe : il grandit comme un héros (voies.json › croissance).
+			var niv0 := int(d.get("niveau", 1))
+			if niv_impose > niv0:
+				var cr: Dictionary = Voies.regles().get("croissance", {})
+				for s in cr:
+					if d.has(s):
+						d[s] = int(round(float(d[s]) + float(cr[s]) * (niv_impose - niv0)))
+				d.niveau = niv_impose
 			# Stats changées par la triche (console).
 			var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
 			for s in modifs:

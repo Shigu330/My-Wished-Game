@@ -1,5 +1,5 @@
 {
-	"_doc": "Voies (jobs) des héros. mods : stats en % (0.25 = +25 %) ; pour precision, esquive, critique, degats_crit et parade, en points. stats_voie : stats à moitié prix (Règles du Pacte, à venir). armes / armures : familles et poids portés sans perte (sinon -15 % des stats de base de la pièce). rangs : compétences actives et passif ouverts à chaque rang. Une compétence avec « faces » change selon l'alignement du héros (bon / neutre / chaos). Un mod peut ajouter une Voie ou un passif.",
+	"_doc": "Voies (jobs) des héros. mods : stats en % (0.25 = +25 %) ; pour precision, esquive, critique, degats_crit et parade, en points. stats_voie : stats à moitié prix (Règles du Pacte, à venir). armes / armures : familles et poids portés sans perte (sinon -15 % des stats de base de la pièce). rangs : compétences actives et passif ouverts à chaque rang. Une compétence avec « faces » change selon l'alignement du héros (bon / neutre / chaos). Un mod peut ajouter une Voie ou un passif. regles.solitaire : bonus d'un héros seul dans l'équipe (il n'a personne pour le couvrir).",
 	"regles": {
 		"rangs": [
 			{"id": "novice", "nom": "Novice", "maitrise": 0, "niveau": 1},
@@ -17,6 +17,7 @@
 		"secondaires": 1,
 		"secondaires_solitaire": 2,
 		"perte_hors_voie": 0.15,
+		"solitaire": {"pv_max": 0.25, "defense": 0.15, "resistance": 0.15},
 		"croissance": {"pv_max": 10, "attaque": 1.4, "defense": 1.0, "magie": 1.4, "resistance": 1.0, "vitesse": 0.4, "volonte": 0.6},
 		"niveau_max": 50
 	},

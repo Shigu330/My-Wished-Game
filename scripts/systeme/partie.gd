@@ -84,6 +84,8 @@ static var joueurs := {"local": {"nom": "Joueur"}}
 static var heros := {}
 ## Temps de jeu en secondes.
 static var temps_jeu := 0.0
+## Secondes passées par section (lieu, ou « Combats ») : la mesure de la démo.
+static var temps_sections := {}
 
 # --- Triche (voir la console) ---
 static var triche_active := OS.is_debug_build()
@@ -158,6 +160,7 @@ static func reinitialiser() -> void:
 	joueurs = {"local": {"nom": Plateforme.nom_joueur()}}
 	heros = {}
 	temps_jeu = 0.0
+	temps_sections = {}
 	dieu = false
 	sans_rencontres = false
 
@@ -210,6 +213,7 @@ static func charger(forcer := false) -> void:
 	modifs_combattants = d.get("modifs_combattants", {})
 	drapeaux = d.get("drapeaux", {})
 	temps_jeu = float(d.get("temps_jeu", 0.0))
+	temps_sections = d.get("temps_sections", {})
 	joueurs = d.get("joueurs", joueurs)
 	reserve = d.get("reserve", [])
 	bestiaire = d.get("bestiaire", {})
@@ -249,6 +253,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"bestiaire": bestiaire,
 		"heros": heros,
 		"temps_jeu": temps_jeu,
+		"temps_sections": temps_sections,
 		"triche_active": triche_active,
 	}, "\t"))
 	f.close()
@@ -430,6 +435,8 @@ static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3,
 static var _monde_garde: Node = null
 ## Le prochain combat commence par une attaque surprise du groupe (infiltration réussie).
 static var combat_surprise := false
+## Outil d'équilibrage : l'arène s'arrête net à la fin du combat (ni expérience, ni retour au monde).
+static var simulation := false
 
 
 static func _garder_monde(arbre: SceneTree) -> void:

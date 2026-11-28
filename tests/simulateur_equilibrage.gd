@@ -1,0 +1,107 @@
+## Simulateur d'équilibrage (outil, pas une partie du jeu) : un héros seul + sa créature affrontent
+## les groupes du chemin principal, avec une IA simple, 5 graines par cas. Ne touche pas à la sauvegarde.
+## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
+extends SceneTree
+## Simulateur d'équilibrage : un héros seul + sa créature sur le chemin principal, IA simple.
+var P; var V; var Cr; var R
+var arene = null
+var n := 0
+var cas: Array = []
+var idx := 0
+var res := {}
+const SEC := {"aren": ["lame", "guerisseur"], "kael": ["rempart", "guerisseur"], "lys": ["lame", "heraut"], "sena": ["lame", "guerisseur"]}
+const HEROS := {"aren": "tortue", "kael": "renard_roux", "lys": "rainette", "sena": "aigle_royal"}
+# [groupe, niveau héros, niveau créature]
+var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patrouille_imperiale", 2, 2], ["garde_poste", 3, 3],
+	["sergent_dabrel", 4, 4], ["montee_palier_1", 4, 4], ["montee_palier_2", 5, 5], ["montee_palier_3", 5, 5], ["mere_racine", 6, 6]]
+func _initialize():
+	P = load("res://scripts/systeme/partie.gd"); V = load("res://scripts/systeme/voies.gd"); Cr = load("res://scripts/creatures/creature.gd")
+	R = load("res://scripts/combat/regles.gd")
+	P._charge = true; P.sans_sauvegarde = true; P.mode_solo = "seul"; P.simulation = true
+	var filtre = OS.get_environment("SIM_GROUPE")
+	for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
+		for c in CHEMIN:
+			if filtre != "" and not c[0] in filtre.split(","): continue
+			for g in [1, 2, 3, 4, 5]:
+				cas.append([h, c[0], c[1], c[2], g])
+	Engine.time_scale = 30.0
+	_lancer()
+func _lancer():
+	var c = cas[idx]
+	P.heros = {}
+	P.equipe = [c[0]]
+	var e = V.etat(c[0])
+	e.niveau = c[2]
+	e.secondaires = SEC[c[0]].duplicate()
+	if c[0] == "lys" and c[1] == "mere_racine":
+		e.voie = "lame"; e.secondaires = ["guerisseur", "heraut"]
+	if c[2] >= 4:
+		e.equipement["corps"] = "broigne"
+	if c[2] >= 5:
+		e.equipement["accessoire_1"] = "anneau_seve"
+	var cr = Cr.nouvelle(HEROS[c[0]])
+	for k in c[3] - 1: Cr.monter_niveau(cr)
+	P.etat_heros(c[0]).creature = cr
+	P.inventaire = {"baume": 2}
+	P.combat_groupe = c[1]
+	P.combat_graine = c[4]
+	arene = load("res://scenes/combat/arene.tscn").instantiate()
+	root.add_child(arene)
+	n = 0
+func _score(a, comp, cible) -> float:
+	var r = R.prevoir(a, cible, comp)
+	match comp.type:
+		"degats":
+			if r.nourrit: return -50.0
+			var moy = (r.min + r.max) / 2.0 * r.touche / 100.0
+			if comp.get("zone", false): moy *= 1.6
+			return moy + (30.0 if cible.pv <= r.max else 0.0)
+		"soin":
+			var manque = cible.pv_max - cible.pv
+			return min(r.min, manque) * (2.0 if cible.pv < cible.pv_max * 0.4 else 0.6)
+		"effet":
+			for e in cible.effets:
+				for ce in comp.get("effets", []):
+					if e.id == ce.get("id", ""): return 0.0
+			if comp.get("purge", false): return 25.0 if cible.effets.any(func(x): return x.valeur < 0.0) else -5.0
+			if comp.has("jauge") or comp.has("moral"): return 8.0
+			return 9.0 if a.camp == cible.camp else 8.0
+	return 0.0
+func _jouer(c):
+	var meilleur = null; var sc := -999.0
+	for id in c.competences:
+		if id == "apprivoiser" or id == "passer": continue
+		var comp = arene.COMPETENCES.get(id, {})
+		if comp.is_empty(): continue
+		var camp = c.camp if comp.cible == "allie" else "ennemis"
+		var cibles = [c] if comp.cible == "soi" else arene._cibles_valides(c, comp, camp)
+		for x in cibles:
+			var s = _score(c, comp, x) + randf() * 3.0
+			if id == "defendre": s = 2.0
+			if s > sc: sc = s; meilleur = [id, x]
+	# Objet : un Baume si le héros est bas et qu'il en reste.
+	if not c.creature and c.pv < c.pv_max * 0.3 and int(P.inventaire.get("baume", 0)) > 0:
+		arene.soumettre_action(arene._action(c, "objet_baume", c)); return
+	arene.soumettre_action(arene._action(c, meilleur[0], meilleur[1]))
+func _process(_d):
+	n += 1
+	if arene._c_au_menu != null and not arene._fini:
+		_jouer(arene._c_au_menu)
+	if arene._fini or n > 20000:
+		var c = cas[idx]
+		var cle = "%s %-22s niv %d" % [c[0], c[1], c[2]]
+		var gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
+		var hp = arene.combattants.filter(func(x): return x.camp == "heros" and not x.creature)[0]
+		if not res.has(cle): res[cle] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": arene.combattants.filter(func(x): return x.camp == "ennemis").map(func(x): return "%s%d" % [x.nom.left(6), x.niveau])}
+		res[cle].n += 1; res[cle].v += 1 if gagne else 0
+		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
+		res[cle].tours += arene.historique.size()
+		arene.queue_free()
+		idx += 1
+		if idx >= cas.size():
+			for k in res:
+				var r = res[k]
+				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
+			quit(); return false
+		_lancer()
+	return false

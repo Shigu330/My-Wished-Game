@@ -354,6 +354,11 @@ static func fiche(id: String) -> Dictionary:
 		d.role = v.get("role", d.get("role", ""))
 		for s in v.get("mods", {}):
 			_ajouter(s, float(v.mods[s]), "Voie %s" % v.nom, pct, plates_bonus, lignes)
+	# Seul dans l'équipe : il n'a personne pour le couvrir (le jeu s'équilibre de 1 à 4).
+	if Partie.equipe_active().size() == 1:
+		var so: Dictionary = regles().get("solitaire", {})
+		for s in so:
+			_ajouter(s, float(so[s]), "Solitaire (héros seul)", pct, plates_bonus, lignes)
 	# Passifs : ceux de la Voie (gratuits) et les équipés.
 	var mes_passifs: Array = ouvert(id, str(e.voie)).passifs + e.get("passifs", [])
 	for p in mes_passifs:

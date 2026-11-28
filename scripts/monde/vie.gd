@@ -444,7 +444,7 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 			bete["eveil"] = "flore"
 		Donnees.ajouter("groupes", "groupes", groupe, {
 			"nom": "%s sauvage" % nom, "couleur": "#5fa356" if eveille else "#b07a3a", "sauvage": true, "niveau_fixe": true,
-			"xp": int((14 + 9 * niveau) * (1.5 if eveille else 1.0)), "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
+			"xp": int((6 + 4 * niveau) * (1.5 if eveille else 1.0)), "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
 			"ennemis": [bete],
 		})
 	var b := Node3D.new()
