@@ -1,0 +1,102 @@
+extends RefCounted
+## Formules de combat. Tout est ici pour que l'écran puisse afficher
+## exactement ce qui sera calculé (prévision = vrai calcul, sans le hasard).
+
+const Elements := preload("res://scripts/combat/elements.gd")
+const Combattant := preload("res://scripts/combat/combattant.gd")
+
+## Dégâts = Puissance × ATQ (ou MAG) × 2 × K / (K + DÉF (ou RÉS)) × élément.
+const K_DEFENSE := 30.0
+## Écart aléatoire autour de la moyenne : ±5 %.
+const ECART := 0.05
+## Une cible « nourrie » par l'élément récupère la moitié des dégâts bruts en PV.
+const PART_NOURRIT := 0.5
+## Soin = Puissance × MAG × 1,5 + 10.
+const SOIN_FACTEUR := 1.5
+const SOIN_FIXE := 10.0
+
+
+static func prevoir(a, c, comp: Dictionary) -> Dictionary:
+	var r := {"type": comp.type, "touche": 100.0, "crit": 0.0, "mult_crit": 1.0, "min": 0, "max": 0, "nourrit": false}
+	match comp.type:
+		"degats":
+			var magique: bool = comp.get("nature", "physique") == "magique"
+			r.s_att = "magie" if magique else "attaque"
+			r.s_def = "resistance" if magique else "defense"
+			r.att = a.stat(r.s_att)
+			r.def = c.stat(r.s_def)
+			r.reduction = K_DEFENSE / (K_DEFENSE + r.def)
+			r.brut = comp.puissance * r.att * 2.0 * r.reduction
+			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
+			r.mult = Elements.multiplicateur(comp.element, c.elements)
+			r.touche = clampf(a.stat("precision") - c.stat("esquive"), 5.0, 100.0)
+			r.crit = clampf(a.stat("critique"), 0.0, 100.0)
+			r.mult_crit = 1.0 + a.stat("degats_crit") / 100.0
+			if r.mult < 0.0:
+				r.nourrit = true
+				r.min = int(round(r.brut * PART_NOURRIT))
+				r.max = r.min
+				r.crit = 0.0
+			else:
+				var moy: float = r.brut * r.mult
+				r.moyenne = moy
+				r.min = maxi(1, int(floor(moy * (1.0 - ECART))))
+				r.max = maxi(1, int(ceil(moy * (1.0 + ECART))))
+		"soin":
+			r.att = a.stat("magie")
+			r.min = int(round(comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE))
+			r.max = r.min
+	return r
+
+
+## Tire le résultat réel à partir d'une prévision.
+static func resoudre(r: Dictionary) -> Dictionary:
+	var res := {"touche": true, "critique": false, "montant": r.min}
+	if r.type != "degats":
+		return res
+	if randf() * 100.0 >= r.touche:
+		res.touche = false
+		res.montant = 0
+		return res
+	if r.nourrit:
+		return res
+	var m: float = r.moyenne * randf_range(1.0 - ECART, 1.0 + ECART)
+	if randf() * 100.0 < r.crit:
+		res.critique = true
+		m *= r.mult_crit
+	res.montant = maxi(1, int(round(m)))
+	return res
+
+
+## Explication complète d'une prévision, en BBCode, pour la fiche.
+static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
+	var t := ""
+	match comp.type:
+		"degats":
+			var n_att: String = Combattant.NOMS_STATS[r.s_att]
+			var n_def: String = Combattant.NOMS_STATS[r.s_def]
+			t += "[b]Prévision sur %s[/b]\n" % c.nom
+			if r.nourrit:
+				t += "[color=#7fe08a]%s nourrit %s : soin de %d PV au lieu de dégâts.[/color]\n" % [Elements.NOMS[comp.element], c.nom, r.min]
+			else:
+				t += "Dégâts : [b]%d à %d[/b]" % [r.min, r.max]
+				if r.crit > 0.0:
+					t += "   critique : %d à %d" % [int(r.min * r.mult_crit), int(ceil(r.max * r.mult_crit))]
+				t += "\n"
+			t += "Touche : [b]%d %%[/b]   Critique : [b]%d %%[/b] (×%.2f)\n" % [int(r.touche), int(r.crit), r.mult_crit]
+			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f) = %.1f" % [
+				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def, r.brut]
+			if comp.element != "neutre":
+				t += "\nÉlément %s → %s : %+.1f pt → %s" % [
+					Elements.NOMS[comp.element], ", ".join(c.elements.map(func(e): return Elements.NOMS[e])),
+					r.points, ("nourrit" if r.nourrit else "×%.1f" % r.mult)]
+			t += "\nTouche = Précision %.0f − Esquive %.0f[/color]" % [a.stat("precision"), c.stat("esquive")]
+		"soin":
+			t += "[b]Soin sur %s : +%d PV[/b]\n" % [c.nom, r.min]
+			t += "[color=#a9a3b5]Calcul : %.1f × MAG %.0f × %.1f + %d[/color]" % [comp.puissance, r.att, SOIN_FACTEUR, int(SOIN_FIXE)]
+		"effet":
+			t += "[b]Effets sur %s[/b]\n" % c.nom
+			for e in comp.effets:
+				t += "• %s\n" % Combattant.texte_effet(e)
+			t += "[color=#a9a3b5]Même effet relancé = durée rafraîchie, pas de cumul.[/color]"
+	return t

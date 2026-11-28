@@ -1,5 +1,18 @@
 extends RefCounted
-## Données d'un combattant (héros, créature ou ennemi).
+## Données d'un combattant (héros, créature ou ennemi) : stats de base,
+## effets actifs (buffs / débuffs) et stats finales calculées.
+
+## Stats en pourcentage : les effets s'y ajoutent en points (+10 = +10 points).
+## Les autres stats sont multipliées : +0,30 = +30 %.
+const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit"]
+
+const NOMS_STATS := {
+	"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
+	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
+	"degats_crit": "Dégâts crit.", "provoque": "Provocation",
+}
+const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
+	"precision", "esquive", "critique", "degats_crit"]
 
 var nom := ""
 var camp := "heros"  # "heros" ou "ennemis"
@@ -10,14 +23,19 @@ var pv_max := 100
 var pv := 100
 var attaque := 10
 var defense := 5
+var magie := 5
+var resistance := 5
 var vitesse := 10
+var precision := 95.0  # % de base pour toucher
+var esquive := 5.0  # % retranché à la précision de l'attaquant
+var critique := 5.0  # % de chance de coup critique
+var degats_crit := 50.0  # % de dégâts en plus sur un critique
 var competences: Array = []  # identifiants de compétences
 var couleur := Color.WHITE
 
-# État de combat
-var defend := false
-var provoque := 0  # tours restants où il attire les attaques
-var bonus_attaque := 0  # tours restants avec +30 % d'attaque
+## Effets actifs. Chaque effet : {id, nom, stat, valeur, tours, neuf, jusqu_au_tour}.
+## « tours » = nombre d'actions du porteur pendant lesquelles l'effet reste actif.
+var effets: Array = []
 var noeud: Node3D = null  # visuel dans l'arène
 var etiquette: Label3D = null
 
@@ -28,6 +46,73 @@ func vivant() -> bool:
 
 func element_principal() -> String:
 	return elements[0]
+
+
+func base(nom_stat: String) -> float:
+	return float(get(nom_stat))
+
+
+## Somme des modificateurs actifs sur une stat.
+func modificateur(nom_stat: String) -> float:
+	var total := 0.0
+	for e in effets:
+		if e.stat == nom_stat:
+			total += e.valeur
+	return total
+
+
+## Valeur finale d'une stat, effets compris.
+func stat(nom_stat: String) -> float:
+	if nom_stat == "provoque":
+		return modificateur("provoque")
+	var b := base(nom_stat)
+	var m := modificateur(nom_stat)
+	if nom_stat in STATS_PLATES:
+		return b + m
+	return maxf(b * 0.1, b * (1.0 + m))
+
+
+func provoque() -> bool:
+	return modificateur("provoque") > 0.0
+
+
+## Pose un effet. Le même effet (même id) est rafraîchi au lieu de se cumuler.
+func ajouter_effet(effet: Dictionary, pendant_son_tour: bool) -> void:
+	for e in effets:
+		if e.id == effet.id:
+			effets.erase(e)
+			break
+	var copie := effet.duplicate()
+	copie.neuf = pendant_son_tour
+	effets.append(copie)
+
+
+## Début du tour du porteur : retire les effets « jusqu'au prochain tour » (Défendre).
+func debut_tour() -> void:
+	effets = effets.filter(func(e): return not e.get("jusqu_au_tour", false))
+
+
+## Fin du tour du porteur : décompte d'une action ; un effet posé pendant ce tour n'est pas décompté.
+func fin_tour() -> void:
+	for e in effets:
+		if e.get("jusqu_au_tour", false):
+			continue
+		if e.neuf:
+			e.neuf = false
+		else:
+			e.tours -= 1
+	effets = effets.filter(func(e): return e.get("jusqu_au_tour", false) or e.tours > 0)
+
+
+## Texte court d'un effet, ex. « ATQ +30 % (3) ».
+static func texte_effet(e: Dictionary) -> String:
+	var nom_stat: String = NOMS_STATS.get(e.stat, e.stat)
+	var duree := "jusqu'à son tour" if e.get("jusqu_au_tour", false) else "%d t." % e.tours
+	if e.stat == "provoque":
+		return "Provoque (%s)" % duree
+	if e.stat in STATS_PLATES:
+		return "%s %+d pts (%s)" % [nom_stat, int(e.valeur), duree]
+	return "%s %+d %% (%s)" % [nom_stat, int(round(e.valeur * 100.0)), duree]
 
 
 static func creer(donnees: Dictionary) -> RefCounted:
