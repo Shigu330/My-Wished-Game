@@ -28,7 +28,16 @@ const C_ENNEMI := Color(0.92, 0.38, 0.33)
 const C_BUFF := Color(0.50, 0.90, 0.55)
 const C_DEBUFF := Color(1.0, 0.50, 0.45)
 
-signal _choix_fait(competence: String, cible)
+## Une action validée : {acteur, competence, cible} (acteur et cible = index dans combattants).
+## Toutes les actions passent par soumettre_action(), qu'elles viennent de l'écran,
+## d'un autre joueur (plus tard, en ligne) ou de l'IA : c'est ce qui permettra la coop et le PvP.
+signal _action_validee(action: Dictionary)
+
+## Hasard du combat à graine connue : même graine + mêmes actions = même combat.
+var rng := RandomNumberGenerator.new()
+var graine := 0
+## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
+var historique: Array = []
 
 var combattants: Array = []
 var _fini := false
@@ -48,6 +57,9 @@ var _anneau_cible: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("arene")
+	graine = Partie.combat_graine if Partie.combat_graine != 0 else randi()
+	Partie.combat_graine = 0
+	rng.seed = graine
 	Outils.installer(get_tree())
 	# L'interface est dessinée pour 1280×720 et s'agrandit avec la fenêtre.
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
@@ -89,22 +101,65 @@ func _boucle_combat() -> void:
 
 func _ordre_du_tour() -> Array:
 	var vivants := combattants.filter(func(c): return c.vivant())
-	vivants.sort_custom(func(a, b): return a.stat("vitesse") > b.stat("vitesse"))
+	# Égalité de vitesse : l'ordre de la liste tranche, pour que l'ordre soit toujours le même.
+	vivants.sort_custom(func(a, b):
+		var va: float = a.stat("vitesse")
+		var vb: float = b.stat("vitesse")
+		return va > vb or (va == vb and combattants.find(a) < combattants.find(b)))
 	return vivants
 
 
 func _tour_joueur(c) -> void:
-	_menu_competences(c)
-	var choix: Array = await _choix_fait
+	# Chaque héros a un contrôleur : « local » aujourd'hui, un joueur en ligne plus tard.
+	if Partie.controleur(c.id) == "local":
+		_menu_competences(c)
+	else:
+		_ecrire("En attente de %s…" % Partie.nom_joueur(Partie.controleur(c.id)))
+	var action: Dictionary = await _action_validee
 	_vider_menu()
 	_fiche_panneau.visible = false
 	_anneau_cible.visible = false
-	await _executer(c, choix[0], choix[1])
+	await _executer_action(action)
+
+
+## Point d'entrée unique des actions. Refuse une action invalide (mauvais tour,
+## compétence inconnue, cible impossible) : un joueur distant ne peut pas tricher.
+func soumettre_action(action: Dictionary) -> bool:
+	var ia := int(action.get("acteur", -1))
+	var ic := int(action.get("cible", -1))
+	var id_comp: String = action.get("competence", "")
+	if ia < 0 or ia >= combattants.size() or combattants[ia] != _actif:
+		return false
+	var c = combattants[ia]
+	if not id_comp in c.competences or not COMPETENCES.has(id_comp):
+		return false
+	var comp: Dictionary = COMPETENCES[id_comp]
+	if ic < 0 or ic >= combattants.size():
+		return false
+	var cible = combattants[ic]
+	if comp.cible == "soi":
+		if cible != c:
+			return false
+	else:
+		var camp: String = c.camp if comp.cible == "allie" else ("ennemis" if c.camp == "heros" else "heros")
+		if not cible in _cibles_valides(c, comp, camp):
+			return false
+	_action_validee.emit({"acteur": ia, "competence": id_comp, "cible": ic})
+	return true
+
+
+func _action(acteur, id_comp: String, cible) -> Dictionary:
+	return {"acteur": combattants.find(acteur), "competence": id_comp, "cible": combattants.find(cible)}
+
+
+func _executer_action(action: Dictionary) -> void:
+	historique.append(action)
+	await _executer(combattants[action.acteur], action.competence, combattants[action.cible])
 
 
 func _tour_ennemi(c) -> void:
 	await get_tree().create_timer(0.5).timeout
-	var id: String = c.competences.pick_random()
+	var id: String = c.competences[rng.randi_range(0, c.competences.size() - 1)]
 	var comp: Dictionary = COMPETENCES[id]
 	var camp := "ennemis" if comp.cible == "allie" else "heros"
 	var cibles := _cibles_valides(c, comp, camp)
@@ -117,7 +172,7 @@ func _tour_ennemi(c) -> void:
 		var utiles := cibles.filter(func(x): return not Regles.prevoir(c, x, comp).nourrit)
 		if not utiles.is_empty():
 			cibles = utiles
-	await _executer(c, id, cibles.pick_random())
+	await _executer_action(_action(c, id, cibles[rng.randi_range(0, cibles.size() - 1)]))
 
 
 func _verifier_fin() -> void:
@@ -167,7 +222,7 @@ func _executer(acteur, id: String, cible) -> void:
 	match comp.type:
 		"degats":
 			await _elan(acteur, cible)
-			var res := Regles.resoudre(r)
+			var res := Regles.resoudre(r, rng)
 			if not res.touche:
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
@@ -290,7 +345,7 @@ func _menu_competences(c) -> void:
 func _menu_cibles(c, id: String) -> void:
 	var comp: Dictionary = COMPETENCES[id]
 	if comp.cible == "soi":
-		_choix_fait.emit(id, c)
+		soumettre_action(_action(c, id, c))
 		return
 	_vider_menu()
 	_titre_menu.text = "%s — sur qui ?" % comp.nom
@@ -312,7 +367,7 @@ func _menu_cibles(c, id: String) -> void:
 						col = C_GRIS
 			"soin":
 				texte += "   +%d  (%d/%d)" % [r.min, cible.pv, cible.pv_max]
-		var b := _bouton(texte, col, func(): _choix_fait.emit(id, cible))
+		var b := _bouton(texte, col, func(): soumettre_action(_action(c, id, cible)))
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
 			_montrer_fiche(Regles.detail(c, cible, comp, r) + "\n\n" + _fiche_combattant(cible)))
@@ -547,6 +602,7 @@ func _fiches(ids: Array) -> Array:
 		if d.is_empty():
 			push_warning("Combattant inconnu : " + str(id))
 			continue
+		d.id = id
 		# Stats changées par la triche (console) ou la progression.
 		var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
 		for s in modifs:

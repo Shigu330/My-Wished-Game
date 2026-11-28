@@ -50,18 +50,20 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 
 
 ## Tire le résultat réel à partir d'une prévision.
-static func resoudre(r: Dictionary) -> Dictionary:
+## rng : générateur du combat, à graine connue, pour qu'un combat puisse être rejoué
+## à l'identique (indispensable pour le jeu en ligne).
+static func resoudre(r: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var res := {"touche": true, "critique": false, "montant": r.min}
 	if r.type != "degats":
 		return res
-	if randf() * 100.0 >= r.touche:
+	if rng.randf() * 100.0 >= r.touche:
 		res.touche = false
 		res.montant = 0
 		return res
 	if r.nourrit:
 		return res
-	var m: float = r.moyenne * randf_range(1.0 - ECART, 1.0 + ECART)
-	if randf() * 100.0 < r.crit:
+	var m: float = r.moyenne * rng.randf_range(1.0 - ECART, 1.0 + ECART)
+	if rng.randf() * 100.0 < r.crit:
 		res.critique = true
 		m *= r.mult_crit
 	res.montant = maxi(1, int(round(m)))

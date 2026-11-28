@@ -291,6 +291,8 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("vitesse", _cmd_vitesse, "vitesse <facteur>", "Vitesse du jeu (1 = normal, 2, 4…).", true)
 	ajouter_commande("rencontres", _cmd_rencontres, "rencontres <on|off>", "Active ou coupe les combats au contact des ennemis.", true)
 	ajouter_commande("drapeau", _cmd_drapeau, "drapeau [nom] [valeur]", "Affiche ou change un choix d'histoire.", true)
+	ajouter_commande("heros", _cmd_heros, "heros [id]", "Choix, alignement et joueur de chaque héros.")
+	ajouter_commande("choix", _cmd_choix, "choix <heros> <nom> <valeur> [bon|neutre|chaos poids]", "Enregistre un choix pour un héros.", true)
 	ajouter_commande("liste", _cmd_liste, "liste <elements|competences|combattants|groupes>", "Liste les identifiants d'un fichier de données.")
 	ajouter_commande("mods", _cmd_mods, "mods", "Mods chargés.")
 	ajouter_commande("recharger", _cmd_recharger, "recharger", "Relit les données et les mods (pris en compte au prochain combat).")
@@ -466,6 +468,25 @@ func _cmd_drapeau(a: Array) -> String:
 		var v = JSON.parse_string(a[1])
 		Partie.drapeaux[a[0]] = v if v != null else a[1]
 	return "%s = %s" % [a[0], str(Partie.drapeaux.get(a[0], "(absent)"))]
+
+
+func _cmd_heros(a: Array) -> String:
+	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var ids: Array = a if not a.is_empty() else equipe
+	var t := ""
+	for id in ids:
+		var e := Partie.etat_heros(id)
+		t += "%s : joueur %s · alignement %s %s · choix %s\n" % [id, Partie.nom_joueur(e.joueur), Partie.alignement(id),
+			JSON.stringify(e.alignement), JSON.stringify(e.choix)]
+	return t.strip_edges()
+
+
+func _cmd_choix(a: Array) -> String:
+	if a.size() < 3:
+		return "Usage : choix <heros> <nom> <valeur> [bon|neutre|chaos poids]"
+	var v = JSON.parse_string(a[2])
+	Partie.choix_heros(a[0], a[1], v if v != null else a[2], a[3] if a.size() > 3 else "", int(a[4]) if a.size() > 4 else 0)
+	return _cmd_heros([a[0]])
 
 
 func _cmd_liste(a: Array) -> String:

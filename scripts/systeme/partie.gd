@@ -7,7 +7,7 @@ extends RefCounted
 const VERSION_JEU := "0.3.0"
 ## Format du fichier de sauvegarde. À augmenter quand il change, avec une
 ## conversion dans _migrer() pour que les anciennes sauvegardes restent lisibles.
-const VERSION_FORMAT := 2
+const VERSION_FORMAT := 3
 const FICHIER := "user://sauvegarde.json"
 
 const ARENE := "res://scenes/combat/arene.tscn"
@@ -35,8 +35,15 @@ static var inventaire := {}
 static var equipe: Array = []
 ## Stats changées pour un combattant : id -> {stat: valeur}. Utilisé par la triche et l'éditeur.
 static var modifs_combattants := {}
-## Choix et événements d'histoire : nom -> valeur.
+## Événements du monde, communs à toute l'équipe : nom -> valeur.
 static var drapeaux := {}
+
+# --- Joueurs et héros (prévu pour la coop à 4 : un joueur par héros) ---
+## joueur -> {nom}. « local » = la personne devant l'écran.
+static var joueurs := {"local": {"nom": "Joueur"}}
+## héros -> {joueur, choix: {nom: valeur}, alignement: {bon, neutre, chaos}}.
+## Chaque héros garde ses propres choix et son alignement, même en solo.
+static var heros := {}
 ## Temps de jeu en secondes.
 static var temps_jeu := 0.0
 
@@ -51,6 +58,8 @@ static var combat_retour_position := Vector3.ZERO
 static var combat_ennemi := ""
 ## Groupe d'ennemis à affronter (identifiant de donnees/groupes.json).
 static var combat_groupe := ""
+## Graine du hasard du prochain combat (0 = au hasard). En ligne, l'hôte la choisit.
+static var combat_graine := 0
 
 static var _charge := false
 
@@ -78,6 +87,8 @@ static func charger(forcer := false) -> void:
 	modifs_combattants = d.get("modifs_combattants", {})
 	drapeaux = d.get("drapeaux", {})
 	temps_jeu = float(d.get("temps_jeu", 0.0))
+	joueurs = d.get("joueurs", joueurs)
+	heros = d.get("heros", {})
 	if d.has("triche_active"):
 		triche_active = bool(d.triche_active)
 	Journal.info("Sauvegarde chargée (format %d, zone %s)." % [int(d.get("version_format", 1)), zone])
@@ -103,6 +114,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"equipe": equipe,
 		"modifs_combattants": modifs_combattants,
 		"drapeaux": drapeaux,
+		"joueurs": joueurs,
+		"heros": heros,
 		"temps_jeu": temps_jeu,
 		"triche_active": triche_active,
 	}, "\t"))
@@ -114,6 +127,11 @@ static func _migrer(d: Dictionary) -> Dictionary:
 	if v < 2:
 		# Format 1 : seulement zone, position, date.
 		d.version_format = 2
+	if int(d.version_format) < 3:
+		# Format 2 → 3 : ajout des joueurs et de l'état par héros.
+		d.joueurs = {"local": {"nom": "Joueur"}}
+		d.heros = {}
+		d.version_format = 3
 	return d
 
 
@@ -135,6 +153,42 @@ static func modifier_stat(id_combattant: String, stat: String, valeur) -> void:
 	if not modifs_combattants.has(id_combattant):
 		modifs_combattants[id_combattant] = {}
 	modifs_combattants[id_combattant][stat] = valeur
+
+
+# --- Héros et joueurs ---
+
+static func etat_heros(id: String) -> Dictionary:
+	if not heros.has(id):
+		heros[id] = {"joueur": "local", "choix": {}, "alignement": {"bon": 0, "neutre": 0, "chaos": 0}}
+	return heros[id]
+
+
+## Qui contrôle ce héros : « local » ou l'identifiant d'un joueur en ligne.
+static func controleur(id_heros: String) -> String:
+	return str(heros.get(id_heros, {}).get("joueur", "local"))
+
+
+static func nom_joueur(id_joueur: String) -> String:
+	return str(joueurs.get(id_joueur, {}).get("nom", id_joueur))
+
+
+## Enregistre un choix fait par un héros, et ce qu'il pèse sur son alignement.
+## ex. choix_heros("kael", "epargner_deserteur", true, "bon", 2)
+static func choix_heros(id_heros: String, nom: String, valeur, axe := "", poids := 0) -> void:
+	var e := etat_heros(id_heros)
+	e.choix[nom] = valeur
+	if axe in ["bon", "neutre", "chaos"]:
+		e.alignement[axe] = int(e.alignement.get(axe, 0)) + poids
+
+
+## Alignement dominant d'un héros : « bon », « neutre » ou « chaos ».
+static func alignement(id_heros: String) -> String:
+	var a: Dictionary = etat_heros(id_heros).alignement
+	var meilleur := "neutre"
+	for axe in ["bon", "chaos"]:
+		if int(a.get(axe, 0)) > int(a.get(meilleur, 0)):
+			meilleur = axe
+	return meilleur
 
 
 # --- Scènes ---

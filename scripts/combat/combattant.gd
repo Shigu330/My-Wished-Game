@@ -14,6 +14,8 @@ const NOMS_STATS := {
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "critique", "degats_crit"]
 
+## Identifiant dans donnees/combattants.json.
+var id := ""
 var nom := ""
 var camp := "heros"  # "heros" ou "ennemis"
 var role := ""  # tank, soin, degats, soutien
