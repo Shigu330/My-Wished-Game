@@ -72,6 +72,11 @@ func _creer_ambiance() -> void:
 	soleil.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
 	soleil.light_energy = 1.2
 	soleil.shadow_enabled = true
+	# Ombres plus nettes : moins de distance couverte, bords adoucis.
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	soleil.directional_shadow_max_distance = 40.0
+	soleil.shadow_blur = 1.5
+	soleil.shadow_bias = 0.05
 	add_child(soleil)
 
 
