@@ -7,8 +7,8 @@
 			"accessoires": [
 				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0]},
 				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.1, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0], "partie_de": "Bouclier rond"},
-				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/hachette.glb", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18]},
-				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette"},
+				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/hachette.glb", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
+				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
 		},
@@ -18,8 +18,8 @@
 			"accessoires": [
 				{"nom": "Capeline", "os": "UpperChest", "forme": {"boite": [0.26, 0.42, 0.03]}, "couleur": "#B5482C", "position": [-0.12, -0.12, -0.12], "rotation": [-8, 0, -14]},
 				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"boite": [0.2, 0.03, 0.22]}, "couleur": "#B5482C", "position": [-0.13, 0.1, -0.01], "rotation": [0, 0, -18]},
-				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.05, 0.0, 0.4], "rotation": [-6, 0, 0]},
-				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.05, 0.0, 0.04]},
+				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.05, 0.0, 0.4], "rotation": [-6, 0, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
+				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.05, 0.0, 0.04], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
@@ -68,7 +68,7 @@
 				{"nom": "Épaulette gauche", "os": "LeftUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Épaulette droite", "os": "RightUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [-0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.2]},
-				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42]}
+				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
 			]
 		}
 	}

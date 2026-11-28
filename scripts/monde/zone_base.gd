@@ -330,7 +330,7 @@ func _creer_heros() -> CharacterBody3D:
 	# Le modèle VRoid de l'Appelé joué (donnees/apparences.json) ; il regarde vers +Z,
 	# comme le déplacement du héros. Sans fichier, une capsule provisoire le remplace.
 	var eq := Partie.equipe_active()
-	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0]))) if not eq.is_empty() else null
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true) if not eq.is_empty() else null
 	if perso:
 		modele.add_child(perso)
 		nouveau.animations = Personnages.animations_de(perso)
@@ -733,7 +733,7 @@ func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur:
 	var visuel: Node3D = null
 	if modele != "":
 		if not Personnages.apparence(modele).is_empty():
-			visuel = Personnages.creer(modele)
+			visuel = Personnages.creer(modele, true)
 		else:
 			visuel = Modeles.instancier(modele, hash(nom))
 	if visuel:
@@ -838,7 +838,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 		var idm: String = str(m.get("id", "")) if m is Dictionary else str(m)
 		var ap := Personnages.apparence_combattant(idm) if idm != "" else ""
 		if ap != "":
-			perso = Personnages.creer(ap)
+			perso = Personnages.creer(ap, true)
 			break
 		# Une bête ou un monstre : son modèle animé (donnees/modeles.json).
 		var nom_modele := str(m.get("animal", "")) if m is Dictionary else ""

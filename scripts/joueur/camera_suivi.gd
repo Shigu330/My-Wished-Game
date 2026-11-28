@@ -6,7 +6,7 @@ extends Camera3D
 @export var decalage := Vector3(0.0, 5.5, 5.5)
 @export var reactivite := 6.0
 ## Transparence d'un décor qui cache le héros (0 = opaque, 1 = invisible).
-@export var estompe := 0.65
+@export var estompe := 0.97
 
 ## Décors estompés en ce moment.
 var _estompes: Array = []

@@ -76,7 +76,8 @@ static func apparence_combattant(id_combattant: String) -> String:
 
 ## Le modèle d'une apparence, avec animations et accessoires, ou null s'il n'y a pas de fichier
 ## (l'appelant garde alors sa capsule). « animations » reçoit l'AnimationPlayer s'il y en a un.
-static func creer(id_apparence: String) -> Node3D:
+## au_repos : hors combat, les armes qui ont une position « repos » sont rangées (dos, ceinture).
+static func creer(id_apparence: String, au_repos := false) -> Node3D:
 	var a := apparence(id_apparence)
 	if a.is_empty():
 		return null
@@ -98,7 +99,7 @@ static func creer(id_apparence: String) -> Node3D:
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
-	ajouter_accessoires(racine, a.get("accessoires", []))
+	ajouter_accessoires(racine, a.get("accessoires", []), au_repos)
 	var t4 := Time.get_ticks_usec()
 	if t4 - t0 > 15000:
 		Journal.info("Mesure personnage %s : fichier %.0f ms, instance %.0f ms, animations %.0f ms, accessoires %.0f ms." % [id_apparence, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
@@ -152,7 +153,7 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 
 ## Accroche chaque accessoire à son os. Sa place est donnée dans l'espace du personnage
 ## au repos ; on la convertit dans l'espace de l'os pour qu'il suive ensuite l'animation.
-static func ajouter_accessoires(racine: Node3D, liste: Array) -> void:
+static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false) -> void:
 	var squelette := _squelette(racine)
 	if squelette == null:
 		return
@@ -166,6 +167,9 @@ static func ajouter_accessoires(racine: Node3D, liste: Array) -> void:
 	var attaches := {}
 	var objets_charges: Array[String] = []
 	for acc in liste:
+		if au_repos and acc.get("repos") is Dictionary:
+			acc = acc.duplicate()
+			acc.merge(acc.repos, true)
 		var os: String = str(acc.get("os", "Hips"))
 		var idx := squelette.find_bone(os)
 		if idx == -1:
