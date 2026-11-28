@@ -17,3 +17,13 @@ desktop.ini
 # Blender (sauvegardes automatiques)
 *.blend1
 *.blend2
+
+# Textures que Godot extrait des .glb à l'import (régénérées sur chaque machine)
+/assets/decors/*/*.png
+/assets/decors/*/*.png.import
+/assets/creatures/*.png
+/assets/creatures/*.png.import
+/assets/monstres/*.png
+/assets/monstres/*.png.import
+/assets/personnages/pnj/*.png
+/assets/personnages/pnj/*.png.import
