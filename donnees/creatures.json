@@ -1,0 +1,46 @@
+{
+	"_info": "Stats des créatures du Pacte. base = niveau 1 (plus fragiles que les héros), croissance = gain par niveau (elles finissent plus fortes). xp : niveau n → n+1 coûte xp_base + xp_par_niveau × n. Une compétence à apprendre tous les « apprendre_tous » niveaux.",
+	"base": {
+		"pv_max": 70,
+		"attaque": 10,
+		"defense": 6,
+		"magie": 10,
+		"resistance": 6,
+		"vitesse": 11,
+		"precision": 95,
+		"esquive": 6,
+		"critique": 5,
+		"degats_crit": 50
+	},
+	"croissance": {
+		"pv_max": 9,
+		"attaque": 1.4,
+		"defense": 1.0,
+		"magie": 1.4,
+		"resistance": 1.0,
+		"vitesse": 0.5
+	},
+	"role_bonus": {
+		"tank": {
+			"pv_max": 0.2,
+			"defense": 0.15
+		},
+		"degats": {
+			"attaque": 0.1,
+			"magie": 0.1
+		},
+		"soin": {
+			"magie": 0.1,
+			"resistance": 0.1
+		},
+		"soutien": {
+			"vitesse": 0.1,
+			"esquive": 4
+		}
+	},
+	"xp_base": 30,
+	"xp_par_niveau": 10,
+	"apprendre_tous": 3,
+	"max_competences": 6,
+	"niveau_max": 60
+}

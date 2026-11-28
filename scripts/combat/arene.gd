@@ -10,6 +10,7 @@ const Regles := preload("res://scripts/combat/regles.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
+const Creature := preload("res://scripts/creatures/creature.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
@@ -111,10 +112,12 @@ func _ordre_du_tour() -> Array:
 
 func _tour_joueur(c) -> void:
 	# Chaque héros a un contrôleur : « local » aujourd'hui, un joueur en ligne plus tard.
-	if Partie.controleur(c.id) == "local":
+	# Une créature obéit au joueur de son héros.
+	var proprio: String = c.maitre if c.creature else c.id
+	if Partie.controleur(proprio) == "local":
 		_menu_competences(c)
 	else:
-		_ecrire("En attente de %s…" % Partie.nom_joueur(Partie.controleur(c.id)))
+		_ecrire("En attente de %s…" % Partie.nom_joueur(Partie.controleur(proprio)))
 	var action: Dictionary = await _action_validee
 	_vider_menu()
 	_fiche_panneau.visible = false
@@ -196,8 +199,98 @@ func _fin_combat(victoire: bool) -> void:
 	_banniere.modulate.a = 0.0
 	create_tween().tween_property(_banniere, "modulate:a", 1.0, 0.4)
 	_ecrire("Le groupe l'emporte." if victoire else "Le groupe se replie au dernier refuge.")
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(1.5).timeout
+	if victoire:
+		await _experience()
+	else:
+		await get_tree().create_timer(1.0).timeout
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+# --- Expérience et apprentissage (après une victoire) ---
+
+signal _choix_fin(valeur: String)
+
+
+func _experience() -> void:
+	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
+	var xp := int(groupe.get("xp", 40))
+	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque créature[/b]" % xp]
+	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
+	for c in combattants:
+		if not c.creature:
+			continue
+		var etat := Partie.creature(c.maitre)
+		var avant := Creature.nom(etat)
+		for ev in Creature.gagner_xp(etat, xp):
+			match ev.type:
+				"niveau":
+					lignes.append("%s passe au niveau [b]%d[/b]." % [Creature.nom(etat), ev.niveau])
+				"eveil", "forme":
+					lignes.append("[color=#%s][b]Évolution ![/b] %s devient %s.[/color]" % [C_OR.to_html(false), avant, ev.nom])
+					avant = ev.nom
+				"apprendre":
+					a_apprendre.append(c.maitre)
+		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.xp),
+			Creature.xp_pour_niveau_suivant(int(etat.niveau))])
+	if lignes.size() == 1:
+		return  # aucune créature dans l'équipe
+	_montrer_fiche("\n".join(lignes))
+	if a_apprendre.is_empty():
+		_vider_menu()
+		_titre_menu.text = "Fin du combat"
+		_bouton("Continuer", C_TEXTE, func(): _choix_fin.emit(""))
+		_focus_premier()
+		await _choix_fin
+		return
+	for id_heros in a_apprendre:
+		await _choisir_competence(id_heros)
+
+
+## La créature d'un héros choisit une compétence parmi trois propositions.
+func _choisir_competence(id_heros: String) -> void:
+	var etat := Partie.creature(id_heros)
+	var props := Creature.propositions(etat, 3, rng)
+	if props.is_empty():
+		return
+	_vider_menu()
+	_titre_menu.text = "%s apprend…" % Creature.nom(etat)
+	for id in props:
+		var comp: Dictionary = COMPETENCES.get(id, {})
+		if comp.is_empty():
+			continue
+		var b := _bouton_competence(comp, func(): _choix_fin.emit(id))
+		b.focus_entered.connect(func(): _montrer_fiche(_fiche_competence(null, comp) + "\n\n" + _texte_points(etat, id)))
+	_bouton("Passer", C_GRIS, func(): _choix_fin.emit(""))
+	_focus_premier()
+	var choisi: String = await _choix_fin
+	if choisi == "":
+		return
+	if etat.competences.size() >= int(Creature.reglages().get("max_competences", 6)):
+		_vider_menu()
+		_titre_menu.text = "Oublier quelle compétence ?"
+		for id in etat.competences:
+			_bouton(COMPETENCES.get(id, {}).get("nom", id), C_TEXTE, func(): _choix_fin.emit(id))
+		_bouton("Garder les anciennes", C_GRIS, func(): _choix_fin.emit(""))
+		_focus_premier()
+		var oubli: String = await _choix_fin
+		if oubli == "":
+			return
+		Creature.apprendre(etat, choisi, oubli)
+	else:
+		Creature.apprendre(etat, choisi)
+	Journal.info("%s apprend %s." % [Creature.nom(etat), choisi])
+
+
+## Effet d'une compétence sur l'évolution : parts d'éléments avant et après.
+func _texte_points(etat: Dictionary, id_comp: String) -> String:
+	var copie := etat.duplicate(true)
+	copie.competences = []  # pour contourner la limite pendant la simulation
+	Creature.apprendre(copie, id_comp)
+	var avant := ", ".join(Creature.parts(etat).map(func(x): return "%s %d %%" % [Elements.nom(x[0]), int(round(x[1] * 100))]))
+	var apres := ", ".join(Creature.parts(copie).map(func(x): return "%s %d %%" % [Elements.nom(x[0]), int(round(x[1] * 100))]))
+	return "[b]Évolution[/b]\nPoints d'élément maintenant : %s\nAprès : %s\n[color=#%s]%s[/color]" % [
+		avant if avant != "" else "aucun", apres if apres != "" else "aucun", C_GRIS.to_html(false), Creature.description_evolution(etat)]
 
 
 # --- Règles ---
@@ -477,6 +570,14 @@ func _fiche_combattant(c) -> String:
 	var elems := ", ".join(c.elements.map(func(e): return "[color=#%s]%s[/color]" % [Elements.couleur(e).to_html(false), Elements.nom(e)]))
 	var t := "[color=#%s][b]%s[/b][/color]  %s · %s · rangée %s\n" % [
 		titre_col, c.nom, c.role.capitalize(), elems, "avant" if c.rangee == "avant" else "arrière"]
+	if c.creature:
+		t += "Créature de %s · niveau %d" % [c.maitre.capitalize(), c.niveau]
+		if not c.bonus_elements.is_empty():
+			var bonus: PackedStringArray = []
+			for e in c.bonus_elements:
+				bonus.append("%s %+d %%" % [Elements.nom(e), int(round(c.bonus_elements[e] * 100))])
+			t += " · puissance " + ", ".join(bonus)
+		t += "\n"
 	t += "[table=4]"
 	t += "[cell][color=#%s]Stat   [/color][/cell][cell][color=#%s]Base   [/color][/cell][cell][color=#%s]Effets   [/color][/cell][cell][color=#%s]Final[/color][/cell]" % [
 		C_GRIS.to_html(false), C_GRIS.to_html(false), C_GRIS.to_html(false), C_GRIS.to_html(false)]
@@ -590,7 +691,15 @@ func _creer_equipes() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	if groupe.is_empty():
 		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
-	_placer_camp(_fiches(equipe), "heros", 1.0)
+	# Chaque héros est suivi de sa créature du Pacte, dans la même rangée.
+	var camp_heros: Array = []
+	for d in _fiches(equipe):
+		camp_heros.append(d)
+		if Partie.a_une_creature(d.id):
+			var fc := Creature.fiche_combat(Partie.creature(d.id), d.id, d.get("rangee", "avant"))
+			fc.competences = fc.competences.filter(func(c): return COMPETENCES.has(c))
+			camp_heros.append(fc)
+	_placer_camp(camp_heros, "heros", 1.0)
 	_placer_camp(_fiches(groupe.get("ennemis", [])), "ennemis", -1.0)
 
 
@@ -638,15 +747,15 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	n.position = pos
 	var corps := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.6 if c.camp == "heros" else 1.4
+	capsule.radius = 0.30 if c.creature else 0.35
+	capsule.height = 1.0 if c.creature else (1.6 if c.camp == "heros" else 1.4)
 	capsule.material = _materiau(c.couleur)
 	corps.mesh = capsule
 	corps.position.y = capsule.height / 2.0
 	n.add_child(corps)
 	var e := Label3D.new()
 	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	e.position.y = 2.15
+	e.position.y = 1.55 if c.creature else 2.15
 	e.font_size = 36
 	e.outline_size = 12
 	e.pixel_size = 0.006
@@ -816,9 +925,18 @@ func _creer_interface() -> void:
 	rangee_heros.add_theme_constant_override("separation", 8)
 	racine.add_child(rangee_heros)
 
+	var colonnes := {}  # id héros -> colonne (sa carte, puis celle de sa créature)
 	for c in combattants:
 		if c.camp == "heros":
-			rangee_heros.add_child(_creer_carte(c, 216.0))
+			var cle: String = c.maitre if c.creature else c.id
+			if not colonnes.has(cle):
+				var v := VBoxContainer.new()
+				v.add_theme_constant_override("separation", 4)
+				rangee_heros.add_child(v)
+				colonnes[cle] = v
+			colonnes[cle].add_child(_creer_carte(c, 216.0, c.creature))
+			if c.creature:
+				rangee_heros.offset_top = -206.0
 		else:
 			colonne_ennemis.add_child(_creer_carte(c, 250.0))
 
@@ -871,7 +989,7 @@ func _creer_interface() -> void:
 
 
 ## Carte d'un combattant : nom, élément, rangée, barre de PV, effets actifs.
-func _creer_carte(c, largeur: float) -> PanelContainer:
+func _creer_carte(c, largeur: float, compacte := false) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = largeur
 	var style := StyleBoxFlat.new()
@@ -900,11 +1018,16 @@ func _creer_carte(c, largeur: float) -> PanelContainer:
 	pastille.add_theme_color_override("font_color", c.couleur.lightened(0.25))
 	entete.add_child(pastille)
 
-	var info := Label.new()
-	info.text = "%s · %s" % [c.role.capitalize(), "avant" if c.rangee == "avant" else "arrière"]
-	info.add_theme_font_size_override("font_size", 12)
-	info.add_theme_color_override("font_color", C_GRIS)
-	col.add_child(info)
+	if compacte:
+		style.set_content_margin_all(5)
+		nom.add_theme_font_size_override("font_size", 14)
+		nom.text = "%s  niv. %d" % [c.nom, c.niveau]
+	else:
+		var info := Label.new()
+		info.text = "%s · %s" % [c.role.capitalize(), "avant" if c.rangee == "avant" else "arrière"]
+		info.add_theme_font_size_override("font_size", 12)
+		info.add_theme_color_override("font_color", C_GRIS)
+		col.add_child(info)
 
 	var barre := ProgressBar.new()
 	barre.show_percentage = false
@@ -922,7 +1045,10 @@ func _creer_carte(c, largeur: float) -> PanelContainer:
 	effets.bbcode_enabled = true
 	effets.fit_content = true
 	effets.scroll_active = false
-	effets.custom_minimum_size.y = 18
+	effets.custom_minimum_size.y = 14 if compacte else 18
+	if compacte:
+		barre.custom_minimum_size.y = 8
+		pv.add_theme_font_size_override("font_size", 11)
 	effets.add_theme_font_size_override("normal_font_size", 12)
 	col.add_child(effets)
 

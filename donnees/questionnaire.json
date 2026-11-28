@@ -1,0 +1,239 @@
+{
+	"_info": "Questionnaire du Pacte : 3 scènes par héros (+1 Bon, 0 Neutre, −1 Chaos), puis le paysage du cœur. Jauge de départ = somme × 20.",
+	"facteur_jauge": 20,
+	"heros": {
+		"aren": {
+			"titre": "Le Rempart",
+			"scenes": [
+				{
+					"texte": "Le village brûle. Tu ne peux tenir qu'une seule porte.",
+					"reponses": [
+						{
+							"texte": "Celle de la cave où les enfants sont cachés.",
+							"valeur": 1
+						},
+						{
+							"texte": "Celle de l'armurerie : elle sauvera plus de monde demain.",
+							"valeur": 0
+						},
+						{
+							"texte": "Celle que l'ennemi attaque, pour en abattre le plus possible.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Un déserteur de l'Empire se rend à toi, blessé.",
+					"reponses": [
+						{
+							"texte": "Je le protège et je le fais soigner.",
+							"valeur": 1
+						},
+						{
+							"texte": "Je l'interroge, puis je le laisse partir.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je le livre aux villageois.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Ton bouclier se fend juste avant l'assaut.",
+					"reponses": [
+						{
+							"texte": "Je reste devant quand même : ils comptent sur moi.",
+							"valeur": 1
+						},
+						{
+							"texte": "Je retarde l'assaut le temps de le réparer.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je prends celui d'un camarade tombé. Il n'en a plus besoin.",
+							"valeur": -1
+						}
+					]
+				}
+			]
+		},
+		"lys": {
+			"titre": "La Guérisseuse",
+			"scenes": [
+				{
+					"texte": "Il te reste un seul remède : un enfant et un officier ennemi sont blessés.",
+					"reponses": [
+						{
+							"texte": "L'enfant, puis je soigne l'officier avec mes dernières forces.",
+							"valeur": 1
+						},
+						{
+							"texte": "Celui qui a le plus de chances de survivre.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je l'échange à l'officier contre les plans de l'Empire.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Un rituel interdit sauverait ton ami, contre la vie d'un animal.",
+					"reponses": [
+						{
+							"texte": "Je refuse et je cherche une autre voie.",
+							"valeur": 1
+						},
+						{
+							"texte": "Seulement si l'animal était déjà mourant.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je l'accomplis sans hésiter.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Pour toi, la douleur c'est…",
+					"reponses": [
+						{
+							"texte": "Quelque chose qu'on doit apaiser.",
+							"valeur": 1
+						},
+						{
+							"texte": "Un signal qu'il faut écouter.",
+							"valeur": 0
+						},
+						{
+							"texte": "Une force qu'on peut prendre aux autres.",
+							"valeur": -1
+						}
+					]
+				}
+			]
+		},
+		"kael": {
+			"titre": "La Lame",
+			"scenes": [
+				{
+					"texte": "L'officier qui a brûlé ton village est à genoux devant toi.",
+					"reponses": [
+						{
+							"texte": "Je le ramène pour qu'il soit jugé.",
+							"valeur": 1
+						},
+						{
+							"texte": "Je l'épargne contre des informations.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je l'achève.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Tu peux empoisonner le puits du camp ennemi.",
+					"reponses": [
+						{
+							"texte": "Jamais : il y a des prisonniers dans ce camp.",
+							"valeur": 1
+						},
+						{
+							"texte": "Seulement l'abreuvoir des chevaux.",
+							"valeur": 0
+						},
+						{
+							"texte": "Le puits entier. La guerre finira plus vite.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Ce qui te rend fort, c'est…",
+					"reponses": [
+						{
+							"texte": "Ceux que je protège.",
+							"valeur": 1
+						},
+						{
+							"texte": "Des années d'entraînement.",
+							"valeur": 0
+						},
+						{
+							"texte": "Ma colère.",
+							"valeur": -1
+						}
+					]
+				}
+			]
+		},
+		"sena": {
+			"titre": "Le Sage",
+			"scenes": [
+				{
+					"texte": "Tu découvres que ton chef ment au groupe pour le protéger.",
+					"reponses": [
+						{
+							"texte": "Je dis la vérité à tout le monde.",
+							"valeur": 1
+						},
+						{
+							"texte": "Je lui en parle seul à seul.",
+							"valeur": 0
+						},
+						{
+							"texte": "Je garde le secret et je m'en servirai.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Un esprit double tes pouvoirs contre un souvenir que tu aimes.",
+					"reponses": [
+						{
+							"texte": "Je refuse.",
+							"valeur": 1
+						},
+						{
+							"texte": "Je marchande un souvenir moins précieux.",
+							"valeur": 0
+						},
+						{
+							"texte": "J'accepte.",
+							"valeur": -1
+						}
+					]
+				},
+				{
+					"texte": "Dans le groupe, ton rôle est de…",
+					"reponses": [
+						{
+							"texte": "Faire donner à chacun le meilleur de lui-même.",
+							"valeur": 1
+						},
+						{
+							"texte": "Faire marcher le plan.",
+							"valeur": 0
+						},
+						{
+							"texte": "Faire s'effondrer l'ennemi avant qu'il comprenne.",
+							"valeur": -1
+						}
+					]
+				}
+			]
+		}
+	},
+	"paysages": {
+		"feu": "La forge du village, ou le bord d'un volcan qui gronde.",
+		"vent": "Une falaise battue par le vent, au-dessus des nuages.",
+		"foudre": "Un plateau nu où l'orage éclate chaque soir.",
+		"eau": "Une rivière vive, ou la côte à marée haute.",
+		"flore": "Le cœur d'une vieille forêt, sous les mousses.",
+		"terre": "Une grotte fraîche au fond de la montagne.",
+		"faune": "La steppe où passent les grands troupeaux."
+	}
+}

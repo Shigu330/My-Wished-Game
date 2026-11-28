@@ -34,6 +34,12 @@ var critique := 5.0  # % de chance de coup critique
 var degats_crit := 50.0  # % de dégâts en plus sur un critique
 var competences: Array = []  # identifiants de compétences
 var couleur := Color.WHITE
+## Bonus de puissance par élément (affinité, forme) : {"feu": 0.10}.
+var bonus_elements := {}
+## Créatures : niveau et héros lié.
+var creature := false
+var niveau := 1
+var maitre := ""
 
 ## Effets actifs. Chaque effet : {id, nom, stat, valeur, tours, neuf, jusqu_au_tour}.
 ## « tours » = nombre d'actions du porteur pendant lesquelles l'effet reste actif.

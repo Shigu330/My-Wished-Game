@@ -1,5 +1,5 @@
 {
-	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur.",
+	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur. xp : expérience donnée à chaque créature en cas de victoire.",
 	"equipe_depart": [
 		"aren",
 		"kael",
@@ -14,7 +14,8 @@
 				"loup_de_cendre",
 				"eclaireur_imperial",
 				"arbaletrier_imperial"
-			]
+			],
+			"xp": 60
 		}
 	}
 }

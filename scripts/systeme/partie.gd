@@ -7,7 +7,7 @@ extends RefCounted
 const VERSION_JEU := "0.3.0"
 ## Format du fichier de sauvegarde. À augmenter quand il change, avec une
 ## conversion dans _migrer() pour que les anciennes sauvegardes restent lisibles.
-const VERSION_FORMAT := 3
+const VERSION_FORMAT := 4
 const FICHIER := "user://sauvegarde.json"
 
 const ARENE := "res://scenes/combat/arene.tscn"
@@ -41,8 +41,8 @@ static var drapeaux := {}
 # --- Joueurs et héros (prévu pour la coop à 4 : un joueur par héros) ---
 ## joueur -> {nom}. « local » = la personne devant l'écran.
 static var joueurs := {"local": {"nom": "Joueur"}}
-## héros -> {joueur, choix: {nom: valeur}, alignement: {bon, neutre, chaos}}.
-## Chaque héros garde ses propres choix et son alignement, même en solo.
+## héros -> {joueur, choix: {nom: valeur}, alignement: -100 (Chaos) … +100 (Bon), creature: {} }.
+## Chaque héros garde ses propres choix, son alignement et sa créature, même en solo.
 static var heros := {}
 ## Temps de jeu en secondes.
 static var temps_jeu := 0.0
@@ -132,6 +132,14 @@ static func _migrer(d: Dictionary) -> Dictionary:
 		d.joueurs = {"local": {"nom": "Joueur"}}
 		d.heros = {}
 		d.version_format = 3
+	if int(d.version_format) < 4:
+		# Format 3 → 4 : alignement en jauge (-100 à +100) au lieu de trois compteurs.
+		for id in d.get("heros", {}):
+			var h: Dictionary = d.heros[id]
+			if h.get("alignement") is Dictionary:
+				var a: Dictionary = h.alignement
+				h.alignement = clampi(int(a.get("bon", 0)) - int(a.get("chaos", 0)), -100, 100)
+		d.version_format = 4
 	return d
 
 
@@ -159,7 +167,7 @@ static func modifier_stat(id_combattant: String, stat: String, valeur) -> void:
 
 static func etat_heros(id: String) -> Dictionary:
 	if not heros.has(id):
-		heros[id] = {"joueur": "local", "choix": {}, "alignement": {"bon": 0, "neutre": 0, "chaos": 0}}
+		heros[id] = {"joueur": "local", "choix": {}, "alignement": 0, "creature": {}}
 	return heros[id]
 
 
@@ -172,23 +180,34 @@ static func nom_joueur(id_joueur: String) -> String:
 	return str(joueurs.get(id_joueur, {}).get("nom", id_joueur))
 
 
-## Enregistre un choix fait par un héros, et ce qu'il pèse sur son alignement.
-## ex. choix_heros("kael", "epargner_deserteur", true, "bon", 2)
-static func choix_heros(id_heros: String, nom: String, valeur, axe := "", poids := 0) -> void:
+## Seuils de la jauge d'alignement (Règles du Pacte) : Chaos ≤ -40, Bon ≥ +40.
+const SEUIL_ALIGNEMENT := 40
+
+
+## Enregistre un choix fait par un héros, et de combien il déplace son alignement.
+## ex. choix_heros("kael", "epargner_deserteur", true, 10)  (+ vers Bon, - vers Chaos)
+static func choix_heros(id_heros: String, nom: String, valeur, delta := 0) -> void:
 	var e := etat_heros(id_heros)
 	e.choix[nom] = valeur
-	if axe in ["bon", "neutre", "chaos"]:
-		e.alignement[axe] = int(e.alignement.get(axe, 0)) + poids
+	e.alignement = clampi(int(e.alignement) + delta, -100, 100)
 
 
-## Alignement dominant d'un héros : « bon », « neutre » ou « chaos ».
+static func jauge_alignement(id_heros: String) -> int:
+	return int(etat_heros(id_heros).alignement)
+
+
+## Alignement d'un héros : « bon », « neutre » ou « chaos ».
 static func alignement(id_heros: String) -> String:
-	var a: Dictionary = etat_heros(id_heros).alignement
-	var meilleur := "neutre"
-	for axe in ["bon", "chaos"]:
-		if int(a.get(axe, 0)) > int(a.get(meilleur, 0)):
-			meilleur = axe
-	return meilleur
+	var j := jauge_alignement(id_heros)
+	return "bon" if j >= SEUIL_ALIGNEMENT else ("chaos" if j <= -SEUIL_ALIGNEMENT else "neutre")
+
+
+static func creature(id_heros: String) -> Dictionary:
+	return etat_heros(id_heros).get("creature", {})
+
+
+static func a_une_creature(id_heros: String) -> bool:
+	return not creature(id_heros).is_empty()
 
 
 # --- Scènes ---

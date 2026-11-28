@@ -10,6 +10,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const EditeurDonnees := preload("res://scripts/systeme/editeur_donnees.gd")
+const Creature := preload("res://scripts/creatures/creature.gd")
 
 const C_FOND := Color(0.06, 0.05, 0.08, 0.94)
 const C_BRONZE := Color(0.56, 0.43, 0.25)
@@ -292,7 +293,14 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("rencontres", _cmd_rencontres, "rencontres <on|off>", "Active ou coupe les combats au contact des ennemis.", true)
 	ajouter_commande("drapeau", _cmd_drapeau, "drapeau [nom] [valeur]", "Affiche ou change un choix d'histoire.", true)
 	ajouter_commande("heros", _cmd_heros, "heros [id]", "Choix, alignement et joueur de chaque héros.")
-	ajouter_commande("choix", _cmd_choix, "choix <heros> <nom> <valeur> [bon|neutre|chaos poids]", "Enregistre un choix pour un héros.", true)
+	ajouter_commande("choix", _cmd_choix, "choix <heros> <nom> <valeur> [delta]", "Enregistre un choix pour un héros (delta : + vers Bon, - vers Chaos).", true)
+	ajouter_commande("alignement", _cmd_alignement, "alignement <heros> <valeur>", "Fixe la jauge d'alignement (-100 Chaos … +100 Bon).", true)
+	ajouter_commande("creature", _cmd_creature, "creature [heros]", "Détail de la créature d'un héros (stats, points d'élément, évolution).")
+	ajouter_commande("donner_creature", _cmd_donner_creature, "donner_creature <heros> <animal>", "Lie un animal à un héros (liste : « liste animaux »).", true)
+	ajouter_commande("niveau", _cmd_niveau, "niveau <heros> <n>", "Monte la créature d'un héros jusqu'au niveau n (évolutions comprises).", true)
+	ajouter_commande("xp", _cmd_xp, "xp <heros> <n>", "Donne de l'expérience à la créature d'un héros.", true)
+	ajouter_commande("apprendre", _cmd_apprendre, "apprendre <heros> <competence>", "La créature apprend une compétence (donne ses points d'élément).", true)
+	ajouter_commande("points", _cmd_points, "points <heros> <element> <n>", "Fixe les points d'un élément de la créature.", true)
 	ajouter_commande("liste", _cmd_liste, "liste <elements|competences|combattants|groupes>", "Liste les identifiants d'un fichier de données.")
 	ajouter_commande("mods", _cmd_mods, "mods", "Mods chargés.")
 	ajouter_commande("recharger", _cmd_recharger, "recharger", "Relit les données et les mods (pris en compte au prochain combat).")
@@ -476,8 +484,9 @@ func _cmd_heros(a: Array) -> String:
 	var t := ""
 	for id in ids:
 		var e := Partie.etat_heros(id)
-		t += "%s : joueur %s · alignement %s %s · choix %s\n" % [id, Partie.nom_joueur(e.joueur), Partie.alignement(id),
-			JSON.stringify(e.alignement), JSON.stringify(e.choix)]
+		var cr: Dictionary = e.get("creature", {})
+		t += "%s : joueur %s · alignement %s (%+d) · créature %s · choix %s\n" % [id, Partie.nom_joueur(e.joueur), Partie.alignement(id),
+			int(e.alignement), ("%s niv. %d" % [Creature.nom(cr), int(cr.niveau)]) if not cr.is_empty() else "aucune", JSON.stringify(e.choix)]
 	return t.strip_edges()
 
 
@@ -485,13 +494,86 @@ func _cmd_choix(a: Array) -> String:
 	if a.size() < 3:
 		return "Usage : choix <heros> <nom> <valeur> [bon|neutre|chaos poids]"
 	var v = JSON.parse_string(a[2])
-	Partie.choix_heros(a[0], a[1], v if v != null else a[2], a[3] if a.size() > 3 else "", int(a[4]) if a.size() > 4 else 0)
+	Partie.choix_heros(a[0], a[1], v if v != null else a[2], int(a[3]) if a.size() > 3 else 0)
 	return _cmd_heros([a[0]])
+
+
+func _cmd_alignement(a: Array) -> String:
+	if a.size() < 2 or not str(a[1]).is_valid_int():
+		return "Usage : alignement <heros> <valeur>"
+	Partie.etat_heros(a[0]).alignement = clampi(int(a[1]), -100, 100)
+	return _cmd_heros([a[0]])
+
+
+func _creature_de(id: String) -> Dictionary:
+	return Partie.creature(id)
+
+
+func _cmd_creature(a: Array) -> String:
+	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var ids: Array = a if not a.is_empty() else equipe
+	var t := ""
+	for id in ids:
+		var c := _creature_de(id)
+		if c.is_empty():
+			t += "%s : pas de créature.\n" % id
+			continue
+		var f := Creature.fiche_combat(c, id, "avant")
+		t += "%s → %s (%s, niv. %d, XP %d/%d, stade %d)\n" % [id, Creature.nom(c), c.animal, int(c.niveau), int(c.xp),
+			Creature.xp_pour_niveau_suivant(int(c.niveau)), Creature.stade(c)]
+		t += "  %s\n" % Creature.description_evolution(c)
+		t += "  Éléments : %s · bonus %s\n" % [", ".join(f.elements), JSON.stringify(f.bonus_elements)]
+		t += "  Points : %s\n" % ", ".join(Creature.parts(c).map(func(x): return "%s %.1f (%d %%)" % [x[0], float(c.points[x[0]]), int(round(x[1] * 100))]))
+		t += "  Compétences : %s\n" % ", ".join(c.competences)
+		t += "  PV %d · ATQ %d · DÉF %d · MAG %d · RÉS %d · VIT %d\n" % [f.pv_max, f.attaque, f.defense, f.magie, f.resistance, f.vitesse]
+	return t.strip_edges()
+
+
+func _cmd_donner_creature(a: Array) -> String:
+	if a.size() < 2 or Creature.animal(a[1]).is_empty():
+		return "Usage : donner_creature <heros> <animal>. Tape « liste animaux »."
+	Partie.etat_heros(a[0]).creature = Creature.nouvelle(a[1])
+	return _cmd_creature([a[0]])
+
+
+func _cmd_niveau(a: Array) -> String:
+	if a.size() < 2 or _creature_de(a[0]).is_empty() or not str(a[1]).is_valid_int():
+		return "Usage : niveau <heros> <n> (le héros doit avoir une créature)."
+	var c := _creature_de(a[0])
+	var t := ""
+	while int(c.niveau) < int(a[1]):
+		for e in Creature.monter_niveau(c):
+			if e.type in ["eveil", "forme"]:
+				t += "Évolution : %s !\n" % e.nom
+	c.xp = 0
+	return t + _cmd_creature([a[0]])
+
+
+func _cmd_xp(a: Array) -> String:
+	if a.size() < 2 or _creature_de(a[0]).is_empty():
+		return "Usage : xp <heros> <n>"
+	var ev := Creature.gagner_xp(_creature_de(a[0]), int(a[1]))
+	return "%d événement(s) : %s\n%s" % [ev.size(), JSON.stringify(ev), _cmd_creature([a[0]])]
+
+
+func _cmd_apprendre(a: Array) -> String:
+	if a.size() < 2 or _creature_de(a[0]).is_empty():
+		return "Usage : apprendre <heros> <competence>"
+	if not Creature.apprendre(_creature_de(a[0]), a[1]):
+		return "Impossible : compétence inconnue, déjà connue, ou 6 compétences déjà."
+	return _cmd_creature([a[0]])
+
+
+func _cmd_points(a: Array) -> String:
+	if a.size() < 3 or _creature_de(a[0]).is_empty() or not str(a[2]).is_valid_float():
+		return "Usage : points <heros> <element> <n>"
+	_creature_de(a[0]).points[a[1]] = float(a[2])
+	return _cmd_creature([a[0]])
 
 
 func _cmd_liste(a: Array) -> String:
 	var fichier: String = a[0] if not a.is_empty() else ""
-	var sections := {"elements": "elements", "competences": "competences", "combattants": "combattants", "groupes": "groupes"}
+	var sections := {"elements": "elements", "competences": "competences", "combattants": "combattants", "groupes": "groupes", "animaux": "animaux", "formes": "formes"}
 	if not sections.has(fichier):
 		return "Usage : liste <%s>" % "|".join(sections.keys())
 	var t := Donnees.table(fichier, sections[fichier])

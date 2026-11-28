@@ -1,0 +1,614 @@
+{
+	"_info": "Animaux du Pacte (Bestiaire). affinite : élément naturel (+10 % de puissance, points ×1,25). pente_stats : +0,10 = +10 %. eveils : nom au stade 2 selon l'élément. Les formes du stade 3 viennent de formes.json.",
+	"animaux": {
+		"renard_roux": {
+			"nom": "Renard roux",
+			"court": "Renard",
+			"affinite": "feu",
+			"role": "degats",
+			"pente_stats": {
+				"magie": 0.1,
+				"defense": -0.1
+			},
+			"eveils": {
+				"feu": "Renard de braise",
+				"vent": "Renard des bises",
+				"foudre": "Renard fulgurant",
+				"eau": "Renard des brumes",
+				"flore": "Renard-fougère",
+				"terre": "Renard d'ocre",
+				"faune": "Grand renard à trois queues"
+			},
+			"legendaire": {
+				"nom": "Renard aux neuf queues",
+				"effet": "Neuf queues de flamme qui dessinent une aurore au-dessus du combat."
+			},
+			"nature": "Pelage couleur de flamme, chasse au crépuscule quand le ciel rougeoie.",
+			"legende": "En Finlande, les aurores boréales s'appellent « les feux du renard » : sa queue ferait jaillir des étincelles en balayant la neige. En Asie, le renard magicien gagne une queue tous les cent ans.",
+			"competences_depart": [
+				"charge",
+				"flammeche"
+			]
+		},
+		"milan_noir": {
+			"nom": "Milan noir",
+			"court": "Milan",
+			"affinite": "feu",
+			"role": "degats",
+			"pente_stats": {
+				"vitesse": 0.1,
+				"pv_max": -0.1
+			},
+			"eveils": {
+				"feu": "Milan tison",
+				"vent": "Milan des hauteurs",
+				"foudre": "Milan-éclair",
+				"eau": "Milan pêcheur",
+				"flore": "Milan des cimes",
+				"terre": "Milan des falaises",
+				"faune": "Grand milan"
+			},
+			"legendaire": {
+				"nom": "Voleur de feu",
+				"effet": "Il porte une branche ardente dans ses serres et sème le feu sur toute la rangée."
+			},
+			"nature": "Rapace observé en Australie en train de saisir des brindilles en feu pour propager les incendies et faire fuir ses proies.",
+			"legende": "Les peuples aborigènes racontaient ces « oiseaux pyromanes » bien avant que la science les confirme : un vrai voleur de feu.",
+			"competences_depart": [
+				"charge",
+				"flammeche"
+			]
+		},
+		"taureau": {
+			"nom": "Taureau",
+			"court": "Taureau",
+			"affinite": "feu",
+			"role": "tank",
+			"pente_stats": {
+				"pv_max": 0.1,
+				"vitesse": -0.1
+			},
+			"eveils": {
+				"feu": "Taureau d'airain",
+				"vent": "Taureau des steppes",
+				"foudre": "Taureau-tonnerre",
+				"eau": "Taureau des fleuves",
+				"flore": "Taureau des prés",
+				"terre": "Taureau de granit",
+				"faune": "Aurochs"
+			},
+			"legendaire": {
+				"nom": "Taureau de Colchide",
+				"effet": "Corps de bronze, souffle de flammes, sabots qui font trembler le sol."
+			},
+			"nature": "Masse, charge, sang chaud : le taureau s'échauffe avant de foncer.",
+			"legende": "Dans la légende de la Toison d'or, les taureaux de Colchide ont des sabots de bronze et soufflent le feu.",
+			"competences_depart": [
+				"charge",
+				"flammeche"
+			]
+		},
+		"aigle_royal": {
+			"nom": "Aigle royal",
+			"court": "Aigle",
+			"affinite": "vent",
+			"role": "degats",
+			"pente_stats": {
+				"attaque": 0.1,
+				"pv_max": -0.1
+			},
+			"eveils": {
+				"feu": "Aigle solaire",
+				"vent": "Aigle des crêtes",
+				"foudre": "Aigle-tonnerre",
+				"eau": "Aigle des mers",
+				"flore": "Aigle des forêts",
+				"terre": "Aigle des pierres",
+				"faune": "Aigle de Haast"
+			},
+			"legendaire": {
+				"nom": "Roc",
+				"effet": "L'oiseau géant des contes, capable d'emporter un éléphant. Son ombre couvre la rangée ennemie."
+			},
+			"nature": "Plane des heures sur les courants chauds sans battre des ailes et pique à plus de 200 km/h.",
+			"legende": "Oiseau du roi des dieux chez les Grecs et les Romains, messager du ciel dans presque toutes les cultures.",
+			"competences_depart": [
+				"charge",
+				"rafale"
+			]
+		},
+		"martinet_noir": {
+			"nom": "Martinet noir",
+			"court": "Martinet",
+			"affinite": "vent",
+			"role": "soutien",
+			"pente_stats": {
+				"vitesse": 0.1,
+				"defense": -0.1
+			},
+			"eveils": {
+				"feu": "Martinet des cendres",
+				"vent": "Martinet sans-pattes",
+				"foudre": "Martinet-étincelle",
+				"eau": "Martinet des cascades",
+				"flore": "Martinet des feuilles",
+				"terre": "Martinet des falaises",
+				"faune": "Martinet géant"
+			},
+			"legendaire": {
+				"nom": "Apode éternel",
+				"effet": "Ne touche jamais le sol : immunisé aux effets de terrain, joue toujours parmi les premiers."
+			},
+			"nature": "Reste en vol jusqu'à dix mois d'affilée : il mange, boit et dort dans le ciel.",
+			"legende": "On le croyait sans pattes. Les blasons médiévaux en ont tiré la merlette, oiseau qui ne se pose jamais.",
+			"competences_depart": [
+				"charge",
+				"rafale"
+			]
+		},
+		"chouette_effraie": {
+			"nom": "Chouette effraie",
+			"court": "Effraie",
+			"affinite": "vent",
+			"role": "soutien",
+			"pente_stats": {
+				"resistance": 0.1,
+				"attaque": -0.1
+			},
+			"eveils": {
+				"feu": "Effraie des braises",
+				"vent": "Effraie silencieuse",
+				"foudre": "Effraie spectrale",
+				"eau": "Effraie des brumes",
+				"flore": "Effraie des ruines",
+				"terre": "Effraie des cavernes",
+				"faune": "Grand-duc"
+			},
+			"legendaire": {
+				"nom": "Messagère d'Athéna",
+				"effet": "Voit tout : révèle les stats complètes et les intentions des ennemis."
+			},
+			"nature": "Ses plumes frangées rendent son vol totalement silencieux.",
+			"legende": "Compagne de la déesse de la sagesse chez les Grecs ; ailleurs, messagère des esprits et des présages.",
+			"competences_depart": [
+				"charge",
+				"rafale"
+			]
+		},
+		"hermine": {
+			"nom": "Hermine",
+			"court": "Hermine",
+			"affinite": "foudre",
+			"role": "degats",
+			"pente_stats": {
+				"vitesse": 0.1,
+				"pv_max": -0.1
+			},
+			"eveils": {
+				"feu": "Hermine de braise",
+				"vent": "Hermine des bourrasques",
+				"foudre": "Hermine-éclair",
+				"eau": "Hermine des rives",
+				"flore": "Hermine des haies",
+				"terre": "Hermine des terriers",
+				"faune": "Glouton"
+			},
+			"legendaire": {
+				"nom": "Bête-tonnerre",
+				"effet": "Tombe avec la foudre, frappe deux fois par tour quand le ciel est chargé."
+			},
+			"nature": "Attaque d'un bond fulgurant ; sa « danse » saccadée fascine ses proies avant le coup.",
+			"legende": "Au Japon, la bête-tonnerre tombe du ciel avec l'éclair ; on la représente souvent comme une belette d'un blanc bleuté.",
+			"competences_depart": [
+				"charge",
+				"eclair"
+			]
+		},
+		"bouc": {
+			"nom": "Bouc",
+			"court": "Bouc",
+			"affinite": "foudre",
+			"role": "tank",
+			"pente_stats": {
+				"pv_max": 0.1,
+				"magie": -0.1
+			},
+			"eveils": {
+				"feu": "Bouc de soufre",
+				"vent": "Bouc des crêtes",
+				"foudre": "Bouc-tonnerre",
+				"eau": "Bouc des cascades",
+				"flore": "Bouc des alpages",
+				"terre": "Bouquetin de granit",
+				"faune": "Markhor"
+			},
+			"legendaire": {
+				"nom": "Bouc du char",
+				"effet": "Une fois par combat, revient à la vie avec 30 % de ses PV."
+			},
+			"nature": "Grimpe aux crêtes où tombent les orages ; ses coups de tête claquent comme le tonnerre.",
+			"legende": "Le dieu du tonnerre nordique voyage sur un char tiré par deux boucs. Il les mange le soir et les ressuscite chaque matin avec son marteau.",
+			"competences_depart": [
+				"charge",
+				"eclair"
+			]
+		},
+		"anguille_electrique": {
+			"nom": "Anguille électrique",
+			"court": "Anguille",
+			"affinite": "foudre",
+			"role": "degats",
+			"pente_stats": {
+				"magie": 0.1,
+				"defense": -0.1
+			},
+			"eveils": {
+				"feu": "Anguille ardente",
+				"vent": "Anguille volante",
+				"foudre": "Anguille-dynamo",
+				"eau": "Anguille des abysses",
+				"flore": "Anguille des roseaux",
+				"terre": "Anguille des grottes",
+				"faune": "Murène géante"
+			},
+			"legendaire": {
+				"nom": "Serpent d'éclair",
+				"effet": "Nage dans l'air comme dans l'eau ; ses décharges sautent d'un ennemi mouillé à l'autre."
+			},
+			"nature": "Produit des décharges allant jusqu'à 860 volts, le record du monde animal.",
+			"legende": "Les médecins antiques utilisaient les poissons électriques contre les maux de tête : la foudre qui guérit.",
+			"competences_depart": [
+				"charge",
+				"eclair"
+			]
+		},
+		"loutre": {
+			"nom": "Loutre",
+			"court": "Loutre",
+			"affinite": "eau",
+			"role": "soutien",
+			"pente_stats": {
+				"vitesse": 0.1,
+				"pv_max": -0.1
+			},
+			"eveils": {
+				"feu": "Loutre des sources chaudes",
+				"vent": "Loutre des écumes",
+				"foudre": "Loutre crépitante",
+				"eau": "Loutre des marées",
+				"flore": "Loutre des nénuphars",
+				"terre": "Loutre des galets",
+				"faune": "Loutre géante"
+			},
+			"legendaire": {
+				"nom": "Loutre d'or",
+				"effet": "Chaque victoire rapporte plus de butin ; elle protège l'allié qu'elle tient par la patte."
+			},
+			"nature": "Se sert de galets comme outils ; les loutres de mer se tiennent la patte pour ne pas dériver en dormant.",
+			"legende": "Dans les mythes nordiques, un être changé en loutre est tué, et sa famille exige une rançon d'or : l'origine d'un trésor maudit.",
+			"competences_depart": [
+				"charge",
+				"onde"
+			]
+		},
+		"rainette": {
+			"nom": "Rainette",
+			"court": "Rainette",
+			"affinite": "eau",
+			"role": "soin",
+			"pente_stats": {
+				"resistance": 0.1,
+				"attaque": -0.1
+			},
+			"eveils": {
+				"feu": "Rainette braise",
+				"vent": "Rainette planeuse",
+				"foudre": "Rainette des orages",
+				"eau": "Rainette des pluies",
+				"flore": "Rainette des feuilles",
+				"terre": "Crapaud de pierre",
+				"faune": "Grenouille-taureau"
+			},
+			"legendaire": {
+				"nom": "Mère des pluies",
+				"effet": "Fait tomber une pluie douce qui soigne toute l'équipe à chaque tour."
+			},
+			"nature": "Chante juste avant la pluie ; respire en partie par la peau, toujours humide.",
+			"legende": "Dans de nombreuses cultures, les grenouilles appellent la pluie. En Égypte, une déesse à tête de grenouille veillait sur les naissances.",
+			"competences_depart": [
+				"charge",
+				"onde"
+			]
+		},
+		"heron_cendre": {
+			"nom": "Héron cendré",
+			"court": "Héron",
+			"affinite": "eau",
+			"role": "degats",
+			"pente_stats": {
+				"attaque": 0.1,
+				"defense": -0.1
+			},
+			"eveils": {
+				"feu": "Héron de braise",
+				"vent": "Héron des vents",
+				"foudre": "Héron-éclair",
+				"eau": "Héron des lagunes",
+				"flore": "Héron des roselières",
+				"terre": "Héron des grèves",
+				"faune": "Bec-en-sabot"
+			},
+			"legendaire": {
+				"nom": "Bennu",
+				"effet": "Héron de la crue. Une fois par combat, renaît de l'eau avec la moitié de ses PV."
+			},
+			"nature": "Pêcheur immobile pendant de longues minutes, puis coup de bec instantané.",
+			"legende": "Le Bennu, héron sacré d'Égypte, renaissait avec la crue du Nil. Les Grecs en ont tiré le phénix.",
+			"competences_depart": [
+				"charge",
+				"onde"
+			]
+		},
+		"cerf_elaphe": {
+			"nom": "Cerf élaphe",
+			"court": "Cerf",
+			"affinite": "flore",
+			"role": "soin",
+			"pente_stats": {
+				"resistance": 0.1,
+				"defense": -0.1
+			},
+			"eveils": {
+				"feu": "Cerf de l'aube",
+				"vent": "Cerf des landes",
+				"foudre": "Cerf foudroyant",
+				"eau": "Cerf des gués",
+				"flore": "Cerf sylvestre",
+				"terre": "Cerf de pierre",
+				"faune": "Mégacéros"
+			},
+			"legendaire": {
+				"nom": "Cerf blanc",
+				"effet": "Ses bois fleurissent : soins sur toute la rangée et retrait d'une altération par tour."
+			},
+			"nature": "Ses bois tombent et repoussent chaque année, comme les branches d'un arbre.",
+			"legende": "Le dieu cornu des Celtes portait des bois de cerf et régnait sur la forêt. Le cerf blanc guide les égarés dans les légendes.",
+			"competences_depart": [
+				"charge",
+				"fouet_lianes"
+			]
+		},
+		"paresseux": {
+			"nom": "Paresseux",
+			"court": "Paresseux",
+			"affinite": "flore",
+			"role": "tank",
+			"pente_stats": {
+				"pv_max": 0.1,
+				"vitesse": -0.1
+			},
+			"eveils": {
+				"feu": "Paresseux braise",
+				"vent": "Paresseux des cimes",
+				"foudre": "Paresseux chargé",
+				"eau": "Paresseux nageur",
+				"flore": "Paresseux-mousse",
+				"terre": "Paresseux terrestre",
+				"faune": "Mégathérium"
+			},
+			"legendaire": {
+				"nom": "Mapinguari",
+				"effet": "Gardien de la forêt : encaisse les coups de la rangée et repousse de 8 % de ses PV par tour."
+			},
+			"nature": "Des algues vertes poussent dans sa fourrure et le camouflent dans les arbres.",
+			"legende": "En Amazonie, on parle du Mapinguari, géant velu de la forêt que certains rapprochent des paresseux géants disparus.",
+			"competences_depart": [
+				"charge",
+				"fouet_lianes"
+			]
+		},
+		"ecureuil_roux": {
+			"nom": "Écureuil roux",
+			"court": "Écureuil",
+			"affinite": "flore",
+			"role": "soutien",
+			"pente_stats": {
+				"vitesse": 0.1,
+				"pv_max": -0.1
+			},
+			"eveils": {
+				"feu": "Écureuil de braise",
+				"vent": "Écureuil volant",
+				"foudre": "Écureuil-étincelle",
+				"eau": "Écureuil des rives",
+				"flore": "Écureuil des chênes",
+				"terre": "Écureuil des terriers",
+				"faune": "Écureuil géant"
+			},
+			"legendaire": {
+				"nom": "Coureur de l'arbre-monde",
+				"effet": "Transmet un ordre : un allié rejoue immédiatement."
+			},
+			"nature": "Il enterre des graines et en oublie une partie : il plante des forêts entières.",
+			"legende": "Dans les mythes nordiques, un écureuil court sans cesse le long de l'arbre-monde pour porter les messages.",
+			"competences_depart": [
+				"charge",
+				"fouet_lianes"
+			]
+		},
+		"tortue": {
+			"nom": "Tortue",
+			"court": "Tortue",
+			"affinite": "terre",
+			"role": "tank",
+			"pente_stats": {
+				"defense": 0.1,
+				"vitesse": -0.1
+			},
+			"eveils": {
+				"feu": "Tortue de braise",
+				"vent": "Tortue des dunes",
+				"foudre": "Tortue-paratonnerre",
+				"eau": "Tortue des mers",
+				"flore": "Tortue-îlot",
+				"terre": "Tortue de granit",
+				"faune": "Tortue alligator"
+			},
+			"legendaire": {
+				"nom": "Tortue-Monde",
+				"effet": "Porte la rangée avant sur sa carapace : les alliés devant elle subissent 25 % de dégâts en moins."
+			},
+			"nature": "Carapace de plaques osseuses ; certaines vivent plus de cent cinquante ans.",
+			"legende": "En Inde, en Chine et chez plusieurs peuples d'Amérique, le monde repose sur le dos d'une tortue géante.",
+			"competences_depart": [
+				"charge",
+				"jet_pierre"
+			]
+		},
+		"blaireau": {
+			"nom": "Blaireau",
+			"court": "Blaireau",
+			"affinite": "terre",
+			"role": "degats",
+			"pente_stats": {
+				"attaque": 0.1,
+				"vitesse": -0.1
+			},
+			"eveils": {
+				"feu": "Blaireau charbon",
+				"vent": "Blaireau des landes",
+				"foudre": "Blaireau crépitant",
+				"eau": "Blaireau des berges",
+				"flore": "Blaireau des racines",
+				"terre": "Blaireau de roche",
+				"faune": "Ratel"
+			},
+			"legendaire": {
+				"nom": "Blaireau aux cent visages",
+				"effet": "Copie la dernière compétence utilisée par un ennemi."
+			},
+			"nature": "Creuse des terriers que les générations agrandissent pendant des siècles ; griffes faites pour la roche.",
+			"legende": "Au Japon, le blaireau métamorphe trompe les voyageurs en prenant d'autres visages.",
+			"competences_depart": [
+				"charge",
+				"jet_pierre"
+			]
+		},
+		"pangolin": {
+			"nom": "Pangolin",
+			"court": "Pangolin",
+			"affinite": "terre",
+			"role": "soin",
+			"pente_stats": {
+				"defense": 0.1,
+				"attaque": -0.1
+			},
+			"eveils": {
+				"feu": "Pangolin de bronze",
+				"vent": "Pangolin roulant",
+				"foudre": "Pangolin-aimant",
+				"eau": "Pangolin des rivières",
+				"flore": "Pangolin pomme-de-pin",
+				"terre": "Pangolin de fer",
+				"faune": "Pangolin géant"
+			},
+			"legendaire": {
+				"nom": "Perce-montagne",
+				"effet": "Ses écailles se détachent et deviennent des barrières sur tous les alliés."
+			},
+			"nature": "Couvert d'écailles dures ; il se roule en boule et devient presque impossible à blesser.",
+			"legende": "En Chine, on le croyait capable de percer les montagnes et de voyager sous la terre.",
+			"competences_depart": [
+				"charge",
+				"jet_pierre"
+			]
+		},
+		"loup_gris": {
+			"nom": "Loup gris",
+			"court": "Loup",
+			"affinite": "faune",
+			"role": "soutien",
+			"pente_stats": {
+				"attaque": 0.1,
+				"resistance": -0.1
+			},
+			"eveils": {
+				"feu": "Loup de braise",
+				"vent": "Loup des steppes",
+				"foudre": "Loup-tonnerre",
+				"eau": "Loup des fjords",
+				"flore": "Loup des forêts",
+				"terre": "Loup des cavernes",
+				"faune": "Loup sinistre"
+			},
+			"legendaire": {
+				"nom": "Loup dévoreur",
+				"effet": "Hurlement de meute : +15 % de Force à toute l'équipe, et sa morsure avale les bonus ennemis."
+			},
+			"nature": "Chasse en meute coordonnée ; chaque loup a sa place et son rôle.",
+			"legende": "Une louve nourrit les fondateurs de Rome ; dans le Nord, un loup géant doit dévorer le soleil à la fin des temps.",
+			"competences_depart": [
+				"charge",
+				"morsure"
+			]
+		},
+		"ours_brun": {
+			"nom": "Ours brun",
+			"court": "Ours",
+			"affinite": "faune",
+			"role": "tank",
+			"pente_stats": {
+				"pv_max": 0.1,
+				"vitesse": -0.1
+			},
+			"eveils": {
+				"feu": "Ours de braise",
+				"vent": "Ours des hauts plateaux",
+				"foudre": "Ours-tonnerre",
+				"eau": "Ours pêcheur",
+				"flore": "Ours des forêts",
+				"terre": "Ours des cavernes",
+				"faune": "Ours kodiak"
+			},
+			"legendaire": {
+				"nom": "Ours-guerrier",
+				"effet": "Sous 50 % de PV, entre en furie : +30 % de Force et ne peut plus tomber sous 1 PV pendant 2 tours."
+			},
+			"nature": "Force colossale ; il dort tout l'hiver sur ses réserves et se réveille affamé.",
+			"legende": "Les guerriers-fauves nordiques portaient une peau d'ours pour combattre. Une déesse celte à forme d'ours protégeait les bêtes.",
+			"competences_depart": [
+				"charge",
+				"morsure"
+			]
+		},
+		"sanglier": {
+			"nom": "Sanglier",
+			"court": "Sanglier",
+			"affinite": "faune",
+			"role": "degats",
+			"pente_stats": {
+				"attaque": 0.1,
+				"resistance": -0.1
+			},
+			"eveils": {
+				"feu": "Sanglier de braise",
+				"vent": "Sanglier des landes",
+				"foudre": "Sanglier fulgurant",
+				"eau": "Sanglier des fanges",
+				"flore": "Sanglier des chênaies",
+				"terre": "Sanglier de pierre",
+				"faune": "Entélodonte"
+			},
+			"legendaire": {
+				"nom": "Sanglier d'or",
+				"effet": "Ses soies brillent : charge qui traverse toute la rangée et aveugle les ennemis touchés."
+			},
+			"nature": "Charge tête baissée, ne recule jamais ; ses défenses se taillent toutes seules.",
+			"legende": "Le sanglier d'or d'un dieu nordique éclairait la nuit de ses soies ; le sanglier de Calydon ravageait tout un royaume.",
+			"competences_depart": [
+				"charge",
+				"morsure"
+			]
+		}
+	}
+}

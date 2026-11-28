@@ -26,7 +26,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.att = a.stat(r.s_att)
 			r.def = c.stat(r.s_def)
 			r.reduction = K_DEFENSE / (K_DEFENSE + r.def)
-			r.brut = comp.puissance * r.att * 2.0 * r.reduction
+			r.bonus = float(a.bonus_elements.get(comp.element, 0.0))
+			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus)
 			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
 			r.mult = Elements.multiplicateur(comp.element, c.elements)
 			r.touche = clampf(a.stat("precision") - c.stat("esquive"), 5.0, 100.0)
@@ -44,7 +45,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 				r.max = maxi(1, int(ceil(moy * (1.0 + ECART))))
 		"soin":
 			r.att = a.stat("magie")
-			r.min = int(round(comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE))
+			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0))
+			r.min = int(round((comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE) * (1.0 + r.bonus)))
 			r.max = r.min
 	return r
 
@@ -86,8 +88,9 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 					t += "   critique : %d à %d" % [int(r.min * r.mult_crit), int(ceil(r.max * r.mult_crit))]
 				t += "\n"
 			t += "Touche : [b]%d %%[/b]   Critique : [b]%d %%[/b] (×%.2f)\n" % [int(r.touche), int(r.crit), r.mult_crit]
-			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f) = %.1f" % [
-				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def, r.brut]
+			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f)%s = %.1f" % [
+				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def,
+				(" × (1 + %d %% affinité/forme)" % int(round(r.bonus * 100))) if r.bonus != 0.0 else "", r.brut]
 			if comp.element != "neutre":
 				t += "\nÉlément %s → %s : %+.1f pt → %s" % [
 					Elements.nom(comp.element), ", ".join(c.elements.map(func(e): return Elements.nom(e))),

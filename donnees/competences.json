@@ -1,5 +1,5 @@
 {
-	"_info": "Compétences. type: degats, soin, effet. nature: physique (ATQ/DÉF) ou magique (MAG/RÉS). cible: ennemi, allie, soi. portee: melee (rangée avant) ou distance. effets: stat, valeur (+0.30 = +30 %, en points pour precision/esquive/critique/degats_crit), tours.",
+	"_info": "Compétences. type: degats, soin, effet. nature: physique (ATQ/DÉF) ou magique (MAG/RÉS). cible: ennemi, allie, soi. portee: melee (rangée avant) ou distance. effets: stat, valeur (+0.30 = +30 %, en points pour precision/esquive/critique/degats_crit), tours. creature: true = compétence que les créatures peuvent apprendre ; chaque compétence apprise donne 1 point (ou « points ») à son élément pour l'évolution.",
 	"competences": {
 		"attaque": {
 			"nom": "Attaque",
@@ -29,7 +29,8 @@
 			"puissance": 1.1,
 			"cible": "ennemi",
 			"portee": "melee",
-			"desc": "Crocs de la bête."
+			"desc": "Crocs de la bête.",
+			"creature": true
 		},
 		"carreau": {
 			"nom": "Carreau",
@@ -59,7 +60,8 @@
 			"puissance": 1.0,
 			"cible": "ennemi",
 			"portee": "distance",
-			"desc": "Lames d'air à distance."
+			"desc": "Lames d'air à distance.",
+			"creature": true
 		},
 		"onde": {
 			"nom": "Onde",
@@ -69,7 +71,8 @@
 			"puissance": 1.0,
 			"cible": "ennemi",
 			"portee": "distance",
-			"desc": "Vague d'eau à distance."
+			"desc": "Vague d'eau à distance.",
+			"creature": true
 		},
 		"eclair": {
 			"nom": "Éclair",
@@ -79,7 +82,8 @@
 			"puissance": 1.2,
 			"cible": "ennemi",
 			"portee": "distance",
-			"desc": "Foudre tombée du ciel."
+			"desc": "Foudre tombée du ciel.",
+			"creature": true
 		},
 		"soin": {
 			"nom": "Soin",
@@ -175,6 +179,156 @@
 				}
 			],
 			"desc": "Se protège jusqu'à son prochain tour."
+		},
+		"charge": {
+			"nom": "Charge",
+			"type": "degats",
+			"nature": "physique",
+			"element": "neutre",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "Se jette sur la cible."
+		},
+		"flammeche": {
+			"nom": "Flammèche",
+			"type": "degats",
+			"nature": "magique",
+			"element": "feu",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "distance",
+			"creature": true,
+			"desc": "Petite boule de feu."
+		},
+		"griffe_ardente": {
+			"nom": "Griffe ardente",
+			"type": "degats",
+			"nature": "physique",
+			"element": "feu",
+			"puissance": 1.2,
+			"cible": "ennemi",
+			"portee": "melee",
+			"creature": true,
+			"desc": "Griffes rougies au feu."
+		},
+		"pique": {
+			"nom": "Piqué",
+			"type": "degats",
+			"nature": "physique",
+			"element": "vent",
+			"puissance": 1.1,
+			"cible": "ennemi",
+			"portee": "distance",
+			"creature": true,
+			"desc": "Plonge du ciel sur n'importe quelle rangée."
+		},
+		"decharge": {
+			"nom": "Décharge",
+			"type": "degats",
+			"nature": "physique",
+			"element": "foudre",
+			"puissance": 1.2,
+			"cible": "ennemi",
+			"portee": "melee",
+			"creature": true,
+			"desc": "Contact électrique."
+		},
+		"trombe": {
+			"nom": "Trombe",
+			"type": "degats",
+			"nature": "physique",
+			"element": "eau",
+			"puissance": 1.1,
+			"cible": "ennemi",
+			"portee": "melee",
+			"creature": true,
+			"desc": "Jet d'eau puissant au contact."
+		},
+		"pluie_douce": {
+			"nom": "Pluie douce",
+			"type": "soin",
+			"element": "eau",
+			"puissance": 0.9,
+			"cible": "allie",
+			"creature": true,
+			"desc": "Une pluie qui referme les plaies."
+		},
+		"fouet_lianes": {
+			"nom": "Fouet de lianes",
+			"type": "degats",
+			"nature": "physique",
+			"element": "flore",
+			"puissance": 1.1,
+			"cible": "ennemi",
+			"portee": "melee",
+			"creature": true,
+			"desc": "Lianes qui cinglent."
+		},
+		"epines": {
+			"nom": "Épines",
+			"type": "degats",
+			"nature": "magique",
+			"element": "flore",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "distance",
+			"creature": true,
+			"desc": "Pluie d'épines."
+		},
+		"jet_pierre": {
+			"nom": "Jet de pierre",
+			"type": "degats",
+			"nature": "physique",
+			"element": "terre",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "distance",
+			"creature": true,
+			"desc": "Lance un rocher."
+		},
+		"carapace": {
+			"nom": "Carapace",
+			"type": "effet",
+			"element": "terre",
+			"cible": "soi",
+			"creature": true,
+			"effets": [
+				{
+					"id": "carapace_def",
+					"stat": "defense",
+					"valeur": 0.4,
+					"tours": 2
+				}
+			],
+			"desc": "Se couvre de pierre."
+		},
+		"griffes": {
+			"nom": "Griffes",
+			"type": "degats",
+			"nature": "physique",
+			"element": "faune",
+			"puissance": 1.2,
+			"cible": "ennemi",
+			"portee": "melee",
+			"creature": true,
+			"desc": "Lacère la cible."
+		},
+		"hurlement": {
+			"nom": "Hurlement",
+			"type": "effet",
+			"element": "faune",
+			"cible": "allie",
+			"creature": true,
+			"effets": [
+				{
+					"id": "hurlement_atq",
+					"stat": "attaque",
+					"valeur": 0.15,
+					"tours": 3
+				}
+			],
+			"desc": "Galvanise un allié."
 		}
 	}
 }

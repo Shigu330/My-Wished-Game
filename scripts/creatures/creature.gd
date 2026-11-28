@@ -1,0 +1,294 @@
+extends RefCounted
+## Créatures du Pacte : niveaux, stats, compétences et évolution.
+## Tout est calculé à partir de l'état sauvegardé (Partie.heros[id].creature) et des
+## données (animaux.json, formes.json, creatures.json) : aucune règle n'est en dur
+## dans les scènes, et un mod peut ajouter un animal qui évoluera tout seul.
+##
+## État d'une créature : {animal, niveau, xp, competences: [], points: {element: n},
+##                        eveil: "" | element | "neutre", forme: {} (stade 3)}
+
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Elements := preload("res://scripts/combat/elements.gd")
+
+const STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
+	"precision", "esquive", "critique", "degats_crit"]
+const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit"]
+
+
+static func regles() -> Dictionary:
+	return Donnees.table("formes", "regles")
+
+
+static func reglages() -> Dictionary:
+	return Donnees._tables.get("creatures", {})
+
+
+static func animal(id: String) -> Dictionary:
+	return Donnees.entree("animaux", "animaux", id)
+
+
+## Nouvelle créature au niveau 1.
+static func nouvelle(id_animal: String) -> Dictionary:
+	var a := animal(id_animal)
+	var c := {"animal": id_animal, "niveau": 1, "xp": 0, "competences": [], "points": {}, "eveil": "", "forme": {}}
+	for comp in a.get("competences_depart", ["charge"]):
+		apprendre(c, comp)
+	return c
+
+
+# --- Niveaux et expérience ---
+
+static func xp_pour_niveau_suivant(niveau: int) -> int:
+	var r := reglages()
+	return int(r.get("xp_base", 30)) + int(r.get("xp_par_niveau", 10)) * niveau
+
+
+## Ajoute de l'expérience. Renvoie la liste des événements : {type: "niveau"|"eveil"|"forme"|"apprendre", …}.
+static func gagner_xp(c: Dictionary, xp: int) -> Array:
+	var evenements: Array = []
+	var niveau_max := int(reglages().get("niveau_max", 60))
+	c.xp = int(c.get("xp", 0)) + xp
+	while int(c.niveau) < niveau_max and c.xp >= xp_pour_niveau_suivant(int(c.niveau)):
+		c.xp -= xp_pour_niveau_suivant(int(c.niveau))
+		evenements.append_array(monter_niveau(c))
+	return evenements
+
+
+static func monter_niveau(c: Dictionary) -> Array:
+	c.niveau = int(c.niveau) + 1
+	var ev: Array = [{"type": "niveau", "niveau": c.niveau}]
+	ev.append_array(verifier_evolution(c))
+	if int(c.niveau) % int(reglages().get("apprendre_tous", 3)) == 0:
+		ev.append({"type": "apprendre"})
+	return ev
+
+
+# --- Compétences et points d'élément ---
+
+static func apprendre(c: Dictionary, id_comp: String, remplacer := "") -> bool:
+	var comp := Donnees.entree("competences", "competences", id_comp)
+	if comp.is_empty() or id_comp in c.competences:
+		return false
+	if remplacer != "" and remplacer in c.competences:
+		c.competences.erase(remplacer)
+	elif c.competences.size() >= int(reglages().get("max_competences", 6)):
+		return false
+	c.competences.append(id_comp)
+	var e: String = comp.get("element", "neutre")
+	if e != "neutre":
+		var poids := float(comp.get("points", 1.0))
+		if e == animal(c.animal).get("affinite", ""):
+			poids *= float(regles().get("affinite_points", 1.25))
+		c.points[e] = float(c.points.get(e, 0.0)) + poids
+	return true
+
+
+## Compétences que la créature peut apprendre maintenant ; celles de son affinité et
+## de ses éléments sont proposées en premier.
+static func propositions(c: Dictionary, nombre := 3, rng: RandomNumberGenerator = null) -> Array:
+	var toutes := Donnees.table("competences", "competences")
+	var possibles: Array = []
+	for id in toutes:
+		if toutes[id].get("creature", false) and not id in c.competences:
+			possibles.append(id)
+	possibles.sort()
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+	var favoris := [animal(c.animal).get("affinite", "")]
+	favoris.append_array(elements(c))
+	var choix: Array = []
+	# Une proposition dans un élément favori si possible, le reste au hasard.
+	var fav := possibles.filter(func(id): return toutes[id].get("element", "") in favoris)
+	if not fav.is_empty():
+		choix.append(fav[rng.randi_range(0, fav.size() - 1)])
+	while choix.size() < nombre and choix.size() < possibles.size():
+		var id = possibles[rng.randi_range(0, possibles.size() - 1)]
+		if not id in choix:
+			choix.append(id)
+	return choix
+
+
+## Part de chaque élément dans les points, triée de la plus grande à la plus petite : [[element, part], …].
+static func parts(c: Dictionary) -> Array:
+	var total := 0.0
+	for e in c.points:
+		total += float(c.points[e])
+	var liste: Array = []
+	for e in c.points:
+		liste.append([e, float(c.points[e]) / total if total > 0.0 else 0.0])
+	liste.sort_custom(func(a, b): return a[1] > b[1] or (a[1] == b[1] and a[0] < b[0]))
+	return liste
+
+
+# --- Évolution ---
+
+## Passe les stades atteints par le niveau. Renvoie les événements « eveil » / « forme ».
+static func verifier_evolution(c: Dictionary) -> Array:
+	var r := regles()
+	var ev: Array = []
+	var p := parts(c)
+	if c.eveil == "" and int(c.niveau) >= int(r.get("niveau_eveil", 15)):
+		if not p.is_empty() and p[0][1] >= float(r.get("part_eveil", 0.40)):
+			c.eveil = p[0][0]
+		else:
+			c.eveil = "neutre"
+		ev.append({"type": "eveil", "nom": nom(c)})
+	if c.forme.is_empty() and c.eveil != "" and int(c.niveau) >= int(r.get("niveau_forme", 35)):
+		c.forme = calculer_forme(c)
+		ev.append({"type": "forme", "nom": nom(c)})
+	return ev
+
+
+## Forme du stade 3, d'après l'éveil et les points actuels.
+static func calculer_forme(c: Dictionary) -> Dictionary:
+	var r := regles()
+	var a := animal(c.animal)
+	var principal: String = c.eveil
+	if principal == "neutre":
+		return {"type": "voie_neutre"}
+	var p := parts(c)
+	var part_principal := 0.0
+	var second := ""
+	for x in p:
+		if x[0] == principal:
+			part_principal = x[1]
+		elif second == "" and x[1] >= float(r.get("part_second", 0.25)):
+			second = x[0]
+	if second == "" or part_principal > float(r.get("part_pure", 0.70)):
+		if principal == a.get("affinite", ""):
+			return {"type": "legendaire", "elements": [principal]}
+		return {"type": "pure", "elements": [principal]}
+	return {"type": type_paire(principal, second), "elements": [principal, second]}
+
+
+## alliee (voisins sur le cercle, ou avec la Faune), equilibree (opposés), mixte (sinon).
+static func type_paire(a: String, b: String) -> String:
+	var r := regles()
+	var centre: String = r.get("centre", "faune")
+	if a == centre or b == centre:
+		return "alliee"
+	var cercle: Array = r.get("cercle", [])
+	var ia := cercle.find(a)
+	var ib := cercle.find(b)
+	if ia < 0 or ib < 0:
+		return "mixte"
+	var d := absi(ia - ib)
+	d = mini(d, cercle.size() - d)
+	if d == 1:
+		return "alliee"
+	if d == cercle.size() / 2:
+		return "equilibree"
+	return "mixte"
+
+
+static func cle_forme(a: String, b: String) -> String:
+	var l := [a, b]
+	l.sort()
+	return "+".join(l)
+
+
+## Éléments de la créature en combat.
+static func elements(c: Dictionary) -> Array:
+	if not c.forme.is_empty() and c.forme.has("elements"):
+		return c.forme.elements
+	if c.eveil != "" and c.eveil != "neutre":
+		return [c.eveil]
+	return ["neutre"]
+
+
+## Stade : 1 Spécimen, 2 Éveil, 3 Forme.
+static func stade(c: Dictionary) -> int:
+	return 3 if not c.forme.is_empty() else (2 if c.eveil != "" else 1)
+
+
+static func nom(c: Dictionary) -> String:
+	var a := animal(c.animal)
+	var court: String = a.get("court", a.get("nom", c.animal))
+	if not c.forme.is_empty():
+		match c.forme.type:
+			"voie_neutre":
+				return "%s de la Voie neutre" % a.get("nom", court)
+			"legendaire":
+				return a.get("legendaire", {}).get("nom", court)
+			"pure":
+				return "%s ancien" % a.get("eveils", {}).get(c.forme.elements[0], court)
+			_:
+				var f := Donnees.entree("formes", "formes", cle_forme(c.forme.elements[0], c.forme.elements[1]))
+				var nf: String = f.get("nom", "?")
+				if "faune" in c.forme.elements:
+					return "%s-%s" % [court, nf.to_lower()]
+				if nf.ends_with("é"):
+					return "%s %s" % [court, nf.to_lower()]
+				var voyelle := nf.substr(0, 1).to_lower() in ["a", "e", "i", "o", "u", "é", "è", "h"]
+				return "%s %s%s" % [court, "d'" if voyelle else "de ", nf]
+	if c.eveil != "" and c.eveil != "neutre":
+		return a.get("eveils", {}).get(c.eveil, court)
+	return a.get("nom", court)
+
+
+## Texte court du type d'évolution, pour l'interface.
+static func description_evolution(c: Dictionary) -> String:
+	var r := regles()
+	if not c.forme.is_empty():
+		match c.forme.type:
+			"voie_neutre":
+				return "Voie neutre : +%d %% à toutes les stats, aucune faiblesse." % int(float(r.get("voie_neutre_bonus", 0.1)) * 100)
+			"legendaire":
+				return "Légendaire : %s" % animal(c.animal).get("legendaire", {}).get("effet", "")
+			"pure":
+				return "Forme Pure : +%d %% sur %s." % [int(float(r.bonus_type.pure) * 100), Elements.nom(c.forme.elements[0])]
+			_:
+				var f := Donnees.entree("formes", "formes", cle_forme(c.forme.elements[0], c.forme.elements[1]))
+				return "Forme %s (%s, %+d %%) : %s" % [f.get("nom", "?"), c.forme.type, int(float(r.bonus_type.get(c.forme.type, 0.0)) * 100), f.get("desc", "")]
+	if c.eveil == "neutre":
+		return "Restée Neutre à l'éveil : en route vers la Voie neutre."
+	if c.eveil != "":
+		return "Éveil %s." % Elements.nom(c.eveil)
+	return "Spécimen. Éveil au niveau %d si un élément pèse au moins %d %% des points." % [
+		int(r.get("niveau_eveil", 15)), int(float(r.get("part_eveil", 0.4)) * 100)]
+
+
+## Bonus de puissance par élément : affinité, forme.
+static func bonus_elements(c: Dictionary) -> Dictionary:
+	var r := regles()
+	var b := {}
+	var aff: String = animal(c.animal).get("affinite", "")
+	if aff != "":
+		b[aff] = float(b.get(aff, 0.0)) + float(r.get("affinite_bonus", 0.10))
+	if not c.forme.is_empty() and c.forme.has("elements"):
+		var t: String = c.forme.type
+		var bonus := float(r.get("bonus_type", {}).get("pure" if t == "legendaire" else t, 0.0))
+		for e in c.forme.elements:
+			b[e] = float(b.get(e, 0.0)) + bonus
+	return b
+
+
+# --- Combat ---
+
+## Données de combattant pour l'arène (même format que combattants.json).
+static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dictionary:
+	var a := animal(c.animal)
+	var r := reglages()
+	var base: Dictionary = r.get("base", {})
+	var croissance: Dictionary = r.get("croissance", {})
+	var role_bonus: Dictionary = r.get("role_bonus", {}).get(a.get("role", ""), {})
+	var pente: Dictionary = a.get("pente_stats", {})
+	var neutre: bool = not c.forme.is_empty() and c.forme.type == "voie_neutre"
+	var d := {
+		"id": "creature_" + id_heros, "nom": nom(c), "camp": "heros", "role": "créature · " + str(a.get("role", "")),
+		"elements": elements(c), "rangee": rangee, "competences": c.competences.duplicate(),
+		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true,
+	}
+	var n := int(c.niveau) - 1
+	for s in STATS:
+		var v := float(base.get(s, 10)) + float(croissance.get(s, 0.0)) * n
+		var mult := 1.0 + float(pente.get(s, 0.0))
+		if s in STATS_PLATES:
+			v += float(role_bonus.get(s, 0.0))
+		else:
+			mult += float(role_bonus.get(s, 0.0))
+			if neutre:
+				mult += float(regles().get("voie_neutre_bonus", 0.10))
+		v *= mult
+		d[s] = int(round(v)) if not s in STATS_PLATES else v
+	return d
