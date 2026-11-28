@@ -498,11 +498,13 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	carte.append({"type": "bande", "pos": centre, "taille": taille, "couleur": couleur})
 
 
-func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable) -> Node3D:
-	# Lieu avec lequel on interagit (même fonctionnement qu'un PNJ, sans corps).
+## Lieu ou objet avec lequel on interagit (même fonctionnement qu'un PNJ, sans corps).
+## hauteur_nom : où son nom flotte (0 : pas de nom, quand un PNJ au même endroit l'affiche déjà).
+func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable, hauteur_nom := 1.6) -> Node3D:
 	var lieu := Node3D.new()
 	lieu.set_script(Pnj)
 	lieu.nom = nom
+	lieu.hauteur_nom = hauteur_nom
 	lieu.lignes = lignes
 	lieu.invite = invite
 	lieu.rayon = 2.5
@@ -511,6 +513,89 @@ func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite:
 	add_child(lieu)
 	carte.append({"type": "lieu", "noeud": lieu, "texte": nom})
 	return lieu
+
+
+## Un objet qu'on lit ou qu'on examine, pour qu'un lieu ait un corps :
+## "stele" (pierre gravée aux runes de cristal), "table" (table, lettre et bougie),
+## "panneau" (poteau indicateur), "pupitre" (livre ouvert). tourne : angle autour de Y.
+func _objet_a_lire(type: String, pos: Vector3, tourne := 0.0) -> Node3D:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	corps.rotation.y = tourne
+	var bois := _materiau(Color(0.42, 0.30, 0.19))
+	var bois_sombre := _materiau(Color(0.28, 0.20, 0.13))
+	var pierre := _materiau(Color(0.55, 0.55, 0.58))
+	var papier := _materiau(Color(0.93, 0.89, 0.78), false)
+	var runes := StandardMaterial3D.new()
+	runes.albedo_color = Color(0.62, 0.89, 0.88)
+	runes.emission_enabled = true
+	runes.emission = Color(0.62, 0.89, 0.88)
+	runes.emission_energy_multiplier = 1.4
+	var rayon_col := 0.5
+	match type:
+		"stele":
+			_piece(corps, BoxMesh, Vector3(0.9, 1.5, 0.3), Vector3(0.0, 0.75, 0.0), pierre)
+			_piece(corps, PrismMesh, Vector3(0.9, 0.35, 0.3), Vector3(0.0, 1.67, 0.0), pierre)
+			_piece(corps, BoxMesh, Vector3(1.2, 0.2, 0.5), Vector3(0.0, 0.1, 0.0), pierre)
+			for k in 4:
+				_piece(corps, BoxMesh, Vector3(0.5 - (k % 2) * 0.18, 0.06, 0.02), Vector3(0.0, 0.6 + k * 0.22, 0.16), runes)
+		"table":
+			_piece(corps, BoxMesh, Vector3(1.6, 0.08, 0.9), Vector3(0.0, 0.78, 0.0), bois)
+			for x in [-0.7, 0.7]:
+				for z in [-0.36, 0.36]:
+					_piece(corps, BoxMesh, Vector3(0.08, 0.76, 0.08), Vector3(x, 0.38, z), bois_sombre)
+			var lettre := _piece(corps, BoxMesh, Vector3(0.32, 0.01, 0.24), Vector3(-0.2, 0.83, 0.05), papier)
+			lettre.rotation.y = 0.3
+			_piece(corps, CylinderMesh, Vector3(0.04, 0.03, 0.04), Vector3(-0.12, 0.845, 0.08), _materiau(Color(0.62, 0.12, 0.14), false))
+			_piece(corps, CylinderMesh, Vector3(0.05, 0.18, 0.05), Vector3(0.5, 0.91, -0.2), papier)
+			var flamme := StandardMaterial3D.new()
+			flamme.albedo_color = Color(1.0, 0.8, 0.4)
+			flamme.emission_enabled = true
+			flamme.emission = Color(1.0, 0.7, 0.3)
+			flamme.emission_energy_multiplier = 2.5
+			_piece(corps, SphereMesh, Vector3(0.04, 0.07, 0.04), Vector3(0.5, 1.04, -0.2), flamme)
+			rayon_col = 0.8
+		"panneau":
+			_piece(corps, CylinderMesh, Vector3(0.08, 1.8, 0.08), Vector3(0.0, 0.9, 0.0), bois_sombre)
+			_piece(corps, BoxMesh, Vector3(1.0, 0.35, 0.06), Vector3(0.2, 1.5, 0.0), bois)
+			rayon_col = 0.2
+		"pupitre":
+			_piece(corps, CylinderMesh, Vector3(0.1, 1.0, 0.1), Vector3(0.0, 0.5, 0.0), bois_sombre)
+			var dessus := _piece(corps, BoxMesh, Vector3(0.6, 0.05, 0.45), Vector3(0.0, 1.05, 0.0), bois)
+			dessus.rotation.x = -0.4
+			var livre := _piece(corps, BoxMesh, Vector3(0.5, 0.04, 0.36), Vector3(0.0, 1.1, 0.02), papier)
+			livre.rotation.x = -0.4
+			rayon_col = 0.35
+	var col := CollisionShape3D.new()
+	var f := CylinderShape3D.new()
+	f.radius = rayon_col
+	f.height = 1.2
+	col.shape = f
+	col.position.y = 0.6
+	corps.add_child(col)
+	add_child(corps)
+	_marquer_bati(pos, Vector2.ONE * rayon_col * 2.0, Color(0.55, 0.55, 0.58), true)
+	return corps
+
+
+## Un morceau de forme simple (BoxMesh, CylinderMesh, PrismMesh, SphereMesh) de taille « t ».
+func _piece(parent: Node3D, genre, t: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var mesh: PrimitiveMesh = genre.new()
+	if mesh is CylinderMesh:
+		mesh.top_radius = t.x
+		mesh.bottom_radius = t.z
+		mesh.height = t.y
+	elif mesh is SphereMesh:
+		mesh.radius = t.x
+		mesh.height = t.y * 2.0
+	else:
+		mesh.size = t
+	mesh.material = mat
+	m.mesh = mesh
+	m.position = pos
+	parent.add_child(m)
+	return m
 
 
 func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0) -> void:

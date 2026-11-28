@@ -5,6 +5,8 @@ extends Node3D
 @export var lignes: PackedStringArray = []
 @export var rayon := 2.0
 @export var invite := "E : parler"
+## Nom affiché au-dessus (0 : pas de nom, par exemple quand un PNJ porte déjà le même).
+@export var hauteur_nom := 2.15
 ## Appelé à la fin du dialogue (ex. ouvrir le Pacte). Peut être vide.
 var action: Callable
 
@@ -37,11 +39,29 @@ func _ready() -> void:
 	zone.body_entered.connect(_on_entree)
 	zone.body_exited.connect(_on_sortie)
 
+	if hauteur_nom > 0.0:
+		var etiquette := Label3D.new()
+		etiquette.text = nom
+		etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		etiquette.position.y = hauteur_nom
+		etiquette.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
+		etiquette.font_size = 34
+		etiquette.outline_size = 10
+		etiquette.pixel_size = 0.006
+		etiquette.modulate = Color(0.96, 0.93, 0.84)
+		etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
+		# Lisible de près, discret de loin : le nom s'efface au-delà de 16 m.
+		etiquette.visibility_range_end = 16.0
+		etiquette.visibility_range_end_margin = 3.0
+		etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		etiquette.no_depth_test = false
+		add_child(etiquette)
+
 	_invite = Label3D.new()
 	# « E : parler » affiche la vraie touche d'interaction (disposition du clavier, remappage).
 	_invite.text = invite.replace("E :", "%s :" % load("res://scripts/systeme/controles.gd").touche("interagir")) if invite.begins_with("E :") else invite
 	_invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_invite.position.y = 2.0
+	_invite.position.y = (hauteur_nom + 0.35) if hauteur_nom > 0.0 else 2.0
 	_invite.font_size = 30
 	_invite.outline_size = 12
 	_invite.pixel_size = 0.006

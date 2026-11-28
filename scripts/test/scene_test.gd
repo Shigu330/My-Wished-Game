@@ -87,14 +87,14 @@ func _construire_decor() -> void:
 	_ajouter_bande(CERCLE + Vector3(0.0, 0.01, 0.0), Vector2(3.0, 3.0), Color(0.45, 0.42, 0.48) if not pacte_fait else Color(0.62, 0.52, 0.30))
 	if pacte_fait:
 		_ajouter_lieu("Cercle du Pacte", PackedStringArray([("%d pierre(s) brillent sur quatre. Le pacte est scellé. Les autres Appelés n'ont pas encore répondu…" % lies) if lies < 4 else "Les quatre pierres brillent. Le pacte des Appelés est scellé."]),
-			CERCLE, "E : examiner", Callable())
+			CERCLE, "E : examiner", Callable(), 2.6)
 	else:
 		_ajouter_lieu("Cercle du Pacte", PackedStringArray([
 			"Quatre pierres levées, une par Appelé. Au centre, la terre est nue et tiède.",
 			"Quand les Appelés entrent dans le cercle, leurs pierres se mettent à luire…",
 		]), CERCLE, "E : entrer dans le cercle", func():
 			Partie.sauver(chemin_scene(), heros.global_position)
-			get_tree().change_scene_to_file.call_deferred(PACTE))
+			get_tree().change_scene_to_file.call_deferred(PACTE), 2.6)
 
 	# Bêtes sauvages : on peut les apprivoiser en combat. Elles reviennent au prochain lancement.
 	_ajouter_ennemi("foret_renard", Vector3(-9.0, 0.0, -9.0), "renard_sauvage")

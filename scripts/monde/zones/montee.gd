@@ -54,7 +54,8 @@ func _construire_decor() -> void:
 	_ajouter_lieu("Racines gravées", PackedStringArray([
 		"Des marques anciennes courent sur l'écorce, à hauteur d'enfant.",
 		"« Qui monte nourrit la racine. Qui la blesse avec l'eau ou la terre lui rend des forces. »",
-	]), Vector3(-8.0, 0.0, 14.0), "E : lire", Callable())
+	]), Vector3(-8.0, 0.0, 14.0), "E : lire", Callable(), 2.3)
+	_objet_a_lire("stele", Vector3(-8.0, 0.0, 13.4))
 
 	# Rampe A, le long de la paroi ouest, jusqu'au 2e palier.
 	_rampe(Vector3(PALIER_2.x, 0.0, 7.0), Vector3(PALIER_2.x, PALIER_2.y, PALIER_2.z + TAILLE_PALIER.y / 2.0))
@@ -255,7 +256,8 @@ func _enigme_lianes() -> void:
 	_ajouter_lieu("Écorce gravée", PackedStringArray([
 		"Une inscription, à demi effacée par la sève :",
 		"« La sève monte : de la racine à la tige, de la tige à la feuille. »",
-	]), PALIER_2 + Vector3(-3.0, 0.0, 3.2), "E : lire", Callable())
+	]), PALIER_2 + Vector3(-3.0, 0.0, 3.2), "E : lire", Callable(), 2.3)
+	_objet_a_lire("stele", PALIER_2 + Vector3(-3.0, 0.0, 2.8))
 	if ouvert:
 		return
 	# Trois nœuds de lianes contre la paroi, dans le désordre.
@@ -343,7 +345,7 @@ func _apres_victoire(place: Vector3, sort: String) -> void:
 			_ajouter_lieu("La Mère-Racine, vaincue", PackedStringArray([
 				"La Mère-Racine s'est affaissée. Sa sève coule, grise et lente.",
 				"Ses yeux te suivent. Elle attend.",
-			]), place + Vector3(2.8, 0.0, 0.0), "E : décider de son sort", _sort_mere_racine)
+			]), place + Vector3(2.8, 0.0, 0.0), "E : décider de son sort", _sort_mere_racine, 4.5)
 		"libere":
 			# Une graine lumineuse, posée là où elle se tenait.
 			var graine := MeshInstance3D.new()
@@ -365,7 +367,7 @@ func _apres_victoire(place: Vector3, sort: String) -> void:
 			_obstacle(place + Vector3(1.5, 0.0, -2.2), 1.3)
 			_ajouter_lieu("La Mère-Racine", PackedStringArray([
 				"« Passez, Appelés. Je garde l'escalier, et le hameau avec. »",
-			]), place + Vector3(3.5, 0.0, -1.0), "E : parler", Callable())
+			]), place + Vector3(3.5, 0.0, -1.0), "E : parler", Callable(), 4.5)
 		"absorbe":
 			# Desséchée : tout est gris.
 			var arbre := Silhouettes.mere_racine()
@@ -377,7 +379,7 @@ func _apres_victoire(place: Vector3, sort: String) -> void:
 			_obstacle(place + Vector3(1.5, 0.0, -2.2), 1.3)
 			_ajouter_lieu("Ce qui reste de la Mère-Racine", PackedStringArray([
 				"Un tronc sec et gris. Plus rien ne bouge dans l'écorce.",
-			]), place + Vector3(3.5, 0.0, -1.0), "E : regarder", Callable())
+			]), place + Vector3(3.5, 0.0, -1.0), "E : regarder", Callable(), 4.5)
 
 
 ## L'escalier vers l'étage 2 : des marches qui montent vers une fente de lumière dans la paroi.

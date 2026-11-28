@@ -151,23 +151,24 @@ func _construire_decor() -> void:
 		else:
 			_ajouter_lieu("%s, prisonnier" % nom_p, PackedStringArray([
 				"La clé du sergent tourne dans la serrure. La cage s'ouvre.",
-			]), CAGE, "E : ouvrir la cage", func(): _delivrer(prisonnier))
+			]), CAGE, "E : ouvrir la cage", func(): _delivrer(prisonnier), 0.0)
 			_ajouter_pnj(nom_p, PackedStringArray(["…"]), CAGE + Vector3(0.0, 0.0, -0.6), Color(0.5, 0.6, 0.75))
 
 	if dabrel_battu:
 		# La lettre, sur la table du sergent.
 		var lettre_lue: bool = Partie.drapeaux.get("lettre_poste", false)
+		_objet_a_lire("table", CENTRE + Vector3(-2.0, 0.0, -6.3))
 		_ajouter_lieu("Table du sergent", PackedStringArray([
 			"Une lettre scellée d'un aigle, adressée au sergent Dabrel.",
 			"« Le cristal de cette tour suffira pour l'hiver. Ne traînez pas : la tour suivante est plus riche, et la Légate s'impatiente. »",
 			"La tour suivante ? Il y aurait donc d'autres tours… et l'Empire vient d'ailleurs.",
 		]), CENTRE + Vector3(-2.0, 0.0, -6.0), "E : lire la lettre" if not lettre_lue else "E : relire la lettre",
-			func(): Partie.drapeaux["lettre_poste"] = true)
+			func(): Partie.drapeaux["lettre_poste"] = true, 1.7)
 		if not Partie.drapeaux.has("sort_dabrel"):
 			_ajouter_lieu("Sergent Dabrel, désarmé", PackedStringArray([
 				"Dabrel est à genoux, sans arme. Son loup gronde, attaché à un pieu.",
 				"« Tuez-moi ou laissez-moi partir, mais décidez-vous. »",
-			]), CENTRE + Vector3(1.5, 0.0, -6.0), "E : décider de son sort", _sort_dabrel)
+			]), CENTRE + Vector3(1.5, 0.0, -6.0), "E : décider de son sort", _sort_dabrel, 0.0)
 			_ajouter_pnj("Sergent Dabrel", PackedStringArray(["« Alors ? »"]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22))
 
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), ROUTE, "depuis_poste", "Route marchande")
@@ -179,7 +180,7 @@ func _construire_decor() -> void:
 		_ajouter_lieu("Porte de la racine", PackedStringArray([
 			"Une porte taillée dans l'écorce de la racine maîtresse. Des chaînes impériales la ferment, avec un gros cadenas.",
 			"Le sergent du camp doit avoir la clé.",
-		]), PORTE + vers_porte * 1.6, "E : examiner", Callable())
+		]), PORTE + vers_porte * 1.6, "E : examiner", Callable(), 4.8)
 
 
 ## Centre de la racine maîtresse, vu du Poste (même hors étage, pour tester la zone seule).

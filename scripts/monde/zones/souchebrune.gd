@@ -84,7 +84,7 @@ func _construire_decor() -> void:
 	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
 		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",
 		"Ta créature et toi vous sentez reposés. La partie est sauvegardée.",
-	]), sanct, "E : se recueillir", func(): Partie.sauver(chemin_scene(), heros.global_position))
+	]), sanct, "E : se recueillir", func(): Partie.sauver(chemin_scene(), heros.global_position), 2.1)
 
 	# Habitants.
 	var nb := Partie.equipe_active().size()
@@ -117,6 +117,12 @@ func _construire_decor() -> void:
 		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
 	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5)
 
+	# Poteau indicateur à la sortie du hameau.
+	_objet_a_lire("panneau", Vector3(-24.0, 0.0, 3.0), PI)
+	_ajouter_lieu("Poteau indicateur", PackedStringArray([
+		"« ← Bois de Cendre · Cercle du Pacte »",
+		"Quelqu'un a gravé dessous, d'une main d'enfant : « la racine monte jusqu'au ciel ».",
+	]), Vector3(-24.0, 0.0, 3.0), "E : lire", Callable(), 2.1)
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), FORET, "depuis_hameau", "Bois de Cendre")
 
 
