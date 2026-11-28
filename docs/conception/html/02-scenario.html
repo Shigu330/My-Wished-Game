@@ -1,0 +1,472 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>L'Aube des Aubrins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout : une colonne de lecture, comme les autres pages de la tour. Le fil des 7 étages en frise, puis les personnages, les embranchements, les fins et les questions. Mêmes polices et couleurs d'éléments que la Boussole ; trois couleurs d'alignement en plus. */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --feu: #c9471f; --vent: #4f93a8; --foudre: #b88a00; --eau: #2a62c2; --flore: #2f8443; --terre: #84603a; --faune: #a83a62;
+  --bon: #2f7d8c; --neutre: #6e6a5e; --chaos: #9c2f2f;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+    --bon: #6cc6d6; --neutre: #b8b2a2; --chaos: #ef7a72; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+  --bon: #6cc6d6; --neutre: #b8b2a2; --chaos: #ef7a72; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 940px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.05; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.2rem; }
+p { margin: 0; max-width: 68ch; }
+ul, ol { margin: 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.feu { color: var(--feu); } .vent { color: var(--vent); } .foudre { color: var(--foudre); }
+.eau { color: var(--eau); } .flore { color: var(--flore); } .terre { color: var(--terre); } .faune { color: var(--faune); }
+.bon { color: var(--bon); } .neutre { color: var(--neutre); } .chaos { color: var(--chaos); }
+.el { font-weight: 700; white-space: nowrap; }
+
+.pitch { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 8px; }
+.pitch p { font-size: 1.05rem; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px 32px; }
+.grid2 > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.grid2 ul { padding-left: 1.1em; display: flex; flex-direction: column; gap: 5px; }
+
+.acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card .big { font-family: var(--display); font-size: 1.45rem; line-height: 1.15; }
+.card p { font-size: .96rem; }
+
+/* Frise des étages */
+.floors { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; }
+.floor { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 18px; padding: 22px 0; border-top: 1px solid var(--line); }
+.floor .num { font-family: var(--display); font-size: 2.4rem; line-height: 1; color: var(--c, var(--accent)); }
+.floor .body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.floor .meta { font-size: .85rem; color: var(--muted); }
+.floor .meta b { color: var(--c); }
+.floor dl { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: .96rem; }
+.floor dt { color: var(--muted); font-weight: 600; }
+.floor dd { margin: 0; }
+@media (max-width: 560px) { .floor dl { grid-template-columns: 1fr; } .floor dt { margin-top: 6px; } .floor { grid-template-columns: 2.2rem minmax(0,1fr); gap: 12px; } }
+.dilemma { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.opt { border: 1px solid var(--line); border-top: 3px solid var(--k); border-radius: 6px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.opt .k { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--k); }
+.opt b { font-family: var(--display); font-weight: 400; font-size: 1.08rem; }
+.opt p { font-size: .92rem; }
+.o-bon { --k: var(--bon); } .o-neutre { --k: var(--neutre); } .o-chaos { --k: var(--chaos); }
+.dq { font-size: .95rem; font-weight: 600; }
+
+/* Personnages */
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.person { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.person .who { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.person .who b { font-family: var(--display); font-weight: 400; font-size: 1.45rem; }
+.person .tag { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.person p { font-size: .95rem; }
+.person .arc { font-size: .92rem; color: var(--muted); }
+.ends3 { display: flex; flex-direction: column; gap: 3px; font-size: .9rem; }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 700px; font-size: .94rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+td.n { font-family: var(--display); font-size: 1.2rem; width: 2em; }
+
+.endings { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ending { border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--k); background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ending .k { font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--k); }
+.ending b { font-family: var(--display); font-weight: 400; font-size: 1.4rem; }
+.ending p { font-size: .95rem; }
+.ending .hook { color: var(--muted); font-size: .9rem; }
+.o-secret { --k: var(--accent); }
+
+.rules { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+ol.questions { padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+.final { font-family: var(--display); font-size: 1.25rem; line-height: 1.45; max-width: 60ch; }
+footer { color: var(--muted); font-size: .88rem; }
+a { color: var(--accent); }
+</style>
+
+<main>
+
+<header style="display:flex;flex-direction:column;gap:16px">
+  <span class="eyebrow">Le Reliquaire · scénario complet · validé le 28 novembre 2026 · sans code</span>
+  <h1>L'Aube des Aubrins</h1>
+  <p class="lead">L'histoire complète de la tour, du Bois de Cendre jusqu'à la Porte du Dehors : le peuple, les sept étages, les ennemis, les quatre Appelés, les choix qui changent la route et les quatre fins.</p>
+  <div class="pitch">
+    <p>Quatre enfants nés au premier étage d'une tour-refuge montent vers un ciel qu'ils n'ont jamais vu. Ils doivent chasser l'Empire qui vole le cristal de leur tour. En chemin, ils apprennent que leur refuge a été bâti sur une injustice, et que l'Empire vole le cristal pour survivre.</p>
+    <p>Le thème tient en deux verbes : <b>prendre ou rendre</b>. Chaque choix du jeu, du sort des gardiens au sort de la Légate, revient à cette question.</p>
+  </div>
+  <p style="font-size:.9rem;color:var(--muted)">Rien ici ne change ce qui a été validé dans <a href="https://claude.ai/artifact/1Nsz2agD2oHNR3x8TdE4rB">Le Reliquaire</a> et <a href="https://claude.ai/artifact/MfCUu3wsipYHNPTHPheQa4">Étage 1 : Les Racines</a>.</p>
+</header>
+
+<section>
+  <span class="eyebrow">Le monde</span>
+  <h2>Le peuple, l'Empire et la vieille faute</h2>
+  <div class="grid2">
+    <div>
+      <h3>Les Aubrins, peuple de la tour</h3>
+      <p>Quand les portes se sont fermées, les bâtisseurs ont fait une promesse au peuple de la tour : un jour viendrait <b>l'Aube</b>, le matin où la tour s'ouvrirait. Le peuple en a pris son nom. Notre tour s'appelle donc <b>le Reliquaire d'Aube</b>.</p>
+      <p>Avec les siècles, chaque étage a oublié les autres. Les Aubrins se sont séparés en petits peuples qui ne se connaissent plus : les gens de Souchebrune aux Racines, les Mareux aux Bassins, les Cavés à la Fracture, les Forgerons de braise aux Fournaises, les derniers Veilleurs du vent aux Hauts-Vents, et les Faîtiers au sommet. Monter, c'est aussi recoudre un peuple.</p>
+    </div>
+    <div>
+      <h3>L'Empire des Cendres</h3>
+      <p>La catastrophe porte un nom chez ceux qui l'ont vécue : <b>la Grande Cendrée</b>, des siècles de ciel noir et de terre stérile. Le peuple resté dehors y a survécu et se fait appeler <b>les Restés</b>. Sa capitale, <b>Ostrade</b>, est bâtie autour d'une tour ouverte de force il y a cent ans.</p>
+      <p>Ostrade ne vit que grâce au cristal : il purifie l'air et fait pousser les champs. Les Restés le brûlent vite, alors ils en cherchent toujours plus dans les tours encore fermées. Leur armée est menée dans notre tour par <b>la Légate Ismara Vorn</b>.</p>
+    </div>
+  </div>
+  <div class="card">
+    <span class="eyebrow">Ce qu'on apprend à l'étage 5</span>
+    <p><b>Le cristal est la sève du monde, figée.</b> Les bâtisseurs en ont tiré tant que la terre s'est desséchée : c'est leur machine qui a causé la Grande Cendrée. Ensuite, ils ont choisi qui entrerait dans les tours. Les ancêtres des Restés étaient leurs ouvriers, ceux qui ont construit les tours, et on les a laissés dehors.</p>
+    <p>L'Empire a donc raison d'être en colère. Mais en brûlant le cristal, il recommence l'erreur des bâtisseurs : à l'étage 6, on découvre que la cendre revient autour d'Ostrade. Absorber un gardien, c'est faire en petit la même chose.</p>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">La structure</span>
+  <h2>Trois actes pour sept étages</h2>
+  <div class="acts">
+    <div class="card">
+      <span class="eyebrow">Acte I · étages 1 à 3 · moitié du sol</span>
+      <span class="big">Le plafond</span>
+      <p>On découvre que l'Empire existe, qu'il vient d'ailleurs, et que la tour est plus grande qu'on le croyait. On retrouve les autres Appelés. Fin de l'acte : la rencontre avec Sorin, un Appelé d'une autre tour qui sert l'Empire.</p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Acte II · étages 4 et 5 · moitié du ciel</span>
+      <span class="big">Le ciel intérieur</span>
+      <p>La force et la vérité. La Fosse montre ce que l'Empire fait des habitants. Les ruines des bâtisseurs révèlent la vieille faute. Fin de l'acte : les héros savent que l'ennemi n'a pas entièrement tort.</p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Acte III · étages 6 et 7 · le sommet</span>
+      <span class="big">La Porte</span>
+      <p>Les pompes de l'Empire, le choix de ce qu'on fait du cristal, la trahison de Sorin par la Légate, puis le Faîte, la dernière gardienne et la Porte du Dehors.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">L'arc des sept étages</span>
+  <h2>Étage par étage</h2>
+  <p>Chaque étage a un gardien (choix Libérer, Honorer ou Absorber, déjà validé) et, en plus, <b>un dilemme d'histoire</b> qui pèse sur la jauge et change la suite. Les deux comptent dans la jauge de chaque héros, mais seul le sort des gardiens décide de la fin de la tour.</p>
+
+  <ol class="floors">
+
+    <li class="floor" style="--c: var(--flore)">
+      <span class="num">1</span>
+      <div class="body">
+        <h3>Les Racines</h3>
+        <span class="meta"><b>Flore</b> · Souchebrune · gardienne : la Mère-Racine · déjà conçu</span>
+        <p>Le bois fane. Les pierres du Cercle appellent les Appelés, leurs créatures naissent sans élément. On chasse la patrouille impériale, on prend le Poste, on délivre le 2<sup>e</sup> Appelé et on trouve la lettre qui parle de « la tour suivante ». Bastien, le marchand, aide les héros à passer.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>Le sergent éclaireur Dabrel et son loup de cendre.</dd>
+          <dt>On apprend</dt><dd>Que l'Empire existe et qu'il descend du haut.</dd>
+        </dl>
+        <span class="dq">Dilemme : le sergent Dabrel est vaincu et désarmé.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>L'épargner</b><p>On le laisse partir. Il reviendra à l'étage 3 comme déserteur et ouvrira une porte des mines.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>L'interroger</b><p>On le garde prisonnier au hameau. On gagne la carte de la Montée et du Poste de l'étage 2.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Le livrer au loup</b><p>Son propre loup se retourne contre lui. On peut capturer le loup de cendre. Les éclaireurs de l'étage 2 sont plus nombreux et sur leurs gardes.</p></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--eau)">
+      <span class="num">2</span>
+      <div class="body">
+        <h3>Les Bassins</h3>
+        <span class="meta"><b>Eau</b> · village lacustre des Mareux · gardien : Ondoire, le serpent des profondeurs</span>
+        <p>Les Mareux pêchent sur des lacs en escalier. Ils se croient seuls au monde, et pour eux, sous l'eau, il y a « les Abysses » : les héros qui montent d'en bas sont pris pour des revenants. On gagne leur confiance, puis le bateau. On rencontre le 3<sup>e</sup> Appelé, que les Mareux gardent enfermé comme un mauvais présage. Sur un éclaireur noyé, on trouve la pièce frappée d'un aigle.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>Des éclaireurs impériaux, et surtout la Doyenne Gué, qui a fait un marché avec eux.</dd>
+          <dt>On apprend</dt><dd>Que les autres étages ont des gens, et que la peur rend les gens prêts à trahir.</dd>
+        </dl>
+        <span class="dq">Dilemme : la Doyenne a promis les héros à l'Empire contre la paix du village.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>Le dire au village</b><p>On révèle le marché devant tous et on défend le village quand les éclaireurs arrivent. Les Mareux deviennent des alliés pour la fin.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>Partir en bateau</b><p>On s'en va sans scandale. Le village reste neutre et la Doyenne garde sa place.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Ouvrir l'écluse</b><p>On noie le camp impérial en lâchant le lac du haut. Les champs des Mareux sont noyés aussi. Le village a peur des héros.</p></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--terre)">
+      <span class="num">3</span>
+      <div class="body">
+        <h3>La Fracture</h3>
+        <span class="meta"><b>Terre</b> · mines de cristal, peuple des Cavés · gardien : le Mur, colosse de roche · temps fort d'<b>Aren</b></span>
+        <p>Les Cavés travaillent de force dans les mines de l'Empire. Parmi eux, Joran, le frère aîné d'Aren, parti il y a six ans par la Montée et qu'on croyait mort. Un soldat capturé parle de villes, de mers et d'autres tours, et personne ne le croit. On rencontre le 4<sup>e</sup> Appelé. Les mines sont tenues par <b>Sorin</b>, un garçon de notre âge avec une créature fanée et fusionnée : il est l'Appelé d'une autre tour, que l'Empire a déjà vidée. Premier combat contre lui.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>Sorin, le rival, et la garnison des mines.</dd>
+          <dt>On apprend</dt><dd>Que d'autres tours existent, et ce qui arrive à une tour soumise.</dd>
+        </dl>
+        <span class="dq">Dilemme : les Cavés sont prêts à se révolter.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>Les libérer tous</b><p>On mène la révolte jusqu'au bout. Tous sortent vivants, mais l'Empire renforce l'étage 4 en représailles.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>Négocier</b><p>Une trêve : moins d'heures, plus de vivres. Les mines tournent encore, mais l'Empire relâche Joran.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Effondrer la galerie</b><p>La garnison est écrasée, et des mineurs avec elle. Si on n'a pas sorti Joran avant, il meurt. Gros butin de cristal.</p></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--feu)">
+      <span class="num">4</span>
+      <div class="body">
+        <h3>Les Fournaises</h3>
+        <span class="meta"><b>Feu</b> · forges impériales, la Fosse · gardien : le Molosse de braise, enchaîné par l'Empire · temps fort de <b>Kael</b></span>
+        <p>Les Forgerons de braise fabriquent les armes de l'Empire. Pour garder le peuple calme, l'Empire a ouvert <b>la Fosse</b>, une arène où les habitants et leurs créatures se battent. Elle est tenue par Brasque, un forgeron aubrin passé à l'Empire. L'Empire a déjà maté le gardien : on doit le combattre en même temps que ses dresseurs. On découvre aussi que <b>Bastien</b> vend des renseignements à l'Empire depuis des années : c'est lui qui a guidé les éclaireurs jusqu'aux Racines. Deuxième combat contre Sorin, dans la Fosse, devant la foule.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>Brasque, Maître de la Fosse, et Sorin.</dd>
+          <dt>On apprend</dt><dd>Qu'il y a des traîtres chez nous, et que Sorin se bat pour qu'on lui rende sa tour.</dd>
+        </dl>
+        <span class="dq">Dilemme : la finale de la Fosse. Brasque propose un marché.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>Retourner la Fosse</b><p>On refuse d'achever le perdant et on appelle la foule à se lever. Les forges s'arrêtent, les Forgerons rejoignent les héros.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>Gagner le titre</b><p>On gagne à la loyale. Le titre de champion donne le laisser-passer vers l'étage 5. Rien ne change pour les Forgerons.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Devenir champion de l'Empire</b><p>On accepte l'offre de Brasque : armes impériales forgées sur mesure, et les soldats nous laissent passer. On joue double jeu jusqu'à l'étage 6.</p></div>
+        </div>
+        <p style="font-size:.92rem;color:var(--muted)">Choix secondaire sur Bastien : lui pardonner (il redevient un marchand fidèle et vend des objets rares), s'en servir pour piéger l'Empire (neutre), ou le dénoncer à la foule (chaos, il disparaît de la tour avec sa boutique).</p>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--vent)">
+      <span class="num">5</span>
+      <div class="body">
+        <h3>Les Hauts-Vents</h3>
+        <span class="meta"><b>Vent</b> · îles suspendues, ruines des bâtisseurs · gardien : Haute-Aile, l'oiseau-tempête · temps fort de <b>Sena</b></span>
+        <p>Les îles flottent dans des nuages intérieurs. Les derniers Veilleurs du vent, un ordre presque éteint, gardent l'Archive des bâtisseurs : des cristaux où restent leurs voix. On y apprend la vieille faute (voir plus haut). L'Empire a amarré ici sa barge volante, commandée par la capitaine Hald. On la prend, et elle devient l'engin volant du jeu. Des oiseaux migrateurs entrent par une brèche du plafond.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>La capitaine Hald et l'équipage de la barge.</dd>
+          <dt>On apprend</dt><dd>Toute la vérité sur la Grande Cendrée et sur les Restés.</dd>
+        </dl>
+        <span class="dq">Dilemme : que faire de la vérité ?</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>La dire à toute la tour</b><p>On fait passer les voix de l'Archive par les cristaux de chaque palier. Les étages se révoltent à moitié : la honte, la colère, mais aussi la pitié pour les Restés.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>La garder</b><p>Les Veilleurs gardent le secret, et les Appelés aussi. La tour reste calme. On gagne la confiance des Veilleurs et leur sanctuaire.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Apprendre à pomper</b><p>On vole dans l'Archive la méthode des bâtisseurs pour tirer le cristal. Nouvelles compétences de drain pour les héros, et les Veilleurs nous bannissent.</p></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--foudre)">
+      <span class="num">6</span>
+      <div class="body">
+        <h3>Le Ciel captif</h3>
+        <span class="meta"><b>Foudre</b> · orage permanent, machines anciennes · gardien : le Cœur-d'Orage, créature-machine · temps fort de <b>Lys</b></span>
+        <p>Personne ne vit ici. L'Empire a branché ses pompes sur le cœur de la tour, et l'orage est le cœur qui se débat. On y rencontre <b>Hesk</b>, l'ingénieure des pompes. Elle vient d'Ostrade, et sa fille respire grâce au cristal qu'on envoie là-bas. Elle montre ses relevés : la cendre revient autour d'Ostrade. Pendant ce temps, la Légate juge Sorin trop lent et absorbe sa créature sous nos yeux. Sorin, brisé, peut devenir un allié.</p>
+        <dl>
+          <dt>Ennemi</dt><dd>Les gardes des pompes, puis le gardien, que les pompes ont rendu fou.</dd>
+          <dt>On apprend</dt><dd>Que l'Empire refait l'erreur des bâtisseurs, et que la Légate n'épargne personne, même les siens.</dd>
+        </dl>
+        <span class="dq">Dilemme : les pompes.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>Partager</b><p>Avec Hesk, on règle les pompes pour ne prendre qu'une petite part, que la tour peut se permettre. Il faut l'avoir convaincue. Ouvre la fin secrète.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>Couper</b><p>On arrête tout. La tour guérit, l'orage se calme. Ostrade perd sa source, et Hesk repart en pleurant.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Surcharger</b><p>On fait sauter les pompes : la flotte et la garnison sont détruites. L'étage 6 devient une ruine morte, et la tour perd un peu de son cœur.</p></div>
+        </div>
+      </div>
+    </li>
+
+    <li class="floor" style="--c: var(--faune)">
+      <span class="num">7</span>
+      <div class="body">
+        <h3>Le Faîte</h3>
+        <span class="meta"><b>Faune</b> · sommet vivant, quartier général de l'Empire · gardienne : l'Aînée · boss final : la Légate et Morne</span>
+        <p>Les Faîtiers vivent sous l'Empire depuis vingt ans et se sont habitués. La Légate tient l'Aînée, la toute première créature de la tour, mère de toutes les bêtes de la tour, enchaînée au pied de la Porte. Elle s'en sert pour dompter les bêtes du sommet. L'Aînée se souvient des bâtisseurs, et c'est elle qui explique pourquoi les créatures du Pacte naissent sans élément : ce sont des bêtes du premier Pacte, d'avant le cristal, qui peuvent vivre sans lui.</p>
+        <p>Le combat contre l'Aînée change selon les étages : avec quatre gardiens Libérés ou plus, elle refuse de combattre et se laisse délivrer. Ensuite vient la Légate, fusionnée avec <b>Morne</b>, une chimère faite des gardiens de trois tours qu'elle a déjà absorbées. Les alliés gagnés dans les étages viennent aider pendant ce combat.</p>
+        <span class="dq">Dilemme : la Légate est vaincue.</span>
+        <div class="dilemma">
+          <div class="opt o-bon"><span class="k">Bon</span><b>La convaincre</b><p>On lui fait entendre l'Archive et les relevés de Hesk. Possible seulement si on a dit la vérité à l'étage 5 ou partagé à l'étage 6. Elle retire ses troupes.</p></div>
+          <div class="opt o-neutre"><span class="k">Neutre</span><b>La renvoyer</b><p>On la laisse repartir vaincue, avec un message pour Ostrade : cette tour ne se rend pas.</p></div>
+          <div class="opt o-chaos"><span class="k">Chaos</span><b>Absorber Morne</b><p>On boit la chimère : trois tours d'un coup. Puissance énorme, Marque du Chaos maximale. La Légate meurt.</p></div>
+        </div>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">Personnages principaux</span>
+  <h2>Les quatre Appelés</h2>
+  <p>Ils ont tous environ dix-huit ans et sont nés à Souchebrune. Chacun a son propre fil, avec un temps fort sur un étage et trois épilogues selon sa jauge. Les rôles, éléments et titres sont ceux déjà dans le jeu.</p>
+  <div class="people">
+    <div class="person">
+      <div class="who"><b>Aren</b><span class="tag">Le Rempart · tank · <span class="terre">Terre</span></span></div>
+      <p>Fils du bûcheron du hameau. Calme, lent à parler, il porte la famille depuis que son frère Joran est parti par la Montée. Il a peur de perdre encore quelqu'un.</p>
+      <p class="arc"><b>Fil :</b> retrouver Joran à la Fracture et décider s'il faut protéger les siens, ou les laisser choisir leur route.</p>
+      <div class="ends3"><span class="bon">Bon : il laisse Joran mener les Cavés, et part l'esprit léger.</span><span class="neutre">Neutre : il ramène Joran à Souchebrune et devient le mur du hameau.</span><span class="chaos">Chaos : il ne lâche plus personne, et sa protection devient une prison.</span></div>
+    </div>
+    <div class="person">
+      <div class="who"><b>Kael</b><span class="tag">La Lame · dégâts · <span class="feu">Feu</span></span></div>
+      <p>Fille d'une chasseuse tuée par les éclaireurs l'hiver dernier, ce qui a été le premier signe de l'Empire au hameau. Rapide, en colère, drôle quand elle ne se bat pas. Elle veut être assez forte pour que ça n'arrive plus.</p>
+      <p class="arc"><b>Fil :</b> la Fosse. Elle se reconnaît dans Sorin, et la foule lui offre ce qu'elle cherche : la force et l'admiration.</p>
+      <div class="ends3"><span class="bon">Bon : elle choisit pour qui se battre, et forme les Forgerons à se défendre.</span><span class="neutre">Neutre : elle devient la meilleure lame de la tour, sans plus.</span><span class="chaos">Chaos : elle devient ce qu'elle haïssait, et l'Empire voudrait l'enrôler.</span></div>
+    </div>
+    <div class="person">
+      <div class="who"><b>Sena</b><span class="tag">Le Sage · soutien · <span class="vent">Vent</span></span></div>
+      <p>Élève de Mère Hulotte, l'ancienne qui garde les contes. Il lit l'écriture des bâtisseurs mieux que personne. Curieux, poli, un peu trop sûr d'avoir raison.</p>
+      <p class="arc"><b>Fil :</b> la vérité. Il a toujours vénéré les bâtisseurs, et l'Archive lui apprend ce qu'ils ont fait.</p>
+      <div class="ends3"><span class="bon">Bon : il écrit la vraie histoire et l'enseigne à toute la tour.</span><span class="neutre">Neutre : il rejoint les Veilleurs et garde le savoir.</span><span class="chaos">Chaos : il veut finir l'œuvre des bâtisseurs, en mieux. Il fait peur.</span></div>
+    </div>
+    <div class="person">
+      <div class="who"><b>Lys</b><span class="tag">La Guérisseuse · soin · <span class="eau">Eau</span></span></div>
+      <p>Apprentie du sanctuaire, elle soigne depuis l'enfance. Douce, têtue, elle ne supporte pas qu'on souffre devant elle. Elle sent le bois mourir avant tout le monde.</p>
+      <p class="arc"><b>Fil :</b> ce que coûte un soin. À l'étage 6, elle comprend que son pouvoir tire sur le cœur de la tour, comme les pompes. Sa rencontre avec Hesk, une mère qui pompe pour soigner sa fille, est le cœur de son fil.</p>
+      <div class="ends3"><span class="bon">Bon : elle apprend à soigner en rendant autant qu'elle prend.</span><span class="neutre">Neutre : elle reste à son sanctuaire, soignante prudente.</span><span class="chaos">Chaos : son soin devient drain, et elle trouve ça juste.</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="eyebrow">Écrits pour marcher seuls ou ensemble</span>
+    <ul class="rules" style="padding-left:1.1em">
+      <li><b>Chaque Appelé peut être le héros principal.</b> L'histoire générale ne suppose aucun héros précis. Les scènes clés ont une réplique par Appelé, écrite selon son caractère.</li>
+      <li><b>Les absents sont rencontrés dans un ordre fixe</b> : Poste impérial (étage 1), village des Mareux (étage 2), mines (étage 3). La scène de rencontre est la même, et seule la présentation change selon l'Appelé. Exemple : Aren prisonnier au Poste se bat avec ses chaînes, Sena prisonnier essaie de convaincre ses gardes.</li>
+      <li><b>En Compagnie</b>, chaque Appelé rejoint l'équipe et son temps fort se joue normalement. Les liens entre Appelés ont des petites scènes au palier (Aren et Kael se disputent sur la prudence, Sena et Lys sur la vérité).</li>
+      <li><b>En Solitaire</b>, les autres Appelés vivent leur fil de leur côté. On les croise aux paliers, ils racontent ce qui leur est arrivé, et on voit le résultat : Joran retrouvé ou pas, Kael championne ou non. Leur temps fort se joue comme une scène où l'on aide sans être le personnage principal.</li>
+      <li><b>À plusieurs</b>, le temps fort d'un étage donne la parole au joueur dont c'est le fil. C'est lui qui fait le choix de la scène (par exemple, Aren décide pour Joran). Le dilemme de l'étage, lui, se vote à la majorité comme pour les gardiens.</li>
+      <li><b>Les épilogues sont personnels.</b> Chaque héros reçoit l'épilogue de sa propre jauge, même si la fin de la tour a été votée par le groupe.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Personnages principaux</span>
+  <h2>Les ennemis et les alliés</h2>
+  <div class="people">
+    <div class="person">
+      <div class="who"><b>La Légate Ismara Vorn</b><span class="tag">antagoniste principale</span></div>
+      <p>Née à Ostrade pendant une famine. Elle a déjà soumis trois tours et fusionné avec leurs gardiens. Froide et sincère : elle pense sauver son peuple, et pour elle, les gens des tours sont des voleurs qui se sont cachés. Elle n'a jamais tort à ses yeux, et c'est sa faiblesse.</p>
+      <p class="arc">Créature : Morne, chimère <span class="faune">Faune</span> faite de trois gardiens absorbés. Elle est le reflet de la voie du Chaos.</p>
+    </div>
+    <div class="person">
+      <div class="who"><b>Sorin</b><span class="tag">le rival</span></div>
+      <p>L'Appelé du Reliquaire des Saules, une tour que l'Empire a vidée il y a dix ans. On lui a fait absorber les gardiens de sa propre tour, et elle est morte. La Légate lui a promis de la ranimer avec le cristal des autres. Sa créature, Brume, est fanée et collée à lui.</p>
+      <p class="arc">Trois combats (étages 3, 4 et 7). Trahi à l'étage 6. Selon nos choix, il meurt, repart seul, ou combat à nos côtés au Faîte comme invité.</p>
+    </div>
+    <div class="person">
+      <div class="who"><b>Hesk</b><span class="tag">ingénieure des pompes</span></div>
+      <p>Une Restée ordinaire, pas une soldate. Elle a compris avant tout le monde que la cendre revient, et elle n'ose pas le dire. Elle est la porte d'entrée vers la paix.</p>
+    </div>
+    <div class="person">
+      <div class="who"><b>Brasque, Dabrel, la Doyenne Gué, la capitaine Hald</b><span class="tag">ennemis d'étage</span></div>
+      <p>Un traître aubrin, un sergent qui obéit, une vieille femme qui a peur, une capitaine qui aime sa barge plus que l'Empire. Aucun n'est un monstre : chacun peut être épargné, et certains reviennent.</p>
+    </div>
+    <div class="person">
+      <div class="who"><b>Ysolde</b><span class="tag">garde-forestière, mentor</span></div>
+      <p>Elle a vu les Appelés grandir. Elle reste aux Racines et change avec nos choix : fière, inquiète ou effrayée. Si la Mère-Racine est Absorbée, elle ne nous regarde plus de la même façon.</p>
+    </div>
+    <div class="person">
+      <div class="who"><b>Bastien et Mère Hulotte</b><span class="tag">les deux visages du hameau</span></div>
+      <p>Bastien, le marchand qu'on retrouve à chaque étage, cache une trahison (révélée à l'étage 4). Mère Hulotte, l'ancienne qui garde les contes, connaît la prophétie des créatures sans élément et cache une partie de ce qu'elle sait sur les bâtisseurs.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Embranchements</span>
+  <h2>Ce que l'alignement change</h2>
+  <p>La jauge de chaque héros bouge à chaque choix, avec les vraies valeurs affichées. Le sort des gardiens décide de la fin de la tour. Les dilemmes d'étage décident des alliés, des scènes et des personnages qui survivent.</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Ce qui change</th><th class="bon">Plutôt Bon</th><th class="neutre">Plutôt Neutre</th><th class="chaos">Plutôt Chaos</th></tr></thead>
+      <tbody>
+        <tr><td>Les hameaux</td><td>Ils s'ouvrent, envoient des gens aider aux étages suivants</td><td>Ils restent prudents mais fidèles</td><td>Ils ont peur des héros, certains marchands ferment</td></tr>
+        <tr><td>L'Empire</td><td>Plus présent : les escaliers libérés ne sont plus gardés</td><td>Stable : les gardiens Honorés bloquent les renforts</td><td>Plus faible mais plus brutal, il envoie des chasseurs d'Appelés</td></tr>
+        <tr><td>Sorin</td><td>Peut être sauvé et devenir allié</td><td>Repart seul vers sa tour morte</td><td>Meurt au Faîte, ou on absorbe ce qui reste de Brume</td></tr>
+        <tr><td>Joran</td><td>Mène les Cavés libres</td><td>Rentre à Souchebrune</td><td>Peut mourir dans la galerie effondrée</td></tr>
+        <tr><td>Combat final</td><td>Les gardiens Libérés sont appelés en renfort</td><td>Les fragments de sceau ouvrent des raccourcis et affaiblissent Morne</td><td>Les héros sont beaucoup plus forts, mais seuls</td></tr>
+        <tr><td>L'Aînée</td><td>Avec 4 Libérés ou plus, elle ne combat pas</td><td>Combat normal</td><td>Avec 4 Absorbés ou plus, elle combat avec rage, en deux phases de plus</td></tr>
+        <tr><td>Les créatures</td><td>Elles prennent des formes claires et lumineuses</td><td>Formes stables, proches de l'animal</td><td>Marques du Chaos, formes fusionnées</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Les fins</span>
+  <h2>Trois fins et une fin secrète</h2>
+  <p>La fin de la tour suit le sort le plus fréquent parmi les sept gardiens (en coop, chaque gardien compte selon le vote du groupe). En cas d'égalité, c'est le sort de l'Aînée qui tranche. Toutes les fins se terminent sur la Porte ouverte et l'écran « Le Dehors ».</p>
+  <div class="endings">
+    <div class="ending o-bon">
+      <span class="k">Majorité Libérer</span><b>L'Aube</b>
+      <p>La tour s'ouvre en grand. Les Aubrins sortent avec les héros, les gardiens libérés volent et marchent avec eux. La promesse des bâtisseurs est tenue.</p>
+      <p class="hook">Dans le Dehors : on commence avec un peuple en marche et un camp à protéger. Les gardiens sont des alliés.</p>
+    </div>
+    <div class="ending o-neutre">
+      <span class="k">Majorité Honorer</span><b>Le Refuge</b>
+      <p>La Porte se referme derrière les héros. La tour reste un refuge fort et bien gardé. Les Appelés partent seuls, avec les fragments de sceau qui leur permettent de rentrer.</p>
+      <p class="hook">Dans le Dehors : la tour est une base imprenable où l'on revient se reposer.</p>
+    </div>
+    <div class="ending o-chaos">
+      <span class="k">Majorité Absorber</span><b>La Couronne de cendre</b>
+      <p>Les héros boivent le cœur de la tour. Elle s'éteint derrière eux, et son peuple les suit par peur ou les maudit. Les Appelés sont devenus ce que craignait l'Empire : une arme vivante.</p>
+      <p class="hook">Dans le Dehors : l'Empire propose une alliance. Les autres tours se ferment à notre approche.</p>
+    </div>
+    <div class="ending o-secret">
+      <span class="k">Fin secrète</span><b>La Trêve</b>
+      <p>Il faut trois choses : avoir partagé les pompes (étage 6), avoir sauvé Sorin, et avoir convaincu la Légate. Elle signe une trêve : un peu de cristal pour Ostrade, l'Empire quitte la tour. Puis l'Empereur la renie, et elle devient une alliée en fuite.</p>
+      <p class="hook">Dans le Dehors : on commence avec une partie de l'Empire de notre côté, contre l'Empereur.</p>
+    </div>
+  </div>
+  <p style="font-size:.92rem;color:var(--muted)">Après la fin de la tour, chaque héros reçoit son épilogue personnel (voir les Appelés). En tout : 4 fins de tour, 12 épilogues personnels, plus les variantes de Sorin et Joran.</p>
+</section>
+
+<section>
+  <span class="eyebrow">Accroche</span>
+  <h2>Vers l'extension : le Dehors</h2>
+  <div class="grid2">
+    <div>
+      <p>La Porte s'ouvre. Pour la première fois, les Appelés voient le vrai ciel : gris, déchiré par endroits de bleu. La cendre recouvre encore la plaine. Au loin, des dizaines de tours, la plupart éteintes. Une seule brille encore, et sa lumière pulse au rythme des pierres du Cercle : là-bas aussi, des Appelés viennent d'être appelés.</p>
+      <p>Selon la fin, la dernière réplique vient de la Légate, de Sorin ou de l'Aînée. Elle donne le but de l'extension.</p>
+    </div>
+    <div>
+      <ul>
+        <li><b>Ostrade</b>, la capitale bâtie autour d'une tour ouverte de force : la cible lointaine.</li>
+        <li><b>L'Empereur</b>, jamais vu dans la 1.0, seulement nommé.</li>
+        <li><b>Les créatures du Pacte</b> vivent sans cristal. Elles sont peut-être le seul moyen de faire repousser la terre sous la cendre. C'est la grande question du Dehors.</li>
+        <li><b>Le Reliquaire des Saules</b>, la tour morte de Sorin : peut-elle revivre ?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Validé le 28 novembre</span>
+  <h2>Décisions</h2>
+  <ol class="questions">
+    <li>Le peuple de la tour s'appelle les <b>Aubrins</b>, et la tour le <b>Reliquaire d'Aube</b>.</li>
+    <li>On garde la grande révélation de l'étage 5 : les bâtisseurs ont causé la Grande Cendrée et ont laissé dehors les ancêtres de l'Empire.</li>
+    <li>Sorin n'est pas jouable dans la 1.0. Il vient seulement en invité au Faîte. Il pourra devenir jouable dans le Dehors.</li>
+    <li>Les personnages importants (Joran, Sorin, la Légate) peuvent mourir selon les choix. Le jeu prévient toujours avant un choix sans retour.</li>
+    <li>Aren et Sena sont des garçons, Kael et Lys des filles. Ils ont tous environ dix-huit ans.</li>
+    <li>On garde la fin secrète « La Trêve ».</li>
+    <li>Les noms de l'Empire sont validés : l'Empire des Cendres, les Restés, Ostrade et la Grande Cendrée.</li>
+  </ol>
+</section>
+
+<footer>Scénario validé le 28 novembre 2026. Rien n'est codé. Références : <a href="https://claude.ai/artifact/1Nsz2agD2oHNR3x8TdE4rB">Le Reliquaire</a>, <a href="https://claude.ai/artifact/MfCUu3wsipYHNPTHPheQa4">Étage 1 : Les Racines</a>, <a href="https://claude.ai/artifact/RKCBUsWBnoWa6M7jhpqXRD">Règles du Pacte</a>, <a href="https://claude.ai/artifact/GpoEaa8P5LkgmCUhZDQf6e">Dossier de démarrage</a>.</footer>
+
+</main>
+
+</body></html>

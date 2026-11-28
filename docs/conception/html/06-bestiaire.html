@@ -1,0 +1,471 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Bestiaire du Pacte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : une colonne de lecture comme la Boussole des éléments ; le bestiaire est un outil (grille d'animaux + fiche + simulateur d'évolution). */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --sunk: #e2e5dd; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --feu: #c9471f; --vent: #3f8399; --foudre: #9a7400; --eau: #2a62c2; --flore: #2f8443; --terre: #84603a; --faune: #a83a62;
+  --bon: #2c6fb0; --neutre: #6a6f68; --chaos: #a3302a;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+    --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+  --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 60px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { font-size: 1.7rem; } h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 68ch; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.muted { color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.step .n { font-family: var(--display); color: var(--accent); font-size: 1.4rem; }
+.el { font-weight: 700; white-space: nowrap; }
+.feu{color:var(--feu)} .vent{color:var(--vent)} .foudre{color:var(--foudre)} .eau{color:var(--eau)} .flore{color:var(--flore)} .terre{color:var(--terre)} .faune{color:var(--faune)}
+.al { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.al.bon { color: var(--bon); } .al.neutre { color: var(--neutre); } .al.chaos { color: var(--chaos); }
+.heroes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hero header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.q { display: flex; flex-direction: column; gap: 6px; }
+.q .scene { font-weight: 600; }
+.q ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.q li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; font-size: .95rem; }
+.score { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 560px) { .score { grid-template-columns: 1fr; } }
+.score div { border-top: 3px solid currentColor; background: var(--surface); padding: 10px 12px; border-radius: 0 0 8px 8px; }
+.score b { display: block; font-variant-numeric: tabular-nums; }
+.score span { color: var(--fg); font-size: .94rem; }
+.lands { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.land { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid currentColor; border-radius: 6px; padding: 8px 12px; font-size: .95rem; }
+.land span { color: var(--fg); }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+thead th { font-size: .85rem; background: var(--sunk); }
+td { background: var(--surface); font-size: .94rem; }
+.num { font-family: var(--mono); font-size: .86rem; font-weight: 600; }
+/* Bestiaire */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: currentColor; font-weight: 700; }
+.chip:focus-visible, .beast:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.beasts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.beast { font: inherit; text-align: left; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 6px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.beast b { font-family: var(--display); font-weight: 400; font-size: 1.05rem; }
+.beast small { color: var(--muted); }
+.beast[aria-pressed="true"] { background: var(--sunk); border-color: var(--c); }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.sheet-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.sheet-head h3 { font-size: 1.6rem; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+.cols > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--muted); }
+.tilt { display: flex; flex-wrap: wrap; gap: 6px; }
+.tilt span { font-family: var(--mono); font-size: .85rem; padding: 2px 8px; border-radius: 4px; background: var(--sunk); }
+.evo { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.evo div { border-left: 3px solid currentColor; padding: 4px 10px; background: var(--bg); border-radius: 0 6px 6px 0; }
+.evo div span { display: block; color: var(--fg); }
+.evo div small { color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .7rem; }
+.evo .aff { box-shadow: inset 0 0 0 1px currentColor; }
+.legend-card { border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.legend-card b { font-family: var(--display); font-weight: 400; font-size: 1.25rem; color: var(--accent); }
+.sim { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.sim label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); font-weight: 600; }
+select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 150px; }
+.result { border: 1px dashed var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.result b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.stage { border-top: 3px solid var(--accent); background: var(--surface); padding: 12px 14px; border-radius: 0 0 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+.stage .dist { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.stage p { font-size: .94rem; }
+.principle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 640px) { .principle { grid-template-columns: 1fr; } }
+.principle div { padding: 12px 14px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.principle b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; display: block; }
+.role-table td:first-child { font-weight: 700; white-space: nowrap; }
+.role-table td ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; }
+pre { margin: 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; font-family: var(--mono); font-size: .82rem; line-height: 1.5; color: var(--fg); }
+code { font-family: var(--mono); font-size: .88em; background: var(--sunk); padding: 0 4px; border-radius: 3px; }
+.tree { font-family: var(--mono); font-size: .84rem; }
+ol.questions { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+footer { color: var(--muted); font-size: .88rem; }
+@media (prefers-reduced-motion: no-preference) { .sheet { transition: border-color .2s; } }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:12px">
+    <span class="eyebrow">Pacte de Cendre · conception v0 · sans code</span>
+    <h1>Bestiaire du Pacte</h1>
+    <p class="lead">Au début du jeu, chaque héros répond à trois questions de conscience et une question de cœur. Les réponses fixent son alignement et l'élément qui l'attire. Il choisit ensuite un vrai animal, qui reste Neutre mais garde un penchant pour un élément, comme dans la nature et les légendes.</p>
+  </header>
+
+  <section>
+    <span class="eyebrow">Le déroulé</span>
+    <h2>Quatre étapes avant la première bataille</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><b>Trois scènes de conscience</b><p>Pour chaque héros, trois dilemmes courts liés à son rôle. Chaque réponse vaut +1 (Bon), 0 (Neutre) ou −1 (Chaos).</p></div>
+      <div class="step"><span class="n">2</span><b>L'alignement</b><p>La somme des trois réponses (de −3 à +3) place le héros sur sa jauge d'alignement. Elle change le visage de ses compétences, puis bouge lentement avec les grands choix du récit.</p></div>
+      <div class="step"><span class="n">3</span><b>Le paysage du cœur</b><p>« Où ce héros se sent-il chez lui ? » Sept paysages, un par élément. Le jeu propose d'abord les animaux de cet élément.</p></div>
+      <div class="step"><span class="n">4</span><b>Le pacte</b><p>Le joueur choisit l'animal (les 3 proposés ou toute la liste). Il naît Neutre, avec une affinité pour son élément naturel.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Étape 1 · le questionnaire</span>
+    <h2>Trois scènes par héros</h2>
+    <p>Les scènes parlent du rôle du héros, pour que le joueur découvre ses compagnons en même temps qu'il les façonne. Les réponses ne sont pas affichées avec leur couleur en jeu : le joueur répond d'instinct, et voit son alignement à la fin.</p>
+    <div class="heroes" id="heroes"></div>
+    <div class="score">
+      <div class="bon" style="color:var(--bon)"><b>+2 ou +3 · Bon</b><span>Il donne : vrais soins, barrières, protection. Fiable, sans contrepartie.</span></div>
+      <div style="color:var(--neutre)"><b>−1 à +1 · Neutre</b><span>Il équilibre : effets sur la durée, échanges, ripostes, conditions.</span></div>
+      <div style="color:var(--chaos)"><b>−2 ou −3 · Chaos</b><span>Il prend : drain, sacrifice, malédictions. Plus fort, mais avec un prix.</span></div>
+    </div>
+    <p class="muted">Avec trois réponses à +1/0/−1, environ la moitié des combinaisons tombent en Neutre et un quart dans chaque extrême. C'est voulu : Bon et Chaos demandent des choix nets.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Étape 3 · la question de cœur</span>
+    <h2>« Où ce héros se sent-il chez lui ? »</h2>
+    <p>La même question pour les quatre héros. La réponse donne l'élément mis en avant dans la liste d'animaux. Elle ne bloque rien : le joueur peut ouvrir la liste complète.</p>
+    <div class="lands" id="lands"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">L'affinité, chiffrée</span>
+    <h2>Un penchant, pas un élément</h2>
+    <p>L'animal de départ reste <b>Neutre</b> : il n'a ni faiblesse ni résistance élémentaire. L'affinité dit seulement qu'il apprend plus vite et frappe un peu mieux dans son élément naturel. Elle reste à vie, même s'il évolue vers un autre élément.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Effet</th><th>Valeur</th><th>Exemple (aigle, affinité Vent)</th></tr></thead>
+      <tbody>
+        <tr><td>Puissance des compétences de l'élément (dégâts, soins, boucliers)</td><td class="num">+10 %</td><td>Rafale de 120 → 132</td></tr>
+        <tr><td>Coût en PM de ces compétences</td><td class="num">−10 %</td><td>Rafale à 20 PM → 18 PM</td></tr>
+        <tr><td>Poids des points de compétence pour l'évolution</td><td class="num">×1,25</td><td>4 points en Vent comptent pour 5</td></tr>
+        <tr><td>Bonus du héros spécialiste dans l'élément de sa créature (déjà décidé)</td><td class="num">+10 %</td><td>Se cumule en addition : +20 % si la créature est Vent et le héros spécialiste Vent</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Chaque animal a aussi une pente de stats : une stat à +10 %, une à −10 %. Assez pour que le min-maxing compte, pas assez pour qu'un animal soit obligatoire.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Étape 4 · le bestiaire</span>
+    <h2>21 animaux, trois par élément</h2>
+    <p>Choisis un animal pour voir sa justification, ses sept éveils et simuler sa forme finale.</p>
+    <div class="filters" id="filters" role="group" aria-label="Filtrer par élément"></div>
+    <div class="beasts" id="beasts"></div>
+    <div class="sheet" id="sheet" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Les évolutions</span>
+    <h2>Trois stades, tous décidés par les compétences apprises</h2>
+    <div class="stages">
+      <div class="stage"><span class="dist">Stade 1 · niveau 1</span><h3>Spécimen</h3><p>L'animal réel, Neutre. Il apprend des compétences de n'importe quel élément. Chaque compétence apprise donne des points à son élément.</p></div>
+      <div class="stage"><span class="dist">Stade 2 · niveau 15</span><h3>Éveil</h3><p>Si un élément pèse au moins <b>40 %</b> des points, l'animal prend cet élément : nouvelle apparence et nom (sept éveils par animal). Sinon il reste Neutre.</p></div>
+      <div class="stage"><span class="dist">Stade 3 · niveau 35</span><h3>Forme</h3><p>Un second élément à <b>25 %</b> ou plus donne la forme de la paire (Brasier, Orage, Sylve…) avec les bonus de la Boussole. Si l'élément principal dépasse <b>70 %</b>, c'est la forme Pure.</p></div>
+      <div class="stage"><span class="dist">Cas spéciaux</span><h3>Légende et Voie neutre</h3><p>Forme Pure dans l'élément d'affinité : la forme légendaire de l'animal. Rester sans élément jusqu'au bout : Voie neutre, +10 % à toutes les stats, aucune faiblesse.</p></div>
+    </div>
+    <p class="muted">Rappel de la Boussole : Pure +25 % sur son élément ; Alliée (voisins) +15 % et une combinaison seule ; Mixte normale ; Équilibrée (opposés) −20 % mais couvre ses faiblesses. Avec la Faune, la forme est toujours Alliée.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">L'alignement et les rôles</span>
+    <h2>Le même rôle, trois façons de le tenir</h2>
+    <div class="principle">
+      <div style="color:var(--bon)"><b>Bon donne</b><span style="color:var(--fg)">Effets directs et sûrs. Plafond plus bas, aucun prix à payer.</span></div>
+      <div style="color:var(--neutre)"><b>Neutre équilibre</b><span style="color:var(--fg)">Effets sur la durée ou sous condition. Le plus souple.</span></div>
+      <div style="color:var(--chaos)"><b>Chaos prend</b><span style="color:var(--fg)">Plafond le plus haut, mais coûte des PV ou demande une cible ennemie.</span></div>
+    </div>
+    <p>P = puissance de la compétence (stat du héros × niveau de la compétence). Les chiffres sont des points de départ pour l'équilibrage.</p>
+    <div class="table-scroll"><table class="role-table" style="min-width:760px">
+      <thead><tr><th>Rôle</th><th><span class="al bon">Bon</span></th><th><span class="al neutre">Neutre</span></th><th><span class="al chaos">Chaos</span></th></tr></thead>
+      <tbody id="roles"></tbody>
+    </table></div>
+    <h3>L'élément donne le décor, l'alignement donne le geste</h3>
+    <p>Une compétence de soin n'a pas la même allure selon l'élément de la créature et l'alignement du héros. Exemple pour le soin principal :</p>
+    <div class="table-scroll"><table style="min-width:620px">
+      <thead><tr><th>Élément</th><th><span class="al bon">Bon</span> soin direct</th><th><span class="al chaos">Chaos</span> drain</th></tr></thead>
+      <tbody id="faces"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Modding communautaire</span>
+    <h2>Tout ce qui est sur cette page est une donnée, pas du code</h2>
+    <p>Animaux, éveils, formes, compétences et questions du questionnaire vivent dans des fichiers texte (JSON) que le jeu lit au démarrage. Un moddeur ajoute un animal en déposant un fichier, sans toucher au code. Le jeu de base utilise exactement le même format : il est lui-même le premier « mod ».</p>
+    <div class="cols">
+      <div>
+        <span class="label">Rangement des fichiers</span>
+<pre class="tree">mods/
+  base/                 ← le jeu lui-même
+    mod.json            ← nom, version, auteur
+    elements.json       ← les 7 éléments et leurs relations
+    formes.json         ← les 21 formes de paires
+    animaux/renard.json
+    competences/soin.json
+    questionnaire.json
+    textes/fr.json      ← traductions
+  bestiaire-marin/      ← un mod de la communauté
+    mod.json
+    animaux/hippocampe.json
+    textes/fr.json</pre>
+      </div>
+      <div>
+        <span class="label">Les règles</span>
+        <ul style="margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px">
+          <li>Chaque objet a un identifiant stable (<code>renard_roux</code>). Un mod peut ajouter, ou remplacer un objet existant en reprenant son identifiant.</li>
+          <li>Les évolutions sont des règles (seuils de 40 %, 25 %, 70 %) et non une liste figée : un nouvel animal évolue tout seul vers les 21 formes. Il ne fournit que ses noms d'éveil.</li>
+          <li>Une compétence déclare ses trois variantes d'alignement dans le même fichier.</li>
+          <li>Les textes passent par des clés de traduction, ce qui sert aussi le multilingue prévu.</li>
+          <li>Ordre de chargement réglable, et le jeu signale les conflits entre deux mods.</li>
+          <li>Les modèles 3D d'un mod sont des fichiers Godot (.glb) rangés dans son dossier.</li>
+        </ul>
+      </div>
+    </div>
+    <span class="label">Exemple : la fiche de l'animal choisi plus haut, telle que le jeu la lirait</span>
+    <pre id="json"></pre>
+  </section>
+
+  <section>
+    <span class="eyebrow">Tranché le 28 novembre 2026</span>
+    <h2>Décisions</h2>
+    <ol class="questions">
+      <li>L'alignement est une jauge qui bouge lentement.<span class="reco">Le questionnaire donne le point de départ, les grands choix du récit le déplacent ensuite.</span></li>
+      <li>Les 3 animaux du paysage choisi sont proposés en tête.<span class="reco">Un bouton « voir tous les animaux » ouvre la liste complète.</span></li>
+      <li>Les quatre héros ont quatre animaux différents.<span class="reco">L'équipe garde quatre silhouettes distinctes.</span></li>
+      <li>La créature prend l'apparence de l'alignement de son héros.<span class="reco">Touches légères (yeux, marques, couleur des effets) : lumineuse en Bon, sombre et marquée en Chaos.</span></li>
+      <li>La Voie neutre reste viable jusqu'à la fin.<span class="reco">Aucun élément, +10 % à toutes les stats, aucune faiblesse.</span></li>
+      <li>Trois animaux par élément pour la v1 (21 au total).<span class="reco">Les mises à jour et les mods de la communauté en ajoutent ensuite.</span></li>
+      <li>Les valeurs chiffrées sont gardées comme point de départ.<span class="reco">Affinité +10 %, pente de stats ±10 %, seuils 40/25/70 %, réglés au prototype.</span></li>
+    </ol>
+  </section>
+
+  <footer>Pacte de Cendre · Bestiaire v0 · s'appuie sur la Boussole des éléments. Toutes les créatures sont des animaux réels ; les formes légendaires s'inspirent de mythes du domaine public.</footer>
+</main>
+
+<script>
+const EL = {
+  feu:{n:"Feu"}, vent:{n:"Vent"}, foudre:{n:"Foudre"}, eau:{n:"Eau"}, flore:{n:"Flore"}, terre:{n:"Terre"}, faune:{n:"Faune"}
+};
+const ORDER = ["feu","vent","foudre","eau","flore","terre","faune"];
+const RING = ["feu","vent","foudre","eau","flore","terre"];
+const FORMS = {
+  "feu+vent":["Brasier","Flammes qui dansent au vent. Signature : propage le feu à toute une rangée."],
+  "feu+foudre":["Plasma","Corps d'éclairs brûlants. Signature : explosion très forte, longue à recharger."],
+  "eau+feu":["Vapeur","Corps de brume chaude. Signature : brouillard qui fait rater les ennemis."],
+  "feu+flore":["Cendre","Bois calciné, braises dans l'écorce. Signature : brûlure qui dure."],
+  "feu+terre":["Magma","Roche fondue qui coule. Signature : sol brûlant sous la rangée avant."],
+  "foudre+vent":["Tempête","Nuée qui crépite. Signature : éclair qui rebondit d'ennemi en ennemi."],
+  "eau+vent":["Orage","Nuage noir chargé de pluie. Signature : appelle un éclair."],
+  "flore+vent":["Pollen","Fleurs et graines en suspension. Signature : endort ou empoisonne."],
+  "terre+vent":["Sable","Tourbillon de poussière. Signature : aveugle une rangée."],
+  "eau+foudre":["Courant","Eau qui brille d'électricité. Signature : frappe tous les mouillés."],
+  "flore+foudre":["Foudroyé","Arbre fendu par l'éclair, sève lumineuse. Signature : enflamme la cible."],
+  "foudre+terre":["Fulgurite","Verre né de la foudre dans le sable. Signature : renvoie une partie des dégâts."],
+  "eau+flore":["Marais","Mousse, roseaux, eau stagnante. Signature : lianes qui immobilisent."],
+  "eau+terre":["Boue","Argile molle et lourde. Signature : ralentit la cible."],
+  "flore+terre":["Sylve","Racines, mousse et pierre. Signature : grosse défense pour la rangée avant."],
+  "faune+feu":["Salamandre","Lézard de braise. Signature : se régénère quand il est dans le feu."],
+  "faune+vent":["Rapace","Ailes et serres. Signature : attaque en piqué sur la rangée arrière."],
+  "faune+foudre":["Torpille","Comme le vrai poisson électrique. Signature : paralyse la cible un tour."],
+  "eau+faune":["Récif","Corail vivant et carapace. Signature : protège un allié et le soigne doucement."],
+  "faune+flore":["Essaim","Insectes pollinisateurs. Signature : piqûres sur plusieurs ennemis."],
+  "faune+terre":["Fouisseur","Griffes et terrier. Signature : disparaît sous terre un tour, puis surgit."]
+};
+const key = (a,b) => [a,b].sort().join("+");
+function kind(a,b){
+  if (a==="faune"||b==="faune") return ["Alliée","+15 % sur les deux éléments et une combinaison seule"];
+  const d = Math.abs(RING.indexOf(a)-RING.indexOf(b)); const dist = Math.min(d, 6-d);
+  if (dist===1) return ["Alliée","+15 % sur les deux éléments et une combinaison seule"];
+  if (dist===3) return ["Équilibrée","−20 % de puissance, chaque élément couvre les faiblesses de l'autre"];
+  return ["Mixte","puissance normale, couvre plus de cibles"];
+}
+const ROLES = {tank:"Tank", soin:"Soin", dps:"Attaque", support:"Soutien"};
+const STATS = {pv:"PV", force:"Force", defense:"Défense", magie:"Magie", esprit:"Esprit", vitesse:"Vitesse"};
+
+// Données : [id, nom, nom court, affinité, rôle, stat +, stat −, nature, légende, [éveils feu,vent,foudre,eau,flore,terre,faune], [légendaire, description]]
+const A = [
+ ["renard_roux","Renard roux","Renard","feu","dps","magie","defense","Pelage couleur de flamme, chasse au crépuscule quand le ciel rougeoie.","En Finlande, les aurores boréales s'appellent « les feux du renard » : sa queue ferait jaillir des étincelles en balayant la neige. En Asie, le renard magicien gagne une queue tous les cent ans.",
+  ["Renard de braise","Renard des bises","Renard fulgurant","Renard des brumes","Renard-fougère","Renard d'ocre","Grand renard à trois queues"],["Renard aux neuf queues","Neuf queues de flamme qui dessinent une aurore au-dessus du combat."]],
+ ["milan_noir","Milan noir","Milan","feu","dps","vitesse","pv","Rapace observé en Australie en train de saisir des brindilles en feu pour propager les incendies et faire fuir ses proies.","Les peuples aborigènes racontaient ces « oiseaux pyromanes » bien avant que la science les confirme : un vrai voleur de feu.",
+  ["Milan tison","Milan des hauteurs","Milan-éclair","Milan pêcheur","Milan des cimes","Milan des falaises","Grand milan"],["Voleur de feu","Il porte une branche ardente dans ses serres et sème le feu sur toute la rangée."]],
+ ["taureau","Taureau","Taureau","feu","tank","pv","vitesse","Masse, charge, sang chaud : le taureau s'échauffe avant de foncer.","Dans la légende de la Toison d'or, les taureaux de Colchide ont des sabots de bronze et soufflent le feu.",
+  ["Taureau d'airain","Taureau des steppes","Taureau-tonnerre","Taureau des fleuves","Taureau des prés","Taureau de granit","Aurochs"],["Taureau de Colchide","Corps de bronze, souffle de flammes, sabots qui font trembler le sol."]],
+ ["aigle_royal","Aigle royal","Aigle","vent","dps","force","pv","Plane des heures sur les courants chauds sans battre des ailes et pique à plus de 200 km/h.","Oiseau du roi des dieux chez les Grecs et les Romains, messager du ciel dans presque toutes les cultures.",
+  ["Aigle solaire","Aigle des crêtes","Aigle-tonnerre","Aigle des mers","Aigle des forêts","Aigle des pierres","Aigle de Haast"],["Roc","L'oiseau géant des contes, capable d'emporter un éléphant. Son ombre couvre la rangée ennemie."]],
+ ["martinet_noir","Martinet noir","Martinet","vent","support","vitesse","defense","Reste en vol jusqu'à dix mois d'affilée : il mange, boit et dort dans le ciel.","On le croyait sans pattes. Les blasons médiévaux en ont tiré la merlette, oiseau qui ne se pose jamais.",
+  ["Martinet des cendres","Martinet sans-pattes","Martinet-étincelle","Martinet des cascades","Martinet des feuilles","Martinet des falaises","Martinet géant"],["Apode éternel","Ne touche jamais le sol : immunisé aux effets de terrain, joue toujours parmi les premiers."]],
+ ["chouette_effraie","Chouette effraie","Effraie","vent","support","esprit","force","Ses plumes frangées rendent son vol totalement silencieux.","Compagne de la déesse de la sagesse chez les Grecs ; ailleurs, messagère des esprits et des présages.",
+  ["Effraie des braises","Effraie silencieuse","Effraie spectrale","Effraie des brumes","Effraie des ruines","Effraie des cavernes","Grand-duc"],["Messagère d'Athéna","Voit tout : révèle les stats complètes et les intentions des ennemis."]],
+ ["hermine","Hermine","Hermine","foudre","dps","vitesse","pv","Attaque d'un bond fulgurant ; sa « danse » saccadée fascine ses proies avant le coup.","Au Japon, la bête-tonnerre tombe du ciel avec l'éclair ; on la représente souvent comme une belette d'un blanc bleuté.",
+  ["Hermine de braise","Hermine des bourrasques","Hermine-éclair","Hermine des rives","Hermine des haies","Hermine des terriers","Glouton"],["Bête-tonnerre","Tombe avec la foudre, frappe deux fois par tour quand le ciel est chargé."]],
+ ["bouc","Bouc","Bouc","foudre","tank","pv","magie","Grimpe aux crêtes où tombent les orages ; ses coups de tête claquent comme le tonnerre.","Le dieu du tonnerre nordique voyage sur un char tiré par deux boucs. Il les mange le soir et les ressuscite chaque matin avec son marteau.",
+  ["Bouc de soufre","Bouc des crêtes","Bouc-tonnerre","Bouc des cascades","Bouc des alpages","Bouquetin de granit","Markhor"],["Bouc du char","Une fois par combat, revient à la vie avec 30 % de ses PV."]],
+ ["anguille_electrique","Anguille électrique","Anguille","foudre","dps","magie","defense","Produit des décharges allant jusqu'à 860 volts, le record du monde animal.","Les médecins antiques utilisaient les poissons électriques contre les maux de tête : la foudre qui guérit.",
+  ["Anguille ardente","Anguille volante","Anguille-dynamo","Anguille des abysses","Anguille des roseaux","Anguille des grottes","Murène géante"],["Serpent d'éclair","Nage dans l'air comme dans l'eau ; ses décharges sautent d'un ennemi mouillé à l'autre."]],
+ ["loutre","Loutre","Loutre","eau","support","vitesse","pv","Se sert de galets comme outils ; les loutres de mer se tiennent la patte pour ne pas dériver en dormant.","Dans les mythes nordiques, un être changé en loutre est tué, et sa famille exige une rançon d'or : l'origine d'un trésor maudit.",
+  ["Loutre des sources chaudes","Loutre des écumes","Loutre crépitante","Loutre des marées","Loutre des nénuphars","Loutre des galets","Loutre géante"],["Loutre d'or","Chaque victoire rapporte plus de butin ; elle protège l'allié qu'elle tient par la patte."]],
+ ["rainette","Rainette","Rainette","eau","soin","esprit","force","Chante juste avant la pluie ; respire en partie par la peau, toujours humide.","Dans de nombreuses cultures, les grenouilles appellent la pluie. En Égypte, une déesse à tête de grenouille veillait sur les naissances.",
+  ["Rainette braise","Rainette planeuse","Rainette des orages","Rainette des pluies","Rainette des feuilles","Crapaud de pierre","Grenouille-taureau"],["Mère des pluies","Fait tomber une pluie douce qui soigne toute l'équipe à chaque tour."]],
+ ["heron_cendre","Héron cendré","Héron","eau","dps","force","defense","Pêcheur immobile pendant de longues minutes, puis coup de bec instantané.","Le Bennu, héron sacré d'Égypte, renaissait avec la crue du Nil. Les Grecs en ont tiré le phénix.",
+  ["Héron de braise","Héron des vents","Héron-éclair","Héron des lagunes","Héron des roselières","Héron des grèves","Bec-en-sabot"],["Bennu","Héron de la crue. Une fois par combat, renaît de l'eau avec la moitié de ses PV."]],
+ ["cerf_elaphe","Cerf élaphe","Cerf","flore","soin","esprit","defense","Ses bois tombent et repoussent chaque année, comme les branches d'un arbre.","Le dieu cornu des Celtes portait des bois de cerf et régnait sur la forêt. Le cerf blanc guide les égarés dans les légendes.",
+  ["Cerf de l'aube","Cerf des landes","Cerf foudroyant","Cerf des gués","Cerf sylvestre","Cerf de pierre","Mégacéros"],["Cerf blanc","Ses bois fleurissent : soins sur toute la rangée et retrait d'une altération par tour."]],
+ ["paresseux","Paresseux","Paresseux","flore","tank","pv","vitesse","Des algues vertes poussent dans sa fourrure et le camouflent dans les arbres.","En Amazonie, on parle du Mapinguari, géant velu de la forêt que certains rapprochent des paresseux géants disparus.",
+  ["Paresseux braise","Paresseux des cimes","Paresseux chargé","Paresseux nageur","Paresseux-mousse","Paresseux terrestre","Mégathérium"],["Mapinguari","Gardien de la forêt : encaisse les coups de la rangée et repousse de 8 % de ses PV par tour."]],
+ ["ecureuil_roux","Écureuil roux","Écureuil","flore","support","vitesse","pv","Il enterre des graines et en oublie une partie : il plante des forêts entières.","Dans les mythes nordiques, un écureuil court sans cesse le long de l'arbre-monde pour porter les messages.",
+  ["Écureuil de braise","Écureuil volant","Écureuil-étincelle","Écureuil des rives","Écureuil des chênes","Écureuil des terriers","Écureuil géant"],["Coureur de l'arbre-monde","Transmet un ordre : un allié rejoue immédiatement."]],
+ ["tortue","Tortue","Tortue","terre","tank","defense","vitesse","Carapace de plaques osseuses ; certaines vivent plus de cent cinquante ans.","En Inde, en Chine et chez plusieurs peuples d'Amérique, le monde repose sur le dos d'une tortue géante.",
+  ["Tortue de braise","Tortue des dunes","Tortue-paratonnerre","Tortue des mers","Tortue-îlot","Tortue de granit","Tortue alligator"],["Tortue-Monde","Porte la rangée avant sur sa carapace : les alliés devant elle subissent 25 % de dégâts en moins."]],
+ ["blaireau","Blaireau","Blaireau","terre","dps","force","vitesse","Creuse des terriers que les générations agrandissent pendant des siècles ; griffes faites pour la roche.","Au Japon, le blaireau métamorphe trompe les voyageurs en prenant d'autres visages.",
+  ["Blaireau charbon","Blaireau des landes","Blaireau crépitant","Blaireau des berges","Blaireau des racines","Blaireau de roche","Ratel"],["Blaireau aux cent visages","Copie la dernière compétence utilisée par un ennemi."]],
+ ["pangolin","Pangolin","Pangolin","terre","soin","defense","force","Couvert d'écailles dures ; il se roule en boule et devient presque impossible à blesser.","En Chine, on le croyait capable de percer les montagnes et de voyager sous la terre.",
+  ["Pangolin de bronze","Pangolin roulant","Pangolin-aimant","Pangolin des rivières","Pangolin pomme-de-pin","Pangolin de fer","Pangolin géant"],["Perce-montagne","Ses écailles se détachent et deviennent des barrières sur tous les alliés."]],
+ ["loup_gris","Loup gris","Loup","faune","support","force","esprit","Chasse en meute coordonnée ; chaque loup a sa place et son rôle.","Une louve nourrit les fondateurs de Rome ; dans le Nord, un loup géant doit dévorer le soleil à la fin des temps.",
+  ["Loup de braise","Loup des steppes","Loup-tonnerre","Loup des fjords","Loup des forêts","Loup des cavernes","Loup sinistre"],["Loup dévoreur","Hurlement de meute : +15 % de Force à toute l'équipe, et sa morsure avale les bonus ennemis."]],
+ ["ours_brun","Ours brun","Ours","faune","tank","pv","vitesse","Force colossale ; il dort tout l'hiver sur ses réserves et se réveille affamé.","Les guerriers-fauves nordiques portaient une peau d'ours pour combattre. Une déesse celte à forme d'ours protégeait les bêtes.",
+  ["Ours de braise","Ours des hauts plateaux","Ours-tonnerre","Ours pêcheur","Ours des forêts","Ours des cavernes","Ours kodiak"],["Ours-guerrier","Sous 50 % de PV, entre en furie : +30 % de Force et ne peut plus tomber sous 1 PV pendant 2 tours."]],
+ ["sanglier","Sanglier","Sanglier","faune","dps","force","esprit","Charge tête baissée, ne recule jamais ; ses défenses se taillent toutes seules.","Le sanglier d'or d'un dieu nordique éclairait la nuit de ses soies ; le sanglier de Calydon ravageait tout un royaume.",
+  ["Sanglier de braise","Sanglier des landes","Sanglier fulgurant","Sanglier des fanges","Sanglier des chênaies","Sanglier de pierre","Entélodonte"],["Sanglier d'or","Ses soies brillent : charge qui traverse toute la rangée et aveugle les ennemis touchés."]]
+];
+const ANIMALS = A.map(a => ({id:a[0], nom:a[1], court:a[2], affinite:a[3], role:a[4], plus:a[5], moins:a[6], nature:a[7], legende:a[8], eveils:Object.fromEntries(ORDER.map((e,i)=>[e,a[9][i]])), legendaire:{nom:a[10][0], effet:a[10][1]}}));
+
+const HEROES = [
+ {role:"Le Rempart", sub:"Tank", qs:[
+  ["Le village brûle. Tu ne peux tenir qu'une seule porte.",["Celle de la cave où les enfants sont cachés.","Celle de l'armurerie : elle sauvera plus de monde demain.","Celle que l'ennemi attaque, pour en abattre le plus possible."]],
+  ["Un déserteur de l'Empire se rend à toi, blessé.",["Je le protège et je le fais soigner.","Je l'interroge, puis je le laisse partir.","Je le livre aux villageois."]],
+  ["Ton bouclier se fend juste avant l'assaut.",["Je reste devant quand même : ils comptent sur moi.","Je retarde l'assaut le temps de le réparer.","Je prends celui d'un camarade tombé. Il n'en a plus besoin."]]]},
+ {role:"La Guérisseuse", sub:"Soin", qs:[
+  ["Il te reste un seul remède : un enfant et un officier ennemi sont blessés.",["L'enfant, puis je soigne l'officier avec mes dernières forces.","Celui qui a le plus de chances de survivre.","Je l'échange à l'officier contre les plans de l'Empire."]],
+  ["Un rituel interdit sauverait ton ami, contre la vie d'un animal.",["Je refuse et je cherche une autre voie.","Seulement si l'animal était déjà mourant.","Je l'accomplis sans hésiter."]],
+  ["Pour toi, la douleur c'est…",["Quelque chose qu'on doit apaiser.","Un signal qu'il faut écouter.","Une force qu'on peut prendre aux autres."]]]},
+ {role:"La Lame", sub:"Attaque", qs:[
+  ["L'officier qui a brûlé ton village est à genoux devant toi.",["Je le ramène pour qu'il soit jugé.","Je l'épargne contre des informations.","Je l'achève."]],
+  ["Tu peux empoisonner le puits du camp ennemi.",["Jamais : il y a des prisonniers dans ce camp.","Seulement l'abreuvoir des chevaux.","Le puits entier. La guerre finira plus vite."]],
+  ["Ce qui te rend fort, c'est…",["Ceux que je protège.","Des années d'entraînement.","Ma colère."]]]},
+ {role:"Le Sage", sub:"Soutien", qs:[
+  ["Tu découvres que ton chef ment au groupe pour le protéger.",["Je dis la vérité à tout le monde.","Je lui en parle seul à seul.","Je garde le secret et je m'en servirai."]],
+  ["Un esprit double tes pouvoirs contre un souvenir que tu aimes.",["Je refuse.","Je marchande un souvenir moins précieux.","J'accepte."]],
+  ["Dans le groupe, ton rôle est de…",["Faire donner à chacun le meilleur de lui-même.","Faire marcher le plan.","Faire s'effondrer l'ennemi avant qu'il comprenne."]]]}
+];
+const LANDS = [
+ ["feu","La forge du village, ou le bord d'un volcan qui gronde."],["vent","Une falaise battue par le vent, au-dessus des nuages."],
+ ["foudre","Un plateau nu où l'orage éclate chaque soir."],["eau","Une rivière vive, ou la côte à marée haute."],
+ ["flore","Le cœur d'une vieille forêt, sous les mousses."],["terre","Une grotte fraîche au fond de la montagne."],
+ ["faune","La steppe où passent les grands troupeaux."]
+];
+const ROLE_ROWS = [
+ ["Soin",[["Soin : rend 100 % P à un allié.","Barrière : absorbe 80 % P pendant 3 tours.","Purification : retire une altération."],
+          ["Régénération : 40 % P par tour pendant 3 tours (120 % au total).","Transfert : déplace une altération d'un allié vers un ennemi.","Équilibre : égalise le % de PV de deux alliés."],
+          ["Drain de vie : 70 % P de dégâts, 100 % des dégâts rendus à l'allié de ton choix.","Transfusion : un allié perd 20 % de ses PV max, un autre en gagne 35 %.","Sacrifice : tu perds 25 % de tes PV, toute l'équipe reçoit 150 % P."]]],
+ ["Tank",[["Rempart : prend les coups visant un allié pendant 2 tours.","Bouclier de rangée : barrière de 50 % P sur la rangée avant.","Défi : force un ennemi à t'attaquer."],
+          ["Riposte : renvoie une attaque à 60 % de sa force.","Posture de roc : +40 % Défense, −20 % Vitesse pendant 3 tours.","Contre-mur : la prochaine attaque reçue est réduite de moitié."],
+          ["Épines : renvoie 30 % des dégâts reçus pendant 3 tours.","Rage : +1 % de Force par % de PV perdu.","Terreur : force l'attaque et baisse la Force de l'attaquant de 15 %."]]],
+ ["Attaque",[["Frappe juste : 110 % P, ne rate jamais.","Châtiment : +30 % contre un ennemi qui a blessé un allié ce tour.","Désarmement : la cible perd 20 % de Force pendant 2 tours."],
+          ["Coup critique : 25 % de chances de doubler.","Exécution : ×2 si la cible a moins de 25 % de PV.","Opportunité : +20 % sur une cible ralentie ou aveuglée."],
+          ["Saignement : 60 % P, puis 15 % P par tour pendant 4 tours (120 % au total).","Frénésie : 160 % P, tu perds 10 % de tes PV.","Curée : achever un ennemi rend 15 % de tes PV max."]]],
+ ["Soutien",[["Bénédiction : +20 % sur une stat d'un allié pendant 3 tours.","Hâte : un allié joue plus tôt.","Inspiration : rend 15 % de PM à un allié."],
+          ["Dissipation : retire tous les effets d'un combattant.","Échange : permute la place ou le tour de deux combattants.","Analyse : révèle les stats complètes d'un ennemi."],
+          ["Malédiction : −20 % sur une stat d'un ennemi pendant 3 tours.","Pacte : un allié gagne +40 % de Force pendant 3 tours, puis perd 15 % de ses PV.","Peur : 30 % de chances que l'ennemi perde son tour."]]]
+];
+const FACES = [
+ ["feu","Feu de foyer : une chaleur qui referme les plaies.","Bûcher : la cible se consume et sa vie nourrit tes flammes."],
+ ["vent","Souffle frais : rend aussi un peu de Vitesse.","Asphyxie : le souffle de la cible t'est volé."],
+ ["foudre","Électrochoc : relance le cœur, peut réveiller un allié à terre.","Arc vampire : l'éclair va de l'ennemi vers ton allié."],
+ ["eau","Source claire : soin et lavage d'une altération.","Noyade : l'eau emplit la cible et ressort chez ton allié."],
+ ["flore","Sève : soin qui continue de pousser 2 tours.","Ronces vampires : épines qui boivent la cible."],
+ ["terre","Argile : soin et +Défense jusqu'au prochain coup.","Sable mouvant : la cible s'enfonce, tu récupères ce qu'elle perd."],
+ ["faune","Léchage : soin rapide, coûte peu.","Morsure de sang : arrache des PV et les rend à la meute."]
+];
+
+const $ = s => document.querySelector(s);
+const elSpan = e => `<span class="el ${e}">${EL[e].n}</span>`;
+const alTag = i => ['<span class="al bon">+1 Bon</span>','<span class="al neutre">0 Neutre</span>','<span class="al chaos">−1 Chaos</span>'][i];
+
+$("#heroes").innerHTML = HEROES.map(h => `<article class="hero"><header><h3>${h.role}</h3><span class="muted">${h.sub}</span></header>${
+  h.qs.map(q => `<div class="q"><span class="scene">${q[0]}</span><ul>${q[1].map((r,i)=>`<li>${alTag(i)}<span>${r}</span></li>`).join("")}</ul></div>`).join("")}</article>`).join("");
+$("#lands").innerHTML = LANDS.map(l => `<div class="land ${l[0]}">${elSpan(l[0])}<br><span>${l[1]}</span></div>`).join("");
+$("#roles").innerHTML = ROLE_ROWS.map(r => `<tr><td>${r[0]}</td>${r[1].map(c=>`<td><ul>${c.map(x=>`<li>${x}</li>`).join("")}</ul></td>`).join("")}</tr>`).join("");
+$("#faces").innerHTML = FACES.map(f => `<tr><td>${elSpan(f[0])}</td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join("");
+
+let filter = "tous", current = ANIMALS[0].id;
+function renderFilters(){
+  $("#filters").innerHTML = ["tous",...ORDER].map(e => `<button class="chip ${e==="tous"?"":e}" aria-pressed="${filter===e}" data-f="${e}">${e==="tous"?"Tous":EL[e].n}</button>`).join("");
+}
+function renderBeasts(){
+  $("#beasts").innerHTML = ANIMALS.filter(a => filter==="tous" || a.affinite===filter).map(a =>
+    `<button class="beast" style="--c:var(--${a.affinite})" aria-pressed="${a.id===current}" data-id="${a.id}"><b>${a.nom}</b><small>${EL[a.affinite].n} · ${ROLES[a.role]}</small></button>`).join("");
+}
+function stage3(a, p, s){
+  if (!p) return {nom:a.nom+" de la Voie neutre", type:"Voie neutre", detail:"Aucun élément : +10 % à toutes les stats, aucune faiblesse."};
+  if (!s || s===p){
+    if (p===a.affinite) return {nom:a.legendaire.nom, type:"Légendaire (Pure + affinité)", detail:"+25 % sur "+EL[p].n+", plus l'affinité. "+a.legendaire.effet};
+    return {nom:a.eveils[p]+" ancien", type:"Pure", detail:"+25 % de puissance sur "+EL[p].n+". Garde toutes ses faiblesses."};
+  }
+  const f = FORMS[key(p,s)], k = kind(p,s);
+  let nom;
+  if (p==="faune"||s==="faune") nom = a.court+"-"+f[0].toLowerCase();
+  else if (f[0]==="Foudroyé") nom = a.court+" foudroyé";
+  else nom = a.court+(/^[AEIOUÉÈH]/i.test(f[0])&&f[0]!=="Héron"?" d'":" de ")+f[0];
+  return {nom, type:k[0]+" · forme "+f[0], detail:k[1]+". "+f[1]};
+}
+function renderSheet(){
+  const a = ANIMALS.find(x => x.id===current);
+  const opts = (sel, withNone, noneLabel) => (withNone?`<option value="">${noneLabel}</option>`:"")+ORDER.map(e=>`<option value="${e}" ${e===sel?"selected":""}>${EL[e].n}</option>`).join("");
+  $("#sheet").style.borderColor = `var(--${a.affinite})`;
+  $("#sheet").innerHTML = `
+   <div class="sheet-head"><h3>${a.nom}</h3><span>Affinité ${elSpan(a.affinite)}</span><span class="muted">Rôle conseillé : ${ROLES[a.role]}</span></div>
+   <div class="cols">
+     <div><span class="label">Dans la nature</span><p>${a.nature}</p></div>
+     <div><span class="label">Dans les légendes</span><p>${a.legende}</p></div>
+   </div>
+   <div><span class="label">Pente de stats</span><div class="tilt"><span>${STATS[a.plus]} +10 %</span><span>${STATS[a.moins]} −10 %</span></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px"><span class="label">Stade 2 · les sept éveils</span>
+     <div class="evo">${ORDER.map(e=>`<div class="${e} ${e===a.affinite?"aff":""}"><small>${EL[e].n}${e===a.affinite?" · affinité":""}</small><span>${a.eveils[e]}</span></div>`).join("")}</div></div>
+   <div class="legend-card"><span class="label">Forme légendaire · ${EL[a.affinite].n} pur</span><b>${a.legendaire.nom}</b><span>${a.legendaire.effet}</span></div>
+   <div style="display:flex;flex-direction:column;gap:8px"><span class="label">Stade 3 · simuler la forme</span>
+     <div class="sim">
+       <label for="p">Élément principal (≥ 40 %)<select id="p">${opts(a.affinite,true,"Aucun (Neutre)")}</select></label>
+       <label for="s">Second élément (≥ 25 %)<select id="s">${opts("",true,"Aucun (Pure si ≥ 70 %)")}</select></label>
+     </div>
+     <div class="result" id="res"></div></div>`;
+  const upd = () => { const p=$("#p").value, s=$("#s").value; $("#s").disabled=!p; const r = stage3(a,p,p?s:"");
+    $("#res").innerHTML = `<b>${r.nom}</b><span class="label">${r.type}</span><span>${r.detail}</span>`; };
+  $("#p").onchange = upd; $("#s").onchange = upd; upd();
+  const json = {id:a.id, nom:"animal."+a.id+".nom", affinite:a.affinite, role_conseille:a.role,
+    pente_stats:{[a.plus]:0.10,[a.moins]:-0.10}, eveils:Object.fromEntries(ORDER.map(e=>[e,"animal."+a.id+".eveil."+e])),
+    legendaire:{nom:"animal."+a.id+".legendaire", competence:"comp."+a.id+"_legende"}, modele_3d:"modeles/"+a.id+".glb"};
+  $("#json").textContent = "// mods/base/animaux/"+a.id+".json\n"+JSON.stringify(json,null,2)+
+    "\n\n// mods/base/textes/fr.json (extrait)\n"+JSON.stringify({["animal."+a.id+".nom"]:a.nom,["animal."+a.id+".eveil."+a.affinite]:a.eveils[a.affinite],["animal."+a.id+".legendaire"]:a.legendaire.nom},null,2);
+}
+document.addEventListener("click", ev => {
+  const f = ev.target.closest("[data-f]"); if (f){ filter=f.dataset.f; const list=ANIMALS.filter(a=>filter==="tous"||a.affinite===filter); if(!list.find(a=>a.id===current)) current=list[0].id; renderFilters(); renderBeasts(); renderSheet(); return; }
+  const b = ev.target.closest("[data-id]"); if (b){ current=b.dataset.id; renderBeasts(); renderSheet(); }
+});
+renderFilters(); renderBeasts(); renderSheet();
+</script>
+
+</body></html>

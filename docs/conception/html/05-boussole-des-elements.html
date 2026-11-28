@@ -1,0 +1,385 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Boussole des éléments</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout : une colonne de lecture, le cercle des éléments en tête, puis les règles, la table, les combinaisons, l'évolution et les questions. */
+:root {
+  --bg: #eceee8;
+  --surface: #f7f8f4;
+  --fg: #1d2420;
+  --muted: #5b655e;
+  --line: #cfd4ca;
+  --accent: #6b4f2a;
+  --feu: #c9471f;
+  --vent: #4f93a8;
+  --foudre: #b88a00;
+  --eau: #2a62c2;
+  --nature: #2f8443;
+  --terre: #84603a;
+  --faune: #a83a62;
+  --good: #2f8443;
+  --bad: #b23a2a;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --nature: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+    --good: #5fc276; --bad: #f07a68; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --nature: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+  --good: #5fc276; --bad: #f07a68; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { font-size: 1.7rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.rule b { font-size: 1.05rem; }
+.sym { font-weight: 700; font-variant-numeric: tabular-nums; }
+.up { color: var(--good); } .down { color: var(--bad); } .feed { color: var(--accent); }
+
+.ring-wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+@media (max-width: 720px) { .ring-wrap { grid-template-columns: 1fr; } }
+.ring svg { width: 100%; height: auto; display: block; }
+.ring text { font-family: var(--body); }
+.legend { display: flex; flex-direction: column; gap: 12px; }
+.legend p { font-size: .97rem; }
+
+.el { font-weight: 700; white-space: nowrap; }
+.el.feu { color: var(--feu); } .el.vent { color: var(--vent); } .el.foudre { color: var(--foudre); }
+.el.eau { color: var(--eau); } .el.nature { color: var(--nature); } .el.terre { color: var(--terre); } .el.faune { color: var(--faune); }
+
+.phrases { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+.phrases ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.phrases li { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.phrases h3 { margin-bottom: 8px; }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 620px; width: 100%; }
+th, td { border: 1px solid var(--line); padding: 8px 6px; text-align: center; }
+thead th { font-size: .85rem; }
+tbody th { text-align: left; font-size: .9rem; white-space: nowrap; }
+td { font-weight: 700; font-size: 1rem; background: var(--surface); }
+td.n { color: var(--muted); font-weight: 400; }
+td.u, td.l { color: var(--good); } td.d { color: var(--bad); } td.f { color: var(--accent); }
+caption { caption-side: bottom; text-align: left; color: var(--muted); font-size: .9rem; padding-top: 8px; }
+
+.combos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.combo { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.combo .pair { font-size: .92rem; }
+.combo .name { font-family: var(--display); font-size: 1.15rem; }
+.combo p { font-size: .94rem; color: var(--muted); }
+.tag { align-self: flex-start; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 8px; }
+
+.forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.form { border-top: 3px solid var(--accent); background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border-radius: 0 0 8px 8px; }
+.form .dist { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.form p { font-size: .94rem; }
+
+ol.questions { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 70ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+footer { color: var(--muted); font-size: .88rem; }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <span class="eyebrow">Pacte de Cendre · conception v0 · sans code</span>
+    <h1>Boussole des éléments</h1>
+    <p class="lead">Une seule règle pour tout le système : un élément fait en combat ce qu'il fait dans la nature. Si le joueur peut l'imaginer dehors, il peut le deviner en combat.</p>
+  </header>
+
+  <section>
+    <h2>Trois verbes, pas plus</h2>
+    <p>Chaque relation entre deux éléments se dit avec un seul de ces trois verbes. Le joueur n'apprend pas une table, il reconnaît une phrase.</p>
+    <div class="rules">
+      <div class="rule"><b><span class="sym up">▲ ×1,5</span> Domine</b><span>L'eau éteint le feu. L'attaque est efficace.</span></div>
+      <div class="rule"><b><span class="sym down">▽ ×0,5</span> Ne prend pas</b><span>La pierre ne brûle pas. L'attaque glisse.</span></div>
+      <div class="rule"><b><span class="sym feed">✚</span> Nourrit</b><span>Arroser une plante la fait pousser. L'attaque ne blesse pas : elle soigne un peu la cible et renforce sa prochaine action.</span></div>
+    </div>
+    <p>Le troisième verbe est la signature du jeu. Frapper un ennemi Flore avec de l'Eau le soigne, et le joueur comprend tout seul pourquoi. À l'inverse, souffler du Vent sur son propre allié Feu devient une vraie tactique de soutien.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Le schéma</span>
+    <h2>Le cercle : ciel en haut, sol en bas</h2>
+    <div class="ring-wrap">
+      <div class="ring">
+        <svg viewBox="0 0 440 430" role="img" aria-label="Cercle des éléments : Feu, Vent, Foudre en haut, Eau, Flore, Terre en bas, Faune au centre">
+          <!-- moitiés -->
+          <text x="220" y="20" text-anchor="middle" font-size="12" letter-spacing="2" fill="var(--muted)">CIEL · RAPIDE · OFFENSIF</text>
+          <text x="220" y="422" text-anchor="middle" font-size="12" letter-spacing="2" fill="var(--muted)">SOL · VIVANT · RÉSISTANT</text>
+          <line x1="40" y1="210" x2="400" y2="210" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 5"/>
+          <!-- opposés -->
+          <g stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="5 5" fill="none" opacity=".7">
+            <line x1="98.8" y1="140" x2="341.2" y2="280"/>
+            <line x1="220" y1="70" x2="220" y2="350"/>
+            <line x1="341.2" y1="140" x2="98.8" y2="280"/>
+          </g>
+          <!-- voisins -->
+          <polygon points="98.8,140 220,70 341.2,140 341.2,280 220,350 98.8,280" fill="none" stroke="var(--accent)" stroke-width="2.5" opacity=".55"/>
+          <g font-size="12.5" fill="var(--accent)" text-anchor="middle" font-style="italic">
+            <text x="147" y="90">attise</text>
+            <text x="293" y="90">orage</text>
+            <text x="388" y="214">pluie</text>
+            <text x="293" y="342">irrigue</text>
+            <text x="147" y="342">humus</text>
+            <text x="52" y="214">volcan</text>
+          </g>
+          <!-- centre : Faune -->
+          <circle cx="220" cy="210" r="32" fill="var(--faune)"/>
+          <text x="220" y="215" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Faune</text>
+          <!-- noeuds -->
+          <g font-size="14" font-weight="700" text-anchor="middle">
+            <circle cx="98.8" cy="140" r="30" fill="var(--feu)"/><text x="98.8" y="145" fill="#fff">Feu</text>
+            <circle cx="220" cy="70" r="30" fill="var(--vent)"/><text x="220" y="75" fill="#fff">Vent</text>
+            <circle cx="341.2" cy="140" r="30" fill="var(--foudre)"/><text x="341.2" y="145" fill="#fff">Foudre</text>
+            <circle cx="341.2" cy="280" r="30" fill="var(--eau)"/><text x="341.2" y="285" fill="#fff">Eau</text>
+            <circle cx="220" cy="350" r="30" fill="var(--nature)"/><text x="220" y="355" fill="#fff">Flore</text>
+            <circle cx="98.8" cy="280" r="30" fill="var(--terre)"/><text x="98.8" y="285" fill="#fff">Terre</text>
+          </g>
+        </svg>
+      </div>
+      <div class="legend">
+        <p><b>Voisins (trait plein).</b> Deux éléments qui vont ensemble dans la nature : le vent attise le feu, l'orage donne la foudre, la pluie tombe de l'orage, l'eau irrigue les plantes, les plantes font l'humus, la terre crache le feu des volcans.</p>
+        <p><b>Opposés (pointillés).</b> <span class="el feu">Feu</span> et <span class="el eau">Eau</span>, <span class="el vent">Vent</span> et <span class="el nature">Flore</span>, <span class="el foudre">Foudre</span> et <span class="el terre">Terre</span>. Dans chaque paire, l'un domine l'autre.</p>
+        <p><b>Deux moitiés.</b> Le ciel frappe fort mais encaisse mal. Le sol encaisse bien et a plus de victimes naturelles. Ça colle aux rôles : DPS plutôt en haut, tank et soin plutôt en bas.</p>
+        <p><b>La Faune au centre.</b> Les bêtes vivent de tous les autres éléments : elles boivent l'Eau, mangent la Flore, respirent le Vent. Le Feu et la Foudre les blessent. Placée au centre, la Faune est voisine de tout le monde.</p>
+        <p>Ce cercle sert surtout à l'évolution des créatures (plus bas) : « proche » veut dire voisin, « opposé » veut dire en face.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Les relations</span>
+    <h2>Chaque règle est une phrase</h2>
+    <div class="phrases">
+      <div>
+        <h3><span class="up">▲</span> Domine</h3>
+        <ul>
+          <li><span class="el eau">Eau</span> sur <span class="el feu">Feu</span> : l'eau éteint le feu.</li>
+          <li><span class="el feu">Feu</span> sur <span class="el nature">Flore</span> : le feu brûle les plantes.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el nature">Flore</span> : la tempête déracine les arbres.</li>
+          <li><span class="el nature">Flore</span> sur <span class="el eau">Eau</span> : les plantes boivent l'eau.</li>
+          <li><span class="el nature">Flore</span> sur <span class="el terre">Terre</span> : les racines fendent la roche.</li>
+          <li><span class="el terre">Terre</span> sur <span class="el feu">Feu</span> : le sable étouffe le feu.</li>
+          <li><span class="el terre">Terre</span> sur <span class="el foudre">Foudre</span> : la terre avale la foudre.</li>
+          <li><span class="el foudre">Foudre</span> sur <span class="el eau">Eau</span> : l'eau conduit l'éclair.</li>
+          <li><span class="el feu">Feu</span> sur <span class="el faune">Faune</span> : le feu brûle la chair.</li>
+          <li><span class="el foudre">Foudre</span> sur <span class="el faune">Faune</span> : le choc arrête le cœur.</li>
+          <li><span class="el faune">Faune</span> sur <span class="el nature">Flore</span> : les bêtes broutent les plantes.</li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="feed">✚</span> Nourrit</h3>
+        <ul>
+          <li><span class="el eau">Eau</span> sur <span class="el nature">Flore</span> : arroser fait pousser.</li>
+          <li><span class="el terre">Terre</span> sur <span class="el nature">Flore</span> : la bonne terre nourrit les racines.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el feu">Feu</span> : souffler attise les flammes.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el eau">Eau</span> : le vent lève les vagues.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el foudre">Foudre</span> : le vent porte l'orage.</li>
+          <li><span class="el nature">Flore</span> sur <span class="el feu">Feu</span> : le bois fait du feu.</li>
+          <li><span class="el foudre">Foudre</span> sur <span class="el feu">Feu</span> : l'éclair allume l'incendie.</li>
+          <li><span class="el eau">Eau</span> sur <span class="el faune">Faune</span> : les bêtes boivent.</li>
+          <li><span class="el nature">Flore</span> sur <span class="el faune">Faune</span> : les bêtes mangent les plantes.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el faune">Faune</span> : les bêtes respirent l'air.</li>
+        </ul>
+      </div>
+      <div>
+        <h3><span class="down">▽</span> Ne prend pas</h3>
+        <ul>
+          <li><span class="el feu">Feu</span> sur <span class="el terre">Terre</span> : la pierre ne brûle pas.</li>
+          <li><span class="el foudre">Foudre</span> sur <span class="el terre">Terre</span> : l'éclair se perd dans le sol.</li>
+          <li><span class="el vent">Vent</span> sur <span class="el terre">Terre</span> : le vent ne déplace pas la montagne.</li>
+          <li><span class="el terre">Terre</span> sur <span class="el vent">Vent</span> : on ne frappe pas le vent avec une pierre.</li>
+          <li><span class="el feu">Feu</span> sur <span class="el eau">Eau</span> : le feu s'éteint en touchant l'eau.</li>
+          <li>Un élément sur lui-même : le feu ne brûle pas le feu.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Référence pour l'équilibrage</span>
+    <h2>La table complète</h2>
+    <div class="table-scroll">
+      <table id="matrix">
+        <caption>Ligne = élément de l'attaque, colonne = élément de la cible. ▲ ×1,5 · △ ×1,2 · ▽ ×0,5 · ✚ nourrit · « · » normal. Survoler une case affiche sa phrase.</caption>
+      </table>
+    </div>
+    <p>Bilan : chaque élément a une ou deux victimes et une ou deux faiblesses. Le <span class="el vent">Vent</span> n'est dominé par rien et n'a qu'une victime. Il a peu de PV et une très légère faiblesse à la <span class="el foudre">Foudre</span> (×1,2, la foudre traverse le ciel). C'est l'élément de soutien, celui qui nourrit le plus ses alliés. La <span class="el terre">Terre</span> est le mur du sol, battue seulement par les racines.</p>
+    <p>La <span class="el nature">Flore</span> a deux faiblesses (<span class="el feu">Feu</span>, <span class="el vent">Vent</span>) et nourrit le Feu. En échange, elle repousse : une créature Flore récupère un peu de PV à chaque tour (environ 5 % de ses PV max), et ses alliés <span class="el eau">Eau</span> et <span class="el terre">Terre</span> peuvent la soigner en l'attaquant. Elle a aussi deux victimes, l'Eau et la Terre. Comme la Faune la broute aussi, sa repousse est son vrai atout.</p>
+    <p>La <span class="el faune">Faune</span> a une seule victime (la Flore) et deux faiblesses (Feu, Foudre), mais trois éléments la nourrissent. Face à un ennemi Eau, Flore ou Vent, une créature Faune se soigne presque à chaque coup reçu.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Décidé le 28 novembre</span>
+    <h2>Cible à plusieurs éléments</h2>
+    <p>Une créature peut avoir deux, trois éléments ou plus. L'effet d'une attaque dépend donc de la résistance totale de la cible : chaque élément de la cible donne des points, et on fait le total.</p>
+    <div class="rules">
+      <div class="rule"><b>Chaque élément de la cible</b><span><span class="sym up">▲</span> domine : +1 · <span class="sym up">△</span> légère faiblesse : +0,5 · <span class="sym down">▽</span> ne prend pas : −1 · <span class="sym feed">✚</span> nourrit : −2 · normal : 0</span></div>
+      <div class="rule"><b>Total</b><span>+2 ou plus : ×2 · +1 ou +1,5 : ×1,5 · +0,5 : ×1,2 · 0 : ×1 · −0,5 : ×0,8 · −1 ou −1,5 : ×0,5 · −2 ou moins : la cible est nourrie (soin)</span></div>
+    </div>
+    <ul style="margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:70ch">
+      <li><span class="el eau">Eau</span> sur une créature <span class="el nature">Flore</span> pure : −2, elle est nourrie.</li>
+      <li><span class="el eau">Eau</span> sur <span class="el nature">Flore</span> + <span class="el feu">Feu</span> : −2 + 1 = −1. L'eau éteint le feu mais la plante boit, donc ×0,5.</li>
+      <li><span class="el eau">Eau</span> sur <span class="el feu">Feu</span> + <span class="el terre">Terre</span> : +1 + 0 = +1, donc ×1,5.</li>
+      <li><span class="el foudre">Foudre</span> sur <span class="el eau">Eau</span> + <span class="el vent">Vent</span> + <span class="el feu">Feu</span> : +1 + 0,5 − 2 = −0,5, donc ×0,8. Plus une créature mélange d'éléments, moins elle a de vraies faiblesses.</li>
+    </ul>
+    <p>Les <b>héros</b>, eux, sont des spécialistes d'un seul élément : leurs forces et faiblesses sont nettes. En plus, chaque héros reçoit un bonus dans le ou les éléments de sa créature liée.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">À plusieurs sur le terrain</span>
+    <h2>Les combinaisons</h2>
+    <p>Avec 8 combattants, deux éléments se croisent souvent. Quand une cible déjà touchée par un élément reçoit le second, la nature réagit. Les cartes marquées « v1 » suffisent pour la première version jouable.</p>
+    <div class="combos" id="combos"></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Créatures</span>
+    <h2>Comment une créature prend son élément</h2>
+    <p>Chaque créature naît <b>Neutre</b>, sans élément : ni force, ni faiblesse. Chaque compétence apprise pousse son aiguille vers l'élément de cette compétence. Son élément principal est celui qui a le plus de compétences, et sa forme dépend de la distance avec le deuxième. Un troisième élément ou plus ajoute de la couverture, et les résistances se calculent comme expliqué plus haut.</p>
+    <div class="forms">
+      <div class="form"><span class="dist">Un seul élément</span><h3>Pure</h3><p>+25 % de puissance sur son élément. Garde toutes ses faiblesses. Exemple : une créature 100 % <span class="el feu">Feu</span>.</p></div>
+      <div class="form"><span class="dist">Voisins sur le cercle</span><h3>Alliée</h3><p>+15 % sur les deux éléments et une combinaison qu'elle déclenche seule. Exemple : <span class="el feu">Feu</span> + <span class="el vent">Vent</span>, qui provoque Brasier toute seule.</p></div>
+      <div class="form"><span class="dist">Un cran d'écart</span><h3>Mixte</h3><p>Puissance normale sur les deux. Couvre plus de cibles. Exemple : <span class="el vent">Vent</span> + <span class="el eau">Eau</span>.</p></div>
+      <div class="form"><span class="dist">Opposés</span><h3>Équilibrée</h3><p>−20 % de puissance, mais chaque élément couvre les faiblesses de l'autre. Exemple : <span class="el feu">Feu</span> + <span class="el eau">Eau</span>, une créature de vapeur qui ne craint plus l'eau.</p></div>
+    </div>
+    <h3>Deux éléments changent la forme</h3>
+    <p>Quand une créature réunit deux éléments, ils ne s'additionnent pas : ils deviennent une nouvelle forme, comme <span class="el vent">Vent</span> + <span class="el eau">Eau</span> qui devient Orage. La créature change d'apparence et gagne une compétence signature. Elle garde les résistances de ses deux éléments, calculées comme plus haut. Avec trois éléments ou plus, la paire la plus forte donne la forme et les autres ajoutent de la couverture. Comme la Faune est au centre, elle compte comme voisine de tous : une forme avec la Faune est toujours Alliée.</p>
+    <div class="combos" id="formes"></div>
+    <p>C'est exactement ta règle : un élément proche renforce, un élément opposé rend polyvalent mais moins fort. L'apparence de la créature suit la même logique (flammes, feuilles, givre de vapeur…), ce qui rend son élément lisible d'un coup d'œil, sans icône.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Décisions</span>
+    <h2>Ce qui est tranché</h2>
+    <ul style="margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:70ch">
+      <li>La Foudre naît de <span class="el vent">Vent</span> + <span class="el eau">Eau</span> (l'orage).</li>
+      <li>Nourrir dépend de la résistance totale de la cible, car une créature peut avoir plusieurs éléments.</li>
+      <li>Les héros sont spécialistes et reçoivent un bonus dans l'élément de leur créature.</li>
+      <li>La <span class="el nature">Flore</span> nourrit le <span class="el feu">Feu</span> : le bois fait du feu. En échange de ses deux faiblesses, elle repousse et récupère un peu de PV à chaque tour.</li>
+      <li>Le <span class="el vent">Vent</span> a peu de PV et une très légère faiblesse à la <span class="el foudre">Foudre</span>, sans domination.</li>
+      <li>Pas de Glace, Lumière ni Ombre comme éléments. L'alignement change le visage d'un élément : feu qui purifie côté bon, incendie qui dévore côté chaos.</li>
+      <li>La météo viendra après la première version jouable.</li>
+      <li>Nature devient <span class="el nature">Flore</span> (les plantes), et la <span class="el faune">Faune</span> (les bêtes) devient un 7e élément, au centre du cercle.</li>
+    </ul>
+  </section>
+
+  <footer>Conception v0 du 28 novembre 2026, pour le dossier de démarrage du RPG. Les chiffres (×1,5, +25 %…) sont des points de départ à régler en jouant.</footer>
+</main>
+
+<script>
+(function () {
+  var E = [
+    ["feu", "Feu"], ["vent", "Vent"], ["foudre", "Foudre"],
+    ["eau", "Eau"], ["nature", "Flore"], ["terre", "Terre"], ["faune", "Faune"]
+  ];
+  // [attaquant][cible] = [type, phrase]
+  var R = {
+    feu:    { faune: ["u","le feu brûle la chair"], feu: ["d","le feu ne brûle pas le feu"], eau: ["d","le feu s'éteint en touchant l'eau"], nature: ["u","le feu brûle les plantes"], terre: ["d","la pierre ne brûle pas"] },
+    vent:   { faune: ["f","les bêtes respirent l'air"], feu: ["f","souffler attise les flammes"], vent: ["d","même élément"], foudre: ["f","le vent porte l'orage"], eau: ["f","le vent lève les vagues"], nature: ["u","la tempête déracine les arbres"], terre: ["d","le vent ne déplace pas la montagne"] },
+    foudre: { faune: ["u","le choc arrête le cœur"], feu: ["f","l'éclair allume l'incendie"], foudre: ["d","même élément"], vent: ["l","la foudre traverse le ciel (légère faiblesse, ×1,2)"], eau: ["u","l'eau conduit l'éclair"], terre: ["d","l'éclair se perd dans le sol"] },
+    eau:    { faune: ["f","les bêtes boivent"], feu: ["u","l'eau éteint le feu"], eau: ["d","même élément"], nature: ["f","arroser fait pousser"] },
+    nature: { faune: ["f","les bêtes mangent les plantes"], feu: ["f","le bois fait du feu"], eau: ["u","les plantes boivent l'eau"], nature: ["d","même élément"], terre: ["u","les racines fendent la roche"] },
+    faune:  { nature: ["u","les bêtes broutent les plantes"], faune: ["d","même élément"] },
+    terre:  { feu: ["u","le sable étouffe le feu"], vent: ["d","on ne frappe pas le vent avec une pierre"], foudre: ["u","la terre avale la foudre"], nature: ["f","la bonne terre nourrit les racines"], terre: ["d","même élément"] }
+  };
+  var SYM = { u: "▲", l: "△", d: "▽", f: "✚" };
+  var t = document.getElementById("matrix");
+  var h = '<thead><tr><th scope="col">Attaque ↓ / Cible →</th>';
+  E.forEach(function (e) { h += '<th scope="col"><span class="el ' + e[0] + '">' + e[1] + '</span></th>'; });
+  h += '</tr></thead><tbody>';
+  E.forEach(function (a) {
+    h += '<tr><th scope="row"><span class="el ' + a[0] + '">' + a[1] + '</span></th>';
+    E.forEach(function (d) {
+      var r = R[a[0]][d[0]];
+      if (!r && a[0] === d[0]) r = ["d", "même élément"];
+      if (r) h += '<td class="' + r[0] + '" title="' + a[1] + ' sur ' + d[1] + ' : ' + r[1] + '">' + SYM[r[0]] + '</td>';
+      else h += '<td class="n">·</td>';
+    });
+    h += '</tr>';
+  });
+  t.insertAdjacentHTML("beforeend", h + "</tbody>");
+
+  var C = [
+    ["vent","feu","Brasier","Le feu se propage à toute la rangée ennemie.",1],
+    ["vent","eau","Orage","Un éclair tombe gratuitement : dégâts Foudre sur la cible.",1],
+    ["eau","feu","Vapeur","Un brouillard baisse la précision des deux camps pendant 2 tours.",1],
+    ["eau","nature","Floraison","Sur un allié, soin sur la durée. Sur un ennemi, des lianes l'immobilisent un tour.",1],
+    ["foudre","eau","Électrocution","Tous les combattants mouillés prennent des dégâts, alliés compris.",1],
+    ["feu","nature","Incendie","Brûlure qui dure et grossit chaque tour.",1],
+    ["eau","terre","Boue","La cible est ralentie et joue plus tard.",0],
+    ["feu","terre","Magma","Le sol brûle et blesse la rangée avant chaque tour.",0],
+    ["vent","terre","Tempête de sable","Aveugle la rangée touchée.",0],
+    ["vent","nature","Pollen","Les graines portées par le vent endorment ou empoisonnent.",0],
+    ["terre","nature","Racines","Sur un allié, grosse défense pour la rangée avant.",0],
+    ["foudre","nature","Arbre foudroyé","L'éclair enflamme la cible : elle reçoit l'état Feu.",0],
+    ["foudre","vent","Tempête électrique","L'éclair rebondit d'un ennemi à l'autre.",0],
+    ["foudre","feu","Explosion","Gros dégâts immédiats, puis plus rien.",0],
+    ["feu","faune","Panique","Les bêtes fuient le feu : la cible Faune perd son prochain tour.",0],
+    ["foudre","terre","Mise à la terre","Rien ne se passe : la terre avale tout. Le joueur l'apprend en essayant.",0]
+  ];
+  var N = {}; E.forEach(function (e) { N[e[0]] = e[1]; });
+  var g = "";
+  C.forEach(function (c) {
+    g += '<div class="combo">' + (c[4] ? '<span class="tag">v1</span>' : '') +
+      '<span class="pair"><span class="el ' + c[0] + '">' + N[c[0]] + '</span> + <span class="el ' + c[1] + '">' + N[c[1]] + '</span></span>' +
+      '<span class="name">' + c[2] + '</span><p>' + c[3] + '</p></div>';
+  });
+  document.getElementById("combos").innerHTML = g;
+
+  var F = [
+    ["feu","vent","Brasier","Flammes qui dansent au vent. Signature : propage le feu à toute une rangée."],
+    ["feu","foudre","Plasma","Corps d'éclairs brûlants. Signature : explosion très forte, longue à recharger."],
+    ["feu","eau","Vapeur","Corps de brume chaude. Signature : brouillard qui fait rater les ennemis."],
+    ["feu","nature","Cendre","Bois calciné, braises dans l'écorce. Signature : brûlure qui dure."],
+    ["feu","terre","Magma","Roche fondue qui coule. Signature : sol brûlant sous la rangée avant."],
+    ["vent","foudre","Tempête","Nuée qui crépite. Signature : éclair qui rebondit d'ennemi en ennemi."],
+    ["vent","eau","Orage","Nuage noir chargé de pluie. Signature : appelle un éclair."],
+    ["vent","nature","Pollen","Fleurs et graines en suspension. Signature : endort ou empoisonne."],
+    ["vent","terre","Sable","Tourbillon de poussière. Signature : aveugle une rangée."],
+    ["foudre","eau","Courant","Eau qui brille d'électricité. Signature : frappe tous les mouillés."],
+    ["foudre","nature","Foudroyé","Arbre fendu par l'éclair, sève lumineuse. Signature : enflamme la cible."],
+    ["foudre","terre","Fulgurite","Verre né de la foudre dans le sable. Signature : renvoie une partie des dégâts."],
+    ["eau","nature","Marais","Mousse, roseaux, eau stagnante. Signature : lianes qui immobilisent."],
+    ["eau","terre","Boue","Argile molle et lourde. Signature : ralentit la cible."],
+    ["nature","terre","Sylve","Racines, mousse et pierre. Signature : grosse défense pour la rangée avant."],
+    ["faune","feu","Salamandre","Lézard de braise. Signature : se régénère quand il est dans le feu."],
+    ["faune","vent","Rapace","Ailes et serres. Signature : attaque en piqué sur la rangée arrière."],
+    ["faune","foudre","Torpille","Comme le vrai poisson électrique. Signature : paralyse la cible un tour."],
+    ["faune","eau","Récif","Corail vivant et carapace. Signature : protège un allié et le soigne doucement."],
+    ["faune","nature","Essaim","Insectes pollinisateurs. Signature : piqûres sur plusieurs ennemis."],
+    ["faune","terre","Fouisseur","Griffes et terrier. Signature : disparaît sous terre un tour, puis surgit."]
+  ];
+  var f = "";
+  F.forEach(function (c) {
+    f += '<div class="combo"><span class="pair"><span class="el ' + c[0] + '">' + N[c[0]] + '</span> + <span class="el ' + c[1] + '">' + N[c[1]] + '</span></span>' +
+      '<span class="name">' + c[2] + '</span><p>' + c[3] + '</p></div>';
+  });
+  document.getElementById("formes").innerHTML = f;
+})();
+</script>
+
+</body></html>

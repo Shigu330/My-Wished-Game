@@ -1,0 +1,220 @@
+<title>Ressources 3D du RPG</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout : une colonne de lecture ; chaque catégorie = un tableau de fiches, avec la recommandation en tête */
+:root{
+  --bg:#f3f6f8; --panel:#ffffff; --ink:#1d2a36; --muted:#5b6b78; --line:#d6e0e7;
+  --accent:#2f6fb2; --accent-soft:#e3eef9;
+  --ok:#1f7a4d; --ok-bg:#e2f4ea; --warn:#9a5b00; --warn-bg:#fbefd9; --chk:#5b6b78; --chk-bg:#e9eef2;
+  --gap:#a3361f; --gap-bg:#fbe6e1;
+  --display:"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121a22; --panel:#1a2530; --ink:#e4ecf2; --muted:#9aabb8; --line:#2c3b48;
+  --accent:#7db4ec; --accent-soft:#1f3346;
+  --ok:#7fd6a6; --ok-bg:#183527; --warn:#f0be6a; --warn-bg:#3a2c12; --chk:#b3c1cc; --chk-bg:#26333f;
+  --gap:#f19a86; --gap-bg:#3c211b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121a22; --panel:#1a2530; --ink:#e4ecf2; --muted:#9aabb8; --line:#2c3b48;
+  --accent:#7db4ec; --accent-soft:#1f3346;
+  --ok:#7fd6a6; --ok-bg:#183527; --warn:#f0be6a; --warn-bg:#3a2c12; --chk:#b3c1cc; --chk-bg:#26333f;
+  --gap:#f19a86; --gap-bg:#3c211b; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body)}
+.wrap{max-width:920px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2rem;font-weight:800}
+h2{font-size:1.35rem;font-weight:800}
+h3{font-size:1.02rem;font-weight:800}
+p{margin:0;max-width:68ch}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lead{display:grid;gap:12px}
+.lead p{color:var(--muted)}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.recipe{background:var(--accent-soft);border-radius:14px;padding:20px 22px;display:grid;gap:12px}
+.recipe ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+section{display:grid;gap:14px}
+.sec-head{display:grid;gap:4px}
+.sec-head p{color:var(--muted)}
+.cards{display:grid;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.card.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;align-self:start}
+.card p{grid-column:1/-1;font-size:.94rem;min-width:0}
+.card .why{color:var(--muted)}
+.pill{font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.cc0{background:var(--ok-bg);color:var(--ok)}
+.cond{background:var(--warn-bg);color:var(--warn)}
+.chk{background:var(--chk-bg);color:var(--chk)}
+.star{background:var(--accent);color:var(--panel)}
+.fit{font-size:.78rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fit b{color:var(--accent);letter-spacing:1px}
+.gaps{display:grid;gap:10px}
+.gap{background:var(--gap-bg);border-radius:10px;padding:12px 16px;display:grid;gap:4px}
+.gap h3{color:var(--gap)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.82rem;color:var(--muted);align-items:center}
+footer{font-size:.82rem;color:var(--muted);display:grid;gap:6px}
+@media (max-width:560px){.card{grid-template-columns:1fr}.card .meta{justify-content:flex-start}h1{font-size:1.6rem}}
+</style>
+
+<div class="wrap">
+  <header class="lead">
+    <span class="eyebrow">Projet RPG · Godot 4 · budget 0 €</span>
+    <h1>Ressources 3D gratuites pour notre RPG</h1>
+    <p>Une sélection de modèles, animations, décors et interface utilisables dans Godot 4, avec une licence qui permet de les modifier et de vendre le jeu. Le style visé est anime aux proportions normales. La plupart des packs gratuits sont en low-poly « mignon », donc la sélection mise sur un outil de personnages anime pour les humains et sur un shader toon commun pour harmoniser le reste.</p>
+    <div class="legend">
+      <span class="pill cc0">CC0</span> domaine public, tout permis
+      <span class="pill cond">Gratuit sous conditions</span> commercial OK, règles à respecter
+      <span class="pill chk">À vérifier</span> licence au cas par cas
+      <span class="fit">Style anime <b>●●●</b> bon · <b>●○○</b> à retravailler</span>
+    </div>
+  </header>
+
+  <div class="recipe">
+    <h2>La recette recommandée</h2>
+    <ol>
+      <li><strong>Héros et PNJ humains :</strong> créés dans VRoid Studio (curseurs, pas de modélisation), importés dans Godot avec l'extension VRM.</li>
+      <li><strong>Animations :</strong> Universal Animation Library 1 et 2 de Quaternius (CC0), complétées par Mixamo.</li>
+      <li><strong>Créatures :</strong> monstres Quaternius retouchés dans Blender (couleurs, cornes, ailes, proportions) en attendant nos propres designs.</li>
+      <li><strong>Décors :</strong> Stylized Nature MegaKit (Quaternius) pour la nature, Kenney et KayKit pour villages et donjons, Poly Haven pour ciels et textures.</li>
+      <li><strong>Interface :</strong> packs UI de Kenney (CC0), recolorés à notre charte.</li>
+      <li><strong>Liant visuel :</strong> un shader toon maison (ombres en aplats + contour) appliqué à tout, pour que des packs d'origines différentes aient l'air du même jeu.</li>
+    </ol>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">1</span><h2>Personnages humains</h2><p>Le point le plus important pour le style anime. Les packs CC0 sont tous low-poly, donc VRoid passe devant.</p></div>
+    <div class="cards">
+      <div class="card pick">
+        <h3><a href="https://vroid.com/en/studio" target="_blank" rel="noopener">VRoid Studio</a> (pixiv)</h3>
+        <div class="meta"><span class="pill star">Choix n°1</span><span class="pill cond">Gratuit sous conditions</span><span class="fit">Style <b>●●●</b></span></div>
+        <p>Logiciel gratuit qui crée des personnages anime aux proportions normales avec des curseurs (visage, cheveux, tenue), déjà riggés et avec expressions faciales. Export VRM, que Godot lit via l'extension ci-dessous.</p>
+        <p class="why">Licence (<a href="https://vroid.com/en/studio/guidelines" target="_blank" rel="noopener">règles officielles</a>) : usage commercial et modification autorisés, y compris dans un jeu, pas de crédit obligatoire. Interdit : intégrer un éditeur de personnages basé sur VRoid dans le jeu. Vérifier les items de la boutique qui ont leur propre licence. Les modèles de base ne sont pas CC0 mais restent utilisables.</p>
+      </div>
+      <div class="card pick">
+        <h3><a href="https://github.com/V-Sekai/godot-vrm" target="_blank" rel="noopener">VRM Importer &amp; MToon Shader</a> pour Godot</h3>
+        <div class="meta"><span class="pill star">Indispensable avec VRoid</span><span class="pill cc0">Open source (MIT)</span></div>
+        <p>Extension gratuite (aussi dans la <a href="https://godotengine.org/asset-library/asset/2031" target="_blank" rel="noopener">bibliothèque d'assets Godot</a>) qui importe les fichiers VRM avec leur shader anime MToon. C'est ce qui relie VRoid à Godot 4.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://opengameart.org/content/vroid-studio-cc0-models" target="_blank" rel="noopener">Modèles VRoid CC0</a> (OpenGameArt)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●●●</b></span></div>
+        <p>Quelques personnages VRoid déjà faits et mis en CC0. Utiles comme PNJ de départ ou pour tester l'import sans rien créer.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://quaternius.com/packs/universalbasecharacters.html" target="_blank" rel="noopener">Universal Base Characters</a> + <a href="https://quaternius.com/packs/modularcharacteroutfitsfantasy.html" target="_blank" rel="noopener">Outfits Fantasy</a> (Quaternius)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●●○</b></span></div>
+        <p>Corps humains aux proportions réalistes et tenues fantasy modulaires, sur le même squelette que les animations Quaternius. Visages simples : bon plan B pour la foule et les PNJ secondaires, avec le shader toon.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://kaylousberg.itch.io/kaykit-adventurers" target="_blank" rel="noopener">KayKit Adventurers</a> (Kay Lousberg)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●○○</b></span></div>
+        <p>Guerrier, mage, voleur, etc., riggés et animés, prêts pour Godot. Proportions chibi, donc à garder seulement comme personnages provisoires pour prototyper les combats.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">2</span><h2>Animations</h2><p>Marche, course, attaque, sort, coup reçu, victoire : la base d'un combat au tour par tour.</p></div>
+    <div class="cards">
+      <div class="card pick">
+        <h3><a href="https://quaternius.com/packs/universalanimationlibrary.html" target="_blank" rel="noopener">Universal Animation Library</a> et <a href="https://quaternius.com/packs/universalanimationlibrary2.html" target="_blank" rel="noopener">UAL 2</a> (Quaternius)</h3>
+        <div class="meta"><span class="pill star">Choix n°1</span><span class="pill cc0">CC0</span></div>
+        <p>Plus de 250 animations au total sur un squelette humanoïde standard, pensées pour Godot, Unity et Unreal (aussi sur la <a href="https://store.godotengine.org/asset/quaternius/universal-animation-library/" target="_blank" rel="noopener">boutique Godot</a>). Godot sait les transférer sur un personnage VRoid grâce au « retargeting » humanoïde.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://www.mixamo.com" target="_blank" rel="noopener">Mixamo</a> (Adobe)</h3>
+        <div class="meta"><span class="pill cond">Gratuit sous conditions</span></div>
+        <p>Des milliers d'animations motion capture, export FBX. Pour les gestes qui manquent (danses, sorts spectaculaires).</p>
+        <p class="why">Licence (<a href="https://community.adobe.com/t5/mixamo-discussions/mixamo-faq-licensing-royalties-ownership-eula-and-tos/td-p/13234775" target="_blank" rel="noopener">FAQ Adobe</a>) : gratuit et sans redevance dans un jeu commercial, mais compte Adobe requis et interdiction de redistribuer les fichiers bruts. On ne les mettra donc pas tels quels dans un dépôt public.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://kaylousberg.itch.io/kaykit-character-animations" target="_blank" rel="noopener">KayKit Character Animations</a></h3>
+        <div class="meta"><span class="pill cc0">CC0</span></div>
+        <p>Animations pour les personnages KayKit. Utile seulement si on prototype avec eux.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">3</span><h2>Créatures à capturer</h2><p>Aucune source gratuite ne fournit des créatures au niveau d'un jeu de capture. On part de bases qu'on retouche.</p></div>
+    <div class="cards">
+      <div class="card pick">
+        <h3><a href="https://quaternius.com" target="_blank" rel="noopener">Ultimate Monsters</a> (Quaternius)</h3>
+        <div class="meta"><span class="pill star">Choix n°1</span><span class="pill cc0">CC0</span><span class="fit">Style <b>●●○</b></span></div>
+        <p>Une cinquantaine de monstres riggés et animés (marche, attaque, mort…), formes rondes et lisibles. Bonne base pour des créatures : on change couleurs, cornes, queues, yeux dans Blender pour en faire des espèces originales et des évolutions.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://quaternius.itch.io/lowpoly-animated-monsters" target="_blank" rel="noopener">Lowpoly Animated Monsters</a> (Quaternius)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●○○</b></span></div>
+        <p>Pack plus ancien et plus simple. Pour des ennemis communs ou des formes de base.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a> et <a href="https://sketchfab.com/search?features=downloadable&amp;licenses=322a749bcfa841b29dff1e8a1bb74b0b&amp;licenses=7c23a1ba438d4306920229c12afcb5f9&amp;type=models" target="_blank" rel="noopener">Sketchfab (filtre CC0 / CC-BY)</a></h3>
+        <div class="meta"><span class="pill chk">À vérifier</span><span class="fit">Style <b>●●○</b></span></div>
+        <p>Énormes catalogues avec des animaux et monstres variés. La licence change d'un modèle à l'autre : CC0 sans souci, CC-BY demande de citer l'auteur dans les crédits. On évite tout le reste.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">4</span><h2>Décors : nature, villages, donjons</h2></div>
+    <div class="cards">
+      <div class="card pick">
+        <h3><a href="https://quaternius.com/packs/stylizednaturemegakit.html" target="_blank" rel="noopener">Stylized Nature MegaKit</a> (Quaternius)</h3>
+        <div class="meta"><span class="pill star">Choix n°1</span><span class="pill cc0">CC0</span><span class="fit">Style <b>●●●</b></span></div>
+        <p>Arbres, rochers, herbes, fleurs, chemins au rendu stylisé et coloré, qui colle bien à une ambiance anime. Disponible aussi sur la <a href="https://store.godotengine.org/asset/quaternius/stylized-nature-megakit/" target="_blank" rel="noopener">boutique Godot</a>.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney</a> (Fantasy Town Kit, Nature Kit…)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●○○</b></span></div>
+        <p>Maisons, remparts, ponts, marchés en kits modulaires. Très propres mais très simples : parfaits pour poser la carte d'un village, à enrichir ensuite.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://kaylousberg.itch.io/kaykit" target="_blank" rel="noopener">KayKit</a> (Dungeon, Medieval, Forest…)</h3>
+        <div class="meta"><span class="pill cc0">CC0</span><span class="fit">Style <b>●●○</b></span></div>
+        <p>Kits de donjons, villages médiévaux et forêts avec une palette chaude. Nombreux packs déjà au format Godot.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a></h3>
+        <div class="meta"><span class="pill cc0">CC0</span></div>
+        <p>Ciels HDRI, textures de sol, pierre et bois, quelques modèles réalistes. Surtout utile pour le ciel et l'éclairage, qui font beaucoup pour l'aspect « plus beau que FF3 ».</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">5</span><h2>Interface et effets</h2></div>
+    <div class="cards">
+      <div class="card pick">
+        <h3><a href="https://opengameart.org/content/ui-pack-rpg-extension" target="_blank" rel="noopener">UI Pack + RPG Extension</a> et <a href="https://kenney-assets.itch.io/fantasy-ui-borders" target="_blank" rel="noopener">Fantasy UI Borders</a> (Kenney)</h3>
+        <div class="meta"><span class="pill star">Choix n°1</span><span class="pill cc0">CC0</span></div>
+        <p>Cadres de fenêtres, boutons, barres de vie, icônes. De quoi monter des menus de combat et d'équipe façon JRPG, recolorés à notre style.</p>
+      </div>
+      <div class="card">
+        <h3><a href="https://kenney.nl/assets" target="_blank" rel="noopener">Kenney Particle Pack</a> et icônes</h3>
+        <div class="meta"><span class="pill cc0">CC0</span></div>
+        <p>Textures de particules (feu, étincelles, fumée, magie) pour les sorts et les attaques des créatures.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="eyebrow">Ce qui manque</span><h2>Les manques à combler</h2><p>Ce qu'aucune source gratuite ne couvre bien, et comment on peut s'en sortir.</p></div>
+    <div class="gaps">
+      <div class="gap"><h3>Des créatures originales et vraiment « anime »</h3><p>Le plus gros manque. Les monstres gratuits sont mignons mais génériques. Solution : retoucher les bases Quaternius dans Blender (je peux scripter une partie des modifications), puis plus tard commander ou générer quelques designs phares pour les créatures emblématiques.</p></div>
+      <div class="gap"><h3>Les jobs visibles sur les personnages</h3><p>VRoid propose des tenues génériques. Pour qu'un mage, un chevalier ou un dresseur se reconnaissent, il faudra des tenues et armes dédiées : textures VRoid personnalisées et accessoires pris dans les packs fantasy Quaternius et KayKit.</p></div>
+      <div class="gap"><h3>Les animations propres au jeu</h3><p>Lancer une capsule de capture, invoquer une créature, changer de job : aucune bibliothèque ne les a. On les assemblera à partir d'animations existantes (lancer, sort) plus des effets visuels.</p></div>
+      <div class="gap"><h3>Une cohérence visuelle entre packs</h3><p>Mélanger VRoid, Quaternius et Kenney donne un patchwork si on ne fait rien. Le shader toon commun, une palette de couleurs fixée et un éclairage unique règlent l'essentiel.</p></div>
+      <div class="gap"><h3>Deux comptes à créer de ton côté</h3><p>VRoid Studio s'installe sur ton PC (gratuit, sur Steam ou le site de pixiv) et Mixamo demande un compte Adobe gratuit. Je ne peux pas les utiliser à ta place, mais je te guiderai pas à pas.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Prochaine étape proposée :</strong> une petite scène de test dans Godot avec un héros VRoid, les animations Quaternius, un bout de forêt du Nature MegaKit et le shader toon, pour juger le rendu avant de télécharger plus.</p>
+    <p>Licences vérifiées le 28 novembre 2026 sur les pages officielles. Avant de publier le jeu, on garde un fichier de crédits qui liste chaque pack et sa licence.</p>
+  </footer>
+</div>

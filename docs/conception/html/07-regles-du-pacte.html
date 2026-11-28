@@ -1,0 +1,401 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Règles du Pacte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : une colonne de lecture comme la Boussole et le Bestiaire ; formules en bloc mono, un calculateur de dégâts au milieu. */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --sunk: #e2e5dd; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --bon: #2c6fb0; --neutre: #6a6f68; --chaos: #a3302a; --good: #2f8443; --bad: #b23a2a;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; --good: #5fc276; --bad: #f07a68; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; --good: #5fc276; --bad: #f07a68; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 60px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { font-size: 1.7rem; } h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 68ch; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.muted { color: var(--muted); }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+thead th { font-size: .85rem; background: var(--sunk); }
+td { background: var(--surface); font-size: .94rem; }
+.num { font-family: var(--mono); font-size: .86rem; font-weight: 600; white-space: nowrap; }
+.keep { color: var(--good); font-weight: 700; } .drop { color: var(--bad); font-weight: 700; }
+pre, .formula { margin: 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: .86rem; line-height: 1.65; color: var(--fg); white-space: pre; }
+code { font-family: var(--mono); font-size: .88em; background: var(--sunk); padding: 0 4px; border-radius: 3px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+.grid2 > * { min-width: 0; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step { display: grid; grid-template-columns: 2.2rem 1fr; gap: 12px; align-items: start; }
+.step .n { font-family: var(--display); font-size: 1.5rem; color: var(--accent); line-height: 1.2; }
+.step > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* calculateur */
+.calc { background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.fields label { display: flex; flex-direction: column; gap: 3px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.fields input, .fields select { font: inherit; font-family: var(--mono); font-size: .9rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; width: 100%; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .92rem; }
+.checks label { display: flex; gap: 6px; align-items: center; }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.out { display: flex; flex-direction: column; gap: 10px; }
+.preview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.preview div { background: var(--bg); border-radius: 6px; padding: 8px 10px; }
+.preview b { display: block; font-family: var(--mono); font-size: 1.25rem; }
+.preview span { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.trace { font-family: var(--mono); font-size: .8rem; line-height: 1.6; white-space: pre-wrap; color: var(--muted); background: var(--bg); border-radius: 6px; padding: 10px; }
+.al { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.al.bon { color: var(--bon); } .al.neutre { color: var(--neutre); } .al.chaos { color: var(--chaos); }
+.gauge { position: relative; height: 34px; border-radius: 6px; background: linear-gradient(90deg, var(--chaos) 0 30%, var(--neutre) 30% 70%, var(--bon) 70% 100%); opacity: .9; }
+.gauge-labels { display: grid; grid-template-columns: 30% 40% 30%; font-size: .85rem; font-weight: 700; }
+.gauge-labels span:nth-child(1){ color: var(--chaos); } .gauge-labels span:nth-child(2){ color: var(--neutre); text-align: center; } .gauge-labels span:nth-child(3){ color: var(--bon); text-align: right; }
+.ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 760px) { .cards3 { grid-template-columns: 1fr; } }
+.cards3 .box h3 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 5px; }
+ol.questions { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+footer { color: var(--muted); font-size: .88rem; }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:12px">
+    <span class="eyebrow">Pacte de Cendre · conception v0 · sans code</span>
+    <h1>Règles du Pacte</h1>
+    <p class="lead">Les jeux de figurines et de rôle Warhammer sont réputés pour leurs règles détaillées : chaque unité a le même profil de stats, chaque coup passe par des étapes claires, et le moral compte autant que les PV. On reprend ces idées, pas leurs termes, et on les adapte au tour par tour avec des chiffres exacts affichés au joueur.</p>
+  </header>
+
+  <section>
+    <span class="eyebrow">Ce qu'on retient</span>
+    <h2>Dix idées de Warhammer, passées au filtre du tour par tour</h2>
+    <div class="table-scroll"><table style="min-width:720px">
+      <thead><tr><th>Idée chez Warhammer</th><th>Pourquoi elle marche</th><th>Notre version</th></tr></thead>
+      <tbody>
+        <tr><td><span class="keep">Garder</span> · Le même profil pour tous</td><td>Un soldat, un monstre et un héros se comparent d'un coup d'œil.</td><td>Héros, créatures et ennemis ont les mêmes 11 stats.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Toucher, puis blesser</td><td>Deux questions séparées : est-ce que ça touche, est-ce que ça perce.</td><td>Précision contre Esquive, puis Attaque contre Défense.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Armure et perforation</td><td>Les armes lourdes ont un vrai rôle contre les cibles blindées.</td><td>La Perforation ignore un % de la Défense.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Sauvegarde spéciale</td><td>Une protection que rien ne traverse, rare et précieuse.</td><td>La Garde : chance fixe de diviser un coup par deux, même face à la Perforation.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Moral, peur et terreur</td><td>Une armée peut perdre sans être morte.</td><td>Une jauge de Moral par combattant, avec les états Ébranlé et Panique.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Blessures critiques</td><td>Un gros coup laisse des séquelles précises, pas seulement des PV en moins.</td><td>Table des Blessures graves quand un critique enlève plus de 25 % des PV max.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Points de chance</td><td>Le joueur garde un recours contre un mauvais jet.</td><td>Fortune : une relance par héros et par combat.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Corruption et mutations</td><td>Le Chaos donne du pouvoir et le fait payer.</td><td>L'Emprise : plus on l'utilise, plus on gagne de Marques (un bonus fort et un défaut).</td></tr>
+        <tr><td><span class="keep">Garder</span> · Carrières à paliers</td><td>On progresse dans un métier, et on peut en changer.</td><td>Les Voies (nos jobs) : 4 rangs gagnés par la Maîtrise, et les stats des Voies maîtrisées coûtent moitié moins.</td></tr>
+        <tr><td><span class="keep">Garder</span> · Coût croissant des améliorations</td><td>Se spécialiser coûte cher, s'étaler coûte moins : c'est le cœur du min-maxing.</td><td>La n-ième amélioration d'une même stat coûte n points.</td></tr>
+        <tr><td><span class="drop">Laisser</span> · Dés à six faces et tables de comparaison</td><td>Pratique sur une table, opaque à l'écran.</td><td>On calcule et on affiche des % exacts.</td></tr>
+        <tr><td><span class="drop">Laisser</span> · Déplacements et lignes de vue</td><td>Pas de grille dans notre combat.</td><td>Deux rangées, avant et arrière, suffisent.</td></tr>
+        <tr><td><span class="drop">Laisser</span> · Mort définitive par défaut</td><td>Punitif sur un RPG long.</td><td>Proposée seulement en mode Exigeant (voir les questions).</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Le profil</span>
+    <h2>Onze stats, les mêmes pour tous</h2>
+    <p>On part des 10 stats du prototype et on ajoute la <b>Volonté</b>, qui porte le moral, la peur et l'Emprise. Valeurs typiques d'un héros au niveau 1 et au niveau 50.</p>
+    <div class="table-scroll"><table style="min-width:680px">
+      <thead><tr><th>Stat</th><th>Sert à</th><th>Niv. 1</th><th>Niv. 50</th><th>Limite</th></tr></thead>
+      <tbody>
+        <tr><td><b>PV</b></td><td>Points de vie. À 0, le combattant est à terre.</td><td class="num">120</td><td class="num">1 800</td><td class="num">—</td></tr>
+        <tr><td><b>ATQ</b> Attaque</td><td>Puissance des coups physiques.</td><td class="num">20</td><td class="num">160</td><td class="num">—</td></tr>
+        <tr><td><b>DÉF</b> Défense</td><td>Réduit les dégâts physiques reçus.</td><td class="num">20</td><td class="num">150</td><td class="num">—</td></tr>
+        <tr><td><b>MAG</b> Magie</td><td>Puissance des sorts et des soins.</td><td class="num">20</td><td class="num">160</td><td class="num">—</td></tr>
+        <tr><td><b>RÉS</b> Résistance</td><td>Réduit les dégâts magiques reçus.</td><td class="num">20</td><td class="num">150</td><td class="num">—</td></tr>
+        <tr><td><b>VIT</b> Vitesse</td><td>Remplit la jauge de tour : plus elle est haute, plus on joue souvent.</td><td class="num">20</td><td class="num">90</td><td class="num">200</td></tr>
+        <tr><td><b>PRÉ</b> Précision</td><td>Chance de toucher, avant l'Esquive adverse.</td><td class="num">95 %</td><td class="num">110 %</td><td class="num">150 %</td></tr>
+        <tr><td><b>ESQ</b> Esquive</td><td>Retire des % à la Précision de l'attaquant.</td><td class="num">5 %</td><td class="num">20 %</td><td class="num">60 %</td></tr>
+        <tr><td><b>CRIT</b> Critique</td><td>Chance de coup critique.</td><td class="num">5 %</td><td class="num">20 %</td><td class="num">75 %</td></tr>
+        <tr><td><b>DCRIT</b> Dégâts critiques</td><td>Multiplicateur d'un coup critique.</td><td class="num">150 %</td><td class="num">180 %</td><td class="num">300 %</td></tr>
+        <tr><td><b>VOL</b> Volonté <span class="al neutre">nouvelle</span></td><td>Protège le Moral, résiste à la peur, freine l'Emprise.</td><td class="num">20</td><td class="num">100</td><td class="num">200</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Deux valeurs viennent des compétences et de l'équipement, pas du profil : la <b>Perforation</b> (0 à 60 % de Défense ignorée) et la <b>Garde</b> (0 à 40 % de chance de diviser un coup par deux).</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Un coup, étape par étape</span>
+    <h2>Cinq étapes, toutes affichées</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div><h3>Toucher</h3>
+<div class="formula">Chance de toucher = PRÉ de l'attaquant − ESQ de la cible
+bornée entre 20 % et 100 %</div>
+        <p class="muted">Les sorts qui visent une zone ignorent l'Esquive. Une cible Aveuglée perd 30 % de Précision.</p></div></div>
+      <div class="step"><span class="n">2</span><div><h3>Base des dégâts</h3>
+<div class="formula">Défense effective = DÉF × (1 − Perforation)
+Base = Puissance de la compétence × ATQ ÷ 10 × 100 ÷ (100 + Défense effective)</div>
+        <p class="muted">Pour un sort, on prend MAG et RÉS. Chaque tranche de 100 en Défense divise environ les dégâts par deux : 50 de DÉF = −33 %, 100 = −50 %, 200 = −67 %. La Défense ne rend jamais intouchable.</p></div></div>
+      <div class="step"><span class="n">3</span><div><h3>Multiplicateurs, dans cet ordre</h3>
+<div class="formula">Dégâts = Base
+  × Élément          (×2 / ×1,5 / ×1 / ×0,5, ou soin : voir la Boussole)
+  × (1 + bonus %)    (affinité, spécialiste, forme, buffs, Marques : ils s'additionnent)
+  × Critique         (DCRIT si critique)
+  × Rangée           (×0,5 sur la rangée arrière en mêlée, si la rangée avant est debout)
+  × Garde            (×0,5 si elle se déclenche)
+  × Aléa             (entre 0,90 et 1,10)</div>
+        <p class="muted">La règle d'or du min-maxing : les bonus d'un même groupe s'additionnent, les groupes se multiplient. Empiler +10 % sur +10 % rapporte peu ; ajouter un critique ou un élément qui domine rapporte beaucoup.</p></div></div>
+      <div class="step"><span class="n">4</span><div><h3>Critique et Blessures graves</h3>
+        <p>Après un coup qui touche, la chance de critique est égale à CRIT. Si le critique enlève plus de <b>25 % des PV max</b> de la cible, elle subit aussi une Blessure grave. Chacune des six a 16,7 % de chances :</p>
+        <div class="table-scroll"><table style="min-width:520px">
+          <thead><tr><th>Blessure grave</th><th>Effet</th><th>Durée</th></tr></thead>
+          <tbody>
+            <tr><td>Entaille profonde</td><td>Saignement : 5 % des PV max par tour</td><td class="num">3 tours</td></tr>
+            <tr><td>Sonné</td><td>Perd son prochain tour</td><td class="num">1 tour</td></tr>
+            <tr><td>Jambe touchée</td><td>VIT −25 %</td><td class="num">3 tours</td></tr>
+            <tr><td>Bras touché</td><td>ATQ et MAG −20 %</td><td class="num">3 tours</td></tr>
+            <tr><td>Commotion</td><td>PRÉ −20 %</td><td class="num">3 tours</td></tr>
+            <tr><td>Côtes fêlées</td><td>DÉF −20 %, soins reçus −20 %</td><td class="num">3 tours</td></tr>
+          </tbody>
+        </table></div></div></div>
+      <div class="step"><span class="n">5</span><div><h3>Soins</h3>
+<div class="formula">Soin = Puissance × MAG ÷ 10 × (1 + bonus %) × Aléa (0,95 à 1,05)</div>
+        <p class="muted">Les soins ne sont pas réduits par la Résistance et ne font pas de critique, sauf talent. Le drain du Chaos suit la formule des dégâts, puis rend une part de ce qu'il inflige.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Calculateur</span>
+    <h2>Ce que le joueur verra avant de valider</h2>
+    <p>Change les valeurs : la prévision affichée en combat sera exactement celle-ci. Exemple de départ : l'Aigle royal (affinité Vent) lance une rafale sur un ennemi Flore.</p>
+    <div class="calc">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="fields">
+          <label for="pw">Puissance compétence<input id="pw" type="number" value="12" min="0"></label>
+          <label for="atq">ATQ / MAG attaquant<input id="atq" type="number" value="44" min="0"></label>
+          <label for="def">DÉF / RÉS cible<input id="def" type="number" value="30" min="0"></label>
+          <label for="perf">Perforation %<input id="perf" type="number" value="0" min="0" max="60"></label>
+          <label for="pre">PRÉ attaquant %<input id="pre" type="number" value="95" min="0"></label>
+          <label for="esq">ESQ cible %<input id="esq" type="number" value="10" min="0"></label>
+          <label for="crit">CRIT %<input id="crit" type="number" value="8" min="0" max="75"></label>
+          <label for="dcrit">DCRIT %<input id="dcrit" type="number" value="150" min="100"></label>
+          <label for="bonus">Bonus additifs %<input id="bonus" type="number" value="20"></label>
+          <label for="elem">Élément<select id="elem"><option value="2">Total +2 · ×2</option><option value="1.5" selected>Domine · ×1,5</option><option value="1">Neutre · ×1</option><option value="0.5">Ne prend pas · ×0,5</option></select></label>
+          <label for="pvmax">PV max cible<input id="pvmax" type="number" value="160" min="1"></label>
+        </div>
+        <div class="checks">
+          <label for="back"><input id="back" type="checkbox"> Cible en rangée arrière (mêlée)</label>
+          <label for="garde"><input id="garde" type="checkbox"> La Garde de la cible se déclenche</label>
+        </div>
+        <p class="muted" style="font-size:.9rem">Bonus de l'exemple : affinité Vent +10 % et héros spécialiste Vent +10 %.</p>
+      </div>
+      <div class="out">
+        <div class="preview">
+          <div><span>Touche</span><b id="o-hit">—</b></div>
+          <div><span>Dégâts</span><b id="o-dmg">—</b></div>
+          <div><span>Critique</span><b id="o-crit">—</b></div>
+        </div>
+        <div class="preview" style="grid-template-columns:1fr 1fr">
+          <div><span>Moyenne attendue</span><b id="o-avg">—</b></div>
+          <div><span>Blessure grave possible</span><b id="o-grave">—</b></div>
+        </div>
+        <div class="trace" id="trace"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">L'ordre des tours</span>
+    <h2>Une jauge, pas des rounds</h2>
+    <div class="grid2">
+      <div class="box">
+<div class="formula">Chaque instant : jauge += VIT
+À 1 000, le combattant joue, puis repart à 0.</div>
+        <p>Un combattant à 40 de VIT joue deux fois plus souvent qu'un autre à 20. Les 8 prochains tours sont affichés en haut de l'écran : le joueur voit l'effet d'une Hâte ou d'un ralentissement avant de choisir.</p>
+      </div>
+      <div class="box">
+        <h3>Ce qui modifie la jauge</h3>
+        <ul class="tight">
+          <li>Hâte : +300 de jauge tout de suite.</li>
+          <li>Ralentir (Boue) : −250 de jauge.</li>
+          <li>Sonné : remis à 0.</li>
+          <li>Compétence lourde : repart à −200 au lieu de 0.</li>
+          <li>Début de combat : jauge de départ = VIT × 10, pour que les rapides ouvrent.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Le moral</span>
+    <h2>On peut perdre un combat sans tomber</h2>
+    <p>Chaque combattant commence à <b>100 de Moral</b>. Les événements le font monter ou descendre. Toute perte est réduite par la Volonté.</p>
+<div class="formula">Perte réelle = perte × 100 ÷ (100 + VOL)</div>
+    <div class="grid2">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Événement</th><th>Moral</th></tr></thead>
+        <tbody>
+          <tr><td>Un allié tombe</td><td class="num">−15</td></tr>
+          <tr><td>Ton héros tombe (pour sa créature)</td><td class="num">−30</td></tr>
+          <tr><td>Tu subis un critique</td><td class="num">−5</td></tr>
+          <tr><td>Compétence de Peur ou de Terreur</td><td class="num">−20 / −35</td></tr>
+          <tr><td>Ton camp est en sous-nombre</td><td class="num">−5 par tour</td></tr>
+          <tr><td>Un ennemi tombe</td><td class="num">+10</td></tr>
+          <tr><td>Inspiration (soutien Bon)</td><td class="num">+20</td></tr>
+        </tbody>
+      </table></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>État</th><th>Seuil</th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td>Normal</td><td class="num">50 et plus</td><td>Aucun</td></tr>
+          <tr><td>Ébranlé</td><td class="num">25 à 49</td><td>ATQ, MAG et PRÉ −10 %</td></tr>
+          <tr><td>Panique</td><td class="num">moins de 25</td><td>30 % de chances de perdre son tour. Une créature sauvage tente de fuir.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <p class="muted">Les bêtes sauvages paniquées ouvrent un choix : les laisser fuir, ou tenter de les approcher. C'est le lien naturel avec la capture de créatures.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">L'alignement</span>
+    <h2>Une jauge de −100 à +100</h2>
+    <p>Le questionnaire du Bestiaire donne le point de départ (score × 20 : de −60 à +60). Les grands choix du récit le déplacent ensuite de 5 à 15 points.</p>
+    <div>
+      <div class="gauge" role="img" aria-label="Jauge d'alignement : Chaos de −100 à −40, Neutre de −39 à +39, Bon de +40 à +100"></div>
+      <div class="ticks"><span>−100</span><span>−40</span><span>0</span><span>+40</span><span>+100</span></div>
+      <div class="gauge-labels"><span>Chaos</span><span>Neutre</span><span>Bon</span></div>
+    </div>
+    <div class="cards3">
+      <div class="box"><h3><span class="al chaos">Chaos</span> L'Emprise</h3>
+        <p>Une seconde jauge de 0 à 100. Chaque compétence Chaos utilisée l'augmente de 1 (réduit par la Volonté), certains choix de 5 à 10. À 25, 50 et 75, le héros reçoit une <b>Marque</b>, à choisir parmi deux tirées au hasard :</p>
+        <ul class="tight">
+          <li>Griffes : ATQ +15 %, PRÉ −10 %.</li>
+          <li>Cuir de pierre : DÉF +20, VIT −10 %.</li>
+          <li>Œil noir : CRIT +10 %, RÉS −15 %.</li>
+          <li>Soif : drains +20 %, soins reçus −20 %.</li>
+        </ul>
+        <p>À 100 : <b>Possédé</b>. Stats offensives +20 %, mais 10 % de chances par tour d'agir seul. Un rite rare fait redescendre l'Emprise.</p></div>
+      <div class="box"><h3><span class="al neutre">Neutre</span> L'Équilibre</h3>
+        <p>Pas de Marque ni de Serment. En échange :</p>
+        <ul class="tight">
+          <li>Entre −20 et +20 : +5 % à toutes les stats.</li>
+          <li>Une fois par combat, utiliser la version Bon ou Chaos d'une compétence.</li>
+          <li>Pertes de Moral −10 %.</li>
+        </ul>
+        <p>C'est la voie la plus souple, et la seule qui garde l'accès aux deux faces.</p></div>
+      <div class="box"><h3><span class="al bon">Bon</span> Les Serments</h3>
+        <p>À +40, +70 et +100, le héros prête un <b>Serment</b> : un bonus permanent, tant qu'il respecte une règle. S'il la rompt, il perd le bonus pendant 3 combats.</p>
+        <ul class="tight">
+          <li>Jamais en arrière : DÉF +15 % en rangée avant.</li>
+          <li>Pas de coup bas : +10 % de dégâts, mais pas sur une cible paniquée.</li>
+          <li>Nul ne tombe seul : soins +15 % sur un allié sous 30 % de PV.</li>
+          <li>Pertes de Moral ×0,75, pour lui et ses voisins.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">La progression</span>
+    <h2>Niveaux, améliorations et Voies</h2>
+    <div class="grid2">
+      <div class="box">
+        <h3>À chaque niveau</h3>
+        <ul class="tight">
+          <li>Gains fixes selon le rôle (un tank gagne plus de PV et de DÉF).</li>
+          <li><b>3 points d'amélioration</b> à dépenser librement.</li>
+        </ul>
+<div class="formula">Coût de la n-ième amélioration d'une stat = n points
+(moitié prix, arrondi au-dessus, si une de tes Voies
+ au rang Initié ou plus compte cette stat)</div>
+        <p class="muted">La 10e amélioration d'ATQ coûte 10 points ; la 1re de VIT n'en coûte qu'un. Spécialiser coûte cher, compléter son profil coûte peu : c'est là que le min-maxing se joue.</p>
+      </div>
+      <div class="box">
+        <h3>Taille d'une amélioration</h3>
+        <div class="table-scroll"><table>
+          <tbody>
+            <tr><td>PV</td><td class="num">+10</td></tr>
+            <tr><td>ATQ, DÉF, MAG, RÉS, VOL</td><td class="num">+2</td></tr>
+            <tr><td>VIT</td><td class="num">+1</td></tr>
+            <tr><td>PRÉ, ESQ, CRIT</td><td class="num">+1 %</td></tr>
+            <tr><td>DCRIT</td><td class="num">+5 %</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Les Voies (nos jobs)</h3>
+      <p>Chaque Voie a <b>4 rangs</b> : Novice, Initié, Maître, Légende. On monte d'un rang quand la Voie a gagné assez de <b>Maîtrise</b> en combat (60, 240, 720 au total) et que le héros a atteint un niveau (10, 25, 45). Chaque combat gagné donne 2 + le numéro de l'étage en Maîtrise à la Voie principale (élite ×3, gardien ×10), et 25 % de ce gain à la Voie secondaire. On change de Voie librement hors combat : les améliorations restent, les compétences des rangs atteints aussi. Détail complet : <a href="https://claude.ai/artifact/5uXifYAWM6cYg3fnhNujEC" style="color:var(--accent)">Voies et Arsenal</a>.</p>
+      <p class="muted">Règle modifiée le 28 novembre 2026 : avant, le rang dépendait des améliorations achetées dans les stats de la Voie.</p>
+      <p class="muted">Les créatures suivent les mêmes règles d'amélioration, mais leurs compétences viennent des éléments appris (voir le Bestiaire), pas des Voies.</p>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Fortune</span>
+    <h2>Le recours contre la malchance</h2>
+    <p>Chaque héros a <b>1 point de Fortune par combat</b>. Il permet de relancer un jet le concernant : toucher, critique, Blessure grave, perte de tour par Panique. Un talent ou un Serment peut en donner un deuxième.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Tranché le 28 novembre 2026</span>
+    <h2>Décisions</h2>
+    <ol class="questions">
+      <li>La Volonté devient la 11e stat.<span class="reco">Elle donne un contre-jeu au moral, à la peur et à l'Emprise.</span></li>
+      <li>L'ordre des tours suit une jauge continue.<span class="reco">Les 8 prochains tours sont affichés ; la Vitesse compte vraiment.</span></li>
+      <li>Aucun jet de dé n'est montré : le joueur voit de vrais pourcentages.<span class="reco">Avant d'agir : « Touche 85 % · 66–80 dégâts · Critique 8 % ». Dans le journal : « Touché (85 %) · 73 dégâts ». Jamais de dé, de face ou de nombre tiré.</span></li>
+      <li>Un mode Exigeant, avec mort définitive et points de Destin, est proposé en option.<span class="reco">Il se choisit seulement au début de la partie.</span></li>
+      <li>Les Marques du Chaos se voient sur le modèle 3D du héros et de sa créature.<span class="reco">C'est le prix visible du pouvoir.</span></li>
+      <li>Une créature sauvage paniquée est plus facile à capturer.<span class="reco">Le jeu de moral est récompensé.</span></li>
+    </ol>
+  </section>
+
+  <footer>Pacte de Cendre · Règles v0 · s'appuie sur la Boussole des éléments et le Bestiaire du Pacte. Inspiré des principes des jeux Warhammer, sans reprendre leurs termes ni leurs contenus.</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const ids = ["pw","atq","def","perf","pre","esq","crit","dcrit","bonus","elem","pvmax","back","garde"];
+const f = n => Math.round(n).toLocaleString("fr-FR");
+const pct = n => (Math.round(n*10)/10).toLocaleString("fr-FR") + " %";
+function calc(){
+  const v = k => parseFloat($(k).value) || 0;
+  const pw=v("pw"), atq=v("atq"), def=v("def"), perf=Math.min(60,Math.max(0,v("perf")))/100, pre=v("pre"), esq=v("esq");
+  const crit=Math.min(75,Math.max(0,v("crit")))/100, dcrit=Math.max(100,v("dcrit"))/100, bonus=v("bonus")/100, el=parseFloat($("elem").value), pv=Math.max(1,v("pvmax"));
+  const row = $("back").checked ? 0.5 : 1, garde = $("garde").checked ? 0.5 : 1;
+  const hit = Math.min(100, Math.max(20, pre - esq))/100;
+  const defEff = def*(1-perf);
+  const base = pw*atq/10*100/(100+defEff);
+  const core = base*el*(1+bonus)*row*garde;
+  const lo = core*0.9, hi = core*1.1, clo = lo*dcrit, chi = hi*dcrit;
+  const avg = hit*core*(1 + crit*(dcrit-1));
+  $("o-hit").textContent = pct(hit*100);
+  $("o-dmg").textContent = f(lo)+"–"+f(hi);
+  $("o-crit").textContent = pct(crit*100);
+  $("o-avg").textContent = f(avg);
+  const grave = chi > pv*0.25 ? (clo > pv*0.25 ? "Oui, sur critique" : "Possible sur critique haut") : "Non";
+  $("o-grave").textContent = grave;
+  $("trace").textContent =
+`Touche  = ${pre} − ${esq} = ${pct(hit*100)}
+DÉF eff = ${def} × (1 − ${perf*100} %) = ${f(defEff)}
+Base    = ${pw} × ${atq} ÷ 10 × 100 ÷ (100 + ${f(defEff)}) = ${base.toFixed(1).replace(".",",")}
+× élément ${String(el).replace(".",",")} × (1 + ${Math.round(bonus*100)} %)${row<1?" × rangée 0,5":""}${garde<1?" × Garde 0,5":""} = ${core.toFixed(1).replace(".",",")}
+Aléa ±10 % → ${f(lo)} à ${f(hi)}
+Critique ×${dcrit.toFixed(2).replace(".",",")} → ${f(clo)} à ${f(chi)}
+Seuil Blessure grave : 25 % de ${f(pv)} = ${f(pv*0.25)}`;
+}
+ids.forEach(k => $(k).addEventListener("input", calc));
+calc();
+</script>
+
+</body></html>

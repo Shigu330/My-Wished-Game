@@ -1,0 +1,420 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Étage 1 : Les Racines</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout : une colonne de lecture ; carte de l'étage dessinée en tête, puis les zones, le parcours minuté de la démo, les créatures, le gardien et ce qu'il faut changer dans l'existant. Même famille visuelle que Le Reliquaire et la Boussole. */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --feu: #c9471f; --vent: #4f93a8; --foudre: #b88a00; --eau: #2a62c2; --flore: #2f8443; --terre: #84603a; --faune: #a83a62;
+  --ash: #b9bcb3; --forest: #d3e3d0; --water: #d4e1f2; --road: #e6dccb; --empire: #8c2e33;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+    --ash: #3a3f3b; --forest: #1f3324; --water: #1c2a3d; --road: #332d24; --empire: #e0707a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+  --ash: #3a3f3b; --forest: #1f3324; --water: #1c2a3d; --road: #332d24; --empire: #e0707a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 940px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.05; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 66ch; }
+ul, ol { margin: 0; }
+a { color: var(--accent); }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.el { font-weight: 700; white-space: nowrap; }
+.feu { color: var(--feu); } .vent { color: var(--vent); } .foudre { color: var(--foudre); }
+.eau { color: var(--eau); } .flore { color: var(--flore); } .terre { color: var(--terre); } .faune { color: var(--faune); }
+.emp { color: var(--empire); font-weight: 700; }
+
+.map svg { width: 100%; height: auto; display: block; }
+.map-wrap { overflow-x: auto; }
+.map-wrap svg { min-width: 560px; }
+.map text { font-family: var(--body); }
+.map .zl { font-size: 13px; font-weight: 700; }
+.map .zs { font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .9rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+
+.zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.zone { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.zone .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; color: var(--muted); }
+.tag.demo { color: var(--flore); border-color: var(--flore); }
+.tag.exist { color: var(--accent); border-color: var(--accent); }
+.zone b { font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.zone p { font-size: .95rem; }
+
+.run { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.run li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.run .t { font-family: var(--display); font-size: 1.05rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.run b { display: block; }
+.run p { font-size: .95rem; color: var(--muted); }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 700px; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; vertical-align: top; }
+thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+td.c { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .name { font-family: var(--display); font-size: 1.05rem; }
+caption { caption-side: bottom; text-align: left; color: var(--muted); font-size: .9rem; padding-top: 8px; }
+
+.boss { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 32px; }
+@media (max-width: 720px) { .boss { grid-template-columns: 1fr; } }
+.boss > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.stat .k { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; display: block; }
+.stat .v { font-family: var(--display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.phases { padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; }
+.phases li::marker { font-family: var(--display); color: var(--accent); }
+ul.plain { padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.choice { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.choice .who { font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.choice b { font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.choice p { font-size: .95rem; }
+
+.changes { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.changes li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+@media (max-width: 640px) { .changes li { grid-template-columns: 1fr; } }
+.changes .old { color: var(--muted); font-size: .94rem; }
+.changes .old::before { content: "Aujourd'hui : "; font-weight: 700; }
+.changes .new { font-size: .94rem; }
+.changes .new::before { content: "Devient : "; font-weight: 700; color: var(--accent); }
+
+ol.questions { padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+footer { color: var(--muted); font-size: .88rem; }
+</style>
+
+<main>
+  <section>
+    <span class="eyebrow">Le Reliquaire · étage 1 · conception v0 · sans code</span>
+    <h1>Étage 1 : Les Racines</h1>
+    <p class="lead">Le premier étage est une grande forêt <span class="el flore">Flore</span> sous un ciel de cristal. Les héros y sont nés. Depuis que l'Empire pompe le cristal du sommet, les feuilles du bois virent au gris : c'est de là que vient le nom de Bois de Cendre. La démo couvre environ 40 minutes de cet étage, du Cercle du Pacte jusqu'au premier gardien.</p>
+    <p>Tout ce qui existe déjà dans le jeu est gardé : le Bois de Cendre, Ysolde, le Cercle du Pacte, le renard et les sangliers, la route marchande, Bastien et la patrouille impériale. Les noms nouveaux de cette page sont des noms de travail.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Carte de l'étage</span>
+    <h2>Six lieux et la Montée</h2>
+    <div class="map map-wrap">
+      <svg viewBox="0 0 720 470" role="img" aria-labelledby="map-t">
+        <title id="map-t">Carte schématique de l'étage 1 : le hameau au sud, le Bois de Cendre au centre, la route marchande au nord, l'Étang aux rainettes à l'ouest, le Poste impérial au nord-est, la Racine creuse à l'est et la Montée au nord</title>
+        <!-- Montée -->
+        <rect x="290" y="14" width="140" height="62" rx="8" fill="var(--forest)" stroke="var(--flore)" stroke-width="2"/>
+        <text x="360" y="40" text-anchor="middle" class="zl" fill="var(--fg)">La Montée</text>
+        <text x="360" y="58" text-anchor="middle" class="zs" fill="var(--muted)">gardien : la Mère-Racine</text>
+        <!-- Route marchande -->
+        <rect x="200" y="112" width="320" height="64" rx="8" fill="var(--road)" stroke="var(--line)"/>
+        <text x="360" y="138" text-anchor="middle" class="zl" fill="var(--fg)">Route marchande</text>
+        <text x="360" y="156" text-anchor="middle" class="zs" fill="var(--muted)">Bastien · patrouille impériale</text>
+        <!-- Poste -->
+        <rect x="560" y="100" width="146" height="76" rx="8" fill="var(--surface)" stroke="var(--empire)" stroke-width="2"/>
+        <text x="633" y="132" text-anchor="middle" class="zl" fill="var(--empire)">Poste impérial</text>
+        <text x="633" y="150" text-anchor="middle" class="zs" fill="var(--muted)">mini-boss · cristaux</text>
+        <!-- Bois -->
+        <rect x="170" y="212" width="380" height="120" rx="10" fill="var(--forest)" stroke="var(--flore)"/>
+        <text x="360" y="262" text-anchor="middle" class="zl" fill="var(--fg)">Bois de Cendre</text>
+        <text x="360" y="280" text-anchor="middle" class="zs" fill="var(--muted)">Ysolde · renard · sangliers</text>
+        <!-- Cercle in NE of bois -->
+        <circle cx="500" cy="240" r="18" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="500" y="244" text-anchor="middle" class="zs" fill="var(--accent)">Pacte</text>
+        <!-- Étang -->
+        <rect x="14" y="222" width="126" height="100" rx="40" fill="var(--water)" stroke="var(--eau)"/>
+        <text x="77" y="266" text-anchor="middle" class="zl" fill="var(--fg)">Étang aux</text>
+        <text x="77" y="282" text-anchor="middle" class="zl" fill="var(--fg)">rainettes</text>
+        <!-- Racine creuse -->
+        <rect x="580" y="222" width="126" height="100" rx="8" fill="var(--ash)" stroke="var(--muted)" stroke-dasharray="5 4"/>
+        <text x="643" y="266" text-anchor="middle" class="zl" fill="var(--fg)">Racine creuse</text>
+        <text x="643" y="284" text-anchor="middle" class="zs" fill="var(--muted)">fermée au début</text>
+        <!-- Hameau -->
+        <rect x="270" y="372" width="180" height="70" rx="8" fill="var(--road)" stroke="var(--accent)"/>
+        <text x="360" y="402" text-anchor="middle" class="zl" fill="var(--fg)">Hameau de Souchebrune</text>
+        <text x="360" y="420" text-anchor="middle" class="zs" fill="var(--muted)">maison des héros</text>
+        <!-- Links -->
+        <g stroke="var(--muted)" stroke-width="2" fill="none">
+          <path d="M360 372 L360 332"/>
+          <path d="M360 212 L360 176"/>
+          <path d="M360 112 L360 76"/>
+          <path d="M170 272 L140 272"/>
+          <path d="M520 144 L560 140"/>
+        </g>
+        <path d="M550 272 L580 272" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+        <text x="360" y="462" text-anchor="middle" class="zs" fill="var(--muted)">Trait plein : ouvert dès le début · pointillés : s'ouvre plus tard</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--forest)"></i>forêt Flore</span>
+      <span><i class="sw" style="background:var(--water)"></i>touche Eau</span>
+      <span><i class="sw" style="background:var(--road)"></i>lieux habités</span>
+      <span><i class="sw" style="background:var(--surface);border-color:var(--empire)"></i>Empire</span>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Les zones</span>
+    <h2>Ce qu'on fait à chaque endroit</h2>
+    <div class="zones">
+      <div class="zone">
+        <div class="tags"><span class="tag">jeu complet</span></div>
+        <b>Hameau de Souchebrune</b>
+        <p>Le village natal, bâti dans les souches de très vieux arbres. Maison des héros, l'ancienne qui garde les contes du Dehors, un sanctuaire, un premier marchand. Le hameau change après le gardien selon le choix fait.</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag exist">existe déjà</span><span class="tag demo">démo</span></div>
+        <b>Bois de Cendre</b>
+        <p>La zone de départ. Ysolde, garde-forestière, y accueille les héros. Le Cercle du Pacte est au nord-est. Renard roux et sangliers sauvages pour apprendre le combat et la capture. Les arbres gris montrent le mal de l'étage.</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag exist">existe déjà</span><span class="tag demo">démo</span></div>
+        <b>Route marchande</b>
+        <p>Le chemin qui relie les hameaux de l'étage jusqu'au pied de la Montée. Bastien, marchand ambulant, y attend des clients. La patrouille impériale (loup de cendre, éclaireur, arbalétrier) bloque le passage.</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag demo">démo</span></div>
+        <b>Poste impérial</b>
+        <p>Un petit camp d'éclaireurs installé près d'une veine de cristal. On peut y entrer en force ou en se faufilant. Mini-boss : le sergent éclaireur et son loup de cendre. On y trouve une lettre qui parle de « la tour suivante ».</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag">jeu complet</span></div>
+        <b>Étang aux rainettes</b>
+        <p>Une zone mélangée <span class="el flore">Flore</span> et <span class="el eau">Eau</span> : roseaux, brume, eau qui suinte du plafond. Rainettes, hérons et une quête de l'ancienne. Annonce l'étage 2, les Bassins.</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag">jeu complet</span><span class="tag">passage caché</span></div>
+        <b>La Racine creuse</b>
+        <p>Une racine géante creusée de galeries, fermée par un vieux sceau. Elle s'ouvre avec le fragment de sceau d'un étage plus haut. Dedans : un ours brun rare, une fresque des bâtisseurs, et la fissure qui laisse passer la lumière du Dehors.</p>
+      </div>
+      <div class="zone">
+        <div class="tags"><span class="tag demo">démo</span></div>
+        <b>La Montée</b>
+        <p>L'intérieur creux de la racine maîtresse, qui monte en spirale jusqu'au plafond de l'étage. Trois paliers avec un combat chacun et une petite énigme de lianes. La Mère-Racine attend au sommet, devant l'escalier.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">La démo, minute par minute</span>
+    <h2>Un parcours d'environ 40 minutes</h2>
+    <ol class="run">
+      <li><span class="t">0 à 5 min</span><div><b>Le Bois de Cendre et Ysolde</b><p>Chaque joueur arrive avec son héros, de 1 à 4. Premiers pas. Ysolde parle des éclaireurs de l'Empire et de la lueur qu'on a vue au Cercle cette nuit.</p></div></li>
+      <li><span class="t">5 à 13 min</span><div><b>Le Cercle du Pacte</b><p>Chaque joueur répond au questionnaire pour son héros et reçoit une créature. Une pierre s'allume par héros présent. Les créatures naissent sans élément, signe que la tour doit s'ouvrir.</p></div></li>
+      <li><span class="t">13 à 20 min</span><div><b>Premiers combats et première capture</b><p>Le renard roux (niveau 2) apprend les bases. Les sangliers (niveaux 2 et 3) apprennent la formation avant et arrière. Une capture guidée sur une bête qui panique.</p></div></li>
+      <li><span class="t">20 à 26 min</span><div><b>La route marchande</b><p>Bastien et sa boutique. La patrouille impériale : premier combat contre des soldats, et première leçon d'éléments (la Terre avale la Foudre des soldats).</p></div></li>
+      <li><span class="t">26 à 33 min</span><div><b>Le Poste impérial</b><p>Le sergent éclaireur. Victoire : les héros découvrent les caisses de cristal volé et la lettre qui parle d'autres tours.</p></div></li>
+      <li><span class="t">33 à 42 min</span><div><b>La Montée et la Mère-Racine</b><p>Trois paliers, puis le gardien. Le combat dure environ 5 minutes. Ensuite, le choix Libérer, Honorer ou Absorber.</p></div></li>
+      <li><span class="t">42 à 45 min</span><div><b>L'escalier s'ouvre</b><p>On monte les premières marches et on voit l'étage 2 d'en haut : des lacs étagés et des cascades qui tombent du plafond. Écran « Fin de la démo ».</p></div></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="eyebrow">Les créatures</span>
+    <h2>Dix animaux natifs</h2>
+    <p>Comme toutes les créatures du jeu, ils naissent Neutres et prennent un élément par leurs compétences. Les bêtes sauvages de l'étage 1 ont presque toutes des compétences <span class="el flore">Flore</span>, et un individu sur dix est déjà éveillé dans sa forme Flore. Les rôles et affinités viennent du fichier des animaux du jeu.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Animal</th><th>Rôle</th><th>Affinité</th><th>Où</th><th>Niveaux</th><th>Rareté</th><th>Forme Flore rare</th><th>Démo</th></tr></thead>
+        <tbody>
+          <tr><td><span class="name">Renard roux</span></td><td>Dégâts</td><td class="feu">Feu</td><td>Bois de Cendre</td><td class="c">2 à 4</td><td>Commun</td><td>Renard-fougère</td><td>Oui</td></tr>
+          <tr><td><span class="name">Sanglier</span></td><td>Dégâts</td><td class="faune">Faune</td><td>Bois de Cendre</td><td class="c">2 à 5</td><td>Commun</td><td>Sanglier des chênaies</td><td>Oui</td></tr>
+          <tr><td><span class="name">Écureuil roux</span></td><td>Soutien</td><td class="flore">Flore</td><td>Bois, route</td><td class="c">2 à 4</td><td>Commun</td><td>Écureuil des chênes</td><td>Oui</td></tr>
+          <tr><td><span class="name">Blaireau</span></td><td>Dégâts</td><td class="terre">Terre</td><td>Route, talus</td><td class="c">3 à 5</td><td>Commun</td><td>Blaireau des racines</td><td>Oui</td></tr>
+          <tr><td><span class="name">Cerf élaphe</span></td><td>Soin</td><td class="flore">Flore</td><td>Clairières du bois</td><td class="c">4 à 6</td><td>Peu commun</td><td>Cerf sylvestre</td><td>Oui</td></tr>
+          <tr><td><span class="name">Chouette effraie</span></td><td>Soutien</td><td class="vent">Vent</td><td>Bois, la nuit</td><td class="c">3 à 6</td><td>Peu commun</td><td>Effraie des ruines</td><td>Oui</td></tr>
+          <tr><td><span class="name">Hermine</span></td><td>Dégâts</td><td class="foudre">Foudre</td><td>Haies de la route</td><td class="c">4 à 6</td><td>Peu commun</td><td>Hermine des haies</td><td>Oui</td></tr>
+          <tr><td><span class="name">Loup gris</span></td><td>Soutien</td><td class="faune">Faune</td><td>Abords du Poste</td><td class="c">5 à 7</td><td>Peu commun</td><td>Loup des forêts</td><td>Oui</td></tr>
+          <tr><td><span class="name">Rainette</span></td><td>Soin</td><td class="eau">Eau</td><td>Étang aux rainettes</td><td class="c">4 à 7</td><td>Commun</td><td>Rainette des feuilles</td><td>Non</td></tr>
+          <tr><td><span class="name">Ours brun</span></td><td>Tank</td><td class="faune">Faune</td><td>Racine creuse</td><td class="c">12 à 14</td><td>Rare</td><td>Ours des forêts</td><td>Non</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>La démo propose donc 8 espèces sauvages, en plus des créatures de départ (une par héros). Côté Empire, la démo montre trois ennemis déjà dans le jeu : le loup de cendre, l'éclaireur et l'arbalétrier. Elle en ajoute un nouveau, le sergent éclaireur.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Le gardien</span>
+    <h2>La Mère-Racine</h2>
+    <div class="boss">
+      <div>
+        <p>Une créature-arbre colossale, plus vieille que le hameau. Les bâtisseurs l'ont liée à la racine maîtresse pour garder l'escalier. Son écorce est à moitié grise : elle souffre comme le reste du bois, et elle se bat lentement, comme quelqu'un de très fatigué.</p>
+        <div class="stats">
+          <div class="stat"><span class="k">Élément</span><span class="v flore">Flore</span></div>
+          <div class="stat"><span class="k">Niveau</span><span class="v">8</span></div>
+          <div class="stat"><span class="k">Rangée</span><span class="v">avant</span></div>
+          <div class="stat"><span class="k">Repousse</span><span class="v">5 % / tour</span></div>
+        </div>
+        <ul class="plain">
+          <li>Faible au <span class="el feu">Feu</span>, au <span class="el vent">Vent</span> et à la <span class="el faune">Faune</span> (les bêtes la broutent), selon la Boussole.</li>
+          <li>Nourrie par l'<span class="el eau">Eau</span> et la <span class="el terre">Terre</span> : les attaquer avec ces éléments la soigne. C'est la vraie leçon du combat.</li>
+          <li>Niveau visé des héros en arrivant : 6 à 7, en jouant normalement, sans grind.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Trois phases</h3>
+        <ol class="phases">
+          <li><b>Écorce (100 à 60 % des PV).</b> Coups lents et lourds sur la rangée avant. Elle repousse de 5 % par tour : il faut taper plus fort qu'elle ne guérit.</li>
+          <li><b>Racines (60 à 30 %).</b> Deux racines sortent du sol, en rangée avant. Tant qu'elles vivent, la repousse passe à 10 %. On peut les couper, ou les ignorer et jouer la course.</li>
+          <li><b>Sève grise (sous 30 %).</b> Elle lance « Spores de cendre », qui baisse la précision de toute l'équipe pendant 2 tours. Le jeu affiche la baisse exacte et la durée. Elle ne repousse plus, car elle est trop abîmée.</li>
+        </ol>
+      </div>
+    </div>
+    <h3>Le choix après la victoire</h3>
+    <div class="choices">
+      <div class="choice">
+        <span class="who flore">Bon</span>
+        <b>Libérer</b>
+        <p>Elle se détache de la racine et s'endort en graine. Plus tard, on peut l'appeler une fois par combat de boss. Les arbres du bois reverdissent un peu, mais l'escalier n'est plus gardé.</p>
+      </div>
+      <div class="choice">
+        <span class="who">Neutre</span>
+        <b>Honorer</b>
+        <p>Elle reste à son poste et laisse passer les héros. Le hameau reste protégé de l'Empire. On gagne le premier fragment de sceau.</p>
+      </div>
+      <div class="choice">
+        <span class="who feu">Chaos</span>
+        <b>Absorber</b>
+        <p>Le héros boit sa sève : grosse hausse de stats et première Marque du Chaos visible. La Mère-Racine se dessèche, et le Bois de Cendre devient tout gris.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">De 1 à 4 joueurs</span>
+    <h2>Les quatre Appelés</h2>
+    <p>Le lore prévoit qu'on commence avec un, deux, trois ou quatre héros. Le Cercle du Pacte a quatre pierres levées. Les anciens textes disent que, la nuit où la tour doit s'ouvrir, chaque pierre appelle un enfant du peuple. Ces enfants sont les Appelés : Aren, Kael, Lys et Sena, les quatre héros déjà dans le jeu.</p>
+    <div class="boss">
+      <div>
+        <h3>Ce que dit l'histoire</h3>
+        <ul class="plain">
+          <li>Chaque joueur incarne un Appelé qui a répondu à l'appel. Il arrive au Cercle, passe le questionnaire et reçoit sa créature.</li>
+          <li>Une pierre s'allume par Appelé présent. En solo, une seule pierre brille, et Ysolde s'en inquiète : les trois autres Appelés n'ont pas répondu.</li>
+          <li>Les Appelés qui manquent ne sont pas perdus. Ils ont été appelés ailleurs dans la tour et montent de leur côté. On les rencontre plus tard dans l'histoire.</li>
+          <li>Les répliques des PNJ ne citent jamais un nombre fixe : elles parlent « des Appelés » ou s'adaptent au nombre présent.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Quand les autres arrivent</h3>
+        <ul class="plain">
+          <li><b>Solo :</b> on commence avec 1 héros et 1 créature. Le 2e Appelé est rencontré au Poste impérial, prisonnier des éclaireurs (fin de l'étage 1, hors démo pour garder la démo courte). Le 3e est rencontré à l'étage 2, le 4e à l'étage 3.</li>
+          <li><b>À plusieurs :</b> chaque joueur a son Appelé dès le début. Les places libres se remplissent par l'histoire, comme en solo.</li>
+          <li><b>Deux modes, au choix dans le menu de nouvelle partie (validé le 28 novembre) :</b> « Solitaire », où l'on reste seul avec son héros et sa créature pendant toute l'histoire, et les autres Appelés ne rejoignent jamais l'équipe ; ou « Compagnie », où les Appelés rencontrés rejoignent l'équipe. Les combats s'équilibrent dans les deux cas.</li>
+          <li><b>Le multijoueur marche à tout moment :</b> de 1 à 4 joueurs, pour toute l'histoire ou seulement quelques séances. Chacun garde son héros d'une séance à l'autre.</li>
+          <li><b>Un ami qui rejoint en cours de partie</b> reprend un Appelé déjà rencontré, ou un Appelé encore absent. Dans ce cas, son arrivée devient la scène de rencontre.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Équilibrage</span>
+    <h2>Le jeu s'adapte au nombre de héros</h2>
+    <p>Chaque héros vient avec sa créature. La difficulté se règle sur le nombre de héros actifs, et non sur le nombre de joueurs. Les règles restent visibles en jeu, avec les vrais chiffres.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Héros actifs</th><th class="c">Combattants alliés</th><th class="c">PV des ennemis</th><th>Ennemis par groupe</th><th class="c">PV du gardien</th><th class="c">Actions du gardien</th></tr></thead>
+        <tbody>
+          <tr><td>1 (solo au début)</td><td class="c">2</td><td class="c">× 0,40</td><td>1 ou 2</td><td class="c">× 0,35</td><td class="c">1 par tour</td></tr>
+          <tr><td>2</td><td class="c">4</td><td class="c">× 0,65</td><td>2 ou 3</td><td class="c">× 0,60</td><td class="c">1 par tour</td></tr>
+          <tr><td>3</td><td class="c">6</td><td class="c">× 0,85</td><td>3 ou 4</td><td class="c">× 0,80</td><td class="c">2 par tour</td></tr>
+          <tr><td>4</td><td class="c">8</td><td class="c">× 1,00</td><td>4 à 6</td><td class="c">× 1,00</td><td class="c">2 par tour</td></tr>
+        </tbody>
+        <caption>Valeurs de départ, à régler en jouant. Les groupes et les gardiens sont écrits pour 4 héros, et le jeu les réduit. Exemple : en solo, la patrouille impériale n'a que l'éclaireur et son loup de cendre.</caption>
+      </table>
+    </div>
+    <ul class="plain">
+      <li>Pour la Mère-Racine en solo : pas de 2e racine, et la repousse passe de 5 % à 3 % par tour. Le joueur seul garde quand même la leçon des éléments.</li>
+      <li>L'expérience gagnée par créature est la même quel que soit le nombre de héros. Personne ne monte plus vite parce qu'il joue seul.</li>
+      <li>Les captures fonctionnent pareil, mais les groupes sauvages sont plus petits en solo.</li>
+      <li>Dans les données moddables, chaque groupe d'ennemis aura une liste par nombre de héros (1, 2, 3, 4), pour que les moddeurs règlent eux-mêmes leurs combats.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">Production</span>
+    <h2>Modèles 3D de l'étage 1</h2>
+    <p>Sources tirées de la page <a href="https://claude.ai/artifact/DtAKJ9tuJvX2J7TCSpqENT">Ressources 3D</a>. Tout passe ensuite par le shader toon commun pour que les packs aient l'air du même jeu. La colonne Démo indique ce qu'il faut avoir pour la démo.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Modèle</th><th class="c">Nombre</th><th>Source gratuite</th><th>Travail à faire</th><th>Démo</th></tr></thead>
+        <tbody>
+          <tr><td colspan="5"><b>Personnages</b></td></tr>
+          <tr><td>Héros Aren, Kael, Lys, Sena</td><td class="c">4</td><td>VRoid Studio, import VRM (déjà en place dans le projet)</td><td>Créer les 4 visages et tenues de base dans VRoid. Ajouter des accessoires d'arme pris chez KayKit ou Quaternius.</td><td>Oui</td></tr>
+          <tr><td>Ysolde, Bastien</td><td class="c">2</td><td>VRoid Studio</td><td>Tenue de garde-forestière, tenue de marchand avec sac à dos.</td><td>Oui</td></tr>
+          <tr><td>Villageois de Souchebrune, l'ancienne</td><td class="c">6</td><td>Quaternius Universal Base Characters + Outfits Fantasy</td><td>Varier couleurs et tenues. Visages simples suffisent.</td><td>Non</td></tr>
+          <tr><td>Éclaireur, arbalétrier, sergent impériaux</td><td class="c">3</td><td>Quaternius Base Characters + Outfits Fantasy, arbalète KayKit</td><td>Uniforme recoloré au rouge de l'Empire, casque commun, insigne. Le sergent a une cape.</td><td>Oui</td></tr>
+          <tr><td>Animations de tous les humains</td><td class="c">1 lot</td><td>Quaternius Universal Animation Library 1 et 2 (déjà dans le projet)</td><td>Assembler « invoquer une créature » et « capturer » à partir de gestes existants.</td><td>Oui</td></tr>
+          <tr><td colspan="5"><b>Créatures</b></td></tr>
+          <tr><td>Renard, sanglier, écureuil, blaireau, cerf, effraie, hermine, loup</td><td class="c">8</td><td>À vérifier : <a href="https://quaternius.itch.io/lowpoly-animated-animals">Quaternius Lowpoly Animated Animals</a> et <a href="https://opengameart.org/content/animated-wild-animals">Animated Wild Animals</a> (OpenGameArt), sinon Poly Pizza ou Sketchfab en CC0 ou CC-BY</td><td>Les packs gratuits n'ont pas toutes les espèces. Les manquantes se font en retouchant un animal proche (hermine depuis le renard, blaireau depuis le sanglier). Le shader toon rend l'ensemble cohérent.</td><td>Oui</td></tr>
+          <tr><td>Formes éveillées Flore</td><td class="c">8</td><td>Les mêmes modèles</td><td>Mousse, feuilles, petites fleurs ajoutées sur la base, et nouvelle texture. Pas de modèle neuf.</td><td>2 ou 3</td></tr>
+          <tr><td>Rainette, ours brun</td><td class="c">2</td><td>Mêmes sources</td><td>Comme les autres animaux.</td><td>Non</td></tr>
+          <tr><td>Loup de cendre (Empire)</td><td class="c">1</td><td>Le loup gris</td><td>Pelage gris cendre, harnais et plaques impériales.</td><td>Oui</td></tr>
+          <tr><td colspan="5"><b>Gardien</b></td></tr>
+          <tr><td>La Mère-Racine et ses 2 racines</td><td class="c">1 + 2</td><td>Aucune source ne convient telle quelle. Base possible : un grand arbre du Stylized Nature MegaKit</td><td>Le seul vrai modèle à créer. Je peux l'assembler par script dans Blender à partir de troncs et racines du MegaKit, avec un visage dans l'écorce et des bras-branches. Animations simples : frapper, se relever, lancer les spores.</td><td>Oui</td></tr>
+          <tr><td colspan="5"><b>Décors</b></td></tr>
+          <tr><td>Forêt, sentiers, rochers, herbes</td><td class="c">1 kit</td><td>Quaternius Stylized Nature MegaKit</td><td>Deux palettes de feuilles : verte et cendre grise, pour montrer le mal de l'étage.</td><td>Oui</td></tr>
+          <tr><td>Cercle du Pacte</td><td class="c">1</td><td>Rochers du MegaKit</td><td>Quatre pierres levées avec une gravure qui s'allume, une par Appelé.</td><td>Oui</td></tr>
+          <tr><td>Route marchande, charrette de Bastien</td><td class="c">1 kit</td><td>Kenney Fantasy Town Kit, KayKit Medieval</td><td>Recolorer dans la palette du jeu.</td><td>Oui</td></tr>
+          <tr><td>Poste impérial : tentes, palissade, caisses de cristal</td><td class="c">1 kit</td><td>KayKit Medieval et Dungeon</td><td>Bannières et toiles rouges de l'Empire. Cristaux brillants faits par shader.</td><td>Oui</td></tr>
+          <tr><td>La Montée (intérieur de la racine)</td><td class="c">3 paliers</td><td>Troncs et racines du MegaKit, à grande échelle</td><td>Rampe en spirale, lianes de l'énigme, lumière qui tombe du plafond.</td><td>Oui</td></tr>
+          <tr><td>Hameau de Souchebrune</td><td class="c">1</td><td>Kenney Fantasy Town Kit + grandes souches du MegaKit</td><td>Maisons nichées dans les souches.</td><td>Non</td></tr>
+          <tr><td>Étang, Racine creuse</td><td class="c">2</td><td>MegaKit, eau par shader</td><td>Roseaux et brume pour l'étang, galeries et fissure de lumière pour la racine.</td><td>Non</td></tr>
+          <tr><td>Ciel de cristal (plafond de l'étage)</td><td class="c">1</td><td>Ciel HDRI de Poly Haven</td><td>Teinter le ciel et ajouter des veines de cristal par shader, pour qu'on comprenne que c'est un plafond.</td><td>Oui</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Pour la démo, il faut donc 9 personnages, 11 créatures avec quelques formes éveillées, 1 gardien et 6 décors. Le seul vrai travail de création est la Mère-Racine. Tout le reste vient de packs gratuits retouchés.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Cohérence avec l'existant</span>
+    <h2>Petits changements à faire dans le jeu</h2>
+    <p>Rien n'est à refaire. Seules quelques répliques doivent coller à la tour. Je les changerai quand on reprendra le code.</p>
+    <ul class="changes">
+      <li><span class="old">Bastien dit que l'Empire contrôle « les cols ».</span><span class="new">L'Empire contrôle « le chemin de la Montée ».</span></li>
+      <li><span class="old">Ysolde appelle le héros « voyageur ».</span><span class="new">Elle le connaît : c'est un enfant du hameau qu'elle a vu grandir.</span></li>
+      <li><span class="old">La route marchande est la deuxième zone.</span><span class="new">Elle le reste, et mène au Poste impérial puis à la Montée.</span></li>
+      <li><span class="old">Le Cercle dit « quand tes quatre héros entrent dans le cercle ».</span><span class="new">« Quand les Appelés entrent dans le cercle » : un, deux, trois ou quatre, selon le nombre de joueurs.</span></li>
+      <li><span class="old">L'équipe de départ contient toujours les 4 héros.</span><span class="new">Elle contient un héros par joueur. Les autres Appelés rejoignent l'histoire plus tard (voir plus haut).</span></li>
+      <li><span class="old">Les créatures du Pacte naissent Neutres.</span><span class="new">Inchangé, et c'est devenu un moment de l'histoire : c'est le signe que la tour doit s'ouvrir.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">À toi de choisir</span>
+    <h2>Questions à trancher</h2>
+    <ol class="questions">
+      <li>Le nom du peuple de la tour, qui donne aussi son nom à la tour ?<span class="reco">Ma proposition : les Sylvains, car le premier étage est une forêt. Mais tu peux préférer un nom inventé.</span></li>
+      <li>Le hameau natal fait-il partie de la démo, ou la démo commence-t-elle directement dans le Bois de Cendre comme aujourd'hui ?<span class="reco">Ma proposition : commencer dans le bois comme aujourd'hui, et ajouter le hameau dans le jeu complet. La démo reste courte.</span></li>
+      <li>La démo laisse-t-elle faire le choix au gardien, même s'il compte peu sur un seul étage ?<span class="reco">Ma proposition : oui. C'est le moment le plus fort de la démo, et il montre ce que le jeu a d'unique.</span></li>
+      <li>Les noms Souchebrune, Mère-Racine et Racine creuse te plaisent-ils ?<span class="reco">Ma proposition : les garder comme noms de travail, et les revoir avec le nom du peuple.</span></li>
+    </ol>
+  </section>
+
+  <footer>Conception du 28 novembre 2026. Rien n'est codé. Références : <a href="https://claude.ai/artifact/1Nsz2agD2oHNR3x8TdE4rB">Le Reliquaire</a>, <a href="https://claude.ai/artifact/SFpGTDBeXxNLpjTpQYd7wT">Boussole des éléments</a>, <a href="https://claude.ai/artifact/RKCBUsWBnoWa6M7jhpqXRD">Règles du Pacte</a>, <a href="https://claude.ai/artifact/GpoEaa8P5LkgmCUhZDQf6e">Dossier de démarrage</a>.</footer>
+</main>
+
+</body></html>
