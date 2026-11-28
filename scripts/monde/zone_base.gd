@@ -348,6 +348,20 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	add_child(bande)
 
 
+func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable) -> Node3D:
+	# Lieu avec lequel on interagit (même fonctionnement qu'un PNJ, sans corps).
+	var lieu := Node3D.new()
+	lieu.set_script(Pnj)
+	lieu.nom = nom
+	lieu.lignes = lignes
+	lieu.invite = invite
+	lieu.rayon = 2.5
+	lieu.action = action
+	lieu.position = pos
+	add_child(lieu)
+	return lieu
+
+
 func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color) -> void:
 	# PNJ avec un visuel provisoire (capsule).
 	var pnj := Node3D.new()

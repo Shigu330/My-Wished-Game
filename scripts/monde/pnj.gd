@@ -4,6 +4,9 @@ extends Node3D
 @export var nom := "Inconnu"
 @export var lignes: PackedStringArray = []
 @export var rayon := 2.0
+@export var invite := "E : parler"
+## Appelé à la fin du dialogue (ex. ouvrir le Pacte). Peut être vide.
+var action: Callable
 
 var _heros: Node3D = null
 var _invite: Label3D
@@ -31,7 +34,7 @@ func _ready() -> void:
 	add_child(etiquette)
 
 	_invite = Label3D.new()
-	_invite.text = "E : parler"
+	_invite.text = invite
 	_invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_invite.position.y = 2.55
 	_invite.font_size = 40
@@ -67,8 +70,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	cible.y = global_position.y
 	if global_position.distance_to(cible) > 0.1:
 		look_at(cible, Vector3.UP, true)  # le PNJ se tourne vers le héros
-	boite.ouvrir(nom, lignes)
-	await boite.termine
+	if not lignes.is_empty():
+		boite.ouvrir(nom, lignes)
+		await boite.termine
+	if action.is_valid():
+		action.call()
+		return
 	if _heros:
 		_heros.bloque = false
 		_invite.visible = true
