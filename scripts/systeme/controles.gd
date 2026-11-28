@@ -1,14 +1,19 @@
 extends RefCounted
 ## Actions de jeu et leurs touches. Toutes les touches sont remappables (menu Options),
 ## les changements vont dans user://options.json. Le code lit seulement les noms d'actions.
+##
+## Disposition du clavier : les touches sont des touches PHYSIQUES (leur place sur le clavier,
+## repérée sur un clavier QWERTY). KEY_W est donc la touche en haut à gauche des lettres :
+## Z sur un AZERTY, W sur un QWERTY. Une seule touche par direction, et le nom affiché est
+## toujours celui de la disposition du joueur (texte_touche).
 
 const Options := preload("res://scripts/systeme/options.gd")
 
 ## action -> {nom affiché, touches clavier par défaut, axe et sens du stick, bouton manette}
 const ACTIONS := {
-	"haut": {"nom": "Avancer", "touches": [KEY_Z, KEY_W, KEY_UP], "axe": JOY_AXIS_LEFT_Y, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_UP},
+	"haut": {"nom": "Avancer", "touches": [KEY_W, KEY_UP], "axe": JOY_AXIS_LEFT_Y, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_UP},
 	"bas": {"nom": "Reculer", "touches": [KEY_S, KEY_DOWN], "axe": JOY_AXIS_LEFT_Y, "sens": 1.0, "bouton": JOY_BUTTON_DPAD_DOWN},
-	"gauche": {"nom": "Aller à gauche", "touches": [KEY_Q, KEY_A, KEY_LEFT], "axe": JOY_AXIS_LEFT_X, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_LEFT},
+	"gauche": {"nom": "Aller à gauche", "touches": [KEY_A, KEY_LEFT], "axe": JOY_AXIS_LEFT_X, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_LEFT},
 	"droite": {"nom": "Aller à droite", "touches": [KEY_D, KEY_RIGHT], "axe": JOY_AXIS_LEFT_X, "sens": 1.0, "bouton": JOY_BUTTON_DPAD_RIGHT},
 	"interagir": {"nom": "Parler, examiner", "touches": [KEY_E, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
@@ -47,13 +52,29 @@ static func installer(forcer := false) -> void:
 		InputMap.action_add_event(nom, b)
 
 
-## Texte des touches clavier d'une action, ex. « Z, W, Haut ».
+## Nom d'une touche physique selon la disposition du joueur (Z sur AZERTY, W sur QWERTY).
+static func texte_touche(physique: Key) -> String:
+	var k := DisplayServer.keyboard_get_label_from_physical(physique)
+	if k == KEY_NONE:
+		k = physique
+	return OS.get_keycode_string(k).replace("Up", "↑").replace("Down", "↓").replace("Left", "←").replace("Right", "→") \
+		.replace("Space", "Espace").replace("Enter", "Entrée").replace("Escape", "Échap")
+
+
+## Texte des touches clavier d'une action, ex. « Z, ↑ » sur AZERTY.
 static func texte_touches(nom: String) -> String:
 	var t: PackedStringArray = []
+	if not InputMap.has_action(nom):
+		return ""
 	for ev in InputMap.action_get_events(nom):
 		if ev is InputEventKey:
-			t.append(OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(ev.physical_keycode)))
+			t.append(texte_touche(ev.physical_keycode))
 	return ", ".join(t)
+
+
+## Première touche d'une action, pour les aides à l'écran (« Z : avancer »).
+static func touche(nom: String) -> String:
+	return texte_touches(nom).get_slice(", ", 0)
 
 
 ## Remplace les touches clavier d'une action par une seule touche (la manette ne change pas).

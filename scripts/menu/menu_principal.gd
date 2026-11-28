@@ -9,6 +9,7 @@ const Options := preload("res://scripts/systeme/options.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+const Elements := preload("res://scripts/combat/elements.gd")
 
 const SHADER_FOND := """
 shader_type canvas_item;
@@ -48,6 +49,7 @@ func _ready() -> void:
 	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	get_tree().paused = false
 	Outils.installer(get_tree())
+	Elements.charger()
 	set_anchors_preset(PRESET_FULL_RECT)
 	theme = Charte.theme()
 	_construire()
@@ -268,6 +270,7 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 
 var _np_emplacement := 0
 var _np_mode := "recrutement"
+var _np_heros := ""
 
 
 func _afficher_nouvelle_partie() -> void:
@@ -290,6 +293,23 @@ func _afficher_nouvelle_partie() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if _np_mode == m[0]:
 			b.add_theme_color_override("font_color", Charte.couleur("cristal"))
+	_sous_titre("Ton Appelé")
+	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
+	if _np_heros == "" and not depart.is_empty():
+		_np_heros = str(depart[0])
+	var q := Donnees.table("questionnaire", "heros")
+	var lh := _ligne()
+	for id in depart:
+		var f := Donnees.entree("combattants", "combattants", str(id))
+		var elem: String = (f.get("elements", ["neutre"]) as Array)[0]
+		var choisi: bool = _np_heros == str(id)
+		var bh := _bouton("%s %s\n%s" % ["◆" if choisi else "◇", f.get("nom", id), q.get(id, {}).get("titre", "")], func():
+			_np_heros = str(id)
+			_afficher_nouvelle_partie(), lh)
+		bh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bh.add_theme_color_override("font_color", Charte.couleur("cristal") if choisi else Elements.couleur(elem).lightened(0.25))
+		bh.tooltip_text = "%s · %s · PV %d · ATQ %d · MAG %d · VIT %d" % [str(f.get("role", "")).capitalize(), Elements.nom(elem),
+			int(f.get("pv_max", 0)), int(f.get("attaque", 0)), int(f.get("magie", 0)), int(f.get("vitesse", 0))]
 	_sous_titre("Joueurs")
 	var lj := _ligne()
 	var j1 := _bouton("1 joueur", func(): pass, lj)
@@ -318,7 +338,7 @@ func _afficher_nouvelle_partie() -> void:
 			go.text = "Sûr ? L'emplacement %d sera effacé. Appuie encore pour confirmer." % _np_emplacement
 			go.add_theme_color_override("font_color", Charte.couleur("empire"))
 			return
-		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode))
+		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros))
 	go.grab_focus.call_deferred()
 
 

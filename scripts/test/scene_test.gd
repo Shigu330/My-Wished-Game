@@ -5,11 +5,13 @@ const ROUTE := "res://scenes/zones/route.tscn"
 const PACTE := "res://scenes/pacte/pacte.tscn"
 ## Le Cercle du Pacte, au bout du sentier, au nord-est du bois.
 const CERCLE := Vector3(7.0, 0.0, -21.0)
+const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 
 
 func _init() -> void:
 	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, -24.0)
 	points_arrivee["cercle"] = CERCLE + Vector3(-2.5, 1.0, 1.5)
+	points_arrivee["depuis_hameau"] = Vector3(0.0, 1.0, 24.0)
 
 
 func _construire_decor() -> void:
@@ -34,11 +36,15 @@ func _construire_decor() -> void:
 			_ajouter_roche(pos, hasard.randf_range(0.3, 0.8), roche_mat)
 
 	var pacte_fait: bool = Partie.drapeaux.get("pacte_fait", false)
+	var eq := Partie.equipe_active()
+	var nom_h := str(Donnees.entree("combattants", "combattants", str(eq[0])).get("nom", eq[0])) if not eq.is_empty() else "petit"
+	var plusieurs := eq.size() > 1
 	var lignes_ysolde := PackedStringArray([
-		"Halte, voyageur. Peu de gens s'aventurent encore dans le Bois de Cendre.",
-		"Les éclaireurs de l'Empire ont été vus au nord. Ils cherchent les anciens cristaux.",
-		"Si tu comptes partir à l'aventure, il te faudra un compagnon. Une créature liée à toi.",
-		"Le Cercle du Pacte se dresse au bout du sentier, au nord-est. Va y lier tes compagnons.",
+		("Vous voilà, tous les %d. Je vous ai vus grandir, et cette nuit les pierres vous ont appelés." % eq.size()) if plusieurs
+			else "Te voilà, %s. Je te connais depuis toujours, et cette nuit les pierres ont prononcé ton nom." % nom_h,
+		"J'ai vu une lueur au Cercle du Pacte, juste avant l'aube. Il ne s'était rien passé de tel depuis des siècles.",
+		"Les éclaireurs de l'Empire ont été vus au nord. Ils cherchent les anciens cristaux, et le bois grise partout où ils passent.",
+		"Le Cercle se dresse au bout du sentier, au nord-est. Va : ta créature t'y attend.",
 	])
 	if pacte_fait:
 		lignes_ysolde = PackedStringArray([
@@ -48,9 +54,13 @@ func _construire_decor() -> void:
 		])
 	_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70))
 
-	# Le Cercle du Pacte : un anneau de pierres levées.
-	for i in 7:
-		var angle := TAU * i / 7.0
+	# Le Cercle du Pacte : quatre pierres levées, une par Appelé. Celles des Appelés liés brillent.
+	var lies := 0
+	for id in Partie.equipe_active():
+		if Partie.a_une_creature(str(id)):
+			lies += 1
+	for i in 4:
+		var angle := TAU * i / 4.0 + PI / 4.0
 		var pierre := MeshInstance3D.new()
 		var boite := BoxMesh.new()
 		boite.size = Vector3(0.6, 1.8 + 0.3 * (i % 2), 0.5)
@@ -58,15 +68,22 @@ func _construire_decor() -> void:
 		pierre.mesh = boite
 		pierre.position = CERCLE + Vector3(cos(angle) * 2.2, boite.size.y / 2.0, sin(angle) * 2.2)
 		pierre.rotation.y = -angle
+		if i < lies:
+			var gravure := StandardMaterial3D.new()
+			gravure.albedo_color = Color(0.62, 0.89, 0.88)
+			gravure.emission_enabled = true
+			gravure.emission = Color(0.62, 0.89, 0.88)
+			gravure.emission_energy_multiplier = 1.6
+			boite.material = gravure
 		add_child(pierre)
 	_ajouter_bande(CERCLE + Vector3(0.0, 0.01, 0.0), Vector2(3.0, 3.0), Color(0.45, 0.42, 0.48) if not pacte_fait else Color(0.62, 0.52, 0.30))
 	if pacte_fait:
-		_ajouter_lieu("Cercle du Pacte", PackedStringArray(["Les pierres sont tièdes. Le pacte de tes quatre héros est scellé."]),
+		_ajouter_lieu("Cercle du Pacte", PackedStringArray([("%d pierre(s) brillent sur quatre. Le pacte est scellé. Les autres Appelés n'ont pas encore répondu…" % lies) if lies < 4 else "Les quatre pierres brillent. Le pacte des Appelés est scellé."]),
 			CERCLE, "E : examiner", Callable())
 	else:
 		_ajouter_lieu("Cercle du Pacte", PackedStringArray([
-			"Sept pierres levées, une par élément. Au centre, la terre est nue et tiède.",
-			"Quand tes quatre héros entrent dans le cercle, les pierres se mettent à luire…",
+			"Quatre pierres levées, une par Appelé. Au centre, la terre est nue et tiède.",
+			"Quand les Appelés entrent dans le cercle, leurs pierres se mettent à luire…",
 		]), CERCLE, "E : entrer dans le cercle", func():
 			Partie.sauver(scene_file_path, heros.global_position)
 			get_tree().change_scene_to_file.call_deferred(PACTE))
@@ -75,4 +92,5 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("foret_renard", Vector3(-9.0, 0.0, -9.0), "renard_sauvage")
 	_ajouter_ennemi("foret_sangliers", Vector3(-11.0, 0.0, 9.0), "sangliers_sauvages")
 
+	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), HAMEAU, "depuis_bois", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ROUTE, "depuis_foret", "Route marchande")

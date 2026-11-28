@@ -1,0 +1,209 @@
+extends "res://scripts/monde/zone_base.gd"
+## Hameau de Souchebrune : le village natal des Appelés, bâti dans de très vieilles souches.
+## Début de la démo. Formes provisoires, en attendant les modèles (Kenney, MegaKit).
+
+const FORET := "res://scenes/test/scene_test.tscn"
+## Maison des héros, au sud du hameau.
+const MAISON := Vector3(0.0, 0.0, 14.0)
+
+
+func _init() -> void:
+	couleur_sol = Color(0.34, 0.46, 0.28)
+	taille_terrain = 50.0
+	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -4.0)
+	points_arrivee["depuis_bois"] = Vector3(0.0, 1.0, -20.0)
+
+
+func _construire_decor() -> void:
+	var tronc_mat := _materiau(Color(0.36, 0.26, 0.18))
+	var feuille_mat := _materiau(Color(0.24, 0.42, 0.26))
+	var cendre_mat := _materiau(Color(0.48, 0.48, 0.46))
+	var roche_mat := _materiau(Color(0.52, 0.52, 0.55))
+
+	# Chemins : la grand-rue du sud au nord, et une place au centre.
+	_ajouter_bande(Vector3(0.0, 0.0, -2.0), Vector2(3.0, 40.0), Color(0.56, 0.46, 0.33))
+	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(10.0, 10.0), Color(0.58, 0.48, 0.35))
+
+	# Les maisons-souches.
+	_souche(MAISON, 3.0, "Maison des Appelés")
+	_souche(Vector3(-11.0, 0.0, 6.0), 2.6, "")
+	_souche(Vector3(11.0, 0.0, 7.0), 2.4, "")
+	_souche(Vector3(-12.0, 0.0, -9.0), 2.8, "")
+	_souche(Vector3(12.0, 0.0, -8.0), 2.2, "")
+
+	# Lanternes autour de la place.
+	for p in [Vector3(-5.5, 0, -5.5), Vector3(5.5, 0, -5.5), Vector3(-5.5, 0, 5.5), Vector3(5.5, 0, 5.5)]:
+		_lanterne(p)
+
+	# Arbres : verts près du hameau, gris (cendre) vers le nord, là où le mal avance.
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 1207
+	for i in 34:
+		var pos := Vector3(hasard.randf_range(-23.0, 23.0), 0.0, hasard.randf_range(-23.0, 23.0))
+		if absf(pos.x) < 4.0 or pos.length() < 9.0 or pos.distance_to(MAISON) < 6.0:
+			continue
+		var gris := pos.z < -12.0 and hasard.randf() < 0.7
+		_ajouter_arbre(pos, hasard.randf_range(0.9, 1.6), tronc_mat, cendre_mat if gris else feuille_mat)
+	for i in 8:
+		var pos := Vector3(hasard.randf_range(-22.0, 22.0), 0.0, hasard.randf_range(-22.0, 22.0))
+		if absf(pos.x) > 4.0:
+			_ajouter_roche(pos, hasard.randf_range(0.3, 0.7), roche_mat)
+
+	# Le sanctuaire : un cercle de pierres autour d'un cristal.
+	var sanct := Vector3(-8.0, 0.0, -1.0)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var pierre := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.4, 0.9, 0.4)
+		b.material = roche_mat
+		pierre.mesh = b
+		pierre.position = sanct + Vector3(cos(a) * 1.4, 0.45, sin(a) * 1.4)
+		add_child(pierre)
+	var cristal := MeshInstance3D.new()
+	var prisme := PrismMesh.new()
+	prisme.size = Vector3(0.5, 1.2, 0.5)
+	var mat_cristal := StandardMaterial3D.new()
+	mat_cristal.albedo_color = Color(0.62, 0.89, 0.88)
+	mat_cristal.emission_enabled = true
+	mat_cristal.emission = Color(0.62, 0.89, 0.88)
+	mat_cristal.emission_energy_multiplier = 1.5
+	prisme.material = mat_cristal
+	cristal.mesh = prisme
+	cristal.position = sanct + Vector3(0.0, 1.0, 0.0)
+	add_child(cristal)
+	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
+		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",
+		"Ta créature et toi vous sentez reposés. La partie est sauvegardée.",
+	]), sanct, "E : se recueillir", func(): Partie.sauver(scene_file_path, heros.global_position))
+
+	# Habitants.
+	var nb := Partie.equipe_active().size()
+	var appeles := "les Appelés" if nb > 1 else "l'Appelé"
+	var heros_nom := _nom_heros()
+	var pacte: bool = Partie.drapeaux.get("pacte_fait", false)
+	if not pacte:
+		_ajouter_pnj("Mère Hulotte, l'ancienne", PackedStringArray([
+			"Te voilà debout, %s. Les pierres du Cercle ont chanté cette nuit. Je les ai entendues jusqu'ici." % heros_nom,
+			"Écoute le vieux conte : « Quand la tour devra s'ouvrir, les pierres appelleront les enfants du peuple. Leurs bêtes naîtront sans couleur, et le chemin montera vers l'Aube. »",
+			"Les bêtes sans élément… On les croyait une légende. Pourtant, le bois grise, et l'Empire est là-haut.",
+			"Va au Cercle du Pacte, au nord-est du Bois de Cendre. Ysolde t'y conduira. Et reviens me voir quand ta créature t'aura choisi.",
+		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
+	else:
+		_ajouter_pnj("Mère Hulotte, l'ancienne", PackedStringArray([
+			"Ta créature est née sans élément, n'est-ce pas ? Alors le conte disait vrai.",
+			"Elle prendra la couleur de ce que tu lui apprendras. Choisis bien : une bête apprend de son maître, en bien comme en mal.",
+			"La route marchande mène au pied de la Montée. La Mère-Racine garde l'escalier, tout en haut. Elle est vieille, et elle souffre comme le bois.",
+		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
+	_ajouter_pnj("Pernelle, marchande", PackedStringArray([
+		"Bonjour, %s ! Mon étal est presque vide : les cueilleurs ne vont plus dans le bois gris." % heros_nom,
+		"Quand le Bois de Cendre reverdira, j'aurai de nouveau des baies et des onguents. Promis.",
+	]), Vector3(4.0, 0.0, -2.5), Color(0.75, 0.55, 0.30))
+	_ajouter_pnj("Tobie, bûcheron", PackedStringArray([
+		"Tu as vu les arbres au nord ? Gris jusqu'au cœur. On dirait de la cendre froide.",
+		"Mon père disait que la forêt boit la lumière du plafond. Si le plafond pâlit, la forêt meurt avec.",
+	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35))
+	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray([
+		"Ma grand-mère racontait que la Mère-Racine porte tout l'étage sur son dos.",
+		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
+	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45))
+
+	_ajouter_passage(Vector3(0.0, 1.0, -23.5), Vector3(4.0, 2.0, 2.0), FORET, "depuis_hameau", "Bois de Cendre")
+
+
+func _nom_heros() -> String:
+	var eq := Partie.equipe_active()
+	if eq.is_empty():
+		return "petit"
+	return str(Donnees.entree("combattants", "combattants", str(eq[0])).get("nom", eq[0]))
+
+
+## Maison creusée dans une souche géante, avec toit de mousse, porte et fenêtre éclairée.
+func _souche(pos: Vector3, rayon: float, nom: String) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	var tronc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = rayon * 0.9
+	cyl.bottom_radius = rayon * 1.1
+	cyl.height = rayon * 1.3
+	cyl.material = _materiau(Color(0.42, 0.30, 0.20))
+	tronc.mesh = cyl
+	tronc.position.y = rayon * 0.65
+	corps.add_child(tronc)
+	var toit := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = rayon * 1.2
+	cone.height = rayon * 0.9
+	cone.material = _materiau(Color(0.30, 0.46, 0.27))
+	toit.mesh = cone
+	toit.position.y = rayon * 1.3 + rayon * 0.45
+	corps.add_child(toit)
+	# La porte regarde la grand-rue.
+	var vers := Vector3(-pos.x, 0.0, -pos.z).normalized() if Vector2(pos.x, pos.z).length() > 0.1 else Vector3.FORWARD
+	var porte := MeshInstance3D.new()
+	var bp := BoxMesh.new()
+	bp.size = Vector3(0.9, 1.6, 0.2)
+	bp.material = _materiau(Color(0.20, 0.13, 0.08), false)
+	porte.mesh = bp
+	porte.position = vers * (rayon * 1.02) + Vector3(0.0, 0.8, 0.0)
+	porte.look_at_from_position(porte.position, porte.position + vers, Vector3.UP)
+	corps.add_child(porte)
+	var fen := MeshInstance3D.new()
+	var bf := BoxMesh.new()
+	bf.size = Vector3(0.5, 0.45, 0.1)
+	var mf := StandardMaterial3D.new()
+	mf.albedo_color = Color(1.0, 0.8, 0.45)
+	mf.emission_enabled = true
+	mf.emission = Color(1.0, 0.75, 0.4)
+	mf.emission_energy_multiplier = 1.2
+	bf.material = mf
+	fen.mesh = bf
+	var cote := vers.rotated(Vector3.UP, 0.6)
+	fen.position = cote * (rayon * 0.98) + Vector3(0.0, rayon * 0.8, 0.0)
+	fen.look_at_from_position(fen.position, fen.position + cote, Vector3.UP)
+	corps.add_child(fen)
+	var col := CollisionShape3D.new()
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon * 1.05
+	forme.height = rayon * 1.3
+	col.shape = forme
+	col.position.y = rayon * 0.65
+	corps.add_child(col)
+	add_child(corps)
+	if nom != "":
+		var panneau := Label3D.new()
+		panneau.text = nom
+		panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		panneau.font_size = 48
+		panneau.outline_size = 12
+		panneau.pixel_size = 0.007
+		panneau.modulate = Color(0.95, 0.85, 0.6)
+		panneau.position = pos + Vector3(0.0, rayon * 2.4, 0.0)
+		add_child(panneau)
+
+
+func _lanterne(pos: Vector3) -> void:
+	var poteau := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.06
+	c.bottom_radius = 0.08
+	c.height = 2.0
+	c.material = _materiau(Color(0.25, 0.2, 0.15), false)
+	poteau.mesh = c
+	poteau.position = pos + Vector3(0.0, 1.0, 0.0)
+	add_child(poteau)
+	var globe := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.16
+	s.height = 0.32
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.85, 0.5)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.75, 0.4)
+	m.emission_energy_multiplier = 2.0
+	s.material = m
+	globe.mesh = s
+	globe.position = pos + Vector3(0.0, 2.1, 0.0)
+	add_child(globe)

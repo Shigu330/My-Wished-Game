@@ -17,14 +17,17 @@ static var emplacement := 1
 const ARENE := "res://scenes/combat/arene.tscn"
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
-const REFUGE := "res://scenes/test/scene_test.tscn"
+## Le hameau de Souchebrune : départ d'une nouvelle partie, et refuge après une défaite.
+const REFUGE := "res://scenes/zones/souchebrune.tscn"
 ## Nom affiché de chaque zone (menu Charger).
 const NOMS_ZONES := {
+	"res://scenes/zones/souchebrune.tscn": "Hameau de Souchebrune",
 	"res://scenes/test/scene_test.tscn": "Bois de Cendre",
 	"res://scenes/zones/route.tscn": "Route marchande",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
+	"hameau": "res://scenes/zones/souchebrune.tscn",
 	"foret": "res://scenes/test/scene_test.tscn",
 	"route": "res://scenes/zones/route.tscn",
 }
@@ -148,10 +151,12 @@ static func reinitialiser() -> void:
 
 
 ## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
-static func nouvelle_partie(arbre: SceneTree, n: int, mode: String) -> void:
+static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "") -> void:
 	reinitialiser()
 	emplacement = n
 	mode_solo = mode
+	if id_heros != "":
+		equipe = [id_heros]
 	_charge = true
 	Journal.info("Nouvelle partie : emplacement %d, mode %s." % [n, mode])
 	arrivee = "depart"

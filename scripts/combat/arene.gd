@@ -542,7 +542,7 @@ func _menu_competences(c) -> void:
 		if not COMPETENCES.has(id):
 			continue
 		var comp: Dictionary = COMPETENCES[id]
-		var touche: String = (Controles.texte_touches("se_defendre" if id == "defendre" else "passer") + (" / X" if id == "defendre" else " / Y"))
+		var touche: String = (Controles.touche("se_defendre" if id == "defendre" else "passer") + (" / X" if id == "defendre" else " / Y"))
 		var b := _bouton("%s   [%s]" % [comp.nom, touche], C_GRIS.lightened(0.25), func(): _menu_cibles(c, id))
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
@@ -1244,7 +1244,8 @@ func _creer_interface() -> void:
 	_menu.add_theme_constant_override("separation", 4)
 	defil.add_child(_menu)
 	var aide := Label.new()
-	aide.text = "Entrée / A : valider  ·  Échap / B / clic droit : retour  ·  D / X : se défendre  ·  P / Y : passer"
+	aide.text = "Entrée / A : valider  ·  Échap / B / clic droit : retour  ·  %s / X : se défendre  ·  %s / Y : passer" % [
+		Controles.touche("se_defendre"), Controles.touche("passer")]
 	aide.add_theme_font_size_override("font_size", 11)
 	aide.add_theme_color_override("font_color", C_GRIS)
 	colonne.add_child(aide)

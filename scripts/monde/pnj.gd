@@ -34,7 +34,8 @@ func _ready() -> void:
 	add_child(etiquette)
 
 	_invite = Label3D.new()
-	_invite.text = invite
+	# « E : parler » affiche la vraie touche d'interaction (disposition du clavier, remappage).
+	_invite.text = invite.replace("E :", "%s :" % load("res://scripts/systeme/controles.gd").touche("interagir")) if invite.begins_with("E :") else invite
 	_invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_invite.position.y = 2.55
 	_invite.font_size = 40

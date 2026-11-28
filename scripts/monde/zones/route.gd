@@ -49,7 +49,7 @@ func _construire_decor() -> void:
 
 	_ajouter_pnj("Bastien, marchand ambulant", PackedStringArray([
 		"Ah, un client ! Enfin, un voyageur, en tout cas.",
-		"Depuis que l'Empire contrôle les cols, plus personne ne passe par ici.",
+		"Depuis que l'Empire tient le chemin de la Montée, plus personne ne passe par ici.",
 		"Je n'ai rien à vendre pour l'instant. Mais repasse plus tard, qui sait ?",
 	]), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25))
 
