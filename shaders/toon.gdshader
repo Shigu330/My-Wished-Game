@@ -8,7 +8,19 @@ uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
 uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
 uniform float douceur : hint_range(0.0, 0.2) = 0.02;
 
+// Estompage (décor entre la caméra et le héros) : une trame perce le maillage,
+// réglée par objet avec set_instance_shader_parameter("estompe", 0..1).
+instance uniform float estompe : hint_range(0.0, 1.0) = 0.0;
+
+const float TRAME[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+
 void fragment() {
+	if (estompe > 0.0) {
+		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
+		if ((TRAME[q.y * 4 + q.x] + 0.5) / 16.0 < estompe) {
+			discard;
+		}
+	}
 	ALBEDO = couleur.rgb * texture(texture_couleur, UV).rgb;
 }
 

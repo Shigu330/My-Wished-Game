@@ -10,7 +10,7 @@ const MAISON := Vector3(0.0, 0.0, 14.0)
 func _init() -> void:
 	couleur_sol = Color(0.34, 0.46, 0.28)
 	taille_terrain = 50.0
-	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -4.0)
+	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -8.0)
 	points_arrivee["depuis_bois"] = Vector3(0.0, 1.0, -20.0)
 
 
@@ -172,6 +172,9 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	col.shape = forme
 	col.position.y = rayon * 0.65
 	corps.add_child(col)
+	corps.add_to_group("estompable")
+	corps.set_meta("rayon_estompe", rayon * 1.2)
+	corps.set_meta("hauteur_estompe", rayon * 2.2)
 	add_child(corps)
 	_marquer_bati(pos, Vector2.ONE * rayon * 2.2, Color(0.42, 0.30, 0.20), true)
 	if nom != "":

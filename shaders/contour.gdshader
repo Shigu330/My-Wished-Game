@@ -9,6 +9,18 @@ void vertex() {
 	VERTEX += NORMAL * epaisseur;
 }
 
+// Estompage (décor entre la caméra et le héros) : une trame perce le maillage,
+// réglée par objet avec set_instance_shader_parameter("estompe", 0..1).
+instance uniform float estompe : hint_range(0.0, 1.0) = 0.0;
+
+const float TRAME[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+
 void fragment() {
+	if (estompe > 0.0) {
+		ivec2 q = ivec2(FRAGCOORD.xy) % 4;
+		if ((TRAME[q.y * 4 + q.x] + 0.5) / 16.0 < estompe) {
+			discard;
+		}
+	}
 	ALBEDO = couleur_contour.rgb;
 }

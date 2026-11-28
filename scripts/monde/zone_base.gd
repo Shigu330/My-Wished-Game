@@ -335,7 +335,12 @@ func _ajouter_bordures() -> void:
 			add_child(mur)
 
 
+## Taille des arbres par rapport aux personnages (1 = l'ancienne taille, pensée pour des capsules).
+const ECHELLE_ARBRES := 0.7
+
+
 func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
+	taille *= ECHELLE_ARBRES
 	var arbre := StaticBody3D.new()
 	arbre.position = pos
 	var tronc := MeshInstance3D.new()
@@ -350,7 +355,7 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	var feuillage := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
-	cone.bottom_radius = 1.1 * taille
+	cone.bottom_radius = 0.95 * taille
 	cone.height = 2.6 * taille
 	cone.material = feuille_mat
 	feuillage.mesh = cone
@@ -358,13 +363,17 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	arbre.add_child(feuillage)
 	var col := CollisionShape3D.new()
 	var cyl_col := CylinderShape3D.new()
-	cyl_col.radius = 0.3 * taille
+	cyl_col.radius = maxf(0.3 * taille, 0.25)
 	cyl_col.height = 2.0
 	col.shape = cyl_col
 	col.position.y = 1.0
 	arbre.add_child(col)
+	# La caméra l'estompe s'il passe entre elle et le héros (voir camera_suivi.gd).
+	arbre.add_to_group("estompable")
+	arbre.set_meta("rayon_estompe", 0.95 * taille)
+	arbre.set_meta("hauteur_estompe", 3.9 * taille)
 	add_child(arbre)
-	carte.append({"type": "arbre", "pos": pos, "rayon": 1.1 * taille, "couleur": _couleur_de(feuille_mat)})
+	carte.append({"type": "arbre", "pos": pos, "rayon": 0.95 * taille, "couleur": _couleur_de(feuille_mat)})
 
 
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
