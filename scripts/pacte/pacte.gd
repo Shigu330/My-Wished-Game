@@ -64,8 +64,8 @@ func _deroule() -> void:
 		["Commencer"])
 	var resultats: Array = []
 	for id in equipe:
-		if Partie.a_une_creature(str(id)):
-			continue  # déjà lié (Appelé qui rejoint en cours de route : seul le nouveau passe le Pacte)
+		if Partie.etat_heros(str(id)).choix.has("pacte_coeur"):
+			continue  # a déjà passé le Pacte (Appelé qui rejoint en cours de route : seul le nouveau le passe)
 		var fiche := Donnees.entree("combattants", "combattants", id)
 		var infos: Dictionary = q.get(id, {})
 		var nom_heros: String = fiche.get("nom", id)
@@ -107,6 +107,9 @@ func _deroule() -> void:
 		e.alignement = r.jauge
 		e.choix["pacte_reponses"] = r.reponses
 		e.choix["pacte_coeur"] = r.coeur
+		# Une bête apprivoisée avant le Pacte rejoint la réserve : le Pacte donne la créature liée.
+		if Partie.a_une_creature(str(r.id)):
+			Partie.reserve.append(e.creature)
 		e.creature = Creature.nouvelle(r.animal)
 	Partie.drapeaux["pacte_fait"] = true
 	Partie.Plateforme.debloquer_succes("pacte_scelle")

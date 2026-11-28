@@ -385,6 +385,12 @@ static func aller(arbre: SceneTree, cible: String, point := "") -> void:
 		cible = t.scene_etage
 	elif point != "":
 		arrivee = point
+	if _monde_garde != null:
+		var c := cible
+		(func():
+			if not _reprendre_monde(arbre, c):
+				arbre.change_scene_to_file(c)).call_deferred()
+		return
 	arbre.change_scene_to_file.call_deferred(cible)
 
 
@@ -407,7 +413,47 @@ static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3,
 	combat_retour_position = pos
 	combat_ennemi = id_ennemi
 	Journal.info("Combat : groupe « %s » (ennemi %s)." % [groupe, id_ennemi])
+	# Dans l'ordre, en fin d'image : on met l'étage de côté, puis on ouvre l'arène.
+	(func(): _garder_monde(arbre)).call_deferred()
 	arbre.change_scene_to_file.call_deferred(ARENE)
+
+
+## Le monde mis de côté pendant un combat (un étage) : on le retrouve tel quel au retour,
+## sans tout reconstruire.
+static var _monde_garde: Node = null
+
+
+static func _garder_monde(arbre: SceneTree) -> void:
+	_oublier_monde()
+	var sc := arbre.current_scene
+	if sc == null or not sc.has_method("reprendre_apres_combat"):
+		return
+	arbre.root.remove_child(sc)
+	arbre.current_scene = null
+	_monde_garde = sc
+
+
+static func _oublier_monde() -> void:
+	if _monde_garde and is_instance_valid(_monde_garde):
+		_monde_garde.queue_free()
+	_monde_garde = null
+
+
+## Remet en place le monde gardé (s'il s'agit bien de « cible ») au lieu de le recharger.
+static func _reprendre_monde(arbre: SceneTree, cible: String) -> bool:
+	if _monde_garde == null or not is_instance_valid(_monde_garde) or _monde_garde.scene_file_path != cible:
+		_oublier_monde()
+		return false
+	var monde := _monde_garde
+	_monde_garde = null
+	var ancien := arbre.current_scene
+	if ancien:
+		arbre.root.remove_child(ancien)
+		ancien.queue_free()
+	arbre.root.add_child(monde)
+	arbre.current_scene = monde
+	monde.reprendre_apres_combat()
+	return true
 
 
 static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
@@ -425,7 +471,8 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 		a_une_position = true
 		aller(arbre, zone)
 	else:
-		# Défaite (ou arène lancée seule) : retour au dernier refuge.
+		# Défaite (ou arène lancée seule) : retour au dernier refuge, dans un monde neuf.
+		_oublier_monde()
 		zone = REFUGE
 		a_une_position = false
 		aller(arbre, REFUGE, "depart")

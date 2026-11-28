@@ -1,0 +1,10 @@
+Textures de sol — Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).
+https://polyhaven.com/license
+Copie prise le 2026-11-28 sur le miroir CC0 github.com/zuujis-cc0 (polyhaven-textures-ground-and-terrain-2), cartes « diff » 1k.
+
+fichier | texture d'origine | URL
+herbe.jpg | Grass Ground | https://polyhaven.com/a/grass_ground
+terre.jpg | Forest Ground 04 | https://polyhaven.com/a/forest_ground_04
+feuilles.jpg | Forest Leaves 03 | https://polyhaven.com/a/forest_leaves_03
+
+Utilisées comme détail (luminance) sous les couleurs de la charte : voir shaders/sol.gdshader.

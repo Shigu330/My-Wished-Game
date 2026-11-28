@@ -22,6 +22,8 @@ func _init() -> void:
 	points_arrivee["depuis_montee"] = PORTE + Vector3(4.0, 1.0, -4.0)
 	# Au sud, la palissade de l'Empire coupe le chemin du hameau.
 	bords_fermes = ["sud"]
+	# Le sergent battu : la cage, la lettre et son sort apparaissent.
+	rebatir_apres = ["poste_dabrel"]
 
 
 func _construire_decor() -> void:

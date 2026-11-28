@@ -15,3 +15,6 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.ogg filter=lfs diff=lfs merge=lfs -text
 *.mp3 filter=lfs diff=lfs merge=lfs -text
+
+# Petites textures de sol : stockées directement dans git (pas LFS)
+assets/textures/sol/*.jpg -filter -diff -merge binary

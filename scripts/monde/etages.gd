@@ -28,6 +28,8 @@ static func troncons(id_etage: String) -> Array:
 			"origine": Vector3(o[0], o[1], o[2]) if o is Array and o.size() == 3 else Vector3.ZERO,
 			"taille": float(e.get("taille", 60.0)),
 			"ordre": int(e.get("ordre", 99)),
+			"sol": Color.html(str(e.get("sol", "#5c7a4c"))),
+			"feuilles": float(e.get("feuilles", 0.0)),
 		})
 	liste.sort_custom(func(a, b): return a.ordre < b.ordre)
 	return liste

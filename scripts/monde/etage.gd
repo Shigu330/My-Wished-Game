@@ -8,6 +8,7 @@ extends "res://scripts/monde/zone_base.gd"
 ## La sauvegarde garde la scène de l'étage et la position dans son monde.
 
 const CharteUI := preload("res://scripts/systeme/charte.gd")
+const Sol := preload("res://scripts/monde/sol.gd")
 
 ## Un tronçon est chargé quand le héros est à moins de CHARGE mètres de son bord,
 ## et retiré au-delà de DECHARGE (l'écart évite de charger et retirer en boucle).
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_creer_controles()
 	_creer_ambiance()
 	add_child(BoiteDialogue.new())
+	load("res://scripts/monde/modeles.gd").prechauffer()
 	_creer_tour()
 	_troncons = Etages.troncons(id_etage)
 	if _troncons.is_empty():
@@ -52,6 +54,28 @@ func _ready() -> void:
 	minuterie.timeout.connect(_actualiser)
 	add_child(minuterie)
 	_creer_sauvegarde_auto()
+
+
+## Retour d'un combat : l'étage avait été mis de côté (voir Partie.lancer_combat), il reprend
+## là où il était. Les vaincus quittent la carte ; une zone dont le décor en dépend est rebâtie.
+func reprendre_apres_combat() -> void:
+	if heros == null:
+		return
+	if Partie.arrivee != "":
+		heros.global_position = _position_depart()
+	elif Partie.a_une_position:
+		heros.global_position = Partie.position + Vector3(0.0, 0.3, 0.0)
+	heros.velocity = Vector3.ZERO
+	heros.bloque = false
+	if heros.camera:
+		heros.camera.make_current()
+	for id in _charges.keys():
+		var z = _charges[id]
+		if Partie.combat_ennemi in z.rebatir_apres:
+			recharger_troncon(id)
+		else:
+			z.retirer_vaincus()
+	_actualiser()
 
 
 func chemin_scene() -> String:
@@ -94,9 +118,14 @@ func _creer_tour() -> void:
 		disque.bottom_radius = rayon_paroi + 4.0
 		disque.height = 0.1
 		disque.radial_segments = 64
-		disque.material = _materiau(Color(0.26, 0.32, 0.22), false)
+		# Un seul sol pour tout l'étage : les couleurs des zones s'y fondent, sans jointure.
+		var zones: Array = []
+		for t in Etages.troncons(id_etage):
+			zones.append({"centre": Vector2(t.origine.x, t.origine.z), "demi": t.taille / 2.0,
+				"couleur": t.sol, "feuilles": t.feuilles})
+		disque.material = Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25))
 		sol.mesh = disque
-		sol.position = centre + Vector3(0.0, -0.12, 0.0)
+		sol.position = centre + Vector3(0.0, -0.052, 0.0)
 		add_child(sol)
 		# La paroi : un grand cylindre de pierre vu de l'intérieur.
 		var paroi := MeshInstance3D.new()

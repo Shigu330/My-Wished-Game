@@ -39,6 +39,26 @@ static func cadre(filet: Color, fond := Color(), epaisseur := 1, marge := 14) ->
 	return s
 
 
+## Style d'une option choisie (mode, héros, emplacement…) : fond doré, filet or épais à gauche.
+## Le curseur (anneau cristal) reste visible par-dessus.
+static func marquer_choisi(b: Button) -> void:
+	var or_ := couleur("or")
+	var s := cadre(or_, Color(or_.darkened(0.72), 0.97), 2, 10)
+	s.border_width_left = 6
+	var survol := s.duplicate() as StyleBoxFlat
+	survol.bg_color = Color(or_.darkened(0.6), 0.97)
+	b.add_theme_stylebox_override("normal", s)
+	b.add_theme_stylebox_override("hover", survol)
+	b.add_theme_stylebox_override("pressed", survol)
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, couleur("or_pale"))
+
+
+## Option non choisie, à côté d'une option choisie : texte plus discret.
+static func marquer_autre(b: Button) -> void:
+	b.add_theme_color_override("font_color", Color(couleur("ivoire"), 0.72))
+
+
 ## Thème commun : boutons, libellés, curseurs, cases à cocher.
 static func theme() -> Theme:
 	var t := Theme.new()
@@ -54,7 +74,12 @@ static func theme() -> Theme:
 		var inactif := cadre(Color(brume, 0.2), Color(couleur("pierre"), 0.6), 1, 10)
 		t.set_stylebox("normal", type, normal)
 		t.set_stylebox("hover", type, survol)
-		t.set_stylebox("focus", type, survol)
+		# Le curseur (clavier, manette) : un anneau clair autour du bouton, par-dessus son état,
+		# pour qu'on le distingue toujours d'une option choisie.
+		var anneau := cadre(cristal, Color(0, 0, 0, 0), 2, 10)
+		anneau.draw_center = false
+		anneau.set_expand_margin_all(3)
+		t.set_stylebox("focus", type, anneau)
 		t.set_stylebox("pressed", type, appui)
 		t.set_stylebox("disabled", type, inactif)
 		t.set_color("font_color", type, ivoire)

@@ -29,6 +29,22 @@ static var _cache := {}
 static var _materiaux := {}
 
 
+## Fichiers demandés en arrière-plan par prechauffer().
+static var _en_attente := {}
+
+
+## Lit tous les modèles du catalogue en arrière-plan (au menu, au début d'un étage),
+## pour que les tronçons se construisent ensuite sans aller chercher sur le disque.
+static func prechauffer() -> void:
+	for nom in Donnees.table("modeles", "modeles"):
+		for f in _fichiers(entree(str(nom))):
+			var chemin := str(f)
+			if _cache.has(chemin) or _en_attente.has(chemin) or not ResourceLoader.exists(chemin):
+				continue
+			if ResourceLoader.load_threaded_request(chemin, "PackedScene", true) == OK:
+				_en_attente[chemin] = true
+
+
 ## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_y, estompable, animations: {Idle: "..."}}.
 static func entree(nom: String) -> Dictionary:
 	return Donnees.entree("modeles", "modeles", nom)
@@ -57,6 +73,12 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		return null
 	var chemin := str(fichiers[absi(variante) % fichiers.size()])
 	var scene: PackedScene = _cache.get(chemin)
+	if scene == null and _en_attente.has(chemin):
+		# Préchargé en arrière-plan : on le récupère (sans relire le disque s'il est prêt).
+		_en_attente.erase(chemin)
+		scene = ResourceLoader.load_threaded_get(chemin) as PackedScene
+		if scene:
+			_cache[chemin] = scene
 	if scene == null:
 		scene = load(chemin) as PackedScene
 		if scene == null:

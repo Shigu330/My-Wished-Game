@@ -48,6 +48,8 @@ func _ready() -> void:
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	get_tree().paused = false
+	# Les modèles 3D se lisent en arrière-plan pendant qu'on est au menu.
+	load("res://scripts/monde/modeles.gd").prechauffer()
 	Outils.installer(get_tree())
 	Elements.charger()
 	set_anchors_preset(PRESET_FULL_RECT)
@@ -273,7 +275,7 @@ var _np_mode := "recrutement"
 var _np_heros := ""
 
 
-func _afficher_nouvelle_partie() -> void:
+func _afficher_nouvelle_partie(focus := "") -> void:
 	_vider("Nouvelle partie")
 	if _np_emplacement == 0:
 		_np_emplacement = 1
@@ -281,18 +283,25 @@ func _afficher_nouvelle_partie() -> void:
 			if Partie.resume(n).is_empty():
 				_np_emplacement = n
 				break
+	_texte("[color=#%s]Ce qui est choisi est [color=#%s]doré[/color] ; le curseur est le [color=#%s]contour clair[/color].[/color]" % [
+		_hex(Charte.couleur("brume")), _hex(Charte.couleur("or_pale")), _hex(Charte.couleur("cristal"))], 15)
 	_sous_titre("Comment veux-tu voyager ?")
 	var modes := [
 		["recrutement", "Compagnie", "Tu commences seul avec ta créature. Les trois autres héros te rejoignent en chemin ; les combats s'ajustent à chaque arrivée."],
 		["seul", "Solitaire", "Un seul héros et sa créature du début à la fin, avec les bêtes que tu apprivoises. Les combats restent calibrés pour toi seul."],
 	]
 	for m in modes:
-		var b := _bouton("%s %s\n%s" % ["◆" if _np_mode == m[0] else "◇", m[1], m[2]], func():
+		var choisi: bool = _np_mode == m[0]
+		var cle: String = "mode_" + str(m[0])
+		var b := _bouton("%s %s%s\n%s" % ["◆" if choisi else "◇", m[1], "   · choisi" if choisi else "", m[2]], func():
 			_np_mode = m[0]
-			_afficher_nouvelle_partie())
+			_afficher_nouvelle_partie(cle))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if _np_mode == m[0]:
-			b.add_theme_color_override("font_color", Charte.couleur("cristal"))
+		b.set_meta("cle", cle)
+		if choisi:
+			Charte.marquer_choisi(b)
+		else:
+			Charte.marquer_autre(b)
 	_sous_titre("Ton Appelé")
 	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
 	if _np_heros == "" and not depart.is_empty():
@@ -303,17 +312,33 @@ func _afficher_nouvelle_partie() -> void:
 		var f := Donnees.entree("combattants", "combattants", str(id))
 		var elem: String = (f.get("elements", ["neutre"]) as Array)[0]
 		var choisi: bool = _np_heros == str(id)
-		var bh := _bouton("%s %s\n%s" % ["◆" if choisi else "◇", f.get("nom", id), q.get(id, {}).get("titre", "")], func():
+		var cle: String = "heros_" + str(id)
+		var bh := _bouton("%s %s\n%s · %s" % ["◆" if choisi else "◇", f.get("nom", id), q.get(id, {}).get("titre", ""), Elements.nom(elem)], func():
 			_np_heros = str(id)
-			_afficher_nouvelle_partie(), lh)
+			_afficher_nouvelle_partie(cle), lh)
 		bh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bh.add_theme_color_override("font_color", Charte.couleur("cristal") if choisi else Elements.couleur(elem).lightened(0.25))
+		bh.set_meta("cle", cle)
+		if choisi:
+			Charte.marquer_choisi(bh)
+		else:
+			Charte.marquer_autre(bh)
+		# Un filet de la couleur de son élément, en bas : on reconnaît chaque héros d'un coup d'œil.
+		var filet := ColorRect.new()
+		filet.color = Elements.couleur(elem)
+		filet.custom_minimum_size.y = 3
+		filet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		filet.offset_top = -5
+		filet.offset_bottom = -2
+		filet.offset_left = 8
+		filet.offset_right = -8
+		filet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bh.add_child(filet)
 		bh.tooltip_text = "%s · %s · PV %d · ATQ %d · MAG %d · VIT %d" % [str(f.get("role", "")).capitalize(), Elements.nom(elem),
 			int(f.get("pv_max", 0)), int(f.get("attaque", 0)), int(f.get("magie", 0)), int(f.get("vitesse", 0))]
 	_sous_titre("Joueurs")
 	var lj := _ligne()
-	var j1 := _bouton("1 joueur", func(): pass, lj)
-	j1.add_theme_color_override("font_color", Charte.couleur("cristal"))
+	var j1 := _bouton("◆ 1 joueur", func(): pass, lj)
+	Charte.marquer_choisi(j1)
 	for n in [2, 3, 4]:
 		var bj := _bouton("%d joueurs" % n, func(): pass, lj)
 		bj.disabled = true
@@ -322,11 +347,16 @@ func _afficher_nouvelle_partie() -> void:
 	_sous_titre("Emplacement")
 	for n in range(1, Partie.NB_EMPLACEMENTS + 1):
 		var r := Partie.resume(n)
-		var b := _bouton("%s %s" % ["◆" if _np_emplacement == n else "◇", _texte_emplacement(n, r)], func():
+		var choisi: bool = _np_emplacement == n
+		var cle := "emplacement_%d" % n
+		var b := _bouton("%s %s" % ["◆" if choisi else "◇", _texte_emplacement(n, r)], func():
 			_np_emplacement = n
-			_afficher_nouvelle_partie())
-		if _np_emplacement == n:
-			b.add_theme_color_override("font_color", Charte.couleur("cristal"))
+			_afficher_nouvelle_partie(cle))
+		b.set_meta("cle", cle)
+		if choisi:
+			Charte.marquer_choisi(b)
+		else:
+			Charte.marquer_autre(b)
 	var occupe := not Partie.resume(_np_emplacement).is_empty()
 	var go := _bouton("", Callable())
 	go.text = ("Écraser l'emplacement %d et commencer" % _np_emplacement) if occupe else "Commencer l'aventure"
@@ -339,7 +369,13 @@ func _afficher_nouvelle_partie() -> void:
 			go.add_theme_color_override("font_color", Charte.couleur("empire"))
 			return
 		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros))
-	go.grab_focus.call_deferred()
+	# Le curseur reste sur l'option qu'on vient de choisir (sinon il saute au bouton du bas).
+	var cible: Control = go
+	if focus != "":
+		for x in _contenu.find_children("*", "Button", true, false):
+			if x.has_meta("cle") and str(x.get_meta("cle")) == focus:
+				cible = x
+	cible.grab_focus.call_deferred()
 
 
 # --- Charger ---

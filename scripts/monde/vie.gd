@@ -233,7 +233,7 @@ static func _lisiere(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> v
 	var roches: Array = []
 	var sol_mat := Silhouettes.materiau((zone.couleur_sol as Color).darkened(0.12), false)
 	for cote in cotes:
-		# Le sol continue sur 14 m au-delà du bord.
+		# Le sol continue sur 14 m au-delà du bord (dans un étage, son sol continu s'en charge).
 		var bande := MeshInstance3D.new()
 		var plan := PlaneMesh.new()
 		# Le long d'un bord, on ne déborde aux coins que si l'autre côté est aussi dans le vide
@@ -246,7 +246,10 @@ static func _lisiere(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> v
 		plan.material = sol_mat
 		bande.mesh = plan
 		bande.position = _hors(cote, demi + 7.0, (apres - avant) / 2.0) + Vector3(0.0, -0.03, 0.0)
-		zone.add_child(bande)
+		if zone.get("etage_parent") == null:
+			zone.add_child(bande)
+		else:
+			bande.free()
 		# Trois rangs d'arbres serrés, en quinconce.
 		var k := -demi - minf(avant, 6.0)
 		while k <= demi + minf(apres, 6.0) - 1.3:

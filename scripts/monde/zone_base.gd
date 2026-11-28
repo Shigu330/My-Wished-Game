@@ -61,7 +61,10 @@ func _ready() -> void:
 		_creer_sol()
 		_construire_decor()
 		_ajouter_bordures()
-		Vie.peupler(self, hash(id_troncon))
+		# La vie (herbes, fleurs, bêtes) vient une image plus tard : le coût du tronçon est étalé.
+		await get_tree().process_frame
+		if is_inside_tree():
+			Vie.peupler(self, hash(id_troncon))
 		return
 	Outils.installer(get_tree())
 	Partie.charger()
@@ -225,25 +228,55 @@ func _estompable(mat: Material) -> Material:
 
 func _creer_ambiance() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.55, 0.62, 0.72)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	# Ciel doux (on voit le haut de la tour, baigné de lumière) ; la lumière ambiante en vient.
+	var ciel := ProceduralSkyMaterial.new()
+	ciel.sky_top_color = Color(0.40, 0.55, 0.74)
+	ciel.sky_horizon_color = Color(0.78, 0.80, 0.80)
+	ciel.ground_horizon_color = Color(0.70, 0.72, 0.70)
+	ciel.ground_bottom_color = Color(0.30, 0.33, 0.30)
+	ciel.sun_angle_max = 20.0
+	var sky := Sky.new()
+	sky.sky_material = ciel
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = Color(0.45, 0.45, 0.55)
-	env.ambient_light_energy = 0.6
+	env.ambient_light_energy = 0.5
+	env.ambient_light_sky_contribution = 0.7
+	# Rendu : tons filmiques, léger éclat sur ce qui brille (cristaux, sève), occlusion douce.
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.03
+	env.glow_hdr_threshold = 1.1
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 1.4
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.06
+	# Brume légère : le lointain s'adoucit, et un voile bas traîne au ras du sol.
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.55, 0.62, 0.72)
-	env.fog_density = 0.01
+	env.fog_light_color = Color(0.70, 0.74, 0.80)
+	env.fog_light_energy = 0.9
+	env.fog_density = 0.006
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.25
+	env.fog_height = 0.8
+	env.fog_height_density = 0.04
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)
 
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
-	soleil.light_energy = 1.2
+	soleil.light_energy = 1.25
+	soleil.light_color = Color(1.0, 0.96, 0.88)
 	soleil.shadow_enabled = true
-	# Ombres plus nettes : moins de distance couverte, bords adoucis.
-	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	soleil.directional_shadow_max_distance = 40.0
+	# Ombres nettes près du héros, encore présentes plus loin.
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	soleil.directional_shadow_max_distance = 60.0
+	soleil.directional_shadow_blend_splits = true
 	soleil.shadow_blur = 1.5
 	soleil.shadow_bias = 0.05
 	add_child(soleil)
@@ -259,13 +292,19 @@ func _creer_sol() -> void:
 	forme.position.y = -0.5
 	sol.add_child(forme)
 
+	add_child(sol)
+	# Dans un étage, le sol visible est celui de l'étage (continu d'une zone à l'autre).
+	if etage_parent != null:
+		return
 	var visuel := MeshInstance3D.new()
 	var plan := PlaneMesh.new()
-	plan.size = Vector2(taille_terrain, taille_terrain)
-	plan.material = _materiau(couleur_sol, false)
+	plan.size = Vector2(taille_terrain + 28.0, taille_terrain + 28.0)
+	plan.subdivide_width = 4
+	plan.subdivide_depth = 4
+	plan.material = load("res://scripts/monde/sol.gd").materiau_sol(
+		[{"centre": Vector2.ZERO, "demi": taille_terrain / 2.0, "couleur": couleur_sol, "feuilles": 0.3}], couleur_sol.darkened(0.12))
 	visuel.mesh = plan
 	sol.add_child(visuel)
-	add_child(sol)
 
 
 func _creer_heros() -> CharacterBody3D:
@@ -565,7 +604,7 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	var bande := MeshInstance3D.new()
 	var plan := PlaneMesh.new()
 	plan.size = taille
-	plan.material = _materiau(couleur, false)
+	plan.material = load("res://scripts/monde/sol.gd").materiau_chemin(couleur, taille)
 	bande.mesh = plan
 	bande.position = centre + Vector3(0.0, 0.01, 0.0)
 	add_child(bande)
@@ -741,6 +780,20 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 			Partie.changer_zone(get_tree(), zone_cible, arrivee))
 
 
+## Ennemis dont la défaite change le décor de la zone : elle est reconstruite au retour du combat.
+var rebatir_apres: Array = []
+
+
+## Après un combat gagné : les ennemis vaincus (ou bêtes parties) quittent la carte.
+func retirer_vaincus() -> void:
+	for n in get_children():
+		if n.has_meta("id_ennemi"):
+			var id := str(n.get_meta("id_ennemi"))
+			if id in Partie.ennemis_vaincus or id in Partie.sauvages_partis:
+				carte = carte.filter(func(e): return e.get("noeud") != n)
+				n.queue_free()
+
+
 func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = null, rayon_contact := 1.0) -> void:
 	# Ennemi visible sur la carte : le toucher lance le combat contre son groupe
 	# (donnees/groupes.json). Il fait une petite ronde.
@@ -751,6 +804,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	var couleur := Donnees.couleur(infos.get("couleur"), Color(0.55, 0.18, 0.20))
 	var ennemi := Node3D.new()
 	ennemi.position = pos
+	ennemi.set_meta("id_ennemi", id)
 	# Le chef du groupe montre le visage du groupe : modèle VRoid s'il a une apparence, sinon capsule.
 	var membres: Array = infos.get("ennemis", [])
 	var perso: Node3D = null
