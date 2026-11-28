@@ -1,14 +1,14 @@
 {
-	"_doc": "Apparence 3D des personnages humains (héros, soldats, PNJ). « modele » : fichier .vrm (VRoid) ou .glb ; s'il manque, une capsule de la couleur « couleur » le remplace. « accessoires » : objets accrochés à un os du squelette humanoïde (Hips, Spine, Chest, UpperChest, Neck, Head, LeftHand, RightHand, LeftLowerArm…). « position » et « rotation » (degrés) sont donnés dans l'espace du personnage en pose de repos (T-pose, il regarde vers +Z, sa gauche est +X), par rapport à l'os : l'objet suit ensuite l'os dans toutes les animations. Un accessoire prend « objet » (.glb, ex. Quaternius CC0) s'il existe, sinon la forme simple « forme » : boite [x,y,z], cylindre [rayon, hauteur], cone [rayon, hauteur], sphere [rayon], tore [rayon intérieur, extérieur], avec « couleur » (et « brille » pour le cristal). Les combattants y renvoient par leur champ « apparence » (combattants.json). Les mods peuvent changer tout cela.",
+	"_doc": "Apparence 3D des personnages humains (héros, soldats, PNJ). « modele » : fichier .vrm (VRoid) ou .glb ; s'il manque, une capsule de la couleur « couleur » le remplace. « accessoires » : objets accrochés à un os du squelette humanoïde (Hips, Spine, Chest, UpperChest, Neck, Head, LeftHand, RightHand, LeftLowerArm…). « position » et « rotation » (degrés) sont donnés dans l'espace du personnage en pose de repos (T-pose, il regarde vers +Z, sa gauche est +X), par rapport à l'os : l'objet suit ensuite l'os dans toutes les animations. Un accessoire prend « objet » (.glb, ex. Quaternius CC0) s'il existe, sinon la forme simple « forme » : boite [x,y,z], cylindre [rayon, hauteur], cone [rayon, hauteur], sphere [rayon], tore [rayon intérieur, extérieur], avec « couleur » (et « brille » pour le cristal). Les combattants y renvoient par leur champ « apparence » (combattants.json). Les mods peuvent changer tout cela. Un objet .glb se place dans l'encombrement de sa « forme » (centré, plus grande dimension sur le plus grand axe, même taille) ; « retourner » le met tête-bêche, « objet_rotation » (degrés) et « objet_echelle » l'ajustent. Un accessoire avec « partie_de » (nom d'un autre) disparaît quand cet autre a son .glb.",
 	"apparences": {
 		"aren": {
 			"modele": "res://assets/personnages/aren.vrm",
 			"couleur": "#9C7A4E",
 			"accessoires": [
-				{"nom": "Bouclier rond", "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.30, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0]},
-				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.10, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0]},
+				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0]},
+				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.1, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0], "partie_de": "Bouclier rond"},
 				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/hachette.glb", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18]},
-				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.10]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.40]},
+				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
 		},
@@ -17,8 +17,8 @@
 			"couleur": "#7B3A26",
 			"accessoires": [
 				{"nom": "Capeline", "os": "UpperChest", "forme": {"boite": [0.26, 0.42, 0.03]}, "couleur": "#B5482C", "position": [-0.12, -0.12, -0.12], "rotation": [-8, 0, -14]},
-				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"boite": [0.20, 0.03, 0.22]}, "couleur": "#B5482C", "position": [-0.13, 0.10, -0.01], "rotation": [0, 0, -18]},
-				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.05, 0.0, 0.40], "rotation": [-6, 0, 0]},
+				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"boite": [0.2, 0.03, 0.22]}, "couleur": "#B5482C", "position": [-0.13, 0.1, -0.01], "rotation": [0, 0, -18]},
+				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.05, 0.0, 0.4], "rotation": [-6, 0, 0]},
 				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.05, 0.0, 0.04]},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
@@ -28,9 +28,9 @@
 			"modele": "res://assets/personnages/lys.vrm",
 			"couleur": "#4F6E9E",
 			"accessoires": [
-				{"nom": "Bâton", "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "position": [0.30, 0.0, 0.08], "rotation": [0, 0, 90]},
-				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "position": [1.15, 0.0, 0.08], "rotation": [90, 0, 0]},
-				{"nom": "Fiole d'eau", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "position": [1.08, -0.07, 0.08]},
+				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "position": [0.3, 0.0, 0.08], "rotation": [0, 0, 90]},
+				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "position": [1.15, 0.0, 0.08], "rotation": [90, 0, 0], "partie_de": "Bâton"},
+				{"nom": "Fiole d'eau", "partie_de": "Bâton", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "position": [1.08, -0.07, 0.08]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
 		},
@@ -55,8 +55,8 @@
 				{"nom": "Cimier", "os": "Head", "forme": {"boite": [0.02, 0.07, 0.18]}, "couleur": "#8E2B35", "position": [0.0, 0.23, 0.0]},
 				{"nom": "Masque à cendre", "os": "Head", "forme": {"cylindre": [0.06, 0.06]}, "couleur": "#26282C", "position": [0.0, -0.035, 0.105], "rotation": [90, 0, 0]},
 				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.2]},
-				{"nom": "Lance", "os": "RightHand", "objet": "res://assets/accessoires/lance.glb", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "position": [0.35, 0.0, 0.08], "rotation": [0, 0, 90]},
-				{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "position": [1.38, 0.0, 0.08], "rotation": [0, 0, -90]}
+				{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/lance.glb", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "position": [0.35, 0.0, 0.08], "rotation": [0, 0, 90]},
+				{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "position": [1.38, 0.0, 0.08], "rotation": [0, 0, -90], "partie_de": "Lance"}
 			]
 		},
 		"dabrel": {
@@ -64,7 +64,7 @@
 			"couleur": "#2E3036",
 			"_info": "Le sergent : même tenue, sans casque ni masque, écharpe rouge et épaulettes de fer.",
 			"accessoires": [
-				{"nom": "Écharpe rouge", "os": "UpperChest", "forme": {"boite": [0.46, 0.08, 0.30]}, "couleur": "#8E2B35", "position": [0.0, 0.0, 0.0], "rotation": [0, 0, 38]},
+				{"nom": "Écharpe rouge", "os": "UpperChest", "forme": {"boite": [0.46, 0.08, 0.3]}, "couleur": "#8E2B35", "position": [0.0, 0.0, 0.0], "rotation": [0, 0, 38]},
 				{"nom": "Épaulette gauche", "os": "LeftUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Épaulette droite", "os": "RightUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [-0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.2]},

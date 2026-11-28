@@ -109,6 +109,7 @@ static func ajouter_accessoires(racine: Node3D, liste: Array) -> void:
 			vers_racine = (n as Node3D).transform * vers_racine
 		n = n.get_parent()
 	var attaches := {}
+	var objets_charges: Array[String] = []
 	for acc in liste:
 		var os: String = str(acc.get("os", "Hips"))
 		var idx := squelette.find_bone(os)
@@ -121,13 +122,17 @@ static func ajouter_accessoires(racine: Node3D, liste: Array) -> void:
 			attache.bone_name = os
 			squelette.add_child(attache)
 			attaches[os] = attache
+		if acc.has("partie_de") and str(acc.partie_de) in objets_charges:
+			continue
 		var objet := _objet(acc)
 		if objet == null:
 			continue
+		if objet.has_meta("fichier"):
+			objets_charges.append(str(acc.get("nom", "")))
 		var repos: Transform3D = vers_racine * squelette.get_bone_global_rest(idx)
 		var p = acc.get("position", [0, 0, 0])
 		var r = acc.get("rotation", [0, 0, 0])
-		var e = acc.get("echelle", [1, 1, 1])
+		var e = acc.get("echelle", [1, 1, 1]) if not objet.has_meta("fichier") else [1, 1, 1]
 		var base := Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2])))
 		base = base.scaled(Vector3(e[0], e[1], e[2])) if e is Array else base.scaled(Vector3.ONE * float(e))
 		var voulu := Transform3D(base, repos.origin + Vector3(p[0], p[1], p[2]))
@@ -136,12 +141,14 @@ static func ajouter_accessoires(racine: Node3D, liste: Array) -> void:
 
 
 static func _objet(acc: Dictionary) -> Node3D:
+	var forme: Dictionary = acc.get("forme", {})
 	var chemin: String = str(acc.get("objet", ""))
 	if chemin != "" and ResourceLoader.exists(chemin):
 		var s := load(chemin) as PackedScene
 		if s:
-			return s.instantiate() as Node3D
-	var forme: Dictionary = acc.get("forme", {})
+			var o := s.instantiate() as Node3D
+			if o:
+				return _ajuster_objet(o, _gabarit(forme), acc)
 	if forme.is_empty():
 		return null
 	var mesh: Mesh
@@ -193,3 +200,74 @@ static func _objet(acc: Dictionary) -> Node3D:
 	mi.name = str(acc.get("nom", "Accessoire"))
 	mi.mesh = mesh
 	return mi
+
+
+## Encombrement [x, y, z] de la forme simple : l'objet .glb vient prendre sa place et sa taille.
+static func _gabarit(forme: Dictionary) -> Vector3:
+	if forme.has("boite"):
+		return Vector3(forme.boite[0], forme.boite[1], forme.boite[2])
+	if forme.has("cylindre"):
+		return Vector3(forme.cylindre[0] * 2.0, forme.cylindre[1], forme.cylindre[0] * 2.0)
+	if forme.has("cone"):
+		return Vector3(forme.cone[0] * 2.0, forme.cone[1], forme.cone[0] * 2.0)
+	if forme.has("sphere"):
+		return Vector3.ONE * forme.sphere[0] * 2.0
+	if forme.has("tore"):
+		return Vector3(forme.tore[1] * 2.0, forme.tore[1] - forme.tore[0], forme.tore[1] * 2.0)
+	return Vector3.ONE * 0.3
+
+
+## Boîte englobante des maillages d'un objet, dans son propre repère.
+static func _englobant(racine: Node3D) -> AABB:
+	var boite := AABB()
+	var premier := true
+	for m in racine.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D()
+		var n: Node = m
+		while n != null and n != racine:
+			if n is Node3D:
+				t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var b: AABB = t * (m as MeshInstance3D).get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	return boite
+
+
+## Place un objet .glb dans le gabarit de la forme simple : centré, sa plus grande dimension
+## sur le plus grand axe du gabarit (et ainsi de suite), mis à l'échelle sur la plus grande.
+## « retourner » fait un demi-tour (pointe de l'autre côté) ; « objet_rotation » ajoute une rotation.
+static func _ajuster_objet(o: Node3D, gabarit: Vector3, acc: Dictionary) -> Node3D:
+	var boite := _englobant(o)
+	var enveloppe := Node3D.new()
+	enveloppe.name = str(acc.get("nom", "Accessoire"))
+	enveloppe.set_meta("fichier", true)
+	var pivot := Node3D.new()
+	enveloppe.add_child(pivot)
+	pivot.add_child(o)
+	o.position = -boite.get_center()
+	# Axes classés du plus grand au plus petit, pour l'objet et pour le gabarit.
+	var rang := func(v: Vector3) -> Array:
+		var ax := [0, 1, 2]
+		ax.sort_custom(func(a, b): return v[a] > v[b])
+		return ax
+	var ax_o: Array = rang.call(boite.size)
+	var ax_g: Array = rang.call(gabarit)
+	var colonnes := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for i in 3:
+		var c := Vector3.ZERO
+		c[ax_g[i]] = 1.0
+		colonnes[ax_o[i]] = c
+	var base := Basis(colonnes[0], colonnes[1], colonnes[2])
+	if base.determinant() < 0.0:
+		# Pas de miroir : on inverse l'axe le plus fin.
+		colonnes[ax_o[2]] = -colonnes[ax_o[2]]
+		base = Basis(colonnes[0], colonnes[1], colonnes[2])
+	if acc.get("retourner", false):
+		base = Basis(Vector3(0, 0, 1), PI) * base if ax_g[0] != 2 else Basis(Vector3(0, 1, 0), PI) * base
+	var r = acc.get("objet_rotation", [0, 0, 0])
+	base = Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2]))) * base
+	var plus_grand: float = maxf(boite.size[ax_o[0]], 0.0001)
+	var echelle: float = gabarit[ax_g[0]] / plus_grand * float(acc.get("objet_echelle", 1.0))
+	pivot.transform = Transform3D(base.scaled(Vector3.ONE * echelle), Vector3.ZERO)
+	return enveloppe
