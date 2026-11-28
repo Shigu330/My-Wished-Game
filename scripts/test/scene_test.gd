@@ -3,8 +3,8 @@ extends "res://scripts/monde/zone_base.gd"
 
 const ROUTE := "res://scenes/zones/route.tscn"
 const PACTE := "res://scenes/pacte/pacte.tscn"
-## Le Cercle du Pacte, au bout du sentier, au nord-est du bois.
-const CERCLE := Vector3(7.0, 0.0, -21.0)
+## Le Cercle du Pacte, au nord-est du bois, au pied de la racine maîtresse (le cœur de la tour).
+const CERCLE := Vector3(6.0, 0.0, -18.0)
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 
 
@@ -13,7 +13,7 @@ func _init() -> void:
 	vie = {"herbes": 480, "fleurs": 30, "papillons": 2, "lucioles": 6, "betes": 2, "couleur_feuillage_2": Color(0.46, 0.46, 0.44)}
 	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, -24.0)
 	points_arrivee["cercle"] = CERCLE + Vector3(-2.5, 1.0, 1.5)
-	points_arrivee["depuis_hameau"] = Vector3(0.0, 1.0, 24.0)
+	points_arrivee["depuis_hameau"] = Vector3(24.0, 1.0, 0.0)
 
 
 func _construire_decor() -> void:
@@ -24,20 +24,23 @@ func _construire_decor() -> void:
 	var feuille_mat := _materiau(feuille)
 	var roche_mat := _materiau(Color(0.50, 0.50, 0.54))
 
-	# Chemin vers le nord, jusqu'au passage.
-	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(4.0, 60.0), Color(0.55, 0.45, 0.32))
+	# Le sentier arrive du hameau à l'est, puis tourne vers le nord et la route marchande :
+	# il fait le tour de la racine maîtresse, au nord-est.
+	_ajouter_bande(Vector3(16.0, 0.0, 0.0), Vector2(28.0, 4.0), Color(0.55, 0.45, 0.32))
+	_ajouter_bande(Vector3(0.0, 0.0, -14.0), Vector2(4.0, 32.0), Color(0.55, 0.45, 0.32))
+	_ajouter_bande(Vector3(3.0, 0.0, -11.0), Vector2(3.0, 2.5), Color(0.55, 0.45, 0.32))
 
 	# Graine fixe : la forêt est la même à chaque lancement.
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 330
 	for i in 45:
 		var pos := Vector3(hasard.randf_range(-27.0, 27.0), 0.0, hasard.randf_range(-27.0, 27.0))
-		if pos.length() < 5.0 or absf(pos.x) < 3.0 or pos.distance_to(CERCLE) < 5.0:
+		if pos.length() < 5.0 or (absf(pos.x) < 3.0 and pos.z < 0.0) or (absf(pos.z) < 3.0 and pos.x > 0.0) or pos.distance_to(CERCLE) < 5.0:
 			continue  # clairière au départ, chemin et Cercle dégagés
 		_ajouter_arbre(pos, hasard.randf_range(0.8, 1.5), tronc_mat, feuille_mat)
 	for i in 12:
 		var pos := Vector3(hasard.randf_range(-25.0, 25.0), 0.0, hasard.randf_range(-25.0, 25.0))
-		if absf(pos.x) > 2.5:
+		if absf(pos.x) > 2.5 and absf(pos.z) > 2.5:
 			_ajouter_roche(pos, hasard.randf_range(0.3, 0.8), roche_mat)
 
 	var pacte_fait: bool = Partie.drapeaux.get("pacte_fait", false)
@@ -49,13 +52,13 @@ func _construire_decor() -> void:
 			else "Te voilà, %s. Je te connais depuis toujours, et cette nuit les pierres ont prononcé ton nom." % nom_h,
 		"J'ai vu une lueur au Cercle du Pacte, juste avant l'aube. Il ne s'était rien passé de tel depuis des siècles.",
 		"Les éclaireurs de l'Empire ont été vus au nord. Ils cherchent les anciens cristaux, et le bois grise partout où ils passent.",
-		"Le Cercle se dresse au bout du sentier, au nord-est. Va : ta créature t'y attend.",
+		"Le Cercle se dresse au nord-est, au pied de la racine maîtresse. Va : ta créature t'y attend.",
 	])
 	if pacte_fait:
 		lignes_ysolde = PackedStringArray([
 			"Les pierres du Cercle ont brillé cette nuit. Le pacte est scellé, alors.",
 			"Prends soin de tes compagnons. Ils grandiront avec ce que tu leur apprendras.",
-			"Le chemin au nord mène à la route marchande. Bonne chance.",
+			"Le sentier au nord fait le tour de la racine jusqu'à la route marchande. Bonne chance.",
 		])
 	_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70))
 
@@ -97,5 +100,5 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("foret_renard", Vector3(-9.0, 0.0, -9.0), "renard_sauvage")
 	_ajouter_ennemi("foret_sangliers", Vector3(-11.0, 0.0, 9.0), "sangliers_sauvages")
 
-	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), HAMEAU, "depuis_bois", "Hameau de Souchebrune")
+	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), HAMEAU, "depuis_bois", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ROUTE, "depuis_foret", "Route marchande")

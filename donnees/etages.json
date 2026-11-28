@@ -5,12 +5,14 @@
 			"nom": "Étage 1 · Les Racines",
 			"scene": "res://scenes/etages/etage_1.tscn",
 			"troncons": {
-				"hameau": {"nom": "Hameau de Souchebrune", "scene": "res://scenes/zones/souchebrune.tscn", "origine": [0, 0, 5], "taille": 60, "ordre": 1},
-				"bois": {"nom": "Bois de Cendre", "scene": "res://scenes/test/scene_test.tscn", "origine": [0, 0, -55], "taille": 60, "ordre": 2},
-				"route": {"nom": "Route marchande", "scene": "res://scenes/zones/route.tscn", "origine": [0, 0, -115], "taille": 60, "ordre": 3},
-				"poste": {"nom": "Poste impérial", "scene": "res://scenes/zones/poste.tscn", "origine": [0, 0, -175], "taille": 60, "ordre": 4},
-				"montee": {"nom": "La Montée", "scene": "res://scenes/zones/montee.tscn", "origine": [0, 0, -235], "taille": 60, "ordre": 5}
-			}
+				"hameau": {"nom": "Hameau de Souchebrune", "scene": "res://scenes/zones/souchebrune.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1},
+				"bois": {"nom": "Bois de Cendre", "scene": "res://scenes/test/scene_test.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 2},
+				"route": {"nom": "Route marchande", "scene": "res://scenes/zones/route.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3},
+				"poste": {"nom": "Poste impérial", "scene": "res://scenes/zones/poste.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 4}
+			},
+			"_doc_tour": "L'étage est un anneau autour du cœur de la tour : « coeur » est la racine maîtresse (dedans : la Montée, une scène à part), « paroi » le rayon du mur de la tour, visible au loin.",
+			"coeur": {"pos": [0, 0, 0], "rayon": 14},
+			"paroi": 76
 		}
 	}
 }

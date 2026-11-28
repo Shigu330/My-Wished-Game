@@ -5,13 +5,17 @@ extends "res://scripts/monde/zone_base.gd"
 const FORET := "res://scenes/test/scene_test.tscn"
 ## Maison des héros, au sud du hameau.
 const MAISON := Vector3(0.0, 0.0, 14.0)
+## Le sanctuaire, au nord de la place.
+const SANCTUAIRE := Vector3(0.0, 0.0, -14.0)
 
 
 func _init() -> void:
 	couleur_sol = Color(0.34, 0.46, 0.28)
 	taille_terrain = 60.0
 	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -8.0)
-	points_arrivee["depuis_bois"] = Vector3(0.0, 1.0, -25.0)
+	points_arrivee["depuis_bois"] = Vector3(-25.0, 1.0, 0.0)
+	# Au nord, la palissade du Poste impérial ferme le passage : on fait le tour de la racine.
+	bords_fermes = ["nord"]
 
 
 func _construire_decor() -> void:
@@ -20,8 +24,11 @@ func _construire_decor() -> void:
 	var cendre_mat := _materiau(Color(0.48, 0.48, 0.46))
 	var roche_mat := _materiau(Color(0.52, 0.52, 0.55))
 
-	# Chemins : la grand-rue du sud au nord, et une place au centre.
-	_ajouter_bande(Vector3(0.0, 0.0, -6.0), Vector2(4.0, 48.0), Color(0.56, 0.46, 0.33))
+	# Chemins : la grand-rue part de la maison, croise la place et tourne vers l'ouest, vers le bois,
+	# en longeant la racine maîtresse (le cœur de la tour, au nord-ouest du hameau).
+	_ajouter_bande(Vector3(0.0, 0.0, 9.0), Vector2(4.0, 18.0), Color(0.56, 0.46, 0.33))
+	_ajouter_bande(Vector3(-17.5, 0.0, 0.0), Vector2(25.0, 4.0), Color(0.56, 0.46, 0.33))
+	_ajouter_bande(Vector3(0.0, 0.0, -9.0), Vector2(3.0, 8.0), Color(0.56, 0.46, 0.33))
 	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(10.0, 10.0), Color(0.58, 0.48, 0.35))
 
 	# Les maisons-souches.
@@ -40,17 +47,18 @@ func _construire_decor() -> void:
 	hasard.seed = 1207
 	for i in 34:
 		var pos := Vector3(hasard.randf_range(-23.0, 23.0), 0.0, hasard.randf_range(-23.0, 23.0))
-		if absf(pos.x) < 4.0 or pos.length() < 9.0 or pos.distance_to(MAISON) < 6.0:
+		if (absf(pos.x) < 4.0 and pos.z > 0.0) or (absf(pos.z) < 4.0 and pos.x < 0.0) or pos.length() < 9.0 \
+				or pos.distance_to(MAISON) < 6.0 or pos.distance_to(SANCTUAIRE) < 4.0:
 			continue
 		var gris := pos.z < -12.0 and hasard.randf() < 0.7
 		_ajouter_arbre(pos, hasard.randf_range(0.9, 1.6), tronc_mat, cendre_mat if gris else feuille_mat)
 	for i in 8:
 		var pos := Vector3(hasard.randf_range(-22.0, 22.0), 0.0, hasard.randf_range(-22.0, 22.0))
-		if absf(pos.x) > 4.0:
+		if absf(pos.x) > 4.0 and absf(pos.z) > 4.0:
 			_ajouter_roche(pos, hasard.randf_range(0.3, 0.7), roche_mat)
 
 	# Le sanctuaire : un cercle de pierres autour d'un cristal.
-	var sanct := Vector3(-8.0, 0.0, -1.0)
+	var sanct := SANCTUAIRE
 	for i in 6:
 		var a := TAU * i / 6.0
 		var pierre := MeshInstance3D.new()
@@ -88,13 +96,13 @@ func _construire_decor() -> void:
 			"Te voilà debout, %s. Les pierres du Cercle ont chanté cette nuit. Je les ai entendues jusqu'ici." % heros_nom,
 			"Écoute le vieux conte : « Quand la tour devra s'ouvrir, les pierres appelleront les enfants du peuple. Leurs bêtes naîtront sans couleur, et le chemin montera vers l'Aube. »",
 			"Les bêtes sans élément… On les croyait une légende. Pourtant, le bois grise, et l'Empire est là-haut.",
-			"Va au Cercle du Pacte, au nord-est du Bois de Cendre. Ysolde t'y conduira. Et reviens me voir quand ta créature t'aura choisi.",
+			"Va au Cercle du Pacte, dans le Bois de Cendre, à l'ouest, au pied de la racine maîtresse. Ysolde t'y conduira. Et reviens me voir quand ta créature t'aura choisi.",
 		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
 	else:
 		_ajouter_pnj("Mère Hulotte, l'ancienne", PackedStringArray([
 			"Ta créature est née sans élément, n'est-ce pas ? Alors le conte disait vrai.",
 			"Elle prendra la couleur de ce que tu lui apprendras. Choisis bien : une bête apprend de son maître, en bien comme en mal.",
-			"La route marchande mène au pied de la Montée. La Mère-Racine garde l'escalier, tout en haut. Elle est vieille, et elle souffre comme le bois.",
+			"La route fait le tour de la racine maîtresse jusqu'au Poste de l'Empire : la Montée est dans la racine, et on y entre de leur côté. La Mère-Racine garde l'escalier, tout en haut. Elle est vieille, et elle souffre comme le bois.",
 		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
 	_ajouter_pnj("Pernelle, marchande", PackedStringArray([
 		"Bonjour, %s ! Mon étal est presque vide : les cueilleurs ne vont plus dans le bois gris." % heros_nom,
@@ -109,7 +117,7 @@ func _construire_decor() -> void:
 		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
 	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5)
 
-	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), FORET, "depuis_hameau", "Bois de Cendre")
+	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), FORET, "depuis_hameau", "Bois de Cendre")
 
 
 func _nom_heros() -> String:

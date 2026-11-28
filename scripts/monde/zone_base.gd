@@ -40,12 +40,23 @@ var _ouvertures: Array = []
 ## à la zone, ou « noeud » pour ce qui bouge) : [{type, pos, taille, rayon, couleur, noeud, texte}].
 ## Types : bande, bati, arbre, roche, pnj, lieu, ennemi, passage. Un mod peut en ajouter.
 var carte: Array = []
+## Bords collés à un voisin mais fermés quand même (ex. la palissade du Poste côté hameau).
+var bords_fermes: Array = []
+## Le cœur de la tour (racine maîtresse), en coordonnées de la zone ; INF s'il n'est pas là.
+var coeur_local := Vector3.INF
+var rayon_coeur := 0.0
 ## Réglages de la vie de la zone (herbes, oiseaux, bêtes, lisière…), voir vie.gd.
 var vie := {}
 
 
 func _ready() -> void:
 	if etage_parent != null:
+		var c := Etages.coeur(etage_parent.id_etage)
+		if not c.is_empty():
+			coeur_local = c.pos - position
+			rayon_coeur = c.rayon
+			# Sur la minimap et pour la vie (herbes, bêtes) : la place du tronc est prise.
+			_marquer_bati(coeur_local, Vector2.ONE * rayon_coeur * 2.0, Color(0.42, 0.30, 0.20), true)
 		_creer_sol()
 		_construire_decor()
 		_ajouter_bordures()
@@ -372,6 +383,8 @@ func _bords_partages() -> Array:
 		return liste
 	var demi := taille_terrain / 2.0
 	for cote in ["nord", "sud", "ouest", "est"]:
+		if cote in bords_fermes:
+			continue
 		var debut := INF
 		var k := -demi
 		while k <= demi + 0.01:
@@ -405,7 +418,24 @@ func cotes_exterieurs() -> Array:
 	return liste
 
 
+## Vrai si ce point est sur un chemin (une « bande » de la carte), à « marge » près.
+func sur_chemin(pos: Vector3, marge := 1.0) -> bool:
+	for e in carte:
+		if e.type == "bande" and e.has("pos"):
+			var t: Vector2 = e.taille
+			if absf(pos.x - e.pos.x) < t.x / 2.0 + marge and absf(pos.z - e.pos.z) < t.y / 2.0 + marge:
+				return true
+	return false
+
+
+## Vrai si ce point est trop près du cœur de la tour pour y poser un décor.
+func pres_du_coeur(pos: Vector3, marge := 3.0) -> bool:
+	return coeur_local.x != INF and Vector2(pos.x - coeur_local.x, pos.z - coeur_local.z).length() < rayon_coeur + marge
+
+
 func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
+	if pres_du_coeur(pos, 4.0):
+		return
 	taille *= ECHELLE_ARBRES
 	var arbre := StaticBody3D.new()
 	arbre.position = pos
@@ -443,6 +473,8 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 
 
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
+	if pres_du_coeur(pos, 2.0):
+		return
 	var roche := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = rayon

@@ -33,6 +33,15 @@ static func troncons(id_etage: String) -> Array:
 	return liste
 
 
+## Le cœur de la tour (la racine maîtresse) : {pos: Vector3, rayon} ou {} si l'étage n'en a pas.
+static func coeur(id_etage: String) -> Dictionary:
+	var c = etage(id_etage).get("coeur", null)
+	if not c is Dictionary:
+		return {}
+	var p = c.get("pos", [0, 0, 0])
+	return {"pos": Vector3(p[0], p[1], p[2]), "rayon": float(c.get("rayon", 12.0))}
+
+
 ## L'étage et le tronçon dont la scène est cette zone : {etage, scene_etage, troncon} ou {}.
 static func troncon_de_scene(scene: String) -> Dictionary:
 	for id_e in etages():

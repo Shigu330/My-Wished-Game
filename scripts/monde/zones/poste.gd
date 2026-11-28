@@ -8,15 +8,20 @@ const PACTE := "res://scenes/pacte/pacte.tscn"
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const CENTRE := Vector3(0.0, 0.0, -4.0)
 const CAGE := Vector3(9.0, 0.0, -9.0)
+## La porte de la Montée, dans l'écorce de la racine maîtresse (au sud-ouest du camp).
+## Tournée vers l'est-nord-est : la caméra (au sud du héros) la voit de biais, sans passer dans le tronc.
+const PORTE := Vector3(-17.3, 0.0, 24.1)
 
 
 func _init() -> void:
 	couleur_sol = Color(0.40, 0.44, 0.30)
 	vie = {"herbes": 380, "fleurs": 14, "papillons": 1, "betes": 0, "oiseaux": 2,
 		"couleur_herbe": Color(0.42, 0.44, 0.34), "couleur_feuillage_2": Color(0.45, 0.45, 0.43)}
-	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
-	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, 24.0)
-	points_arrivee["depuis_montee"] = Vector3(0.0, 1.0, -22.0)
+	points_arrivee["depart"] = Vector3(-25.0, 1.0, 0.0)
+	points_arrivee["depuis_route"] = Vector3(-25.0, 1.0, 0.0)
+	points_arrivee["depuis_montee"] = PORTE + Vector3(4.0, 1.0, -4.0)
+	# Au sud, la palissade de l'Empire coupe le chemin du hameau.
+	bords_fermes = ["sud"]
 
 
 func _construire_decor() -> void:
@@ -27,9 +32,18 @@ func _construire_decor() -> void:
 	var toile_mat := _materiau(Color(0.62, 0.16, 0.20))
 	var fer_mat := _materiau(Color(0.18, 0.18, 0.20))
 
-	_ajouter_bande(Vector3(0.0, 0.0, 16.5), Vector2(4.0, 27.0), Color(0.58, 0.48, 0.34))
+	# Le chemin arrive de la route à l'ouest, contourne le camp jusqu'à l'entrée gardée au sud ;
+	# une branche descend vers la porte de la Montée, dans la racine maîtresse.
+	var chemin := Color(0.58, 0.48, 0.34)
+	_ajouter_bande(Vector3(-24.0, 0.0, 0.0), Vector2(12.0, 4.0), chemin)
+	_ajouter_bande(Vector3(-18.0, 0.0, 5.0), Vector2(4.0, 14.0), chemin)
+	_ajouter_bande(Vector3(-9.0, 0.0, 10.0), Vector2(22.0, 4.0), chemin)
+	_ajouter_bande(Vector3(0.0, 0.0, 7.5), Vector2(4.0, 5.0), chemin)
+	_ajouter_bande(Vector3(-11.0, 0.0, 17.0), Vector2(4.0, 10.0), chemin)
+	_ajouter_bande(Vector3(-13.0, 0.0, 22.5), Vector2(6.0, 3.0), chemin)
 	_ajouter_bande(CENTRE, Vector2(18.0, 16.0), Color(0.46, 0.40, 0.30))
-	_ajouter_bande(Vector3(0.0, 0.0, -21.0), Vector2(4.0, 18.0), Color(0.58, 0.48, 0.34))
+	_palissade_sud(bois_mat)
+	_porte_montee()
 
 	# Palissade : un anneau de pieux, ouvert au sud (entrée gardée) et à l'ouest (brèche discrète).
 	for i in 40:
@@ -115,7 +129,7 @@ func _construire_decor() -> void:
 	hasard.seed = 2024
 	for i in 30:
 		var pos := Vector3(hasard.randf_range(-27.0, 27.0), 0.0, hasard.randf_range(-27.0, 27.0))
-		if Vector2(pos.x - CENTRE.x, (pos.z - CENTRE.z) * 1.25).length() < 15.0 or absf(pos.x) < 3.0:
+		if Vector2(pos.x - CENTRE.x, (pos.z - CENTRE.z) * 1.25).length() < 15.0 or sur_chemin(pos, 1.5) or pos.z > 26.0:
 			continue
 		_ajouter_arbre(pos, hasard.randf_range(0.9, 1.5), tronc_mat, cendre_mat if hasard.randf() < 0.75 else feuille_mat)
 
@@ -156,8 +170,80 @@ func _construire_decor() -> void:
 			]), CENTRE + Vector3(1.5, 0.0, -6.0), "E : décider de son sort", _sort_dabrel)
 			_ajouter_pnj("Sergent Dabrel", PackedStringArray(["« Alors ? »"]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22))
 
-	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), ROUTE, "depuis_poste", "Route marchande")
-	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(5.0, 2.0, 2.0), Partie.ZONES.get("montee", ""), "depuis_poste", "La Montée")
+	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), ROUTE, "depuis_poste", "Route marchande")
+	# La porte de la Montée : enchaînée par l'Empire tant que le sergent tient le camp.
+	var vers_porte := (PORTE - coeur_centre()).normalized()
+	if dabrel_battu:
+		_ajouter_passage(PORTE + vers_porte * 0.9 + Vector3(0.0, 1.0, 0.0), Vector3(2.5, 2.0, 2.5), Partie.ZONES.get("montee", ""), "depuis_poste", "La Montée")
+	else:
+		_ajouter_lieu("Porte de la racine", PackedStringArray([
+			"Une porte taillée dans l'écorce de la racine maîtresse. Des chaînes impériales la ferment, avec un gros cadenas.",
+			"Le sergent du camp doit avoir la clé.",
+		]), PORTE + vers_porte * 1.6, "E : examiner", Callable())
+
+
+## Centre de la racine maîtresse, vu du Poste (même hors étage, pour tester la zone seule).
+func coeur_centre() -> Vector3:
+	return coeur_local if coeur_local.x != INF else Vector3(-30.0, 0.0, 30.0)
+
+
+## Palissade de pieux le long du bord sud : on ne passe pas au hameau par ici.
+func _palissade_sud(bois_mat: Material) -> void:
+	var x := coeur_centre().x + 15.5
+	while x < 30.0:
+		var pieu := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.1
+		c.bottom_radius = 0.18
+		c.height = 2.8 + 0.4 * sin(x * 3.1)
+		c.material = bois_mat
+		pieu.mesh = c
+		pieu.position = Vector3(x, c.height / 2.0, 29.3)
+		add_child(pieu)
+		x += 0.45
+	var mur := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(30.0 - (coeur_centre().x + 15.0), 4.0, 1.0)
+	col.shape = b
+	mur.position = Vector3((30.0 + coeur_centre().x + 15.0) / 2.0, 2.0, 29.3)
+	mur.add_child(col)
+	add_child(mur)
+	_marquer_bati(mur.position, Vector2(b.size.x, 0.6), Color(0.30, 0.22, 0.15))
+
+
+## La porte dans l'écorce, tournée vers le camp.
+func _porte_montee() -> void:
+	var vers := (PORTE - coeur_centre()).normalized()
+	var cadre := MeshInstance3D.new()
+	var bc := BoxMesh.new()
+	bc.size = Vector3(3.6, 4.4, 0.6)
+	bc.material = _materiau(Color(0.26, 0.19, 0.13))
+	cadre.mesh = bc
+	cadre.position = PORTE + Vector3(0.0, 2.2, 0.0)
+	cadre.look_at_from_position(cadre.position, cadre.position + vers, Vector3.UP)
+	add_child(cadre)
+	var noir := MeshInstance3D.new()
+	var bn := BoxMesh.new()
+	bn.size = Vector3(2.6, 3.6, 0.3)
+	bn.material = _materiau(Color(0.06, 0.05, 0.04), false)
+	noir.mesh = bn
+	noir.position = PORTE + vers * 0.25 + Vector3(0.0, 1.8, 0.0)
+	noir.look_at_from_position(noir.position, noir.position + vers, Vector3.UP)
+	add_child(noir)
+	if not "poste_dabrel" in Partie.ennemis_vaincus:
+		var fer := _materiau(Color(0.20, 0.20, 0.22))
+		for k in 2:
+			var chaine := MeshInstance3D.new()
+			var bch := BoxMesh.new()
+			bch.size = Vector3(3.4, 0.18, 0.18)
+			bch.material = fer
+			chaine.mesh = bch
+			chaine.position = PORTE + vers * 0.5 + Vector3(0.0, 1.2 + k * 1.2, 0.0)
+			chaine.look_at_from_position(chaine.position, chaine.position + vers, Vector3.UP)
+			chaine.rotate_object_local(Vector3.FORWARD, 0.35 if k == 0 else -0.35)
+			add_child(chaine)
+	_marquer_bati(PORTE, Vector2(2.0, 2.0), Color(0.62, 0.89, 0.88), true)
 
 
 ## Premier Appelé de l'équipe de départ qui n'est pas encore dans l'équipe ("" s'il n'y en a plus).

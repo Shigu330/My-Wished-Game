@@ -31,7 +31,7 @@ var _mousse: Material
 
 func _init() -> void:
 	couleur_sol = Color(0.27, 0.21, 0.16)
-	vie = {"herbes": 220, "fleurs": 10, "oiseaux": 0, "papillons": 0, "lucioles": 14, "betes": 0,
+	vie = {"lisiere": false, "herbes": 220, "fleurs": 10, "oiseaux": 0, "papillons": 0, "lucioles": 14, "betes": 0,
 		"couleur_herbe": Color(0.30, 0.34, 0.22), "couleur_feuillage": Color(0.20, 0.30, 0.20), "couleur_feuillage_2": Color(0.30, 0.30, 0.28)}
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_poste"] = Vector3(0.0, 1.0, 24.0)

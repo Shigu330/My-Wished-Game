@@ -35,6 +35,7 @@ func _ready() -> void:
 	_creer_controles()
 	_creer_ambiance()
 	add_child(BoiteDialogue.new())
+	_creer_tour()
 	_troncons = Etages.troncons(id_etage)
 	if _troncons.is_empty():
 		push_error("Étage sans tronçon : " + id_etage)
@@ -75,6 +76,152 @@ func _position_depart() -> Vector3:
 			return Partie.position + Vector3(0.0, 0.3, 0.0)
 	var premier := _charger_maintenant(str(_troncons[0].id))
 	return premier.position + premier.points_arrivee.get("depart", Vector3(0.0, 1.0, 0.0))
+
+
+# --- La tour : la racine maîtresse au centre, la paroi tout autour ---
+
+## Ce qui ne bouge jamais dans l'étage : le cœur (racine maîtresse, avec la Montée dedans),
+## le sol entre les zones et la paroi de la tour, visible au loin, veinée de cristal.
+func _creer_tour() -> void:
+	var c := Etages.coeur(id_etage)
+	var rayon_paroi := float(Etages.etage(id_etage).get("paroi", 0.0))
+	if rayon_paroi > 0.0:
+		var centre: Vector3 = c.pos if not c.is_empty() else Vector3.ZERO
+		# Sol de l'étage, sous les zones et leurs lisières.
+		var sol := MeshInstance3D.new()
+		var disque := CylinderMesh.new()
+		disque.top_radius = rayon_paroi + 4.0
+		disque.bottom_radius = rayon_paroi + 4.0
+		disque.height = 0.1
+		disque.radial_segments = 64
+		disque.material = _materiau(Color(0.26, 0.32, 0.22), false)
+		sol.mesh = disque
+		sol.position = centre + Vector3(0.0, -0.12, 0.0)
+		add_child(sol)
+		# La paroi : un grand cylindre de pierre vu de l'intérieur.
+		var paroi := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = rayon_paroi
+		cyl.bottom_radius = rayon_paroi
+		cyl.height = 90.0
+		cyl.radial_segments = 72
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		cyl.flip_faces = true
+		cyl.material = _materiau(Color(0.60, 0.56, 0.50), false)
+		paroi.mesh = cyl
+		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
+		add_child(paroi)
+		# On ne passe pas la paroi : un anneau de blocs invisibles, juste derrière.
+		var mur := StaticBody3D.new()
+		mur.position = centre
+		for i in 72:
+			var a := TAU * i / 72.0
+			var col := CollisionShape3D.new()
+			var bloc := BoxShape3D.new()
+			bloc.size = Vector3(TAU * rayon_paroi / 72.0 + 0.6, 12.0, 2.0)
+			col.shape = bloc
+			col.position = Vector3(cos(a), 0.0, sin(a)) * (rayon_paroi - 0.5) + Vector3(0.0, 6.0, 0.0)
+			col.rotation.y = -a + PI / 2.0
+			mur.add_child(col)
+		add_child(mur)
+		# Veines de cristal et contreforts sur la paroi.
+		var veine := StandardMaterial3D.new()
+		veine.albedo_color = Color(0.62, 0.89, 0.88)
+		veine.emission_enabled = true
+		veine.emission = Color(0.62, 0.89, 0.88)
+		veine.emission_energy_multiplier = 1.3
+		var pierre := _materiau(Color(0.50, 0.46, 0.42), false)
+		for i in 24:
+			var a := TAU * i / 24.0
+			var dir := Vector3(cos(a), 0.0, sin(a))
+			var contrefort := MeshInstance3D.new()
+			var b := BoxMesh.new()
+			b.size = Vector3(5.0, 90.0, 3.0)
+			b.material = pierre
+			contrefort.mesh = b
+			contrefort.position = centre + dir * (rayon_paroi - 1.2) + Vector3(0.0, 45.0, 0.0)
+			contrefort.rotation.y = -a + PI / 2.0
+			add_child(contrefort)
+			var v := MeshInstance3D.new()
+			var bv := BoxMesh.new()
+			bv.size = Vector3(0.5, 30.0 + (i % 3) * 14.0, 0.3)
+			bv.material = veine
+			v.mesh = bv
+			var a2 := a + TAU / 48.0
+			v.position = centre + Vector3(cos(a2), 0.0, sin(a2)) * (rayon_paroi - 0.3) + Vector3(0.0, bv.size.y / 2.0 + 4.0, 0.0)
+			v.rotation.y = -a2 + PI / 2.0
+			v.rotation.z = (i % 5 - 2) * 0.08
+			add_child(v)
+	if not c.is_empty():
+		_racine_maitresse(c.pos, c.rayon)
+
+
+## La racine maîtresse : un tronc colossal qui monte jusqu'au plafond de l'étage.
+## La Montée est à l'intérieur ; sa porte est posée par le Poste impérial.
+func _racine_maitresse(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "RacineMaitresse"
+	corps.position = pos
+	var ecorce := ShaderMaterial.new()
+	ecorce.shader = SHADER_TOON
+	ecorce.set_shader_parameter("couleur", Color(0.38, 0.27, 0.19))
+	# Pas de contour : la caméra peut passer dans le tronc (héros au nord), et la coque
+	# de contour se verrait alors de l'intérieur.
+	var tronc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = rayon * 0.8
+	cyl.bottom_radius = rayon
+	cyl.height = 90.0
+	cyl.radial_segments = 40
+	cyl.material = ecorce
+	tronc.mesh = cyl
+	tronc.position.y = 45.0
+	# Sous le plafond de cristal, la lumière vient de partout : le tronc ne noie pas la zone d'ombre.
+	tronc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(tronc)
+	# Les contreforts des racines, qui plongent dans le sol tout autour.
+	for i in 9:
+		# Décalées pour laisser la porte de la Montée (côté Poste) entre deux racines.
+		var a := TAU * i / 9.0 + deg_to_rad(35.0)
+		var dir := Vector3(cos(a), 0.0, sin(a))
+		var r := MeshInstance3D.new()
+		var cr := CylinderMesh.new()
+		cr.top_radius = 1.4
+		cr.bottom_radius = 2.4
+		cr.height = 9.0
+		cr.radial_segments = 10
+		cr.material = ecorce
+		r.mesh = cr
+		r.position = dir * (rayon + 2.0) + Vector3(0.0, 1.6, 0.0)
+		# Le haut dans le tronc, le pied au sol, vers l'extérieur : une racine qui plonge.
+		r.basis = Basis(dir.cross(Vector3.UP).normalized(), 1.05)
+		corps.add_child(r)
+	# Mousse et cristal : le cœur de l'étage vit encore.
+	var mousse := ShaderMaterial.new()
+	mousse.shader = SHADER_TOON
+	mousse.set_shader_parameter("couleur", Color(0.30, 0.45, 0.26))
+	for i in 7:
+		var a := TAU * i / 7.0
+		var m := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 2.2
+		s.height = 2.4
+		s.material = mousse
+		m.mesh = s
+		m.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.9 + Vector3(0.0, 16.0 + (i % 3) * 7.0, 0.0)
+		corps.add_child(m)
+	var col := CollisionShape3D.new()
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 20.0
+	col.shape = forme
+	col.position.y = 10.0
+	corps.add_child(col)
+	corps.add_to_group("estompable")
+	corps.set_meta("rayon_estompe", rayon)
+	corps.set_meta("hauteur_estompe", 90.0)
+	add_child(corps)
 
 
 # --- Chargement au fur et à mesure ---
