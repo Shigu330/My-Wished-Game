@@ -4,15 +4,15 @@ extends RefCounted
 
 ## Stats en pourcentage : les effets s'y ajoutent en points (+10 = +10 points).
 ## Les autres stats sont multipliées : +0,30 = +30 %.
-const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit"]
+const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit", "parade"]
 
 const NOMS_STATS := {
 	"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
 	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
-	"degats_crit": "Dégâts crit.", "provoque": "Provocation", "volonte": "VOL",
+	"degats_crit": "Dégâts crit.", "parade": "Parade", "provoque": "Provocation", "volonte": "VOL",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
-	"precision", "esquive", "critique", "degats_crit", "volonte"]
+	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
 
 ## Moral (Règles du Pacte) : 100 au départ ; Ébranlé sous 50, Panique sous 25.
 const MORAL_EBRANLE := 50.0
@@ -39,6 +39,7 @@ var vitesse := 10
 var precision := 95.0  # % de base pour toucher
 var esquive := 5.0  # % retranché à la précision de l'attaquant
 var critique := 5.0  # % de chance de coup critique
+var parade := 0.0  # % de chance de parer une attaque physique au corps à corps
 var degats_crit := 50.0  # % de dégâts en plus sur un critique
 var volonte := 10  # protège le Moral : perte réelle = perte × 100 / (100 + VOL)
 var competences: Array = []  # identifiants de compétences

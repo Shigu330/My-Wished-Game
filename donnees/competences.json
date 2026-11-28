@@ -158,7 +158,7 @@
 			"desc": "Force les ennemis à le viser."
 		},
 		"defendre": {
-			"nom": "Défendre",
+			"nom": "Se défendre",
 			"type": "effet",
 			"element": "neutre",
 			"cible": "soi",
@@ -178,7 +178,7 @@
 					"jusqu_au_tour": true
 				}
 			],
-			"desc": "Se protège jusqu'à son prochain tour."
+			"desc": "Action de base. DÉF et RÉS +100 % jusqu'à son prochain tour."
 		},
 		"charge": {
 			"nom": "Charge",
@@ -337,6 +337,30 @@
 			"cible": "ennemi",
 			"portee": "distance",
 			"desc": "Tente d'approcher une bête sauvage pour la lier au groupe. Plus facile si elle est blessée ou paniquée."
+		},
+		"passer": {
+			"nom": "Passer",
+			"type": "passer",
+			"element": "neutre",
+			"cible": "soi",
+			"garde_jauge": 0.5,
+			"desc": "Action de base. Ne fait rien ce tour, mais garde 50 % de sa jauge : le prochain tour revient deux fois plus vite."
+		},
+		"parade": {
+			"nom": "Parade",
+			"type": "effet",
+			"element": "neutre",
+			"cible": "soi",
+			"effets": [
+				{
+					"id": "parade",
+					"stat": "parade",
+					"valeur": 50.0,
+					"tours": 1,
+					"jusqu_au_tour": true
+				}
+			],
+			"desc": "Garde levée jusqu'à son prochain tour : +50 % de chances de parer chaque attaque physique au corps à corps (dégâts annulés, l'attaquant perd 5 de moral)."
 		}
 	}
 }

@@ -104,6 +104,8 @@ func _boucle_combat() -> void:
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := 1000.0
+## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
+const ACTIONS_COMMUNES := ["defendre", "passer"]
 
 
 ## Avance le temps jusqu'au prochain combattant prêt et le renvoie (sa jauge repart à 0).
@@ -208,7 +210,7 @@ func soumettre_action(action: Dictionary) -> bool:
 	if ia < 0 or ia >= combattants.size() or combattants[ia] != _actif:
 		return false
 	var c = combattants[ia]
-	if not id_comp in c.competences or not COMPETENCES.has(id_comp):
+	if not (id_comp in c.competences or id_comp in ACTIONS_COMMUNES) or not COMPETENCES.has(id_comp):
 		return false
 	var comp: Dictionary = COMPETENCES[id_comp]
 	if ic < 0 or ic >= combattants.size():
@@ -396,6 +398,10 @@ func _executer(acteur, id: String, cible) -> void:
 			if not res.touche:
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
+			elif res.get("pare", false):
+				_bulle(cible, "PARÉ", C_OR)
+				acteur.perdre_moral(5.0)
+				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]paré ![/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_OR.to_html(false)])
 			elif Partie.dieu and cible.camp == "heros" and not r.nourrit:
 				_bulle(cible, "0", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
@@ -455,6 +461,10 @@ func _executer(acteur, id: String, cible) -> void:
 			_bulle(cible, "+%d" % r.min, C_BUFF)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]+%d PV[/color]." % [
 				acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), r.min])
+		"passer":
+			acteur.jauge = JAUGE_TOUR * float(comp.get("garde_jauge", 0.5))
+			_bulle(acteur, "Passe", C_GRIS)
+			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
 		"effet":
 			var textes: PackedStringArray = []
 			for e in comp.effets:
@@ -519,11 +529,24 @@ func _menu_competences(c) -> void:
 	_vider_menu()
 	_titre_menu.text = "%s — que faire ?" % c.nom
 	for id in c.competences:
+		if id in ACTIONS_COMMUNES:
+			continue
 		var comp: Dictionary = COMPETENCES[id]
 		var b := _bouton_competence(comp, func(): _menu_cibles(c, id))
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
+	# Actions de base, avec raccourcis (D / X manette : Se défendre · P / Y manette : Passer).
+	for id in ACTIONS_COMMUNES:
+		if not COMPETENCES.has(id):
+			continue
+		var comp: Dictionary = COMPETENCES[id]
+		var touche: String = "D / X" if id == "defendre" else "P / Y"
+		var b := _bouton("%s   [%s]" % [comp.nom, touche], C_GRIS.lightened(0.25), func(): _menu_cibles(c, id))
+		b.focus_entered.connect(func():
+			_anneau_cible.visible = false
+			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
+	_c_au_menu = c
 	var ins := _bouton("Inspecter les combattants", C_GRIS, func(): _menu_inspecter(c))
 	ins.focus_entered.connect(func():
 		_anneau_cible.visible = false
@@ -550,6 +573,8 @@ func _menu_cibles(c, id: String) -> void:
 					col = C_BUFF
 				else:
 					texte += "\n%d–%d dégâts · touche %d %% · critique %d %%" % [r.min, r.max, int(r.touche), int(r.crit)]
+					if r.get("parade", 0.0) > 0.0:
+						texte += " · parade %d %%" % int(r.parade)
 					if r.mult > 1.0:
 						texte += " · efficace"
 					elif r.mult < 1.0:
@@ -638,7 +663,22 @@ func _focus_premier() -> void:
 var _retour := Callable()
 
 
+## Combattant dont le menu d'actions est ouvert (pour les raccourcis), sinon null.
+var _c_au_menu = null
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _c_au_menu != null and event.is_pressed() and not event.is_echo():
+		var raccourci := ""
+		if event is InputEventKey:
+			raccourci = {KEY_D: "defendre", KEY_P: "passer"}.get(event.keycode, "")
+		elif event is InputEventJoypadButton:
+			raccourci = {JOY_BUTTON_X: "defendre", JOY_BUTTON_Y: "passer"}.get(event.button_index, "")
+		if raccourci != "":
+			get_viewport().set_input_as_handled()
+			var c = _c_au_menu
+			soumettre_action(_action(c, raccourci, c))
+			return
 	var annuler: bool = event.is_action_pressed("ui_cancel") or (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
 	if annuler and _retour.is_valid():
@@ -648,6 +688,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _vider_menu() -> void:
 	_retour = Callable()
+	_c_au_menu = null
 	_titre_menu.text = ""
 	for enfant in _menu.get_children():
 		_menu.remove_child(enfant)
@@ -1202,7 +1243,7 @@ func _creer_interface() -> void:
 	_menu.add_theme_constant_override("separation", 4)
 	defil.add_child(_menu)
 	var aide := Label.new()
-	aide.text = "Entrée / A : valider   ·   Échap / B / clic droit : retour"
+	aide.text = "Entrée / A : valider  ·  Échap / B / clic droit : retour  ·  D / X : se défendre  ·  P / Y : passer"
 	aide.add_theme_font_size_override("font_size", 11)
 	aide.add_theme_color_override("font_color", C_GRIS)
 	colonne.add_child(aide)
