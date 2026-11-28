@@ -129,6 +129,7 @@
 			"niveau": 2
 		},
 		"eclaireur_imperial": {
+			"apparence": "soldat",
 			"nom": "Éclaireur impérial",
 			"role": "soldat",
 			"elements": [
@@ -154,6 +155,7 @@
 			"niveau": 2
 		},
 		"arbaletrier_imperial": {
+			"apparence": "soldat",
 			"nom": "Arbalétrier impérial",
 			"role": "tireur",
 			"elements": [
@@ -179,6 +181,7 @@
 			"niveau": 2
 		},
 		"sergent_dabrel": {
+			"apparence": "dabrel",
 			"nom": "Sergent Dabrel",
 			"role": "chef éclaireur",
 			"elements": [

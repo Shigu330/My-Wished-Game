@@ -15,11 +15,7 @@ const Outils := preload("res://scripts/systeme/outils.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
 
-## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
-const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
-## Animations humanoïdes (Quaternius, CC0), déjà converties au squelette standard de Godot.
-const ANIMATIONS := "res://assets/animations/UAL1_Standard.glb"
-const ANIMS_UTILES := ["Idle", "Walk", "Jog_Fwd", "Sprint"]
+const Personnages := preload("res://scripts/monde/personnages.gd")
 
 
 ## Taille du terrain carré, en mètres.
@@ -252,16 +248,14 @@ func _creer_heros() -> CharacterBody3D:
 
 	var modele := Node3D.new()
 	modele.name = "Modele"
-	var scene_vrm: PackedScene = null
-	if ResourceLoader.exists(MODELE_HEROS):
-		scene_vrm = load(MODELE_HEROS) as PackedScene
-	if scene_vrm:
-		# Le modèle VRoid regarde vers +Z, comme le déplacement du héros.
-		var vrm := scene_vrm.instantiate()
-		modele.add_child(vrm)
-		nouveau.animations = _brancher_animations(vrm)
+	# Le modèle VRoid de l'Appelé joué (donnees/apparences.json) ; il regarde vers +Z,
+	# comme le déplacement du héros. Sans fichier, une capsule provisoire le remplace.
+	var eq := Partie.equipe_active()
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0]))) if not eq.is_empty() else null
+	if perso:
+		modele.add_child(perso)
+		nouveau.animations = Personnages.animations_de(perso)
 	else:
-		push_warning("Modèle du héros introuvable, capsule provisoire utilisée : " + MODELE_HEROS)
 		_ajouter_capsule(modele)
 	nouveau.add_child(modele)
 
@@ -297,47 +291,6 @@ func _ajouter_capsule(modele: Node3D) -> void:
 	nez.mesh = nez_mesh
 	nez.position = Vector3(0.0, 1.35, 0.35)
 	modele.add_child(nez)
-
-
-func _brancher_animations(racine: Node) -> AnimationPlayer:
-	# Copie les animations sur le squelette du héros, en recalant les chemins des pistes.
-	var squelettes := racine.find_children("*", "Skeleton3D", true, false)
-	if squelettes.is_empty():
-		push_warning("Aucun squelette trouvé dans le modèle du héros.")
-		return null
-	var squelette: Skeleton3D = squelettes[0]
-	if squelette.find_bone("Hips") == -1:
-		push_warning("Os du héros non standard (premier os : %s), animations désactivées." % squelette.get_bone_name(0))
-		return null
-	var source := load(ANIMATIONS) as PackedScene
-	if source == null:
-		push_warning("Animations introuvables : " + ANIMATIONS)
-		return null
-	var instance := source.instantiate()
-	var lecteur_source := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
-
-	var lecteur := AnimationPlayer.new()
-	lecteur.name = "Animations"
-	racine.add_child(lecteur)
-	var chemin := str(racine.get_path_to(squelette))
-	var bibliotheque := AnimationLibrary.new()
-	for nom in ANIMS_UTILES:
-		if lecteur_source == null or not lecteur_source.has_animation(nom):
-			continue
-		var anim: Animation = lecteur_source.get_animation(nom).duplicate(true)
-		for i in range(anim.get_track_count() - 1, -1, -1):
-			var os := anim.track_get_path(i).get_concatenated_subnames()
-			if os == "" or squelette.find_bone(os) == -1:
-				anim.remove_track(i)
-			else:
-				anim.track_set_path(i, NodePath(chemin + ":" + os))
-		anim.loop_mode = Animation.LOOP_LINEAR
-		bibliotheque.add_animation(nom, anim)
-	lecteur.add_animation_library("", bibliotheque)
-	instance.free()
-	if lecteur.has_animation("Idle"):
-		lecteur.play("Idle")
-	return lecteur
 
 
 # --- Outils pour construire le décor des zones ---
@@ -541,14 +494,30 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	var couleur := Donnees.couleur(infos.get("couleur"), Color(0.55, 0.18, 0.20))
 	var ennemi := Node3D.new()
 	ennemi.position = pos
-	var corps := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.35
-	capsule.height = 1.5
-	capsule.material = _materiau(couleur)
-	corps.mesh = capsule
-	corps.position.y = 0.75
-	ennemi.add_child(corps)
+	# Le chef du groupe montre le visage du groupe : modèle VRoid s'il a une apparence, sinon capsule.
+	var membres: Array = infos.get("ennemis", [])
+	var perso: Node3D = null
+	for m in membres:
+		var idm: String = str(m.get("id", "")) if m is Dictionary else str(m)
+		var ap := Personnages.apparence_combattant(idm) if idm != "" else ""
+		if ap != "":
+			perso = Personnages.creer(ap)
+			break
+	var anims: AnimationPlayer = null
+	if perso:
+		ennemi.add_child(perso)
+		anims = Personnages.animations_de(perso)
+		if anims and anims.has_animation("Walk"):
+			anims.play("Walk")
+	else:
+		var corps := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.35
+		capsule.height = 1.5
+		capsule.material = _materiau(couleur)
+		corps.mesh = capsule
+		corps.position.y = 0.75
+		ennemi.add_child(corps)
 	var etiquette := Label3D.new()
 	etiquette.text = nom
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -569,8 +538,15 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	add_child(ennemi)
 	carte.append({"type": "ennemi", "noeud": ennemi, "texte": nom, "sauvage": bool(infos.get("sauvage", false))})
 	var ronde := create_tween().set_loops()
+	if perso:
+		# Le modèle se tourne dans le sens de sa ronde.
+		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
 	ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
+	if perso:
+		ronde.tween_callback(func(): perso.rotation.y = -PI / 2.0)
 	ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
+	if perso:
+		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
 	ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
 		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres:

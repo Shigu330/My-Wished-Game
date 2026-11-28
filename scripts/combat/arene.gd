@@ -23,6 +23,7 @@ var COMPETENCES := {}
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
+const Personnages := preload("res://scripts/monde/personnages.gd")
 const C_FOND := Color("161f29eb")       # pierre
 const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
 const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
@@ -1041,14 +1042,28 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 func _creer_visuel(c, pos: Vector3) -> void:
 	var n := Node3D.new()
 	n.position = pos
-	var corps := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.30 if c.creature else 0.35
-	capsule.height = 1.0 if c.creature else (1.6 if c.camp == "heros" else 1.4)
-	capsule.material = _materiau(c.couleur)
-	corps.mesh = capsule
-	corps.position.y = capsule.height / 2.0
-	n.add_child(corps)
+	# Humains : modèle VRoid (donnees/apparences.json), tourné vers le camp d'en face. Sinon capsule.
+	var perso: Node3D = null
+	if not c.creature and not c.sauvage:
+		var ap := Personnages.apparence_combattant(c.id)
+		if ap != "":
+			perso = Personnages.creer(ap)
+	if perso:
+		perso.rotation.y = atan2(-signf(pos.x), 0.0)  # regarde vers le centre de l'arène
+		n.add_child(perso)
+		var anims := Personnages.animations_de(perso)
+		if anims and anims.has_animation("Idle"):
+			anims.play("Idle")
+			anims.seek(randf() * 2.0)
+	else:
+		var corps := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.30 if c.creature else 0.35
+		capsule.height = 1.0 if c.creature else (1.6 if c.camp == "heros" else 1.4)
+		capsule.material = _materiau(c.couleur)
+		corps.mesh = capsule
+		corps.position.y = capsule.height / 2.0
+		n.add_child(corps)
 	var e := Label3D.new()
 	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	e.position.y = 1.55 if c.creature else 2.15
