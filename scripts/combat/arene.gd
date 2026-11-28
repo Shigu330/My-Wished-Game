@@ -1077,6 +1077,9 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 	for ch in compo.ennemis:
 		var e = ch.entree
 		var aj: int = ch.ajustement
+		# Faune de la carte : son niveau est affiché au-dessus d'elle, on le respecte.
+		if groupe.get("niveau_fixe", false):
+			aj = 0
 		var fiches: Array
 		if e is Dictionary and e.has("animal"):
 			# Bête : l'ajustement change vraiment son niveau.

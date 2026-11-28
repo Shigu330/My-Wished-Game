@@ -51,6 +51,16 @@ static func valeur(fichier: String, cle: String, defaut = null):
 	return _tables.get(fichier, {}).get(cle, defaut)
 
 
+## Ajoute (ou remplace) une entrée en mémoire, ex. un groupe de faune créé par le monde.
+static func ajouter(fichier: String, section: String, id: String, valeur: Dictionary) -> void:
+	assurer()
+	if not _tables.has(fichier):
+		_tables[fichier] = {}
+	if not (_tables[fichier].get(section) is Dictionary):
+		_tables[fichier][section] = {}
+	_tables[fichier][section][id] = valeur
+
+
 static func entree(fichier: String, section: String, id: String) -> Dictionary:
 	return table(fichier, section).get(id, {})
 

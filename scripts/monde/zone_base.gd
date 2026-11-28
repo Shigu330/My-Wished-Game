@@ -794,6 +794,16 @@ func retirer_vaincus() -> void:
 				n.queue_free()
 
 
+## Une bête de la faune touche le héros : combat contre elle (false si impossible pour l'instant).
+func lancer_rencontre(id: String, groupe: String) -> bool:
+	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
+	if h == null or Partie.sans_rencontres or h.bloque or get_tree().paused:
+		return false
+	h.bloque = true
+	Partie.lancer_combat(get_tree(), chemin_scene(), h.global_position, id, groupe)
+	return true
+
+
 func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = null, rayon_contact := 1.0) -> void:
 	# Ennemi visible sur la carte : le toucher lance le combat contre son groupe
 	# (donnees/groupes.json). Il fait une petite ronde.

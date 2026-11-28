@@ -6,10 +6,13 @@ extends RefCounted
 
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
+const Faune := preload("res://scripts/monde/faune.gd")
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 
 ## Réglages par défaut d'une zone en plein air.
 const DEFAUT := {
-	"herbes": 520, "fleurs": 70, "plantes": 40, "oiseaux": 3, "papillons": 5, "lucioles": 0, "betes": 2,
+	"herbes": 520, "fleurs": 70, "plantes": 40, "oiseaux": 2, "papillons": 5, "lucioles": 0, "betes": 2,
 	"lisiere": true, "couleur_herbe": Color(0.30, 0.46, 0.26), "couleur_feuillage": Color(0.22, 0.38, 0.25),
 	"couleur_feuillage_2": Color(0.28, 0.44, 0.27), "fleurs_couleurs": [Color(0.95, 0.92, 0.80), Color(0.95, 0.78, 0.32), Color(0.70, 0.55, 0.88)],
 }
@@ -34,13 +37,13 @@ static func peupler(zone: Node3D, graine: int) -> void:
 	_fleurs(zone, r, h)
 	_plantes(zone, r, h)
 	for i in int(r.oiseaux):
-		_oiseau(zone, h)
+		_faune(zone, r, h, true)
 	for i in int(r.papillons):
 		_papillon(zone, r, h)
 	for i in int(r.lucioles):
 		_luciole(zone, h)
 	for i in int(r.betes):
-		_bete(zone, h, "lapin" if i % 2 == 0 else "cerf")
+		_faune(zone, r, h, false)
 
 
 # --- Placement ---
@@ -305,43 +308,6 @@ static func _hors(cote: String, d: float, k: float) -> Vector3:
 
 # --- Bêtes et petites vies ---
 
-## Un oiseau qui tourne haut au-dessus de la zone en battant des ailes.
-static func _oiseau(zone: Node3D, h: RandomNumberGenerator) -> void:
-	var pivot := Node3D.new()
-	var demi: float = zone.taille_terrain / 2.0 - 6.0
-	pivot.position = Vector3(h.randf_range(-demi, demi), h.randf_range(9.0, 14.0), h.randf_range(-demi, demi))
-	zone.add_child(pivot)
-	var oiseau := Node3D.new()
-	var rayon := h.randf_range(5.0, 10.0)
-	oiseau.position = Vector3(rayon, 0.0, 0.0)
-	pivot.add_child(oiseau)
-	var mat := Silhouettes.materiau(Color(0.20, 0.19, 0.22), false)
-	var corps := MeshInstance3D.new()
-	var bc := BoxMesh.new()
-	bc.size = Vector3(0.12, 0.10, 0.40)
-	bc.material = mat
-	corps.mesh = bc
-	oiseau.add_child(corps)
-	for cote in [-1.0, 1.0]:
-		var aile_pivot := Node3D.new()
-		oiseau.add_child(aile_pivot)
-		var aile := MeshInstance3D.new()
-		var ba := BoxMesh.new()
-		ba.size = Vector3(0.45, 0.02, 0.18)
-		ba.material = mat
-		aile.mesh = ba
-		aile.position = Vector3(cote * 0.24, 0.0, 0.0)
-		aile_pivot.add_child(aile)
-		var bat := aile_pivot.create_tween().set_loops()
-		bat.tween_property(aile_pivot, "rotation:z", cote * 0.6, 0.22).set_trans(Tween.TRANS_SINE)
-		bat.tween_property(aile_pivot, "rotation:z", -cote * 0.4, 0.22).set_trans(Tween.TRANS_SINE)
-	var duree := h.randf_range(14.0, 22.0)
-	var sens := 1.0 if h.randf() < 0.5 else -1.0
-	oiseau.rotation.y = 0.0 if sens > 0 else PI
-	var tour := pivot.create_tween().set_loops()
-	tour.tween_property(pivot, "rotation:y", sens * TAU, duree).from(0.0)
-
-
 ## Un papillon qui volette près du sol.
 static func _papillon(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> void:
 	var p := _point_libre(zone, h, 3.0)
@@ -394,8 +360,25 @@ static func _luciole(zone: Node3D, h: RandomNumberGenerator) -> void:
 	t.tween_property(l, "position", base, 2.0).set_trans(Tween.TRANS_SINE)
 
 
-## Une bête paisible (lapin, cerf) qui se promène entre quelques points, en s'arrêtant brouter.
-static func _bete(zone: Node3D, h: RandomNumberGenerator, espece: String) -> void:
+## Faune sauvage par défaut : [animal, tempérament]. Une zone peut donner les siennes
+## (vie.faune_sol, vie.faune_air) et la fourchette de niveaux (vie.niveaux).
+const FAUNE_SOL := [
+	["cerf_elaphe", "proie"], ["cerf_elaphe", "proie"], ["ecureuil_roux", "proie"], ["hermine", "proie"],
+	["renard_roux", "predateur"], ["sanglier", "predateur"], ["blaireau", "neutre"],
+]
+const FAUNE_AIR := [["martinet_noir", "proie"], ["martinet_noir", "proie"], ["chouette_effraie", "neutre"], ["milan_noir", "predateur"]]
+
+
+## Une bête sauvage : elle se promène, et la toucher lance le combat (on peut l'apprivoiser).
+## Les insectes restent du décor ; tout le reste se combat.
+static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant: bool) -> void:
+	var id := "faune_%d" % h.randi()
+	var liste: Array = r.get("faune_air" if volant else "faune_sol", FAUNE_AIR if volant else FAUNE_SOL)
+	var choix: Array = liste[h.randi() % liste.size()]
+	var animal: String = choix[0]
+	var temperament: String = choix[1] if choix.size() > 1 else "neutre"
+	var niv_min_max: Array = r.get("niveaux", [1, 3])
+	var niveau := h.randi_range(int(niv_min_max[0]), int(niv_min_max[1]))
 	var points: Array = []
 	var p0 := _point_libre(zone, h, 5.0)
 	if p0.x == INF:
@@ -407,54 +390,48 @@ static func _bete(zone: Node3D, h: RandomNumberGenerator, espece: String) -> voi
 		p.x = clampf(p.x, -demi, demi)
 		p.z = clampf(p.z, -demi, demi)
 		points.append(p)
-	var b: Node3D = Modeles.instancier("lapin" if espece == "lapin" else "biche", h.randi())
-	var anime := b != null
-	if b == null:
-		b = lapin() if espece == "lapin" else cerf()
+	if id in Partie.ennemis_vaincus or id in Partie.sauvages_partis:
+		return
+	var modele: Node3D = Modeles.instancier(animal, h.randi())
+	if modele == null:
+		return
+	var nom := str(Donnees.entree("animaux", "animaux", animal).get("nom", animal.capitalize()))
+	var groupe := "faune_%s_%d" % [animal, niveau]
+	if Donnees.entree("groupes", "groupes", groupe).is_empty():
+		Donnees.ajouter("groupes", "groupes", groupe, {
+			"nom": "%s sauvage" % nom, "couleur": "#b07a3a", "sauvage": true, "niveau_fixe": true,
+			"xp": 14 + 9 * niveau, "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
+			"ennemis": [{"animal": animal, "niveau": niveau}],
+		})
+	var b := Node3D.new()
+	b.name = "Faune_" + animal
 	b.position = p0
+	b.set_meta("id_ennemi", id)
+	b.add_child(modele)
+	b.set_script(Faune)
+	b.set("zone", zone)
+	b.set("modele", modele)
+	b.set("id_rencontre", id)
+	b.set("groupe", groupe)
+	b.set("points", points)
+	b.set("temperament", temperament)
+	b.set("vole", volant)
+	b.set("vitesse", 1.8 if volant else (1.4 if temperament != "predateur" else 1.7))
+	# Nom et niveau, lisibles de près seulement.
+	var etiquette := Label3D.new()
+	etiquette.text = "%s · niv. %d" % [nom, niveau]
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	var haut := float(Modeles.entree(animal).get("hauteur", 1.0))
+	etiquette.position.y = (1.15 if volant else 0.0) + haut + 0.45
+	etiquette.font_size = 30
+	etiquette.outline_size = 10
+	etiquette.pixel_size = 0.006
+	etiquette.modulate = Color(0.95, 0.62, 0.52) if temperament == "predateur" else Color(0.95, 0.90, 0.78)
+	etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
+	etiquette.visibility_range_end = 15.0
+	etiquette.visibility_range_end_margin = 2.0
+	etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	b.add_child(etiquette)
 	zone.add_child(b)
-	var vitesse := 2.2 if espece == "lapin" else 1.4
-	var t := b.create_tween().set_loops()
-	for k in points.size():
-		var de: Vector3 = points[k]
-		var vers: Vector3 = points[(k + 1) % points.size()]
-		var angle := atan2(vers.x - de.x, vers.z - de.z)
-		t.tween_property(b, "rotation:y", angle, 0.4)
-		if anime:
-			var role := "Walk" if espece == "cerf" else "Run"
-			t.tween_callback(func(): Modeles.jouer(b, role))
-		t.tween_property(b, "position", vers, de.distance_to(vers) / vitesse)
-		if anime:
-			t.tween_callback(func(): Modeles.jouer(b, "Idle"))
-		t.tween_interval(h.randf_range(2.0, 5.0))  # broute
-
-
-static func lapin() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Lapin"
-	var m := Silhouettes.materiau(Color(0.55, 0.45, 0.36))
-	var corps := Silhouettes._boule(n, Vector3(0.0, 0.18, 0.0), 0.17, m, 0.8)
-	corps.scale = Vector3(1.0, 1.0, 1.3)
-	Silhouettes._boule(n, Vector3(0.0, 0.32, 0.2), 0.11, m, 1.0)
-	for cote in [-1.0, 1.0]:
-		Silhouettes._cylindre(n, Vector3(cote * 0.04, 0.38, 0.2), Vector3(cote * 0.06, 0.56, 0.16), 0.03, 0.02, m)
-	Silhouettes._boule(n, Vector3(0.0, 0.22, -0.22), 0.05, Silhouettes.materiau(Color(0.92, 0.9, 0.86)), 1.0)
-	return n
-
-
-static func cerf() -> Node3D:
-	var n := Node3D.new()
-	n.name = "Cerf"
-	var m := Silhouettes.materiau(Color(0.55, 0.38, 0.24))
-	var corps := Silhouettes._boule(n, Vector3(0.0, 1.0, 0.0), 0.32, m, 1.0)
-	corps.scale = Vector3(0.9, 0.9, 1.8)
-	for x in [-0.15, 0.15]:
-		for z in [-0.4, 0.4]:
-			Silhouettes._cylindre(n, Vector3(x, 0.95, z), Vector3(x, 0.0, z), 0.05, 0.035, m)
-	Silhouettes._cylindre(n, Vector3(0.0, 1.1, 0.45), Vector3(0.0, 1.55, 0.7), 0.1, 0.08, m)
-	Silhouettes._boule(n, Vector3(0.0, 1.6, 0.82), 0.12, m, 1.0).scale = Vector3(0.9, 0.9, 1.4)
-	var bois := Silhouettes.materiau(Color(0.80, 0.74, 0.62))
-	for cote in [-1.0, 1.0]:
-		Silhouettes._cylindre(n, Vector3(cote * 0.06, 1.7, 0.75), Vector3(cote * 0.25, 2.05, 0.65), 0.025, 0.015, bois)
-		Silhouettes._cylindre(n, Vector3(cote * 0.17, 1.9, 0.7), Vector3(cote * 0.12, 2.1, 0.85), 0.018, 0.01, bois)
-	return n
+	if "carte" in zone:
+		zone.carte.append({"type": "ennemi", "noeud": b, "texte": "%s (niv. %d)" % [nom, niveau], "sauvage": true})
