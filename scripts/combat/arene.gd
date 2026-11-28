@@ -19,17 +19,22 @@ const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 ## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
 var COMPETENCES := {}
 
-# Palette de l'interface.
-const C_FOND := Color(0.075, 0.065, 0.09, 0.90)
-const C_FOND_CLAIR := Color(0.14, 0.12, 0.16, 0.95)
-const C_BRONZE := Color(0.56, 0.43, 0.25)
-const C_OR := Color(0.93, 0.76, 0.42)
-const C_TEXTE := Color(0.93, 0.90, 0.84)
-const C_GRIS := Color(0.62, 0.59, 0.66)
-const C_ALLIE := Color(0.45, 0.68, 0.95)
-const C_ENNEMI := Color(0.92, 0.38, 0.33)
-const C_BUFF := Color(0.50, 0.90, 0.55)
-const C_DEBUFF := Color(1.0, 0.50, 0.45)
+# Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json).
+const Charte := preload("res://scripts/systeme/charte.gd")
+const Icones := preload("res://scripts/interface/icones.gd")
+const Etages := preload("res://scripts/monde/etages.gd")
+const C_FOND := Color("161f29eb")       # pierre
+const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
+const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
+const C_OR := Color("c9a961")
+const C_OR_PALE := Color("e6d3a0")
+const C_TEXTE := Color("ece6d6")        # ivoire
+const C_GRIS := Color("93a0ab")         # brume
+const C_ALLIE := Color("9fe3e0")        # cristal
+const C_ENNEMI := Color("d9505e")       # sang impérial
+const C_MORAL := Color("e2b85a")
+const C_BUFF := Color("9ee6b0")
+const C_DEBUFF := Color("f29a8f")
 
 ## Une action validée : {acteur, competence, cible} (acteur et cible = index dans combattants).
 ## Toutes les actions passent par soumettre_action(), qu'elles viennent de l'écran,
@@ -536,21 +541,26 @@ func _menu_competences(c) -> void:
 		var b := _bouton_competence(comp, func(): _menu_cibles(c, id))
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
+			_apercu_competence(c, comp)
+			_maj_cible(null)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
 	# Actions de base, avec raccourcis (D / X manette : Se défendre · P / Y manette : Passer).
 	for id in ACTIONS_COMMUNES:
 		if not COMPETENCES.has(id):
 			continue
 		var comp: Dictionary = COMPETENCES[id]
-		var touche: String = (Controles.touche("se_defendre" if id == "defendre" else "passer") + (" / X" if id == "defendre" else " / Y"))
-		var b := _bouton("%s   [%s]" % [comp.nom, touche], C_GRIS.lightened(0.25), func(): _menu_cibles(c, id))
+		var touche: String = Controles.touche("se_defendre" if id == "defendre" else "passer")
+		var b := _bouton_competence(comp, func(): _menu_cibles(c, id), touche)
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
+			_apercu_competence(c, comp)
+			_maj_cible(c)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
 	_c_au_menu = c
 	var ins := _bouton("Inspecter les combattants", C_GRIS, func(): _menu_inspecter(c))
 	ins.focus_entered.connect(func():
 		_anneau_cible.visible = false
+		_apercu_panneau.visible = false
 		_montrer_fiche("[b]Inspecter[/b]\nVoir toutes les stats de chaque combattant, effets compris."))
 	_focus_premier()
 
@@ -565,33 +575,30 @@ func _menu_cibles(c, id: String) -> void:
 	var camp := "heros" if comp.cible == "allie" else "ennemis"
 	for cible in _cibles_valides(c, comp, camp):
 		var r := Regles.prevoir(c, cible, comp)
-		var texte: String = cible.nom
+		var resume := ""
 		var col := C_TEXTE
 		match comp.type:
 			"degats":
 				if r.nourrit:
-					texte += "\nl'élément le soigne : +%d PV" % r.min
+					resume = "+%d PV" % r.min
 					col = C_BUFF
 				else:
-					texte += "\n%d–%d dégâts · touche %d %% · critique %d %%" % [r.min, r.max, int(r.touche), int(r.crit)]
-					if r.get("parade", 0.0) > 0.0:
-						texte += " · parade %d %%" % int(r.parade)
+					resume = "%d–%d · %d %%" % [r.min, r.max, int(r.touche)]
 					if r.mult > 1.0:
-						texte += " · efficace"
-					elif r.mult < 1.0:
-						texte += " · résiste"
-					if r.mult > 1.0:
-						col = Color(1.0, 0.70, 0.40)
+						col = Elements.couleur(comp.element).lightened(0.3)
 					elif r.mult < 1.0:
 						col = C_GRIS
 			"soin":
-				texte += "\nsoin +%d PV · actuellement %d / %d" % [r.min, cible.pv, cible.pv_max]
+				resume = "+%d PV" % r.min
+				col = C_BUFF
 			"capture":
-				texte += "\nréussite %d %%" % int(round(r.touche))
+				resume = "%d %%" % int(round(r.touche))
 				col = C_BUFF if r.touche >= 50.0 else C_TEXTE
-		var b := _bouton(texte, col, func(): soumettre_action(_action(c, id, cible)))
+		var b := _bouton(cible.nom, col, func(): soumettre_action(_action(c, id, cible)), resume)
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
+			_maj_cible(cible)
+			_apercu_cible(c, cible, comp, r)
 			_montrer_fiche(Regles.detail(c, cible, comp, r) + "\n\n" + _fiche_combattant(cible)))
 	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
@@ -608,45 +615,66 @@ func _menu_inspecter(c) -> void:
 		var b := _bouton(x.nom, C_ALLIE if x.camp == "heros" else C_ENNEMI, func(): pass)
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, x)
-			_montrer_fiche(_fiche_combattant(x)))
+			_maj_cible(x)
+			_montrer_fiche(_fiche_combattant(x), true))
 	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
 	_focus_premier()
 
 
-func _bouton(texte: String, couleur: Color, action: Callable) -> Button:
+## Ligne de la liste d'actions : symbole (facultatif), texte coloré, valeur à droite (coût, raccourci…).
+func _bouton(texte: String, couleur: Color, action: Callable, droite := "", element := "") -> Button:
 	var b := Button.new()
+	b.custom_minimum_size.y = 30
+	b.focus_mode = Control.FOCUS_ALL
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 10
+	h.offset_right = -10
+	h.add_theme_constant_override("separation", 8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	if element != "":
+		var ic := TextureRect.new()
+		ic.texture = Icones.element(element, 18, couleur)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(ic)
+	var l := _label(texte, 16, couleur)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	h.add_child(l)
+	if droite != "":
+		var d := _label(droite, 14, C_GRIS, "chiffres")
+		d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(d)
+	# Le texte du bouton reste lisible (tests, lecteurs d'écran), mais invisible : les labels le dessinent.
 	b.text = texte
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_color_override("font_color", couleur)
-	b.add_theme_color_override("font_focus_color", couleur.lightened(0.25))
-	b.add_theme_color_override("font_hover_color", couleur.lightened(0.25))
+	b.clip_text = true
+	for etat in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(etat, Color(0, 0, 0, 0))
 	b.pressed.connect(action)
-	# La souris donne aussi le focus : la fiche suit le survol comme au clavier.
+	# La souris donne aussi le focus : la prévision suit le survol comme au clavier.
 	b.mouse_entered.connect(func(): b.grab_focus())
+	b.focus_entered.connect(func(): l.add_theme_color_override("font_color", couleur.lightened(0.2)))
+	b.focus_exited.connect(func(): l.add_theme_color_override("font_color", couleur))
 	_menu.add_child(b)
 	return b
 
 
-## Bouton de compétence : pastille et liseré à la couleur de son élément.
-func _bouton_competence(comp: Dictionary, action: Callable) -> Button:
+## Ligne de compétence : symbole et nom à la couleur de son élément, liseré de la même couleur au focus.
+func _bouton_competence(comp: Dictionary, action: Callable, droite := "") -> Button:
 	var coul := _couleur_comp(comp)
-	var texte: String = comp.nom
-	if comp.get("element", "neutre") != "neutre":
-		texte = "%s   ·  %s" % [comp.nom, Elements.nom(comp.element)]
-	var b := _bouton("●  " + texte, coul.lightened(0.35), action)
-	for etat in ["normal", "hover", "focus", "pressed"]:
-		var s := (b.get_theme_stylebox(etat) as StyleBoxFlat).duplicate() as StyleBoxFlat
-		s.border_width_left = 5
-		s.border_color = coul if etat != "normal" else coul.darkened(0.25)
-		if etat == "focus" or etat == "hover":
-			s.bg_color = coul.darkened(0.55)
-			s.bg_color.a = 0.95
-		else:
-			s.bg_color = coul.darkened(0.78)
-			s.bg_color.a = 0.95
-		b.add_theme_stylebox_override(etat, s)
+	var e: String = comp.get("element", "neutre")
+	var b := _bouton(comp.nom, coul.lightened(0.1) if e != "neutre" else C_TEXTE, action, droite, e)
+	var on := StyleBoxFlat.new()
+	on.bg_color = Color(coul, 0.22)
+	on.border_width_left = 3
+	on.border_color = coul
+	for etat in ["focus", "hover", "pressed"]:
+		b.add_theme_stylebox_override(etat, on)
 	return b
 
 
@@ -680,6 +708,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var c = _c_au_menu
 			soumettre_action(_action(c, raccourci, c))
 			return
+	if InputMap.has_action("carte") and event.is_action_pressed("carte") and not _fini:
+		get_viewport().set_input_as_handled()
+		_details = not _details
+		_fiche_panneau.visible = _details
+		return
 	var annuler: bool = event.is_action_pressed("ui_cancel") or (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
 	if annuler and _retour.is_valid():
@@ -688,6 +721,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _vider_menu() -> void:
+	if _apercu_panneau:
+		_apercu_panneau.visible = false
 	_retour = Callable()
 	_c_au_menu = null
 	_titre_menu.text = ""
@@ -698,9 +733,11 @@ func _vider_menu() -> void:
 
 # --- Fiches (stats complètes) ---
 
-func _montrer_fiche(texte: String) -> void:
-	_fiche_panneau.visible = true
+## Texte du calcul complet. Pendant un tour, il ne s'affiche que si le joueur l'ouvre (touche « carte ») ;
+## « forcer » l'affiche toujours (inspection, fin de combat).
+func _montrer_fiche(texte: String, forcer := false) -> void:
 	_fiche.text = texte
+	_fiche_panneau.visible = _details or forcer or _fini
 
 
 func _fiche_competence(c, comp: Dictionary) -> String:
@@ -1077,49 +1114,132 @@ func _tag_effet(e: Dictionary) -> String:
 	return "%s%s %d" % [fleche, nom, e.tours]
 
 
-# --- Interface ---
+# --- Interface (maquette « Écran de combat » de la Charte du Reliquaire) ---
+#
+# En haut : le lieu et le tour à gauche, les 8 prochains tours au centre, la fiche de la cible
+# à droite (multiplicateurs par élément), puis les autres ennemis.
+# En bas : la liste d'actions à gauche (couleur de l'élément) avec la prévision au-dessus,
+# le journal au centre, l'équipe à droite. La touche « carte » (Tab) ouvre le calcul complet.
+
+var _zone_info: Label
+var _apercu_panneau: PanelContainer
+var _apercu_style: StyleBoxFlat
+var _apercu_titre: Label
+var _apercu_icone: TextureRect
+var _apercu_lignes: GridContainer
+var _apercu_desc: RichTextLabel
+var _cible_panneau: PanelContainer
+var _cible_style: StyleBoxFlat
+var _cible_nom: Label
+var _cible_niv: Label
+var _cible_pastilles: HFlowContainer
+var _cible_pv: Label
+var _cible_barre: ProgressBar
+var _cible_barre_style: StyleBoxFlat
+var _cible_res: HFlowContainer
+var _cible_actuelle = null
+var _aide: Label
+var _details := false
+var _nb_tours := 0
+
 
 func _theme() -> Theme:
-	var th := Theme.new()
+	var th := Charte.theme()
+	th.default_font = Charte.police("texte")
 	th.default_font_size = 16
-	var panneau := StyleBoxFlat.new()
-	panneau.bg_color = C_FOND
-	panneau.border_color = C_BRONZE
-	panneau.set_border_width_all(2)
-	panneau.set_corner_radius_all(6)
-	panneau.set_content_margin_all(10)
-	panneau.shadow_color = Color(0, 0, 0, 0.45)
-	panneau.shadow_size = 6
-	th.set_stylebox("panel", "PanelContainer", panneau)
-	var bouton := StyleBoxFlat.new()
-	bouton.bg_color = C_FOND_CLAIR
-	bouton.border_color = Color(0.30, 0.25, 0.20)
-	bouton.set_border_width_all(1)
-	bouton.set_corner_radius_all(4)
-	bouton.content_margin_left = 12
-	bouton.content_margin_right = 12
-	bouton.content_margin_top = 6
-	bouton.content_margin_bottom = 6
-	th.set_stylebox("normal", "Button", bouton)
-	var actif := bouton.duplicate() as StyleBoxFlat
-	actif.bg_color = Color(0.30, 0.22, 0.13, 0.95)
-	actif.border_color = C_OR
-	actif.set_border_width_all(2)
-	th.set_stylebox("focus", "Button", actif)
-	th.set_stylebox("hover", "Button", actif)
-	th.set_stylebox("pressed", "Button", actif)
-	th.set_color("font_color", "Button", C_TEXTE)
+	th.set_stylebox("panel", "PanelContainer", Charte.cadre(C_OR, C_FOND, 1, 12))
+	var vide := StyleBoxEmpty.new()
+	var ligne := StyleBoxFlat.new()
+	ligne.bg_color = Color(C_ALLIE, 0.0)
+	ligne.content_margin_left = 10
+	ligne.content_margin_right = 10
+	ligne.content_margin_top = 5
+	ligne.content_margin_bottom = 5
+	th.set_stylebox("normal", "Button", ligne)
+	var on := ligne.duplicate() as StyleBoxFlat
+	on.bg_color = Color(C_ALLIE, 0.16)
+	on.border_width_left = 3
+	on.border_color = C_ALLIE
+	th.set_stylebox("focus", "Button", on)
+	th.set_stylebox("hover", "Button", on)
+	th.set_stylebox("pressed", "Button", on)
+	th.set_stylebox("disabled", "Button", vide)
+	th.set_color("font_color", "Button", C_GRIS)
+	th.set_color("font_focus_color", "Button", C_TEXTE)
+	th.set_color("font_hover_color", "Button", C_TEXTE)
 	th.set_color("font_color", "Label", C_TEXTE)
-	th.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.8))
-	th.set_constant("outline_size", "Label", 4)
+	th.set_constant("outline_size", "Label", 0)
 	th.set_color("default_color", "RichTextLabel", C_TEXTE)
+	th.set_font("normal_font", "RichTextLabel", Charte.police("texte"))
+	th.set_font("bold_font", "RichTextLabel", Charte.police("chiffres"))
 	th.set_font_size("normal_font_size", "RichTextLabel", 15)
 	th.set_font_size("bold_font_size", "RichTextLabel", 15)
 	var fond_barre := StyleBoxFlat.new()
-	fond_barre.bg_color = Color(0.05, 0.04, 0.06)
-	fond_barre.set_corner_radius_all(3)
+	fond_barre.bg_color = Color("0b1015")
+	fond_barre.border_color = Color("2b3744")
+	fond_barre.set_border_width_all(1)
+	fond_barre.set_corner_radius_all(4)
 	th.set_stylebox("background", "ProgressBar", fond_barre)
 	return th
+
+
+func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
+	var l := Label.new()
+	l.text = texte
+	l.add_theme_font_override("font", Charte.police(police))
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", couleur)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## Petit titre en capitales espacées (« ORDRE », « JOURNAL »).
+func _etiquette(texte: String) -> Label:
+	var l := _label(texte.to_upper(), 12, C_GRIS, "chiffres")
+	l.add_theme_constant_override("outline_size", 0)
+	return l
+
+
+func _barre(hauteur: float, couleur: Color) -> Array:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size.y = hauteur
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := StyleBoxFlat.new()
+	r.bg_color = couleur
+	r.set_corner_radius_all(4)
+	b.add_theme_stylebox_override("fill", r)
+	return [b, r]
+
+
+func _couleur_pv(ratio: float) -> Color:
+	return Color("e4f0ea") if ratio > 0.5 else (Color("eeb55b") if ratio > 0.25 else Color("d9555c"))
+
+
+## Pastille : symbole d'élément (ou rien) et texte, sur fond sombre de sa couleur.
+func _pastille(texte: String, couleur: Color, element := "") -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = couleur.darkened(0.78)
+	s.border_color = Color(couleur, 0.45)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(4)
+	s.content_margin_left = 6
+	s.content_margin_right = 7
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	p.add_theme_stylebox_override("panel", s)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	p.add_child(h)
+	if element != "":
+		var ic := TextureRect.new()
+		ic.texture = Icones.element(element, 14, couleur)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		h.add_child(ic)
+	h.add_child(_label(texte, 13, couleur, "chiffres"))
+	return p
 
 
 func _creer_interface() -> void:
@@ -1131,82 +1251,188 @@ func _creer_interface() -> void:
 	racine.theme = _theme()
 	calque.add_child(racine)
 
-	# Ordre des tours, en haut.
+	# Lieu et tour, en haut à gauche.
+	var zone := PanelContainer.new()
+	zone.position = Vector2(16, 16)
+	zone.add_theme_stylebox_override("panel", Charte.cadre(C_OR, C_FOND, 1, 10))
+	racine.add_child(zone)
+	var zc := VBoxContainer.new()
+	zc.add_theme_constant_override("separation", 0)
+	zone.add_child(zc)
+	var lieu := Etages.nom_lieu(Partie.combat_retour_zone, Partie.combat_retour_position, Partie.NOMS_ZONES)
+	zc.add_child(_label(lieu if lieu != "?" else "Arène", 20, C_TEXTE, "titre"))
+	_zone_info = _label("", 13, C_GRIS)
+	zc.add_child(_zone_info)
+
+	# Ordre des tours, en haut au centre.
 	var haut := PanelContainer.new()
-	haut.anchor_right = 1.0
-	haut.offset_left = 16.0
-	haut.offset_right = -16.0
-	haut.offset_top = 10.0
-	haut.offset_bottom = 54.0
-	haut.clip_contents = true
+	haut.add_theme_stylebox_override("panel", Charte.cadre(C_OR, C_FOND, 1, 8))
+	haut.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	haut.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	haut.offset_top = 14.0
 	racine.add_child(haut)
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 8)
+	ligne.alignment = BoxContainer.ALIGNMENT_CENTER
 	haut.add_child(ligne)
-	var titre := Label.new()
-	titre.text = "8 PROCHAINS TOURS"
-	titre.add_theme_color_override("font_color", C_OR)
+	var titre := _etiquette("Ordre")
+	titre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ligne.add_child(titre)
 	_ordre_box = HBoxContainer.new()
 	_ordre_box.add_theme_constant_override("separation", 6)
+	_ordre_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	ligne.add_child(_ordre_box)
 
-	# Journal, sous l'ordre.
-	_journal = RichTextLabel.new()
-	_journal.bbcode_enabled = true
-	_journal.fit_content = true
-	_journal.scroll_active = false
-	_journal.anchor_left = 0.27
-	_journal.anchor_right = 0.73
-	_journal.offset_top = 62.0
-	_journal.offset_bottom = 150.0
-	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_journal.add_theme_constant_override("outline_size", 5)
-	_journal.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	racine.add_child(_journal)
+	# Fiche de la cible, en haut à droite, puis les autres ennemis.
+	var colonne_droite := VBoxContainer.new()
+	colonne_droite.anchor_left = 1.0
+	colonne_droite.anchor_right = 1.0
+	colonne_droite.offset_left = -336.0
+	colonne_droite.offset_right = -16.0
+	colonne_droite.offset_top = 86.0
+	colonne_droite.add_theme_constant_override("separation", 6)
+	colonne_droite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	racine.add_child(colonne_droite)
+	_creer_fiche_cible(colonne_droite)
+	var ennemis := PanelContainer.new()
+	ennemis.add_theme_stylebox_override("panel", Charte.cadre(Color(C_ENNEMI, 0.55), C_FOND, 1, 8))
+	colonne_droite.add_child(ennemis)
+	var liste_ennemis := VBoxContainer.new()
+	liste_ennemis.add_theme_constant_override("separation", 4)
+	ennemis.add_child(liste_ennemis)
 
-	# Ennemis, en haut à gauche.
-	var colonne_ennemis := VBoxContainer.new()
-	colonne_ennemis.offset_left = 16.0
-	colonne_ennemis.offset_top = 64.0
-	colonne_ennemis.offset_right = 266.0
-	colonne_ennemis.add_theme_constant_override("separation", 6)
-	racine.add_child(colonne_ennemis)
+	# Équipe, en bas à droite.
+	var equipe := PanelContainer.new()
+	equipe.add_theme_stylebox_override("panel", Charte.cadre(C_OR, C_FOND, 1, 10))
+	equipe.anchor_left = 1.0
+	equipe.anchor_right = 1.0
+	equipe.anchor_top = 1.0
+	equipe.anchor_bottom = 1.0
+	equipe.offset_left = -556.0
+	equipe.offset_right = -16.0
+	equipe.offset_bottom = -16.0
+	equipe.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	racine.add_child(equipe)
+	var lignes_equipe := VBoxContainer.new()
+	lignes_equipe.add_theme_constant_override("separation", 0)
+	equipe.add_child(lignes_equipe)
 
-	# Héros, en bas à gauche.
-	var rangee_heros := HBoxContainer.new()
-	rangee_heros.anchor_top = 1.0
-	rangee_heros.anchor_bottom = 1.0
-	rangee_heros.offset_left = 16.0
-	rangee_heros.offset_top = -132.0
-	rangee_heros.offset_bottom = -16.0
-	rangee_heros.offset_right = 916.0
-	rangee_heros.add_theme_constant_override("separation", 8)
-	racine.add_child(rangee_heros)
-
-	var colonnes := {}  # id héros -> colonne (sa carte, puis celle de sa créature)
+	var premiers := true
 	for c in combattants:
 		if c.camp == "heros":
-			var cle: String = c.maitre if c.creature else c.id
-			if not colonnes.has(cle):
-				var v := VBoxContainer.new()
-				v.add_theme_constant_override("separation", 4)
-				rangee_heros.add_child(v)
-				colonnes[cle] = v
-			colonnes[cle].add_child(_creer_carte(c, 216.0, c.creature))
-			if c.creature:
-				rangee_heros.offset_top = -206.0
+			if not premiers:
+				var sep := HSeparator.new()
+				var ss := StyleBoxLine.new()
+				ss.color = Color("26323e")
+				sep.add_theme_stylebox_override("separator", ss)
+				lignes_equipe.add_child(sep)
+			premiers = false
+			lignes_equipe.add_child(_creer_membre(c))
 		else:
-			colonne_ennemis.add_child(_creer_carte(c, 250.0))
+			liste_ennemis.add_child(_creer_ligne_ennemi(c))
 
-	# Fiche détaillée, à droite.
+	# Journal, en bas au centre.
+	var jp := PanelContainer.new()
+	jp.add_theme_stylebox_override("panel", Charte.cadre(C_BRONZE, C_FOND, 1, 10))
+	jp.anchor_top = 1.0
+	jp.anchor_bottom = 1.0
+	jp.offset_left = 372.0
+	jp.offset_right = 712.0
+	jp.offset_top = -150.0
+	jp.offset_bottom = -16.0
+	racine.add_child(jp)
+	var jc := VBoxContainer.new()
+	jc.add_theme_constant_override("separation", 2)
+	jp.add_child(jc)
+	jc.add_child(_etiquette("Journal"))
+	_journal = RichTextLabel.new()
+	_journal.bbcode_enabled = true
+	_journal.scroll_active = false
+	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_journal.add_theme_color_override("default_color", C_GRIS)
+	_journal.add_theme_font_size_override("normal_font_size", 13)
+	_journal.add_theme_font_size_override("bold_font_size", 13)
+	jc.add_child(_journal)
+
+	# Liste d'actions, en bas à gauche.
+	var menu := PanelContainer.new()
+	menu.add_theme_stylebox_override("panel", Charte.cadre(C_ALLIE, C_FOND, 1, 10))
+	menu.anchor_top = 1.0
+	menu.anchor_bottom = 1.0
+	menu.offset_left = 16.0
+	menu.offset_right = 356.0
+	menu.offset_top = -296.0
+	menu.offset_bottom = -16.0
+	racine.add_child(menu)
+	var colonne := VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 6)
+	menu.add_child(colonne)
+	_titre_menu = _label("", 16, C_OR_PALE, "titre_sc")
+	_titre_menu.clip_text = true
+	colonne.add_child(_titre_menu)
+	var defil := ScrollContainer.new()
+	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil.follow_focus = true
+	colonne.add_child(defil)
+	_menu = VBoxContainer.new()
+	_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu.add_theme_constant_override("separation", 2)
+	defil.add_child(_menu)
+	_aide = _label("", 11, C_GRIS)
+	_aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	colonne.add_child(_aide)
+	_maj_aide()
+
+	# Prévision, au-dessus de la liste.
+	_apercu_panneau = PanelContainer.new()
+	_apercu_style = Charte.cadre(C_ALLIE, C_FOND, 1, 10)
+	_apercu_panneau.add_theme_stylebox_override("panel", _apercu_style)
+	_apercu_panneau.anchor_top = 1.0
+	_apercu_panneau.anchor_bottom = 1.0
+	_apercu_panneau.offset_left = 16.0
+	_apercu_panneau.offset_right = 356.0
+	_apercu_panneau.offset_bottom = -306.0
+	_apercu_panneau.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_apercu_panneau.visible = false
+	racine.add_child(_apercu_panneau)
+	var ac := VBoxContainer.new()
+	ac.add_theme_constant_override("separation", 4)
+	_apercu_panneau.add_child(ac)
+	var at := HBoxContainer.new()
+	at.add_theme_constant_override("separation", 6)
+	ac.add_child(at)
+	_apercu_icone = TextureRect.new()
+	_apercu_icone.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	at.add_child(_apercu_icone)
+	_apercu_titre = _label("", 18, C_TEXTE, "titre")
+	_apercu_titre.clip_text = true
+	_apercu_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	at.add_child(_apercu_titre)
+	_apercu_lignes = GridContainer.new()
+	_apercu_lignes.columns = 3
+	_apercu_lignes.add_theme_constant_override("h_separation", 12)
+	_apercu_lignes.add_theme_constant_override("v_separation", 1)
+	ac.add_child(_apercu_lignes)
+	_apercu_desc = RichTextLabel.new()
+	_apercu_desc.bbcode_enabled = true
+	_apercu_desc.fit_content = true
+	_apercu_desc.scroll_active = false
+	_apercu_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apercu_desc.add_theme_color_override("default_color", C_GRIS)
+	_apercu_desc.add_theme_font_size_override("normal_font_size", 13)
+	ac.add_child(_apercu_desc)
+
+	# Calcul complet (touche « carte »), et fiches de fin de combat.
 	_fiche_panneau = PanelContainer.new()
-	_fiche_panneau.anchor_left = 1.0
-	_fiche_panneau.anchor_right = 1.0
-	_fiche_panneau.offset_left = -384.0
-	_fiche_panneau.offset_right = -16.0
-	_fiche_panneau.offset_top = 64.0
-	_fiche_panneau.offset_bottom = 424.0
+	_fiche_panneau.add_theme_stylebox_override("panel", Charte.cadre(C_OR, Color(C_FOND, 0.97), 1, 14))
+	_fiche_panneau.anchor_left = 0.5
+	_fiche_panneau.anchor_right = 0.5
+	_fiche_panneau.offset_left = -270.0
+	_fiche_panneau.offset_right = 270.0
+	_fiche_panneau.offset_top = 92.0
+	_fiche_panneau.offset_bottom = 484.0
 	_fiche_panneau.visible = false
 	racine.add_child(_fiche_panneau)
 	_fiche = RichTextLabel.new()
@@ -1215,116 +1441,213 @@ func _creer_interface() -> void:
 	_fiche.mouse_filter = Control.MOUSE_FILTER_PASS
 	_fiche_panneau.add_child(_fiche)
 
-	# Menu de commandes, en bas à droite.
-	var menu := PanelContainer.new()
-	menu.anchor_left = 1.0
-	menu.anchor_right = 1.0
-	menu.anchor_top = 1.0
-	menu.anchor_bottom = 1.0
-	menu.offset_left = -344.0
-	menu.offset_right = -16.0
-	menu.offset_top = -284.0
-	menu.offset_bottom = -16.0
-	racine.add_child(menu)
-	var colonne := VBoxContainer.new()
-	colonne.add_theme_constant_override("separation", 6)
-	menu.add_child(colonne)
-	_titre_menu = Label.new()
-	_titre_menu.add_theme_color_override("font_color", C_OR)
-	_titre_menu.add_theme_font_size_override("font_size", 18)
-	colonne.add_child(_titre_menu)
-	# La liste défile si elle est trop longue (le focus la fait suivre).
-	var defil := ScrollContainer.new()
-	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	defil.follow_focus = true
-	colonne.add_child(defil)
-	_menu = VBoxContainer.new()
-	_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_menu.add_theme_constant_override("separation", 4)
-	defil.add_child(_menu)
-	var aide := Label.new()
-	aide.text = "Entrée / A : valider  ·  Échap / B / clic droit : retour  ·  %s / X : se défendre  ·  %s / Y : passer" % [
-		Controles.touche("se_defendre"), Controles.touche("passer")]
-	aide.add_theme_font_size_override("font_size", 11)
-	aide.add_theme_color_override("font_color", C_GRIS)
-	colonne.add_child(aide)
-
 	_banniere = Label.new()
 	_banniere.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_banniere.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banniere.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banniere.add_theme_font_override("font", Charte.police("titre"))
 	_banniere.add_theme_font_size_override("font_size", 84)
+	_banniere.add_theme_color_override("font_outline_color", Color("0d1218"))
 	_banniere.add_theme_constant_override("outline_size", 16)
 	_banniere.visible = false
 	racine.add_child(_banniere)
 
 
-## Carte d'un combattant : nom, élément, rangée, barre de PV, effets actifs.
-func _creer_carte(c, largeur: float, compacte := false) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.custom_minimum_size.x = largeur
-	var style := StyleBoxFlat.new()
-	style.bg_color = C_FOND
-	style.border_color = C_BRONZE
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(8)
-	p.add_theme_stylebox_override("panel", style)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
-	p.add_child(col)
+func _maj_aide() -> void:
+	if _aide:
+		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet" % [
+			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte")]
 
-	var entete := HBoxContainer.new()
-	col.add_child(entete)
-	var nom := Label.new()
-	nom.text = c.nom
-	nom.add_theme_font_size_override("font_size", 17)
-	nom.add_theme_color_override("font_color", C_ALLIE.lightened(0.3) if c.camp == "heros" else C_ENNEMI.lightened(0.2))
+
+func _creer_fiche_cible(parent: Control) -> void:
+	_cible_panneau = PanelContainer.new()
+	_cible_style = Charte.cadre(C_ENNEMI, C_FOND, 1, 12)
+	_cible_panneau.add_theme_stylebox_override("panel", _cible_style)
+	_cible_panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(_cible_panneau)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	_cible_panneau.add_child(v)
+	var t := HBoxContainer.new()
+	v.add_child(t)
+	_cible_nom = _label("", 19, C_TEXTE, "titre")
+	_cible_nom.clip_text = true
+	_cible_nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.add_child(_cible_nom)
+	_cible_niv = _label("", 14, C_GRIS, "chiffres")
+	t.add_child(_cible_niv)
+	_cible_pastilles = HFlowContainer.new()
+	_cible_pastilles.add_theme_constant_override("h_separation", 5)
+	_cible_pastilles.add_theme_constant_override("v_separation", 4)
+	v.add_child(_cible_pastilles)
+	var l := HBoxContainer.new()
+	v.add_child(l)
+	var lpv := _etiquette("PV")
+	lpv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_child(lpv)
+	_cible_pv = _label("", 14, C_TEXTE, "chiffres")
+	l.add_child(_cible_pv)
+	var b := _barre(9, Color("e4f0ea"))
+	_cible_barre = b[0]
+	_cible_barre_style = b[1]
+	v.add_child(_cible_barre)
+	_cible_res = HFlowContainer.new()
+	_cible_res.add_theme_constant_override("h_separation", 5)
+	_cible_res.add_theme_constant_override("v_separation", 4)
+	v.add_child(_cible_res)
+
+
+## Montre un combattant dans la fiche de cible : élément, moral, PV et ce que chaque élément lui fait.
+func _maj_cible(c) -> void:
+	if c == null or not c.vivant():
+		c = null
+		for x in combattants:
+			if x.camp == "ennemis" and x.vivant():
+				c = x
+				break
+	_cible_actuelle = c
+	_cible_panneau.visible = c != null
+	if c == null:
+		return
+	var ennemi: bool = c.camp == "ennemis"
+	_cible_style.border_color = C_ENNEMI if ennemi else C_ALLIE
+	_cible_nom.text = c.nom
+	_cible_niv.text = "Niv %d" % c.niveau
+	for x in _cible_pastilles.get_children():
+		x.queue_free()
+	for e in c.elements:
+		_cible_pastilles.add_child(_pastille(Elements.nom(e), Elements.couleur(e).lightened(0.15), e))
+	var em: String = c.etat_moral()
+	_cible_pastilles.add_child(_pastille("%s · Moral %d" % [_texte_moral(em).capitalize(), int(round(c.moral))],
+		C_MORAL if em == "normal" else C_DEBUFF))
+	_cible_pv.text = "%d / %d" % [c.pv, c.pv_max]
+	_cible_barre.max_value = c.pv_max
+	_cible_barre.value = c.pv
+	_cible_barre_style.bg_color = _couleur_pv(float(c.pv) / float(c.pv_max))
+	for x in _cible_res.get_children():
+		x.queue_free()
+	var rien := true
+	for e in Elements.NOMS:
+		if e == "neutre":
+			continue
+		var m := Elements.multiplicateur(e, c.elements)
+		if is_equal_approx(m, 1.0):
+			continue
+		rien = false
+		var txt := "soigne" if m < 0.0 else ("×%s" % _virgule(m))
+		_cible_res.add_child(_pastille(txt, Elements.couleur(e).lightened(0.15), e))
+	if rien:
+		_cible_res.add_child(_label("Aucun élément ne lui fait plus ou moins de dégâts.", 12, C_GRIS))
+
+
+func _virgule(x: float) -> String:
+	var t := ("%.2f" % x).rstrip("0").rstrip(".")
+	return t.replace(".", ",")
+
+
+func _creer_ligne_ennemi(c) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	v.add_child(h)
+	var ic := TextureRect.new()
+	ic.texture = Icones.element(c.element_principal(), 14, Elements.couleur(c.element_principal()))
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	h.add_child(ic)
+	var nom := _label(c.nom, 14, C_TEXTE)
 	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nom.clip_text = true
-	entete.add_child(nom)
-	var pastille := Label.new()
-	pastille.text = "● %s" % Elements.nom(c.element_principal())
-	pastille.add_theme_font_size_override("font_size", 13)
-	pastille.add_theme_color_override("font_color", c.couleur.lightened(0.25))
-	entete.add_child(pastille)
-
-	if compacte:
-		style.set_content_margin_all(5)
-		nom.add_theme_font_size_override("font_size", 14)
-		nom.text = "%s  niv. %d" % [c.nom, c.niveau]
-	else:
-		var info := Label.new()
-		info.text = "%s · %s" % [c.role.capitalize(), "avant" if c.rangee == "avant" else "arrière"]
-		info.add_theme_font_size_override("font_size", 12)
-		info.add_theme_color_override("font_color", C_GRIS)
-		col.add_child(info)
-
-	var barre := ProgressBar.new()
-	barre.show_percentage = false
-	barre.custom_minimum_size.y = 12
-	barre.max_value = c.pv_max
-	var remplissage := StyleBoxFlat.new()
-	remplissage.set_corner_radius_all(3)
-	barre.add_theme_stylebox_override("fill", remplissage)
-	col.add_child(barre)
-	var pv := Label.new()
-	pv.add_theme_font_size_override("font_size", 13)
-	col.add_child(pv)
-
+	h.add_child(nom)
 	var effets := RichTextLabel.new()
 	effets.bbcode_enabled = true
 	effets.fit_content = true
 	effets.scroll_active = false
-	effets.custom_minimum_size.y = 14 if compacte else 18
-	if compacte:
-		barre.custom_minimum_size.y = 8
-		pv.add_theme_font_size_override("font_size", 11)
-	effets.add_theme_font_size_override("normal_font_size", 12)
-	col.add_child(effets)
+	effets.autowrap_mode = TextServer.AUTOWRAP_OFF
+	effets.custom_minimum_size.x = 90
+	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effets.add_theme_font_size_override("normal_font_size", 11)
+	effets.add_theme_font_size_override("bold_font_size", 11)
+	h.add_child(effets)
+	var pv := _label("", 13, C_GRIS, "chiffres")
+	h.add_child(pv)
+	var b := _barre(5, Color("e4f0ea"))
+	b[0].max_value = c.pv_max
+	v.add_child(b[0])
+	var style := StyleBoxFlat.new()
+	_cartes[c] = {"panneau": v, "style": style, "barre": b[0], "remplissage": b[1], "pv": pv, "effets": effets, "ennemi": true}
+	return v
 
-	_cartes[c] = {"panneau": p, "style": style, "barre": barre, "remplissage": remplissage, "pv": pv, "effets": effets}
+
+## Ligne d'un membre de l'équipe : nom et rangée · élément, PV, Moral, effets.
+func _creer_membre(c) -> Control:
+	var p := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(C_ALLIE, 0.0)
+	style.content_margin_left = 6
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	p.add_theme_stylebox_override("panel", style)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := HBoxContainer.new()
+	g.add_theme_constant_override("separation", 12)
+	p.add_child(g)
+	var nc := VBoxContainer.new()
+	nc.custom_minimum_size.x = 112
+	nc.add_theme_constant_override("separation", -2)
+	g.add_child(nc)
+	var nom := _label(c.nom, 15 if not c.creature else 14, C_TEXTE)
+	nom.clip_text = true
+	nc.add_child(nom)
+	var el: String = c.element_principal()
+	var info := "%s · %s" % ["Créature" if c.creature else ("Avant" if c.rangee == "avant" else "Arrière"), Elements.nom(el)]
+	if c.creature:
+		info += " · niv %d" % c.niveau
+	nc.add_child(_label(info, 11, Elements.couleur(el).lightened(0.2) if el != "neutre" else C_GRIS))
+	# PV
+	var pc := VBoxContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.add_theme_constant_override("separation", 2)
+	g.add_child(pc)
+	var pl := HBoxContainer.new()
+	pc.add_child(pl)
+	var e1 := _label("PV", 12, C_GRIS, "chiffres")
+	e1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pl.add_child(e1)
+	var pv := _label("", 13, C_TEXTE, "chiffres")
+	pl.add_child(pv)
+	var b := _barre(6, Color("e4f0ea"))
+	b[0].max_value = c.pv_max
+	pc.add_child(b[0])
+	# Moral
+	var mc := VBoxContainer.new()
+	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mc.add_theme_constant_override("separation", 2)
+	g.add_child(mc)
+	var ml := HBoxContainer.new()
+	mc.add_child(ml)
+	var e2 := _label("Moral", 12, C_GRIS, "chiffres")
+	e2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ml.add_child(e2)
+	var mo := _label("", 13, C_TEXTE, "chiffres")
+	ml.add_child(mo)
+	var bm := _barre(6, C_MORAL)
+	bm[0].max_value = 100
+	mc.add_child(bm[0])
+	# Effets
+	var effets := RichTextLabel.new()
+	effets.bbcode_enabled = true
+	effets.fit_content = true
+	effets.scroll_active = false
+	effets.custom_minimum_size.x = 120
+	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effets.add_theme_font_size_override("normal_font_size", 11)
+	effets.add_theme_font_size_override("bold_font_size", 11)
+	effets.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g.add_child(effets)
+	_cartes[c] = {"panneau": p, "style": style, "barre": b[0], "remplissage": b[1], "pv": pv, "effets": effets,
+		"moral": bm[0], "moral_txt": mo}
 	return p
 
 
@@ -1345,28 +1668,49 @@ func _maj_interface() -> void:
 		var ratio := float(c.pv) / float(c.pv_max)
 		var barre: ProgressBar = carte.barre
 		create_tween().tween_property(barre, "value", float(c.pv), 0.25)
-		(carte.remplissage as StyleBoxFlat).bg_color = Color(0.35, 0.80, 0.42) if ratio > 0.5 else (
-			Color(0.92, 0.72, 0.25) if ratio > 0.25 else Color(0.90, 0.30, 0.25))
-		(carte.pv as Label).text = "PV %d / %d · Moral %d" % [c.pv, c.pv_max, int(round(c.moral))]
+		(carte.remplissage as StyleBoxFlat).bg_color = _couleur_pv(ratio)
+		(carte.pv as Label).text = "%d / %d" % [c.pv, c.pv_max]
+		if carte.has("moral"):
+			(carte.moral as ProgressBar).value = c.moral
+			(carte.moral_txt as Label).text = "%d" % int(round(c.moral))
 		var morceaux: PackedStringArray = []
 		var etat_m: String = c.etat_moral()
 		if etat_m != "normal" and c.vivant():
-			morceaux.append("[color=#%s][b]%s[/b][/color]" % [C_DEBUFF.to_html(false), _texte_moral(etat_m)])
+			morceaux.append("[color=#%s]%s[/color]" % [C_DEBUFF.to_html(false), _texte_moral(etat_m)])
 		for e in c.effets:
 			var coul := (C_BUFF if e.valeur > 0.0 else C_DEBUFF).to_html(false)
-			morceaux.append("[color=#%s]%s[/color]" % [coul, Combattant.texte_effet(e)])
-		(carte.effets as RichTextLabel).text = "  ".join(morceaux) if not morceaux.is_empty() else "[color=#%s]—[/color]" % C_GRIS.to_html(false)
+			morceaux.append("[color=#%s]%s[/color]" % [coul, _tag_effet(e)])
+		(carte.effets as RichTextLabel).text = "[right]%s[/right]" % " ".join(morceaux)
 		var style: StyleBoxFlat = carte.style
-		style.border_color = C_OR if c == _actif and not _fini else C_BRONZE
-		style.set_border_width_all(3 if c == _actif else 2)
+		var actif: bool = c == _actif and not _fini
+		style.bg_color = Color(C_ALLIE, 0.12 if actif else 0.0)
+		style.border_width_left = 3 if actif else 0
+		style.border_color = C_ALLIE
 		(carte.panneau as Control).modulate = Color(1, 1, 1, 1.0 if c.vivant() else 0.4)
+	if _zone_info:
+		var groupe: String = Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("nom", "Rencontre")
+		_zone_info.text = "%s · tour %d" % [groupe, maxi(_nb_tours, 1)]
+	if _cible_panneau:
+		_maj_cible(_cible_actuelle)
 
 
 func _texte_moral(etat: String) -> String:
 	return {"normal": "serein", "ebranle": "Ébranlé", "panique": "Panique"}.get(etat, etat)
 
 
+## Initiales d'un jeton d'ordre : « K », « Ro » pour une créature, « É·A » pour l'éclaireur A.
+func _initiales(c) -> String:
+	var nom: String = c.nom
+	var suffixe := ""
+	if nom.length() > 2 and nom[nom.length() - 2] == " " and nom[nom.length() - 1] == nom[nom.length() - 1].to_upper():
+		suffixe = nom[nom.length() - 1]
+		nom = nom.left(nom.length() - 2)
+	var t := nom.left(2) if c.creature else nom.left(1)
+	return t + suffixe
+
+
 func _maj_ordre(actif) -> void:
+	_nb_tours += 1
 	for enfant in _ordre_box.get_children():
 		enfant.queue_free()
 	var liste: Array = [actif]
@@ -1374,29 +1718,107 @@ func _maj_ordre(actif) -> void:
 	for i in liste.size():
 		var c = liste[i]
 		var est_actif := i == 0
-		var puce := PanelContainer.new()
-		var s := StyleBoxFlat.new()
 		var cote: Color = C_ALLIE if c.camp == "heros" else C_ENNEMI
-		s.bg_color = cote.darkened(0.6) if not est_actif else cote.darkened(0.3)
-		s.border_color = C_OR if est_actif else cote.darkened(0.2)
-		s.set_border_width_all(2 if est_actif else 1)
-		s.set_corner_radius_all(4)
-		s.content_margin_left = 8
-		s.content_margin_right = 8
-		s.content_margin_top = 1
-		s.content_margin_bottom = 1
-		puce.add_theme_stylebox_override("panel", s)
-		var l := Label.new()
-		l.text = c.nom if i > 0 else "▶ " + c.nom
-		l.add_theme_font_size_override("font_size", 15 if est_actif else 13)
-		puce.add_child(l)
-		puce.tooltip_text = "VIT %d" % int(c.stat("vitesse"))
-		_ordre_box.add_child(puce)
+		var d := 46.0 if est_actif else 34.0
+		var jeton := PanelContainer.new()
+		jeton.custom_minimum_size = Vector2(d, d)
+		jeton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color("1f2a36")
+		s.border_color = cote
+		s.set_border_width_all(3 if est_actif else 2)
+		s.set_corner_radius_all(int(d / 2.0))
+		s.anti_aliasing = true
+		if est_actif:
+			s.shadow_color = Color(cote, 0.55)
+			s.shadow_size = 8
+		jeton.add_theme_stylebox_override("panel", s)
+		var l := _label(_initiales(c), 17 if est_actif else 13, C_TEXTE, "chiffres")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		jeton.add_child(l)
+		jeton.tooltip_text = "%s · VIT %d" % [c.nom, int(c.stat("vitesse"))]
+		_ordre_box.add_child(jeton)
 
 
 func _ecrire(texte: String) -> void:
 	_lignes_journal.append(texte)
-	if _lignes_journal.size() > 4:
-		_lignes_journal = _lignes_journal.slice(_lignes_journal.size() - 4)
+	if _lignes_journal.size() > 5:
+		_lignes_journal = _lignes_journal.slice(_lignes_journal.size() - 5)
 	if _journal:
-		_journal.text = "[center]" + "\n".join(_lignes_journal) + "[/center]"
+		_journal.text = "\n".join(_lignes_journal)
+
+
+# --- Prévision (au-dessus de la liste d'actions) ---
+
+func _apercu_ligne(cle: String, valeur: String, couleur: Color, pourquoi := "") -> void:
+	_apercu_lignes.add_child(_label(cle, 13, C_GRIS))
+	var v := _label(valeur, 16, couleur, "chiffres")
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_apercu_lignes.add_child(v)
+	_apercu_lignes.add_child(_label(pourquoi, 12, C_GRIS, "chiffres"))
+
+
+func _apercu_debut(comp: Dictionary, titre: String) -> void:
+	_apercu_panneau.visible = true
+	var e: String = comp.get("element", "neutre")
+	var coul := _couleur_comp(comp)
+	_apercu_style.border_color = coul
+	_apercu_icone.texture = Icones.element(e, 18, coul)
+	_apercu_titre.text = titre
+	_apercu_titre.add_theme_color_override("font_color", coul.lightened(0.15) if e != "neutre" else C_TEXTE)
+	for x in _apercu_lignes.get_children():
+		_apercu_lignes.remove_child(x)
+		x.queue_free()
+	_apercu_desc.text = ""
+
+
+## Compétence choisie, pas encore de cible : nature, puissance, portée et description.
+func _apercu_competence(c, comp: Dictionary) -> void:
+	_apercu_debut(comp, comp.nom)
+	match comp.type:
+		"degats":
+			var magique: bool = comp.get("nature", "physique") == "magique"
+			_apercu_ligne("Nature", "Magique" if magique else "Physique", C_TEXTE, "MAG contre RÉS" if magique else "ATQ contre DÉF")
+			_apercu_ligne("Puissance", "×%s" % _virgule(float(comp.puissance)), C_TEXTE,
+				"%s %d" % ["MAG" if magique else "ATQ", int(c.stat("magie" if magique else "attaque"))] if c else "")
+		"soin":
+			_apercu_ligne("Soin", "×%s" % _virgule(float(comp.puissance)), C_TEXTE, "MAG %d" % int(c.stat("magie")) if c else "")
+		"capture":
+			_apercu_ligne("Apprivoiser", "Bête sauvage", C_TEXTE, "plus elle est blessée, mieux c'est")
+	if comp.has("portee"):
+		_apercu_ligne("Portée", "Corps à corps" if comp.portee == "melee" else "Distance", C_TEXTE,
+			"rangée avant d'abord" if comp.portee == "melee" else "toute rangée")
+	if comp.type == "effet":
+		for e in comp.get("effets", []):
+			_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)
+	_apercu_desc.text = str(comp.get("desc", ""))
+
+
+## Compétence et cible : toucher, dégâts, critique, parade, avec d'où vient chaque chiffre.
+func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
+	_apercu_debut(comp, "%s → %s" % [comp.nom, cible.nom])
+	var coul := _couleur_comp(comp).lightened(0.15)
+	match comp.type:
+		"degats":
+			if r.nourrit:
+				_apercu_ligne("Effet", "+%d PV" % r.min, C_BUFF, "%s le nourrit" % Elements.nom(comp.element))
+			else:
+				_apercu_ligne("Toucher", "%d %%" % int(r.touche), C_TEXTE, "PRÉ %d − ESQ %d" % [int(c.stat("precision")), int(cible.stat("esquive"))])
+				var pourquoi := "élément neutre"
+				if comp.get("element", "neutre") != "neutre":
+					pourquoi = "×%s %s" % [_virgule(r.mult), Elements.nom(comp.element)]
+				_apercu_ligne("Dégâts", "%d–%d" % [r.min, r.max], coul, pourquoi)
+				_apercu_ligne("Critique", "%d %%" % int(r.crit), C_TEXTE,
+					"→ %d–%d" % [int(r.min * r.mult_crit), int(r.max * r.mult_crit)])
+				if r.get("parade", 0.0) > 0.0:
+					_apercu_ligne("Parade", "%d %%" % int(r.parade), C_DEBUFF, "corps à corps paré")
+		"soin":
+			_apercu_ligne("Soin", "+%d PV" % r.min, C_BUFF, "%d / %d PV" % [cible.pv, cible.pv_max])
+		"capture":
+			_apercu_ligne("Réussite", "%d %%" % int(round(r.touche)), C_BUFF if r.touche >= 50.0 else C_TEXTE,
+				"PV perdus %d %%" % int(round(r.get("part_pv", 0.0) * 100.0)))
+		"effet":
+			for e in comp.get("effets", []):
+				_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)
+	_apercu_desc.text = "%s : calcul complet" % Controles.touche("carte")
