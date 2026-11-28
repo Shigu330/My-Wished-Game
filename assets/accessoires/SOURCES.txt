@@ -1,0 +1,9 @@
+Accessoires 3D — Quaternius (https://quaternius.com), licence CC0 1.0 (domaine public)
+Téléchargés depuis poly.pizza le 2026-11-28, au format GLB.
+
+bouclier_rond.glb -> "Shield Round" — https://poly.pizza/m/UKXj8qjiF8 — auteur : Quaternius — licence : CC0
+hachette.glb      -> "Axe Small"    — https://poly.pizza/m/o54NXjRI4V — auteur : Quaternius — licence : CC0
+epee.glb          -> "Sword"        — https://poly.pizza/m/9lLmH8Et4K — auteur : Quaternius — licence : CC0
+lance.glb         -> "Spear"        — https://poly.pizza/m/fH1zmvjPNx — auteur : Quaternius — licence : CC0
+arc.glb           -> "Wooden Bow"   — https://poly.pizza/m/QnpqjLSKFU — auteur : Quaternius — licence : CC0
+baton.glb         -> "Staff"        — https://poly.pizza/m/PnGRvO4Lwd — auteur : Quaternius — licence : CC0
