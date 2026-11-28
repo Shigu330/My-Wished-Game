@@ -1,0 +1,73 @@
+Ressources 3D — Quaternius (https://quaternius.com), licence CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+Téléchargées depuis poly.pizza le 2026-11-28, au format GLB.
+
+fichier | nom d'origine | pack | URL | auteur | licence | animations
+bush_with_flowers.glb | Bush with Flowers | Stylized Nature MegaKit | https://poly.pizza/m/U1ymDy8tbY | Quaternius | CC0 | 
+bush.glb | Bush | Stylized Nature MegaKit | https://poly.pizza/m/EoTERLq3z2 | Quaternius | CC0 | 
+clover_2.glb | Clover | Stylized Nature MegaKit | https://poly.pizza/m/u5SOgBFiut | Quaternius | CC0 | 
+clover.glb | Clover | Stylized Nature MegaKit | https://poly.pizza/m/IQ9NVyVpUw | Quaternius | CC0 | 
+dead_tree_2.glb | Dead Tree | Stylized Nature MegaKit | https://poly.pizza/m/oM95bD8buf | Quaternius | CC0 | 
+dead_tree_3.glb | Dead Tree | Stylized Nature MegaKit | https://poly.pizza/m/MlmK5488ou | Quaternius | CC0 | 
+dead_tree_4.glb | Dead Tree | Stylized Nature MegaKit | https://poly.pizza/m/Mcd2zYqyww | Quaternius | CC0 | 
+dead_tree_5.glb | Dead Tree | Stylized Nature MegaKit | https://poly.pizza/m/CD4edbPSGm | Quaternius | CC0 | 
+dead_tree.glb | Dead Tree | Stylized Nature MegaKit | https://poly.pizza/m/n8FhMgMldD | Quaternius | CC0 | 
+fern.glb | Fern | Stylized Nature MegaKit | https://poly.pizza/m/jqcanvH7D6 | Quaternius | CC0 | 
+flower_group_2.glb | Flower Group | Stylized Nature MegaKit | https://poly.pizza/m/LqTljN6Wg2 | Quaternius | CC0 | 
+flower_group.glb | Flower Group | Stylized Nature MegaKit | https://poly.pizza/m/hfPzQAedOe | Quaternius | CC0 | 
+flower_petal_2.glb | Flower Petal | Stylized Nature MegaKit | https://poly.pizza/m/eVE0j49ux9 | Quaternius | CC0 | 
+flower_petal_3.glb | Flower Petal | Stylized Nature MegaKit | https://poly.pizza/m/niuBUEJdvM | Quaternius | CC0 | 
+flower_petal_4.glb | Flower Petal | Stylized Nature MegaKit | https://poly.pizza/m/LqvxG9OBOU | Quaternius | CC0 | 
+flower_petal_5.glb | Flower Petal | Stylized Nature MegaKit | https://poly.pizza/m/tzG4JcqYWs | Quaternius | CC0 | 
+flower_petal.glb | Flower Petal | Stylized Nature MegaKit | https://poly.pizza/m/HifQHnKf4h | Quaternius | CC0 | 
+flower_single_2.glb | Flower Single | Stylized Nature MegaKit | https://poly.pizza/m/GvfHo0roi3 | Quaternius | CC0 | 
+flower_single.glb | Flower Single | Stylized Nature MegaKit | https://poly.pizza/m/rHBoS64rRL | Quaternius | CC0 | 
+grass_wispy_2.glb | Grass Wispy | Stylized Nature MegaKit | https://poly.pizza/m/6EzB7VA6vb | Quaternius | CC0 | 
+grass_wispy.glb | Grass Wispy | Stylized Nature MegaKit | https://poly.pizza/m/Msr9zx66VU | Quaternius | CC0 | 
+grass.glb | Grass | Stylized Nature MegaKit | https://poly.pizza/m/vUJjrRsFp4 | Quaternius | CC0 | 
+mushroom_laetiporus.glb | Mushroom Laetiporus | Stylized Nature MegaKit | https://poly.pizza/m/mxDOl0n6zt | Quaternius | CC0 | 
+mushroom.glb | Mushroom | Stylized Nature MegaKit | https://poly.pizza/m/aOW08oSrd4 | Quaternius | CC0 | 
+pebble_round_2.glb | Pebble Round | Stylized Nature MegaKit | https://poly.pizza/m/kAMfq1uJUY | Quaternius | CC0 | 
+pebble_round_3.glb | Pebble Round | Stylized Nature MegaKit | https://poly.pizza/m/KYtJ6JNXh2 | Quaternius | CC0 | 
+pebble_round_4.glb | Pebble Round | Stylized Nature MegaKit | https://poly.pizza/m/jecVTh3aQV | Quaternius | CC0 | 
+pebble_round_5.glb | Pebble Round | Stylized Nature MegaKit | https://poly.pizza/m/nMf8LHOsbM | Quaternius | CC0 | 
+pebble_round.glb | Pebble Round | Stylized Nature MegaKit | https://poly.pizza/m/icVsN3lmVy | Quaternius | CC0 | 
+pebble_square_2.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/s71L3q1nXN | Quaternius | CC0 | 
+pebble_square_3.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/iwxxjMtXRF | Quaternius | CC0 | 
+pebble_square_4.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/Mm4RMgwNO8 | Quaternius | CC0 | 
+pebble_square_5.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/6juX57sLHe | Quaternius | CC0 | 
+pebble_square_6.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/l5XiYQj1oD | Quaternius | CC0 | 
+pebble_square.glb | Pebble Square | Stylized Nature MegaKit | https://poly.pizza/m/2YtLzwgsWp | Quaternius | CC0 | 
+pine_2.glb | Pine | Stylized Nature MegaKit | https://poly.pizza/m/igSu0cPoBz | Quaternius | CC0 | 
+pine_3.glb | Pine | Stylized Nature MegaKit | https://poly.pizza/m/79gmlLnweB | Quaternius | CC0 | 
+pine_4.glb | Pine | Stylized Nature MegaKit | https://poly.pizza/m/699sFuLCN2 | Quaternius | CC0 | 
+pine_5.glb | Pine | Stylized Nature MegaKit | https://poly.pizza/m/Zt62gceKXZ | Quaternius | CC0 | 
+pine.glb | Pine | Stylized Nature MegaKit | https://poly.pizza/m/rfnxJv0Rqa | Quaternius | CC0 | 
+plant_2.glb | Plant | Stylized Nature MegaKit | https://poly.pizza/m/xH5gNlQxAZ | Quaternius | CC0 | 
+plant_big_2.glb | Plant Big | Stylized Nature MegaKit | https://poly.pizza/m/MbhbP7JrTI | Quaternius | CC0 | 
+plant_big.glb | Plant Big | Stylized Nature MegaKit | https://poly.pizza/m/uwJ1rwrZlB | Quaternius | CC0 | 
+plant.glb | Plant | Stylized Nature MegaKit | https://poly.pizza/m/NrJN7UcglF | Quaternius | CC0 | 
+rock_medium_2.glb | Rock Medium | Stylized Nature MegaKit | https://poly.pizza/m/s1OJ3bBzqc | Quaternius | CC0 | 
+rock_medium_3.glb | Rock Medium | Stylized Nature MegaKit | https://poly.pizza/m/JQxF95498B | Quaternius | CC0 | 
+rock_medium.glb | Rock Medium | Stylized Nature MegaKit | https://poly.pizza/m/KZdEP3uUpa | Quaternius | CC0 | 
+rock_path_round_small_2.glb | Rock Path Round Small | Stylized Nature MegaKit | https://poly.pizza/m/yHEdadj5I0 | Quaternius | CC0 | 
+rock_path_round_small_3.glb | Rock Path Round Small | Stylized Nature MegaKit | https://poly.pizza/m/GMttpOEFKT | Quaternius | CC0 | 
+rock_path_round_small.glb | Rock Path Round Small | Stylized Nature MegaKit | https://poly.pizza/m/QnRnpe7dd0 | Quaternius | CC0 | 
+rock_path_round_thin.glb | Rock Path Round Thin | Stylized Nature MegaKit | https://poly.pizza/m/L1GeXpXEPY | Quaternius | CC0 | 
+rock_path_round_wide.glb | Rock Path Round Wide | Stylized Nature MegaKit | https://poly.pizza/m/mWb3XxOctl | Quaternius | CC0 | 
+rock_path_square_smal_2.glb | Rock Path Square Smal | Stylized Nature MegaKit | https://poly.pizza/m/cI9XBpVijV | Quaternius | CC0 | 
+rock_path_square_smal_3.glb | Rock Path Square Smal | Stylized Nature MegaKit | https://poly.pizza/m/ClCOmVUtWx | Quaternius | CC0 | 
+rock_path_square_smal.glb | Rock Path Square Smal | Stylized Nature MegaKit | https://poly.pizza/m/w4TKZMjjcw | Quaternius | CC0 | 
+rock_path_square_thin.glb | Rock Path Square Thin | Stylized Nature MegaKit | https://poly.pizza/m/HAux7BIMfm | Quaternius | CC0 | 
+rock_path_square_wide.glb | Rock Path Square Wide | Stylized Nature MegaKit | https://poly.pizza/m/8wDmuvrSya | Quaternius | CC0 | 
+tall_grass.glb | Tall Grass | Stylized Nature MegaKit | https://poly.pizza/m/JSIYtscPmP | Quaternius | CC0 | 
+tree_2.glb | Tree | Stylized Nature MegaKit | https://poly.pizza/m/YWjGDJ9F7g | Quaternius | CC0 | 
+tree_3.glb | Tree | Stylized Nature MegaKit | https://poly.pizza/m/aVOxaHRPWe | Quaternius | CC0 | 
+tree_4.glb | Tree | Stylized Nature MegaKit | https://poly.pizza/m/qZtx0AHhcy | Quaternius | CC0 | 
+tree_5.glb | Tree | Stylized Nature MegaKit | https://poly.pizza/m/t9KbsfYdXz | Quaternius | CC0 | 
+tree.glb | Tree | Stylized Nature MegaKit | https://poly.pizza/m/QVOop92WmG | Quaternius | CC0 | 
+twisted_tree_2.glb | Twisted Tree | Stylized Nature MegaKit | https://poly.pizza/m/GVTsMmuzv7 | Quaternius | CC0 | 
+twisted_tree_3.glb | Twisted Tree | Stylized Nature MegaKit | https://poly.pizza/m/7PDBpElkQr | Quaternius | CC0 | 
+twisted_tree_4.glb | Twisted Tree | Stylized Nature MegaKit | https://poly.pizza/m/edSPJNECM7 | Quaternius | CC0 | 
+twisted_tree_5.glb | Twisted Tree | Stylized Nature MegaKit | https://poly.pizza/m/8oraKn9m0x | Quaternius | CC0 | 
+twisted_tree.glb | Twisted Tree | Stylized Nature MegaKit | https://poly.pizza/m/9aWlx82xUf | Quaternius | CC0 | 

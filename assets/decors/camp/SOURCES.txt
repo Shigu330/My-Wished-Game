@@ -1,0 +1,37 @@
+Ressources 3D — Quaternius (https://quaternius.com), licence CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+Téléchargées depuis poly.pizza le 2026-11-28, au format GLB.
+
+fichier | nom d'origine | pack | URL | auteur | licence | animations
+axe.glb | Axe | Survival Pack | https://poly.pizza/m/W0UYZPYSXf | Quaternius | CC0 | 
+backpack.glb | Backpack | Survival Pack | https://poly.pizza/m/2g9Jm7kvIU | Quaternius | CC0 | 
+battery_2.glb | Battery | Survival Pack | https://poly.pizza/m/MYa3uWdwPU | Quaternius | CC0 | 
+battery.glb | Battery | Survival Pack | https://poly.pizza/m/OOvs45iGQg | Quaternius | CC0 | 
+bear_trap.glb | Bear Trap | Survival Pack | https://poly.pizza/m/UTau9hyAnm | Quaternius | CC0 | 
+bonfire.glb | Bonfire | Survival Pack | https://poly.pizza/m/k1e0cOzi8A | Quaternius | CC0 | 
+can_broken.glb | Can Broken | Survival Pack | https://poly.pizza/m/JjC5l1gXMo | Quaternius | CC0 | 
+can_red.glb | Can Red | Survival Pack | https://poly.pizza/m/IuoYedcdXQ | Quaternius | CC0 | 
+can.glb | Can | Survival Pack | https://poly.pizza/m/YnowJvWqxE | Quaternius | CC0 | 
+compass.glb | Compass | Survival Pack | https://poly.pizza/m/LlnxQPETHh | Quaternius | CC0 | 
+first_aid_kit_2.glb | First Aid Kit | Survival Pack | https://poly.pizza/m/wP00rePSRD | Quaternius | CC0 | 
+first_aid_kit.glb | First Aid Kit | Survival Pack | https://poly.pizza/m/Hp80p6148W | Quaternius | CC0 | 
+flare_gun.glb | Flare Gun | Survival Pack | https://poly.pizza/m/44H9OBUqTC | Quaternius | CC0 | 
+gas_can.glb | Gas Can | Survival Pack | https://poly.pizza/m/eS1OXGo51c | Quaternius | CC0 | 
+knife.glb | Knife | Survival Pack | https://poly.pizza/m/N9bfPFP1hr | Quaternius | CC0 | 
+match_burnt.glb | Match Burnt | Survival Pack | https://poly.pizza/m/CndBdbFR7V | Quaternius | CC0 | 
+match.glb | Match | Survival Pack | https://poly.pizza/m/P79Otw95no | Quaternius | CC0 | 
+matchbox.glb | Matchbox | Survival Pack | https://poly.pizza/m/22eU6FjNQ8 | Quaternius | CC0 | 
+pan.glb | Pan | Survival Pack | https://poly.pizza/m/f9my9iJZMv | Quaternius | CC0 | 
+phone.glb | Phone | Survival Pack | https://poly.pizza/m/k2kgBepoMU | Quaternius | CC0 | 
+pot_2.glb | Pot | Survival Pack | https://poly.pizza/m/fyweVKYu0K | Quaternius | CC0 | 
+pot.glb | Pot | Survival Pack | https://poly.pizza/m/Olu4b0aiiY | Quaternius | CC0 | 
+propane_tank.glb | Propane Tank | Survival Pack | https://poly.pizza/m/3revwBHxDC | Quaternius | CC0 | 
+radio.glb | Radio | Survival Pack | https://poly.pizza/m/TPqvwkyWdV | Quaternius | CC0 | 
+raft_paddle.glb | Raft Paddle | Survival Pack | https://poly.pizza/m/XLwljDJQZ7 | Quaternius | CC0 | 
+raft.glb | Raft | Survival Pack | https://poly.pizza/m/Hgf0R8s4Uo | Quaternius | CC0 | 
+shovel.glb | Shovel | Survival Pack | https://poly.pizza/m/oNBQSf87ZJ | Quaternius | CC0 | 
+tent.glb | Tent | Survival Pack | https://poly.pizza/m/5Q7qIrfDxA | Quaternius | CC0 | 
+torch.glb | Torch | Survival Pack | https://poly.pizza/m/WGsvr4KOZd | Quaternius | CC0 | 
+water_bottle.glb | Water Bottle | Survival Pack | https://poly.pizza/m/KpxDpidn1Z | Quaternius | CC0 | 
+wood_log.glb | Wood Log | Survival Pack | https://poly.pizza/m/L4E32Wee6C | Quaternius | CC0 | 
+wooden_torch.glb | Wooden Torch | Survival Pack | https://poly.pizza/m/pNsfJzhXiD | Quaternius | CC0 | 

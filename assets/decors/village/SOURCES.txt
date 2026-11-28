@@ -1,0 +1,54 @@
+Ressources 3D — Quaternius (https://quaternius.com), licence CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+Téléchargées depuis poly.pizza le 2026-11-28, au format GLB.
+
+fichier | nom d'origine | pack | URL | auteur | licence | animations
+bag_open.glb | Bag Open | Medieval Village Pack | https://poly.pizza/m/rJuZexcuhU | Quaternius | CC0 | 
+bag.glb | Bag | Medieval Village Pack | https://poly.pizza/m/VRfAODZ0Xk | Quaternius | CC0 | 
+bags.glb | Bags | Medieval Village Pack | https://poly.pizza/m/gzvyAQ797z | Quaternius | CC0 | 
+barn.glb | Barn | Farm Buildings Bundle | https://poly.pizza/m/vSqQNA7ez6 | Quaternius | CC0 | 
+barrel.glb | Barrel | Medieval Village Pack | https://poly.pizza/m/zjCQP1TAci | Quaternius | CC0 | 
+bell_tower.glb | Bell Tower | Medieval Village Pack | https://poly.pizza/m/ux44tbeQvj | Quaternius | CC0 | 
+bell.glb | Bell | Medieval Village Pack | https://poly.pizza/m/cILuaO115Y | Quaternius | CC0 | 
+bench_2.glb | Bench | Medieval Village Pack | https://poly.pizza/m/7uSlZo3n9Y | Quaternius | CC0 | 
+bench.glb | Bench | Medieval Village Pack | https://poly.pizza/m/jLxjFxFRpw | Quaternius | CC0 | 
+big_barn.glb | Big Barn | Farm Buildings Bundle | https://poly.pizza/m/q1N3xn2SpC | Quaternius | CC0 | 
+blacksmith.glb | Blacksmith | Medieval Village Pack | https://poly.pizza/m/bV52eTG1Aj | Quaternius | CC0 | 
+bonfire.glb | Bonfire | Medieval Village Pack | https://poly.pizza/m/Azj9hJwwwG | Quaternius | CC0 | 
+cart.glb | Cart | Medieval Village Pack | https://poly.pizza/m/l7bDe7ak6j | Quaternius | CC0 | 
+cauldron.glb | Cauldron | Medieval Village Pack | https://poly.pizza/m/QaWJOPa6Gt | Quaternius | CC0 | 
+chickencoop.glb | ChickenCoop | Farm Buildings Bundle | https://poly.pizza/m/DM0F8siLam | Quaternius | CC0 | 
+crate.glb | Crate | Medieval Village Pack | https://poly.pizza/m/3OEFd1AWfa | Quaternius | CC0 | 
+door_round.glb | Door Round | Medieval Village Pack | https://poly.pizza/m/4lNptAwxpV | Quaternius | CC0 | 
+door_straight.glb | Door Straight | Medieval Village Pack | https://poly.pizza/m/VvWlICcNi8 | Quaternius | CC0 | 
+fantasy_barracks.glb | Fantasy Barracks | Medieval Village Pack | https://poly.pizza/m/wTDbVozPAj | Quaternius | CC0 | 
+fantasy_house_2.glb | Fantasy House | Medieval Village Pack | https://poly.pizza/m/BH2XHWUNmF | Quaternius | CC0 | 
+fantasy_house_3.glb | Fantasy House | Medieval Village Pack | https://poly.pizza/m/dcPho4SUA3 | Quaternius | CC0 | 
+fantasy_house.glb | Fantasy House | Medieval Village Pack | https://poly.pizza/m/he3p42mUTH | Quaternius | CC0 | 
+fantasy_inn.glb | Fantasy Inn | Medieval Village Pack | https://poly.pizza/m/x3ZcGn3jr4 | Quaternius | CC0 | 
+fantasy_sawmill.glb | Fantasy Sawmill | Medieval Village Pack | https://poly.pizza/m/alxTTFjKDM | Quaternius | CC0 | 
+fantasy_stable.glb | Fantasy Stable | Medieval Village Pack | https://poly.pizza/m/qhNQSOGGbi | Quaternius | CC0 | 
+fence_2.glb | Fence | Farm Buildings Bundle | https://poly.pizza/m/U7g0Wxpt63 | Quaternius | CC0 | 
+fence_3.glb | Fence | Farm Buildings Bundle | https://poly.pizza/m/e02PFKKhbr | Quaternius | CC0 | 
+fence.glb | Fence | Medieval Village Pack | https://poly.pizza/m/UXmKfG81fG | Quaternius | CC0 | 
+gazebo.glb | Gazebo | Medieval Village Pack | https://poly.pizza/m/xYZB1TmGMv | Quaternius | CC0 | 
+hay.glb | Hay | Medieval Village Pack | https://poly.pizza/m/Yu8TOERkpw | Quaternius | CC0 | 
+market_stand_2.glb | Market Stand | Medieval Village Pack | https://poly.pizza/m/DGIM5HGISb | Quaternius | CC0 | 
+market_stand.glb | Market Stand | Medieval Village Pack | https://poly.pizza/m/hts7l0NZxW | Quaternius | CC0 | 
+mill.glb | Mill | Medieval Village Pack | https://poly.pizza/m/89dsFYAoX1 | Quaternius | CC0 | 
+open_barn.glb | Open Barn | Farm Buildings Bundle | https://poly.pizza/m/ZIdWHxYsUv | Quaternius | CC0 | 
+package_2.glb | Package | Medieval Village Pack | https://poly.pizza/m/mWkgWyrCfM | Quaternius | CC0 | 
+package.glb | Package | Medieval Village Pack | https://poly.pizza/m/kYvD6QCQRd | Quaternius | CC0 | 
+path_straight.glb | Path Straight | Medieval Village Pack | https://poly.pizza/m/ZuRHRsKWoz | Quaternius | CC0 | 
+rocks.glb | Rocks | Medieval Village Pack | https://poly.pizza/m/OQvi8PIZ40 | Quaternius | CC0 | 
+round_window.glb | Round Window | Medieval Village Pack | https://poly.pizza/m/0U2hTU44WK | Quaternius | CC0 | 
+sawmill_saw.glb | Sawmill Saw | Medieval Village Pack | https://poly.pizza/m/suqpa3jKWg | Quaternius | CC0 | 
+silo_house.glb | Silo House | Farm Buildings Bundle | https://poly.pizza/m/ZgstejsAcN | Quaternius | CC0 | 
+silo.glb | Silo | Farm Buildings Bundle | https://poly.pizza/m/5GhLrv5Ce3 | Quaternius | CC0 | 
+small_barn.glb | Small Barn | Farm Buildings Bundle | https://poly.pizza/m/aTcDP7UERC | Quaternius | CC0 | 
+smoke.glb | Smoke | Medieval Village Pack | https://poly.pizza/m/RReLSfPo1Q | Quaternius | CC0 | 
+stairs.glb | Stairs | Medieval Village Pack | https://poly.pizza/m/yJJ5pH2NWs | Quaternius | CC0 | 
+tower_windmill.glb | Tower Windmill | Farm Buildings Bundle | https://poly.pizza/m/52yaPyaAAG | Quaternius | CC0 | 
+well.glb | Well | Medieval Village Pack | https://poly.pizza/m/QlqncKYxXb | Quaternius | CC0 | 
+window_2.glb | Window | Medieval Village Pack | https://poly.pizza/m/EY1zrFcme9 | Quaternius | CC0 | 
+window.glb | Window | Medieval Village Pack | https://poly.pizza/m/QkcvcLgHcd | Quaternius | CC0 | 
