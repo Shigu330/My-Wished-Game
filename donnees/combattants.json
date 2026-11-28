@@ -124,7 +124,8 @@
 				"morsure"
 			],
 			"camp": "ennemis",
-			"volonte": 8
+			"volonte": 8,
+			"niveau": 2
 		},
 		"eclaireur_imperial": {
 			"nom": "Éclaireur impérial",
@@ -148,7 +149,8 @@
 				"eclair"
 			],
 			"camp": "ennemis",
-			"volonte": 12
+			"volonte": 12,
+			"niveau": 2
 		},
 		"arbaletrier_imperial": {
 			"nom": "Arbalétrier impérial",
@@ -172,7 +174,8 @@
 				"eclair"
 			],
 			"camp": "ennemis",
-			"volonte": 10
+			"volonte": 10,
+			"niveau": 2
 		}
 	}
 }

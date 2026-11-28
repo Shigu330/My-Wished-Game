@@ -1,0 +1,9 @@
+{
+	"_info": "Succès du jeu. Le même identifiant servira pour Steam ou les stores mobiles.",
+	"succes": {
+		"pacte_scelle": {"nom": "Lien du Cercle", "desc": "Sceller le pacte avec une créature."},
+		"premiere_victoire": {"nom": "Premier sang", "desc": "Gagner un premier combat."},
+		"premiere_capture": {"nom": "Main tendue", "desc": "Apprivoiser une bête sauvage."},
+		"premiere_evolution": {"nom": "Éveil", "desc": "Voir une créature évoluer."}
+	}
+}

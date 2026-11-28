@@ -11,6 +11,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
+const Rencontres := preload("res://scripts/combat/rencontres.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
@@ -302,6 +303,7 @@ func _experience() -> void:
 				"eveil", "forme":
 					lignes.append("[color=#%s][b]Évolution ![/b] %s devient %s.[/color]" % [C_OR.to_html(false), avant, ev.nom])
 					avant = ev.nom
+					Partie.Plateforme.debloquer_succes("premiere_evolution")
 				"apprendre":
 					a_apprendre.append(c.maitre)
 		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.xp),
@@ -811,7 +813,7 @@ func _placer_anneau(anneau: MeshInstance3D, c) -> void:
 func _creer_equipes() -> void:
 	Elements.charger()
 	COMPETENCES = Donnees.table("competences", "competences")
-	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe_active()
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	if groupe.is_empty():
 		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
@@ -829,7 +831,10 @@ func _creer_equipes() -> void:
 			if not d.get("creature", false):
 				d.competences.append("apprivoiser")
 	_placer_camp(camp_heros, "heros", 1.0)
-	var ennemis := _fiches(groupe.get("ennemis", []))
+	# Équilibrage façon JDR : budget de menace selon le nombre de héros (voir rencontres.gd).
+	# Une paire héros + créature = un personnage de JDR ; un héros seul compte pour une demi-paire.
+	var nb_heros := camp_heros.size() / 2.0
+	var ennemis := _composer_ennemis(groupe, nb_heros)
 	# Deux ennemis du même nom : on les distingue par une lettre (Sanglier A, Sanglier B).
 	var compte := {}
 	for d in ennemis:
@@ -842,10 +847,65 @@ func _creer_equipes() -> void:
 	_placer_camp(ennemis, "ennemis", -1.0)
 
 
+## Niveau de l'équipe : moyenne des niveaux des créatures du Pacte (1 sans créature).
+func _niveau_equipe() -> int:
+	var niveaux: Array = []
+	for id in Partie.equipe_active():
+		if Partie.a_une_creature(id):
+			niveaux.append(int(Partie.creature(id).get("niveau", 1)))
+	if niveaux.is_empty():
+		return 1
+	return maxi(1, int(round(niveaux.reduce(func(a, x): return a + x, 0) / float(niveaux.size()))))
+
+
+func _niveau_entree(e) -> int:
+	if e is Dictionary and e.has("animal"):
+		return int(e.get("niveau", 1))
+	var id = e.id if e is Dictionary else e
+	return int(Donnees.entree("combattants", "combattants", str(id)).get("niveau", 1))
+
+
+## Ennemis du groupe pour nb_heros héros : on remplit le budget de menace, en affaiblissant
+## ou en renforçant (élite) certains ennemis. Le détail va dans le journal du jeu.
+func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
+	var niv_eq := _niveau_equipe()
+	var entrees: Array = groupe.get("ennemis", []).map(func(e): return {"entree": e, "niveau": _niveau_entree(e)})
+	var compo := Rencontres.composer(entrees, str(groupe.get("menace", "moderee")), nb_heros, niv_eq, int(groupe.get("max", 0)))
+	var par_rang := maxi(1, int(Rencontres.regles().get("niveaux_par_rang", 3)))
+	var liste: Array = []
+	for ch in compo.ennemis:
+		var e = ch.entree
+		var aj: int = ch.ajustement
+		var fiches: Array
+		if e is Dictionary and e.has("animal"):
+			# Bête : l'ajustement change vraiment son niveau.
+			var e2: Dictionary = e.duplicate()
+			e2.niveau = maxi(1, int(ch.niveau) + aj * par_rang)
+			fiches = _fiches([e2])
+		else:
+			fiches = _fiches([e])
+			for d in fiches:
+				var f := Rencontres.facteurs(aj)
+				for st in f:
+					if d.has(st):
+						d[st] = maxi(1, int(round(float(d[st]) * float(f[st]))))
+		for d in fiches:
+			if aj != 0:
+				d.role = "%s · %s" % [d.get("role", ""), Rencontres.nom_ajustement(aj)]
+			d.ajustement = aj
+			liste.append(d)
+	Journal.info("Rencontre « %s » : %.1f paires héros + créature, niveau %d, menace %s, budget %d, dépensé %d → %s" % [
+		groupe.get("nom", "?"), nb_heros, niv_eq, groupe.get("menace", "moderee"), compo.budget, compo.depense,
+		", ".join(liste.map(func(d): return "%s%s" % [d.nom, (" (%s)" % Rencontres.nom_ajustement(d.ajustement)) if d.ajustement != 0 else ""]))])
+	return liste
+
+
 ## Données des combattants à partir de leurs identifiants ; une compétence inconnue est ignorée.
 func _fiches(ids: Array) -> Array:
 	var liste: Array = []
 	for id in ids:
+		if id is Dictionary and id.has("id"):
+			id = id.id  # {id} : combattant ordinaire
 		if id is Dictionary:
 			# Bête sauvage : {animal, niveau} → stats de créature de ce niveau.
 			var bete := Creature.nouvelle(id.get("animal", ""))

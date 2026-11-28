@@ -47,9 +47,20 @@ func _ready() -> void:
 
 func _deroule() -> void:
 	var q := Donnees.table("questionnaire", "heros")
-	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe_active()
+	if Partie.equipe.is_empty() and Partie.nb_joueurs == 1:
+		# Solo : on joue un seul héros, choisi ici.
+		var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
+		var fiches: Array = depart.map(func(id): return Donnees.entree("combattants", "combattants", id))
+		var choix_h = await _ecran("Le Cercle du Pacte", "Qui entre dans le cercle ?",
+			"Tu voyages seul : choisis le héros que tu incarnes. Il répondra aux questions de conscience, puis choisira l'animal qui marchera à ses côtés.",
+			depart.map(func(id): return "%s — %s" % [Donnees.entree("combattants", "combattants", id).get("nom", id), q.get(id, {}).get("titre", "")]),
+			fiches.map(func(f): return Elements.couleur((f.get("elements", ["neutre"]) as Array)[0])),
+			func(i): return _fiche_heros(depart[i]))
+		Partie.equipe = [depart[choix_h]]
+		equipe = Partie.equipe
 	await _ecran("Le Cercle du Pacte", "Les pierres s'éveillent",
-		"Chaque héros va répondre à trois questions de conscience, puis dire où son cœur se sent chez lui. Ensuite, il choisira l'animal qui marchera à ses côtés.\n\n[color=#%s]Réponds d'instinct : tes réponses fixent l'alignement de départ de chaque héros, que le récit fera évoluer ensuite.[/color]" % C_GRIS.to_html(false),
+		(("Ton héros va répondre" if equipe.size() == 1 else "Chaque héros va répondre") + " à trois questions de conscience, puis dire où son cœur se sent chez lui. Ensuite, il choisira l'animal qui marchera à ses côtés.\n\n[color=#%s]Réponds d'instinct : tes réponses fixent l'alignement de départ de chaque héros, que le récit fera évoluer ensuite.[/color]" % C_GRIS.to_html(false)),
 		["Commencer"])
 	var resultats: Array = []
 	for id in equipe:
@@ -96,6 +107,7 @@ func _deroule() -> void:
 		e.choix["pacte_coeur"] = r.coeur
 		e.creature = Creature.nouvelle(r.animal)
 	Partie.drapeaux["pacte_fait"] = true
+	Partie.Plateforme.debloquer_succes("pacte_scelle")
 	Journal.info("Pacte scellé : " + ", ".join(resultats.map(func(r): return "%s + %s (%+d)" % [r.id, r.animal, r.jauge])))
 	Partie.zone = RETOUR
 	Partie.arrivee = "cercle"
@@ -130,6 +142,17 @@ func _choisir_animal(nom_heros: String, titre: String, element: String) -> Strin
 
 func _ordre_element(e: String) -> int:
 	return ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"].find(e)
+
+
+func _fiche_heros(id: String) -> String:
+	var f := Donnees.entree("combattants", "combattants", id)
+	var elems: Array = f.get("elements", [])
+	var t := "[font_size=20][b]%s[/b][/font_size]\n%s · %s · rangée %s\n\n" % [f.get("nom", id), str(f.get("role", "")).capitalize(),
+		", ".join(elems.map(func(e): return "[color=#%s]%s[/color]" % [Elements.couleur(e).lightened(0.2).to_html(false), Elements.nom(e)])),
+		"avant" if f.get("rangee", "avant") == "avant" else "arrière"]
+	for st in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
+		t += "%s %d   " % [NOMS_STATS.get(st, "VOL" if st == "volonte" else st), int(f.get(st, 0))]
+	return t
 
 
 func _fiche_animal(id: String) -> String:

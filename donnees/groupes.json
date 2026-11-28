@@ -1,11 +1,70 @@
 {
-	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur. xp : expérience donnée à chaque créature en cas de victoire. sauvage : bêtes capturables, qui reviennent au prochain lancement ; une entrée d'ennemis peut être {animal, niveau}.",
+	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = liste d'ennemis possibles, dans l'ordre de priorité : identifiant de combattants.json, ou {animal, niveau} pour une bête. menace = trivial, faible, moderee, severe ou extreme : le jeu remplit le budget de cette menace selon le nombre de héros (voir rencontres). max = nombre d'ennemis maximum. xp : expérience donnée à chaque créature en cas de victoire (la même quelle que soit la taille de l'équipe). sauvage : bêtes capturables, qui reviennent au prochain lancement.",
 	"equipe_depart": [
 		"aren",
 		"kael",
 		"lys",
 		"sena"
 	],
+	"rencontres": {
+		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut 20 % du budget (25 % dans le JDR d'origine) : en jeu vidéo, une petite équipe face à un seul ennemi a déjà l'avantage du nombre de tours.",
+		"heros_de_reference": 4,
+		"niveaux_par_rang": 3,
+		"budget": {
+			"trivial": [
+				40,
+				8
+			],
+			"faible": [
+				60,
+				12
+			],
+			"moderee": [
+				80,
+				16
+			],
+			"severe": [
+				120,
+				24
+			],
+			"extreme": [
+				160,
+				32
+			]
+		},
+		"cout_par_ecart": {
+			"-4": 10,
+			"-3": 15,
+			"-2": 20,
+			"-1": 30,
+			"0": 40,
+			"1": 60,
+			"2": 80,
+			"3": 120,
+			"4": 160
+		},
+		"affaibli": {
+			"pv_max": 0.75,
+			"attaque": 0.85,
+			"magie": 0.85,
+			"defense": 0.9,
+			"resistance": 0.9
+		},
+		"tres_affaibli": {
+			"pv_max": 0.55,
+			"attaque": 0.7,
+			"magie": 0.7,
+			"defense": 0.8,
+			"resistance": 0.8
+		},
+		"elite": {
+			"pv_max": 1.3,
+			"attaque": 1.15,
+			"magie": 1.15,
+			"defense": 1.1,
+			"resistance": 1.1
+		}
+	},
 	"groupes": {
 		"patrouille_imperiale": {
 			"nom": "Patrouille impériale",
@@ -15,7 +74,9 @@
 				"eclaireur_imperial",
 				"arbaletrier_imperial"
 			],
-			"xp": 60
+			"xp": 60,
+			"menace": "severe",
+			"max": 4
 		},
 		"renard_sauvage": {
 			"nom": "Renard roux sauvage",
@@ -27,7 +88,9 @@
 					"animal": "renard_roux",
 					"niveau": 2
 				}
-			]
+			],
+			"menace": "faible",
+			"max": 1
 		},
 		"sangliers_sauvages": {
 			"nom": "Sangliers sauvages",
@@ -43,7 +106,9 @@
 					"animal": "sanglier",
 					"niveau": 2
 				}
-			]
+			],
+			"menace": "moderee",
+			"max": 3
 		}
 	}
 }

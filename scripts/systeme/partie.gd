@@ -12,6 +12,7 @@ const FICHIER := "user://sauvegarde.json"
 
 const ARENE := "res://scenes/combat/arene.tscn"
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const REFUGE := "res://scenes/test/scene_test.tscn"
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -38,8 +39,15 @@ static var bestiaire := {}
 static var argent := 0
 ## objet -> quantité
 static var inventaire := {}
-## Identifiants de donnees/combattants.json. Vide = équipe de départ de groupes.json.
+## Héros joués : identifiants de donnees/combattants.json. Vide = les premiers héros
+## de equipe_depart (groupes.json), un par joueur. Voir equipe_active().
 static var equipe: Array = []
+## Nombre de joueurs de la partie (1 à 4). En solo : un seul héros et sa créature.
+## Les combats s'équilibrent sur le nombre de héros présents (groupes.json › equilibrage).
+static var nb_joueurs := 1
+## Solo, choisi en début de partie : « recrutement » (les autres héros rejoignent en route)
+## ou « seul » (un héros et sa créature tout le jeu).
+static var mode_solo := "recrutement"
 ## Stats changées pour un combattant : id -> {stat: valeur}. Utilisé par la triche et l'éditeur.
 static var modifs_combattants := {}
 ## Événements du monde, communs à toute l'équipe : nom -> valeur.
@@ -91,6 +99,8 @@ static func charger(forcer := false) -> void:
 	argent = int(d.get("argent", 0))
 	inventaire = d.get("inventaire", {})
 	equipe = d.get("equipe", [])
+	nb_joueurs = clampi(int(d.get("nb_joueurs", 1)), 1, 4)
+	mode_solo = str(d.get("mode_solo", "recrutement"))
 	modifs_combattants = d.get("modifs_combattants", {})
 	drapeaux = d.get("drapeaux", {})
 	temps_jeu = float(d.get("temps_jeu", 0.0))
@@ -121,6 +131,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"argent": argent,
 		"inventaire": inventaire,
 		"equipe": equipe,
+		"nb_joueurs": nb_joueurs,
+		"mode_solo": mode_solo,
 		"modifs_combattants": modifs_combattants,
 		"drapeaux": drapeaux,
 		"joueurs": joueurs,
@@ -130,6 +142,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"temps_jeu": temps_jeu,
 		"triche_active": triche_active,
 	}, "\t"))
+	fichier.close()
+	Plateforme.sauvegarde_ecrite(FICHIER)
 
 
 ## Convertit une ancienne sauvegarde vers le format actuel.
@@ -180,6 +194,14 @@ static func modifier_stat(id_combattant: String, stat: String, valeur) -> void:
 
 
 # --- Héros et joueurs ---
+
+## Les héros présents dans l'équipe : la liste choisie, sinon un héros par joueur.
+static func equipe_active() -> Array:
+	if not equipe.is_empty():
+		return equipe
+	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
+	return depart.slice(0, clampi(nb_joueurs, 1, maxi(1, depart.size())))
+
 
 static func etat_heros(id: String) -> Dictionary:
 	if not heros.has(id):
@@ -235,6 +257,7 @@ static func capturer(creature_capturee: Dictionary) -> void:
 	reserve.append(creature_capturee)
 	voir_animal(creature_capturee.animal)
 	bestiaire[creature_capturee.animal].captures = int(bestiaire[creature_capturee.animal].get("captures", 0)) + 1
+	Plateforme.debloquer_succes("premiere_capture")
 
 
 # --- Scènes ---
@@ -258,6 +281,8 @@ static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3,
 
 static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 	Journal.info("Fin de combat : %s." % ("victoire" if victoire else "défaite"))
+	if victoire:
+		Plateforme.debloquer_succes("premiere_victoire")
 	if victoire and combat_retour_zone != "":
 		var sauvage: bool = Donnees.entree("groupes", "groupes", combat_groupe).get("sauvage", false)
 		if sauvage:

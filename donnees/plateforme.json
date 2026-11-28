@@ -1,0 +1,9 @@
+{
+	"_info": "Réglages par plateforme. backend : « local » pour l'instant (gratuit, sans store). Plus tard : steam, google_play, app_store. qualite : réglages graphiques de départ selon l'appareil. port : port réseau de la coop en pair-à-pair.",
+	"backend": "local",
+	"port": 24780,
+	"qualite": {
+		"ordinateur": {"echelle_3d": 1.0, "msaa": 2},
+		"mobile": {"echelle_3d": 0.75, "msaa": 0, "fps_max": 60}
+	}
+}

@@ -11,6 +11,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const EditeurDonnees := preload("res://scripts/systeme/editeur_donnees.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
+const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 
 const C_FOND := Color(0.06, 0.05, 0.08, 0.94)
 const C_BRONZE := Color(0.56, 0.43, 0.25)
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_creer_overlay()
 	_enregistrer_commandes()
 	Journal.ecouteurs.append(_sur_journal)
+	Plateforme.appliquer_reglages(get_tree().root)
 	Journal.info("Jeu %s lancé. Console : touche ² ou F1." % Partie.VERSION_JEU)
 
 
@@ -280,6 +282,7 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("argent", _cmd_argent, "argent <n>", "Ajoute (ou retire, si négatif) de l'argent.", true)
 	ajouter_commande("objet", _cmd_objet, "objet <nom> [quantité]", "Ajoute un objet à l'inventaire.", true)
 	ajouter_commande("inventaire", _cmd_inventaire, "inventaire", "Affiche l'argent et l'inventaire.")
+	ajouter_commande("joueurs", _cmd_joueurs, "joueurs [1-4]", "Affiche ou change le nombre de joueurs (équilibrage des combats).", true)
 	ajouter_commande("equipe", _cmd_equipe, "equipe [id1 id2 …]", "Affiche ou remplace l'équipe (ids de combattants.json).", true)
 	ajouter_commande("stat", _cmd_stat, "stat <combattant> [stat valeur]", "Affiche les stats d'un combattant, ou en change une (gardé dans la sauvegarde).", true)
 	ajouter_commande("stat_reset", _cmd_stat_reset, "stat_reset [combattant]", "Annule les stats changées (toutes si aucun nom).", true)
@@ -301,6 +304,8 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("xp", _cmd_xp, "xp <heros> <n>", "Donne de l'expérience à la créature d'un héros.", true)
 	ajouter_commande("apprendre", _cmd_apprendre, "apprendre <heros> <competence>", "La créature apprend une compétence (donne ses points d'élément).", true)
 	ajouter_commande("points", _cmd_points, "points <heros> <element> <n>", "Fixe les points d'un élément de la créature.", true)
+	ajouter_commande("plateforme", _cmd_plateforme, "plateforme", "Plateforme, appareil et réglages (store, mobile, tactile).")
+	ajouter_commande("succes", _cmd_succes, "succes", "Succès débloqués.")
 	ajouter_commande("reserve", _cmd_reserve, "reserve", "Créatures capturées en réserve.")
 	ajouter_commande("bestiaire", _cmd_bestiaire, "bestiaire", "Animaux vus et capturés.")
 	ajouter_commande("liste", _cmd_liste, "liste <elements|competences|combattants|groupes>", "Liste les identifiants d'un fichier de données.")
@@ -391,6 +396,20 @@ func _cmd_inventaire(_a: Array) -> String:
 	return t if not Partie.inventaire.is_empty() else t + "\n  (inventaire vide)"
 
 
+func _cmd_plateforme(_a: Array) -> String:
+	return "Backend %s · %s · %s · tactile %s · joueur %s · %d joueur(s), mode solo %s" % [Plateforme.nom_backend(), OS.get_name(),
+		"mobile" if Plateforme.est_mobile() else "ordinateur", "oui" if Plateforme.tactile() else "non", Plateforme.nom_joueur(),
+		Partie.nb_joueurs, Partie.mode_solo]
+
+
+func _cmd_succes(_a: Array) -> String:
+	var t := "Succès :"
+	var defs := Plateforme.succes_definis()
+	for id in defs:
+		t += "\n  [%s] %s : %s" % ["x" if Plateforme.a_succes(id) else " ", defs[id].get("nom", id), defs[id].get("desc", "")]
+	return t
+
+
 func _cmd_reserve(_a: Array) -> String:
 	if Partie.reserve.is_empty():
 		return "Réserve vide. Apprivoise une bête sauvage en combat."
@@ -410,6 +429,12 @@ func _cmd_bestiaire(_a: Array) -> String:
 	return t
 
 
+func _cmd_joueurs(a: Array) -> String:
+	if not a.is_empty() and str(a[0]).is_valid_int():
+		Partie.nb_joueurs = clampi(int(a[0]), 1, 4)
+	return "%d joueur(s) · équipe : %s" % [Partie.nb_joueurs, ", ".join(Partie.equipe_active())]
+
+
 func _cmd_equipe(a: Array) -> String:
 	var connus := Donnees.table("combattants", "combattants")
 	if not a.is_empty():
@@ -417,7 +442,7 @@ func _cmd_equipe(a: Array) -> String:
 		if not inconnus.is_empty():
 			return "Inconnus : %s. Tape « liste combattants »." % ", ".join(inconnus)
 		Partie.equipe = a.duplicate()
-	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe_active()
 	return "Équipe : " + ", ".join(equipe)
 
 
@@ -500,7 +525,7 @@ func _cmd_drapeau(a: Array) -> String:
 
 
 func _cmd_heros(a: Array) -> String:
-	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe_active()
 	var ids: Array = a if not a.is_empty() else equipe
 	var t := ""
 	for id in ids:
@@ -531,7 +556,7 @@ func _creature_de(id: String) -> Dictionary:
 
 
 func _cmd_creature(a: Array) -> String:
-	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe_active()
 	var ids: Array = a if not a.is_empty() else equipe
 	var t := ""
 	for id in ids:
