@@ -394,3 +394,47 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 	passage.body_entered.connect(func(corps: Node3D) -> void:
 		if corps.is_in_group("heros"):
 			Partie.changer_zone(get_tree(), zone_cible, arrivee))
+
+
+func _ajouter_ennemi(id: String, pos: Vector3, nom: String, couleur: Color) -> void:
+	# Ennemi visible sur la carte : le toucher lance le combat. Il fait une petite ronde.
+	if id in Partie.ennemis_vaincus:
+		return
+	var ennemi := Node3D.new()
+	ennemi.position = pos
+	var corps := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.35
+	capsule.height = 1.5
+	capsule.material = _materiau(couleur)
+	corps.mesh = capsule
+	corps.position.y = 0.75
+	ennemi.add_child(corps)
+	var etiquette := Label3D.new()
+	etiquette.text = nom
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.position.y = 2.0
+	etiquette.font_size = 44
+	etiquette.outline_size = 12
+	etiquette.pixel_size = 0.006
+	etiquette.modulate = Color(1.0, 0.6, 0.55)
+	ennemi.add_child(etiquette)
+	var zone_contact := Area3D.new()
+	var forme := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.0
+	forme.shape = sphere
+	forme.position.y = 0.8
+	zone_contact.add_child(forme)
+	ennemi.add_child(zone_contact)
+	add_child(ennemi)
+	var ronde := create_tween().set_loops()
+	ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
+	ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
+	ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
+	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
+		if corps_touche.is_in_group("heros") and heros:
+			ronde.kill()
+			zone_contact.set_deferred("monitoring", false)
+			heros.bloque = true
+			Partie.lancer_combat(get_tree(), scene_file_path, heros.global_position, id))

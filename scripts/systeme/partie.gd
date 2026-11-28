@@ -11,6 +11,15 @@ static var a_une_position := false
 static var arrivee := ""
 static var _charge := false
 
+const ARENE := "res://scenes/combat/arene.tscn"
+const REFUGE := "res://scenes/test/scene_test.tscn"
+## Combat en cours : d'où l'on vient, et quel ennemi de la carte l'a déclenché.
+static var combat_retour_zone := ""
+static var combat_retour_position := Vector3.ZERO
+static var combat_ennemi := ""
+## Ennemis de la carte déjà battus (oubliés à la fermeture du jeu).
+static var ennemis_vaincus: Array = []
+
 
 static func charger() -> void:
 	if _charge:
@@ -48,3 +57,25 @@ static func changer_zone(arbre: SceneTree, zone_cible: String, point: String) ->
 	arrivee = point
 	a_une_position = false
 	arbre.change_scene_to_file.call_deferred(zone_cible)
+
+
+static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3, id_ennemi: String) -> void:
+	combat_retour_zone = zone_actuelle
+	combat_retour_position = pos
+	combat_ennemi = id_ennemi
+	arbre.change_scene_to_file.call_deferred(ARENE)
+
+
+static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
+	if victoire and combat_retour_zone != "":
+		if combat_ennemi != "":
+			ennemis_vaincus.append(combat_ennemi)
+		zone = combat_retour_zone
+		position = combat_retour_position
+		a_une_position = true
+	else:
+		# Défaite (ou arène lancée seule) : retour au dernier refuge.
+		zone = REFUGE
+		arrivee = "depart"
+		a_une_position = false
+	arbre.change_scene_to_file.call_deferred(zone)

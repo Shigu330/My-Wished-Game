@@ -53,5 +53,7 @@ func _construire_decor() -> void:
 		"Je n'ai rien à vendre pour l'instant. Mais repasse plus tard, qui sait ?",
 	]), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25))
 
+	_ajouter_ennemi("route_patrouille_1", Vector3(0.0, 0.0, -6.0), "Patrouille impériale", Color(0.55, 0.18, 0.20))
+
 	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), FORET, "depuis_route", "Bois de Cendre")
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(5.0, 2.0, 2.0), "", "", "Suite bientôt…")
