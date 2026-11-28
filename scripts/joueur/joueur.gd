@@ -11,11 +11,20 @@ extends CharacterBody3D
 ## Lecteur d'animations du modèle (attente, marche, course), branché par la scène.
 var animations: AnimationPlayer
 
+## Vrai pendant un dialogue : le héros ne bouge plus.
+var bloque := false
+
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+func _ready() -> void:
+	add_to_group("heros")
 
 
 func _physics_process(delta: float) -> void:
 	var entree := Input.get_vector("gauche", "droite", "haut", "bas")
+	if bloque:
+		entree = Vector2.ZERO
 	var direction := Vector3.ZERO
 
 	if camera:

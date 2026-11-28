@@ -7,6 +7,8 @@ const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 const Joueur := preload("res://scripts/joueur/joueur.gd")
 const CameraSuivi := preload("res://scripts/joueur/camera_suivi.gd")
+const BoiteDialogue := preload("res://scripts/systeme/boite_dialogue.gd")
+const Pnj := preload("res://scripts/monde/pnj.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
@@ -22,6 +24,7 @@ func _ready() -> void:
 	_creer_foret()
 	var heros := _creer_heros()
 	_creer_camera(heros)
+	_creer_dialogues()
 
 
 func _creer_controles() -> void:
@@ -30,6 +33,15 @@ func _creer_controles() -> void:
 	_action("bas", [KEY_S, KEY_DOWN], JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN)
 	_action("gauche", [KEY_Q, KEY_A, KEY_LEFT], JOY_AXIS_LEFT_X, -1.0, JOY_BUTTON_DPAD_LEFT)
 	_action("droite", [KEY_D, KEY_RIGHT], JOY_AXIS_LEFT_X, 1.0, JOY_BUTTON_DPAD_RIGHT)
+	if not InputMap.has_action("interagir"):
+		InputMap.add_action("interagir")
+		for touche in [KEY_E, KEY_SPACE, KEY_ENTER]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = touche
+			InputMap.action_add_event("interagir", ev)
+		var bouton := InputEventJoypadButton.new()
+		bouton.button_index = JOY_BUTTON_A
+		InputMap.action_add_event("interagir", bouton)
 
 
 func _action(nom: String, touches: Array, axe: JoyAxis, sens: float, bouton: JoyButton) -> void:
@@ -264,3 +276,37 @@ func _brancher_animations(racine: Node) -> AnimationPlayer:
 	if lecteur.has_animation("Idle"):
 		lecteur.play("Idle")
 	return lecteur
+
+
+func _creer_dialogues() -> void:
+	add_child(BoiteDialogue.new())
+
+	# Premier PNJ (visuel provisoire). Personnage et répliques originaux.
+	var pnj := Node3D.new()
+	pnj.set_script(Pnj)
+	pnj.nom = "Ysolde, garde-forestière"
+	pnj.lignes = PackedStringArray([
+		"Halte, voyageur. Peu de gens s'aventurent encore dans le Bois de Cendre.",
+		"Les éclaireurs de l'Empire ont été vus au nord. Ils cherchent les anciens cristaux.",
+		"Si tu comptes partir à l'aventure, il te faudra un compagnon. Une créature liée à toi.",
+		"Reviens me voir quand tu seras prêt. La forêt t'observe.",
+	])
+	pnj.position = Vector3(3.0, 0.0, -3.0)
+	var corps := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.3
+	capsule.height = 1.6
+	capsule.material = _materiau(Color(0.30, 0.45, 0.70))
+	corps.mesh = capsule
+	corps.position.y = 0.8
+	pnj.add_child(corps)
+	var obstacle := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var forme := CapsuleShape3D.new()
+	forme.radius = 0.3
+	forme.height = 1.6
+	col.shape = forme
+	col.position.y = 0.8
+	obstacle.add_child(col)
+	pnj.add_child(obstacle)
+	add_child(pnj)
