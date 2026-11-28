@@ -50,6 +50,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	# Les modèles 3D se lisent en arrière-plan pendant qu'on est au menu.
 	load("res://scripts/monde/modeles.gd").prechauffer()
+	load("res://scripts/monde/personnages.gd").prechauffer()
 	Outils.installer(get_tree())
 	Elements.charger()
 	set_anchors_preset(PRESET_FULL_RECT)

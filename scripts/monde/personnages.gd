@@ -16,6 +16,54 @@ const ANIMS_UTILES := ["Idle", "Walk", "Jog_Fwd", "Sprint"]
 static var substitutions := {}
 
 
+## Fichiers déjà chargés, gardés en mémoire : un .vrm coûte plusieurs secondes à charger,
+## il ne doit l'être qu'une fois (et pas à l'arrivée dans une zone, sinon tout se fige).
+static var _cache := {}
+static var _en_attente := {}
+
+
+## Lance en arrière-plan le chargement de tous les modèles de personnages, des animations
+## et des accessoires : quand une zone en a besoin, ils sont déjà prêts.
+static func prechauffer() -> void:
+	var chemins: Array = [ANIMATIONS]
+	for id in Donnees.table("apparences", "apparences"):
+		var a := apparence(str(id))
+		var m := str(a.get("modele", ""))
+		chemins.append(str(substitutions.get(m, m)))
+		for acc in a.get("accessoires", []):
+			if acc is Dictionary and str(acc.get("objet", "")) != "":
+				chemins.append(str(acc.objet))
+	for chemin in chemins:
+		if chemin == "" or _cache.has(chemin) or _en_attente.has(chemin) or not ResourceLoader.exists(chemin):
+			continue
+		if ResourceLoader.load_threaded_request(chemin, "PackedScene", true) == OK:
+			_en_attente[chemin] = true
+
+
+## Attend la fin des chargements lancés par prechauffer() (au début d'un étage, sous le
+## fondu d'entrée) : plus rien ne se charge ensuite en pleine marche.
+static func terminer() -> void:
+	for chemin in _en_attente.keys():
+		_en_attente.erase(chemin)
+		var scene := ResourceLoader.load_threaded_get(chemin) as PackedScene
+		if scene:
+			_cache[chemin] = scene
+
+
+static func _charger(chemin: String) -> PackedScene:
+	if _cache.has(chemin):
+		return _cache[chemin]
+	var scene: PackedScene = null
+	if _en_attente.has(chemin):
+		_en_attente.erase(chemin)
+		scene = ResourceLoader.load_threaded_get(chemin) as PackedScene
+	if scene == null:
+		scene = load(chemin) as PackedScene
+	if scene:
+		_cache[chemin] = scene
+	return scene
+
+
 static func apparence(id: String) -> Dictionary:
 	return Donnees.entree("apparences", "apparences", id)
 
@@ -36,17 +84,24 @@ static func creer(id_apparence: String) -> Node3D:
 	chemin = str(substitutions.get(chemin, chemin))
 	if chemin == "" or not ResourceLoader.exists(chemin):
 		return null
-	var scene := load(chemin) as PackedScene
+	var t0 := Time.get_ticks_usec()
+	var scene := _charger(chemin)
 	if scene == null:
 		return null
+	var t1 := Time.get_ticks_usec()
 	var racine := scene.instantiate() as Node3D
 	if racine == null:
 		return null
 	racine.name = "Personnage"
+	var t2 := Time.get_ticks_usec()
 	var lecteur := brancher_animations(racine)
 	if lecteur:
 		racine.set_meta("animations", lecteur)
+	var t3 := Time.get_ticks_usec()
 	ajouter_accessoires(racine, a.get("accessoires", []))
+	var t4 := Time.get_ticks_usec()
+	if t4 - t0 > 15000:
+		Journal.info("Mesure personnage %s : fichier %.0f ms, instance %.0f ms, animations %.0f ms, accessoires %.0f ms." % [id_apparence, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
 	return racine
 
 
@@ -65,7 +120,7 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 	if squelette == null or squelette.find_bone("Hips") == -1:
 		push_warning("Squelette non humanoïde, animations désactivées.")
 		return null
-	var source := load(ANIMATIONS) as PackedScene
+	var source := _charger(ANIMATIONS)
 	if source == null:
 		push_warning("Animations introuvables : " + ANIMATIONS)
 		return null
@@ -144,7 +199,7 @@ static func _objet(acc: Dictionary) -> Node3D:
 	var forme: Dictionary = acc.get("forme", {})
 	var chemin: String = str(acc.get("objet", ""))
 	if chemin != "" and ResourceLoader.exists(chemin):
-		var s := load(chemin) as PackedScene
+		var s := _charger(chemin)
 		if s:
 			var o := s.instantiate() as Node3D
 			if o:

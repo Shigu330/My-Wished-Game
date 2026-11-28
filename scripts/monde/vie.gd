@@ -27,23 +27,36 @@ static func reglages(zone) -> Dictionary:
 
 
 ## Peuple la zone. hasard : graine fixe, pour que la zone soit la même à chaque fois.
-static func peupler(zone: Node3D, graine: int) -> void:
+## etale : une étape par image (tronçon chargé en marchant), pour ne pas faire d'à-coup.
+static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 	var r := reglages(zone)
 	var h := RandomNumberGenerator.new()
 	h.seed = graine
+	var etapes: Array = []
 	if r.lisiere:
-		_lisiere(zone, r, h)
-	_herbes(zone, r, h)
-	_fleurs(zone, r, h)
-	_plantes(zone, r, h)
+		etapes.append(["lisière", func(): _lisiere(zone, r, h)])
+	etapes.append(["herbes", func(): _herbes(zone, r, h)])
+	etapes.append(["fleurs", func(): _fleurs(zone, r, h)])
+	etapes.append(["plantes", func(): _plantes(zone, r, h)])
 	for i in int(r.oiseaux):
-		_faune(zone, r, h, true)
-	for i in int(r.papillons):
-		_papillon(zone, r, h)
-	for i in int(r.lucioles):
-		_luciole(zone, h)
+		etapes.append(["oiseau", func(): _faune(zone, r, h, true)])
+	etapes.append(["insectes", func():
+		for i in int(r.papillons):
+			_papillon(zone, r, h)
+		for i in int(r.lucioles):
+			_luciole(zone, h)])
 	for i in int(r.betes):
-		_faune(zone, r, h, false)
+		etapes.append(["bête", func(): _faune(zone, r, h, false)])
+	var detail: PackedStringArray = []
+	for e in etapes:
+		if etale and (not is_instance_valid(zone) or not zone.is_inside_tree()):
+			return
+		var t0 := Time.get_ticks_usec()
+		e[1].call()
+		detail.append("%s %.1f" % [e[0], (Time.get_ticks_usec() - t0) / 1000.0])
+		if etale:
+			await zone.get_tree().process_frame
+	Journal.info("Mesure vie %s (ms) : %s." % [zone.name, ", ".join(detail)])
 
 
 # --- Placement ---

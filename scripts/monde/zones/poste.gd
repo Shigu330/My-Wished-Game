@@ -169,10 +169,10 @@ func _construire_decor() -> void:
 				"C'est le sergent Dabrel qui a la clé. Il dort à côté de ses caisses de cristal.",
 			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
 		else:
-			_ajouter_lieu("%s, prisonnier" % nom_p, PackedStringArray([
+			_ajouter_pnj("%s, prisonnier" % nom_p, PackedStringArray([
 				"La clé du sergent tourne dans la serrure. La cage s'ouvre.",
-			]), CAGE, "E : ouvrir la cage", func(): _delivrer(prisonnier), 0.0)
-			_ajouter_pnj(nom_p, PackedStringArray(["…"]), CAGE + Vector3(0.0, 0.0, -0.6), Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
+			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier),
+				"E : ouvrir la cage", func(): _delivrer(prisonnier))
 
 	if dabrel_battu:
 		# La lettre, sur la table du sergent.
@@ -185,11 +185,11 @@ func _construire_decor() -> void:
 		]), CENTRE + Vector3(-2.0, 0.0, -6.0), "E : lire la lettre" if not lettre_lue else "E : relire la lettre",
 			func(): Partie.drapeaux["lettre_poste"] = true, 1.7)
 		if not Partie.drapeaux.has("sort_dabrel"):
-			_ajouter_lieu("Sergent Dabrel, désarmé", PackedStringArray([
+			_ajouter_pnj("Sergent Dabrel", PackedStringArray([
 				"Dabrel est à genoux, sans arme. Son loup gronde, attaché à un pieu.",
 				"« Tuez-moi ou laissez-moi partir, mais décidez-vous. »",
-			]), CENTRE + Vector3(1.5, 0.0, -6.0), "E : décider de son sort", _sort_dabrel, 0.0)
-			_ajouter_pnj("Sergent Dabrel", PackedStringArray(["« Alors ? »"]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22), 0.0, "dabrel")
+			]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22), 0.0, "dabrel",
+				"E : décider de son sort", _sort_dabrel)
 
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), ROUTE, "depuis_poste", "Route marchande")
 	# La porte de la Montée : enchaînée par l'Empire tant que le sergent tient le camp.

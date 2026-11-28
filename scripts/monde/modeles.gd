@@ -45,6 +45,16 @@ static func prechauffer() -> void:
 				_en_attente[chemin] = true
 
 
+## Attend la fin des chargements lancés par prechauffer() (au début d'un étage, sous le
+## fondu d'entrée) : plus rien ne se charge ensuite en pleine marche.
+static func terminer() -> void:
+	for chemin in _en_attente.keys():
+		_en_attente.erase(chemin)
+		var scene := ResourceLoader.load_threaded_get(chemin) as PackedScene
+		if scene:
+			_cache[chemin] = scene
+
+
 ## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_y, estompable, animations: {Idle: "..."}}.
 static func entree(nom: String) -> Dictionary:
 	return Donnees.entree("modeles", "modeles", nom)

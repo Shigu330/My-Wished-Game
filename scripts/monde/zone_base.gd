@@ -58,13 +58,18 @@ func _ready() -> void:
 			rayon_coeur = c.rayon
 			# Sur la minimap et pour la vie (herbes, bêtes) : la place du tronc est prise.
 			_marquer_bati(coeur_local, Vector2.ONE * rayon_coeur * 2.0, Color(0.42, 0.30, 0.20), true)
+		var t0 := Time.get_ticks_usec()
 		_creer_sol()
+		var t1 := Time.get_ticks_usec()
 		_construire_decor()
+		var t2 := Time.get_ticks_usec()
 		_ajouter_bordures()
-		# La vie (herbes, fleurs, bêtes) vient une image plus tard : le coût du tronçon est étalé.
+		var t3 := Time.get_ticks_usec()
+		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, bordures %.1f ms." % [id_troncon, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0])
+		# La vie (herbes, fleurs, bêtes) vient ensuite, étalée sur plusieurs images.
 		await get_tree().process_frame
 		if is_inside_tree():
-			Vie.peupler(self, hash(id_troncon))
+			await Vie.peupler(self, hash(id_troncon), true)
 		return
 	Outils.installer(get_tree())
 	Partie.charger()
@@ -711,7 +716,9 @@ func _piece(parent: Node3D, genre, t: Vector3, pos: Vector3, mat: Material) -> M
 	return m
 
 
-func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0, modele := "") -> void:
+## « invite » et « action » : un PNJ qui sert aussi de lieu (décider d'un sort, ouvrir sa cage),
+## pour n'avoir qu'une seule interaction à cet endroit.
+func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0, modele := "", invite := "", action := Callable()) -> Node3D:
 	# « modele » : une apparence humaine (apparences.json) ou un modèle du catalogue (modeles.json).
 	# Sans fichier, une capsule de la couleur donnée le remplace.
 	var pnj := Node3D.new()
@@ -720,6 +727,9 @@ func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur:
 	pnj.lignes = lignes
 	pnj.position = pos
 	pnj.errance = errance
+	if invite != "":
+		pnj.invite = invite
+	pnj.action = action
 	var visuel: Node3D = null
 	if modele != "":
 		if not Personnages.apparence(modele).is_empty():
@@ -751,6 +761,7 @@ func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur:
 	pnj.add_child(obstacle)
 	add_child(pnj)
 	carte.append({"type": "pnj", "noeud": pnj, "texte": nom, "couleur": couleur})
+	return pnj
 
 
 func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arrivee: String, texte: String) -> void:

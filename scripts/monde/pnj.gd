@@ -27,6 +27,7 @@ var _hasard := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group("interactif")
 	_origine = position
 	_but = position
 	_hasard.seed = hash(nom)
@@ -99,8 +100,31 @@ func _marcher(oui: bool) -> void:
 		_anim("Walk" if oui else "Idle")
 
 
+## Plusieurs personnages ou lieux à portée : seul le plus proche du héros répond à la
+## touche et montre son invite (sinon deux invites « E » se superposent).
+func est_actif() -> bool:
+	if _heros == null or not is_instance_valid(_heros):
+		return false
+	var moi := _distance_heros()
+	for n in get_tree().get_nodes_in_group("interactif"):
+		if n == self or n._heros == null or not is_instance_valid(n._heros):
+			continue
+		var d: float = n._distance_heros()
+		if d < moi or (is_equal_approx(d, moi) and n.get_instance_id() < get_instance_id()):
+			return false
+	return true
+
+
+func _distance_heros() -> float:
+	var d := global_position - _heros.global_position
+	d.y = 0.0
+	return d.length()
+
+
 func _process(delta: float) -> void:
 	_temps += delta
+	if _invite:
+		_invite.visible = _heros != null and not _parle and not _heros.bloque and est_actif()
 	# Respiration : le corps se gonfle à peine.
 	for c in get_children():
 		if c is MeshInstance3D:
@@ -139,7 +163,7 @@ func _on_sortie(corps: Node3D) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _heros == null or not event.is_action_pressed("interagir"):
+	if _heros == null or not event.is_action_pressed("interagir") or not est_actif():
 		return
 	var boite := get_tree().get_first_node_in_group("boite_dialogue")
 	if boite == null or boite.est_ouverte():

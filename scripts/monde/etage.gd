@@ -37,6 +37,11 @@ func _ready() -> void:
 	_creer_ambiance()
 	add_child(BoiteDialogue.new())
 	load("res://scripts/monde/modeles.gd").prechauffer()
+	load("res://scripts/monde/personnages.gd").prechauffer()
+	var t0 := Time.get_ticks_usec()
+	load("res://scripts/monde/modeles.gd").terminer()
+	load("res://scripts/monde/personnages.gd").terminer()
+	Journal.info("Mesure : modèles prêts en %.0f ms au début de l'étage." % ((Time.get_ticks_usec() - t0) / 1000.0))
 	_creer_tour()
 	_troncons = Etages.troncons(id_etage)
 	if _troncons.is_empty():
@@ -54,6 +59,12 @@ func _ready() -> void:
 	minuterie.timeout.connect(_actualiser)
 	add_child(minuterie)
 	_creer_sauvegarde_auto()
+
+
+## Mesure : chaque image trop longue (à-coup visible) est notée dans le journal.
+func _process(delta: float) -> void:
+	if delta > 0.045 and Engine.get_process_frames() > 30:
+		Journal.info("Image lente : %.0f ms (tronçon %s, %d en chargement)." % [delta * 1000.0, troncon_actuel, _en_cours.size()])
 
 
 ## Retour d'un combat : l'étage avait été mis de côté (voir Partie.lancer_combat), il reprend
@@ -318,6 +329,7 @@ func _instancier(id: String, scene: PackedScene) -> Node3D:
 	if scene == null or _charges.has(id):
 		return _charges.get(id)
 	var t := _troncon(id)
+	var t0 := Time.get_ticks_usec()
 	var n := scene.instantiate() as Node3D
 	if n == null:
 		return null
@@ -332,7 +344,7 @@ func _instancier(id: String, scene: PackedScene) -> Node3D:
 	n.position = t.origine
 	add_child(n)
 	_charges[id] = n
-	Journal.info("Tronçon chargé : %s." % id)
+	Journal.info("Tronçon chargé : %s (%.1f ms)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
 	return n
 
 
