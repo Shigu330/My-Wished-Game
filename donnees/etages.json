@@ -56,6 +56,24 @@
 					"ordre": 4,
 					"sol": "#666e4b",
 					"feuilles": 0.35
+				},
+				"clairiere": {
+					"nom": "Clairière des cerfs",
+					"scene": "res://scenes/zones/clairiere.tscn",
+					"origine": [-30, 0, 90],
+					"taille": 60,
+					"ordre": 5,
+					"sol": "#5c7a45",
+					"feuilles": 0.3
+				},
+				"etang": {
+					"nom": "Étang aux rainettes",
+					"scene": "res://scenes/zones/etang.tscn",
+					"origine": [30, 0, 90],
+					"taille": 60,
+					"ordre": 6,
+					"sol": "#4e6a48",
+					"feuilles": 0.25
 				}
 			},
 			"_doc_tour": "L'étage est un anneau autour du cœur de la tour : « coeur » est la racine maîtresse (dedans : la Montée, une scène à part), « paroi » le rayon du mur de la tour, visible au loin.",
@@ -67,7 +85,7 @@
 				],
 				"rayon": 14
 			},
-			"paroi": 76,
+			"paroi": 128,
 			"_doc_sol": "Chaque tronçon donne la couleur de son sol (« sol ») et sa part de tapis de feuilles (« feuilles », 0..1) : le sol de l'étage est continu, les couleurs se fondent près des bords."
 		}
 	}

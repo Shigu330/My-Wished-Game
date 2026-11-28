@@ -3,6 +3,7 @@ extends "res://scripts/monde/zone_base.gd"
 ## Début de la démo. Formes provisoires, en attendant les modèles (Kenney, MegaKit).
 
 const FORET := "res://scenes/test/scene_test.tscn"
+const ETANG := "res://scenes/zones/etang.tscn"
 ## Maison des héros, au sud du hameau.
 const MAISON := Vector3(0.0, 0.0, 14.0)
 ## Le sanctuaire, au nord de la place.
@@ -14,8 +15,11 @@ func _init() -> void:
 	taille_terrain = 60.0
 	points_arrivee["depart"] = MAISON + Vector3(0.0, 1.0, -8.0)
 	points_arrivee["depuis_bois"] = Vector3(-25.0, 1.0, 0.0)
+	points_arrivee["depuis_etang"] = Vector3(8.0, 1.0, 25.0)
 	# Au nord, la palissade du Poste impérial ferme le passage : on fait le tour de la racine.
 	bords_fermes = ["nord"]
+	# Au hameau, seuls quelques écureuils et martinets : les grosses bêtes restent au bois.
+	vie = {"betes": 1, "oiseaux": 1, "faune_sol": [["ecureuil_roux", "proie", 2, 3]], "faune_air": [["martinet_noir", "proie", 2, 3]]}
 
 
 func _construire_decor() -> void:
@@ -30,6 +34,8 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(-17.5, 0.0, 0.0), Vector2(25.0, 4.0), Color(0.56, 0.46, 0.33))
 	_ajouter_bande(Vector3(0.0, 0.0, -9.0), Vector2(3.0, 8.0), Color(0.56, 0.46, 0.33))
 	_ajouter_bande(Vector3(0.0, 0.0, 0.0), Vector2(10.0, 10.0), Color(0.58, 0.48, 0.35))
+	# Un sentier descend au sud, vers l'Étang aux rainettes.
+	_ajouter_bande(Vector3(8.0, 0.0, 21.0), Vector2(2.5, 18.0), Color(0.54, 0.46, 0.34))
 
 	# Les maisons-souches.
 	_souche(MAISON, 3.0, "Maison des Appelés")
@@ -64,7 +70,8 @@ func _construire_decor() -> void:
 	for i in 34:
 		var pos := Vector3(hasard.randf_range(-23.0, 23.0), 0.0, hasard.randf_range(-23.0, 23.0))
 		if (absf(pos.x) < 4.0 and pos.z > 0.0) or (absf(pos.z) < 4.0 and pos.x < 0.0) or pos.length() < 9.0 \
-				or pos.distance_to(MAISON) < 6.0 or pos.distance_to(SANCTUAIRE) < 4.0:
+				or pos.distance_to(MAISON) < 6.0 or pos.distance_to(SANCTUAIRE) < 4.0 \
+				or (absf(pos.x - 8.0) < 3.5 and pos.z > 12.0):  # sentier de l'étang
 			continue
 		var gris := pos.z < -12.0 and hasard.randf() < 0.7
 		_ajouter_arbre(pos, hasard.randf_range(0.9, 1.6), tronc_mat, cendre_mat if gris else feuille_mat)
@@ -102,7 +109,10 @@ func _construire_decor() -> void:
 	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
 		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",
 		"Ta créature et toi vous sentez reposés. La partie est sauvegardée.",
-	]), sanct, "E : se recueillir", func(): Partie.sauver(chemin_scene(), heros.global_position), 2.1)
+		"Dans les bois et à l'étang, les bêtes sauvages reprennent leurs habitudes.",
+	]), sanct, "E : se recueillir", func():
+		Partie.sauvages_partis.clear()  # les bêtes battues ou apprivoisées reviennent
+		Partie.sauver(chemin_scene(), heros.global_position), 2.1)
 
 	# Habitants.
 	var nb := Partie.equipe_active().size()
@@ -142,6 +152,7 @@ func _construire_decor() -> void:
 		"Quelqu'un a gravé dessous, d'une main d'enfant : « la racine monte jusqu'au ciel ».",
 	]), Vector3(-24.0, 0.0, 3.0), "E : lire", Callable(), 2.1)
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), FORET, "depuis_hameau", "Bois de Cendre")
+	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), ETANG, "depuis_hameau", "Étang aux rainettes")
 
 
 func _nom_heros() -> String:

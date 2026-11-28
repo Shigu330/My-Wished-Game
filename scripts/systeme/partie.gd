@@ -27,6 +27,8 @@ const NOMS_ZONES := {
 	"res://scenes/zones/route.tscn": "Route marchande",
 	"res://scenes/zones/poste.tscn": "Poste impérial",
 	"res://scenes/zones/montee.tscn": "La Montée",
+	"res://scenes/zones/clairiere.tscn": "Clairière des cerfs",
+	"res://scenes/zones/etang.tscn": "Étang aux rainettes",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -35,6 +37,8 @@ const ZONES := {
 	"route": "res://scenes/zones/route.tscn",
 	"poste": "res://scenes/zones/poste.tscn",
 	"montee": "res://scenes/zones/montee.tscn",
+	"clairiere": "res://scenes/zones/clairiere.tscn",
+	"etang": "res://scenes/zones/etang.tscn",
 }
 
 # --- Monde ---

@@ -15,8 +15,11 @@ const PORTE := Vector3(-17.3, 0.0, 24.1)
 
 func _init() -> void:
 	couleur_sol = Color(0.40, 0.44, 0.30)
-	vie = {"herbes": 380, "fleurs": 14, "papillons": 1, "betes": 0, "oiseaux": 2,
-		"couleur_herbe": Color(0.42, 0.44, 0.34), "couleur_feuillage_2": Color(0.45, 0.45, 0.43)}
+	vie = {"herbes": 380, "fleurs": 14, "papillons": 1, "betes": 2, "oiseaux": 2,
+		"couleur_herbe": Color(0.42, 0.44, 0.34), "couleur_feuillage_2": Color(0.45, 0.45, 0.43),
+		# Aux abords du Poste rôdent des loups gris, attirés par les restes du camp.
+		"faune_sol": [["loup_gris", "predateur", 5, 7]],
+		"faune_air": [["milan_noir", "predateur", 3, 5], ["chouette_effraie", "neutre", 3, 6]]}
 	points_arrivee["depart"] = Vector3(-25.0, 1.0, 0.0)
 	points_arrivee["depuis_route"] = Vector3(-25.0, 1.0, 0.0)
 	points_arrivee["depuis_montee"] = PORTE + Vector3(4.0, 1.0, -4.0)

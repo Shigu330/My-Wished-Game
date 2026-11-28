@@ -51,6 +51,8 @@ var moral := 100.0
 var jauge := 0.0
 ## Bête sauvage (capturable) et animal correspondant ; « enfui » = a quitté le combat.
 var sauvage := false
+## Bête sauvage déjà éveillée (« flore ») : elle le reste une fois apprivoisée.
+var eveil := ""
 var animal := ""
 var enfui := false
 ## Créatures : niveau et héros lié.

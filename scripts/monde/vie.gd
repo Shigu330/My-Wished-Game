@@ -322,6 +322,28 @@ static func _hors(cote: String, d: float, k: float) -> Vector3:
 # --- Bêtes et petites vies ---
 
 ## Un papillon qui volette près du sol.
+static func _aura_flore(b: Node3D, h: RandomNumberGenerator, haut: float) -> void:
+	var pivot := Node3D.new()
+	pivot.position.y = haut * 0.55
+	b.add_child(pivot)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.45, 0.85, 0.40)
+	mat.emission_enabled = true
+	mat.emission = Color(0.45, 0.85, 0.40)
+	mat.emission_energy_multiplier = 1.4
+	for k in 5:
+		var f := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(0.09, 0.015, 0.05)
+		q.material = mat
+		f.mesh = q
+		var a := TAU * k / 5.0
+		f.position = Vector3(cos(a), h.randf_range(-0.2, 0.25), sin(a)) * maxf(0.45, haut * 0.5)
+		pivot.add_child(f)
+	var t := pivot.create_tween().set_loops()
+	t.tween_property(pivot, "rotation:y", TAU, 5.0).from(0.0)
+
+
 static func _papillon(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> void:
 	var p := _point_libre(zone, h, 3.0)
 	if p.x == INF:
@@ -373,13 +395,16 @@ static func _luciole(zone: Node3D, h: RandomNumberGenerator) -> void:
 	t.tween_property(l, "position", base, 2.0).set_trans(Tween.TRANS_SINE)
 
 
-## Faune sauvage par défaut : [animal, tempérament]. Une zone peut donner les siennes
-## (vie.faune_sol, vie.faune_air) et la fourchette de niveaux (vie.niveaux).
+## Faune sauvage par défaut : [animal, tempérament, niveau min, niveau max] (niveaux du document
+## de l'étage 1). Une zone donne les siennes avec vie.faune_sol et vie.faune_air ; une espèce
+## répétée dans la liste y est plus fréquente.
 const FAUNE_SOL := [
-	["cerf_elaphe", "proie"], ["cerf_elaphe", "proie"], ["ecureuil_roux", "proie"], ["hermine", "proie"],
-	["renard_roux", "predateur"], ["sanglier", "predateur"], ["blaireau", "neutre"],
+	["renard_roux", "predateur", 2, 4], ["sanglier", "predateur", 2, 5], ["ecureuil_roux", "proie", 2, 4],
+	["ecureuil_roux", "proie", 2, 4],
 ]
-const FAUNE_AIR := [["martinet_noir", "proie"], ["martinet_noir", "proie"], ["chouette_effraie", "neutre"], ["milan_noir", "predateur"]]
+const FAUNE_AIR := [["chouette_effraie", "neutre", 3, 6], ["martinet_noir", "proie", 2, 4]]
+## Un individu sur dix est déjà éveillé dans sa forme Flore (plus fort, plus rare).
+const PART_EVEILLES := 0.1
 
 
 ## Une bête sauvage : elle se promène, et la toucher lance le combat (on peut l'apprivoiser).
@@ -390,8 +415,8 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 	var choix: Array = liste[h.randi() % liste.size()]
 	var animal: String = choix[0]
 	var temperament: String = choix[1] if choix.size() > 1 else "neutre"
-	var niv_min_max: Array = r.get("niveaux", [1, 3])
-	var niveau := h.randi_range(int(niv_min_max[0]), int(niv_min_max[1]))
+	var niveau := h.randi_range(int(choix[2]) if choix.size() > 2 else 1, int(choix[3]) if choix.size() > 3 else 3)
+	var eveille := h.randf() < PART_EVEILLES
 	var points: Array = []
 	var p0 := _point_libre(zone, h, 5.0)
 	if p0.x == INF:
@@ -408,13 +433,19 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 	var modele: Node3D = Modeles.instancier(animal, h.randi())
 	if modele == null:
 		return
-	var nom := str(Donnees.entree("animaux", "animaux", animal).get("nom", animal.capitalize()))
-	var groupe := "faune_%s_%d" % [animal, niveau]
+	var fiche := Donnees.entree("animaux", "animaux", animal)
+	var nom := str(fiche.get("nom", animal.capitalize()))
+	if eveille:
+		nom = str(fiche.get("eveils", {}).get("flore", nom))
+	var groupe := "faune_%s_%d%s" % [animal, niveau, "_flore" if eveille else ""]
 	if Donnees.entree("groupes", "groupes", groupe).is_empty():
+		var bete := {"animal": animal, "niveau": niveau}
+		if eveille:
+			bete["eveil"] = "flore"
 		Donnees.ajouter("groupes", "groupes", groupe, {
-			"nom": "%s sauvage" % nom, "couleur": "#b07a3a", "sauvage": true, "niveau_fixe": true,
-			"xp": 14 + 9 * niveau, "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
-			"ennemis": [{"animal": animal, "niveau": niveau}],
+			"nom": "%s sauvage" % nom, "couleur": "#5fa356" if eveille else "#b07a3a", "sauvage": true, "niveau_fixe": true,
+			"xp": int((14 + 9 * niveau) * (1.5 if eveille else 1.0)), "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
+			"ennemis": [bete],
 		})
 	var b := Node3D.new()
 	b.name = "Faune_" + animal
@@ -440,6 +471,10 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 	etiquette.outline_size = 10
 	etiquette.pixel_size = 0.006
 	etiquette.modulate = Color(0.95, 0.62, 0.52) if temperament == "predateur" else Color(0.95, 0.90, 0.78)
+	if eveille:
+		# Forme Flore : nom vert, et des feuilles qui tournent autour de la bête.
+		etiquette.modulate = Color(0.62, 0.92, 0.55)
+		_aura_flore(b, h, haut + (1.15 if volant else 0.0))
 	etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
 	etiquette.visibility_range_end = 15.0
 	etiquette.visibility_range_end_margin = 2.0

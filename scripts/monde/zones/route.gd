@@ -6,7 +6,9 @@ const FORET := "res://scenes/test/scene_test.tscn"
 
 func _init() -> void:
 	couleur_sol = Color(0.50, 0.55, 0.34)
-	vie = {"herbes": 600, "fleurs": 110, "papillons": 7, "betes": 3, "couleur_herbe": Color(0.42, 0.52, 0.28)}
+	vie = {"herbes": 600, "fleurs": 110, "papillons": 7, "betes": 4, "couleur_herbe": Color(0.42, 0.52, 0.28),
+		"faune_sol": [["ecureuil_roux", "proie", 2, 4], ["blaireau", "neutre", 3, 5], ["hermine", "proie", 4, 6], ["hermine", "proie", 4, 6]],
+		"faune_air": [["martinet_noir", "proie", 2, 4], ["milan_noir", "predateur", 3, 5]]}
 	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_foret"] = Vector3(0.0, 1.0, 24.0)
 	points_arrivee["depuis_poste"] = Vector3(24.0, 1.0, 0.0)

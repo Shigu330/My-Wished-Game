@@ -574,6 +574,7 @@ func _executer(acteur, id: String, cible) -> void:
 				cible.enfui = true
 				var etat := Creature.nouvelle(cible.animal)
 				etat.niveau = cible.niveau
+				etat.eveil = cible.eveil
 				Partie.capturer(etat)
 				_bulle(cible, "Apprivoisé !", C_OR)
 				_ecrire("[color=#%s]%s apprivoise %s (%d %%). Il rejoint la réserve.[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche))])
@@ -1116,9 +1117,11 @@ func _fiches(ids: Array) -> Array:
 			if bete.is_empty() or Creature.animal(id.get("animal", "")).is_empty():
 				continue
 			bete.niveau = int(id.get("niveau", 1))
+			bete.eveil = str(id.get("eveil", ""))  # « flore » : un individu déjà éveillé
 			var fb := Creature.fiche_combat(bete, "", Creature.animal(bete.animal).get("rangee", "avant"))
 			fb.id = "sauvage_%d" % liste.size()
-			fb.nom = Creature.animal(bete.animal).get("nom", bete.animal)
+			fb.nom = Creature.nom(bete) if bete.eveil != "" else Creature.animal(bete.animal).get("nom", bete.animal)
+			fb.eveil = bete.eveil
 			fb.role = "bête sauvage"
 			fb.sauvage = true
 			fb.animal = bete.animal

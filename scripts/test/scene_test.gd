@@ -6,14 +6,18 @@ const PACTE := "res://scenes/pacte/pacte.tscn"
 ## Le Cercle du Pacte, au nord-est du bois, au pied de la racine maîtresse (le cœur de la tour).
 const CERCLE := Vector3(6.0, 0.0, -18.0)
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
+const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
 
 
 func _init() -> void:
 	# Le bois grise : moins de fleurs, des lisières mêlées de cendre, quelques lucioles.
-	vie = {"herbes": 480, "fleurs": 30, "papillons": 2, "lucioles": 6, "betes": 2, "couleur_feuillage_2": Color(0.46, 0.46, 0.44)}
+	vie = {"herbes": 480, "fleurs": 30, "papillons": 2, "lucioles": 6, "betes": 4, "couleur_feuillage_2": Color(0.46, 0.46, 0.44),
+		"faune_sol": [["renard_roux", "predateur", 2, 4], ["sanglier", "predateur", 2, 5], ["ecureuil_roux", "proie", 2, 4]],
+		"faune_air": [["chouette_effraie", "neutre", 3, 6]]}
 	points_arrivee["depuis_route"] = Vector3(0.0, 1.0, -24.0)
 	points_arrivee["cercle"] = CERCLE + Vector3(-2.5, 1.0, 1.5)
 	points_arrivee["depuis_hameau"] = Vector3(24.0, 1.0, 0.0)
+	points_arrivee["depuis_clairiere"] = Vector3(0.0, 1.0, 24.0)
 
 
 func _construire_decor() -> void:
@@ -29,13 +33,15 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(16.0, 0.0, 0.0), Vector2(28.0, 4.0), Color(0.55, 0.45, 0.32))
 	_ajouter_bande(Vector3(0.0, 0.0, -14.0), Vector2(4.0, 32.0), Color(0.55, 0.45, 0.32))
 	_ajouter_bande(Vector3(3.0, 0.0, -11.0), Vector2(3.0, 2.5), Color(0.55, 0.45, 0.32))
+	# Une sente à peine tracée part au sud, vers la Clairière des cerfs.
+	_ajouter_bande(Vector3(0.0, 0.0, 20.0), Vector2(2.5, 16.0), Color(0.52, 0.44, 0.32))
 
 	# Graine fixe : la forêt est la même à chaque lancement.
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 330
 	for i in 45:
 		var pos := Vector3(hasard.randf_range(-27.0, 27.0), 0.0, hasard.randf_range(-27.0, 27.0))
-		if pos.length() < 5.0 or (absf(pos.x) < 3.0 and pos.z < 0.0) or (absf(pos.z) < 3.0 and pos.x > 0.0) or pos.distance_to(CERCLE) < 5.0:
+		if pos.length() < 5.0 or (absf(pos.x) < 3.0 and pos.z < 0.0) or (absf(pos.z) < 3.0 and pos.x > 0.0) or pos.distance_to(CERCLE) < 5.0 or (absf(pos.x) < 3.5 and pos.z > 14.0):
 			continue  # clairière au départ, chemin et Cercle dégagés
 		_ajouter_arbre(pos, hasard.randf_range(0.8, 1.5), tronc_mat, feuille_mat)
 	for i in 12:
@@ -116,3 +122,4 @@ func _construire_decor() -> void:
 
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), HAMEAU, "depuis_bois", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ROUTE, "depuis_foret", "Route marchande")
+	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), CLAIRIERE, "depuis_bois", "Clairière des cerfs")
