@@ -109,7 +109,24 @@ static func _fusionner(base: Dictionary, ajout: Dictionary) -> Dictionary:
 	return r
 
 
-static func _trouver_mods() -> Array:
+## Tous les mods installés, actifs ou non (pour le menu Mods).
+static func tous_les_mods() -> Array:
+	return _trouver_mods(true)
+
+
+## Active ou désactive un mod (écrit « actif » dans son mod.json). Effet après rechargement.
+static func activer_mod(dossier: String, actif: bool) -> void:
+	var chemin := dossier.path_join("mod.json")
+	var info = _lire_json(chemin) if FileAccess.file_exists(chemin) else {}
+	if not info is Dictionary:
+		info = {}
+	info["actif"] = actif
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(info, "\t"))
+
+
+static func _trouver_mods(inclure_inactifs := false) -> Array:
 	var mods: Array = []
 	var racines := [OS.get_executable_path().get_base_dir().path_join("mods"), "user://mods"]
 	for racine in racines:
@@ -121,12 +138,13 @@ static func _trouver_mods() -> Array:
 			var info = _lire_json(dossier.path_join("mod.json")) if FileAccess.file_exists(dossier.path_join("mod.json")) else {}
 			if not info is Dictionary:
 				continue
-			if info.get("actif", true) == false:
+			if info.get("actif", true) == false and not inclure_inactifs:
 				continue
 			mods.append({
 				"id": sous, "dossier": dossier,
 				"nom": info.get("nom", sous), "version": str(info.get("version", "")),
 				"auteur": info.get("auteur", ""), "priorite": float(info.get("priorite", 0)),
+				"description": info.get("description", ""), "actif": info.get("actif", true) != false,
 			})
 	mods.sort_custom(func(a, b): return a.priorite < b.priorite or (a.priorite == b.priorite and a.id < b.id))
 	return mods

@@ -8,12 +8,21 @@ const VERSION_JEU := "0.3.0"
 ## Format du fichier de sauvegarde. À augmenter quand il change, avec une
 ## conversion dans _migrer() pour que les anciennes sauvegardes restent lisibles.
 const VERSION_FORMAT := 5
+## Ancien fichier unique (avant les emplacements), repris dans l'emplacement 1.
 const FICHIER := "user://sauvegarde.json"
+const NB_EMPLACEMENTS := 3
+## Emplacement de sauvegarde utilisé (1 à 3), choisi au menu principal.
+static var emplacement := 1
 
 const ARENE := "res://scenes/combat/arene.tscn"
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const REFUGE := "res://scenes/test/scene_test.tscn"
+## Nom affiché de chaque zone (menu Charger).
+const NOMS_ZONES := {
+	"res://scenes/test/scene_test.tscn": "Bois de Cendre",
+	"res://scenes/zones/route.tscn": "Route marchande",
+}
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
 	"foret": "res://scenes/test/scene_test.tscn",
@@ -79,15 +88,97 @@ static var combat_graine := 0
 static var _charge := false
 
 
+static func fichier(n := 0) -> String:
+	return "user://sauvegarde_%d.json" % (n if n > 0 else emplacement)
+
+
+## Résumé d'un emplacement pour le menu : {} s'il est vide.
+static func resume(n: int) -> Dictionary:
+	_reprendre_ancien_fichier()
+	if not FileAccess.file_exists(fichier(n)):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(fichier(n)))
+	return d if d is Dictionary else {"illisible": true}
+
+
+## L'emplacement sauvegardé le plus récemment (0 s'il n'y en a aucun).
+static func dernier_emplacement() -> int:
+	var meilleur := 0
+	var date := ""
+	for n in range(1, NB_EMPLACEMENTS + 1):
+		var r := resume(n)
+		if not r.is_empty() and not r.has("illisible") and str(r.get("date", "")) > date:
+			date = str(r.get("date", ""))
+			meilleur = n
+	return meilleur
+
+
+static func effacer_emplacement(n: int) -> void:
+	if FileAccess.file_exists(fichier(n)):
+		DirAccess.remove_absolute(fichier(n))
+
+
+static func _reprendre_ancien_fichier() -> void:
+	if FileAccess.file_exists(FICHIER) and not FileAccess.file_exists(fichier(1)):
+		DirAccess.rename_absolute(FICHIER, fichier(1))
+
+
+## Remet tout l'état de la partie à zéro (nouvelle partie).
+static func reinitialiser() -> void:
+	zone = ""
+	position = Vector3.ZERO
+	a_une_position = false
+	arrivee = ""
+	ennemis_vaincus = []
+	sauvages_partis = []
+	reserve = []
+	bestiaire = {}
+	argent = 0
+	inventaire = {}
+	equipe = []
+	nb_joueurs = 1
+	mode_solo = "recrutement"
+	modifs_combattants = {}
+	drapeaux = {}
+	joueurs = {"local": {"nom": Plateforme.nom_joueur()}}
+	heros = {}
+	temps_jeu = 0.0
+	dieu = false
+	sans_rencontres = false
+
+
+## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
+static func nouvelle_partie(arbre: SceneTree, n: int, mode: String) -> void:
+	reinitialiser()
+	emplacement = n
+	mode_solo = mode
+	_charge = true
+	Journal.info("Nouvelle partie : emplacement %d, mode %s." % [n, mode])
+	arrivee = "depart"
+	arbre.change_scene_to_file.call_deferred(REFUGE)
+
+
+## Charge l'emplacement n et y emmène le joueur.
+static func continuer(arbre: SceneTree, n: int) -> void:
+	emplacement = n
+	charger(true)
+	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
+	if cible == REFUGE and not a_une_position:
+		arrivee = "depart"
+	arbre.change_scene_to_file.call_deferred(cible)
+
+
 static func charger(forcer := false) -> void:
 	if _charge and not forcer:
 		return
 	_charge = true
-	if not FileAccess.file_exists(FICHIER):
+	_reprendre_ancien_fichier()
+	if not FileAccess.file_exists(fichier()):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
+	reinitialiser()
+	var d = JSON.parse_string(FileAccess.get_file_as_string(fichier()))
 	if not d is Dictionary:
-		Journal.erreur("Sauvegarde illisible : " + FICHIER)
+		Journal.erreur("Sauvegarde illisible : " + fichier())
 		return
 	d = _migrer(d)
 	zone = str(d.get("zone", ""))
@@ -117,11 +208,11 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	zone = zone_actuelle
 	position = pos
 	a_une_position = true
-	var fichier := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if fichier == null:
+	var f := FileAccess.open(fichier(), FileAccess.WRITE)
+	if f == null:
 		Journal.erreur("Sauvegarde impossible : " + error_string(FileAccess.get_open_error()))
 		return
-	fichier.store_string(JSON.stringify({
+	f.store_string(JSON.stringify({
 		"version_format": VERSION_FORMAT,
 		"version_jeu": VERSION_JEU,
 		"date": Time.get_datetime_string_from_system(),
@@ -142,8 +233,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"temps_jeu": temps_jeu,
 		"triche_active": triche_active,
 	}, "\t"))
-	fichier.close()
-	Plateforme.sauvegarde_ecrite(FICHIER)
+	f.close()
+	Plateforme.sauvegarde_ecrite(fichier())
 
 
 ## Convertit une ancienne sauvegarde vers le format actuel.

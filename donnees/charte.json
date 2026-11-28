@@ -1,0 +1,24 @@
+{
+	"_info": "Charte du Reliquaire : couleurs et polices de l'interface. Les mods peuvent les remplacer. Les couleurs des éléments restent dans elements.json.",
+	"couleurs": {
+		"nuit": "#0d1218",
+		"pierre": "#161f29",
+		"pierre_claire": "#1d2834",
+		"or": "#c9a961",
+		"or_pale": "#e6d3a0",
+		"cristal": "#9fe3e0",
+		"ivoire": "#ece6d6",
+		"brume": "#93a0ab",
+		"empire": "#d9505e",
+		"amethyste": "#a68cf0",
+		"moral": "#e2b85a"
+	},
+	"polices": {
+		"titre": "res://assets/ui/polices/Marcellus-Regular.woff2",
+		"titre_sc": "res://assets/ui/polices/MarcellusSC-Regular.woff2",
+		"texte": "res://assets/ui/polices/SourceSans3.woff2",
+		"chiffres": "res://assets/ui/polices/BarlowSemiCondensed-SemiBold.woff2",
+		"histoire": "res://assets/ui/polices/Alegreya.woff2"
+	},
+	"opacite_panneau": 0.92
+}

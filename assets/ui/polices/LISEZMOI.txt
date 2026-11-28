@@ -1,0 +1,7 @@
+Polices de la Charte du Reliquaire, toutes sous SIL Open Font License 1.1 (gratuites, même pour un jeu vendu) :
+- Marcellus et Marcellus SC — Astigmatic
+- Source Sans 3 — Paul D. Hunt, Adobe
+- Barlow Semi Condensed — Jeremy Tribby
+- Alegreya — Juan Pablo del Peral, Huerta Tipográfica
+Source : Google Fonts (fonts.google.com). Texte de la licence : https://openfontlicense.org
+Sous-ensemble « latin » (français et langues d'Europe de l'Ouest).

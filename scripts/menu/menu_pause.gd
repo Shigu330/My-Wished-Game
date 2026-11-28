@@ -1,0 +1,89 @@
+extends CanvasLayer
+## Menu pause en exploration (Échap / Start) : reprendre, sauvegarder, menu principal, quitter.
+
+signal ferme
+
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Charte := preload("res://scripts/systeme/charte.gd")
+const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+const MENU := "res://scenes/menu/menu_principal.tscn"
+
+var _info: Label
+var _premier: Button
+
+
+func _ready() -> void:
+	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var racine := Control.new()
+	racine.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.theme = Charte.theme()
+	add_child(racine)
+	var voile := ColorRect.new()
+	voile.color = Color(Charte.couleur("nuit"), 0.7)
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.add_child(voile)
+	var p := PanelContainer.new()
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(380, 0)
+	p.position = Vector2(-190, -170)
+	racine.add_child(p)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	p.add_child(col)
+	var t := Label.new()
+	t.text = "Pause"
+	t.add_theme_font_override("font", Charte.police("titre_sc"))
+	t.add_theme_font_size_override("font_size", 28)
+	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	col.add_child(t)
+	_premier = _bouton(col, "Reprendre", fermer)
+	_bouton(col, "Sauvegarder", func():
+		_sauver()
+		_info.text = "Partie sauvegardée (emplacement %d)." % Partie.emplacement)
+	_bouton(col, "Menu principal", func():
+		_sauver()
+		get_tree().paused = false
+		get_tree().change_scene_to_file.call_deferred(MENU)
+		queue_free())
+	if not Plateforme.est_mobile():
+		_bouton(col, "Quitter le jeu", func():
+			_sauver()
+			get_tree().quit())
+	_info = Label.new()
+	_info.add_theme_font_size_override("font_size", 15)
+	_info.add_theme_color_override("font_color", Charte.couleur("brume"))
+	_info.text = "Emplacement %d · la partie se sauvegarde aussi en quittant." % Partie.emplacement
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_info)
+	get_tree().paused = true
+	_premier.grab_focus.call_deferred()
+
+
+func _bouton(parent: Control, texte: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = texte
+	b.add_theme_font_override("font", Charte.police("titre"))
+	b.add_theme_font_size_override("font_size", 22)
+	b.pressed.connect(action)
+	b.mouse_entered.connect(func(): b.grab_focus())
+	parent.add_child(b)
+	return b
+
+
+func _sauver() -> void:
+	var sc := get_tree().current_scene
+	if sc and sc.get("heros") is Node3D:
+		Partie.sauver(sc.scene_file_path, sc.heros.global_position)
+
+
+func fermer() -> void:
+	get_tree().paused = false
+	ferme.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		fermer()

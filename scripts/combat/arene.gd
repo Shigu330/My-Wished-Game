@@ -12,6 +12,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
+const Controles := preload("res://scripts/systeme/controles.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
@@ -541,7 +542,7 @@ func _menu_competences(c) -> void:
 		if not COMPETENCES.has(id):
 			continue
 		var comp: Dictionary = COMPETENCES[id]
-		var touche: String = "D / X" if id == "defendre" else "P / Y"
+		var touche: String = (Controles.texte_touches("se_defendre" if id == "defendre" else "passer") + (" / X" if id == "defendre" else " / Y"))
 		var b := _bouton("%s   [%s]" % [comp.nom, touche], C_GRIS.lightened(0.25), func(): _menu_cibles(c, id))
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
@@ -670,10 +671,10 @@ var _c_au_menu = null
 func _unhandled_input(event: InputEvent) -> void:
 	if _c_au_menu != null and event.is_pressed() and not event.is_echo():
 		var raccourci := ""
-		if event is InputEventKey:
-			raccourci = {KEY_D: "defendre", KEY_P: "passer"}.get(event.keycode, "")
-		elif event is InputEventJoypadButton:
-			raccourci = {JOY_BUTTON_X: "defendre", JOY_BUTTON_Y: "passer"}.get(event.button_index, "")
+		if InputMap.has_action("se_defendre") and event.is_action_pressed("se_defendre"):
+			raccourci = "defendre"
+		elif InputMap.has_action("passer") and event.is_action_pressed("passer"):
+			raccourci = "passer"
 		if raccourci != "":
 			get_viewport().set_input_as_handled()
 			var c = _c_au_menu

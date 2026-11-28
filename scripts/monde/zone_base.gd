@@ -12,6 +12,7 @@ const Pnj := preload("res://scripts/monde/pnj.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
+const Controles := preload("res://scripts/systeme/controles.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
@@ -86,37 +87,8 @@ func _notification(quoi: int) -> void:
 
 
 func _creer_controles() -> void:
-	# Clavier (ZQSD, WASD, flèches) et manette (stick gauche, croix).
-	_action("haut", [KEY_Z, KEY_W, KEY_UP], JOY_AXIS_LEFT_Y, -1.0, JOY_BUTTON_DPAD_UP)
-	_action("bas", [KEY_S, KEY_DOWN], JOY_AXIS_LEFT_Y, 1.0, JOY_BUTTON_DPAD_DOWN)
-	_action("gauche", [KEY_Q, KEY_A, KEY_LEFT], JOY_AXIS_LEFT_X, -1.0, JOY_BUTTON_DPAD_LEFT)
-	_action("droite", [KEY_D, KEY_RIGHT], JOY_AXIS_LEFT_X, 1.0, JOY_BUTTON_DPAD_RIGHT)
-	if not InputMap.has_action("interagir"):
-		InputMap.add_action("interagir")
-		for touche in [KEY_E, KEY_SPACE, KEY_ENTER]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = touche
-			InputMap.action_add_event("interagir", ev)
-		var bouton := InputEventJoypadButton.new()
-		bouton.button_index = JOY_BUTTON_A
-		InputMap.action_add_event("interagir", bouton)
-
-
-func _action(nom: String, touches: Array, axe: JoyAxis, sens: float, bouton: JoyButton) -> void:
-	if InputMap.has_action(nom):
-		return
-	InputMap.add_action(nom, 0.3)
-	for touche in touches:
-		var ev := InputEventKey.new()
-		ev.physical_keycode = touche
-		InputMap.action_add_event(nom, ev)
-	var stick := InputEventJoypadMotion.new()
-	stick.axis = axe
-	stick.axis_value = sens
-	InputMap.action_add_event(nom, stick)
-	var croix := InputEventJoypadButton.new()
-	croix.button_index = bouton
-	InputMap.action_add_event(nom, croix)
+	# Toutes les actions et leurs touches (remappables) : voir systeme/controles.gd.
+	Controles.installer()
 
 
 func _materiau(couleur: Color, contour := true) -> ShaderMaterial:

@@ -1,0 +1,87 @@
+extends RefCounted
+## Charte du Reliquaire : couleurs, polices et cadres communs à tous les écrans.
+## Les valeurs viennent de donnees/charte.json (moddable).
+
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+
+static var _polices := {}
+
+
+static func couleur(nom: String) -> Color:
+	return Donnees.couleur(Donnees.valeur("charte", "couleurs", {}).get(nom), Color.MAGENTA)
+
+
+static func police(role: String) -> Font:
+	if _polices.has(role):
+		return _polices[role]
+	var chemin: String = Donnees.valeur("charte", "polices", {}).get(role, "")
+	var f: Font = null
+	if chemin != "" and ResourceLoader.exists(chemin):
+		f = load(chemin)
+	if f == null:
+		f = ThemeDB.fallback_font
+	if role == "texte" and f is FontFile:
+		# Source Sans 3 est une police variable : une variante semi-grasse pour les boutons.
+		pass
+	_polices[role] = f
+	return f
+
+
+## Cadre de pierre à coins biseautés (approché par des coins arrondis courts) et filet coloré.
+static func cadre(filet: Color, fond := Color(), epaisseur := 1, marge := 14) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fond if fond != Color() else Color(couleur("pierre"), float(Donnees.valeur("charte", "opacite_panneau", 0.92)))
+	s.border_color = filet
+	s.set_border_width_all(epaisseur)
+	s.set_corner_radius_all(3)
+	s.corner_detail = 1  # coins coupés à 45°, comme un biseau
+	s.set_content_margin_all(marge)
+	return s
+
+
+## Thème commun : boutons, libellés, curseurs, cases à cocher.
+static func theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = police("texte")
+	t.default_font_size = 20
+	var ivoire := couleur("ivoire")
+	var cristal := couleur("cristal")
+	var brume := couleur("brume")
+	for type in ["Button", "OptionButton", "CheckButton", "CheckBox"]:
+		var normal := cadre(Color(couleur("or"), 0.35), Color(couleur("pierre_claire"), 0.9), 1, 10)
+		var survol := cadre(cristal, Color(cristal.darkened(0.75), 0.95), 2, 10)
+		var appui := cadre(cristal, Color(cristal.darkened(0.6), 0.95), 2, 10)
+		var inactif := cadre(Color(brume, 0.2), Color(couleur("pierre"), 0.6), 1, 10)
+		t.set_stylebox("normal", type, normal)
+		t.set_stylebox("hover", type, survol)
+		t.set_stylebox("focus", type, survol)
+		t.set_stylebox("pressed", type, appui)
+		t.set_stylebox("disabled", type, inactif)
+		t.set_color("font_color", type, ivoire)
+		t.set_color("font_hover_color", type, ivoire)
+		t.set_color("font_focus_color", type, ivoire)
+		t.set_color("font_pressed_color", type, cristal)
+		t.set_color("font_disabled_color", type, Color(brume, 0.55))
+	t.set_color("font_color", "Label", ivoire)
+	t.set_color("default_color", "RichTextLabel", ivoire)
+	t.set_font("normal_font", "RichTextLabel", police("texte"))
+	t.set_font("bold_font", "RichTextLabel", police("texte"))
+	t.set_stylebox("panel", "PanelContainer", cadre(couleur("or")))
+	t.set_stylebox("panel", "PopupMenu", cadre(couleur("or"), Color(couleur("pierre"), 0.98), 1, 8))
+	t.set_color("font_color", "PopupMenu", ivoire)
+	t.set_color("font_hover_color", "PopupMenu", cristal)
+	t.set_stylebox("hover", "PopupMenu", cadre(cristal, Color(cristal.darkened(0.75), 0.95), 1, 4))
+	var rail := StyleBoxFlat.new()
+	rail.bg_color = Color(0.04, 0.06, 0.08)
+	rail.set_corner_radius_all(3)
+	rail.content_margin_top = 4
+	rail.content_margin_bottom = 4
+	t.set_stylebox("slider", "HSlider", rail)
+	var plein := rail.duplicate() as StyleBoxFlat
+	plein.bg_color = Color(couleur("or"), 0.8)
+	t.set_stylebox("grabber_area", "HSlider", plein)
+	var plein_survol := plein.duplicate() as StyleBoxFlat
+	plein_survol.bg_color = cristal
+	t.set_stylebox("grabber_area_highlight", "HSlider", plein_survol)
+	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	return t

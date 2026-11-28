@@ -12,6 +12,8 @@ const Elements := preload("res://scripts/combat/elements.gd")
 const EditeurDonnees := preload("res://scripts/systeme/editeur_donnees.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+const Controles := preload("res://scripts/systeme/controles.gd")
+const Options := preload("res://scripts/systeme/options.gd")
 
 const C_FOND := Color(0.06, 0.05, 0.08, 0.94)
 const C_BRONZE := Color(0.56, 0.43, 0.25)
@@ -35,6 +37,7 @@ var _editeur: CanvasLayer = null
 
 
 static func installer(arbre: SceneTree) -> void:
+	Controles.installer()
 	if instance != null and is_instance_valid(instance):
 		return
 	var o = load("res://scripts/systeme/outils.gd").new()
@@ -50,17 +53,36 @@ func _ready() -> void:
 	_enregistrer_commandes()
 	Journal.ecouteurs.append(_sur_journal)
 	Plateforme.appliquer_reglages(get_tree().root)
+	Options.appliquer(get_tree().root)
 	Journal.info("Jeu %s lancé. Console : touche ² ou F1." % Partie.VERSION_JEU)
 
 
 func _process(delta: float) -> void:
-	if not get_tree().paused:
+	var sc := get_tree().current_scene
+	if not get_tree().paused and sc and not sc.scene_file_path.begins_with("res://scenes/menu"):
 		Partie.temps_jeu += delta
 	if _overlay.visible:
 		_overlay_minuteur -= delta
 		if _overlay_minuteur <= 0.0:
 			_overlay_minuteur = 0.25
 			_maj_overlay()
+
+
+var _pause: CanvasLayer = null
+
+
+## Échap / Start en exploration : menu pause (pas en combat ni dans les menus).
+func _unhandled_input(event: InputEvent) -> void:
+	if not InputMap.has_action("pause") or not event.is_action_pressed("pause"):
+		return
+	if _pause != null and is_instance_valid(_pause):
+		return
+	var sc := get_tree().current_scene
+	if sc == null or not sc.get("heros") is Node3D or get_tree().paused:
+		return
+	get_viewport().set_input_as_handled()
+	_pause = load("res://scripts/menu/menu_pause.gd").new()
+	add_child(_pause)
 
 
 func _input(event: InputEvent) -> void:
