@@ -106,6 +106,7 @@
 		},
 		"loup_de_cendre": {
 			"nom": "Loup de cendre",
+			"modele": "loup_de_cendre",
 			"role": "bête",
 			"elements": [
 				"faune"
@@ -283,6 +284,7 @@
 			],
 			"rangee": "avant",
 			"silhouette": "racine",
+			"modele": "racine_vive",
 			"niveau": 6,
 			"pv_max": 80,
 			"attaque": 13,

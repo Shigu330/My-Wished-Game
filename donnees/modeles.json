@@ -1,4 +1,758 @@
 {
-	"_doc": "Catalogue des modèles 3D des packs gratuits (voir scripts/monde/modeles.gd et les SOURCES.txt des dossiers assets/). Clé = nom utilisé par le jeu (décor, animal, PNJ, monstre). fichiers : un ou plusieurs .glb (variantes) ; hauteur : taille voulue en mètres (sinon echelle) ; rotation_y : pour que le modèle regarde vers +Z ; estompable : la caméra peut le rendre transparent ; animations : rôles imposés (Idle, Walk, Run, Attack, Hit, Death) si les noms du pack ne sont pas reconnus. Un mod peut remplacer une entrée.",
-	"modeles": {}
+ "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
+ "modeles": {
+  "arbre": {
+   "fichiers": [
+    "res://assets/decors/nature/tree.glb",
+    "res://assets/decors/nature/tree_2.glb",
+    "res://assets/decors/nature/tree_3.glb",
+    "res://assets/decors/nature/tree_4.glb",
+    "res://assets/decors/nature/tree_5.glb"
+   ],
+   "hauteur": 5.0,
+   "estompable": true
+  },
+  "pin": {
+   "fichiers": [
+    "res://assets/decors/nature/pine.glb",
+    "res://assets/decors/nature/pine_2.glb",
+    "res://assets/decors/nature/pine_3.glb",
+    "res://assets/decors/nature/pine_4.glb",
+    "res://assets/decors/nature/pine_5.glb"
+   ],
+   "hauteur": 6.0,
+   "estompable": true
+  },
+  "arbre_mort": {
+   "fichiers": [
+    "res://assets/decors/nature/dead_tree.glb",
+    "res://assets/decors/nature/dead_tree_2.glb",
+    "res://assets/decors/nature/dead_tree_3.glb",
+    "res://assets/decors/nature/dead_tree_4.glb",
+    "res://assets/decors/nature/dead_tree_5.glb"
+   ],
+   "hauteur": 4.5,
+   "estompable": true
+  },
+  "arbre_tordu": {
+   "fichiers": [
+    "res://assets/decors/nature/twisted_tree.glb",
+    "res://assets/decors/nature/twisted_tree_2.glb",
+    "res://assets/decors/nature/twisted_tree_3.glb",
+    "res://assets/decors/nature/twisted_tree_4.glb",
+    "res://assets/decors/nature/twisted_tree_5.glb"
+   ],
+   "hauteur": 5.0,
+   "estompable": true
+  },
+  "rocher": {
+   "fichiers": [
+    "res://assets/decors/nature/rock_medium.glb",
+    "res://assets/decors/nature/rock_medium_2.glb",
+    "res://assets/decors/nature/rock_medium_3.glb"
+   ],
+   "hauteur": 1.0
+  },
+  "caillou": {
+   "fichiers": [
+    "res://assets/decors/nature/pebble_round.glb",
+    "res://assets/decors/nature/pebble_round_2.glb",
+    "res://assets/decors/nature/pebble_round_3.glb",
+    "res://assets/decors/nature/pebble_round_4.glb",
+    "res://assets/decors/nature/pebble_round_5.glb"
+   ],
+   "hauteur": 0.3
+  },
+  "pierre_taillee": {
+   "fichiers": [
+    "res://assets/decors/nature/pebble_square.glb",
+    "res://assets/decors/nature/pebble_square_2.glb",
+    "res://assets/decors/nature/pebble_square_3.glb",
+    "res://assets/decors/nature/pebble_square_4.glb",
+    "res://assets/decors/nature/pebble_square_5.glb",
+    "res://assets/decors/nature/pebble_square_6.glb"
+   ],
+   "hauteur": 0.9
+  },
+  "buisson": {
+   "fichiers": [
+    "res://assets/decors/nature/bush_with_flowers.glb"
+   ],
+   "hauteur": 0.9
+  },
+  "buisson_roux": {
+   "fichiers": [
+    "res://assets/decors/nature/bush.glb"
+   ],
+   "hauteur": 0.9
+  },
+  "fougere": {
+   "fichiers": [
+    "res://assets/decors/nature/fern.glb",
+    "res://assets/decors/nature/plant.glb",
+    "res://assets/decors/nature/plant_big_2.glb"
+   ],
+   "hauteur": 0.7,
+   "contour": false
+  },
+  "fleurs": {
+   "fichiers": [
+    "res://assets/decors/nature/flower_group.glb",
+    "res://assets/decors/nature/flower_group_2.glb",
+    "res://assets/decors/nature/flower_single.glb",
+    "res://assets/decors/nature/flower_single_2.glb"
+   ],
+   "hauteur": 0.45,
+   "contour": false
+  },
+  "champignons": {
+   "fichiers": [
+    "res://assets/decors/nature/mushroom.glb",
+    "res://assets/decors/nature/mushroom_laetiporus.glb"
+   ],
+   "hauteur": 0.3
+  },
+  "herbe": {
+   "fichiers": [
+    "res://assets/decors/nature/grass.glb",
+    "res://assets/decors/nature/grass_wispy.glb",
+    "res://assets/decors/nature/grass_wispy_2.glb",
+    "res://assets/decors/nature/tall_grass.glb",
+    "res://assets/decors/nature/clover.glb",
+    "res://assets/decors/nature/clover_2.glb"
+   ],
+   "hauteur": 0.45,
+   "contour": false,
+   "ombre": false
+  },
+  "dalles": {
+   "fichiers": [
+    "res://assets/decors/nature/rock_path_round_wide.glb",
+    "res://assets/decors/nature/rock_path_round_thin.glb",
+    "res://assets/decors/nature/rock_path_round_small.glb",
+    "res://assets/decors/nature/rock_path_round_small_2.glb",
+    "res://assets/decors/nature/rock_path_round_small_3.glb"
+   ],
+   "hauteur": 0.12,
+   "contour": false,
+   "ombre": false
+  },
+  "maison": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_house_2.glb",
+    "res://assets/decors/village/fantasy_house_3.glb"
+   ],
+   "hauteur": 6.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "maison_pierre": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_house.glb"
+   ],
+   "hauteur": 4.5,
+   "estompable": true,
+   "centrer": true
+  },
+  "auberge": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_inn.glb"
+   ],
+   "hauteur": 6.5,
+   "estompable": true,
+   "centrer": true
+  },
+  "scierie": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_sawmill.glb"
+   ],
+   "hauteur": 5.5,
+   "estompable": true,
+   "centrer": true
+  },
+  "ecurie": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_stable.glb"
+   ],
+   "hauteur": 5.5,
+   "estompable": true,
+   "centrer": true
+  },
+  "caserne": {
+   "fichiers": [
+    "res://assets/decors/village/fantasy_barracks.glb"
+   ],
+   "hauteur": 5.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "forge": {
+   "fichiers": [
+    "res://assets/decors/village/blacksmith.glb"
+   ],
+   "hauteur": 4.5,
+   "estompable": true,
+   "centrer": true
+  },
+  "puits": {
+   "fichiers": [
+    "res://assets/decors/village/well.glb"
+   ],
+   "hauteur": 2.4,
+   "centrer": true
+  },
+  "etal": {
+   "fichiers": [
+    "res://assets/decors/village/market_stand.glb",
+    "res://assets/decors/village/market_stand_2.glb"
+   ],
+   "hauteur": 2.6,
+   "centrer": true
+  },
+  "charrette": {
+   "fichiers": [
+    "res://assets/decors/village/cart.glb"
+   ],
+   "hauteur": 1.7,
+   "centrer": true
+  },
+  "tonneau": {
+   "fichiers": [
+    "res://assets/decors/village/barrel.glb"
+   ],
+   "hauteur": 0.95,
+   "centrer": true
+  },
+  "caisse": {
+   "fichiers": [
+    "res://assets/decors/village/crate.glb"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "sacs": {
+   "fichiers": [
+    "res://assets/decors/village/bags.glb",
+    "res://assets/decors/village/bag.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true
+  },
+  "ballot": {
+   "fichiers": [
+    "res://assets/decors/village/package.glb",
+    "res://assets/decors/village/package_2.glb"
+   ],
+   "hauteur": 0.7,
+   "centrer": true
+  },
+  "foin": {
+   "fichiers": [
+    "res://assets/decors/village/hay.glb"
+   ],
+   "hauteur": 0.6,
+   "centrer": true
+  },
+  "banc": {
+   "fichiers": [
+    "res://assets/decors/village/bench.glb",
+    "res://assets/decors/village/bench_2.glb"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "chaudron": {
+   "fichiers": [
+    "res://assets/decors/village/cauldron.glb"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "foyer": {
+   "fichiers": [
+    "res://assets/decors/village/bonfire.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true
+  },
+  "barriere": {
+   "fichiers": [
+    "res://assets/decors/village/fence.glb"
+   ],
+   "hauteur": 1.0,
+   "centrer": true
+  },
+  "palissade": {
+   "fichiers": [
+    "res://assets/decors/village/fence_2.glb",
+    "res://assets/decors/village/fence_3.glb"
+   ],
+   "hauteur": 1.1,
+   "centrer": true
+  },
+  "moulin": {
+   "fichiers": [
+    "res://assets/decors/village/mill.glb"
+   ],
+   "hauteur": 7.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "kiosque": {
+   "fichiers": [
+    "res://assets/decors/village/gazebo.glb"
+   ],
+   "hauteur": 3.2,
+   "centrer": true
+  },
+  "poulailler": {
+   "fichiers": [
+    "res://assets/decors/village/chickencoop.glb"
+   ],
+   "hauteur": 2.0,
+   "centrer": true
+  },
+  "tour_cloche": {
+   "fichiers": [
+    "res://assets/decors/village/bell_tower.glb"
+   ],
+   "hauteur": 9.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "escalier_pierre": {
+   "fichiers": [
+    "res://assets/decors/village/stairs.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true
+  },
+  "tente": {
+   "fichiers": [
+    "res://assets/decors/camp/tent.glb"
+   ],
+   "hauteur": 2.3,
+   "centrer": true
+  },
+  "feu": {
+   "fichiers": [
+    "res://assets/decors/camp/bonfire.glb"
+   ],
+   "hauteur": 0.9,
+   "centrer": true
+  },
+  "torche": {
+   "fichiers": [
+    "res://assets/decors/camp/wooden_torch.glb"
+   ],
+   "hauteur": 1.7,
+   "centrer": true
+  },
+  "rondin": {
+   "fichiers": [
+    "res://assets/decors/camp/wood_log.glb"
+   ],
+   "hauteur": 0.35,
+   "centrer": true
+  },
+  "piege": {
+   "fichiers": [
+    "res://assets/decors/camp/bear_trap.glb"
+   ],
+   "hauteur": 0.25,
+   "centrer": true
+  },
+  "marmite": {
+   "fichiers": [
+    "res://assets/decors/camp/pot.glb",
+    "res://assets/decors/camp/pot_2.glb"
+   ],
+   "hauteur": 0.28,
+   "centrer": true
+  },
+  "hache": {
+   "fichiers": [
+    "res://assets/decors/camp/axe.glb"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "pelle": {
+   "fichiers": [
+    "res://assets/decors/camp/shovel.glb"
+   ],
+   "hauteur": 1.2,
+   "centrer": true
+  },
+  "sac_a_dos": {
+   "fichiers": [
+    "res://assets/decors/camp/backpack.glb"
+   ],
+   "hauteur": 0.6,
+   "centrer": true
+  },
+  "renard_roux": {
+   "fichiers": [
+    "res://assets/creatures/fox.glb"
+   ],
+   "hauteur": 0.7,
+   "centrer": true
+  },
+  "cerf_elaphe": {
+   "fichiers": [
+    "res://assets/creatures/stag.glb"
+   ],
+   "hauteur": 1.9,
+   "centrer": true
+  },
+  "loup_gris": {
+   "fichiers": [
+    "res://assets/creatures/wolf.glb"
+   ],
+   "hauteur": 0.95,
+   "centrer": true
+  },
+  "loup_de_cendre": {
+   "fichiers": [
+    "res://assets/creatures/wolf.glb"
+   ],
+   "hauteur": 1.05,
+   "centrer": true,
+   "gris": 0.85,
+   "teinte": [
+    0.85,
+    0.85,
+    0.9
+   ]
+  },
+  "sanglier": {
+   "fichiers": [
+    "res://assets/creatures/pig.glb"
+   ],
+   "hauteur": 0.85,
+   "centrer": true,
+   "teinte": [
+    0.45,
+    0.32,
+    0.24
+   ],
+   "gris": 0.15
+  },
+  "blaireau": {
+   "fichiers": [
+    "res://assets/creatures/raccoon.glb"
+   ],
+   "hauteur": 0.45,
+   "centrer": true,
+   "gris": 0.55,
+   "teinte": [
+    0.8,
+    0.8,
+    0.82
+   ]
+  },
+  "ecureuil_roux": {
+   "fichiers": [
+    "res://assets/creatures/raccoon.glb"
+   ],
+   "hauteur": 0.38,
+   "centrer": true,
+   "teinte": [
+    1.3,
+    0.72,
+    0.42
+   ]
+  },
+  "chouette_effraie": {
+   "fichiers": [
+    "res://assets/creatures/bird.glb"
+   ],
+   "hauteur": 0.55,
+   "centrer": true,
+   "gris": 0.7,
+   "teinte": [
+    1.35,
+    1.25,
+    1.05
+   ],
+   "vole": true
+  },
+  "hermine": {
+   "fichiers": [
+    "res://assets/creatures/fox.glb"
+   ],
+   "hauteur": 0.42,
+   "centrer": true,
+   "gris": 0.9,
+   "teinte": [
+    1.6,
+    1.6,
+    1.6
+   ]
+  },
+  "taureau": {
+   "fichiers": [
+    "res://assets/creatures/bull.glb"
+   ],
+   "hauteur": 1.6,
+   "centrer": true
+  },
+  "bouc": {
+   "fichiers": [
+    "res://assets/creatures/sheep.glb"
+   ],
+   "hauteur": 1.0,
+   "centrer": true,
+   "teinte": [
+    0.85,
+    0.75,
+    0.6
+   ]
+  },
+  "ours_brun": {
+   "fichiers": [
+    "res://assets/creatures/husky.glb"
+   ],
+   "hauteur": 1.3,
+   "centrer": true,
+   "teinte": [
+    0.6,
+    0.42,
+    0.3
+   ]
+  },
+  "loutre": {
+   "fichiers": [
+    "res://assets/creatures/raccoon.glb"
+   ],
+   "hauteur": 0.4,
+   "centrer": true,
+   "teinte": [
+    0.55,
+    0.42,
+    0.32
+   ]
+  },
+  "pangolin": {
+   "fichiers": [
+    "res://assets/creatures/raccoon.glb"
+   ],
+   "hauteur": 0.4,
+   "centrer": true,
+   "teinte": [
+    0.85,
+    0.72,
+    0.5
+   ]
+  },
+  "rainette": {
+   "fichiers": [
+    "res://assets/monstres/frog_2.glb"
+   ],
+   "hauteur": 0.35,
+   "centrer": true
+  },
+  "tortue": {
+   "fichiers": [
+    "res://assets/monstres/frog.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true,
+   "teinte": [
+    0.6,
+    0.7,
+    0.45
+   ]
+  },
+  "paresseux": {
+   "fichiers": [
+    "res://assets/monstres/monkroose.glb"
+   ],
+   "hauteur": 0.8,
+   "centrer": true,
+   "teinte": [
+    0.75,
+    0.62,
+    0.5
+   ]
+  },
+  "aigle_royal": {
+   "fichiers": [
+    "res://assets/creatures/bird.glb"
+   ],
+   "hauteur": 0.7,
+   "centrer": true,
+   "teinte": [
+    0.7,
+    0.5,
+    0.3
+   ],
+   "vole": true
+  },
+  "milan_noir": {
+   "fichiers": [
+    "res://assets/creatures/bird.glb"
+   ],
+   "hauteur": 0.6,
+   "centrer": true,
+   "teinte": [
+    0.5,
+    0.4,
+    0.35
+   ],
+   "vole": true
+  },
+  "martinet_noir": {
+   "fichiers": [
+    "res://assets/creatures/bird.glb"
+   ],
+   "hauteur": 0.45,
+   "centrer": true,
+   "teinte": [
+    0.3,
+    0.3,
+    0.35
+   ],
+   "vole": true
+  },
+  "heron_cendre": {
+   "fichiers": [
+    "res://assets/creatures/bird.glb"
+   ],
+   "hauteur": 0.9,
+   "centrer": true,
+   "gris": 0.9,
+   "vole": true
+  },
+  "anguille_electrique": {
+   "fichiers": [
+    "res://assets/monstres/snake.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true,
+   "teinte": [
+    1.1,
+    1.0,
+    0.5
+   ]
+  },
+  "lapin": {
+   "fichiers": [
+    "res://assets/creatures/raccoon.glb"
+   ],
+   "hauteur": 0.3,
+   "centrer": true,
+   "teinte": [
+    0.95,
+    0.82,
+    0.65
+   ]
+  },
+  "biche": {
+   "fichiers": [
+    "res://assets/creatures/deer.glb"
+   ],
+   "hauteur": 1.5,
+   "centrer": true
+  },
+  "racine_vive": {
+   "fichiers": [
+    "res://assets/monstres/tree_spikes.glb"
+   ],
+   "hauteur": 1.8,
+   "centrer": true,
+   "teinte": [
+    0.75,
+    0.65,
+    0.6
+   ],
+   "gris": 0.3
+  },
+  "racine_mere": {
+   "fichiers": [
+    "res://assets/monstres/tree_spikes.glb"
+   ],
+   "hauteur": 3.2,
+   "centrer": true,
+   "teinte": [
+    0.7,
+    0.6,
+    0.55
+   ],
+   "gris": 0.35
+  },
+  "mere_racine_tronc": {
+   "fichiers": [
+    "res://assets/decors/nature/twisted_tree_4.glb"
+   ],
+   "hauteur": 7.5,
+   "centrer": true,
+   "gris": 0.95,
+   "teinte": [
+    0.95,
+    0.95,
+    0.9
+   ]
+  },
+  "pnj_hulotte": {
+   "fichiers": [
+    "res://assets/personnages/pnj/hooded_adventurer.glb"
+   ],
+   "hauteur": 1.6,
+   "centrer": true,
+   "teinte": [
+    0.9,
+    0.85,
+    0.95
+   ]
+  },
+  "pnj_ysolde": {
+   "fichiers": [
+    "res://assets/personnages/pnj/adventurer.glb"
+   ],
+   "hauteur": 1.72,
+   "centrer": true
+  },
+  "pnj_tobie": {
+   "fichiers": [
+    "res://assets/personnages/pnj/farmer.glb"
+   ],
+   "hauteur": 1.82,
+   "centrer": true
+  },
+  "pnj_bastien": {
+   "fichiers": [
+    "res://assets/personnages/pnj/adventurer_2.glb"
+   ],
+   "hauteur": 1.78,
+   "centrer": true
+  },
+  "pnj_pernelle": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_in_dress.glb"
+   ],
+   "hauteur": 1.66,
+   "centrer": true
+  },
+  "pnj_maelle": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman.glb"
+   ],
+   "hauteur": 1.62,
+   "centrer": true,
+   "teinte": [
+    0.95,
+    0.9,
+    0.8
+   ]
+  },
+  "fleurs_violettes": {
+   "fichiers": [
+    "res://assets/decors/nature/plant_2.glb",
+    "res://assets/decors/nature/plant_big.glb"
+   ],
+   "hauteur": 0.6,
+   "contour": false
+  }
+ }
 }

@@ -5,10 +5,11 @@ extends RefCounted
 ## Chaque zone règle les quantités dans sa variable « vie » (voir zone_base.gd).
 
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
+const Modeles := preload("res://scripts/monde/modeles.gd")
 
 ## Réglages par défaut d'une zone en plein air.
 const DEFAUT := {
-	"herbes": 520, "fleurs": 70, "oiseaux": 3, "papillons": 5, "lucioles": 0, "betes": 2,
+	"herbes": 520, "fleurs": 70, "plantes": 40, "oiseaux": 3, "papillons": 5, "lucioles": 0, "betes": 2,
 	"lisiere": true, "couleur_herbe": Color(0.30, 0.46, 0.26), "couleur_feuillage": Color(0.22, 0.38, 0.25),
 	"couleur_feuillage_2": Color(0.28, 0.44, 0.27), "fleurs_couleurs": [Color(0.95, 0.92, 0.80), Color(0.95, 0.78, 0.32), Color(0.70, 0.55, 0.88)],
 }
@@ -31,6 +32,7 @@ static func peupler(zone: Node3D, graine: int) -> void:
 		_lisiere(zone, r, h)
 	_herbes(zone, r, h)
 	_fleurs(zone, r, h)
+	_plantes(zone, r, h)
 	for i in int(r.oiseaux):
 		_oiseau(zone, h)
 	for i in int(r.papillons):
@@ -84,9 +86,49 @@ static func _multi(zone: Node3D, mesh: Mesh, transforms: Array) -> void:
 	zone.add_child(mi)
 
 
+## Pose un modèle du catalogue en MultiMesh : « places » = [[variante, transformation], …].
+## Rend faux si le modèle manque (l'appelant garde ses formes simples).
+static func _multi_modele(zone: Node3D, nom: String, places: Array, reglages := {}) -> bool:
+	var nb := Modeles.nb_variantes(nom)
+	if nb == 0:
+		return false
+	var reg := reglages.duplicate()
+	reg["estompable"] = false
+	var par_variante: Array = []
+	for v in nb:
+		par_variante.append([])
+	for p in places:
+		par_variante[int(p[0]) % nb].append(p[1])
+	for v in nb:
+		if par_variante[v].is_empty():
+			continue
+		for paire in Modeles.maillages(nom, v, reg):
+			var local: Transform3D = paire[1]
+			var liste: Array = []
+			for t in par_variante[v]:
+				liste.append((t as Transform3D) * local)
+			_multi(zone, paire[0], liste)
+	return true
+
+
+## Désaturation d'après une couleur de zone : le vert franc reste vert, la cendre grise.
+static func _gris_de(c: Color) -> float:
+	return clampf((0.32 - c.s) / 0.22, 0.0, 0.9)
+
+
 # --- Sol : herbes et fleurs ---
 
 static func _herbes(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> void:
+	if Modeles.existe("herbe"):
+		var places: Array = []
+		for i in int(r.herbes):
+			var p := _point_libre(zone, h, 1.0)
+			if p.x == INF:
+				continue
+			var s := h.randf_range(0.7, 1.3)
+			places.append([h.randi(), Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * s), p)])
+		_multi_modele(zone, "herbe", places, {"gris": _gris_de(r.couleur_herbe)})
+		return
 	var touffe := CylinderMesh.new()
 	touffe.top_radius = 0.0
 	touffe.bottom_radius = 0.07
@@ -111,6 +153,16 @@ static func _fleurs(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 	var couleurs: Array = r.fleurs_couleurs
 	if couleurs.is_empty() or int(r.fleurs) <= 0:
 		return
+	if Modeles.existe("fleurs"):
+		var places: Array = []
+		for i in int(r.fleurs):
+			var p := _point_libre(zone, h, 1.5)
+			if p.x == INF:
+				continue
+			var s := h.randf_range(0.8, 1.2)
+			places.append([h.randi(), Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * s), p)])
+		_multi_modele(zone, "fleurs", places, {"gris": _gris_de(r.couleur_herbe) * 0.6})
+		return
 	var par_couleur: Array = []
 	for c in couleurs:
 		par_couleur.append([])
@@ -130,6 +182,22 @@ static func _fleurs(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 		s.rings = 3
 		s.material = Silhouettes.materiau(couleurs[k], false)
 		_multi(zone, s, par_couleur[k])
+
+
+## Buissons, fougères, champignons et cailloux semés hors des chemins.
+static func _plantes(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> void:
+	var gris := _gris_de(r.couleur_herbe)
+	var sortes := {"buisson": [], "fougere": [], "champignons": [], "caillou": []}
+	for i in int(r.plantes):
+		var p := _point_libre(zone, h, 2.0)
+		if p.x == INF or (zone.has_method("pres_du_coeur") and zone.pres_du_coeur(p, 2.0)):
+			continue
+		var tirage := h.randf()
+		var sorte := "buisson" if tirage < 0.35 else ("fougere" if tirage < 0.7 else ("champignons" if tirage < 0.85 else "caillou"))
+		var s := h.randf_range(0.75, 1.35)
+		sortes[sorte].append([h.randi(), Transform3D(Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3.ONE * s), p)])
+	for sorte in sortes:
+		_multi_modele(zone, sorte, sortes[sorte], {"gris": gris * (0.3 if sorte == "caillou" else 1.0)})
 
 
 # --- Lisière : ce qu'on voit au-delà des bords ---
@@ -193,6 +261,27 @@ static func _lisiere(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> v
 					var rs := h.randf_range(0.5, 1.2)
 					roches.append(Transform3D(Basis().scaled(Vector3(rs, rs * 0.7, rs)), _hors(cote, demi + 0.9, k + 1.0) + Vector3(0.0, 0.2, 0.0)))
 			k += 2.6
+	# Vrais arbres du catalogue s'il y en a : feuillus et pins, ou bois mort dans la cendre.
+	var gris := _gris_de(r.couleur_feuillage)
+	var arbres: Array = []
+	var pins: Array = []
+	for i in troncs.size():
+		var t: Transform3D = troncs[i]
+		var base := Transform3D(t.basis, Vector3(t.origin.x, 0.0, t.origin.z))
+		(arbres if i % 3 != 0 else pins).append([h.randi(), base])
+	var avec_modeles := false
+	if gris > 0.4:
+		avec_modeles = _multi_modele(zone, "arbre_mort", arbres, {"gris": gris, "hauteur": 5.0}) \
+			and _multi_modele(zone, "arbre_tordu", pins, {"gris": gris, "hauteur": 5.5})
+	else:
+		avec_modeles = _multi_modele(zone, "arbre", arbres, {"hauteur": 5.0}) \
+			and _multi_modele(zone, "pin", pins, {"hauteur": 6.5})
+	if avec_modeles:
+		var pierres: Array = []
+		for t in roches:
+			pierres.append([h.randi(), Transform3D((t as Transform3D).basis, (t as Transform3D).origin - Vector3(0.0, 0.2, 0.0))])
+		_multi_modele(zone, "rocher", pierres, {"hauteur": 1.2})
+		return
 	_multi(zone, tronc, troncs)
 	_multi(zone, cone, cones)
 	_multi(zone, cone_2, cones_2)
@@ -315,7 +404,10 @@ static func _bete(zone: Node3D, h: RandomNumberGenerator, espece: String) -> voi
 		p.x = clampf(p.x, -demi, demi)
 		p.z = clampf(p.z, -demi, demi)
 		points.append(p)
-	var b := lapin() if espece == "lapin" else cerf()
+	var b: Node3D = Modeles.instancier("lapin" if espece == "lapin" else "biche", h.randi())
+	var anime := b != null
+	if b == null:
+		b = lapin() if espece == "lapin" else cerf()
 	b.position = p0
 	zone.add_child(b)
 	var vitesse := 2.2 if espece == "lapin" else 1.4
@@ -325,7 +417,12 @@ static func _bete(zone: Node3D, h: RandomNumberGenerator, espece: String) -> voi
 		var vers: Vector3 = points[(k + 1) % points.size()]
 		var angle := atan2(vers.x - de.x, vers.z - de.z)
 		t.tween_property(b, "rotation:y", angle, 0.4)
+		if anime:
+			var role := "Walk" if espece == "cerf" else "Run"
+			t.tween_callback(func(): Modeles.jouer(b, role))
 		t.tween_property(b, "position", vers, de.distance_to(vers) / vitesse)
+		if anime:
+			t.tween_callback(func(): Modeles.jouer(b, "Idle"))
 		t.tween_interval(h.randf_range(2.0, 5.0))  # broute
 
 

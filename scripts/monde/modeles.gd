@@ -16,15 +16,17 @@ const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
 ## Noms d'animations reconnus dans les packs, par rôle (on prend la première qui existe).
 const ALIAS := {
-	"Idle": ["Idle", "Idle_A", "Idle_Neutral", "Idle_Loop", "idle", "Standing", "Eating", "Idle_2"],
-	"Walk": ["Walk", "Walking", "Walk_Loop", "walk", "Walk_A"],
-	"Run": ["Run", "Running", "Gallop", "Run_Loop", "run", "Jog_Fwd", "Sprint"],
-	"Attack": ["Attack", "Attack_Headbutt", "Attack_Kick", "Punch", "Sword_Attack", "Bite", "attack"],
-	"Hit": ["HitReact", "Hit_React", "RecieveHit", "ReceiveHit", "Hit", "Damage"],
+	"Idle": ["Idle", "Idle_A", "Idle_Neutral", "Idle_Loop", "idle", "Standing", "Flying_Idle", "Flying", "Eating", "Idle_2"],
+	"Walk": ["Walk", "Walking", "Walk_Loop", "walk", "Walk_A", "WalkSlow", "Fast_Flying", "Flying", "Jump"],
+	"Run": ["Run", "Running", "Gallop", "Run_Loop", "run", "Jog_Fwd", "Sprint", "Fast_Flying", "Flying", "Jump"],
+	"Attack": ["Attack", "Attack_Headbutt", "Attack_Kick", "Headbutt", "Bite_Front", "Punch", "Sword_Slash", "SwordSlash", "Sword_Attack", "Dagger_Attack", "Bite", "attack", "Jump"],
+	"Hit": ["HitReact", "Hit_React", "HitRecieve", "RecieveHit", "ReceiveHit", "Idle_HitReact_Left", "Hit", "Damage"],
 	"Death": ["Death", "Dying", "Die", "death"],
 }
 
 static var _cache := {}
+## Matériaux toon déjà faits, partagés entre toutes les copies d'un modèle.
+static var _materiaux := {}
 
 
 ## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_y, estompable, animations: {Idle: "..."}}.
@@ -45,9 +47,11 @@ static func _fichiers(e: Dictionary) -> Array:
 
 
 ## Instancie le modèle « nom » (variante choisie par « variante », un entier quelconque).
+## « reglages » remplace des champs du catalogue (hauteur, gris, teinte, estompable…).
 ## Rend null si le catalogue ou le fichier manque.
-static func instancier(nom: String, variante := 0) -> Node3D:
-	var e := entree(nom)
+static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
+	var e := entree(nom).duplicate()
+	e.merge(reglages, true)
 	var fichiers := _fichiers(e).filter(func(f): return ResourceLoader.exists(str(f)))
 	if fichiers.is_empty():
 		return null
@@ -65,7 +69,11 @@ static func instancier(nom: String, variante := 0) -> Node3D:
 	racine.name = nom.capitalize().replace(" ", "")
 	racine.add_child(modele)
 	modele.rotation_degrees.y = float(e.get("rotation_y", 0.0))
-	styliser(modele, bool(e.get("estompable", false)), bool(e.get("contour", true)))
+	styliser(modele, bool(e.get("estompable", false)), bool(e.get("contour", true)),
+		float(e.get("gris", 0.0)), _couleur(e.get("teinte")))
+	if not bool(e.get("ombre", true)):
+		for mi in modele.find_children("*", "GeometryInstance3D", true, false):
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Taille : hauteur voulue en mètres (ou échelle fixe), posé au sol.
 	var boite := englobant(modele)
 	if e.has("hauteur") and boite.size.y > 0.001:
@@ -83,6 +91,38 @@ static func instancier(nom: String, variante := 0) -> Node3D:
 		racine.set_meta("animations", lecteur)
 		jouer(racine, "Idle")
 	return racine
+
+
+static var _maillages := {}
+
+
+## Maillages stylisés d'un modèle, pour un MultiMesh (herbes, fleurs, lisière) :
+## [[maillage, transformation dans le modèle], …]. Vide si le modèle manque.
+static func maillages(nom: String, variante := 0, reglages := {}) -> Array:
+	var cle := "%s|%d|%s" % [nom, variante, str(reglages)]
+	if _maillages.has(cle):
+		return _maillages[cle]
+	var liste: Array = []
+	var r := instancier(nom, variante, reglages)
+	if r:
+		for mi in r.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh == null:
+				continue
+			var mesh := m.mesh.duplicate() as Mesh
+			for s in mesh.get_surface_count():
+				var mat := m.get_surface_override_material(s)
+				if mat and mesh is ArrayMesh:
+					(mesh as ArrayMesh).surface_set_material(s, mat)
+			liste.append([mesh, _transform_vers(m, r)])
+		r.free()
+	_maillages[cle] = liste
+	return liste
+
+
+## Nombre de variantes (fichiers présents) d'un modèle.
+static func nb_variantes(nom: String) -> int:
+	return _fichiers(entree(nom)).filter(func(f): return ResourceLoader.exists(str(f))).size()
 
 
 ## Joue une animation par son rôle (Idle, Walk, Run, Attack, Hit, Death). Rend vrai si elle existe.
@@ -110,11 +150,15 @@ static func _animations(modele: Node, imposees: Dictionary) -> AnimationPlayer:
 		var choisi := str(imposees.get(role, ""))
 		if choisi == "" or not lecteur.has_animation(choisi):
 			choisi = ""
-			for a in ALIAS[role]:
-				for n in liste:
-					# Les packs préfixent parfois : « AnimalArmature|Idle ».
-					if n == a or n.ends_with("|" + a) or n.ends_with("_" + a):
-						choisi = n
+			# D'abord le nom exact (les packs préfixent parfois : « AnimalArmature|Idle »),
+			# puis un suffixe (« Man_Idle », « Frog_Attack »).
+			for passe in 2:
+				for a in ALIAS[role]:
+					for n in liste:
+						if n == a or n.ends_with("|" + a) or (passe == 1 and n.ends_with("_" + a)):
+							choisi = n
+							break
+					if choisi != "":
 						break
 				if choisi != "":
 					break
@@ -130,10 +174,10 @@ static func _animations(modele: Node, imposees: Dictionary) -> AnimationPlayer:
 
 
 ## Remplace les matériaux par le shader toon (couleur et texture d'origine gardées).
-static func styliser(n: Node, estompable := false, contour := true) -> void:
+## « gris » désature (bois de cendre), « teinte » multiplie la couleur (pelage d'une autre bête).
+static func styliser(n: Node, estompable := false, contour := true, gris := 0.0, teinte := Color.WHITE) -> void:
 	var toon: Shader = SHADER_TOON if estompable else Silhouettes.fixe(SHADER_TOON)
 	var ligne: Shader = SHADER_CONTOUR if estompable else Silhouettes.fixe(SHADER_CONTOUR)
-	var deja := {}
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m.mesh == null:
@@ -142,31 +186,62 @@ static func styliser(n: Node, estompable := false, contour := true) -> void:
 			var source: Material = m.get_surface_override_material(s)
 			if source == null:
 				source = m.mesh.surface_get_material(s)
-			if deja.has(source):
-				m.set_surface_override_material(s, deja[source])
+			var cle := [source.get_instance_id() if source else 0, estompable, contour, snappedf(gris, 0.01), teinte.to_html()]
+			if _materiaux.has(cle):
+				m.set_surface_override_material(s, _materiaux[cle])
 				continue
-			var t := ShaderMaterial.new()
-			t.shader = toon
 			var couleur := Color.WHITE
 			var texture: Texture2D = null
-			var brille := false
+			var decoupe := 0.0
+			var deux_faces := false
 			if source is BaseMaterial3D:
-				couleur = (source as BaseMaterial3D).albedo_color
-				texture = (source as BaseMaterial3D).albedo_texture
-				brille = (source as BaseMaterial3D).emission_enabled
-			if brille:
-				# Les parties lumineuses (cristaux, flammes) gardent leur matériau.
-				deja[source] = source
-				continue
-			t.set_shader_parameter("couleur", couleur)
+				var b := source as BaseMaterial3D
+				if b.emission_enabled:
+					# Les parties lumineuses (cristaux, flammes) gardent leur matériau.
+					_materiaux[cle] = source
+					continue
+				couleur = b.albedo_color
+				texture = b.albedo_texture
+				# Feuillages et herbes : texture trouée, vue des deux côtés, sans contour.
+				if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and texture:
+					decoupe = b.alpha_scissor_threshold if b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.5
+				deux_faces = b.cull_mode == BaseMaterial3D.CULL_DISABLED or decoupe > 0.0
+			var t := ShaderMaterial.new()
+			t.shader = _deux_faces(toon) if deux_faces else toon
+			if decoupe > 0.0:
+				t.set_shader_parameter("coupe_alpha", decoupe)
+			t.set_shader_parameter("couleur", Color(couleur.r * teinte.r, couleur.g * teinte.g, couleur.b * teinte.b, couleur.a))
+			if gris > 0.0:
+				t.set_shader_parameter("gris", gris)
 			if texture:
 				t.set_shader_parameter("texture_couleur", texture)
-			if contour:
+			if contour and decoupe <= 0.0:
 				var c := ShaderMaterial.new()
 				c.shader = ligne
 				t.next_pass = c
-			deja[source] = t
+			_materiaux[cle] = t
 			m.set_surface_override_material(s, t)
+
+
+static var _variantes := {}
+
+
+## Variante du shader qui dessine aussi l'envers des faces (feuilles, herbes en plans).
+static func _deux_faces(shader: Shader) -> Shader:
+	if not _variantes.has(shader):
+		var v := Shader.new()
+		v.code = shader.code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode cull_disabled;")
+		_variantes[shader] = v
+	return _variantes[shader]
+
+
+## Couleur d'un champ du catalogue : "#RRGGBB", [r, g, b] ou rien (blanc).
+static func _couleur(v) -> Color:
+	if v is String and v != "":
+		return Color.html(v)
+	if v is Array and v.size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return Color.WHITE
 
 
 ## Boîte englobante de tous les maillages, dans l'espace du parent de « n ».

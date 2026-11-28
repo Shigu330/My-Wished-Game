@@ -204,6 +204,29 @@ func _palier(haut: Vector3, taille: Vector2, ouvertures: Dictionary) -> void:
 			var pos := Vector3(m, 0.5, (-demi.y if cote == "nord" else demi.y)) if nord_sud else Vector3((-demi.x if cote == "ouest" else demi.x), 0.5, m)
 			var dim := Vector3(l, 1.0, 0.35) if nord_sud else Vector3(0.35, 1.0, l)
 			_boite(corps, dim, pos, _mousse)
+			# Sur le rebord moussu : fougères, champignons et petites plantes de la racine.
+			var k: float = float(seg[0]) + 0.7
+			while k < seg[1] - 0.5:
+				var sur := Vector3(k, 1.0, pos.z) if nord_sud else Vector3(pos.x, 1.0, k)
+				var g := absi(hash(Vector2i(roundi((haut.x + sur.x) * 7.0), roundi((haut.z + sur.z) * 7.0))))
+				var sorte: String = ["fougere", "champignons", "fougere", "buisson", "fleurs"][g % 5]
+				var plante := Modeles.instancier(sorte, g / 5, {"hauteur": 0.5} if sorte == "buisson" else {})
+				if plante:
+					plante.position = sur
+					plante.rotation.y = float(g % 628) / 100.0
+					corps.add_child(plante)
+				k += 1.1 + float(g % 7) * 0.15
+	# Aux coins du palier, des rochers et une racine qui perce le plancher.
+	for coin in [Vector3(-1, 0, -1), Vector3(1, 0, 1)]:
+		var p := Vector3(coin.x * (demi.x - 1.2), 0.0, coin.z * (demi.y - 1.2))
+		var r := Modeles.instancier("rocher", int(haut.x + coin.x * 3.0), {"hauteur": 0.9})
+		if r:
+			r.position = p
+			corps.add_child(r)
+	var griffe := Modeles.instancier("racine_vive", int(haut.z), {"hauteur": 1.4})
+	if griffe:
+		griffe.position = Vector3(-(demi.x - 1.0), 0.0, demi.y - 1.0)
+		corps.add_child(griffe)
 	add_child(corps)
 	if haut.y > 0.5:
 		_marquer_bati(haut, taille, Color(0.45, 0.34, 0.24))

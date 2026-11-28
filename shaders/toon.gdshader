@@ -9,6 +9,8 @@ uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
 uniform float douceur : hint_range(0.0, 0.2) = 0.02;
 // Désaturation (0 = couleurs d'origine, 1 = gris) : le bois qui grise, la cendre.
 uniform float gris : hint_range(0.0, 1.0) = 0.0;
+// Découpe : les pixels de la texture plus transparents que ce seuil disparaissent (feuillages).
+uniform float coupe_alpha : hint_range(0.0, 1.0) = 0.0;
 
 // Estompage (décor entre la caméra et le héros) : une trame perce le maillage,
 // réglée par objet avec set_instance_shader_parameter("estompe", 0..1).
@@ -23,7 +25,11 @@ void fragment() {
 			discard;
 		}
 	}
-	vec3 c = couleur.rgb * texture(texture_couleur, UV).rgb * COLOR.rgb;
+	vec4 tex = texture(texture_couleur, UV);
+	if (coupe_alpha > 0.0 && tex.a * couleur.a < coupe_alpha) {
+		discard;
+	}
+	vec3 c = couleur.rgb * tex.rgb * COLOR.rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	ALBEDO = mix(c, vec3(l) * vec3(0.98, 0.98, 0.96), gris);
 }

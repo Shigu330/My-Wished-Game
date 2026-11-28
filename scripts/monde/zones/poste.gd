@@ -76,6 +76,9 @@ func _construire_decor() -> void:
 
 	# Tentes rouges de l'Empire.
 	for p in [CENTRE + Vector3(-6, 0, -4), CENTRE + Vector3(-5, 0, 3), CENTRE + Vector3(5, 0, 3)]:
+		# Vraie tente, teinte du rouge de l'Empire.
+		if _batiment("tente", p, atan2(-(p - CENTRE).x, -(p - CENTRE).z), Color(0.62, 0.16, 0.20), {"teinte": [1.5, 0.55, 0.5], "hauteur": 2.6}):
+			continue
 		var tente := MeshInstance3D.new()
 		var pr := PrismMesh.new()
 		pr.size = Vector3(3.2, 2.2, 3.0)
@@ -106,7 +109,22 @@ func _construire_decor() -> void:
 	cristal.emission_enabled = true
 	cristal.emission = Color(0.62, 0.89, 0.88)
 	cristal.emission_energy_multiplier = 1.4
+	# Le feu du camp, les torches, les tonneaux et les rondins des éclaireurs.
+	_poser("feu", CENTRE + Vector3(-1.5, 0.0, 1.0))
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		_poser("rondin", CENTRE + Vector3(-1.5, 0.0, 1.0) + Vector3(cos(a), 0.0, sin(a)) * 1.6, a + PI / 2.0)
+	_poser("marmite", CENTRE + Vector3(-1.5, 0.0, 2.9), 0.0)
+	for p in [CENTRE + Vector3(-2.3, 0, 8.6), CENTRE + Vector3(2.3, 0, 8.6), CENTRE + Vector3(-3.0, 0, -6.5), CENTRE + Vector3(3.0, 0, -6.5)]:
+		_poser("torche", p)
+	for k in 3:
+		_poser("tonneau", CENTRE + Vector3(-8.5 + k * 0.9, 0.0, -1.0 + (k % 2) * 0.6), k)
+	_poser("sac_a_dos", CENTRE + Vector3(-4.2, 0.0, 1.0), 0.7)
+	_poser("piege", CENTRE + Vector3(-13.5, 0.0, 1.8), 0.0)
+	_poser("pelle", CENTRE + Vector3(-7.0, 0.0, -6.2), 0.3)
 	for i in 5:
+		if _poser("caisse", CENTRE + Vector3(4.0 + (i % 3) * 1.0, (i / 3) * 0.8, -5.0), (i % 2) * 0.3):
+			continue
 		var caisse := MeshInstance3D.new()
 		var bc := BoxMesh.new()
 		bc.size = Vector3(0.9, 0.7, 0.9)
@@ -147,12 +165,12 @@ func _construire_decor() -> void:
 				"Hé ! Par ici ! Tu viens de Souchebrune, toi aussi ?",
 				"Les pierres m'ont appelé cette nuit, mais les éclaireurs m'ont pris sur le chemin du Cercle.",
 				"C'est le sergent Dabrel qui a la clé. Il dort à côté de ses caisses de cristal.",
-			]), CAGE, Color(0.5, 0.6, 0.75))
+			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
 		else:
 			_ajouter_lieu("%s, prisonnier" % nom_p, PackedStringArray([
 				"La clé du sergent tourne dans la serrure. La cage s'ouvre.",
 			]), CAGE, "E : ouvrir la cage", func(): _delivrer(prisonnier), 0.0)
-			_ajouter_pnj(nom_p, PackedStringArray(["…"]), CAGE + Vector3(0.0, 0.0, -0.6), Color(0.5, 0.6, 0.75))
+			_ajouter_pnj(nom_p, PackedStringArray(["…"]), CAGE + Vector3(0.0, 0.0, -0.6), Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
 
 	if dabrel_battu:
 		# La lettre, sur la table du sergent.
@@ -169,7 +187,7 @@ func _construire_decor() -> void:
 				"Dabrel est à genoux, sans arme. Son loup gronde, attaché à un pieu.",
 				"« Tuez-moi ou laissez-moi partir, mais décidez-vous. »",
 			]), CENTRE + Vector3(1.5, 0.0, -6.0), "E : décider de son sort", _sort_dabrel, 0.0)
-			_ajouter_pnj("Sergent Dabrel", PackedStringArray(["« Alors ? »"]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22))
+			_ajouter_pnj("Sergent Dabrel", PackedStringArray(["« Alors ? »"]), CENTRE + Vector3(1.5, 0.0, -6.6), Color(0.65, 0.18, 0.22), 0.0, "dabrel")
 
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), ROUTE, "depuis_poste", "Route marchande")
 	# La porte de la Montée : enchaînée par l'Empire tant que le sergent tient le camp.

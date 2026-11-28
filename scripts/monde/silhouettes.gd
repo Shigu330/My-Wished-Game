@@ -101,8 +101,22 @@ static func mere_racine() -> Node3D:
 	var grise := materiau(ECORCE_GRISE)
 	var mousse := materiau(MOUSSE)
 	var seve := lumineux(SEVE, 1.8)
+	var M = load("res://scripts/monde/modeles.gd")
+	var avec_modeles: bool = M.existe("racine_mere") and M.existe("mere_racine_tronc")
+	if avec_modeles:
+		# Racines-griffes (vrais modèles) qui sortent du sol autour d'elle.
+		for i in 5:
+			var a := TAU * i / 5.0 + 0.3
+			var r: Node3D = M.instancier("racine_mere", i, {"hauteur": 2.2 + (i % 2) * 0.8})
+			r.position = Vector3(cos(a), 0.0, sin(a)) * 2.3
+			r.rotation.y = -a
+			n.add_child(r)
+		# Sa couronne : un vieil arbre tordu, à demi gagné par la cendre, qui pousse de son crâne.
+		var couronne: Node3D = M.instancier("mere_racine_tronc", 0, {"hauteur": 5.5})
+		couronne.position = Vector3(-0.1, 2.6, 0.1)
+		n.add_child(couronne)
 	# Racines au sol, en étoile.
-	for i in 7:
+	for i in (0 if avec_modeles else 7):
 		var a := TAU * i / 7.0 + 0.3
 		var d := Vector3(cos(a), 0.0, sin(a))
 		_cylindre(n, Vector3(0, 0.9, 0) + d * 0.6, d * 2.6 + Vector3(0, 0.05, 0), 0.45, 0.12, grise if i % 3 == 0 else ecorce)
@@ -135,13 +149,14 @@ static func mere_racine() -> Node3D:
 			var doigt := main + Vector3((k - 1) * 0.25 * cote, -0.55, 0.25 * (k - 1))
 			_cylindre(n, main, doigt, 0.12, 0.03, mat)
 	# Couronne : branches et touffes, vertes à gauche, cendre à droite.
-	for i in 6:
+	for i in (0 if avec_modeles else 6):
 		var a := TAU * i / 6.0
 		var base := Vector3(-0.1, 4.0, 0.1)
 		var bout := base + Vector3(cos(a) * 1.5, 1.0 + (i % 2) * 0.4, sin(a) * 1.2)
 		_cylindre(n, base, bout, 0.22, 0.08, ecorce)
 		_boule(n, bout + Vector3(0, 0.2, 0), 0.75 + (i % 3) * 0.15, grise if cos(a) > 0.2 else mousse, 0.75)
-	_boule(n, Vector3(-0.1, 5.0, 0.1), 1.1, mousse, 0.7)
+	if not avec_modeles:
+		_boule(n, Vector3(-0.1, 5.0, 0.1), 1.1, mousse, 0.7)
 	# Veines de sève qui brillent dans l'écorce.
 	for i in 4:
 		var y0 := 0.6 + i * 0.55
@@ -151,6 +166,10 @@ static func mere_racine() -> Node3D:
 
 ## Racine vive : une racine qui sort du sol et se dresse, avec une pointe de sève.
 static func racine_vive() -> Node3D:
+	var M = load("res://scripts/monde/modeles.gd")
+	var modele: Node3D = M.instancier("racine_vive")
+	if modele:
+		return modele
 	var n := Node3D.new()
 	n.name = "RacineVive"
 	var ecorce := materiau(ECORCE)

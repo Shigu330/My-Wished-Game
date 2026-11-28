@@ -38,6 +38,22 @@ func _construire_decor() -> void:
 	_souche(Vector3(-12.0, 0.0, -9.0), 2.8, "")
 	_souche(Vector3(12.0, 0.0, -8.0), 2.2, "")
 
+	# La place : un puits, l'étal de Pernelle, des bancs ; le coin de Tobie et ses rondins.
+	_poser("puits", Vector3(-3.0, 0.0, -2.6), 0.4, {}, true)
+	_poser("etal", Vector3(5.4, 0.0, -3.8), -PI / 2.0 - 0.6, {}, true)
+	_poser("sacs", Vector3(6.6, 0.0, -2.0), 0.4)
+	_poser("ballot", Vector3(3.2, 0.0, -4.6), 1.0)
+	_poser("banc", Vector3(-4.0, 0.0, 3.2), PI / 2.0)
+	_poser("banc", Vector3(3.6, 0.0, 4.0), -PI / 2.0)
+	_poser("charrette", Vector3(-7.5, 0.0, -2.0), 1.2, {}, true)
+	_poser("foin", Vector3(-8.6, 0.0, 0.2), 0.0)
+	for k in 4:
+		_poser("rondin", Vector3(8.6, 0.25 * (k / 2), 1.4 + (k % 2) * 0.5), PI / 2.0)
+	_poser("hache", Vector3(9.4, 0.0, 2.6), 0.8)
+	_poser("chaudron", Vector3(-1.8, 0.0, 11.0), 0.0)
+	_poser("barriere", Vector3(-3.2, 0.0, 13.0), PI / 2.0)
+	_poser("barriere", Vector3(3.2, 0.0, 13.0), PI / 2.0)
+
 	# Lanternes autour de la place.
 	for p in [Vector3(-5.5, 0, -5.5), Vector3(5.5, 0, -5.5), Vector3(-5.5, 0, 5.5), Vector3(5.5, 0, 5.5)]:
 		_lanterne(p)
@@ -61,6 +77,8 @@ func _construire_decor() -> void:
 	var sanct := SANCTUAIRE
 	for i in 6:
 		var a := TAU * i / 6.0
+		if _poser("rocher", sanct + Vector3(cos(a) * 1.5, 0.0, sin(a) * 1.5), a, {"hauteur": 0.8 + (i % 2) * 0.35}):
+			continue
 		var pierre := MeshInstance3D.new()
 		var b := BoxMesh.new()
 		b.size = Vector3(0.4, 0.9, 0.4)
@@ -97,25 +115,25 @@ func _construire_decor() -> void:
 			"Écoute le vieux conte : « Quand la tour devra s'ouvrir, les pierres appelleront les enfants du peuple. Leurs bêtes naîtront sans couleur, et le chemin montera vers l'Aube. »",
 			"Les bêtes sans élément… On les croyait une légende. Pourtant, le bois grise, et l'Empire est là-haut.",
 			"Va au Cercle du Pacte, dans le Bois de Cendre, à l'ouest, au pied de la racine maîtresse. Ysolde t'y conduira. Et reviens me voir quand ta créature t'aura choisi.",
-		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
+		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60), 0.0, "pnj_hulotte")
 	else:
 		_ajouter_pnj("Mère Hulotte, l'ancienne", PackedStringArray([
 			"Ta créature est née sans élément, n'est-ce pas ? Alors le conte disait vrai.",
 			"Elle prendra la couleur de ce que tu lui apprendras. Choisis bien : une bête apprend de son maître, en bien comme en mal.",
 			"La route fait le tour de la racine maîtresse jusqu'au Poste de l'Empire : la Montée est dans la racine, et on y entre de leur côté. La Mère-Racine garde l'escalier, tout en haut. Elle est vieille, et elle souffre comme le bois.",
-		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60))
+		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60), 0.0, "pnj_hulotte")
 	_ajouter_pnj("Pernelle, marchande", PackedStringArray([
 		"Bonjour, %s ! Mon étal est presque vide : les cueilleurs ne vont plus dans le bois gris." % heros_nom,
 		"Quand le Bois de Cendre reverdira, j'aurai de nouveau des baies et des onguents. Promis.",
-	]), Vector3(4.0, 0.0, -2.5), Color(0.75, 0.55, 0.30))
+	]), Vector3(4.0, 0.0, -2.5), Color(0.75, 0.55, 0.30), 0.0, "pnj_pernelle")
 	_ajouter_pnj("Tobie, bûcheron", PackedStringArray([
 		"Tu as vu les arbres au nord ? Gris jusqu'au cœur. On dirait de la cendre froide.",
 		"Mon père disait que la forêt boit la lumière du plafond. Si le plafond pâlit, la forêt meurt avec.",
-	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0)
+	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0, "pnj_tobie")
 	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray([
 		"Ma grand-mère racontait que la Mère-Racine porte tout l'étage sur son dos.",
 		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
-	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5)
+	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle")
 
 	# Poteau indicateur à la sortie du hameau.
 	_objet_a_lire("panneau", Vector3(-24.0, 0.0, 3.0), PI)
@@ -135,6 +153,16 @@ func _nom_heros() -> String:
 
 ## Maison creusée dans une souche géante, avec toit de mousse, porte et fenêtre éclairée.
 func _souche(pos: Vector3, rayon: float, nom: String) -> void:
+	# Vraie maison du catalogue, porte tournée vers la grand-rue.
+	var vers_rue := Vector3(-pos.x, 0.0, -pos.z).normalized() if Vector2(pos.x, pos.z).length() > 0.1 else Vector3.FORWARD
+	var sorte := "auberge" if nom != "" else ("maison" if int(absf(pos.x + pos.z)) % 3 != 0 else "maison_pierre")
+	if _batiment(sorte, pos, atan2(vers_rue.x, vers_rue.z), Color(0.42, 0.30, 0.20), {"hauteur": rayon * 2.3}):
+		# Une souche moussue au pied : le hameau est bâti dans les vieilles souches.
+		var cote := vers_rue.rotated(Vector3.UP, PI * 0.75) * rayon * 1.25
+		_poser("arbre_mort", pos + cote, float(int(pos.x) % 6), {"hauteur": rayon * 1.6, "estompable": false})
+		_poser("tonneau", pos + vers_rue.rotated(Vector3.UP, 1.1) * rayon * 1.3, 0.3)
+		_poser("caisse", pos + vers_rue.rotated(Vector3.UP, -1.0) * rayon * 1.3, 0.6)
+		return
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	var tronc := MeshInstance3D.new()

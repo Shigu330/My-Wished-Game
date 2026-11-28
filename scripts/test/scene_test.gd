@@ -60,7 +60,7 @@ func _construire_decor() -> void:
 			"Prends soin de tes compagnons. Ils grandiront avec ce que tu leur apprendras.",
 			"Le sentier au nord fait le tour de la racine jusqu'à la route marchande. Bonne chance.",
 		])
-	_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70))
+	_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70), 0.0, "pnj_ysolde")
 
 	# Le Cercle du Pacte : quatre pierres levées, une par Appelé. Celles des Appelés liés brillent.
 	var lies := 0
@@ -69,6 +69,20 @@ func _construire_decor() -> void:
 			lies += 1
 	for i in 4:
 		var angle := TAU * i / 4.0 + PI / 4.0
+		# Pierre levée : un vrai rocher étiré en menhir ; une gravure de sève s'allume si l'Appelé est lié.
+		var menhir := _poser("rocher", CERCLE + Vector3(cos(angle) * 2.2, 0.0, sin(angle) * 2.2), -angle, {"hauteur": 1.1}, true)
+		if menhir:
+			(menhir.get_child(0) as Node3D).scale = Vector3(0.8, 1.8 + 0.25 * (i % 2), 0.8)
+			if i < lies:
+				var veine := MeshInstance3D.new()
+				var tb := BoxMesh.new()
+				tb.size = Vector3(0.08, 1.1, 0.08)
+				tb.material = Silhouettes.lumineux(Color(0.62, 0.89, 0.88), 1.8)
+				veine.mesh = tb
+				var vers_centre := -Vector3(cos(angle), 0.0, sin(angle))
+				veine.position = CERCLE + Vector3(cos(angle) * 2.2, 1.1, sin(angle) * 2.2) + vers_centre * 0.42
+				add_child(veine)
+			continue
 		var pierre := MeshInstance3D.new()
 		var boite := BoxMesh.new()
 		boite.size = Vector3(0.6, 1.8 + 0.3 * (i % 2), 0.5)

@@ -24,6 +24,7 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
+const Modeles := preload("res://scripts/monde/modeles.gd")
 const C_FOND := Color("161f29eb")       # pierre
 const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
 const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
@@ -560,7 +561,12 @@ func _executer(acteur, id: String, cible) -> void:
 					_moral_chute(cible)
 					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
 					var t := create_tween()
-					t.tween_property(cible.noeud, "scale", Vector3(1.0, 0.05, 1.0), 0.3)
+					if _animer(cible, "Death", false):
+						# La bête s'effondre, puis s'efface.
+						t.tween_interval(1.4)
+						t.tween_property(cible.noeud, "scale", Vector3(0.6, 0.6, 0.6), 0.25)
+					else:
+						t.tween_property(cible.noeud, "scale", Vector3(1.0, 0.05, 1.0), 0.3)
 					t.tween_callback(func(): cible.noeud.visible = false)
 		"capture":
 			await _elan(acteur, cible)
@@ -1163,7 +1169,28 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		var ap := Personnages.apparence_combattant(c.id)
 		if ap != "":
 			perso = Personnages.creer(ap)
-	if perso == null and c.silhouette != "":
+	# Bêtes et monstres : modèle animé du catalogue (donnees/modeles.json), par « modele » ou par l'animal.
+	var nom_modele: String = c.modele if c.modele != "" else c.animal
+	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
+	var est_bete := false
+	if perso == null and nom_modele != "":
+		var bete := Modeles.instancier(nom_modele, hash(c.id))
+		if bete:
+			bete.name = "Bete"
+			if bool(Modeles.entree(nom_modele).get("vole", false)):
+				bete.position.y = 0.8
+			bete.rotation.y = atan2(-signf(pos.x), 0.0)
+			n.add_child(bete)
+			n.set_meta("bete", bete)
+			if bete.has_meta("animations"):
+				(bete.get_meta("animations") as AnimationPlayer).seek(randf() * 1.5)
+			if not c.gardien.has("hauteur_nom"):
+				haut_nom = (bete.get_meta("taille") as Vector3).y + bete.position.y + 0.45
+			perso = bete
+			est_bete = true
+	if est_bete:
+		pass
+	elif perso == null and c.silhouette != "":
 		perso = _silhouette(c)
 		if perso:
 			perso.rotation.y = atan2(-signf(pos.x), 0.0)
@@ -1186,7 +1213,7 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		n.add_child(corps)
 	var e := Label3D.new()
 	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	e.position.y = float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
+	e.position.y = haut_nom
 	e.font_size = 36
 	e.outline_size = 12
 	e.pixel_size = 0.006
@@ -1195,6 +1222,20 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	add_child(n)
 	c.noeud = n
 	c.etiquette = e
+
+
+## Joue une animation (Idle, Attack, Hit, Death…) sur une bête du catalogue, puis revient au repos.
+func _animer(c, role: String, retour := true) -> bool:
+	if c.noeud == null or not c.noeud.has_meta("bete"):
+		return false
+	var bete: Node3D = c.noeud.get_meta("bete")
+	if not Modeles.jouer(bete, role):
+		return false
+	if retour:
+		get_tree().create_timer(0.9).timeout.connect(func():
+			if is_instance_valid(bete) and c.vivant():
+				Modeles.jouer(bete, "Idle"))
+	return true
 
 
 ## Silhouettes faites de formes simples, en attendant de vrais modèles.
@@ -1211,6 +1252,7 @@ func _elan(acteur, cible) -> void:
 		return
 	var depart: Vector3 = acteur.noeud.position
 	var vers: Vector3 = depart.lerp(cible.noeud.position, 0.3)
+	_animer(acteur, "Attack")
 	var t := create_tween()
 	t.tween_property(acteur.noeud, "position", vers, 0.15)
 	t.tween_property(acteur.noeud, "position", depart, 0.15)
@@ -1221,6 +1263,7 @@ func _secouer(c) -> void:
 	if c.noeud == null:
 		return
 	var p: Vector3 = c.noeud.position
+	_animer(c, "Hit")
 	var t := create_tween()
 	for i in 3:
 		t.tween_property(c.noeud, "position", p + Vector3(0.0, 0.0, 0.12 * (1 if i % 2 == 0 else -1)), 0.04)

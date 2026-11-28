@@ -6,7 +6,8 @@ uniform vec4 couleur_contour : source_color = vec4(0.08, 0.07, 0.10, 1.0);
 uniform float epaisseur : hint_range(0.0, 0.1) = 0.025;
 
 void vertex() {
-	VERTEX += NORMAL * epaisseur;
+	// Épaisseur constante dans le monde, quelle que soit l'échelle du modèle.
+	VERTEX += NORMAL * epaisseur / max(length(MODEL_MATRIX[0].xyz), 0.0001);
 }
 
 // Estompage (décor entre la caméra et le héros) : une trame perce le maillage,

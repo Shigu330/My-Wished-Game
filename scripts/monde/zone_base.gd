@@ -17,6 +17,7 @@ const Etages := preload("res://scripts/monde/etages.gd")
 
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Vie := preload("res://scripts/monde/vie.gd")
+const Modeles := preload("res://scripts/monde/modeles.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 
@@ -439,6 +440,30 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	taille *= ECHELLE_ARBRES
 	var arbre := StaticBody3D.new()
 	arbre.position = pos
+	# Vrai arbre du catalogue : feuillu ou pin, bois mort ou tordu quand le feuillage est cendre.
+	var feuilles := _couleur_de(feuille_mat)
+	var gris := clampf((0.32 - feuilles.s) / 0.22, 0.0, 0.9)
+	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+	var sorte := ("arbre_mort" if graine % 3 != 0 else "arbre_tordu") if gris > 0.4 else ("arbre" if graine % 3 != 0 else "pin")
+	var hauteur := 5.6 * taille * (1.15 if sorte == "pin" else 1.0)
+	var modele := Modeles.instancier(sorte, graine / 3, {"hauteur": hauteur, "gris": gris})
+	if modele:
+		modele.rotation.y = float(graine % 628) / 100.0
+		arbre.add_child(modele)
+		var col_m := CollisionShape3D.new()
+		var forme_m := CylinderShape3D.new()
+		forme_m.radius = maxf(0.22 * taille, 0.25)
+		forme_m.height = 2.0
+		col_m.shape = forme_m
+		col_m.position.y = 1.0
+		arbre.add_child(col_m)
+		arbre.add_to_group("estompable")
+		var t: Vector3 = modele.get_meta("taille")
+		arbre.set_meta("rayon_estompe", maxf(t.x, t.z) * 0.45)
+		arbre.set_meta("hauteur_estompe", t.y)
+		add_child(arbre)
+		carte.append({"type": "arbre", "pos": pos, "rayon": maxf(t.x, t.z) * 0.4, "couleur": feuilles})
+		return
 	var tronc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.18 * taille
@@ -475,6 +500,14 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 	if pres_du_coeur(pos, 2.0):
 		return
+	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+	var modele := Modeles.instancier("rocher", graine, {"hauteur": rayon * 1.3})
+	if modele:
+		modele.position = pos + Vector3(0.0, -0.08, 0.0)
+		modele.rotation.y = float(graine % 628) / 100.0
+		add_child(modele)
+		carte.append({"type": "roche", "pos": pos, "rayon": rayon, "couleur": _couleur_de(mat)})
+		return
 	var roche := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = rayon
@@ -484,6 +517,47 @@ func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 	roche.position = pos + Vector3(0.0, rayon * 0.3, 0.0)
 	add_child(roche)
 	carte.append({"type": "roche", "pos": pos, "rayon": rayon, "couleur": _couleur_de(mat)})
+
+
+## Pose un modèle du catalogue (donnees/modeles.json) à « pos », tourné de « angle » (radians).
+## « solide » : on ne passe pas au travers. Rend le nœud, ou null si le modèle manque.
+func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := false) -> Node3D:
+	var modele := Modeles.instancier(nom, hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0))), reglages)
+	if modele == null:
+		return null
+	var t: Vector3 = modele.get_meta("taille")
+	var noeud: Node3D = modele
+	if solide or bool(Modeles.entree(nom).get("estompable", false)):
+		var corps := StaticBody3D.new()
+		corps.add_child(modele)
+		noeud = corps
+		if solide:
+			var col := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			boite.size = Vector3(t.x * 0.9, maxf(t.y, 1.5), t.z * 0.9)
+			col.shape = boite
+			col.position.y = boite.size.y / 2.0
+			corps.add_child(col)
+		if bool(Modeles.entree(nom).get("estompable", false)) or bool(reglages.get("estompable", false)):
+			corps.add_to_group("estompable")
+			corps.set_meta("rayon_estompe", maxf(t.x, t.z) * 0.55)
+			corps.set_meta("hauteur_estompe", t.y)
+	noeud.position = pos
+	noeud.rotation.y = angle
+	add_child(noeud)
+	return noeud
+
+
+## Un bâtiment du catalogue : solide, estompable, marqué sur la carte.
+func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages := {}) -> Node3D:
+	var n := _poser(nom, pos, angle, reglages, true)
+	if n:
+		var t: Vector3 = (n.get_child(0) as Node3D).get_meta("taille")
+		var r := Basis(Vector3.UP, angle)
+		var dx := absf((r * Vector3(t.x, 0, 0)).x) + absf((r * Vector3(0, 0, t.z)).x)
+		var dz := absf((r * Vector3(t.x, 0, 0)).z) + absf((r * Vector3(0, 0, t.z)).z)
+		_marquer_bati(pos, Vector2(dx, dz), couleur)
+	return n
 
 
 func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
@@ -598,22 +672,35 @@ func _piece(parent: Node3D, genre, t: Vector3, pos: Vector3, mat: Material) -> M
 	return m
 
 
-func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0) -> void:
-	# PNJ avec un visuel provisoire (capsule).
+func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0, modele := "") -> void:
+	# « modele » : une apparence humaine (apparences.json) ou un modèle du catalogue (modeles.json).
+	# Sans fichier, une capsule de la couleur donnée le remplace.
 	var pnj := Node3D.new()
 	pnj.set_script(Pnj)
 	pnj.nom = nom
 	pnj.lignes = lignes
 	pnj.position = pos
 	pnj.errance = errance
-	var corps := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.3
-	capsule.height = 1.6
-	capsule.material = _materiau(couleur)
-	corps.mesh = capsule
-	corps.position.y = 0.8
-	pnj.add_child(corps)
+	var visuel: Node3D = null
+	if modele != "":
+		if not Personnages.apparence(modele).is_empty():
+			visuel = Personnages.creer(modele)
+		else:
+			visuel = Modeles.instancier(modele, hash(nom))
+	if visuel:
+		pnj.add_child(visuel)
+		pnj.visuel = visuel
+		if visuel.has_meta("taille"):
+			pnj.hauteur_nom = maxf((visuel.get_meta("taille") as Vector3).y + 0.4, 2.0)
+	else:
+		var corps := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.3
+		capsule.height = 1.6
+		capsule.material = _materiau(couleur)
+		corps.mesh = capsule
+		corps.position.y = 0.8
+		pnj.add_child(corps)
 	var obstacle := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var forme := CapsuleShape3D.new()
@@ -671,18 +758,33 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	if visuel:
 		ennemi.add_child(visuel)
 		membres = []
+	var bete := false
 	for m in membres:
 		var idm: String = str(m.get("id", "")) if m is Dictionary else str(m)
 		var ap := Personnages.apparence_combattant(idm) if idm != "" else ""
 		if ap != "":
 			perso = Personnages.creer(ap)
 			break
+		# Une bête ou un monstre : son modèle animé (donnees/modeles.json).
+		var nom_modele := str(m.get("animal", "")) if m is Dictionary else ""
+		if nom_modele == "" and idm != "":
+			nom_modele = str(Donnees.entree("combattants", "combattants", idm).get("modele", ""))
+		if nom_modele != "":
+			perso = Modeles.instancier(nom_modele, hash(id))
+			if perso:
+				bete = true
+				if bool(Modeles.entree(nom_modele).get("vole", false)):
+					perso.position.y = 1.2
+				break
 	var anims: AnimationPlayer = null
 	if perso:
 		ennemi.add_child(perso)
-		anims = Personnages.animations_de(perso)
-		if anims and anims.has_animation("Walk"):
-			anims.play("Walk")
+		if bete:
+			Modeles.jouer(perso, "Walk")
+		else:
+			anims = Personnages.animations_de(perso)
+			if anims and anims.has_animation("Walk"):
+				anims.play("Walk")
 	elif not immobile:
 		var corps := MeshInstance3D.new()
 		var capsule := CapsuleMesh.new()

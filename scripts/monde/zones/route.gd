@@ -70,7 +70,12 @@ func _construire_decor() -> void:
 		"Ah, un client ! Enfin, un voyageur, en tout cas.",
 		"Depuis que l'Empire tient le chemin de la Montée, plus personne ne passe par ici.",
 		"Je n'ai rien à vendre pour l'instant. Mais repasse plus tard, qui sait ?",
-	]), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25))
+	]), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25), 0.0, "pnj_bastien")
+	# Sa charrette, son âne… enfin, sa charrette.
+	_poser("charrette", Vector3(-4.2, 0.0, 7.2), 0.4)
+	_poser("tonneau", Vector3(-3.0, 0.0, 8.4), 0.0)
+	_poser("sacs", Vector3(-1.0, 0.0, 7.6), 1.2)
+	_poser("caisse", Vector3(-4.6, 0.0, 5.2), 0.3)
 
 	# La patrouille tient le virage, là où la route part vers le Poste.
 	_ajouter_ennemi("route_patrouille_1", Vector3(9.0, 0.0, 0.0), "patrouille_imperiale")

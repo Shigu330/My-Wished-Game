@@ -12,6 +12,9 @@ var action: Callable
 
 ## Rayon de promenade autour de sa place (0 : reste sur place). Il s'arrête quand on lui parle.
 var errance := 0.0
+## Le modèle 3D animé (s'il y en a un) : il marche quand il se promène.
+var visuel: Node3D = null
+var _marche := false
 
 var _heros: Node3D = null
 var _invite: Label3D
@@ -38,6 +41,7 @@ func _ready() -> void:
 	add_child(zone)
 	zone.body_entered.connect(_on_entree)
 	zone.body_exited.connect(_on_sortie)
+	_ready_anim()
 
 	if hauteur_nom > 0.0:
 		var etiquette := Label3D.new()
@@ -70,6 +74,31 @@ func _ready() -> void:
 	add_child(_invite)
 
 
+func _ready_anim() -> void:
+	_anim("Idle")
+	var lecteur: AnimationPlayer = visuel.get_meta("animations") if visuel and visuel.has_meta("animations") else null
+	if lecteur:
+		lecteur.seek(_hasard.randf() * 2.0)
+
+
+## Joue « Idle » ou « Walk » sur le modèle (catalogue ou apparence humaine).
+func _anim(role: String) -> void:
+	if visuel == null or not visuel.has_meta("animations"):
+		return
+	if visuel.has_meta("noms_animations"):
+		load("res://scripts/monde/modeles.gd").jouer(visuel, role)
+		return
+	var a: AnimationPlayer = visuel.get_meta("animations")
+	if a.has_animation(role):
+		a.play(role, 0.2)
+
+
+func _marcher(oui: bool) -> void:
+	if oui != _marche:
+		_marche = oui
+		_anim("Walk" if oui else "Idle")
+
+
 func _process(delta: float) -> void:
 	_temps += delta
 	# Respiration : le corps se gonfle à peine.
@@ -78,17 +107,21 @@ func _process(delta: float) -> void:
 			c.scale = Vector3(1.0, 1.0 + sin(_temps * 1.8 + _origine.x) * 0.018, 1.0)
 			break
 	if errance <= 0.0 or _parle or _heros != null:
+		_marcher(false)
 		return
 	if _pause > 0.0:
 		_pause -= delta
+		_marcher(false)
 		return
 	var d := _but - position
 	d.y = 0.0
 	if d.length() < 0.1:
+		_marcher(false)
 		_pause = _hasard.randf_range(2.5, 6.0)
 		var a := _hasard.randf() * TAU
 		_but = _origine + Vector3(cos(a), 0.0, sin(a)) * _hasard.randf_range(0.5, errance)
 		return
+	_marcher(true)
 	position += d.normalized() * minf(0.9 * delta, d.length())
 	rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), minf(1.0, delta * 5.0))
 
