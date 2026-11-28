@@ -222,6 +222,8 @@ func soumettre_action(action: Dictionary) -> bool:
 	if ia < 0 or ia >= combattants.size() or combattants[ia] != _actif:
 		return false
 	var c = combattants[ia]
+	if id_comp.begins_with("objet_"):
+		return _soumettre_objet(c, id_comp, ic)
 	if not (id_comp in c.competences or id_comp in ACTIONS_COMMUNES) or not COMPETENCES.has(id_comp):
 		return false
 	var comp: Dictionary = COMPETENCES[id_comp]
@@ -239,6 +241,85 @@ func soumettre_action(action: Dictionary) -> bool:
 	return true
 
 
+## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
+func _soumettre_objet(c, id_comp: String, ic: int) -> bool:
+	var id_objet := id_comp.trim_prefix("objet_")
+	var objet := Donnees.entree("objets", "objets", id_objet)
+	if c.creature or not objet.get("combat", false) or int(Partie.inventaire.get(id_objet, 0)) <= 0:
+		return false
+	if ic < 0 or ic >= combattants.size():
+		return false
+	var cible = combattants[ic]
+	if cible.camp != c.camp or not cible.vivant():
+		return false
+	_action_validee.emit({"acteur": combattants.find(c), "competence": id_comp, "cible": ic})
+	return true
+
+
+func _utiliser_objet(acteur, id_objet: String, cible) -> void:
+	var objet := Donnees.entree("objets", "objets", id_objet)
+	var effet: Dictionary = objet.get("effet", {})
+	Partie.ajouter_objet(id_objet, -1)
+	var textes: PackedStringArray = []
+	if effet.has("soin_pct"):
+		var soin := int(round(cible.pv_max * float(effet.soin_pct) / 100.0))
+		cible.pv = mini(cible.pv_max, cible.pv + soin)
+		_bulle(cible, "+%d" % soin, C_BUFF)
+		textes.append("+%d PV" % soin)
+	if effet.has("moral"):
+		cible.gagner_moral(float(effet.moral))
+		_bulle(cible, "Moral +%d" % int(effet.moral), C_MORAL, 0.6)
+		textes.append("Moral +%d" % int(effet.moral))
+	if effet.get("purge", false):
+		cible.effets = cible.effets.filter(func(e): return e.valeur > 0.0)
+		_bulle(cible, "Purgé", C_BUFF, 0.95)
+		textes.append("effets négatifs retirés")
+	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
+		C_BUFF.to_html(false), ", ".join(textes), int(Partie.inventaire.get(id_objet, 0))])
+	_maj_interface()
+	await get_tree().create_timer(0.45).timeout
+
+
+## Objets du sac utilisables en combat : [[id, quantité, fiche], …].
+func _objets_combat() -> Array:
+	var liste: Array = []
+	var table := Donnees.table("objets", "objets")
+	for id in Partie.inventaire:
+		var o: Dictionary = table.get(id, {})
+		if o.get("combat", false) and int(Partie.inventaire[id]) > 0:
+			liste.append([id, int(Partie.inventaire[id]), o])
+	return liste
+
+
+func _menu_objets(c) -> void:
+	_vider_menu()
+	_titre_menu.text = "%s — quel objet ?" % c.nom
+	for entree in _objets_combat():
+		var id: String = entree[0]
+		var o: Dictionary = entree[2]
+		var b := _bouton(o.get("nom", id), C_TEXTE, func(): _menu_cibles_objet(c, id), "×%d" % entree[1])
+		b.focus_entered.connect(func(): _montrer_fiche("[b]%s[/b]\n%s\n\nPrend le tour du héros." % [o.get("nom", id), o.get("desc", "")]))
+	_retour = func(): _menu_competences(c)
+	_bouton("← Retour", C_GRIS, func(): _menu_competences(c))
+	_focus_premier()
+
+
+func _menu_cibles_objet(c, id: String) -> void:
+	_vider_menu()
+	var o := Donnees.entree("objets", "objets", id)
+	_titre_menu.text = "%s — sur qui ?" % o.get("nom", id)
+	for cible in combattants.filter(func(x): return x.camp == c.camp and x.vivant()):
+		var b := _bouton(cible.nom, C_TEXTE, func(): soumettre_action(_action(c, "objet_" + id, cible)), "%d / %d PV" % [cible.pv, cible.pv_max])
+		b.focus_entered.connect(func():
+			_placer_anneau(_anneau_cible, cible)
+			_maj_cible(cible)
+			_montrer_fiche(_fiche_combattant(cible)))
+	_retour = func(): _menu_objets(c)
+	var retour := _bouton("← Retour", C_GRIS, func(): _menu_objets(c))
+	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
+	_focus_premier()
+
+
 func _action(acteur, id_comp: String, cible) -> Dictionary:
 	return {"acteur": combattants.find(acteur), "competence": id_comp, "cible": combattants.find(cible)}
 
@@ -246,6 +327,9 @@ func _action(acteur, id_comp: String, cible) -> Dictionary:
 func _executer_action(action: Dictionary) -> void:
 	historique.append(action)
 	var acteur = combattants[action.acteur]
+	if String(action.competence).begins_with("objet_"):
+		await _utiliser_objet(acteur, String(action.competence).trim_prefix("objet_"), combattants[action.cible])
+		return
 	var comp: Dictionary = COMPETENCES.get(action.competence, {})
 	if comp.get("zone", false):
 		# Compétence de zone : touche tout le camp visé (la cible choisie d'abord).
@@ -414,7 +498,14 @@ signal _choix_fin(valeur: String)
 func _experience() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	var xp := int(groupe.get("xp", 40))
-	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque créature[/b]" % xp]
+	# Éclats : 3 × niveau par ennemi vaincu (pas pour une bête apprivoisée, qui a rejoint l'équipe).
+	var eclats := 0
+	for c in combattants:
+		if c.camp == "ennemis" and not c.enfui:
+			eclats += 3 * int(c.niveau)
+	Partie.ajouter_argent(eclats)
+	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque créature[/b]" % xp,
+		"[color=#%s]Éclats : +%d (bourse : %d)[/color]" % [C_OR.to_html(false), eclats, Partie.argent]]
 	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
 	for c in combattants:
 		if not c.creature:
@@ -433,8 +524,8 @@ func _experience() -> void:
 					a_apprendre.append(c.maitre)
 		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.xp),
 			Creature.xp_pour_niveau_suivant(int(etat.niveau))])
-	if lignes.size() == 1:
-		return  # aucune créature dans l'équipe
+	if lignes.size() == 2 and eclats == 0:
+		return  # rien à montrer
 	_montrer_fiche("\n".join(lignes))
 	if a_apprendre.is_empty():
 		_vider_menu()
@@ -680,6 +771,12 @@ func _menu_competences(c) -> void:
 			_maj_cible(c)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
 	_c_au_menu = c
+	if not c.creature and not _objets_combat().is_empty():
+		var sac := _bouton("Objets", C_TEXTE, func(): _menu_objets(c))
+		sac.focus_entered.connect(func():
+			_anneau_cible.visible = false
+			_apercu_panneau.visible = false
+			_montrer_fiche("[b]Objets[/b]\nUtiliser un objet du sac sur un allié. Prend le tour."))
 	var ins := _bouton("Inspecter les combattants", C_GRIS, func(): _menu_inspecter(c))
 	ins.focus_entered.connect(func():
 		_anneau_cible.visible = false

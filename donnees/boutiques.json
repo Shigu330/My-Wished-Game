@@ -1,0 +1,7 @@
+{
+	"_doc": "Boutiques : nom, objets vendus (identifiants de objets.json), drapeau qui l'ouvre. Un mod peut ajouter une boutique ou changer ce qu'elle vend.",
+	"boutiques": {
+		"pernelle": {"nom": "L'étal de Pernelle", "objets": ["baume", "infusion_sureau", "remede"], "drapeau": "quete_baies_pernelle"},
+		"bastien": {"nom": "La charrette de Bastien", "objets": ["baume", "remede"], "drapeau": "quete_eclat_bastien"}
+	}
+}

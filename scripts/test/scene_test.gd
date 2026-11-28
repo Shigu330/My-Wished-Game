@@ -7,6 +7,7 @@ const PACTE := "res://scenes/pacte/pacte.tscn"
 const CERCLE := Vector3(6.0, 0.0, -18.0)
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
+const Quetes := preload("res://scripts/systeme/quetes.gd")
 
 
 func _init() -> void:
@@ -66,7 +67,25 @@ func _construire_decor() -> void:
 			"Prends soin de tes compagnons. Ils grandiront avec ce que tu leur apprendras.",
 			"Le sentier au nord fait le tour de la racine jusqu'à la route marchande. Bonne chance.",
 		])
-	_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70), 0.0, "pnj_ysolde")
+	if not pacte_fait:
+		_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70), 0.0, "pnj_ysolde")
+	else:
+		# Après le pacte, Ysolde a un service à demander : compter les arbres morts du Cercle.
+		_ajouter_pnj("Ysolde, garde-forestière", PackedStringArray(), Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70), 0.0, "pnj_ysolde",
+			"E : parler", func():
+				if Quetes.etat("arbres_ysolde") == "":
+					await Quetes._dire(get_tree().get_first_node_in_group("boite_dialogue"), "Ysolde", Array(lignes_ysolde))
+				await Quetes.parler(self, "arbres_ysolde", "Ysolde"))
+
+	# Les cinq arbres morts autour du Cercle : le gris qui gagne (la quête d'Ysolde les fait compter).
+	for p in [Vector3(11.5, 0.0, -14.5), Vector3(12.5, 0.0, -20.5), Vector3(9.5, 0.0, -25.0), Vector3(4.0, 0.0, -25.5), Vector3(11.0, 0.0, -9.5)]:
+		_poser("arbre_mort", p, p.x * 0.7, {"hauteur": 4.2, "gris": 0.8}, true)
+
+	# Le sureau : des buissons aux grappes noires, au bord du chemin (baies pour Pernelle).
+	var n_sureau := 0
+	for p in [Vector3(-5.5, 0.0, 6.0), Vector3(-13.0, 0.0, -4.0), Vector3(7.5, 0.0, 9.5), Vector3(-4.5, 0.0, -21.0)]:
+		_sureau(p, "bois_sureau_%d" % n_sureau)
+		n_sureau += 1
 
 	# Le Cercle du Pacte : quatre pierres levées, une par Appelé. Celles des Appelés liés brillent.
 	var lies := 0
@@ -123,3 +142,34 @@ func _construire_decor() -> void:
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), HAMEAU, "depuis_bois", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ROUTE, "depuis_foret", "Route marchande")
 	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), CLAIRIERE, "depuis_bois", "Clairière des cerfs")
+
+
+## Un buisson de sureau : on y cueille une baie (une seule fois).
+func _sureau(p: Vector3, id_lieu: String) -> void:
+	_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
+	if Quetes.ramasse(id_lieu):
+		return
+	var grappes := Node3D.new()
+	grappes.position = p
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.12, 0.08, 0.16)
+	mat.roughness = 0.3
+	for k in 6:
+		var b := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.06
+		s.height = 0.12
+		s.radial_segments = 8
+		s.rings = 4
+		s.material = mat
+		b.mesh = s
+		var a := TAU * k / 6.0
+		b.position = Vector3(cos(a) * 0.42, 0.7 + (k % 3) * 0.12, sin(a) * 0.42)
+		grappes.add_child(b)
+	add_child(grappes)
+	var ref := {}  # le lieu, retrouvé par la fonction après coup
+	ref.lieu = _ajouter_lieu("Sureau", PackedStringArray(), p, "E : cueillir", func():
+		await Quetes.ramasser(self, id_lieu, "baie_sureau", 1, "Une grappe de baies noires, bien mûres.")
+		grappes.queue_free()
+		ref.lieu.queue_free(), 1.5)
+

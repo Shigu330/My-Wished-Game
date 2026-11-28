@@ -2,6 +2,8 @@ extends "res://scripts/monde/zone_base.gd"
 ## Deuxième zone : la route marchande (formes provisoires).
 
 const FORET := "res://scenes/test/scene_test.tscn"
+const Quetes := preload("res://scripts/systeme/quetes.gd")
+const Boutique := preload("res://scripts/systeme/boutique.gd")
 
 
 func _init() -> void:
@@ -68,16 +70,29 @@ func _construire_decor() -> void:
 			continue
 		_ajouter_roche(pos, hasard.randf_range(0.4, 1.0), roche_mat)
 
-	_ajouter_pnj("Bastien, marchand ambulant", PackedStringArray([
-		"Ah, un client ! Enfin, un voyageur, en tout cas.",
-		"Depuis que l'Empire tient le chemin de la Montée, plus personne ne passe par ici.",
-		"Je n'ai rien à vendre pour l'instant. Mais repasse plus tard, qui sait ?",
-	]), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25), 0.0, "pnj_bastien")
+	# Bastien n'a plus rien à vendre : il demande un éclat du Poste, puis rouvre sa charrette.
+	_ajouter_pnj("Bastien, marchand ambulant", PackedStringArray(), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25), 0.0, "pnj_bastien",
+		"E : parler", func():
+			await Quetes.parler(self, "eclat_bastien", "Bastien")
+			if Quetes.finie("eclat_bastien"):
+				await Boutique.ouvrir(self, "bastien"))
 	# Sa charrette, son âne… enfin, sa charrette.
 	_poser("charrette", Vector3(-4.2, 0.0, 7.2), 0.4)
 	_poser("tonneau", Vector3(-3.0, 0.0, 8.4), 0.0)
 	_poser("sacs", Vector3(-1.0, 0.0, 7.6), 1.2)
 	_poser("caisse", Vector3(-4.6, 0.0, 5.2), 0.3)
+
+	# La hache de Tobie, lâchée au bord de la route quand il a fui la patrouille.
+	if not Quetes.ramasse("route_hache") and not Quetes.finie("hache_tobie"):
+		var hache := _poser("hache", Vector3(-5.6, 0.0, 17.0), 1.9)
+		if hache:
+			hache.rotation.z = PI / 2.0  # couchée dans l'herbe
+		var ref := {}
+		ref.lieu = _ajouter_lieu("Une hache", PackedStringArray(), Vector3(-5.6, 0.0, 17.0), "E : ramasser", func():
+			await Quetes.ramasser(self, "route_hache", "hache_tobie", 1, "Une hache de bûcheron, couchée dans l'herbe. Un T est gravé sur le manche.")
+			if hache:
+				hache.queue_free()
+			ref.lieu.queue_free(), 1.2)
 
 	# La patrouille tient le virage, là où la route part vers le Poste.
 	_ajouter_ennemi("route_patrouille_1", Vector3(9.0, 0.0, 0.0), "patrouille_imperiale")

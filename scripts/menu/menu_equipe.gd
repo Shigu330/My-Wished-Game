@@ -17,8 +17,9 @@ const Elements := preload("res://scripts/combat/elements.gd")
 const Combattant := preload("res://scripts/combat/combattant.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
+const Quetes := preload("res://scripts/systeme/quetes.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Créature", "Pacte", "Équipement"]
+const ONGLETS := ["Statistiques", "Compétences", "Créature", "Pacte", "Sac", "Journal", "Équipement"]
 
 ## Ce que veut dire chaque stat, pour la ligne de détail.
 const SENS := {
@@ -374,6 +375,10 @@ func _maj_contenu() -> void:
 			_onglet_creature()
 		"Pacte":
 			_onglet_pacte()
+		"Sac":
+			_onglet_sac()
+		"Journal":
+			_onglet_journal()
 
 
 # --- Statistiques ---
@@ -592,6 +597,57 @@ func _onglet_pacte() -> void:
 		_contenu.add_child(_label("%s : %s" % [noms.get(k, str(k).capitalize()), texte], 15, Charte.couleur("ivoire")))
 	if vus == 0:
 		_contenu.add_child(_label("Aucun grand choix pour l'instant.", 14, Charte.couleur("brume")))
+
+
+# --- Sac (commun au groupe) ---
+
+func _onglet_sac() -> void:
+	_contenu.add_child(_label("Éclats : %d" % Partie.argent, 20, Charte.couleur("or_pale"), "titre"))
+	var table := Donnees.table("objets", "objets")
+	var ids: Array = Partie.inventaire.keys()
+	if ids.is_empty():
+		_contenu.add_child(_label("Le sac est vide.", 14, Charte.couleur("brume")))
+		return
+	# Consommables d'abord, puis le reste, puis les objets de quête.
+	ids.sort_custom(func(a, b):
+		var oa: Dictionary = table.get(a, {})
+		var ob: Dictionary = table.get(b, {})
+		var ra := 0 if oa.get("combat", false) else (2 if oa.get("quete", false) else 1)
+		var rb := 0 if ob.get("combat", false) else (2 if ob.get("quete", false) else 1)
+		return ra < rb if ra != rb else str(a) < str(b))
+	for id in ids:
+		var o: Dictionary = table.get(id, {})
+		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else "divers")
+		var titre := _label("%s ×%d  · %s" % [o.get("nom", id), int(Partie.inventaire[id]), genre], 16,
+			Charte.couleur("or_pale") if o.get("quete", false) else Charte.couleur("ivoire"))
+		_contenu.add_child(titre)
+		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(d)
+		_contenu.add_child(_espace(8))
+
+
+# --- Journal des quêtes ---
+
+func _onglet_journal() -> void:
+	var liste := Quetes.journal()
+	if liste.is_empty():
+		_contenu.add_child(_label("Aucune quête pour l'instant. Parlez aux gens.", 14, Charte.couleur("brume")))
+		return
+	for q in liste:
+		var finie: bool = q.etat == "finie"
+		_contenu.add_child(_label(str(q.nom) + ("  (terminée)" if finie else ""), 17,
+			Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
+		var t := _label(str(q.texte), 14, Charte.couleur("brume") if finie else Charte.couleur("ivoire"))
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(t)
+		_contenu.add_child(_espace(10))
+
+
+func _espace(h: int) -> Control:
+	var e := Control.new()
+	e.custom_minimum_size = Vector2(0, h)
+	return e
 
 
 func _unhandled_input(event: InputEvent) -> void:

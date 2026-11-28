@@ -5,6 +5,7 @@ extends "res://scripts/monde/zone_base.gd"
 
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
+const Quetes := preload("res://scripts/systeme/quetes.gd")
 ## L'étang : centre et rayons (ellipse).
 const EAU := Vector3(2.0, 0.0, 6.0)
 const RAYON_EAU := Vector2(11.0, 8.0)
@@ -57,6 +58,15 @@ func _construire_decor() -> void:
 		"L'eau tombe de très haut, du plafond de l'étage. Elle est tiède, et sent la pierre mouillée.",
 		"Au-dessus, quelque part, il y a d'autres eaux. Beaucoup d'autres.",
 	]), EAU + Vector3(-RAYON_EAU.x - 1.2, 0.0, -1.0), "E : regarder", Callable(), 1.6)
+
+	# Le nénuphar d'aube, au bord nord de l'étang : il luit faiblement (Maëlle le cherche).
+	if not Quetes.ramasse("etang_nenuphar"):
+		var fleur := _nenuphar(EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5))
+		var ref := {}
+		ref.lieu = _ajouter_lieu("Nénuphar d'aube", PackedStringArray(), EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5), "E : cueillir", func():
+			await Quetes.ramasser(self, "etang_nenuphar", "nenuphar_aube", 1, "Une fleur d'eau pâle, à portée de main. Elle luit doucement entre tes doigts.")
+			fleur.queue_free()
+			ref.lieu.queue_free(), 1.2)
 
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), HAMEAU, "depuis_etang", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), CLAIRIERE, "depuis_etang", "Clairière des cerfs")
@@ -154,3 +164,40 @@ func _filet(p: Vector3) -> void:
 	f.position = p + Vector3(0.0, 20.0, 0.0)
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(f)
+
+
+func _nenuphar(p: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = p + Vector3(0.0, 0.05, 0.0)
+	var feuille := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = 0.45
+	d.bottom_radius = 0.45
+	d.height = 0.02
+	d.material = _materiau(Color(0.24, 0.46, 0.28), false)
+	feuille.mesh = d
+	n.add_child(feuille)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.96, 0.90, 0.80)
+	mat.emission_enabled = true
+	mat.emission = Color(0.95, 0.85, 0.65)
+	mat.emission_energy_multiplier = 1.6
+	for k in 6:
+		var petale := MeshInstance3D.new()
+		var b := PrismMesh.new()
+		b.size = Vector3(0.12, 0.22, 0.05)
+		b.material = mat
+		petale.mesh = b
+		var a := TAU * k / 6.0
+		petale.position = Vector3(cos(a) * 0.08, 0.12, sin(a) * 0.08)
+		petale.rotation = Vector3(sin(a) * 0.5, 0.0, -cos(a) * 0.5)
+		n.add_child(petale)
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = Color(0.95, 0.85, 0.65)
+	lumiere.light_energy = 0.8
+	lumiere.omni_range = 2.5
+	lumiere.position.y = 0.4
+	n.add_child(lumiere)
+	add_child(n)
+	return n
+

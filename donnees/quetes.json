@@ -1,0 +1,95 @@
+{
+	"_doc": "Quêtes courtes, sans flèche ni marqueur : le journal note ce qu'on a entendu. objectif : {objet, nombre} (pris à la fin) ou {question, reponses, bonne} (on répond au donneur). recompense : {eclats, objets: {id: n}}. Les lignes « debut », « rappel », « fin » et « apres » sont dites par le donneur.",
+	"quetes": {
+		"baies_pernelle": {
+			"nom": "Les baies de Pernelle",
+			"donneur": "Pernelle",
+			"debut": [
+				"Ah, tu tombes bien. Mes infusions de sureau, tout le hameau en boit l'hiver.",
+				"Mais le sureau pousse au bord du Bois de Cendre, et avec le gris qui avance, je n'ose plus y aller seule.",
+				"Rapporte-m'en trois baies, et je rouvrirai mon étal pour toi."
+			],
+			"rappel": ["Trois baies de sureau. Des buissons aux grappes noires, dans le bois, pas loin du chemin."],
+			"fin": ["Elles sont bien mûres ! Merci.", "Tiens, pour la route. Et mon étal t'est ouvert, maintenant."],
+			"apres": ["Qu'est-ce qu'il te faut ?"],
+			"journal": {
+				"en_cours": "Pernelle, la marchande du hameau, veut trois baies de sureau. Le sureau pousse dans le Bois de Cendre, pas loin du chemin.",
+				"finie": "J'ai rapporté trois baies à Pernelle. Son étal est ouvert."
+			},
+			"objectif": {"objet": "baie_sureau", "nombre": 3},
+			"recompense": {"eclats": 40, "objets": {"baume": 2}}
+		},
+		"hache_tobie": {
+			"nom": "La hache de Tobie",
+			"donneur": "Tobie",
+			"debut": [
+				"Ma hache ! J'étais parti couper du bois du côté de la route marchande, et j'ai vu une patrouille de l'Empire.",
+				"J'ai tout lâché pour courir. Elle doit être encore là-bas, au bord de la route.",
+				"Si tu la retrouves, je te le revaudrai."
+			],
+			"rappel": ["Au bord de la route marchande, vers les clôtures. Un manche gravé d'un T."],
+			"fin": ["C'est elle ! Le T, là, c'est mon père qui l'avait gravé.", "Prends ça. Et si jamais tu croises cette patrouille… fais attention."],
+			"apres": ["Avec ma hache, je peux de nouveau fendre du bois pour l'hiver. Merci encore."],
+			"journal": {
+				"en_cours": "Tobie, le bûcheron, a perdu sa hache en fuyant une patrouille impériale. Elle serait au bord de la route marchande, près des clôtures.",
+				"finie": "J'ai rendu sa hache à Tobie."
+			},
+			"objectif": {"objet": "hache_tobie", "nombre": 1},
+			"recompense": {"eclats": 60, "objets": {"infusion_sureau": 1}}
+		},
+		"fleur_maelle": {
+			"nom": "Une fleur pour Hulotte",
+			"donneur": "Maëlle",
+			"debut": [
+				"Mère Hulotte tousse depuis que le gris est apparu.",
+				"Elle m'a parlé d'une fleur d'eau, le nénuphar d'aube, qui pousse à l'étang au sud du hameau. Il paraît qu'il luit.",
+				"Moi, je n'ose pas y aller : il y a des bêtes, là-bas."
+			],
+			"rappel": ["Le nénuphar d'aube. À l'étang, au sud. Il luit, paraît-il."],
+			"fin": ["Il luit vraiment ! Je vais lui en faire une tisane tout de suite.", "Prends ces remèdes. Mère Hulotte dit qu'il faut toujours en avoir sur soi."],
+			"apres": ["Mère Hulotte tousse moins. Elle dit que tu as des mains de cueilleuse."],
+			"journal": {
+				"en_cours": "Maëlle cherche un nénuphar d'aube pour Mère Hulotte. Il pousse à l'Étang aux rainettes, au sud du hameau, et il luit.",
+				"finie": "J'ai rapporté le nénuphar d'aube à Maëlle, pour Mère Hulotte."
+			},
+			"objectif": {"objet": "nenuphar_aube", "nombre": 1},
+			"recompense": {"eclats": 50, "objets": {"remede": 2}}
+		},
+		"arbres_ysolde": {
+			"nom": "Les arbres morts du Cercle",
+			"donneur": "Ysolde",
+			"debut": [
+				"Avant que tu partes… Le gris gagne le bois, et je dois savoir à quelle vitesse.",
+				"Compte les arbres morts autour du Cercle du Pacte, et reviens me dire combien il y en a. Les arbres secs, sans feuilles."
+			],
+			"rappel": ["Les arbres morts autour du Cercle. Combien ?"],
+			"fin": ["Cinq… Il n'y en avait que deux à la dernière lune.", "Merci. Tiens, c'est peu, mais ça peut servir."],
+			"apres": ["Cinq arbres morts. Le gris avance vite. Il faut monter, et trouver ce qui le cause."],
+			"faux": ["Tu es sûr ? Ça ne colle pas avec ce que j'ai vu. Recompte, s'il te plaît."],
+			"journal": {
+				"en_cours": "Ysolde veut savoir combien d'arbres morts entourent le Cercle du Pacte. Je dois les compter, puis lui répondre.",
+				"finie": "Il y a cinq arbres morts autour du Cercle. Ysolde dit que le gris avance vite."
+			},
+			"objectif": {"question": "Combien d'arbres morts autour du Cercle ?", "reponses": ["Trois", "Quatre", "Cinq", "Six"], "bonne": 2},
+			"recompense": {"eclats": 50, "objets": {"baume": 1}}
+		},
+		"eclat_bastien": {
+			"nom": "Un éclat pour Bastien",
+			"donneur": "Bastien",
+			"debut": [
+				"Je n'ai plus rien à vendre : l'Empire a tout racheté… avec mon propre cristal.",
+				"Leur Poste, à l'est, déborde de caisses d'éclats. Rapporte-m'en un gros, un seul, et je pourrai refaire mon stock.",
+				"Je ne te demande pas comment tu l'auras."
+			],
+			"rappel": ["Un gros éclat de cristal, dans les caisses du Poste impérial, à l'est."],
+			"fin": ["Magnifique ! Avec ça, je refais mon stock en deux jours.", "Voilà ta part. Et ma charrette t'est ouverte."],
+			"apres": ["Toujours ravi de voir un client."],
+			"journal": {
+				"en_cours": "Bastien, le marchand de la route, veut un gros éclat de cristal pris dans les caisses du Poste impérial.",
+				"finie": "J'ai rapporté un éclat à Bastien. Sa charrette est ouverte."
+			},
+			"objectif": {"objet": "eclat_brut", "nombre": 1},
+			"recompense": {"eclats": 80, "objets": {}}
+		}
+	}
+}

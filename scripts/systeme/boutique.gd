@@ -1,0 +1,215 @@
+extends CanvasLayer
+## Boutique (donnees/boutiques.json) : acheter et revendre contre des Éclats.
+## Prix, effets et quantités possédées sont affichés en clair. Le jeu est en pause.
+## Usage : await Boutique.ouvrir(self, "pernelle")
+
+signal ferme
+
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Charte := preload("res://scripts/systeme/charte.gd")
+## Revente : 25 % du prix (Voies et arsenal, Économie).
+const PART_REVENTE := 0.25
+
+var id_boutique := ""
+var _vente := false
+var _liste: VBoxContainer
+var _detail: RichTextLabel
+var _eclats: Label
+var _titre: Label
+var _onglet_achat: Button
+var _onglet_vente: Button
+var _sel := ""
+
+
+static func ouvrir(parent: Node, id: String) -> void:
+	var b = load("res://scripts/systeme/boutique.gd").new()
+	b.id_boutique = id
+	parent.add_child(b)
+	await b.ferme
+
+
+static func objet(id: String) -> Dictionary:
+	return Donnees.entree("objets", "objets", id)
+
+
+static func prix_revente(id: String) -> int:
+	return int(floor(int(objet(id).get("prix", 0)) * PART_REVENTE))
+
+
+func _ready() -> void:
+	layer = 60
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	var b := Donnees.entree("boutiques", "boutiques", id_boutique)
+	var racine := Control.new()
+	racine.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.theme = Charte.theme()
+	add_child(racine)
+	var voile := ColorRect.new()
+	voile.color = Color(Charte.couleur("nuit"), 0.6)
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.add_child(voile)
+	var p := PanelContainer.new()
+	p.anchor_left = 0.14
+	p.anchor_right = 0.86
+	p.anchor_top = 0.12
+	p.anchor_bottom = 0.88
+	p.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 18))
+	racine.add_child(p)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	p.add_child(col)
+	var haut := HBoxContainer.new()
+	col.add_child(haut)
+	_titre = Label.new()
+	_titre.text = str(b.get("nom", "Boutique"))
+	_titre.add_theme_font_override("font", Charte.police("titre_sc"))
+	_titre.add_theme_font_size_override("font_size", 28)
+	_titre.add_theme_color_override("font_color", Charte.couleur("or"))
+	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	haut.add_child(_titre)
+	_eclats = Label.new()
+	_eclats.add_theme_font_override("font", Charte.police("chiffres"))
+	_eclats.add_theme_font_size_override("font_size", 22)
+	_eclats.add_theme_color_override("font_color", Charte.couleur("cristal"))
+	haut.add_child(_eclats)
+	var onglets := HBoxContainer.new()
+	onglets.add_theme_constant_override("separation", 10)
+	col.add_child(onglets)
+	_onglet_achat = Button.new()
+	_onglet_achat.text = "Acheter"
+	_onglet_achat.pressed.connect(func(): _changer(false))
+	onglets.add_child(_onglet_achat)
+	_onglet_vente = Button.new()
+	_onglet_vente.text = "Revendre"
+	_onglet_vente.pressed.connect(func(): _changer(true))
+	onglets.add_child(_onglet_vente)
+	var corps := HBoxContainer.new()
+	corps.add_theme_constant_override("separation", 18)
+	corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(corps)
+	var defile := ScrollContainer.new()
+	defile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defile.size_flags_stretch_ratio = 1.2
+	corps.add_child(defile)
+	_liste = VBoxContainer.new()
+	_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_liste.add_theme_constant_override("separation", 6)
+	defile.add_child(_liste)
+	_detail = RichTextLabel.new()
+	_detail.bbcode_enabled = true
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail.add_theme_font_size_override("normal_font_size", 19)
+	_detail.add_theme_font_size_override("bold_font_size", 21)
+	corps.add_child(_detail)
+	var aide := Label.new()
+	aide.text = "Entrée : %s · Tab : acheter / revendre · Échap : partir" % "acheter ou revendre"
+	aide.add_theme_font_size_override("font_size", 14)
+	aide.add_theme_color_override("font_color", Charte.couleur("brume"))
+	col.add_child(aide)
+	_changer(false)
+
+
+func _changer(vente: bool) -> void:
+	_vente = vente
+	if vente:
+		Charte.marquer_choisi(_onglet_vente)
+		_onglet_achat.remove_theme_stylebox_override("normal")
+		Charte.marquer_autre(_onglet_achat)
+	else:
+		Charte.marquer_choisi(_onglet_achat)
+		_onglet_vente.remove_theme_stylebox_override("normal")
+		Charte.marquer_autre(_onglet_vente)
+	_remplir()
+
+
+func _ids() -> Array:
+	if not _vente:
+		return Donnees.entree("boutiques", "boutiques", id_boutique).get("objets", [])
+	var l: Array = []
+	for id in Partie.inventaire:
+		var o := objet(str(id))
+		if not o.is_empty() and not o.get("quete", false) and int(o.get("prix", 0)) > 0:
+			l.append(str(id))
+	return l
+
+
+func _remplir() -> void:
+	_eclats.text = "%d Éclats" % Partie.argent
+	for x in _liste.get_children():
+		_liste.remove_child(x)
+		x.queue_free()
+	var ids := _ids()
+	if ids.is_empty():
+		var vide := Label.new()
+		vide.text = "Rien à revendre." if _vente else "Plus rien en stock."
+		vide.add_theme_color_override("font_color", Charte.couleur("brume"))
+		_liste.add_child(vide)
+		_detail.text = ""
+		return
+	var premier: Button = null
+	var a_garder: Button = null
+	for id in ids:
+		var o := objet(str(id))
+		var prix := prix_revente(id) if _vente else int(o.get("prix", 0))
+		var b := Button.new()
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "%s   ·   %d Éclats   ·   possédé : %d" % [o.get("nom", id), prix, int(Partie.inventaire.get(id, 0))]
+		if not _vente and Partie.argent < prix:
+			b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.7))
+		b.focus_entered.connect(func():
+			_sel = id
+			_montrer(id))
+		b.mouse_entered.connect(func(): b.grab_focus())
+		b.pressed.connect(func(): _valider(id))
+		_liste.add_child(b)
+		if premier == null:
+			premier = b
+		if id == _sel:
+			a_garder = b
+	(a_garder if a_garder else premier).grab_focus.call_deferred()
+
+
+func _montrer(id: String) -> void:
+	var o := objet(id)
+	var t := "[b]%s[/b]\n\n%s\n\n" % [o.get("nom", id), o.get("desc", "")]
+	if _vente:
+		t += "Revente : [b]%d Éclats[/b] (25 %% du prix de %d)." % [prix_revente(id), int(o.get("prix", 0))]
+	else:
+		t += "Prix : [b]%d Éclats[/b]" % int(o.get("prix", 0))
+		if Partie.argent < int(o.get("prix", 0)):
+			t += " · il te manque %d Éclats." % (int(o.get("prix", 0)) - Partie.argent)
+	if o.get("combat", false):
+		t += "\n[color=#%s]Utilisable en combat par un héros : prend son tour.[/color]" % Charte.couleur("brume").to_html(false)
+	t += "\nPossédé : %d" % int(Partie.inventaire.get(id, 0))
+	_detail.text = t
+
+
+func _valider(id: String) -> void:
+	var o := objet(id)
+	if _vente:
+		if int(Partie.inventaire.get(id, 0)) <= 0:
+			return
+		Partie.ajouter_objet(id, -1)
+		Partie.ajouter_argent(prix_revente(id))
+		Journal.info("Revendu : %s (+%d Éclats)." % [o.get("nom", id), prix_revente(id)])
+	else:
+		var prix := int(o.get("prix", 0))
+		if Partie.argent < prix:
+			return
+		Partie.ajouter_argent(-prix)
+		Partie.ajouter_objet(id, 1)
+		Journal.info("Acheté : %s (−%d Éclats)." % [o.get("nom", id), prix])
+	_remplir()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		get_tree().paused = false
+		ferme.emit()
+		queue_free()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+		get_viewport().set_input_as_handled()
+		_changer(not _vente)

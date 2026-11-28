@@ -4,6 +4,8 @@ extends "res://scripts/monde/zone_base.gd"
 
 const FORET := "res://scenes/test/scene_test.tscn"
 const ETANG := "res://scenes/zones/etang.tscn"
+const Quetes := preload("res://scripts/systeme/quetes.gd")
+const Boutique := preload("res://scripts/systeme/boutique.gd")
 ## Maison des héros, au sud du hameau.
 const MAISON := Vector3(0.0, 0.0, 14.0)
 ## Le sanctuaire, au nord de la place.
@@ -132,18 +134,16 @@ func _construire_decor() -> void:
 			"Elle prendra la couleur de ce que tu lui apprendras. Choisis bien : une bête apprend de son maître, en bien comme en mal.",
 			"La route fait le tour de la racine maîtresse jusqu'au Poste de l'Empire : la Montée est dans la racine, et on y entre de leur côté. La Mère-Racine garde l'escalier, tout en haut. Elle est vieille, et elle souffre comme le bois.",
 		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60), 0.0, "pnj_hulotte")
-	_ajouter_pnj("Pernelle, marchande", PackedStringArray([
-		"Bonjour, %s ! Mon étal est presque vide : les cueilleurs ne vont plus dans le bois gris." % heros_nom,
-		"Quand le Bois de Cendre reverdira, j'aurai de nouveau des baies et des onguents. Promis.",
-	]), Vector3(4.0, 0.0, -2.5), Color(0.75, 0.55, 0.30), 0.0, "pnj_pernelle")
-	_ajouter_pnj("Tobie, bûcheron", PackedStringArray([
-		"Tu as vu les arbres au nord ? Gris jusqu'au cœur. On dirait de la cendre froide.",
-		"Mon père disait que la forêt boit la lumière du plafond. Si le plafond pâlit, la forêt meurt avec.",
-	]), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0, "pnj_tobie")
-	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray([
-		"Ma grand-mère racontait que la Mère-Racine porte tout l'étage sur son dos.",
-		"Si elle fane, qu'est-ce qu'il restera de nous ? Faites attention, %s et toi." % ("les autres Appelés" if nb > 1 else "ta créature"),
-	]), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle")
+	# Pernelle, Tobie et Maëlle ont chacun un service à demander (donnees/quetes.json).
+	_ajouter_pnj("Pernelle, marchande", PackedStringArray(), Vector3(4.0, 0.0, -2.5), Color(0.75, 0.55, 0.30), 0.0, "pnj_pernelle",
+		"E : parler", func():
+			await Quetes.parler(self, "baies_pernelle", "Pernelle")
+			if Quetes.finie("baies_pernelle"):
+				await Boutique.ouvrir(self, "pernelle"))
+	_ajouter_pnj("Tobie, bûcheron", PackedStringArray(), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0, "pnj_tobie",
+		"E : parler", func(): await Quetes.parler(self, "hache_tobie", "Tobie"))
+	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray(), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle",
+		"E : parler", func(): await Quetes.parler(self, "fleur_maelle", "Maëlle"))
 
 	# Poteau indicateur à la sortie du hameau.
 	_objet_a_lire("panneau", Vector3(-24.0, 0.0, 3.0), PI)
