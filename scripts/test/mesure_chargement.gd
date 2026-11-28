@@ -2,7 +2,7 @@ extends SceneTree
 ## Outil de mesure (pas utilisé par le jeu) : traverse l'étage 1 à vitesse de marche
 ## (hameau → bois → route → poste → hameau) et résume les à-coups.
 ## Lancer : godot --path . -s res://scripts/test/mesure_chargement.gd
-## Le détail va dans le journal (user://logs/jeu.log, lignes « Mesure » et « Image lente »).
+## La sauvegarde du joueur n'est jamais écrite. Le détail va dans le journal (user://logs/jeu.log, lignes « Mesure » et « Image lente »).
 
 var P
 var chemin := [Vector3(30, 1, 30), Vector3(-30, 1, 30), Vector3(-30, 1, -30), Vector3(30, 1, -30), Vector3(30, 1, 30)]
@@ -16,6 +16,7 @@ var images := 0
 
 func _initialize() -> void:
 	P = load("res://scripts/systeme/partie.gd")
+	P.sans_sauvegarde = true  # ne touche jamais à la sauvegarde du joueur
 	P._charge = true
 	P.equipe = ["kael"]
 	P.etat_heros("kael").creature = load("res://scripts/creatures/creature.gd").nouvelle("renard_roux")

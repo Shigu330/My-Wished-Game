@@ -85,6 +85,7 @@ static var temps_jeu := 0.0
 static var triche_active := OS.is_debug_build()
 static var dieu := false  # les héros ne perdent pas de PV
 static var sans_rencontres := false  # toucher un ennemi ne lance pas de combat
+static var sans_sauvegarde := false  # outils de mesure et tests : ne jamais écrire la sauvegarde du joueur
 
 # --- Combat en cours ---
 static var combat_retour_zone := ""
@@ -218,6 +219,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	zone = zone_actuelle
 	position = pos
 	a_une_position = true
+	if sans_sauvegarde:
+		return
 	var f := FileAccess.open(fichier(), FileAccess.WRITE)
 	if f == null:
 		Journal.erreur("Sauvegarde impossible : " + error_string(FileAccess.get_open_error()))
