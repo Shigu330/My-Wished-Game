@@ -7,7 +7,6 @@ extends "res://scripts/monde/zone_base.gd"
 const POSTE := "res://scenes/zones/poste.tscn"
 const FIN_DEMO := "res://scenes/menu/fin_demo.tscn"
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
-const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 ## Rayon de la racine creuse.
 const RAYON := 27.0
