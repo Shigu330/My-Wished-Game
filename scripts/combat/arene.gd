@@ -92,6 +92,15 @@ func _boucle_combat() -> void:
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
 		c.jauge = c.stat("vitesse") * 10.0
+	if Partie.combat_surprise:
+		# Infiltration réussie : tout le groupe agit avant l'ennemi.
+		Partie.combat_surprise = false
+		for c in combattants:
+			if c.camp == "heros":
+				c.jauge = JAUGE_TOUR - 1.0 - (100.0 - c.stat("vitesse"))
+			else:
+				c.jauge = 0.0
+		_ecrire("[color=#%s]Attaque surprise ! Le groupe frappe le premier.[/color]" % C_OR.to_html(false))
 	while not _fini:
 		var c = _prochain()
 		if c == null:

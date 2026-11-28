@@ -1,0 +1,11 @@
+{
+	"_doc": "Gravures des bâtisseurs : des pierres gravées cachées dans l'étage. Chacune se lit une fois pour être notée dans le journal (onglet Journal). zone : où elle est (pour le journal). Un mod peut en ajouter ; une zone la pose avec _gravure(id, position).",
+	"gravures": {
+		"cercle": {"nom": "Pierre du Cercle", "zone": "Bois de Cendre", "lignes": ["Des signes très fins, plus vieux que le hameau :", "« Nous avons levé la tour pour garder la flamme du monde. Ceux qui naîtront ici en seront les veilleurs. »"]},
+		"clairiere": {"nom": "Pierre des cerfs", "zone": "Clairière des cerfs", "lignes": ["Un cerf gravé, les bois en couronne. Dessous :", "« La bête qui t'accepte n'est pas à toi. Elle marche à ton côté, c'est tout. »"]},
+		"etang": {"nom": "Pierre de l'étang", "zone": "Étang aux rainettes", "lignes": ["La pierre est usée par l'eau. On lit encore :", "« Sept étages, sept éléments. Au centre, la Faune, qui les relie tous. »"]},
+		"route": {"nom": "Borne des bâtisseurs", "zone": "Route marchande", "lignes": ["Une borne couverte de mousse. Les signes parlent d'un chemin :", "« La route ne mène pas dehors. Elle fait le tour de la racine, et revient. »"]},
+		"poste": {"nom": "Pierre sous le camp", "zone": "Poste impérial", "lignes": ["À moitié enterrée sous un piquet de l'Empire :", "« Le cristal est le sang de la tour. Qui le boit l'affaiblit, et s'affaiblit avec elle. »"]},
+		"montee": {"nom": "Écorce des bâtisseurs", "zone": "La Montée", "lignes": ["Gravé dans le bois vivant, près du plafond fendu :", "« La lumière descend, se couche vers le levant, retombe, puis revient vers le cœur. Les cristaux ne mentent pas : ils ne font que tourner. »"]}
+	}
+}

@@ -67,6 +67,7 @@ func _construire_decor() -> void:
 	_rampe(Vector3(PALIER_2.x + TAILLE_PALIER.x / 2.0, PALIER_2.y, PALIER_2.z), Vector3(PALIER_3.x - TAILLE_PALIER.x / 2.0, PALIER_3.y, PALIER_3.z))
 	_palier(PALIER_3, TAILLE_PALIER, {"ouest": [0.0, LARGEUR_RAMPE], "sud": [0.0, LARGEUR_RAMPE]})
 	_ajouter_ennemi("montee_palier_3", PALIER_3, "montee_palier_3")
+	_enigme_lumiere()
 
 	# Rampe C, le long de la paroi est, jusqu'au sommet.
 	_rampe(Vector3(PALIER_3.x, PALIER_3.y, PALIER_3.z + TAILLE_PALIER.y / 2.0), Vector3(PALIER_3.x, SOMMET.y, SOMMET.z - TAILLE_SOMMET.y / 2.0))
@@ -246,6 +247,209 @@ func _boite(parent: Node3D, taille: Vector3, pos: Vector3, mat: Material) -> voi
 	col.shape = f
 	col.position = pos
 	parent.add_child(col)
+
+
+# --- L'énigme de lumière (3e palier) ---
+# Un rai de lumière tombe du plafond fendu, au nord. Quatre cristaux sur une grille de 3 × 3
+# le renvoient : chacun a trois positions (« / », « \\ », couché : la lumière passe au-dessus).
+# Il faut que la lumière sorte au sud, au milieu, sur l'œil de sève qui ferme la rampe du sommet.
+
+const PAS_GRILLE := 2.5
+## [colonne, rangée] de chaque cristal (0 à 2, la rangée 0 au nord).
+const CRISTAUX := [[0, 1], [2, 1], [2, 2], [1, 2]]
+const SOLUTION := [1, 1, 0, 0]
+const DEPART_CRISTAUX := [2, 0, 1, 2]
+const HAUTEUR_RAI := 1.15
+
+var _etats: Array = []
+var _cristaux: Array = []   # Node3D (la lame de cristal) de chaque cristal
+var _rai: Node3D = null
+var _voile: Node3D = null
+var _oeil_mat: StandardMaterial3D = null
+var _mat_rai: StandardMaterial3D = null
+
+
+func _case(c: int, r: int) -> Vector3:
+	return PALIER_3 + Vector3((c - 1) * PAS_GRILLE, 0.0, (r - 1) * PAS_GRILLE)
+
+
+func _enigme_lumiere() -> void:
+	var resolu: bool = Partie.drapeaux.get("lumiere_montee", false)
+	_etats = (SOLUTION if resolu else DEPART_CRISTAUX).duplicate()
+	_mat_rai = StandardMaterial3D.new()
+	_mat_rai.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mat_rai.albedo_color = Color(1.0, 0.93, 0.66)
+	_mat_rai.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_rai.albedo_color.a = 0.85
+	var cristal := StandardMaterial3D.new()
+	cristal.albedo_color = Color(0.62, 0.89, 0.88, 0.75)
+	cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cristal.emission_enabled = true
+	cristal.emission = Color(0.62, 0.89, 0.88)
+	cristal.emission_energy_multiplier = 0.8
+	var socle_mat := _materiau(Color(0.36, 0.30, 0.24))
+	# La source : un rai vertical qui tombe de la fente du plafond, contre la paroi nord.
+	var source := _case(0, 0) + Vector3(0.0, 0.0, -PAS_GRILLE + 0.5)
+	var chute := MeshInstance3D.new()
+	var bc := BoxMesh.new()
+	bc.size = Vector3(0.22, 7.0, 0.22)
+	bc.material = _mat_rai
+	chute.mesh = bc
+	chute.position = source + Vector3(0.0, HAUTEUR_RAI + 3.5, 0.0)
+	add_child(chute)
+	# Les cristaux, sur leurs socles.
+	for i in CRISTAUX.size():
+		var cr: Array = CRISTAUX[i]
+		var pos := _case(cr[0], cr[1])
+		var socle := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.32
+		cy.bottom_radius = 0.42
+		cy.height = 0.7
+		cy.material = socle_mat
+		socle.mesh = cy
+		socle.position = pos + Vector3(0.0, 0.35, 0.0)
+		add_child(socle)
+		var lame := Node3D.new()
+		lame.position = pos + Vector3(0.0, HAUTEUR_RAI, 0.0)
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(1.3, 0.9, 0.1)
+		b.material = cristal
+		m.mesh = b
+		lame.add_child(m)
+		add_child(lame)
+		_cristaux.append(lame)
+		_orienter(i, false)
+		var ii := i
+		_ajouter_lieu("Cristal", PackedStringArray(), pos, "E : tourner le cristal", func(): _tourner(ii), 2.0)
+	# L'œil de sève, sur le voile qui ferme la rampe du sommet.
+	var sortie := _case(1, 2) + Vector3(0.0, 0.0, PAS_GRILLE - 0.4)
+	_oeil_mat = StandardMaterial3D.new()
+	_oeil_mat.albedo_color = Color(0.85, 0.55, 0.20)
+	_oeil_mat.emission_enabled = true
+	_oeil_mat.emission = Color(1.0, 0.75, 0.35)
+	_oeil_mat.emission_energy_multiplier = 0.2
+	if not resolu:
+		_voile = StaticBody3D.new()
+		_voile.position = sortie
+		var v := MeshInstance3D.new()
+		var bv := BoxMesh.new()
+		bv.size = Vector3(LARGEUR_RAMPE, 3.0, 0.35)
+		var ambre := StandardMaterial3D.new()
+		ambre.albedo_color = Color(0.72, 0.45, 0.16, 0.8)
+		ambre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bv.material = ambre
+		v.mesh = bv
+		v.position.y = 1.5
+		_voile.add_child(v)
+		var oeil := MeshInstance3D.new()
+		var so := SphereMesh.new()
+		so.radius = 0.32
+		so.height = 0.64
+		so.material = _oeil_mat
+		oeil.mesh = so
+		oeil.position = Vector3(0.0, HAUTEUR_RAI, -0.2)
+		_voile.add_child(oeil)
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(LARGEUR_RAMPE, 3.0, 0.5)
+		col.shape = f
+		col.position.y = 1.5
+		_voile.add_child(col)
+		add_child(_voile)
+		_marquer_bati(sortie, Vector2(LARGEUR_RAMPE, 0.5), Color(0.72, 0.45, 0.16))
+		_ajouter_lieu("Voile de sève", PackedStringArray([
+			"Un voile de sève durcie ferme la rampe. Au milieu, un œil d'ambre, éteint.",
+			"Il est tourné vers les cristaux.",
+		]), sortie + Vector3(0.0, 0.0, -0.8), "E : examiner", Callable(), 3.2)
+	# La gravure des bâtisseurs, et un coffre au coin nord-est.
+	_gravure("montee", PALIER_3 + Vector3(3.3, 0.0, -3.4), PI)
+	_coffre("montee", PALIER_3 + Vector3(3.3, 0.0, 3.4), {"bandeau_brume": 1, "infusion_sureau": 1}, PI * 1.25)
+	_tracer_rai()
+
+
+## Tourne la lame : « / » (0), « \\ » (1), couchée (2).
+func _orienter(i: int, anime := true) -> void:
+	var lame: Node3D = _cristaux[i]
+	var rot := Vector3.ZERO
+	match int(_etats[i]):
+		0:
+			rot = Vector3(0.0, deg_to_rad(45.0), 0.0)
+		1:
+			rot = Vector3(0.0, deg_to_rad(-45.0), 0.0)
+		_:
+			rot = Vector3(-PI / 2.0, 0.0, 0.0)
+	if anime:
+		create_tween().tween_property(lame, "rotation", rot, 0.25)
+	else:
+		lame.rotation = rot
+
+
+func _tourner(i: int) -> void:
+	if Partie.drapeaux.get("lumiere_montee", false):
+		return
+	_etats[i] = (int(_etats[i]) + 1) % 3
+	_orienter(i)
+	if _tracer_rai():
+		await get_tree().create_timer(0.4).timeout
+		Partie.drapeaux["lumiere_montee"] = true
+		Journal.info("Énigme de lumière résolue.")
+		create_tween().tween_property(_oeil_mat, "emission_energy_multiplier", 4.0, 0.6)
+		var boite = get_tree().get_first_node_in_group("boite_dialogue")
+		if boite:
+			boite.ouvrir("Voile de sève", PackedStringArray(["La lumière touche l'œil d'ambre. Il s'embrase.", "Le voile de sève fond comme de la cire chaude. La rampe du sommet est libre."]))
+		if _voile:
+			var t := create_tween()
+			t.tween_property(_voile, "scale", Vector3(1.0, 0.02, 1.0), 1.2)
+			t.tween_callback(_voile.queue_free)
+
+
+## Suit la lumière de case en case et dessine le rai. Renvoie true si elle touche l'œil.
+func _tracer_rai() -> bool:
+	if _rai:
+		_rai.queue_free()
+	_rai = Node3D.new()
+	add_child(_rai)
+	var h := Vector3(0.0, HAUTEUR_RAI, 0.0)
+	var points: Array = [_case(0, 0) + Vector3(0.0, 0.0, -PAS_GRILLE + 0.5) + h]
+	var c := 0
+	var r := -1
+	var d := Vector2i(0, 1)
+	var touche := false
+	for _pas in 20:
+		c += d.x
+		r += d.y
+		if c < 0 or c > 2 or r < 0 or r > 2:
+			# Sortie de la grille : jusqu'au bord du palier.
+			var bord := _case(c - d.x, r - d.y) + Vector3(d.x, 0.0, d.y) * (PAS_GRILLE - 0.4) + h
+			points.append(bord)
+			touche = d == Vector2i(0, 1) and c == 1
+			break
+		var i := -1
+		for k in CRISTAUX.size():
+			if CRISTAUX[k][0] == c and CRISTAUX[k][1] == r:
+				i = k
+		if i < 0 or int(_etats[i]) == 2:
+			continue
+		points.append(_case(c, r) + h)
+		if int(_etats[i]) == 0:
+			d = Vector2i(-d.y, -d.x)
+		else:
+			d = Vector2i(d.y, d.x)
+	for k in points.size() - 1:
+		var a: Vector3 = points[k]
+		var b: Vector3 = points[k + 1]
+		var seg := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.14, a.distance_to(b))
+		bm.material = _mat_rai
+		seg.mesh = bm
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_rai.add_child(seg)
+		seg.position = (a + b) / 2.0
+		seg.look_at_from_position(seg.position, b, Vector3.UP if absf((b - a).normalized().y) < 0.9 else Vector3.RIGHT)
+	return touche
 
 
 # --- L'énigme des lianes (2e palier) ---

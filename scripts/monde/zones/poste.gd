@@ -167,6 +167,8 @@ func _construire_decor() -> void:
 	var dabrel_battu: bool = "poste_dabrel" in Partie.ennemis_vaincus
 	_ajouter_ennemi("poste_garde", CENTRE + Vector3(0.0, 0.0, 10.5), "garde_poste")
 	_ajouter_ennemi("poste_dabrel", CENTRE + Vector3(0.0, 0.0, -4.0), "sergent_dabrel")
+	if not dabrel_battu:
+		_rondes()
 
 	# Le 2e Appelé, en cage.
 	_cage()
@@ -178,6 +180,7 @@ func _construire_decor() -> void:
 				"Hé ! Par ici ! Tu viens de Souchebrune, toi aussi ?",
 				"Les pierres m'ont appelé cette nuit, mais les éclaireurs m'ont pris sur le chemin du Cercle.",
 				"C'est le sergent Dabrel qui a la clé. Il dort à côté de ses caisses de cristal.",
+				"Les rondes ne regardent que devant elles. Par la brèche, à l'ouest, en passant dans leur dos, tu pourrais le prendre par surprise.",
 			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
 		else:
 			_ajouter_pnj("%s, prisonnier" % nom_p, PackedStringArray([
@@ -185,7 +188,11 @@ func _construire_decor() -> void:
 			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier),
 				"E : ouvrir la cage", func(): _delivrer(prisonnier))
 
+	# Une pierre des bâtisseurs, à demi enterrée au nord du camp, hors de la palissade.
+	_gravure("poste", CENTRE + Vector3(-4.0, 0.0, -13.5), 0.2)
 	if dabrel_battu:
+		# Le coffre du sergent : sa solde, et un bouclier pris à l'Empire.
+		_coffre("poste_dabrel", CENTRE + Vector3(-4.6, 0.0, -6.6), {"bouclier_cercle": 1, "eclats": 60}, 0.3)
 		# La lettre, sur la table du sergent.
 		var lettre_lue: bool = Partie.drapeaux.get("lettre_poste", false)
 		_objet_a_lire("table", CENTRE + Vector3(-2.0, 0.0, -6.3))
@@ -215,6 +222,47 @@ func _construire_decor() -> void:
 
 
 ## Centre de la racine maîtresse, vu du Poste (même hors étage, pour tester la zone seule).
+# --- Infiltration : deux rondes dans le camp ---
+
+const Ronde := preload("res://scripts/monde/ronde.gd")
+
+## Repéré par une ronde ou entré de force : plus de surprise possible jusqu'au prochain passage.
+var _repere := false
+
+
+func _rondes() -> void:
+	var chemins := {
+		# Le long de la palissade ouest, devant la brèche.
+		"poste_ronde_1": [Vector3(-8.5, 0.0, -5.5), Vector3(-8.5, 0.0, 5.0)],
+		# Autour du feu, entre les tentes et le sergent.
+		"poste_ronde_2": [Vector3(-3.5, 0.0, -1.5), Vector3(3.5, 0.0, -1.5), Vector3(3.5, 0.0, 5.5), Vector3(-3.5, 0.0, 5.5)],
+	}
+	for id in chemins:
+		if id in Partie.ennemis_vaincus:
+			continue
+		var r := Node3D.new()
+		r.set_script(Ronde)
+		r.zone = self
+		r.id_rencontre = id
+		r.groupe = "ronde_poste"
+		r.apparence = Personnages.apparence_combattant("eclaireur_imperial")
+		r.points = chemins[id].map(func(p): return CENTRE + p)
+		add_child(r)
+		carte.append({"type": "ennemi", "noeud": r, "texte": "Ronde impériale", "sauvage": false})
+
+
+func heros_repere() -> void:
+	_repere = true
+
+
+## Le sergent, surpris si personne n'a vu le héros (rondes évitées, garde de l'entrée contournée).
+func surprise_contre(id: String) -> bool:
+	if id == "poste_garde":
+		_repere = true
+		return false
+	return id == "poste_dabrel" and not _repere
+
+
 func coeur_centre() -> Vector3:
 	return coeur_local if coeur_local.x != INF else Vector3(-30.0, 0.0, 30.0)
 

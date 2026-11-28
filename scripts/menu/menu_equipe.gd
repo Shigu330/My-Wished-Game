@@ -862,6 +862,23 @@ func _liste_pieces(id: String, em: String) -> void:
 	premier.grab_focus.call_deferred()
 
 
+## Les gravures des bâtisseurs déjà lues (les autres restent à trouver, sans indice).
+func _journal_gravures() -> void:
+	var table := Donnees.table("gravures", "gravures")
+	var lues: Array = table.keys().filter(func(k): return Partie.drapeaux.get("gravure_" + str(k), false))
+	_contenu.add_child(_label("GRAVURES DES BÂTISSEURS · %d / %d" % [lues.size(), table.size()], 12, Charte.couleur("brume"), "chiffres"))
+	for k in lues:
+		var g: Dictionary = table[k]
+		_contenu.add_child(_label("%s · %s" % [g.get("nom", k), g.get("zone", "")], 15, Charte.couleur("cristal")))
+		var lignes: Array = g.get("lignes", [])
+		var t := _label(str(lignes[-1]) if not lignes.is_empty() else "", 13, Charte.couleur("ivoire"))
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(t)
+		_contenu.add_child(_espace(6))
+	_contenu.add_child(_espace(8))
+	_contenu.add_child(_label("QUÊTES", 12, Charte.couleur("brume"), "chiffres"))
+
+
 # --- Sac (commun au groupe) ---
 
 func _onglet_sac() -> void:
@@ -893,6 +910,7 @@ func _onglet_sac() -> void:
 # --- Journal des quêtes ---
 
 func _onglet_journal() -> void:
+	_journal_gravures()
 	var liste := Quetes.journal()
 	if liste.is_empty():
 		_contenu.add_child(_label("Aucune quête pour l'instant. Parlez aux gens.", 14, Charte.couleur("brume")))

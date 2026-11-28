@@ -68,6 +68,10 @@ func _construire_decor() -> void:
 			fleur.queue_free()
 			ref.lieu.queue_free(), 1.2)
 
+	# Secrets : une pierre gravée à l'ouest, un coffre dans les roseaux de la rive est.
+	_gravure("etang", Vector3(-15.0, 0.0, -9.0), -0.5)
+	_coffre("etang", Vector3(17.5, 0.0, 13.5), {"epee_bucheronne": 1, "remede": 2}, -PI * 0.7)
+
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), HAMEAU, "depuis_etang", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), CLAIRIERE, "depuis_etang", "Clairière des cerfs")
 

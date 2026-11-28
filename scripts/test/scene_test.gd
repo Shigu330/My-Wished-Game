@@ -81,6 +81,9 @@ func _construire_decor() -> void:
 	for p in [Vector3(11.5, 0.0, -14.5), Vector3(12.5, 0.0, -20.5), Vector3(9.5, 0.0, -25.0), Vector3(4.0, 0.0, -25.5), Vector3(11.0, 0.0, -9.5)]:
 		_poser("arbre_mort", p, p.x * 0.7, {"hauteur": 4.2, "gris": 0.8}, true)
 
+	# Une gravure des bâtisseurs, derrière le Cercle.
+	_gravure("cercle", CERCLE + Vector3(-4.5, 0.0, -3.5), 0.4)
+
 	# Le sureau : des buissons aux grappes noires, au bord du chemin (baies pour Pernelle).
 	var n_sureau := 0
 	for p in [Vector3(-5.5, 0.0, 6.0), Vector3(-13.0, 0.0, -4.0), Vector3(7.5, 0.0, 9.5), Vector3(-4.5, 0.0, -21.0)]:

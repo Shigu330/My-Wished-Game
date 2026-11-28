@@ -805,12 +805,18 @@ func retirer_vaincus() -> void:
 				n.queue_free()
 
 
+## Le groupe peut-il frapper le premier contre cet ennemi ? (infiltration réussie). Une zone le redéfinit.
+func surprise_contre(_id: String) -> bool:
+	return false
+
+
 ## Une bête de la faune touche le héros : combat contre elle (false si impossible pour l'instant).
 func lancer_rencontre(id: String, groupe: String) -> bool:
 	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
 	if h == null or Partie.sans_rencontres or h.bloque or get_tree().paused:
 		return false
 	h.bloque = true
+	Partie.combat_surprise = false
 	Partie.lancer_combat(get_tree(), chemin_scene(), h.global_position, id, groupe)
 	return true
 
@@ -900,4 +906,93 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 			ronde.kill()
 			zone_contact.set_deferred("monitoring", false)
 			heros.bloque = true
+			Partie.combat_surprise = surprise_contre(id)
 			Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, id, groupe))
+
+
+# --- Secrets : gravures des bâtisseurs et coffres ---
+
+## Une gravure des bâtisseurs (donnees/gravures.json) : se lit, et se note dans le journal.
+func _gravure(id: String, pos: Vector3, tourne := 0.0) -> void:
+	var g := Donnees.entree("gravures", "gravures", id)
+	if g.is_empty():
+		return
+	_objet_a_lire("stele", pos, tourne)
+	var deja: bool = Partie.drapeaux.get("gravure_" + id, false)
+	_ajouter_lieu(str(g.get("nom", "Gravure")), PackedStringArray(g.get("lignes", [])), pos + Vector3(0.0, 0.0, 0.4),
+		"E : relire" if deja else "E : lire", func():
+			if not Partie.drapeaux.get("gravure_" + id, false):
+				Partie.drapeaux["gravure_" + id] = true
+				Journal.info("Gravure trouvée : %s." % g.get("nom", id)), 2.3)
+
+
+## Un coffre : s'ouvre une fois (drapeau coffre_<id>). contenu : {objet: quantité, "eclats": n}.
+func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> void:
+	var ouvert: bool = Partie.drapeaux.get("coffre_" + id, false)
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	corps.rotation.y = angle
+	var bois := _materiau(Color(0.45, 0.30, 0.18))
+	var fer := _materiau(Color(0.36, 0.36, 0.38))
+	var caisse := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(1.1, 0.6, 0.7)
+	b.material = bois
+	caisse.mesh = b
+	caisse.position.y = 0.3
+	corps.add_child(caisse)
+	for x in [-0.42, 0.42]:
+		var bande := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(0.08, 0.64, 0.74)
+		bb.material = fer
+		bande.mesh = bb
+		bande.position = Vector3(x, 0.3, 0.0)
+		corps.add_child(bande)
+	# Le couvercle, pivoté autour de son bord arrière.
+	var charniere := Node3D.new()
+	charniere.position = Vector3(0.0, 0.6, -0.35)
+	corps.add_child(charniere)
+	var couvercle := MeshInstance3D.new()
+	var bc := BoxMesh.new()
+	bc.size = Vector3(1.14, 0.16, 0.74)
+	bc.material = bois
+	couvercle.mesh = bc
+	couvercle.position = Vector3(0.0, 0.08, 0.35)
+	charniere.add_child(couvercle)
+	var serrure := MeshInstance3D.new()
+	var bs := BoxMesh.new()
+	bs.size = Vector3(0.16, 0.18, 0.05)
+	bs.material = _materiau(Color(0.78, 0.64, 0.32))
+	serrure.mesh = bs
+	serrure.position = Vector3(0.0, 0.0, 0.73)
+	couvercle.add_child(serrure)
+	if ouvert:
+		charniere.rotation.x = -1.9
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = Vector3(1.1, 0.8, 0.7)
+	col.shape = f
+	col.position.y = 0.4
+	corps.add_child(col)
+	add_child(corps)
+	if ouvert:
+		return
+	var ref := {}
+	ref.lieu = _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
+		Partie.drapeaux["coffre_" + id] = true
+		create_tween().tween_property(charniere, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
+		var gains: PackedStringArray = []
+		for o in contenu:
+			if o == "eclats":
+				Partie.ajouter_argent(int(contenu[o]))
+				gains.append("%d Éclats" % int(contenu[o]))
+			else:
+				Partie.ajouter_objet(str(o), int(contenu[o]))
+				gains.append("%s × %d" % [Donnees.entree("objets", "objets", str(o)).get("nom", o), int(contenu[o])])
+		Journal.info("Coffre %s : %s." % [id, ", ".join(gains)])
+		var boite = get_tree().get_first_node_in_group("boite_dialogue")
+		if boite:
+			boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
+			await boite.termine
+		ref.lieu.queue_free(), 1.2)

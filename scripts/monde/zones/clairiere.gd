@@ -55,5 +55,11 @@ func _construire_decor() -> void:
 		"Dessous, gravé plus petit : « Celui qui porte la forêt sur sa tête guérit ce qu'il touche. »",
 	]), PRE + Vector3(0.0, 0.0, 5.2), "E : lire", Callable(), 1.6)
 
+	# Secrets : une gravure au bord du pré, un coffre caché dans le coin sud-ouest, derrière les rochers.
+	_gravure("clairiere", Vector3(-9.0, 0.0, -6.0), 0.6)
+	_coffre("clairiere", Vector3(-24.5, 0.0, 24.0), {"manteau_veilleur": 1, "baume": 2}, PI * 0.75)
+	_poser("rocher", Vector3(-21.5, 0.0, 22.5), 0.4, {}, true)
+	_poser("rocher", Vector3(-23.0, 0.0, 20.8), 1.7, {}, true)
+
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), BOIS, "depuis_clairiere", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), ETANG, "depuis_clairiere", "Étang aux rainettes")

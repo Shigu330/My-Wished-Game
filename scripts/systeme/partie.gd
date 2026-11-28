@@ -428,6 +428,8 @@ static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3,
 ## Le monde mis de côté pendant un combat (un étage) : on le retrouve tel quel au retour,
 ## sans tout reconstruire.
 static var _monde_garde: Node = null
+## Le prochain combat commence par une attaque surprise du groupe (infiltration réussie).
+static var combat_surprise := false
 
 
 static func _garder_monde(arbre: SceneTree) -> void:

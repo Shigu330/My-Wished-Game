@@ -110,6 +110,7 @@
 			"menace": "moderee",
 			"max": 3
 		},
+		"ronde_poste": {"nom": "Ronde impériale", "couleur": "#8c2e33", "menace": "moderee", "max": 2, "xp": 50, "ennemis": ["eclaireur_imperial", "arbaletrier_imperial"]},
 		"garde_poste": {
 			"nom": "Garde du Poste",
 			"couleur": "#8c2e33",

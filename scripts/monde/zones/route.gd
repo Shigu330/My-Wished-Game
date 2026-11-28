@@ -97,5 +97,8 @@ func _construire_decor() -> void:
 	# La patrouille tient le virage, là où la route part vers le Poste.
 	_ajouter_ennemi("route_patrouille_1", Vector3(9.0, 0.0, 0.0), "patrouille_imperiale")
 
+	# Une borne des bâtisseurs, loin de la route, dans le coin nord-ouest.
+	_gravure("route", Vector3(-21.0, 0.0, -20.0), 0.8)
+
 	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), FORET, "depuis_route", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), "res://scenes/zones/poste.tscn", "depuis_route", "Poste impérial")
