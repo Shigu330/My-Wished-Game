@@ -58,6 +58,7 @@ Le jeu lit d'abord `res://donnees/*.json`, puis les fichiers du même nom dans c
 | `competences.json` | Compétences. Voir les champs plus bas. |
 | `combattants.json` | Héros et ennemis : stats de base, éléments, rangée (`avant`/`arriere`), compétences. |
 | `groupes.json` | `equipe_depart` (l'équipe du joueur) et les groupes d'ennemis posés sur la carte. |
+| `etages.json` | Les étages de la tour. Chaque étage est une seule carte faite de tronçons (les zones) posés côte à côte : `scene`, `origine` [x, y, z] en mètres (le nord est vers −Z), `taille` du terrain carré, `nom`, `ordre`. Les tronçons proches du héros sont chargés en arrière-plan, les lointains retirés. Un passage d'une zone vers une zone voisine du même étage devient une ouverture dans le bord. Un mod peut ajouter un tronçon ou en déplacer un. |
 
 ### Champs d'une compétence
 

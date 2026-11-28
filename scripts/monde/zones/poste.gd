@@ -55,6 +55,7 @@ func _construire_decor() -> void:
 		col.position.y = 1.3
 		pieu.add_child(col)
 		add_child(pieu)
+		_marquer_bati(p, Vector2(0.9, 0.9), Color(0.30, 0.22, 0.15), true)
 
 	# Tentes rouges de l'Empire.
 	for p in [CENTRE + Vector3(-6, 0, -4), CENTRE + Vector3(-5, 0, 3), CENTRE + Vector3(5, 0, 3)]:
@@ -65,6 +66,7 @@ func _construire_decor() -> void:
 		tente.mesh = pr
 		tente.position = p + Vector3(0.0, 1.1, 0.0)
 		add_child(tente)
+		_marquer_bati(p, Vector2(3.2, 3.0), Color(0.62, 0.16, 0.20))
 	# Bannière.
 	var mat_b := MeshInstance3D.new()
 	var mb := BoxMesh.new()
@@ -189,8 +191,8 @@ func _delivrer(id: String) -> void:
 			"Mais je sens que ma route est ailleurs : les pierres m'appellent plus haut. Nous nous reverrons dans la tour.",
 			"Bonne chance avec la Mère-Racine.",
 		]))
-		Partie.sauver(scene_file_path, heros.global_position)
-		get_tree().change_scene_to_file.call_deferred(scene_file_path)
+		Partie.sauver(chemin_scene(), heros.global_position)
+		recharger()
 		return
 	boite.ouvrir(nom_p, PackedStringArray([
 		"Merci ! Je m'appelle %s. Les pierres du Cercle m'ont appelé, moi aussi." % nom_p,
@@ -200,8 +202,8 @@ func _delivrer(id: String) -> void:
 	Partie.equipe = Partie.equipe_active().duplicate()
 	Partie.equipe.append(id)
 	Journal.info("%s rejoint l'équipe." % nom_p)
-	Partie.retour_pacte = scene_file_path
-	Partie.sauver(scene_file_path, heros.global_position)
+	Partie.retour_pacte = chemin_scene()
+	Partie.sauver(chemin_scene(), heros.global_position)
 	get_tree().change_scene_to_file.call_deferred(PACTE)
 
 
@@ -241,5 +243,5 @@ func _sort_dabrel() -> void:
 				"Un peu plus tard, la bête revient seule, et vient s'asseoir à tes pieds. Elle rejoint ta réserve.",
 			]))
 	await boite.termine
-	Partie.sauver(scene_file_path, heros.global_position)
-	get_tree().change_scene_to_file.call_deferred(scene_file_path)
+	Partie.sauver(chemin_scene(), heros.global_position)
+	recharger()

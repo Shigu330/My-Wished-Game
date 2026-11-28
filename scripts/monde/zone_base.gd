@@ -13,6 +13,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
+const Etages := preload("res://scripts/monde/etages.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
@@ -30,8 +31,25 @@ var points_arrivee := {"depart": Vector3(0.0, 1.0, 0.0)}
 var heros: CharacterBody3D
 static var _demarre := false
 
+## Quand la zone est un tronçon d'un étage (carte d'un seul tenant, voir etage.gd),
+## l'étage la pose dans son monde : il fournit le héros, la caméra et l'ambiance,
+## et la zone ne construit que son sol, son décor et ses bords.
+var etage_parent: Node = null
+var id_troncon := ""
+## Ouvertures dans les bords vers les tronçons voisins : [{cote, centre, largeur}].
+var _ouvertures: Array = []
+## Ce que la minimap dessine, rempli par les outils de décor ci-dessous (positions locales
+## à la zone, ou « noeud » pour ce qui bouge) : [{type, pos, taille, rayon, couleur, noeud, texte}].
+## Types : bande, bati, arbre, roche, pnj, lieu, ennemi, passage. Un mod peut en ajouter.
+var carte: Array = []
+
 
 func _ready() -> void:
+	if etage_parent != null:
+		_creer_sol()
+		_construire_decor()
+		_ajouter_bordures()
+		return
 	Outils.installer(get_tree())
 	Partie.charger()
 	# Au tout premier lancement, reprendre dans la zone sauvegardée.
@@ -49,7 +67,64 @@ func _ready() -> void:
 	heros = _creer_heros()
 	heros.global_position = _position_depart()
 	_creer_camera(heros)
+	_creer_minimap()
 	_creer_sauvegarde_auto()
+
+
+func _creer_minimap() -> void:
+	var calque := CanvasLayer.new()
+	calque.layer = 4
+	calque.name = "Interface"
+	add_child(calque)
+	var mm := preload("res://scripts/interface/minimap.gd").new()
+	mm.source = self
+	calque.add_child(mm)
+
+
+## --- Pour la minimap : ce qui est chargé, le terrain et le nom du lieu ---
+
+func zones_carte() -> Array:
+	return [self]
+
+
+## Terrains à dessiner, en coordonnées du monde (x, z) : [{rect, nom, couleur, charge}].
+func terrains_carte() -> Array:
+	var demi := taille_terrain / 2.0
+	return [{"rect": Rect2(global_position.x - demi, global_position.z - demi, taille_terrain, taille_terrain),
+		"nom": nom_lieu(), "couleur": couleur_sol, "charge": true}]
+
+
+func nom_lieu() -> String:
+	return str(Partie.NOMS_ZONES.get(scene_file_path, ""))
+
+
+## Marque un bâtiment sur la minimap (rectangle, ou disque si « rond »).
+func _marquer_bati(pos: Vector3, taille: Vector2, couleur: Color, rond := false) -> void:
+	carte.append({"type": "bati", "pos": pos, "taille": taille, "couleur": couleur, "rond": rond})
+
+
+static func _couleur_de(mat: Material) -> Color:
+	if mat is ShaderMaterial:
+		var c = mat.get_shader_parameter("couleur")
+		if c is Color:
+			return c
+	elif mat is BaseMaterial3D:
+		return mat.albedo_color
+	return Color(0.4, 0.5, 0.4)
+
+
+## Scène à sauvegarder et où revenir (après un combat, un Pacte) : l'étage si la zone
+## en est un tronçon, sinon la zone elle-même.
+func chemin_scene() -> String:
+	return etage_parent.scene_file_path if etage_parent != null else scene_file_path
+
+
+## Reconstruit la zone (après un choix qui change le décor), sans quitter l'étage.
+func recharger() -> void:
+	if etage_parent != null:
+		etage_parent.recharger_troncon.call_deferred(id_troncon)
+	else:
+		get_tree().change_scene_to_file.call_deferred(scene_file_path)
 
 
 ## À redéfinir dans chaque zone : arbres, rochers, PNJ, passages.
@@ -253,18 +328,43 @@ func _brancher_animations(racine: Node) -> AnimationPlayer:
 # --- Outils pour construire le décor des zones ---
 
 func _ajouter_bordures() -> void:
-	# Murs invisibles au bord du terrain.
+	# Murs invisibles au bord du terrain, coupés là où un tronçon voisin s'ouvre.
 	var demi := taille_terrain / 2.0
-	for donnees in [[Vector3(0, 2, -demi), Vector3(taille_terrain, 4, 1)], [Vector3(0, 2, demi), Vector3(taille_terrain, 4, 1)],
-			[Vector3(-demi, 2, 0), Vector3(1, 4, taille_terrain)], [Vector3(demi, 2, 0), Vector3(1, 4, taille_terrain)]]:
-		var mur := StaticBody3D.new()
-		var forme := CollisionShape3D.new()
-		var boite := BoxShape3D.new()
-		boite.size = donnees[1]
-		forme.shape = boite
-		mur.position = donnees[0]
-		mur.add_child(forme)
-		add_child(mur)
+	for cote in ["nord", "sud", "ouest", "est"]:
+		var segments := [[-demi, demi]]
+		for o in _ouvertures:
+			if o.cote != cote:
+				continue
+			var reste := []
+			for seg in segments:
+				var a: float = o.centre - o.largeur / 2.0
+				var b: float = o.centre + o.largeur / 2.0
+				if b <= seg[0] or a >= seg[1]:
+					reste.append(seg)
+					continue
+				if a > seg[0]:
+					reste.append([seg[0], a])
+				if b < seg[1]:
+					reste.append([b, seg[1]])
+			segments = reste
+		for seg in segments:
+			var longueur: float = seg[1] - seg[0]
+			var milieu: float = (seg[0] + seg[1]) / 2.0
+			if longueur < 0.05:
+				continue
+			var mur := StaticBody3D.new()
+			var forme := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			match cote:
+				"nord", "sud":
+					boite.size = Vector3(longueur, 4.0, 1.0)
+					mur.position = Vector3(milieu, 2.0, -demi if cote == "nord" else demi)
+				_:
+					boite.size = Vector3(1.0, 4.0, longueur)
+					mur.position = Vector3(-demi if cote == "ouest" else demi, 2.0, milieu)
+			forme.shape = boite
+			mur.add_child(forme)
+			add_child(mur)
 
 
 func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
@@ -296,6 +396,7 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	col.position.y = 1.0
 	arbre.add_child(col)
 	add_child(arbre)
+	carte.append({"type": "arbre", "pos": pos, "rayon": 1.1 * taille, "couleur": _couleur_de(feuille_mat)})
 
 
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
@@ -307,6 +408,7 @@ func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 	roche.mesh = sphere
 	roche.position = pos + Vector3(0.0, rayon * 0.3, 0.0)
 	add_child(roche)
+	carte.append({"type": "roche", "pos": pos, "rayon": rayon, "couleur": _couleur_de(mat)})
 
 
 func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
@@ -318,6 +420,7 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	bande.mesh = plan
 	bande.position = centre + Vector3(0.0, 0.01, 0.0)
 	add_child(bande)
+	carte.append({"type": "bande", "pos": centre, "taille": taille, "couleur": couleur})
 
 
 func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable) -> Node3D:
@@ -331,6 +434,7 @@ func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite:
 	lieu.action = action
 	lieu.position = pos
 	add_child(lieu)
+	carte.append({"type": "lieu", "noeud": lieu, "texte": nom})
 	return lieu
 
 
@@ -359,10 +463,36 @@ func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur:
 	obstacle.add_child(col)
 	pnj.add_child(obstacle)
 	add_child(pnj)
+	carte.append({"type": "pnj", "noeud": pnj, "texte": nom, "couleur": couleur})
 
 
 func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arrivee: String, texte: String) -> void:
 	# Zone invisible : y entrer charge la zone cible, le héros apparaît au point « arrivee ».
+	# Dans un étage, un passage vers un tronçon du même étage devient une ouverture dans le bord :
+	# on y marche sans écran de chargement.
+	if etage_parent != null and zone_cible != "":
+		var voisin := Etages.troncon_de_scene(zone_cible)
+		if not voisin.is_empty() and voisin.etage == etage_parent.id_etage:
+			var demi := taille_terrain / 2.0
+			var cote := ("nord" if centre.z < 0.0 else "sud") if absf(centre.z) >= absf(centre.x) else ("ouest" if centre.x < 0.0 else "est")
+			var nord_sud := cote == "nord" or cote == "sud"
+			_ouvertures.append({"cote": cote, "centre": centre.x if nord_sud else centre.z,
+				"largeur": maxf(taille.x if nord_sud else taille.z, 4.0) + 1.0})
+			var borne := Label3D.new()
+			borne.text = texte
+			borne.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			borne.position = Vector3(centre.x, 2.5, centre.z)
+			if nord_sud:
+				borne.position.z = signf(centre.z) * (demi - 3.0)
+			else:
+				borne.position.x = signf(centre.x) * (demi - 3.0)
+			borne.font_size = 56
+			borne.outline_size = 14
+			borne.pixel_size = 0.008
+			borne.modulate = Color(0.95, 0.80, 0.50)
+			add_child(borne)
+			carte.append({"type": "passage", "pos": centre, "texte": texte})
+			return
 	var passage := Area3D.new()
 	passage.position = centre
 	var forme := CollisionShape3D.new()
@@ -371,6 +501,7 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 	forme.shape = boite
 	passage.add_child(forme)
 	add_child(passage)
+	carte.append({"type": "passage", "pos": centre, "texte": texte, "ouvert": zone_cible != "" and ResourceLoader.exists(zone_cible)})
 	var panneau := Label3D.new()
 	panneau.text = texte
 	panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -421,6 +552,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	zone_contact.add_child(forme)
 	ennemi.add_child(zone_contact)
 	add_child(ennemi)
+	carte.append({"type": "ennemi", "noeud": ennemi, "texte": nom, "sauvage": bool(infos.get("sauvage", false))})
 	var ronde := create_tween().set_loops()
 	ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
 	ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
@@ -430,4 +562,4 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 			ronde.kill()
 			zone_contact.set_deferred("monitoring", false)
 			heros.bloque = true
-			Partie.lancer_combat(get_tree(), scene_file_path, heros.global_position, id, groupe))
+			Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, id, groupe))

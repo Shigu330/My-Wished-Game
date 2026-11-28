@@ -261,7 +261,7 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 	var equipe: Array = r.get("equipe", [])
 	var noms := ", ".join(equipe.map(func(id): return str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))))
 	var date := str(r.get("date", "")).replace("T", " ").left(16)
-	return "Emplacement %d · %s · %s · %dh%02d · %s · %s" % [n, Partie.NOMS_ZONES.get(str(r.get("zone", "")), "?"),
+	return "Emplacement %d · %s · %s · %dh%02d · %s · %s" % [n, str(r.get("lieu", Partie.NOMS_ZONES.get(str(r.get("zone", "")), "?"))),
 		noms if noms != "" else "héros pas encore choisi", t / 3600, (t / 60) % 60,
 		"Solitaire" if str(r.get("mode_solo", "recrutement")) == "seul" else "Compagnie", date]
 

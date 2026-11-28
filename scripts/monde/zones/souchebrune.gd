@@ -72,10 +72,11 @@ func _construire_decor() -> void:
 	cristal.mesh = prisme
 	cristal.position = sanct + Vector3(0.0, 1.0, 0.0)
 	add_child(cristal)
+	_marquer_bati(sanct, Vector2(3.2, 3.2), Color(0.45, 0.47, 0.50), true)
 	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
 		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",
 		"Ta créature et toi vous sentez reposés. La partie est sauvegardée.",
-	]), sanct, "E : se recueillir", func(): Partie.sauver(scene_file_path, heros.global_position))
+	]), sanct, "E : se recueillir", func(): Partie.sauver(chemin_scene(), heros.global_position))
 
 	# Habitants.
 	var nb := Partie.equipe_active().size()
@@ -172,6 +173,7 @@ func _souche(pos: Vector3, rayon: float, nom: String) -> void:
 	col.position.y = rayon * 0.65
 	corps.add_child(col)
 	add_child(corps)
+	_marquer_bati(pos, Vector2.ONE * rayon * 2.2, Color(0.42, 0.30, 0.20), true)
 	if nom != "":
 		var panneau := Label3D.new()
 		panneau.text = nom

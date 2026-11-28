@@ -1,0 +1,15 @@
+{
+	"_doc": "Étages de la tour. Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un.",
+	"etages": {
+		"etage_1": {
+			"nom": "Étage 1 · Les Racines",
+			"scene": "res://scenes/etages/etage_1.tscn",
+			"troncons": {
+				"hameau": {"nom": "Hameau de Souchebrune", "scene": "res://scenes/zones/souchebrune.tscn", "origine": [0, 0, 0], "taille": 50, "ordre": 1},
+				"bois": {"nom": "Bois de Cendre", "scene": "res://scenes/test/scene_test.tscn", "origine": [0, 0, -55], "taille": 60, "ordre": 2},
+				"route": {"nom": "Route marchande", "scene": "res://scenes/zones/route.tscn", "origine": [0, 0, -115], "taille": 60, "ordre": 3},
+				"poste": {"nom": "Poste impérial", "scene": "res://scenes/zones/poste.tscn", "origine": [0, 0, -175], "taille": 60, "ordre": 4}
+			}
+		}
+	}
+}

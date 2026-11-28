@@ -85,7 +85,7 @@ func _construire_decor() -> void:
 			"Quatre pierres levées, une par Appelé. Au centre, la terre est nue et tiède.",
 			"Quand les Appelés entrent dans le cercle, leurs pierres se mettent à luire…",
 		]), CERCLE, "E : entrer dans le cercle", func():
-			Partie.sauver(scene_file_path, heros.global_position)
+			Partie.sauver(chemin_scene(), heros.global_position)
 			get_tree().change_scene_to_file.call_deferred(PACTE))
 
 	# Bêtes sauvages : on peut les apprivoiser en combat. Elles reviennent au prochain lancement.

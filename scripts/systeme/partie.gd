@@ -17,6 +17,7 @@ static var emplacement := 1
 const ARENE := "res://scenes/combat/arene.tscn"
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+const Etages := preload("res://scripts/monde/etages.gd")
 ## Le hameau de Souchebrune : départ d'une nouvelle partie, et refuge après une défaite.
 const REFUGE := "res://scenes/zones/souchebrune.tscn"
 ## Nom affiché de chaque zone (menu Charger).
@@ -163,8 +164,7 @@ static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := 
 		equipe = [id_heros]
 	_charge = true
 	Journal.info("Nouvelle partie : emplacement %d, mode %s." % [n, mode])
-	arrivee = "depart"
-	arbre.change_scene_to_file.call_deferred(REFUGE)
+	aller(arbre, REFUGE, "depart")
 
 
 ## Charge l'emplacement n et y emmène le joueur.
@@ -172,9 +172,7 @@ static func continuer(arbre: SceneTree, n: int) -> void:
 	emplacement = n
 	charger(true)
 	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
-	if cible == REFUGE and not a_une_position:
-		arrivee = "depart"
-	arbre.change_scene_to_file.call_deferred(cible)
+	aller(arbre, cible, "" if a_une_position else "depart")
 
 
 static func charger(forcer := false) -> void:
@@ -195,6 +193,7 @@ static func charger(forcer := false) -> void:
 	a_une_position = p is Array and p.size() == 3
 	if a_une_position:
 		position = Vector3(p[0], p[1], p[2])
+	_vers_etage()
 	ennemis_vaincus = d.get("ennemis_vaincus", [])
 	argent = int(d.get("argent", 0))
 	inventaire = d.get("inventaire", {})
@@ -226,6 +225,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"version_jeu": VERSION_JEU,
 		"date": Time.get_datetime_string_from_system(),
 		"zone": zone,
+		"lieu": Etages.nom_lieu(zone, pos, NOMS_ZONES),
 		"position": [pos.x, pos.y, pos.z],
 		"ennemis_vaincus": ennemis_vaincus,
 		"argent": argent,
@@ -365,9 +365,38 @@ static func capturer(creature_capturee: Dictionary) -> void:
 static func changer_zone(arbre: SceneTree, zone_cible: String, point: String) -> void:
 	if zone_cible == "" or not ResourceLoader.exists(zone_cible):
 		return  # passage pas encore ouvert
-	arrivee = point
 	a_une_position = false
-	arbre.change_scene_to_file.call_deferred(zone_cible)
+	aller(arbre, zone_cible, point)
+
+
+## Va dans une scène. Une zone qui est un tronçon d'étage ouvre l'étage entier (carte d'un
+## seul tenant), au point d'arrivée demandé (« point ») ou à la position gardée.
+static func aller(arbre: SceneTree, cible: String, point := "") -> void:
+	var t := Etages.troncon_de_scene(cible)
+	if not t.is_empty() and ResourceLoader.exists(t.scene_etage):
+		if point != "":
+			arrivee = "%s/%s" % [t.troncon.id, point]
+		elif zone == cible and a_une_position:
+			_vers_etage()
+		else:
+			arrivee = "%s/depart" % t.troncon.id
+		cible = t.scene_etage
+	elif point != "":
+		arrivee = point
+	arbre.change_scene_to_file.call_deferred(cible)
+
+
+## Une position gardée dans une zone devenue tronçon d'étage (anciennes sauvegardes)
+## devient une position dans le monde de l'étage.
+static func _vers_etage() -> void:
+	var t := Etages.troncon_de_scene(zone)
+	if t.is_empty() or not ResourceLoader.exists(t.scene_etage):
+		return
+	zone = t.scene_etage
+	if a_une_position:
+		position += t.troncon.origine
+	else:
+		arrivee = "%s/depart" % t.troncon.id
 
 
 static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3, id_ennemi: String, groupe := "") -> void:
@@ -392,9 +421,9 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 		zone = combat_retour_zone
 		position = combat_retour_position
 		a_une_position = true
+		aller(arbre, zone)
 	else:
 		# Défaite (ou arène lancée seule) : retour au dernier refuge.
 		zone = REFUGE
-		arrivee = "depart"
 		a_une_position = false
-	arbre.change_scene_to_file.call_deferred(zone)
+		aller(arbre, REFUGE, "depart")

@@ -118,12 +118,11 @@ func _deroule() -> void:
 		Partie.zone = z
 		Partie.a_une_position = true
 		Partie.sauver(z, Partie.position)
-		get_tree().change_scene_to_file.call_deferred(z)
+		Partie.aller(get_tree(), z)
 		return
 	Partie.zone = RETOUR
-	Partie.arrivee = "cercle"
 	Partie.a_une_position = false
-	get_tree().change_scene_to_file.call_deferred(RETOUR)
+	Partie.aller(get_tree(), RETOUR, "cercle")
 
 
 ## Les 3 animaux du paysage choisi en tête, puis « voir tous les animaux ».

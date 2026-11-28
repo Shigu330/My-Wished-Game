@@ -18,6 +18,7 @@ const ACTIONS := {
 	"interagir": {"nom": "Parler, examiner", "touches": [KEY_E, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
 	"passer": {"nom": "Combat : passer", "touches": [KEY_P], "bouton": JOY_BUTTON_Y},
+	"carte": {"nom": "Agrandir la carte", "touches": [KEY_TAB], "bouton": JOY_BUTTON_BACK},
 	"pause": {"nom": "Menu pause", "touches": [KEY_ESCAPE], "bouton": JOY_BUTTON_START},
 }
 
@@ -54,7 +55,7 @@ static func installer(forcer := false) -> void:
 
 ## Nom d'une touche physique selon la disposition du joueur (Z sur AZERTY, W sur QWERTY).
 static func texte_touche(physique: Key) -> String:
-	var k := DisplayServer.keyboard_get_label_from_physical(physique)
+	var k := DisplayServer.keyboard_get_label_from_physical(physique) if DisplayServer.get_name() != "headless" else KEY_NONE
 	if k == KEY_NONE:
 		k = physique
 	return OS.get_keycode_string(k).replace("Up", "↑").replace("Down", "↓").replace("Left", "←").replace("Right", "→") \
