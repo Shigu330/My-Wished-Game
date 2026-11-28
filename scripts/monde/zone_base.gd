@@ -11,6 +11,7 @@ const BoiteDialogue := preload("res://scripts/systeme/boite_dialogue.gd")
 const Pnj := preload("res://scripts/monde/pnj.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Outils := preload("res://scripts/systeme/outils.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
@@ -30,6 +31,7 @@ static var _demarre := false
 
 
 func _ready() -> void:
+	Outils.installer(get_tree())
 	Partie.charger()
 	# Au tout premier lancement, reprendre dans la zone sauvegardée.
 	if not _demarre:
@@ -438,7 +440,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
 	ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
-		if corps_touche.is_in_group("heros") and heros:
+		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres:
 			ronde.kill()
 			zone_contact.set_deferred("monitoring", false)
 			heros.bloque = true

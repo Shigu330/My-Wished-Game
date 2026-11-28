@@ -9,6 +9,7 @@ const Combattant := preload("res://scripts/combat/combattant.gd")
 const Regles := preload("res://scripts/combat/regles.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Outils := preload("res://scripts/systeme/outils.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
@@ -46,6 +47,8 @@ var _anneau_cible: MeshInstance3D
 
 
 func _ready() -> void:
+	add_to_group("arene")
+	Outils.installer(get_tree())
 	# L'interface est dessinée pour 1280×720 et s'agrandit avec la fenêtre.
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -168,6 +171,9 @@ func _executer(acteur, id: String, cible) -> void:
 			if not res.touche:
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
+			elif Partie.dieu and cible.camp == "heros" and not r.nourrit:
+				_bulle(cible, "0", C_GRIS)
+				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
 			elif r.nourrit:
 				cible.pv = mini(cible.pv_max, cible.pv + res.montant)
 				_bulle(cible, "+%d" % res.montant, C_BUFF)
@@ -215,6 +221,52 @@ func _executer(acteur, id: String, cible) -> void:
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
 	_maj_interface()
 	await get_tree().create_timer(0.45).timeout
+
+
+# --- Triche (appelé par la console) ---
+
+func triche_gagner() -> String:
+	for c in combattants:
+		if c.camp == "ennemis":
+			c.pv = 0
+			if c.noeud:
+				c.noeud.visible = false
+	_maj_interface()
+	_verifier_fin()
+	return "Victoire forcée."
+
+
+func triche_perdre() -> String:
+	for c in combattants:
+		if c.camp == "heros":
+			c.pv = 0
+	_maj_interface()
+	_verifier_fin()
+	return "Défaite forcée."
+
+
+func triche_tuer(nom: String) -> String:
+	var touches := 0
+	for c in combattants:
+		if c.camp == "ennemis" and c.vivant() and (nom == "" or nom == "tous" or c.nom.to_lower().begins_with(nom.to_lower())):
+			c.pv = 0
+			if c.noeud:
+				c.noeud.visible = false
+			touches += 1
+			if nom == "":
+				break
+	_maj_interface()
+	_verifier_fin()
+	return "%d ennemi(s) vaincu(s)." % touches
+
+
+func triche_soigner() -> String:
+	for c in combattants:
+		if c.camp == "heros":
+			c.pv = c.pv_max
+			c.effets = c.effets.filter(func(e): return e.valeur > 0.0)
+	_maj_interface()
+	return "Équipe soignée."
 
 
 # --- Menus ---
@@ -479,7 +531,7 @@ func _placer_anneau(anneau: MeshInstance3D, c) -> void:
 func _creer_equipes() -> void:
 	Elements.charger()
 	COMPETENCES = Donnees.table("competences", "competences")
-	var equipe: Array = Donnees.valeur("groupes", "equipe_depart", [])
+	var equipe: Array = Partie.equipe if not Partie.equipe.is_empty() else Donnees.valeur("groupes", "equipe_depart", [])
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	if groupe.is_empty():
 		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
@@ -495,6 +547,10 @@ func _fiches(ids: Array) -> Array:
 		if d.is_empty():
 			push_warning("Combattant inconnu : " + str(id))
 			continue
+		# Stats changées par la triche (console) ou la progression.
+		var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
+		for s in modifs:
+			d[s] = modifs[s]
 		var comps: Array = d.get("competences", [])
 		d.competences = comps.filter(func(c): return COMPETENCES.has(c))
 		if d.competences.is_empty():
