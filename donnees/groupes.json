@@ -134,6 +134,65 @@
 				"eclaireur_imperial",
 				"arbaletrier_imperial"
 			]
+		},
+		"montee_palier_1": {
+			"nom": "Bêtes des racines",
+			"couleur": "#8c6640",
+			"sauvage": true,
+			"xp": 70,
+			"menace": "moderee",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "blaireau",
+					"niveau": 5
+				},
+				{
+					"animal": "ecureuil_roux",
+					"niveau": 5
+				}
+			]
+		},
+		"montee_palier_2": {
+			"nom": "Nichée de la Montée",
+			"couleur": "#73b3c7",
+			"sauvage": true,
+			"xp": 80,
+			"menace": "moderee",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "chouette_effraie",
+					"niveau": 6
+				},
+				{
+					"animal": "cerf_elaphe",
+					"niveau": 6
+				}
+			]
+		},
+		"montee_palier_3": {
+			"nom": "Avant-garde impériale",
+			"couleur": "#8c2e33",
+			"xp": 90,
+			"menace": "severe",
+			"max": 4,
+			"ennemis": [
+				"eclaireur_imperial",
+				"loup_de_cendre",
+				"arbaletrier_imperial"
+			]
+		},
+		"mere_racine": {
+			"nom": "La Mère-Racine",
+			"couleur": "#409952",
+			"xp": 200,
+			"menace": "extreme",
+			"max": 1,
+			"boss": true,
+			"ennemis": [
+				"mere_racine"
+			]
 		}
 	}
 }

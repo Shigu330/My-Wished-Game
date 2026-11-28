@@ -26,6 +26,7 @@ const NOMS_ZONES := {
 	"res://scenes/test/scene_test.tscn": "Bois de Cendre",
 	"res://scenes/zones/route.tscn": "Route marchande",
 	"res://scenes/zones/poste.tscn": "Poste impérial",
+	"res://scenes/zones/montee.tscn": "La Montée",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -33,6 +34,7 @@ const ZONES := {
 	"foret": "res://scenes/test/scene_test.tscn",
 	"route": "res://scenes/zones/route.tscn",
 	"poste": "res://scenes/zones/poste.tscn",
+	"montee": "res://scenes/zones/montee.tscn",
 }
 
 # --- Monde ---

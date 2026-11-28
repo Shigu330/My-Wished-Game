@@ -57,6 +57,14 @@ var enfui := false
 var creature := false
 var niveau := 1
 var maitre := ""
+## Gardien (boss) : phases, repousse, invocations (voir combattants.json › mere_racine).
+var gardien := {}
+## Phase actuelle du gardien (index dans gardien.phases).
+var phase := 0
+## Silhouette 3D à dessiner faute de modèle : "arbre_gardien", "racine"… ("" = capsule).
+var silhouette := ""
+## Combattant appelé en renfort pendant le combat (par un gardien).
+var invocation := false
 
 ## Effets actifs. Chaque effet : {id, nom, stat, valeur, tours, neuf, jusqu_au_tour}.
 ## « tours » = nombre d'actions du porteur pendant lesquelles l'effet reste actif.

@@ -68,6 +68,7 @@ Le jeu lit d'abord `res://donnees/*.json`, puis les fichiers du même nom dans c
 - `element` : un identifiant de `elements.json`, ou `neutre`.
 - `puissance` : multiplicateur de la formule.
 - `cible` : `ennemi`, `allie` ou `soi`.
+- `zone` : `true` pour toucher tout le camp visé (ex. Spores de cendre).
 - `portee` : `melee` (ne touche que la rangée avant tant qu'elle tient debout) ou `distance`.
 - `effets` (type `effet`) : liste de `{"id", "stat", "valeur", "tours"}`.
   - `stat` : `attaque`, `defense`, `magie`, `resistance`, `vitesse`, `precision`, `esquive`, `critique`, `degats_crit` ou `provoque`.
@@ -75,6 +76,16 @@ Le jeu lit d'abord `res://donnees/*.json`, puis les fichiers du même nom dans c
   - `tours` : nombre d'actions du porteur pendant lesquelles l'effet reste actif.
   - `"jusqu_au_tour": true` : l'effet s'arrête au début du prochain tour du porteur (comme Défendre).
   - Relancer un effet du même `id` rafraîchit sa durée au lieu de le cumuler.
+
+### Gardiens (boss)
+
+Un combattant peut avoir un bloc `gardien` (voir `mere_racine` dans `combattants.json`) :
+
+- `phases` : liste de phases. Chaque phase a un `nom`, un `seuil` (part des PV où elle commence : `0.6` = sous 60 %), une `repousse` (part des PV max regagnée au début de son tour), éventuellement `repousse_renforts` (remplace la repousse tant qu'un renfort vit), ses `competences`, des `renforts` (identifiants de combattants qui sortent du sol en rangée avant) et un `texte` écrit dans le journal.
+- `solo` : `repousse_facteur` (la repousse est multipliée par ce nombre pour un héros seul) et `renforts_max`.
+- `hauteur_nom`, `echelle_arene` : réglages d'affichage.
+
+Le champ `silhouette` d'un combattant (`arbre_gardien`, `racine`) dessine une forme simple quand il n'a pas d'apparence VRoid.
 
 ### Formules (pour équilibrer)
 

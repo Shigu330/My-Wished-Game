@@ -484,7 +484,7 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 			Partie.changer_zone(get_tree(), zone_cible, arrivee))
 
 
-func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
+func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = null, rayon_contact := 1.0) -> void:
 	# Ennemi visible sur la carte : le toucher lance le combat contre son groupe
 	# (donnees/groupes.json). Il fait une petite ronde.
 	if id in Partie.ennemis_vaincus or id in Partie.sauvages_partis:
@@ -497,6 +497,10 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	# Le chef du groupe montre le visage du groupe : modèle VRoid s'il a une apparence, sinon capsule.
 	var membres: Array = infos.get("ennemis", [])
 	var perso: Node3D = null
+	var immobile := visuel != null
+	if visuel:
+		ennemi.add_child(visuel)
+		membres = []
 	for m in membres:
 		var idm: String = str(m.get("id", "")) if m is Dictionary else str(m)
 		var ap := Personnages.apparence_combattant(idm) if idm != "" else ""
@@ -509,7 +513,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 		anims = Personnages.animations_de(perso)
 		if anims and anims.has_animation("Walk"):
 			anims.play("Walk")
-	else:
+	elif not immobile:
 		var corps := MeshInstance3D.new()
 		var capsule := CapsuleMesh.new()
 		capsule.radius = 0.35
@@ -521,7 +525,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	var etiquette := Label3D.new()
 	etiquette.text = nom
 	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.position.y = 2.0
+	etiquette.position.y = float(visuel.get_meta("hauteur_nom", 2.0)) if visuel else 2.0
 	etiquette.font_size = 44
 	etiquette.outline_size = 12
 	etiquette.pixel_size = 0.006
@@ -530,7 +534,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	var zone_contact := Area3D.new()
 	var forme := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = 1.0
+	sphere.radius = rayon_contact
 	forme.shape = sphere
 	forme.position.y = 0.8
 	zone_contact.add_child(forme)
@@ -538,16 +542,21 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	add_child(ennemi)
 	carte.append({"type": "ennemi", "noeud": ennemi, "texte": nom, "sauvage": bool(infos.get("sauvage", false))})
 	var ronde := create_tween().set_loops()
-	if perso:
-		# Le modèle se tourne dans le sens de sa ronde.
-		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
-	ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
-	if perso:
-		ronde.tween_callback(func(): perso.rotation.y = -PI / 2.0)
-	ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
-	if perso:
-		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
-	ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
+	if immobile:
+		# Un gardien ne fait pas de ronde : il respire, lentement.
+		ronde.tween_property(visuel, "scale", Vector3(1.0, 1.02, 1.0), 2.5).set_trans(Tween.TRANS_SINE)
+		ronde.tween_property(visuel, "scale", Vector3.ONE, 2.5).set_trans(Tween.TRANS_SINE)
+	else:
+		if perso:
+			# Le modèle se tourne dans le sens de sa ronde.
+			ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
+		ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
+		if perso:
+			ronde.tween_callback(func(): perso.rotation.y = -PI / 2.0)
+		ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
+		if perso:
+			ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
+		ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
 		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres:
 			ronde.kill()

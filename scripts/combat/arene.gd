@@ -62,6 +62,7 @@ var _lignes_journal: PackedStringArray = []
 var _cartes := {}  # combattant -> {panneau, barre, pv, effets}
 var _anneau_actif: MeshInstance3D
 var _anneau_cible: MeshInstance3D
+var _liste_ennemis: VBoxContainer
 
 
 func _ready() -> void:
@@ -98,12 +99,15 @@ func _boucle_combat() -> void:
 		_maj_ordre(c)
 		_maj_interface()
 		_placer_anneau(_anneau_actif, c)
+		if not c.gardien.is_empty():
+			await _repousse(c)
 		if await _moral_debut_tour(c):
 			if c.camp == "heros":
 				await _tour_joueur(c)
 			else:
 				await _tour_ennemi(c)
 		c.fin_tour()
+		await _verifier_phases()
 		_maj_interface()
 		_verifier_fin()
 		await get_tree().create_timer(0.35).timeout
@@ -240,7 +244,19 @@ func _action(acteur, id_comp: String, cible) -> Dictionary:
 
 func _executer_action(action: Dictionary) -> void:
 	historique.append(action)
-	await _executer(combattants[action.acteur], action.competence, combattants[action.cible])
+	var acteur = combattants[action.acteur]
+	var comp: Dictionary = COMPETENCES.get(action.competence, {})
+	if comp.get("zone", false):
+		# Compétence de zone : touche tout le camp visé (la cible choisie d'abord).
+		var cible0 = combattants[action.cible]
+		var toutes := combattants.filter(func(x): return x.camp == cible0.camp and x.vivant())
+		toutes.erase(cible0)
+		toutes.push_front(cible0)
+		for x in toutes:
+			if x.vivant():
+				await _executer(acteur, action.competence, x)
+		return
+	await _executer(acteur, action.competence, combattants[action.cible])
 
 
 func _tour_ennemi(c) -> void:
@@ -276,6 +292,8 @@ func _fin_combat(victoire: bool) -> void:
 	_fini = true
 	_vider_menu()
 	_anneau_actif.visible = false
+	if victoire and combattants.any(func(x): return not x.gardien.is_empty()):
+		Partie.Plateforme.debloquer_succes("gardienne_vaincue")
 	_banniere.text = "Victoire" if victoire else "Défaite"
 	_banniere.add_theme_color_override("font_color", C_OR if victoire else C_ENNEMI)
 	_banniere.visible = true
@@ -288,6 +306,103 @@ func _fin_combat(victoire: bool) -> void:
 	else:
 		await get_tree().create_timer(1.0).timeout
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+# --- Gardiens (boss) : phases, repousse, renforts ---
+# Tout est décrit dans combattants.json › <gardien> › gardien :
+#   phases : [{nom, seuil (part des PV où la phase commence), repousse (part des PV max
+#            regagnée au début de son tour), repousse_renforts (tant qu'un renfort vit),
+#            competences, renforts: [ids], texte}]
+#   solo : {repousse_facteur, renforts_max} pour un héros seul.
+
+## Nombre de héros (sans les créatures) : le gardien s'adapte au solo.
+func _nb_heros() -> int:
+	return combattants.filter(func(x): return x.camp == "heros" and not x.creature).size()
+
+
+func _phase_de(c) -> Dictionary:
+	var phases: Array = c.gardien.get("phases", [])
+	return phases[c.phase] if c.phase < phases.size() else {}
+
+
+## Repousse au début du tour du gardien, en clair : « Repousse +31 PV (5 %) ».
+func _repousse(c) -> void:
+	if not c.vivant():
+		return
+	var ph := _phase_de(c)
+	var part := float(ph.get("repousse", 0.0))
+	var renforts_vivants := combattants.any(func(x): return x.invocation and x.vivant() and x.camp == c.camp)
+	if renforts_vivants and ph.has("repousse_renforts"):
+		part = float(ph.repousse_renforts)
+	if _nb_heros() <= 1:
+		part *= float(c.gardien.get("solo", {}).get("repousse_facteur", 1.0))
+	if part <= 0.0 or c.pv >= c.pv_max:
+		return
+	var gain := mini(c.pv_max - c.pv, int(round(c.pv_max * part)))
+	c.pv += gain
+	_bulle(c, "+%d" % gain, C_BUFF)
+	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%s %% de ses PV max%s)." % [c.nom, Elements.couleur("flore").to_html(false),
+		gain, _virgule(part * 100.0), ", nourrie par ses racines" if renforts_vivants and ph.has("repousse_renforts") else ""])
+	_maj_interface()
+	await get_tree().create_timer(0.5).timeout
+
+
+## Passe à la phase suivante quand les PV du gardien descendent sous son seuil.
+func _verifier_phases() -> void:
+	for c in combattants.duplicate():
+		if c.gardien.is_empty() or not c.vivant():
+			continue
+		var phases: Array = c.gardien.get("phases", [])
+		while c.phase + 1 < phases.size() and float(c.pv) / float(c.pv_max) <= float(phases[c.phase + 1].get("seuil", 0.0)):
+			c.phase += 1
+			var ph: Dictionary = phases[c.phase]
+			var comps: Array = ph.get("competences", [])
+			comps = comps.filter(func(x): return COMPETENCES.has(x))
+			if not comps.is_empty():
+				c.competences = comps
+			_banniere.text = str(ph.get("nom", "Phase %d" % (c.phase + 1)))
+			_banniere.add_theme_color_override("font_color", C_OR_PALE)
+			_banniere.visible = true
+			_banniere.modulate.a = 1.0
+			_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
+			_secouer(c)
+			var renforts: Array = ph.get("renforts", [])
+			if _nb_heros() <= 1:
+				renforts = renforts.slice(0, int(c.gardien.get("solo", {}).get("renforts_max", renforts.size())))
+			if not renforts.is_empty():
+				_invoquer(c, renforts)
+			_maj_interface()
+			await get_tree().create_timer(1.4).timeout
+			var t := create_tween()
+			t.tween_property(_banniere, "modulate:a", 0.0, 0.4)
+			t.tween_callback(func(): _banniere.visible = false)
+
+
+## Fait entrer des renforts dans le camp d'un combattant, en rangée avant.
+func _invoquer(source, ids: Array) -> void:
+	var fiches := _fiches(ids)
+	var lettres := "ABCDEFGH"
+	var n := 0
+	for d in fiches:
+		var c = Combattant.creer(d)
+		c.camp = source.camp
+		c.invocation = true
+		c.rangee = "avant"
+		c.couleur = Elements.couleur(c.element_principal())
+		if fiches.size() > 1:
+			c.nom = "%s %s" % [c.nom, lettres[n]]
+		var cote := -1.0 if source.camp == "ennemis" else 1.0
+		var z := (3.6 + 1.2 * (n / 2)) * (1.0 if n % 2 == 0 else -1.0)
+		var pos := Vector3(cote * 1.6, 0.0, z)
+		combattants.append(c)
+		_creer_visuel(c, pos)
+		c.noeud.scale = Vector3(1.0, 0.05, 1.0)
+		create_tween().tween_property(c.noeud, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)
+		c.jauge = 0.0
+		if _liste_ennemis and c.camp == "ennemis":
+			_liste_ennemis.add_child(_creer_ligne_ennemi(c))
+		_ecrire("%s surgit du sol." % c.nom)
+		n += 1
 
 
 # --- Expérience et apprentissage (après une victoire) ---
@@ -1048,14 +1163,19 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		var ap := Personnages.apparence_combattant(c.id)
 		if ap != "":
 			perso = Personnages.creer(ap)
-	if perso:
+	if perso == null and c.silhouette != "":
+		perso = _silhouette(c)
+		if perso:
+			perso.rotation.y = atan2(-signf(pos.x), 0.0)
+			n.add_child(perso)
+	elif perso:
 		perso.rotation.y = atan2(-signf(pos.x), 0.0)  # regarde vers le centre de l'arène
 		n.add_child(perso)
 		var anims := Personnages.animations_de(perso)
 		if anims and anims.has_animation("Idle"):
 			anims.play("Idle")
 			anims.seek(randf() * 2.0)
-	else:
+	if perso == null:
 		var corps := MeshInstance3D.new()
 		var capsule := CapsuleMesh.new()
 		capsule.radius = 0.30 if c.creature else 0.35
@@ -1066,7 +1186,7 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		n.add_child(corps)
 	var e := Label3D.new()
 	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	e.position.y = 1.55 if c.creature else 2.15
+	e.position.y = float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
 	e.font_size = 36
 	e.outline_size = 12
 	e.pixel_size = 0.006
@@ -1075,6 +1195,15 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	add_child(n)
 	c.noeud = n
 	c.etiquette = e
+
+
+## Silhouettes faites de formes simples, en attendant de vrais modèles.
+func _silhouette(c) -> Node3D:
+	var Silhouettes = load("res://scripts/monde/silhouettes.gd")
+	var n: Node3D = Silhouettes.creer(c.silhouette)
+	if n and not c.gardien.is_empty():
+		n.scale = Vector3.ONE * float(c.gardien.get("echelle_arene", 0.7))
+	return n
 
 
 func _elan(acteur, cible) -> void:
@@ -1315,6 +1444,7 @@ func _creer_interface() -> void:
 	var liste_ennemis := VBoxContainer.new()
 	liste_ennemis.add_theme_constant_override("separation", 4)
 	ennemis.add_child(liste_ennemis)
+	_liste_ennemis = liste_ennemis
 
 	# Équipe, en bas à droite.
 	var equipe := PanelContainer.new()

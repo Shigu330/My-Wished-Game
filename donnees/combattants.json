@@ -206,6 +206,99 @@
 			"camp": "ennemis",
 			"volonte": 16,
 			"niveau": 4
+		},
+		"mere_racine": {
+			"nom": "Mère-Racine",
+			"role": "gardienne de l'escalier",
+			"elements": [
+				"flore"
+			],
+			"rangee": "avant",
+			"silhouette": "arbre_gardien",
+			"niveau": 8,
+			"pv_max": 480,
+			"attaque": 23,
+			"defense": 13,
+			"magie": 14,
+			"resistance": 12,
+			"vitesse": 7,
+			"precision": 92.0,
+			"esquive": 0.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"volonte": 40,
+			"competences": [
+				"coup_d_ecorce"
+			],
+			"camp": "ennemis",
+			"gardien": {
+				"_info": "Phases : seuil = part des PV où la phase commence ; repousse = part des PV max regagnée au début de son tour ; repousse_renforts remplace repousse tant qu'un renfort vit. solo : repousse multipliée et nombre de renforts limité pour un héros seul.",
+				"hauteur_nom": 4.4,
+				"phases": [
+					{
+						"nom": "Écorce",
+						"seuil": 1.0,
+						"repousse": 0.05,
+						"competences": [
+							"coup_d_ecorce"
+						],
+						"texte": "Elle frappe lentement, et repousse à chaque tour."
+					},
+					{
+						"nom": "Racines",
+						"seuil": 0.6,
+						"repousse": 0.05,
+						"repousse_renforts": 0.1,
+						"competences": [
+							"coup_d_ecorce"
+						],
+						"renforts": [
+							"racine_vive",
+							"racine_vive"
+						],
+						"texte": "Deux racines percent le sol. Tant qu'elles vivent, sa repousse double."
+					},
+					{
+						"nom": "Sève grise",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"spores_de_cendre",
+							"coup_d_ecorce"
+						],
+						"texte": "Trop abîmée pour repousser, elle crache des spores de cendre."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"racine_vive": {
+			"nom": "Racine vive",
+			"role": "renfort",
+			"elements": [
+				"flore"
+			],
+			"rangee": "avant",
+			"silhouette": "racine",
+			"niveau": 6,
+			"pv_max": 80,
+			"attaque": 13,
+			"defense": 9,
+			"magie": 6,
+			"resistance": 6,
+			"vitesse": 9,
+			"precision": 95.0,
+			"esquive": 0.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"volonte": 30,
+			"competences": [
+				"etreinte_racine"
+			],
+			"camp": "ennemis"
 		}
 	}
 }

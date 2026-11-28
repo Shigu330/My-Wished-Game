@@ -16,7 +16,10 @@ func _init() -> void:
 
 func _construire_decor() -> void:
 	var tronc_mat := _materiau(Color(0.38, 0.27, 0.20))
-	var feuille_mat := _materiau(Color(0.20, 0.38, 0.26))
+	# Le sort de la Mère-Racine change le bois : il reverdit (Libérer) ou devient tout gris (Absorber).
+	var sort_racine := str(Partie.drapeaux.get("sort_mere_racine", ""))
+	var feuille := {"libere": Color(0.24, 0.48, 0.28), "absorbe": Color(0.47, 0.47, 0.45)}.get(sort_racine, Color(0.20, 0.38, 0.26)) as Color
+	var feuille_mat := _materiau(feuille)
 	var roche_mat := _materiau(Color(0.50, 0.50, 0.54))
 
 	# Chemin vers le nord, jusqu'au passage.

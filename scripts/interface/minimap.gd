@@ -102,7 +102,7 @@ func _dessiner() -> void:
 	var taille := _vue.size
 	_centre = taille / 2.0
 	_vue.draw_rect(Rect2(Vector2.ZERO, taille), Charte.couleur("nuit"))
-	if source == null or not is_instance_valid(source) or source.get("heros") == null:
+	if source == null or not is_instance_valid(source) or source.get("heros") == null or not source.heros.is_inside_tree():
 		return
 	var h: Vector3 = source.heros.global_position
 	var terrains: Array = source.terrains_carte()
@@ -128,7 +128,7 @@ func _dessiner() -> void:
 		_vue.draw_rect(ecran, Color(brume, 0.35), false, 1.0)
 
 	for zone in source.zones_carte():
-		if not is_instance_valid(zone):
+		if not is_instance_valid(zone) or not zone.is_inside_tree():
 			continue
 		var o: Vector3 = zone.global_position
 		for e in zone.carte:

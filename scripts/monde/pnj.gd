@@ -75,7 +75,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		boite.ouvrir(nom, lignes)
 		await boite.termine
 	if action.is_valid():
-		action.call()
+		var h := _heros
+		await action.call()
+		# L'action est finie (choix fait, dialogue lu) : le héros peut repartir.
+		if is_instance_valid(h) and h.is_inside_tree():
+			h.bloque = false
+		if _heros:
+			_invite.visible = true
 		return
 	if _heros:
 		_heros.bloque = false

@@ -1,5 +1,5 @@
 {
-	"_info": "Compétences. type: degats, soin, effet. nature: physique (ATQ/DÉF) ou magique (MAG/RÉS). cible: ennemi, allie, soi. portee: melee (rangée avant) ou distance. effets: stat, valeur (+0.30 = +30 %, en points pour precision/esquive/critique/degats_crit), tours. creature: true = compétence que les créatures peuvent apprendre ; chaque compétence apprise donne 1 point (ou « points ») à son élément pour l'évolution.",
+	"_info": "Compétences. type: degats, soin, effet. nature: physique (ATQ/DÉF) ou magique (MAG/RÉS). cible: ennemi, allie, soi. portee: melee (rangée avant) ou distance. effets: stat, valeur (+0.30 = +30 %, en points pour precision/esquive/critique/degats_crit), tours. creature: true = compétence que les créatures peuvent apprendre ; chaque compétence apprise donne 1 point (ou « points ») à son élément pour l'évolution. zone: true = la compétence touche tout le camp visé.",
 	"competences": {
 		"attaque": {
 			"nom": "Attaque",
@@ -361,6 +361,42 @@
 				}
 			],
 			"desc": "Garde levée jusqu'à son prochain tour : +50 % de chances de parer chaque attaque physique au corps à corps (dégâts annulés, l'attaquant perd 5 de moral)."
+		},
+		"coup_d_ecorce": {
+			"nom": "Coup d'écorce",
+			"type": "degats",
+			"nature": "physique",
+			"element": "flore",
+			"puissance": 1.5,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "Un bras-branche s'abat, lent et lourd, sur la rangée avant."
+		},
+		"etreinte_racine": {
+			"nom": "Étreinte de racine",
+			"type": "degats",
+			"nature": "physique",
+			"element": "flore",
+			"puissance": 0.9,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "La racine s'enroule et serre."
+		},
+		"spores_de_cendre": {
+			"nom": "Spores de cendre",
+			"type": "effet",
+			"element": "flore",
+			"cible": "ennemi",
+			"zone": true,
+			"effets": [
+				{
+					"id": "spores_de_cendre",
+					"stat": "precision",
+					"valeur": -15.0,
+					"tours": 2
+				}
+			],
+			"desc": "Un nuage gris tombe de la couronne : toute l'équipe adverse perd 15 points de Précision pendant 2 tours."
 		}
 	}
 }

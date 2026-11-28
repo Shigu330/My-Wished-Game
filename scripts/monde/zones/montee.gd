@@ -1,0 +1,508 @@
+extends "res://scripts/monde/zone_base.gd"
+## La Montée : l'intérieur creux de la racine maîtresse, qui monte en spirale.
+## Trois paliers avec un combat chacun, l'énigme des lianes au 2e palier,
+## la Mère-Racine au sommet, puis l'escalier vers l'étage 2 (fin de la démo).
+## Formes provisoires : rampes et paliers en boîtes, écorce en planches.
+
+const POSTE := "res://scenes/zones/poste.tscn"
+const FIN_DEMO := "res://scenes/menu/fin_demo.tscn"
+const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
+const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
+
+## Rayon de la racine creuse.
+const RAYON := 27.0
+## Dessus des paliers (centre, taille) : le 1er est au sol.
+const PALIER_1 := Vector3(-5.0, 0.0, 3.0)
+const PALIER_2 := Vector3(-14.0, 4.0, -13.0)
+const PALIER_3 := Vector3(10.0, 8.0, -13.0)
+const SOMMET := Vector3(4.0, 12.0, 12.0)
+const TAILLE_PALIER := Vector2(9.0, 9.0)
+const TAILLE_SOMMET := Vector2(18.0, 8.0)
+const LARGEUR_RAMPE := 5.0
+## L'énigme : la sève monte « de la racine à la tige, de la tige à la feuille ».
+const ORDRE_LIANES := ["racine", "tige", "feuille"]
+
+var _lianes_tirees: Array = []
+var _fin_lancee := false
+var _ecorce: Material
+var _ecorce_grise: Material
+var _mousse: Material
+
+
+func _init() -> void:
+	couleur_sol = Color(0.27, 0.21, 0.16)
+	points_arrivee["depart"] = Vector3(0.0, 1.0, 24.0)
+	points_arrivee["depuis_poste"] = Vector3(0.0, 1.0, 24.0)
+	points_arrivee["sommet"] = SOMMET + Vector3(6.0, 1.0, 0.0)
+
+
+func nom_lieu() -> String:
+	return "La Montée"
+
+
+func _construire_decor() -> void:
+	_ecorce = _materiau(Color(0.36, 0.26, 0.18))
+	_ecorce_grise = _materiau(Color(0.48, 0.47, 0.44))
+	_mousse = _materiau(Color(0.30, 0.44, 0.25))
+	_paroi()
+	_rais_de_lumiere()
+	_ajouter_bande(Vector3(0.0, 0.0, 19.0), Vector2(4.0, 18.0), Color(0.42, 0.33, 0.24))
+
+	# 1er palier, au sol : des bêtes nichées dans les racines.
+	_ajouter_ennemi("montee_palier_1", PALIER_1, "montee_palier_1")
+	_ajouter_lieu("Racines gravées", PackedStringArray([
+		"Des marques anciennes courent sur l'écorce, à hauteur d'enfant.",
+		"« Qui monte nourrit la racine. Qui la blesse avec l'eau ou la terre lui rend des forces. »",
+	]), Vector3(-8.0, 0.0, 14.0), "E : lire", Callable())
+
+	# Rampe A, le long de la paroi ouest, jusqu'au 2e palier.
+	_rampe(Vector3(PALIER_2.x, 0.0, 7.0), Vector3(PALIER_2.x, PALIER_2.y, PALIER_2.z + TAILLE_PALIER.y / 2.0))
+	_palier(PALIER_2, TAILLE_PALIER, {"sud": [0.0, LARGEUR_RAMPE], "est": [0.0, LARGEUR_RAMPE]})
+	_ajouter_ennemi("montee_palier_2", PALIER_2 + Vector3(0.0, 0.0, 1.0), "montee_palier_2")
+	_enigme_lianes()
+
+	# Rampe B, le long de la paroi nord, jusqu'au 3e palier.
+	_rampe(Vector3(PALIER_2.x + TAILLE_PALIER.x / 2.0, PALIER_2.y, PALIER_2.z), Vector3(PALIER_3.x - TAILLE_PALIER.x / 2.0, PALIER_3.y, PALIER_3.z))
+	_palier(PALIER_3, TAILLE_PALIER, {"ouest": [0.0, LARGEUR_RAMPE], "sud": [0.0, LARGEUR_RAMPE]})
+	_ajouter_ennemi("montee_palier_3", PALIER_3, "montee_palier_3")
+
+	# Rampe C, le long de la paroi est, jusqu'au sommet.
+	_rampe(Vector3(PALIER_3.x, PALIER_3.y, PALIER_3.z + TAILLE_PALIER.y / 2.0), Vector3(PALIER_3.x, SOMMET.y, SOMMET.z - TAILLE_SOMMET.y / 2.0))
+	_palier(SOMMET, TAILLE_SOMMET, {"nord": [PALIER_3.x - SOMMET.x, LARGEUR_RAMPE], "ouest": [0.0, 3.0]})
+	_sommet()
+
+	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), POSTE, "depuis_montee", "Poste impérial")
+
+
+# --- Décor ---
+
+## La paroi de la racine : des planches d'écorce en cercle, hautes au nord, effondrées au sud
+## (la caméra voit par-dessus), ouvertes face au Poste.
+func _paroi() -> void:
+	var n := 48
+	for i in n:
+		var a := TAU * i / n
+		var p := Vector3(cos(a) * RAYON, 0.0, sin(a) * RAYON)
+		if absf(p.x) < 3.5 and p.z > 0.0:
+			continue  # l'entrée, face au Poste
+		# Hauteur : 22 m au nord, 2,5 m au sud.
+		var t := clampf((p.z + 5.0) / 20.0, 0.0, 1.0)
+		var h := lerpf(22.0, 2.5, t) + (i % 3) * 1.2
+		var planche := StaticBody3D.new()
+		planche.position = p
+		planche.rotation.y = -a + PI / 2.0
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(TAU * RAYON / n + 0.4, h, 1.6)
+		b.material = _ecorce_grise if i % 5 == 0 else _ecorce
+		m.mesh = b
+		m.position.y = h / 2.0
+		planche.add_child(m)
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(TAU * RAYON / n + 0.4, maxf(h, 4.0), 1.6)
+		col.shape = f
+		col.position.y = maxf(h, 4.0) / 2.0
+		planche.add_child(col)
+		add_child(planche)
+		_marquer_bati(p, Vector2(3.6, 1.6), Color(0.36, 0.26, 0.18))
+		# Mousse et lianes pendantes, çà et là.
+		if i % 4 == 1 and h > 6.0:
+			var liane := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.06
+			c.bottom_radius = 0.04
+			c.height = h * 0.6
+			c.material = _mousse
+			liane.mesh = c
+			liane.position = p * 0.95 + Vector3(0.0, h * 0.7, 0.0)
+			add_child(liane)
+
+
+## Lumière qui tombe du plafond de l'étage par les fentes de la racine.
+func _rais_de_lumiere() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.93, 0.75, 0.10)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for p in [Vector3(-8.0, 0.0, -4.0), Vector3(4.0, 0.0, 2.0), Vector3(SOMMET.x, SOMMET.y, SOMMET.z), Vector3(PALIER_2.x, PALIER_2.y, PALIER_2.z)]:
+		var rai := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.8
+		c.bottom_radius = 2.2
+		c.height = 30.0 - p.y
+		c.material = mat
+		rai.mesh = c
+		rai.position = Vector3(p.x, p.y + c.height / 2.0, p.z)
+		rai.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rai)
+	var lueur := OmniLight3D.new()
+	lueur.position = SOMMET + Vector3(0.0, 6.0, 0.0)
+	lueur.light_color = Color(1.0, 0.92, 0.75)
+	lueur.light_energy = 1.4
+	lueur.omni_range = 18.0
+	add_child(lueur)
+
+
+## Une rampe de « a » à « b » (dessus, sur l'axe), avec deux rebords de racine.
+func _rampe(a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var z := d.normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var y := z.cross(x).normalized()
+	var base := Basis(x, y, z)
+	var corps := StaticBody3D.new()
+	corps.transform = Transform3D(base, (a + b) / 2.0 - y * 0.25)
+	_boite(corps, Vector3(LARGEUR_RAMPE, 0.5, d.length() + 0.6), Vector3.ZERO, _ecorce)
+	for cote in [-1.0, 1.0]:
+		_boite(corps, Vector3(0.35, 1.0, d.length()), Vector3(cote * (LARGEUR_RAMPE / 2.0 + 0.1), 0.75, 0.0), _mousse)
+	add_child(corps)
+	carte.append({"type": "bande", "pos": Vector3((a.x + b.x) / 2.0, 0.0, (a.z + b.z) / 2.0),
+		"taille": Vector2(absf(d.x) + LARGEUR_RAMPE, absf(d.z) + LARGEUR_RAMPE) if absf(d.x) > absf(d.z) else Vector2(LARGEUR_RAMPE, absf(d.z)),
+		"couleur": Color(0.45, 0.34, 0.24)})
+
+
+## Un palier : un plateau de bois de racine sur un pilier, avec des rebords sauf aux ouvertures.
+## ouvertures : {cote: [décalage du centre, largeur]}.
+func _palier(haut: Vector3, taille: Vector2, ouvertures: Dictionary) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = haut
+	_boite(corps, Vector3(taille.x, 0.6, taille.y), Vector3(0.0, -0.3, 0.0), _ecorce)
+	if haut.y > 0.5:
+		var pilier := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 2.2
+		c.bottom_radius = 3.0
+		c.height = haut.y
+		c.material = _ecorce
+		pilier.mesh = c
+		pilier.position.y = -haut.y / 2.0 - 0.3
+		corps.add_child(pilier)
+		var col := CollisionShape3D.new()
+		var f := CylinderShape3D.new()
+		f.radius = 2.6
+		f.height = haut.y
+		col.shape = f
+		col.position.y = -haut.y / 2.0
+		corps.add_child(col)
+	var demi := taille / 2.0
+	for cote in ["nord", "sud", "ouest", "est"]:
+		var nord_sud: bool = cote == "nord" or cote == "sud"
+		var longueur: float = taille.x if nord_sud else taille.y
+		var segments := [[-longueur / 2.0, longueur / 2.0]]
+		if ouvertures.has(cote):
+			var o: Array = ouvertures[cote]
+			segments = [[-longueur / 2.0, float(o[0]) - float(o[1]) / 2.0], [float(o[0]) + float(o[1]) / 2.0, longueur / 2.0]]
+		for seg in segments:
+			var l: float = seg[1] - seg[0]
+			if l < 0.1:
+				continue
+			var m: float = (seg[0] + seg[1]) / 2.0
+			var pos := Vector3(m, 0.5, (-demi.y if cote == "nord" else demi.y)) if nord_sud else Vector3((-demi.x if cote == "ouest" else demi.x), 0.5, m)
+			var dim := Vector3(l, 1.0, 0.35) if nord_sud else Vector3(0.35, 1.0, l)
+			_boite(corps, dim, pos, _mousse)
+	add_child(corps)
+	if haut.y > 0.5:
+		_marquer_bati(haut, taille, Color(0.45, 0.34, 0.24))
+
+
+func _boite(parent: Node3D, taille: Vector3, pos: Vector3, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = taille
+	b.material = mat
+	m.mesh = b
+	m.position = pos
+	parent.add_child(m)
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = taille
+	col.shape = f
+	col.position = pos
+	parent.add_child(col)
+
+
+# --- L'énigme des lianes (2e palier) ---
+
+func _enigme_lianes() -> void:
+	var ouvert: bool = Partie.drapeaux.get("lianes_montee", false)
+	var bord := PALIER_2 + Vector3(TAILLE_PALIER.x / 2.0 + 0.4, 0.0, 0.0)
+	if not ouvert:
+		# Un rideau de lianes ferme la rampe vers le 3e palier.
+		var rideau := StaticBody3D.new()
+		rideau.position = bord
+		for k in 9:
+			var l := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.09
+			c.bottom_radius = 0.12
+			c.height = 3.2
+			c.material = _mousse
+			l.mesh = c
+			l.position = Vector3(0.0, 1.6, -2.2 + k * 0.55)
+			l.rotation.x = (k % 3 - 1) * 0.12
+			rideau.add_child(l)
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(0.6, 3.2, LARGEUR_RAMPE)
+		col.shape = f
+		col.position.y = 1.6
+		rideau.add_child(col)
+		add_child(rideau)
+		_marquer_bati(bord, Vector2(0.6, LARGEUR_RAMPE), Color(0.30, 0.44, 0.25))
+	_ajouter_lieu("Écorce gravée", PackedStringArray([
+		"Une inscription, à demi effacée par la sève :",
+		"« La sève monte : de la racine à la tige, de la tige à la feuille. »",
+	]), PALIER_2 + Vector3(-3.0, 0.0, 3.2), "E : lire", Callable())
+	if ouvert:
+		return
+	# Trois nœuds de lianes contre la paroi, dans le désordre.
+	var noeuds := [
+		{"id": "feuille", "nom": "Nœud couvert de feuilles", "pos": Vector3(-3.0, 0.0, -3.4), "couleur": Color(0.36, 0.56, 0.30),
+			"texte": "Un nœud de lianes couvert de petites feuilles. Tu tires dessus."},
+		{"id": "racine", "nom": "Nœud brun et épais", "pos": Vector3(0.0, 0.0, -3.4), "couleur": Color(0.36, 0.26, 0.18),
+			"texte": "Un nœud brun, épais comme un bras, qui sort de l'écorce. Tu tires dessus."},
+		{"id": "tige", "nom": "Nœud vert et souple", "pos": Vector3(3.0, 0.0, -3.4), "couleur": Color(0.30, 0.44, 0.25),
+			"texte": "Un nœud de lianes vertes et souples. Tu tires dessus."},
+	]
+	for nd in noeuds:
+		var pos: Vector3 = PALIER_2 + nd.pos
+		var boule := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = 0.45
+		s.height = 0.8
+		s.material = _materiau(nd.couleur)
+		boule.mesh = s
+		boule.position = pos + Vector3(0.0, 0.9, 0.0)
+		add_child(boule)
+		var id: String = nd.id
+		_ajouter_lieu(nd.nom, PackedStringArray([nd.texte]), pos, "E : tirer", func(): await _tirer_liane(id))
+
+
+func _tirer_liane(id: String) -> void:
+	var boite = get_tree().get_first_node_in_group("boite_dialogue")
+	_lianes_tirees.append(id)
+	var attendu: String = ORDRE_LIANES[_lianes_tirees.size() - 1]
+	if id != attendu:
+		_lianes_tirees.clear()
+		boite.ouvrir("Lianes", PackedStringArray(["Les lianes du passage se resserrent d'un coup. Tous les nœuds se renouent."]))
+		await boite.termine
+		return
+	if _lianes_tirees.size() < ORDRE_LIANES.size():
+		boite.ouvrir("Lianes", PackedStringArray(["Les lianes du passage frémissent, puis se relâchent un peu."]))
+		await boite.termine
+		return
+	Partie.drapeaux["lianes_montee"] = true
+	boite.ouvrir("Lianes", PackedStringArray(["Un long frisson remonte la racine. Les lianes du passage se retirent dans l'écorce."]))
+	await boite.termine
+	Partie.sauver(chemin_scene(), heros.global_position)
+	recharger()
+
+
+# --- Le sommet : la Mère-Racine et l'escalier ---
+
+func _sommet() -> void:
+	var vaincue: bool = "montee_mere_racine" in Partie.ennemis_vaincus
+	var sort := str(Partie.drapeaux.get("sort_mere_racine", ""))
+	var place := SOMMET + Vector3(-5.5, 0.0, 0.0)
+	if not vaincue:
+		var arbre := Silhouettes.mere_racine()
+		arbre.rotation.y = PI / 2.0  # face au héros qui arrive de l'est
+		arbre.set_meta("hauteur_nom", 6.2)
+		_ajouter_ennemi("montee_mere_racine", place, "mere_racine", arbre, 2.6)
+		_obstacle(place, 1.3)
+	else:
+		_apres_victoire(place, sort)
+	_escalier(sort != "")
+
+
+func _obstacle(pos: Vector3, rayon: float) -> void:
+	var o := StaticBody3D.new()
+	o.position = pos
+	var col := CollisionShape3D.new()
+	var f := CylinderShape3D.new()
+	f.radius = rayon
+	f.height = 5.0
+	col.shape = f
+	col.position.y = 2.5
+	o.add_child(col)
+	add_child(o)
+
+
+func _apres_victoire(place: Vector3, sort: String) -> void:
+	match sort:
+		"":
+			# Vaincue, à genoux : on décide de son sort.
+			var arbre := Silhouettes.mere_racine()
+			arbre.rotation = Vector3(0.0, PI / 2.0, 0.25)
+			arbre.position = place + Vector3(0.0, -0.8, 0.0)
+			add_child(arbre)
+			_obstacle(place, 1.3)
+			_ajouter_lieu("La Mère-Racine, vaincue", PackedStringArray([
+				"La Mère-Racine s'est affaissée. Sa sève coule, grise et lente.",
+				"Ses yeux te suivent. Elle attend.",
+			]), place + Vector3(2.8, 0.0, 0.0), "E : décider de son sort", _sort_mere_racine)
+		"libere":
+			# Une graine lumineuse, posée là où elle se tenait.
+			var graine := MeshInstance3D.new()
+			var s := SphereMesh.new()
+			s.radius = 0.35
+			s.height = 0.8
+			s.material = Silhouettes.lumineux(Color(0.62, 0.89, 0.62), 2.0)
+			graine.mesh = s
+			graine.position = place + Vector3(0.0, 0.5, 0.0)
+			add_child(graine)
+			_ajouter_lieu("Graine de la Mère-Racine", PackedStringArray([
+				"Elle dort dans sa graine. Tu sens qu'elle répondra une fois, quand tu en auras besoin.",
+			]), place, "E : regarder", Callable())
+		"honore":
+			var arbre := Silhouettes.mere_racine()
+			arbre.rotation.y = PI / 2.0
+			arbre.position = place + Vector3(1.5, 0.0, -2.2)
+			add_child(arbre)
+			_obstacle(place + Vector3(1.5, 0.0, -2.2), 1.3)
+			_ajouter_lieu("La Mère-Racine", PackedStringArray([
+				"« Passez, Appelés. Je garde l'escalier, et le hameau avec. »",
+			]), place + Vector3(3.5, 0.0, -1.0), "E : parler", Callable())
+		"absorbe":
+			# Desséchée : tout est gris.
+			var arbre := Silhouettes.mere_racine()
+			arbre.rotation = Vector3(0.0, PI / 2.0, 0.15)
+			arbre.position = place + Vector3(1.5, -0.4, -2.2)
+			for m in arbre.find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).material_override = _materiau(Color(0.46, 0.45, 0.43))
+			add_child(arbre)
+			_obstacle(place + Vector3(1.5, 0.0, -2.2), 1.3)
+			_ajouter_lieu("Ce qui reste de la Mère-Racine", PackedStringArray([
+				"Un tronc sec et gris. Plus rien ne bouge dans l'écorce.",
+			]), place + Vector3(3.5, 0.0, -1.0), "E : regarder", Callable())
+
+
+## L'escalier vers l'étage 2 : des marches qui montent vers une fente de lumière dans la paroi.
+## Fermé (rideau de racines) tant que le sort de la Mère-Racine n'est pas décidé.
+func _escalier(ouvert: bool) -> void:
+	var depart := SOMMET + Vector3(-TAILLE_SOMMET.x / 2.0, 0.0, 0.0)
+	var marches := 10
+	for k in marches:
+		var corps := StaticBody3D.new()
+		corps.position = depart + Vector3(-0.8 * k - 0.4, 0.35 * (k + 1), 0.0)
+		_boite(corps, Vector3(0.8, 0.35, 3.0), Vector3(0.0, -0.175, 0.0), _ecorce_grise if k % 2 == 0 else _ecorce)
+		for cote in [-1.0, 1.0]:
+			_boite(corps, Vector3(0.8, 1.2, 0.3), Vector3(0.0, 0.5, cote * 1.65), _mousse)
+		add_child(corps)
+	var haut := depart + Vector3(-0.8 * marches, 0.35 * marches, 0.0)
+	# Un palier au bout des marches, sous la fente de lumière : l'étage 2, au-dessus.
+	var fin := StaticBody3D.new()
+	fin.position = haut + Vector3(-1.5, 0.0, 0.0)
+	_boite(fin, Vector3(3.0, 0.4, 3.6), Vector3(0.0, -0.2, 0.0), _ecorce)
+	add_child(fin)
+	var rai := MeshInstance3D.new()
+	var rc := CylinderMesh.new()
+	rc.top_radius = 1.2
+	rc.bottom_radius = 1.8
+	rc.height = 14.0
+	rc.material = Silhouettes.lumineux(Color(0.85, 0.95, 1.0), 1.2)
+	(rc.material as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	(rc.material as StandardMaterial3D).albedo_color = Color(0.85, 0.95, 1.0, 0.25)
+	rai.mesh = rc
+	rai.position = haut + Vector3(-1.5, 7.0, 0.0)
+	rai.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rai)
+	if not ouvert:
+		var rideau := StaticBody3D.new()
+		rideau.position = depart + Vector3(0.3, 0.0, 0.0)
+		for k in 7:
+			var l := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.12
+			c.bottom_radius = 0.16
+			c.height = 3.0
+			c.material = _ecorce
+			l.mesh = c
+			l.position = Vector3(0.0, 1.5, -1.5 + k * 0.5)
+			rideau.add_child(l)
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(0.5, 3.0, 3.2)
+		col.shape = f
+		col.position.y = 1.5
+		rideau.add_child(col)
+		add_child(rideau)
+		return
+	# En haut des marches : l'escalier s'ouvre sur l'étage 2.
+	var zone := Area3D.new()
+	zone.position = haut + Vector3(-1.5, 1.0, 0.0)
+	var forme := CollisionShape3D.new()
+	var bf := BoxShape3D.new()
+	bf.size = Vector3(2.0, 2.0, 3.0)
+	forme.shape = bf
+	zone.add_child(forme)
+	add_child(zone)
+	var panneau := Label3D.new()
+	panneau.text = "Étage 2 · Les Bassins"
+	panneau.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	panneau.position = haut + Vector3(-1.5, 3.6, 0.0)
+	panneau.font_size = 56
+	panneau.outline_size = 14
+	panneau.pixel_size = 0.008
+	panneau.modulate = Color(0.95, 0.80, 0.50)
+	add_child(panneau)
+	carte.append({"type": "passage", "pos": haut, "texte": "Escalier", "ouvert": true})
+	zone.body_entered.connect(func(corps: Node3D) -> void:
+		if corps.is_in_group("heros") and not _fin_lancee:
+			_fin_lancee = true
+			corps.bloque = true
+			Partie.sauver(chemin_scene(), points_arrivee["sommet"] + global_position)
+			Partie.zone = chemin_scene()
+			get_tree().change_scene_to_file.call_deferred(FIN_DEMO))
+
+
+## Le choix après la victoire : Libérer, Honorer ou Absorber.
+func _sort_mere_racine() -> void:
+	var i := await BoiteChoix.demander(self, "Le sort de la Mère-Racine",
+		"La gardienne est vaincue. Elle garde l'escalier depuis avant le hameau, et elle souffre comme le bois. Ta créature la regarde, puis te regarde.",
+		[
+			{"texte": "La libérer", "detail": "Elle s'endort en graine : tu pourras l'appeler une fois par combat de gardien. Le bois reverdit un peu, mais l'escalier n'est plus gardé. · Alignement : Bon +15"},
+			{"texte": "L'honorer", "detail": "Elle reste à son poste et laisse passer les Appelés. Le hameau reste protégé. Tu reçois le premier fragment de sceau. · Alignement : 0"},
+			{"texte": "L'absorber", "detail": "Boire sa sève : +20 PV, +3 ATQ et +3 MAG pour chaque héros, et une Marque du Chaos visible. Elle se dessèche, et le bois devient tout gris. · Alignement : Chaos −15"},
+		])
+	var sorts := ["libere", "honore", "absorbe"]
+	var deltas := [15, 0, -15]
+	for id in Partie.equipe_active():
+		Partie.choix_heros(str(id), "sort_mere_racine", sorts[i], deltas[i])
+	Partie.drapeaux["sort_mere_racine"] = sorts[i]
+	var boite = get_tree().get_first_node_in_group("boite_dialogue")
+	match i:
+		0:
+			Partie.ajouter_objet("graine_mere_racine")
+			boite.ouvrir("La Mère-Racine", PackedStringArray([
+				"Ses racines se détachent de la racine maîtresse, une à une. Elle se replie sur elle-même…",
+				"…et il ne reste qu'une graine tiède, qui pulse doucement. Tout en bas, le bois soupire.",
+			]))
+		1:
+			Partie.ajouter_objet("fragment_de_sceau")
+			boite.ouvrir("La Mère-Racine", PackedStringArray([
+				"Elle se redresse lentement, et s'écarte de l'escalier.",
+				"« Vous avez frappé juste, et sans haine. Passez. » Un éclat de pierre gravée tombe de son écorce : un fragment de sceau.",
+			]))
+		2:
+			for id in Partie.equipe_active():
+				_renforcer(str(id), {"pv_max": 20, "attaque": 3, "magie": 3})
+				Partie.etat_heros(str(id)).choix["marque_chaos"] = true
+			boite.ouvrir("La Mère-Racine", PackedStringArray([
+				"La sève est amère, puis brûlante. Une force nouvelle court dans tes bras.",
+				"Sur ton poignet, une marque grise apparaît, comme une écorce morte. La Mère-Racine se dessèche sans un bruit.",
+			]))
+	await boite.termine
+	Partie.sauver(chemin_scene(), heros.global_position)
+	recharger()
+
+
+## Ajoute des points de stats à un héros, pour de bon (sauvegardé).
+func _renforcer(id: String, bonus: Dictionary) -> void:
+	var base := Donnees.entree("combattants", "combattants", id)
+	var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
+	for st in bonus:
+		var actuel := float(modifs.get(st, base.get(st, 0)))
+		Partie.modifier_stat(id, st, int(actuel) + int(bonus[st]))

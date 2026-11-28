@@ -8,7 +8,8 @@
 				"hameau": {"nom": "Hameau de Souchebrune", "scene": "res://scenes/zones/souchebrune.tscn", "origine": [0, 0, 0], "taille": 50, "ordre": 1},
 				"bois": {"nom": "Bois de Cendre", "scene": "res://scenes/test/scene_test.tscn", "origine": [0, 0, -55], "taille": 60, "ordre": 2},
 				"route": {"nom": "Route marchande", "scene": "res://scenes/zones/route.tscn", "origine": [0, 0, -115], "taille": 60, "ordre": 3},
-				"poste": {"nom": "Poste impérial", "scene": "res://scenes/zones/poste.tscn", "origine": [0, 0, -175], "taille": 60, "ordre": 4}
+				"poste": {"nom": "Poste impérial", "scene": "res://scenes/zones/poste.tscn", "origine": [0, 0, -175], "taille": 60, "ordre": 4},
+				"montee": {"nom": "La Montée", "scene": "res://scenes/zones/montee.tscn", "origine": [0, 0, -235], "taille": 60, "ordre": 5}
 			}
 		}
 	}
