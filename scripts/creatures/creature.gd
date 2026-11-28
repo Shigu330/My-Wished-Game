@@ -277,7 +277,7 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 	var d := {
 		"id": "creature_" + id_heros, "nom": nom(c), "camp": "heros", "role": "créature · " + str(a.get("role", "")),
 		"elements": elements(c), "rangee": rangee, "competences": c.competences.duplicate(),
-		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true,
+		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true, "animal": str(c.animal),
 	}
 	var n := int(c.niveau) - 1
 	for s in STATS:

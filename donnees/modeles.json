@@ -1,0 +1,4 @@
+{
+	"_doc": "Catalogue des modèles 3D des packs gratuits (voir scripts/monde/modeles.gd et les SOURCES.txt des dossiers assets/). Clé = nom utilisé par le jeu (décor, animal, PNJ, monstre). fichiers : un ou plusieurs .glb (variantes) ; hauteur : taille voulue en mètres (sinon echelle) ; rotation_y : pour que le modèle regarde vers +Z ; estompable : la caméra peut le rendre transparent ; animations : rôles imposés (Idle, Walk, Run, Attack, Hit, Death) si les noms du pack ne sont pas reconnus. Un mod peut remplacer une entrée.",
+	"modeles": {}
+}

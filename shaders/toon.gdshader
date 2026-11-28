@@ -7,6 +7,8 @@ uniform sampler2D texture_couleur : source_color, hint_default_white;
 uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
 uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
 uniform float douceur : hint_range(0.0, 0.2) = 0.02;
+// Désaturation (0 = couleurs d'origine, 1 = gris) : le bois qui grise, la cendre.
+uniform float gris : hint_range(0.0, 1.0) = 0.0;
 
 // Estompage (décor entre la caméra et le héros) : une trame perce le maillage,
 // réglée par objet avec set_instance_shader_parameter("estompe", 0..1).
@@ -21,7 +23,9 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = couleur.rgb * texture(texture_couleur, UV).rgb;
+	vec3 c = couleur.rgb * texture(texture_couleur, UV).rgb * COLOR.rgb;
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	ALBEDO = mix(c, vec3(l) * vec3(0.98, 0.98, 0.96), gris);
 }
 
 void light() {

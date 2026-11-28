@@ -63,6 +63,8 @@ var gardien := {}
 var phase := 0
 ## Silhouette 3D à dessiner faute de modèle : "arbre_gardien", "racine"… ("" = capsule).
 var silhouette := ""
+## Modèle 3D du catalogue (donnees/modeles.json) pour une bête ou un monstre ; sinon l'animal.
+var modele := ""
 ## Combattant appelé en renfort pendant le combat (par un gardien).
 var invocation := false
 
