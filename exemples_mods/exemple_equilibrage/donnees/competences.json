@@ -1,0 +1,10 @@
+{
+	"competences": {
+		"taille_ardente": {"puissance": 1.6},
+		"racines": {
+			"nom": "Racines", "type": "effet", "element": "flore", "cible": "ennemi", "portee": "distance",
+			"effets": [{"id": "racines_vit", "stat": "vitesse", "valeur": -0.40, "tours": 2}],
+			"desc": "Entrave un ennemi : il joue plus tard."
+		}
+	}
+}

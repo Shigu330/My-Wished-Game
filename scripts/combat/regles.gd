@@ -77,7 +77,7 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 			var n_def: String = Combattant.NOMS_STATS[r.s_def]
 			t += "[b]Prévision sur %s[/b]\n" % c.nom
 			if r.nourrit:
-				t += "[color=#7fe08a]%s nourrit %s : soin de %d PV au lieu de dégâts.[/color]\n" % [Elements.NOMS[comp.element], c.nom, r.min]
+				t += "[color=#7fe08a]%s nourrit %s : soin de %d PV au lieu de dégâts.[/color]\n" % [Elements.nom(comp.element), c.nom, r.min]
 			else:
 				t += "Dégâts : [b]%d à %d[/b]" % [r.min, r.max]
 				if r.crit > 0.0:
@@ -88,7 +88,7 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def, r.brut]
 			if comp.element != "neutre":
 				t += "\nÉlément %s → %s : %+.1f pt → %s" % [
-					Elements.NOMS[comp.element], ", ".join(c.elements.map(func(e): return Elements.NOMS[e])),
+					Elements.nom(comp.element), ", ".join(c.elements.map(func(e): return Elements.nom(e))),
 					r.points, ("nourrit" if r.nourrit else "×%.1f" % r.mult)]
 			t += "\nTouche = Précision %.0f − Esquive %.0f[/color]" % [a.stat("precision"), c.stat("esquive")]
 		"soin":

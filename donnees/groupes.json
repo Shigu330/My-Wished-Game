@@ -1,0 +1,20 @@
+{
+	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur.",
+	"equipe_depart": [
+		"aren",
+		"kael",
+		"lys",
+		"sena"
+	],
+	"groupes": {
+		"patrouille_imperiale": {
+			"nom": "Patrouille impériale",
+			"couleur": "#8c2e33",
+			"ennemis": [
+				"loup_de_cendre",
+				"eclaireur_imperial",
+				"arbaletrier_imperial"
+			]
+		}
+	}
+}

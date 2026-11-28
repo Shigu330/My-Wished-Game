@@ -1,34 +1,41 @@
 extends RefCounted
 ## Relations entre éléments, d'après la « Boussole des éléments ».
+## Les données viennent de donnees/elements.json (modifiable par les mods).
 ## Chaque élément de la cible donne des points ; le total fixe l'effet.
 
-const NOMS := {
-	"neutre": "Neutre", "feu": "Feu", "vent": "Vent", "foudre": "Foudre",
-	"eau": "Eau", "flore": "Flore", "terre": "Terre", "faune": "Faune",
-}
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 
-const COULEURS := {
-	"neutre": Color(0.75, 0.75, 0.75), "feu": Color(0.86, 0.33, 0.16), "vent": Color(0.45, 0.70, 0.78),
-	"foudre": Color(0.85, 0.68, 0.10), "eau": Color(0.25, 0.45, 0.85), "flore": Color(0.25, 0.60, 0.32),
-	"terre": Color(0.55, 0.40, 0.25), "faune": Color(0.70, 0.28, 0.45),
-}
-
-# Points par relation : domine +1, légère faiblesse +0,5, ne prend pas −1, nourrit −2.
-const D := 1.0
-const L := 0.5
-const N := -1.0
-const F := -2.0
-
+static var NOMS := {}
+static var COULEURS := {}
 ## RELATIONS[attaque][cible] = points (absent = 0, normal).
-const RELATIONS := {
-	"feu": {"faune": D, "feu": N, "eau": N, "flore": D, "terre": N},
-	"vent": {"faune": F, "feu": F, "vent": N, "foudre": F, "eau": F, "flore": D, "terre": N},
-	"foudre": {"faune": D, "feu": F, "foudre": N, "vent": L, "eau": D, "terre": N},
-	"eau": {"faune": F, "feu": D, "eau": N, "flore": F},
-	"flore": {"faune": F, "feu": F, "eau": D, "flore": N, "terre": D},
-	"faune": {"flore": D, "faune": N},
-	"terre": {"feu": D, "vent": N, "foudre": D, "flore": F, "terre": N},
-}
+static var RELATIONS := {}
+
+
+static func charger() -> void:
+	NOMS = {}
+	COULEURS = {}
+	RELATIONS = {}
+	for id in Donnees.table("elements", "elements"):
+		var e: Dictionary = Donnees.entree("elements", "elements", id)
+		NOMS[id] = e.get("nom", id)
+		COULEURS[id] = Donnees.couleur(e.get("couleur"), Color(0.75, 0.75, 0.75))
+	var points := Donnees.table("elements", "points")
+	var rel := Donnees.table("elements", "relations")
+	for att in rel:
+		RELATIONS[att] = {}
+		for cible in rel[att]:
+			RELATIONS[att][cible] = float(points.get(rel[att][cible], 0.0))
+	if not NOMS.has("neutre"):
+		NOMS["neutre"] = "Neutre"
+		COULEURS["neutre"] = Color(0.75, 0.75, 0.75)
+
+
+static func nom(e: String) -> String:
+	return NOMS.get(e, e.capitalize())
+
+
+static func couleur(e: String) -> Color:
+	return COULEURS.get(e, Color(0.75, 0.75, 0.75))
 
 
 static func points(element_attaque: String, elements_cible: Array) -> float:

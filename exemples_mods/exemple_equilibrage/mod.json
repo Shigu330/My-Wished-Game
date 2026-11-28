@@ -1,0 +1,8 @@
+{
+	"nom": "Exemple : équilibrage",
+	"version": "1.0",
+	"auteur": "Équipe du jeu",
+	"description": "Montre comment modifier une stat, ajouter une compétence et un ennemi.",
+	"priorite": 0,
+	"actif": true
+}

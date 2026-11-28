@@ -1,0 +1,23 @@
+{
+	"_info": "Éléments et leurs relations (Boussole des éléments). relations[attaque][cible] = domine, legere, neprendpas ou nourrit. Absent = normal.",
+	"elements": {
+		"neutre": {"nom": "Neutre", "couleur": "#bfbfbf"},
+		"feu":    {"nom": "Feu",    "couleur": "#db5429"},
+		"vent":   {"nom": "Vent",   "couleur": "#73b3c7"},
+		"foudre": {"nom": "Foudre", "couleur": "#d9ad1a"},
+		"eau":    {"nom": "Eau",    "couleur": "#4073d9"},
+		"flore":  {"nom": "Flore",  "couleur": "#409952"},
+		"terre":  {"nom": "Terre",  "couleur": "#8c6640"},
+		"faune":  {"nom": "Faune",  "couleur": "#b34773"}
+	},
+	"points": {"domine": 1.0, "legere": 0.5, "neprendpas": -1.0, "nourrit": -2.0},
+	"relations": {
+		"feu":    {"faune": "domine", "feu": "neprendpas", "eau": "neprendpas", "flore": "domine", "terre": "neprendpas"},
+		"vent":   {"faune": "nourrit", "feu": "nourrit", "vent": "neprendpas", "foudre": "nourrit", "eau": "nourrit", "flore": "domine", "terre": "neprendpas"},
+		"foudre": {"faune": "domine", "feu": "nourrit", "foudre": "neprendpas", "vent": "legere", "eau": "domine", "terre": "neprendpas"},
+		"eau":    {"faune": "nourrit", "feu": "domine", "eau": "neprendpas", "flore": "nourrit"},
+		"flore":  {"faune": "nourrit", "feu": "nourrit", "eau": "domine", "flore": "neprendpas", "terre": "domine"},
+		"faune":  {"flore": "domine", "faune": "neprendpas"},
+		"terre":  {"feu": "domine", "vent": "neprendpas", "foudre": "domine", "flore": "nourrit", "terre": "neprendpas"}
+	}
+}

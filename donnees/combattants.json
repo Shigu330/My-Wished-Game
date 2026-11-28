@@ -1,0 +1,171 @@
+{
+	"_info": "Héros et ennemis. Stats de base ; les compétences renvoient aux identifiants de competences.json.",
+	"combattants": {
+		"aren": {
+			"nom": "Aren",
+			"role": "tank",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"pv_max": 160,
+			"attaque": 12,
+			"defense": 14,
+			"magie": 6,
+			"resistance": 10,
+			"vitesse": 8,
+			"precision": 95.0,
+			"esquive": 3.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"attaque",
+				"provocation",
+				"defendre"
+			],
+			"camp": "heros"
+		},
+		"kael": {
+			"nom": "Kael",
+			"role": "dégâts",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 120,
+			"attaque": 18,
+			"defense": 7,
+			"magie": 8,
+			"resistance": 6,
+			"vitesse": 12,
+			"precision": 95.0,
+			"esquive": 8.0,
+			"critique": 15.0,
+			"degats_crit": 60.0,
+			"competences": [
+				"attaque",
+				"taille_ardente",
+				"defendre"
+			],
+			"camp": "heros"
+		},
+		"lys": {
+			"nom": "Lys",
+			"role": "soin",
+			"elements": [
+				"eau"
+			],
+			"rangee": "arriere",
+			"pv_max": 95,
+			"attaque": 8,
+			"defense": 6,
+			"magie": 16,
+			"resistance": 12,
+			"vitesse": 10,
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"onde",
+				"soin",
+				"defendre"
+			],
+			"camp": "heros"
+		},
+		"sena": {
+			"nom": "Sena",
+			"role": "soutien",
+			"elements": [
+				"vent"
+			],
+			"rangee": "arriere",
+			"pv_max": 90,
+			"attaque": 10,
+			"defense": 5,
+			"magie": 13,
+			"resistance": 9,
+			"vitesse": 14,
+			"precision": 95.0,
+			"esquive": 12.0,
+			"critique": 8.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"fleche",
+				"rafale",
+				"chant",
+				"affaiblir",
+				"defendre"
+			],
+			"camp": "heros"
+		},
+		"loup_de_cendre": {
+			"nom": "Loup de cendre",
+			"role": "bête",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 110,
+			"attaque": 14,
+			"defense": 6,
+			"magie": 4,
+			"resistance": 5,
+			"vitesse": 13,
+			"precision": 92.0,
+			"esquive": 10.0,
+			"critique": 10.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"morsure"
+			],
+			"camp": "ennemis"
+		},
+		"eclaireur_imperial": {
+			"nom": "Éclaireur impérial",
+			"role": "soldat",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 90,
+			"attaque": 13,
+			"defense": 9,
+			"magie": 10,
+			"resistance": 7,
+			"vitesse": 11,
+			"precision": 92.0,
+			"esquive": 5.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"attaque",
+				"eclair"
+			],
+			"camp": "ennemis"
+		},
+		"arbaletrier_imperial": {
+			"nom": "Arbalétrier impérial",
+			"role": "tireur",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "arriere",
+			"pv_max": 70,
+			"attaque": 15,
+			"defense": 4,
+			"magie": 12,
+			"resistance": 6,
+			"vitesse": 9,
+			"precision": 95.0,
+			"esquive": 5.0,
+			"critique": 12.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"carreau",
+				"eclair"
+			],
+			"camp": "ennemis"
+		}
+	}
+}

@@ -78,11 +78,13 @@ func provoque() -> bool:
 
 ## Pose un effet. Le même effet (même id) est rafraîchi au lieu de se cumuler.
 func ajouter_effet(effet: Dictionary, pendant_son_tour: bool) -> void:
+	var id: String = effet.get("id", effet.get("stat", ""))
 	for e in effets:
-		if e.id == effet.id:
+		if e.id == id:
 			effets.erase(e)
 			break
 	var copie := effet.duplicate()
+	copie.id = id
 	copie.neuf = pendant_son_tour
 	effets.append(copie)
 
@@ -118,6 +120,14 @@ static func texte_effet(e: Dictionary) -> String:
 static func creer(donnees: Dictionary) -> RefCounted:
 	var c = load("res://scripts/combat/combattant.gd").new()
 	for cle in donnees:
-		c.set(cle, donnees[cle])
+		if cle.begins_with("_") or not cle in c:
+			continue
+		var v = donnees[cle]
+		match typeof(c.get(cle)):
+			TYPE_INT:
+				v = int(v)
+			TYPE_FLOAT:
+				v = float(v)
+		c.set(cle, v)
 	c.pv = c.pv_max
 	return c

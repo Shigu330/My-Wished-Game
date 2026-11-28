@@ -17,6 +17,8 @@ const REFUGE := "res://scenes/test/scene_test.tscn"
 static var combat_retour_zone := ""
 static var combat_retour_position := Vector3.ZERO
 static var combat_ennemi := ""
+## Groupe d'ennemis à affronter (identifiant de donnees/groupes.json).
+static var combat_groupe := ""
 ## Ennemis de la carte déjà battus (oubliés à la fermeture du jeu).
 static var ennemis_vaincus: Array = []
 
@@ -59,7 +61,8 @@ static func changer_zone(arbre: SceneTree, zone_cible: String, point: String) ->
 	arbre.change_scene_to_file.call_deferred(zone_cible)
 
 
-static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3, id_ennemi: String) -> void:
+static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3, id_ennemi: String, groupe := "") -> void:
+	combat_groupe = groupe
 	combat_retour_zone = zone_actuelle
 	combat_retour_position = pos
 	combat_ennemi = id_ennemi

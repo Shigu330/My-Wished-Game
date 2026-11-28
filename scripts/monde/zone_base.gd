@@ -10,6 +10,7 @@ const CameraSuivi := preload("res://scripts/joueur/camera_suivi.gd")
 const BoiteDialogue := preload("res://scripts/systeme/boite_dialogue.gd")
 const Pnj := preload("res://scripts/monde/pnj.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
@@ -396,10 +397,14 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 			Partie.changer_zone(get_tree(), zone_cible, arrivee))
 
 
-func _ajouter_ennemi(id: String, pos: Vector3, nom: String, couleur: Color) -> void:
-	# Ennemi visible sur la carte : le toucher lance le combat. Il fait une petite ronde.
+func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
+	# Ennemi visible sur la carte : le toucher lance le combat contre son groupe
+	# (donnees/groupes.json). Il fait une petite ronde.
 	if id in Partie.ennemis_vaincus:
 		return
+	var infos := Donnees.entree("groupes", "groupes", groupe)
+	var nom: String = infos.get("nom", "Ennemis")
+	var couleur := Donnees.couleur(infos.get("couleur"), Color(0.55, 0.18, 0.20))
 	var ennemi := Node3D.new()
 	ennemi.position = pos
 	var corps := MeshInstance3D.new()
@@ -437,4 +442,4 @@ func _ajouter_ennemi(id: String, pos: Vector3, nom: String, couleur: Color) -> v
 			ronde.kill()
 			zone_contact.set_deferred("monitoring", false)
 			heros.bloque = true
-			Partie.lancer_combat(get_tree(), scene_file_path, heros.global_position, id))
+			Partie.lancer_combat(get_tree(), scene_file_path, heros.global_position, id, groupe))

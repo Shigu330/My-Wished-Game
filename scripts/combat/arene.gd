@@ -8,75 +8,12 @@ const Elements := preload("res://scripts/combat/elements.gd")
 const Combattant := preload("res://scripts/combat/combattant.gd")
 const Regles := preload("res://scripts/combat/regles.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
-## Compétences.
-## type : degats, soin, effet. nature : physique (ATQ contre DÉF) ou magique (MAG contre RÉS).
-## portee « melee » : ne touche que la rangée avant tant qu'elle tient debout.
-const COMPETENCES := {
-	"attaque": {"nom": "Attaque", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 1.0,
-		"cible": "ennemi", "portee": "melee", "desc": "Coup simple au corps à corps."},
-	"taille_ardente": {"nom": "Taille ardente", "type": "degats", "nature": "physique", "element": "feu", "puissance": 1.4,
-		"cible": "ennemi", "portee": "melee", "desc": "Lame enflammée, puissante au contact."},
-	"morsure": {"nom": "Morsure", "type": "degats", "nature": "physique", "element": "faune", "puissance": 1.1,
-		"cible": "ennemi", "portee": "melee", "desc": "Crocs de la bête."},
-	"carreau": {"nom": "Carreau", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 1.1,
-		"cible": "ennemi", "portee": "distance", "desc": "Tir d'arbalète, atteint la rangée arrière."},
-	"fleche": {"nom": "Fléchette", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 0.9,
-		"cible": "ennemi", "portee": "distance", "desc": "Lancer précis, sans élément : utile quand le Vent nourrit l'ennemi."},
-	"rafale": {"nom": "Rafale", "type": "degats", "nature": "magique", "element": "vent", "puissance": 1.0,
-		"cible": "ennemi", "portee": "distance", "desc": "Lames d'air à distance."},
-	"onde": {"nom": "Onde", "type": "degats", "nature": "magique", "element": "eau", "puissance": 1.0,
-		"cible": "ennemi", "portee": "distance", "desc": "Vague d'eau à distance."},
-	"eclair": {"nom": "Éclair", "type": "degats", "nature": "magique", "element": "foudre", "puissance": 1.2,
-		"cible": "ennemi", "portee": "distance", "desc": "Foudre tombée du ciel."},
-	"soin": {"nom": "Soin", "type": "soin", "element": "eau", "puissance": 1.2, "cible": "allie",
-		"desc": "Rend des PV à un allié. Dépend de la MAG."},
-	"chant": {"nom": "Chant de bravoure", "type": "effet", "element": "vent", "cible": "allie",
-		"effets": [{"id": "chant", "stat": "attaque", "valeur": 0.30, "tours": 3},
-			{"id": "chant_crit", "stat": "critique", "valeur": 10.0, "tours": 3}],
-		"desc": "Galvanise un allié."},
-	"affaiblir": {"nom": "Affaiblir", "type": "effet", "element": "vent", "cible": "ennemi", "portee": "distance",
-		"effets": [{"id": "affaiblir_atq", "stat": "attaque", "valeur": -0.25, "tours": 3},
-			{"id": "affaiblir_def", "stat": "defense", "valeur": -0.20, "tours": 3}],
-		"desc": "Ronge la force et l'armure d'un ennemi. Ne rate jamais."},
-	"provocation": {"nom": "Provocation", "type": "effet", "element": "terre", "cible": "soi",
-		"effets": [{"id": "provoque", "stat": "provoque", "valeur": 1.0, "tours": 2},
-			{"id": "provoque_def", "stat": "defense", "valeur": 0.30, "tours": 2}],
-		"desc": "Force les ennemis à le viser."},
-	"defendre": {"nom": "Défendre", "type": "effet", "element": "neutre", "cible": "soi",
-		"effets": [{"id": "defendre_def", "stat": "defense", "valeur": 1.0, "tours": 1, "jusqu_au_tour": true},
-			{"id": "defendre_res", "stat": "resistance", "valeur": 1.0, "tours": 1, "jusqu_au_tour": true}],
-		"desc": "Se protège jusqu'à son prochain tour."},
-}
-
-const HEROS := [
-	{"nom": "Aren", "role": "tank", "elements": ["terre"], "rangee": "avant", "pv_max": 160, "attaque": 12, "defense": 14,
-		"magie": 6, "resistance": 10, "vitesse": 8, "precision": 95.0, "esquive": 3.0, "critique": 5.0, "degats_crit": 50.0,
-		"competences": ["attaque", "provocation", "defendre"]},
-	{"nom": "Kael", "role": "dégâts", "elements": ["feu"], "rangee": "avant", "pv_max": 120, "attaque": 18, "defense": 7,
-		"magie": 8, "resistance": 6, "vitesse": 12, "precision": 95.0, "esquive": 8.0, "critique": 15.0, "degats_crit": 60.0,
-		"competences": ["attaque", "taille_ardente", "defendre"]},
-	{"nom": "Lys", "role": "soin", "elements": ["eau"], "rangee": "arriere", "pv_max": 95, "attaque": 8, "defense": 6,
-		"magie": 16, "resistance": 12, "vitesse": 10, "precision": 95.0, "esquive": 6.0, "critique": 5.0, "degats_crit": 50.0,
-		"competences": ["onde", "soin", "defendre"]},
-	{"nom": "Sena", "role": "soutien", "elements": ["vent"], "rangee": "arriere", "pv_max": 90, "attaque": 10, "defense": 5,
-		"magie": 13, "resistance": 9, "vitesse": 14, "precision": 95.0, "esquive": 12.0, "critique": 8.0, "degats_crit": 50.0,
-		"competences": ["fleche", "rafale", "chant", "affaiblir", "defendre"]},
-]
-
-const ENNEMIS := [
-	{"nom": "Loup de cendre", "role": "bête", "elements": ["faune"], "rangee": "avant", "pv_max": 110, "attaque": 14, "defense": 6,
-		"magie": 4, "resistance": 5, "vitesse": 13, "precision": 92.0, "esquive": 10.0, "critique": 10.0, "degats_crit": 50.0,
-		"competences": ["morsure"]},
-	{"nom": "Éclaireur impérial", "role": "soldat", "elements": ["foudre"], "rangee": "avant", "pv_max": 90, "attaque": 13, "defense": 9,
-		"magie": 10, "resistance": 7, "vitesse": 11, "precision": 92.0, "esquive": 5.0, "critique": 5.0, "degats_crit": 50.0,
-		"competences": ["attaque", "eclair"]},
-	{"nom": "Arbalétrier impérial", "role": "tireur", "elements": ["foudre"], "rangee": "arriere", "pv_max": 70, "attaque": 15, "defense": 4,
-		"magie": 12, "resistance": 6, "vitesse": 9, "precision": 95.0, "esquive": 5.0, "critique": 12.0, "degats_crit": 50.0,
-		"competences": ["carreau", "eclair"]},
-]
+## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
+var COMPETENCES := {}
 
 # Palette de l'interface.
 const C_FOND := Color(0.075, 0.065, 0.09, 0.90)
@@ -364,7 +301,7 @@ func _bouton_competence(comp: Dictionary, action: Callable) -> Button:
 	var coul := _couleur_comp(comp)
 	var texte: String = comp.nom
 	if comp.get("element", "neutre") != "neutre":
-		texte = "%s   ·  %s" % [comp.nom, Elements.NOMS[comp.element]]
+		texte = "%s   ·  %s" % [comp.nom, Elements.nom(comp.element)]
 	var b := _bouton("●  " + texte, coul.lightened(0.35), action)
 	for etat in ["normal", "hover", "focus", "pressed"]:
 		var s := (b.get_theme_stylebox(etat) as StyleBoxFlat).duplicate() as StyleBoxFlat
@@ -382,7 +319,7 @@ func _bouton_competence(comp: Dictionary, action: Callable) -> Button:
 
 func _couleur_comp(comp: Dictionary) -> Color:
 	var e: String = comp.get("element", "neutre")
-	return Elements.COULEURS[e] if e != "neutre" else Color(0.78, 0.76, 0.72)
+	return Elements.couleur(e) if e != "neutre" else Color(0.78, 0.76, 0.72)
 
 
 func _focus_premier() -> void:
@@ -417,7 +354,7 @@ func _fiche_competence(c, comp: Dictionary) -> String:
 		"effet":
 			morceaux.append("Effet")
 	if comp.get("element", "neutre") != "neutre":
-		morceaux.append("Élément %s" % Elements.NOMS[comp.element])
+		morceaux.append("Élément %s" % Elements.nom(comp.element))
 	if comp.has("portee"):
 		morceaux.append("Corps à corps (rangée avant)" if comp.portee == "melee" else "Distance (toute rangée)")
 	t += "\n" + " · ".join(morceaux)
@@ -430,7 +367,7 @@ func _fiche_competence(c, comp: Dictionary) -> String:
 
 func _fiche_combattant(c) -> String:
 	var titre_col := (C_ALLIE if c.camp == "heros" else C_ENNEMI).to_html(false)
-	var elems := ", ".join(c.elements.map(func(e): return "[color=#%s]%s[/color]" % [Elements.COULEURS[e].to_html(false), Elements.NOMS[e]]))
+	var elems := ", ".join(c.elements.map(func(e): return "[color=#%s]%s[/color]" % [Elements.couleur(e).to_html(false), Elements.nom(e)]))
 	var t := "[color=#%s][b]%s[/b][/color]  %s · %s · rangée %s\n" % [
 		titre_col, c.nom, c.role.capitalize(), elems, "avant" if c.rangee == "avant" else "arrière"]
 	t += "[table=4]"
@@ -540,8 +477,30 @@ func _placer_anneau(anneau: MeshInstance3D, c) -> void:
 
 
 func _creer_equipes() -> void:
-	_placer_camp(HEROS, "heros", 1.0)
-	_placer_camp(ENNEMIS, "ennemis", -1.0)
+	Elements.charger()
+	COMPETENCES = Donnees.table("competences", "competences")
+	var equipe: Array = Donnees.valeur("groupes", "equipe_depart", [])
+	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
+	if groupe.is_empty():
+		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
+	_placer_camp(_fiches(equipe), "heros", 1.0)
+	_placer_camp(_fiches(groupe.get("ennemis", [])), "ennemis", -1.0)
+
+
+## Données des combattants à partir de leurs identifiants ; une compétence inconnue est ignorée.
+func _fiches(ids: Array) -> Array:
+	var liste: Array = []
+	for id in ids:
+		var d := Donnees.entree("combattants", "combattants", id).duplicate(true)
+		if d.is_empty():
+			push_warning("Combattant inconnu : " + str(id))
+			continue
+		var comps: Array = d.get("competences", [])
+		d.competences = comps.filter(func(c): return COMPETENCES.has(c))
+		if d.competences.is_empty():
+			d.competences = ["attaque"] if COMPETENCES.has("attaque") else []
+		liste.append(d)
+	return liste
 
 
 func _placer_camp(liste: Array, camp: String, cote: float) -> void:
@@ -549,7 +508,9 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 	for d in liste:
 		var c = Combattant.creer(d)
 		c.camp = camp
-		c.couleur = Elements.COULEURS[c.element_principal()]
+		if not par_rangee.has(c.rangee):
+			c.rangee = "avant"
+		c.couleur = Elements.couleur(c.element_principal())
 		par_rangee[c.rangee].append(c)
 		combattants.append(c)
 	for rangee in par_rangee:
@@ -822,7 +783,7 @@ func _creer_carte(c, largeur: float) -> PanelContainer:
 	nom.clip_text = true
 	entete.add_child(nom)
 	var pastille := Label.new()
-	pastille.text = "● %s" % Elements.NOMS[c.element_principal()]
+	pastille.text = "● %s" % Elements.nom(c.element_principal())
 	pastille.add_theme_font_size_override("font_size", 13)
 	pastille.add_theme_color_override("font_color", c.couleur.lightened(0.25))
 	entete.add_child(pastille)

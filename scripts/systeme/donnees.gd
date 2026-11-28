@@ -1,0 +1,132 @@
+extends RefCounted
+## Données du jeu chargées depuis des fichiers JSON, avec prise en charge des mods.
+##
+## 1. Le jeu lit res://donnees/*.json (les données de base).
+## 2. Puis chaque mod trouvé dans les dossiers de mods, dans l'ordre de « priorite »
+##    (puis par nom). Un mod peut ajouter des entrées ou en modifier : les champs
+##    qu'il donne remplacent ceux du jeu, les autres sont gardés.
+##    Il peut aussi retirer des entrées avec "_supprimer": ["id", ...].
+##
+## Dossiers de mods :
+##   - « mods » à côté de l'exécutable du jeu ;
+##   - user://mods (sous Windows : %APPDATA%/Godot/app_userdata/<projet>/mods).
+## Structure d'un mod : mods/<nom>/mod.json et mods/<nom>/donnees/*.json.
+## Voir docs/MODDING.md.
+
+const DOSSIER_BASE := "res://donnees"
+
+## fichier (sans .json) -> contenu fusionné.
+static var _tables := {}
+static var mods_charges: Array = []  # [{id, nom, version, auteur, dossier}]
+static var _pret := false
+
+
+static func assurer() -> void:
+	if not _pret:
+		recharger()
+
+
+static func recharger() -> void:
+	_tables = {}
+	mods_charges = []
+	_lire_dossier(DOSSIER_BASE)
+	for mod in _trouver_mods():
+		_lire_dossier(mod.dossier.path_join("donnees"))
+		mods_charges.append(mod)
+		print("Mod chargé : %s %s" % [mod.nom, mod.version])
+	_pret = true
+
+
+## Une section d'un fichier, ex. table("competences", "competences").
+static func table(fichier: String, section: String) -> Dictionary:
+	assurer()
+	var t: Dictionary = _tables.get(fichier, {})
+	var v = t.get(section, {})
+	return v if v is Dictionary else {}
+
+
+## Une valeur simple d'un fichier (tableau, nombre…), ex. valeur("groupes", "equipe_depart").
+static func valeur(fichier: String, cle: String, defaut = null):
+	assurer()
+	return _tables.get(fichier, {}).get(cle, defaut)
+
+
+static func entree(fichier: String, section: String, id: String) -> Dictionary:
+	return table(fichier, section).get(id, {})
+
+
+static func couleur(texte, defaut := Color.WHITE) -> Color:
+	if texte is String and Color.html_is_valid(texte):
+		return Color.html(texte)
+	return defaut
+
+
+# --- Lecture ---
+
+static func _lire_dossier(dossier: String) -> void:
+	var d := DirAccess.open(dossier)
+	if d == null:
+		return
+	var fichiers := Array(d.get_files())
+	fichiers.sort()
+	for f in fichiers:
+		# Dans un jeu exporté, Godot peut lister « x.json.remap » ; on garde le vrai nom.
+		var nom: String = f.trim_suffix(".remap")
+		if not nom.ends_with(".json"):
+			continue
+		var contenu = _lire_json(dossier.path_join(nom))
+		if contenu is Dictionary:
+			var cle := nom.get_basename()
+			_tables[cle] = _fusionner(_tables.get(cle, {}), contenu)
+
+
+static func _lire_json(chemin: String):
+	var f := FileAccess.open(chemin, FileAccess.READ)
+	if f == null:
+		push_warning("Données : impossible de lire " + chemin)
+		return null
+	var json := JSON.new()
+	if json.parse(f.get_as_text()) != OK:
+		push_error("Données : erreur dans %s, ligne %d : %s" % [chemin, json.get_error_line(), json.get_error_message()])
+		return null
+	return json.data
+
+
+## Fusion profonde : les dictionnaires se combinent, le reste est remplacé.
+## "_supprimer": [ids] retire des entrées du dictionnaire où il se trouve.
+static func _fusionner(base: Dictionary, ajout: Dictionary) -> Dictionary:
+	var r := base.duplicate(true)
+	for cle in ajout:
+		if cle == "_supprimer":
+			for id in ajout[cle]:
+				r.erase(id)
+			continue
+		var v = ajout[cle]
+		if v is Dictionary and r.get(cle) is Dictionary:
+			r[cle] = _fusionner(r[cle], v)
+		else:
+			r[cle] = v
+	return r
+
+
+static func _trouver_mods() -> Array:
+	var mods: Array = []
+	var racines := [OS.get_executable_path().get_base_dir().path_join("mods"), "user://mods"]
+	for racine in racines:
+		var d := DirAccess.open(racine)
+		if d == null:
+			continue
+		for sous in d.get_directories():
+			var dossier: String = racine.path_join(sous)
+			var info = _lire_json(dossier.path_join("mod.json")) if FileAccess.file_exists(dossier.path_join("mod.json")) else {}
+			if not info is Dictionary:
+				continue
+			if info.get("actif", true) == false:
+				continue
+			mods.append({
+				"id": sous, "dossier": dossier,
+				"nom": info.get("nom", sous), "version": str(info.get("version", "")),
+				"auteur": info.get("auteur", ""), "priorite": float(info.get("priorite", 0)),
+			})
+	mods.sort_custom(func(a, b): return a.priorite < b.priorite or (a.priorite == b.priorite and a.id < b.id))
+	return mods

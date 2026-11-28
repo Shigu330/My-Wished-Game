@@ -1,0 +1,180 @@
+{
+	"_info": "Compétences. type: degats, soin, effet. nature: physique (ATQ/DÉF) ou magique (MAG/RÉS). cible: ennemi, allie, soi. portee: melee (rangée avant) ou distance. effets: stat, valeur (+0.30 = +30 %, en points pour precision/esquive/critique/degats_crit), tours.",
+	"competences": {
+		"attaque": {
+			"nom": "Attaque",
+			"type": "degats",
+			"nature": "physique",
+			"element": "neutre",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "Coup simple au corps à corps."
+		},
+		"taille_ardente": {
+			"nom": "Taille ardente",
+			"type": "degats",
+			"nature": "physique",
+			"element": "feu",
+			"puissance": 1.4,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "Lame enflammée, puissante au contact."
+		},
+		"morsure": {
+			"nom": "Morsure",
+			"type": "degats",
+			"nature": "physique",
+			"element": "faune",
+			"puissance": 1.1,
+			"cible": "ennemi",
+			"portee": "melee",
+			"desc": "Crocs de la bête."
+		},
+		"carreau": {
+			"nom": "Carreau",
+			"type": "degats",
+			"nature": "physique",
+			"element": "neutre",
+			"puissance": 1.1,
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Tir d'arbalète, atteint la rangée arrière."
+		},
+		"fleche": {
+			"nom": "Fléchette",
+			"type": "degats",
+			"nature": "physique",
+			"element": "neutre",
+			"puissance": 0.9,
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Lancer précis, sans élément : utile quand le Vent nourrit l'ennemi."
+		},
+		"rafale": {
+			"nom": "Rafale",
+			"type": "degats",
+			"nature": "magique",
+			"element": "vent",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Lames d'air à distance."
+		},
+		"onde": {
+			"nom": "Onde",
+			"type": "degats",
+			"nature": "magique",
+			"element": "eau",
+			"puissance": 1.0,
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Vague d'eau à distance."
+		},
+		"eclair": {
+			"nom": "Éclair",
+			"type": "degats",
+			"nature": "magique",
+			"element": "foudre",
+			"puissance": 1.2,
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Foudre tombée du ciel."
+		},
+		"soin": {
+			"nom": "Soin",
+			"type": "soin",
+			"element": "eau",
+			"puissance": 1.2,
+			"cible": "allie",
+			"desc": "Rend des PV à un allié. Dépend de la MAG."
+		},
+		"chant": {
+			"nom": "Chant de bravoure",
+			"type": "effet",
+			"element": "vent",
+			"cible": "allie",
+			"effets": [
+				{
+					"id": "chant",
+					"stat": "attaque",
+					"valeur": 0.3,
+					"tours": 3
+				},
+				{
+					"id": "chant_crit",
+					"stat": "critique",
+					"valeur": 10.0,
+					"tours": 3
+				}
+			],
+			"desc": "Galvanise un allié."
+		},
+		"affaiblir": {
+			"nom": "Affaiblir",
+			"type": "effet",
+			"element": "vent",
+			"cible": "ennemi",
+			"portee": "distance",
+			"effets": [
+				{
+					"id": "affaiblir_atq",
+					"stat": "attaque",
+					"valeur": -0.25,
+					"tours": 3
+				},
+				{
+					"id": "affaiblir_def",
+					"stat": "defense",
+					"valeur": -0.2,
+					"tours": 3
+				}
+			],
+			"desc": "Ronge la force et l'armure d'un ennemi. Ne rate jamais."
+		},
+		"provocation": {
+			"nom": "Provocation",
+			"type": "effet",
+			"element": "terre",
+			"cible": "soi",
+			"effets": [
+				{
+					"id": "provoque",
+					"stat": "provoque",
+					"valeur": 1.0,
+					"tours": 2
+				},
+				{
+					"id": "provoque_def",
+					"stat": "defense",
+					"valeur": 0.3,
+					"tours": 2
+				}
+			],
+			"desc": "Force les ennemis à le viser."
+		},
+		"defendre": {
+			"nom": "Défendre",
+			"type": "effet",
+			"element": "neutre",
+			"cible": "soi",
+			"effets": [
+				{
+					"id": "defendre_def",
+					"stat": "defense",
+					"valeur": 1.0,
+					"tours": 1,
+					"jusqu_au_tour": true
+				},
+				{
+					"id": "defendre_res",
+					"stat": "resistance",
+					"valeur": 1.0,
+					"tours": 1,
+					"jusqu_au_tour": true
+				}
+			],
+			"desc": "Se protège jusqu'à son prochain tour."
+		}
+	}
+}

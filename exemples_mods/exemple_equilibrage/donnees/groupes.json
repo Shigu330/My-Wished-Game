@@ -1,0 +1,5 @@
+{
+	"groupes": {
+		"patrouille_imperiale": {"ennemis": ["sanglier_ronce", "eclaireur_imperial", "arbaletrier_imperial"]}
+	}
+}
