@@ -8,6 +8,9 @@ const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 const Joueur := preload("res://scripts/joueur/joueur.gd")
 const CameraSuivi := preload("res://scripts/joueur/camera_suivi.gd")
 
+## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
+const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
+
 
 func _ready() -> void:
 	_creer_controles()
@@ -170,24 +173,17 @@ func _creer_heros() -> CharacterBody3D:
 	col.position.y = 0.85
 	heros.add_child(col)
 
-	# Visuel provisoire : une capsule et un "nez" pour voir où il regarde.
 	var modele := Node3D.new()
 	modele.name = "Modele"
-	var corps := MeshInstance3D.new()
-	var corps_mesh := CapsuleMesh.new()
-	corps_mesh.radius = 0.35
-	corps_mesh.height = 1.7
-	corps_mesh.material = _materiau(Color(0.75, 0.30, 0.28))
-	corps.mesh = corps_mesh
-	corps.position.y = 0.85
-	modele.add_child(corps)
-	var nez := MeshInstance3D.new()
-	var nez_mesh := BoxMesh.new()
-	nez_mesh.size = Vector3(0.2, 0.15, 0.3)
-	nez_mesh.material = _materiau(Color(0.95, 0.85, 0.70))
-	nez.mesh = nez_mesh
-	nez.position = Vector3(0.0, 1.35, 0.35)
-	modele.add_child(nez)
+	var scene_vrm: PackedScene = null
+	if ResourceLoader.exists(MODELE_HEROS):
+		scene_vrm = load(MODELE_HEROS) as PackedScene
+	if scene_vrm:
+		# Le modèle VRoid regarde vers +Z, comme le déplacement du héros.
+		modele.add_child(scene_vrm.instantiate())
+	else:
+		push_warning("Modèle du héros introuvable, capsule provisoire utilisée : " + MODELE_HEROS)
+		_ajouter_capsule(modele)
 	heros.add_child(modele)
 
 	heros.modele = modele
@@ -203,3 +199,22 @@ func _creer_camera(heros: CharacterBody3D) -> void:
 	heros.camera = cam
 	add_child(cam)
 	cam.make_current()
+
+
+func _ajouter_capsule(modele: Node3D) -> void:
+	# Visuel provisoire : une capsule et un "nez" pour voir où il regarde.
+	var corps := MeshInstance3D.new()
+	var corps_mesh := CapsuleMesh.new()
+	corps_mesh.radius = 0.35
+	corps_mesh.height = 1.7
+	corps_mesh.material = _materiau(Color(0.75, 0.30, 0.28))
+	corps.mesh = corps_mesh
+	corps.position.y = 0.85
+	modele.add_child(corps)
+	var nez := MeshInstance3D.new()
+	var nez_mesh := BoxMesh.new()
+	nez_mesh.size = Vector3(0.2, 0.15, 0.3)
+	nez_mesh.material = _materiau(Color(0.95, 0.85, 0.70))
+	nez.mesh = nez_mesh
+	nez.position = Vector3(0.0, 1.35, 0.35)
+	modele.add_child(nez)
