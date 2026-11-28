@@ -18,8 +18,8 @@
 			"accessoires": [
 				{"nom": "Capeline", "os": "UpperChest", "forme": {"boite": [0.26, 0.42, 0.03]}, "couleur": "#B5482C", "position": [-0.12, -0.12, -0.12], "rotation": [-8, 0, -14]},
 				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"boite": [0.2, 0.03, 0.22]}, "couleur": "#B5482C", "position": [-0.13, 0.1, -0.01], "rotation": [0, 0, -18]},
-				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.05, 0.0, 0.4], "rotation": [-6, 0, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
-				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.05, 0.0, 0.04], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}},
+				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/sabre.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
+				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
