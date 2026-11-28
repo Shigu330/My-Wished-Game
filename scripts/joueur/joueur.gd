@@ -8,6 +8,9 @@ extends CharacterBody3D
 ## Le visuel à faire pivoter (le futur modèle VRoid remplacera la capsule).
 @export var modele: Node3D
 
+## Lecteur d'animations du modèle (attente, marche, course), branché par la scène.
+var animations: AnimationPlayer
+
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
@@ -38,3 +41,17 @@ func _physics_process(delta: float) -> void:
 		modele.rotation.y = lerp_angle(modele.rotation.y, angle, 12.0 * delta)
 
 	move_and_slide()
+	_choisir_animation()
+
+
+func _choisir_animation() -> void:
+	if animations == null:
+		return
+	var vitesse_sol := Vector2(velocity.x, velocity.z).length()
+	var voulue := "Idle"
+	if vitesse_sol > 3.0:
+		voulue = "Jog_Fwd"
+	elif vitesse_sol > 0.2:
+		voulue = "Walk"
+	if animations.has_animation(voulue) and animations.current_animation != voulue:
+		animations.play(voulue, 0.2)

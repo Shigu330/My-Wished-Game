@@ -10,6 +10,9 @@ const CameraSuivi := preload("res://scripts/joueur/camera_suivi.gd")
 
 ## Modèle VRoid du héros. Si le fichier manque, une capsule provisoire le remplace.
 const MODELE_HEROS := "res://assets/personnages/AvatarSample_B.vrm"
+## Animations humanoïdes (Quaternius, CC0), déjà converties au squelette standard de Godot.
+const ANIMATIONS := "res://assets/animations/UAL1_Standard.glb"
+const ANIMS_UTILES := ["Idle", "Walk", "Jog_Fwd", "Sprint"]
 
 
 func _ready() -> void:
@@ -180,7 +183,9 @@ func _creer_heros() -> CharacterBody3D:
 		scene_vrm = load(MODELE_HEROS) as PackedScene
 	if scene_vrm:
 		# Le modèle VRoid regarde vers +Z, comme le déplacement du héros.
-		modele.add_child(scene_vrm.instantiate())
+		var vrm := scene_vrm.instantiate()
+		modele.add_child(vrm)
+		heros.animations = _brancher_animations(vrm)
 	else:
 		push_warning("Modèle du héros introuvable, capsule provisoire utilisée : " + MODELE_HEROS)
 		_ajouter_capsule(modele)
@@ -218,3 +223,44 @@ func _ajouter_capsule(modele: Node3D) -> void:
 	nez.mesh = nez_mesh
 	nez.position = Vector3(0.0, 1.35, 0.35)
 	modele.add_child(nez)
+
+
+func _brancher_animations(racine: Node) -> AnimationPlayer:
+	# Copie les animations sur le squelette du héros, en recalant les chemins des pistes.
+	var squelettes := racine.find_children("*", "Skeleton3D", true, false)
+	if squelettes.is_empty():
+		push_warning("Aucun squelette trouvé dans le modèle du héros.")
+		return null
+	var squelette: Skeleton3D = squelettes[0]
+	if squelette.find_bone("Hips") == -1:
+		push_warning("Os du héros non standard (premier os : %s), animations désactivées." % squelette.get_bone_name(0))
+		return null
+	var source := load(ANIMATIONS) as PackedScene
+	if source == null:
+		push_warning("Animations introuvables : " + ANIMATIONS)
+		return null
+	var instance := source.instantiate()
+	var lecteur_source := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
+
+	var lecteur := AnimationPlayer.new()
+	lecteur.name = "Animations"
+	racine.add_child(lecteur)
+	var chemin := str(racine.get_path_to(squelette))
+	var bibliotheque := AnimationLibrary.new()
+	for nom in ANIMS_UTILES:
+		if lecteur_source == null or not lecteur_source.has_animation(nom):
+			continue
+		var anim: Animation = lecteur_source.get_animation(nom).duplicate(true)
+		for i in range(anim.get_track_count() - 1, -1, -1):
+			var os := anim.track_get_path(i).get_concatenated_subnames()
+			if os == "" or squelette.find_bone(os) == -1:
+				anim.remove_track(i)
+			else:
+				anim.track_set_path(i, NodePath(chemin + ":" + os))
+		anim.loop_mode = Animation.LOOP_LINEAR
+		bibliotheque.add_animation(nom, anim)
+	lecteur.add_animation_library("", bibliotheque)
+	instance.free()
+	if lecteur.has_animation("Idle"):
+		lecteur.play("Idle")
+	return lecteur
