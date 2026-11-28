@@ -7,7 +7,7 @@ config_version=5
 config/name="My Wished Game"
 config/description="RPG 3D original : héros, jobs et créatures liées."
 run/main_scene="res://scenes/test/scene_test.tscn"
-config/features=PackedStringArray("4.4", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [display]
 
