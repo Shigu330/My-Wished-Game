@@ -5,6 +5,12 @@
 		{"titre": "Moteur", "lignes": ["Godot Engine — licence MIT · godotengine.org"]},
 		{"titre": "Animations", "lignes": ["Universal Animation Library — Quaternius — CC0 · quaternius.com"]},
 		{"titre": "Objets 3D", "lignes": ["Bouclier, hachette, épée, lance, arc et bâton — Quaternius — CC0 · quaternius.com, via poly.pizza"]},
+		{"titre": "Bêtes", "lignes": [
+			"Animaux, décors et monstres — Quaternius — CC0 · quaternius.com",
+			"« Bear » (ours brun) — madtrollstudio — CC-BY 3.0, via poly.pizza",
+			"« Flying Owl » (chouette) — Google Data Arts Team — CC-BY 3.0, via poly.pizza",
+			"« Long-Necked Turtle » (tortue) — Crispy_Prawn — CC-BY 3.0, via poly.pizza"
+		]},
 		{"titre": "Personnages", "lignes": ["Aren, Kael, Lys, Sena et les soldats impériaux — créés pour le jeu avec VRoid Studio (pixiv)"]},
 		{"titre": "Polices (SIL Open Font License)", "lignes": [
 			"Marcellus et Marcellus SC — Astigmatic",
