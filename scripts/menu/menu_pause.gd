@@ -38,6 +38,11 @@ func _ready() -> void:
 	t.add_theme_color_override("font_color", Charte.couleur("or"))
 	col.add_child(t)
 	_premier = _bouton(col, "Reprendre", fermer)
+	var sc0 := get_tree().current_scene
+	if sc0 and sc0.has_method("ouvrir_equipe"):
+		_bouton(col, "Équipe", func():
+			fermer()
+			sc0.add_child(load("res://scripts/menu/menu_equipe.gd").new()))
 	_bouton(col, "Sauvegarder", func():
 		_sauver()
 		_info.text = "Partie sauvegardée (emplacement %d)." % Partie.emplacement)

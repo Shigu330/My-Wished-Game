@@ -71,6 +71,21 @@ func _ready() -> void:
 	_creer_sauvegarde_auto()
 
 
+## Menu Équipe (touche « equipe ») en exploration. Un tronçon d'étage laisse l'étage s'en charger.
+func _unhandled_input(event: InputEvent) -> void:
+	if etage_parent != null or heros == null or get_tree().paused:
+		return
+	if InputMap.has_action("equipe") and event.is_action_pressed("equipe"):
+		get_viewport().set_input_as_handled()
+		ouvrir_equipe()
+
+
+func ouvrir_equipe() -> void:
+	if heros.bloque:
+		return  # dialogue ou choix en cours
+	add_child(preload("res://scripts/menu/menu_equipe.gd").new())
+
+
 func _creer_minimap() -> void:
 	var calque := CanvasLayer.new()
 	calque.layer = 4
