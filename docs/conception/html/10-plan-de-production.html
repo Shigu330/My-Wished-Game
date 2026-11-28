@@ -1,0 +1,900 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Plan de production</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{--fg:#1d2420;--muted:#5b655e;--line:#cfd4ca;--accent:#6b4f2a;--surface:#f7f8f4}
+body{font-family:"Source Sans 3","Segoe UI",sans-serif;color:var(--fg);line-height:1.55;font-size:13px;margin:0}
+main{display:block}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:1.2em 0 .4em}
+h1{font-size:2.3rem;margin-top:0} h2{font-size:1.5rem;border-bottom:1px solid var(--line);padding-bottom:4px} h3{font-size:1.15rem}
+table{border-collapse:collapse;width:100%;margin:.6em 0} th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#e2e5dd;font-size:.9em} td{background:var(--surface)}
+a{color:var(--accent)} code{background:#e2e5dd;padding:0 3px;border-radius:3px}
+ul,ol{padding-left:1.3em} li{margin:.15em 0}
+</style></head><body><main><h1 id="plan-de-production">Plan de production</h1>
+<p>Nov 28, 2026 · @jonathan</p>
+<h2 id="en-bref">En bref</h2>
+<p>On découpe le jeu comme un vrai studio : <strong>pré-production →
+vertical slice → production → alpha → beta → gold →
+post-lancement</strong>, chaque phase fermée par une porte (« gate »)
+avec des critères de sortie écrits à l'avance. On ne passe à la suivante
+que si les critères sont tenus.</p>
+<p>Adapté à notre cas (jonathan décide et teste, Claude écrit le code,
+Godot 4.7, budget 0 €), la règle d'or est la même que chez les indés qui
+ont réussi : <strong>prouver le plaisir du combat et de la collecte sur
+une toute petite tranche avant de produire du contenu en masse</strong>,
+et tout mettre en données moddables dès le départ pour que le contenu se
+fabrique sans toucher au code.</p>
+<p>Objectif concret du plan : une <strong>démo publique (vertical
+slice)</strong> d'environ 30 à 45 minutes, puis une version 1.0
+resserrée (une région, environ 60 créatures) plutôt qu'un jeu immense
+jamais fini.</p>
+<h2 id="où-on-en-est">Où on en est</h2>
+<p>On est au milieu de la <strong>pré-production</strong> : le cœur
+technique tourne, mais le design n'est pas encore figé ni prouvé en
+jeu.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Domaine</th>
+<th>Fait</th>
+<th>Manque pour sortir de pré-prod</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Exploration 3D</td>
+<td>Héros VRoid animé, 2 zones, transitions</td>
+<td>Caméra finale, rencontres sur la carte</td>
+</tr>
+<tr class="even">
+<td>Combat</td>
+<td>Premier combat jouable</td>
+<td>8 combattants, formation avant/arrière, éléments, jauge de fusion,
+prévisions de dégâts</td>
+</tr>
+<tr class="odd">
+<td>Créatures</td>
+<td><a
+href="https://claude.ai/artifact/1NtMCd5fic2rUUX42j5dxe">Bestiaire
+v0</a> (21 animaux, évolutions)</td>
+<td>Validation de jonathan, 3 créatures jouables de bout en bout</td>
+</tr>
+<tr class="even">
+<td>Éléments</td>
+<td><a href="https://claude.ai/artifact/SFpGTDBeXxNLpjTpQYd7wT">Boussole
+des éléments</a> (7 éléments, 15 formes)</td>
+<td>Table de résistances en données, test en combat</td>
+</tr>
+<tr class="odd">
+<td>Narration</td>
+<td>Dialogues, sauvegarde auto</td>
+<td>Questionnaire d'ouverture (alignement + créature), trame de la
+démo</td>
+</tr>
+<tr class="even">
+<td>Données / modding</td>
+<td>Principe décidé (mods/&lt;nom&gt;/, jeu de base = mod « base »)</td>
+<td>Chargeur de mods réel, schémas JSON</td>
+</tr>
+<tr class="odd">
+<td>Outils dev</td>
+<td>Aucun</td>
+<td>Console, triches, éditeur de configs en jeu</td>
+</tr>
+<tr class="even">
+<td>Jobs</td>
+<td>Idée (FF3/FF5)</td>
+<td>Liste et règles des jobs v0</td>
+</tr>
+</tbody>
+</table>
+<p>Le <a
+href="https://claude.ai/artifact/GpoEaa8P5LkgmCUhZDQf6e">dossier de
+démarrage</a> reste la source de vérité du design ; ce plan dit
+<strong>dans quel ordre</strong> et <strong>avec quelles
+preuves</strong> on avance.</p>
+<h2 id="périmètre-gelé-de-la-démo">Périmètre gelé de la démo</h2>
+<p><strong>Décidé le 28 novembre 2026 : la démo, c'est l'étage 1 en
+solo, avec 6 à 8 animaux et 4 jobs, finie et jolie.</strong> Aucun
+nouveau grand système n'est ajouté avant qu'elle soit terminée. Toute la
+vision reste dans les documents et l'architecture du code la prévoit,
+mais elle ne se construit pas avant la démo.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Dans la démo</th>
+<th>Hors démo (vision, plus tard)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Étage 1 complet (exploration, PNJ, 1 boss)</td>
+<td>Étages 2 à 7</td>
+</tr>
+<tr class="even">
+<td>Jeu solo : le joueur fait les choix des 4 héros</td>
+<td>Coop à 4 en ligne, PvP, matchmaking, lobby, chat</td>
+</tr>
+<tr class="odd">
+<td>Questionnaire d'ouverture (alignement + créature)</td>
+<td>Conséquences d'alignement au-delà de l'étage 1</td>
+</tr>
+<tr class="even">
+<td>6 à 8 animaux de départ (parmi les 21) avec leur éveil</td>
+<td>Les 13 à 15 autres animaux, formes de paire, formes légendaires</td>
+</tr>
+<tr class="odd">
+<td>4 jobs</td>
+<td>Les autres jobs</td>
+</tr>
+<tr class="even">
+<td>Combat complet à 8 : éléments, formation, jauge de fusion, stats
+visibles</td>
+<td>Météo, systèmes de fin de jeu</td>
+</tr>
+<tr class="odd">
+<td>Chargement des données en mod <code>base</code>, console et triches
+dev</td>
+<td>Guide de modding public, Workshop</td>
+</tr>
+<tr class="even">
+<td>Windows (et Linux si gratuit sans effort), sur itch.io</td>
+<td>Android, macOS, iOS, Steam</td>
+</tr>
+<tr class="odd">
+<td>Français</td>
+<td>Autres langues</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce que l'architecture prépare dès maintenant sans le
+construire</strong> : combat séparé de l'affichage, hasard à graine,
+état de partie sérialisable, choix et alignement par héros, couche
+réseau vide, données en mods. Ces points coûtent peu maintenant et
+évitent une réécriture plus tard.</p>
+<p><strong>Après la démo</strong> : tests par quelques personnes (voir
+Tests joueurs), puis décision sur la suite d'après leurs retours. Toute
+nouvelle idée d'ici là va dans la liste « plus tard » du GDD.</p>
+<h2 id="les-phases-jalons-et-critères-de-sortie">Les phases, jalons et
+critères de sortie</h2>
+<p>Sept phases, chacune avec une porte. À chaque porte, jonathan joue la
+build et dit « on passe » ou « on reste ». Les durées sont des
+estimations pour un rythme de quelques sessions par semaine.</p>
+<h3 id="1-pré-production-en-cours-environ-1-à-2-mois">1. Pré-production
+(en cours, environ 1 à 2 mois)</h3>
+<p>But : répondre aux questions risquées avant de produire. Les studios
+la considèrent comme la dernière occasion de changer de direction à
+moindre coût.</p>
+<ul>
+<li>Livrables : piliers écrits ; prototypes gris (sans beaux graphismes)
+du combat à 8, des éléments, de la fusion et de la capture/lien ;
+chargeur de mods minimal ; console dev ; pipelines figés ; combat séparé
+de l'affichage et état de partie sérialisable (base du futur
+multijoueur).</li>
+<li>Porte de sortie : un combat gris contre 2 ennemis est amusant à
+rejouer 5 fois de suite ; les dégâts suivent la formule écrite (test
+automatique) ; ajouter une créature ne demande qu'un fichier JSON ;
+jonathan a validé bestiaire et éléments v0.</li>
+</ul>
+<h3 id="2-vertical-slice-environ-2-à-3-mois">2. Vertical slice (environ
+2 à 3 mois)</h3>
+<p>But : 15 à 20 minutes de jeu <strong>au niveau de qualité
+final</strong>, qui montrent un peu de tout : exploration, dialogue,
+combat, évolution, interface.</p>
+<ul>
+<li>Contenu : le début de l'étage 1 au niveau final (questionnaire
+d'ouverture, 4 héros, 4 jobs, premiers animaux jouables, 1 zone finie, 1
+boss, 1 éveil). La démo complète étend ce slice à tout l'étage 1 (voir
+Périmètre gelé de la démo).</li>
+<li>Porte de sortie : quelqu'un qui ne connaît pas le jeu le finit sans
+aide ; l'interface de combat est jugée belle par jonathan ; la build
+tient 60 images/s sur son PC ; on connaît le temps réel pour produire
+une créature, une zone, un boss. <strong>Ce chiffre sert à calculer tout
+le reste du planning.</strong></li>
+</ul>
+<h3 id="3-production-la-plus-longue-à-chiffrer-après-le-slice">3.
+Production (la plus longue, à chiffrer après le slice)</h3>
+<p>But : fabriquer le contenu avec les pipelines prouvés, sans inventer
+de nouveaux systèmes.</p>
+<ul>
+<li>Jalons internes tous les 4 à 6 semaines, chacun = une build jouable
+avec une liste fermée (ex. : « zone 2 + 10 créatures + job Chevalier
+»).</li>
+<li>Règle : une idée nouvelle va dans la liste « plus tard » sauf si
+elle remplace quelque chose de prix égal.</li>
+<li>Jalon public possible : la <strong>démo</strong> (le slice poli, sur
+itch.io ou Steam Next Fest) pour recueillir des avis.</li>
+</ul>
+<h3 id="4-alpha-environ-1-mois">4. Alpha (environ 1 mois)</h3>
+<p>But : le jeu est <strong>complet de bout en bout</strong>, même moche
+par endroits.</p>
+<ul>
+<li>Porte d'entrée : toutes les fonctions présentes (feature complete),
+tout le contenu prévu en place, même en version provisoire.</li>
+<li>Travail : équilibrage avec le simulateur de combat, premier vrai
+test par 3 à 5 joueurs extérieurs, gel des formats de données.</li>
+</ul>
+<h3 id="5-beta-environ-1-à-2-mois">5. Beta (environ 1 à 2 mois)</h3>
+<p>But : plus aucun ajout, seulement polir et corriger. « Le temps du
+polish est fini » : on corrige.</p>
+<ul>
+<li>Livrables : guide de modding public et mod d'exemple ; traduction
+anglaise si prévue ; build Android si elle reste dans le périmètre.</li>
+<li>Porte de sortie : zéro bug bloquant connu, une partie complète jouée
+sans console ni triche, sauvegarde stable entre versions.</li>
+</ul>
+<h3 id="6-gold-1-à-2-semaines">6. Gold (1 à 2 semaines)</h3>
+<p>On choisit la build de sortie, on refait un passage de test complet,
+on prépare la page du magasin (captures, bande-annonce, texte), on
+publie.</p>
+<h3 id="7-post-lancement">7. Post-lancement</h3>
+<p>Correctifs rapides les deux premières semaines, puis le multijoueur
+(PvP en arène, puis coop à 4, voir la section Multijoueur), des mises à
+jour de contenu planifiées et le soutien aux mods. On fixe dès
+maintenant une fin : un jeu solo n'a pas à devenir un service sans
+fin.</p>
+<h2 id="les-documents-de-référence">Les documents de référence</h2>
+<p>Un studio ne tient pas un gros GDD figé : il tient quelques documents
+vivants, courts, mis à jour à chaque jalon. Pour nous, cinq
+suffisent.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Document</th>
+<th>Rôle</th>
+<th>Qui le tient</th>
+<th>Quand on le met à jour</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://claude.ai/artifact/GpoEaa8P5LkgmCUhZDQf6e">Dossier
+de démarrage</a> (GDD vivant)</td>
+<td>Vision, piliers, règles de jeu tranchées</td>
+<td>Claude rédige, jonathan valide</td>
+<td>À chaque décision de design</td>
+</tr>
+<tr class="even">
+<td>Ce plan de production</td>
+<td>Phases, jalons, critères de sortie, risques</td>
+<td>Claude</td>
+<td>À chaque porte de phase</td>
+</tr>
+<tr class="odd">
+<td>Bible des données</td>
+<td>Schéma de chaque fichier JSON (créatures, compétences, jobs, objets,
+zones), ids stables, formules de dégâts</td>
+<td>Claude</td>
+<td>À chaque nouveau type de donnée</td>
+</tr>
+<tr class="even">
+<td>Guide des assets</td>
+<td>Sources gratuites autorisées et licences, échelle, nombre de
+polygones, nommage, étapes d'import Godot</td>
+<td>Claude</td>
+<td>À chaque nouvelle source d'asset</td>
+</tr>
+<tr class="odd">
+<td>Journal de version (CHANGELOG)</td>
+<td>Ce qui change à chaque build testée</td>
+<td>Claude</td>
+<td>À chaque build</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Les piliers</strong> (à écrire en tête du GDD, 3 phrases
+maximum) servent de filtre : toute idée qui ne sert aucun pilier part
+dans la liste « plus tard ». Proposition : <em>un lien héros-créature
+qui évolue selon tes choix</em> ; <em>un combat d'équipe lisible où
+chaque chiffre est visible</em> ; <em>un monde ouvert au
+modding</em>.</p>
+<p>Le document de modding public (comment créer un mod) n'arrive qu'en
+beta : avant, les formats bougent trop.</p>
+<h2 id="pipelines">Pipelines</h2>
+<p>Un pipeline, c'est le chemin fixe qu'un élément suit de l'idée au
+jeu. Les fixer tôt évite de refaire le travail.</p>
+<p><strong>Assets 3D</strong> (personnages, créatures, décors)</p>
+<ol type="1">
+<li>Trouver une base gratuite à licence claire (VRoid pour les humains,
+packs CC0 type Kenney / Quaternius pour décors et animaux), noter la
+licence dans le guide des assets.</li>
+<li>Retoucher : couleurs, accessoires, échelle (1 unité = 1 mètre),
+budget de polygones fixé par type.</li>
+<li>Exporter en glTF (.glb), nommage
+<code>type_nom_variante</code>.</li>
+<li>Importer dans Godot avec un preset d'import commun, appliquer les
+shaders toon/contour existants.</li>
+<li>Vérifier dans une scène de contrôle (lumière, taille à côté du
+héros, animations) avant d'entrer dans une zone.</li>
+</ol>
+<p><strong>Données moddables</strong> (le cœur du contenu)</p>
+<ul>
+<li>Tout ce qui est du contenu vit en JSON dans
+<code>mods/&lt;nom&gt;/</code> ; le jeu de base est le mod
+<code>base</code>. Aucun chiffre d'équilibrage dans le code.</li>
+<li>Chaque fichier a un schéma ; le jeu valide au chargement et affiche
+une erreur claire (fichier, ligne, champ) au lieu de planter.</li>
+<li>Ids stables et clés de traduction dès le départ, ordre de chargement
+des mods et surcharge champ par champ.</li>
+<li>Godot charge ces fichiers au démarrage, et en jeu via un bouton «
+recharger les données » pour équilibrer sans relancer.</li>
+</ul>
+<p><strong>Outils dev en jeu</strong> (ce que les studios appellent les
+debug tools)</p>
+<ul>
+<li>Console (touche ²) : donner une créature, fixer un niveau, lancer un
+combat précis, téléporter, changer l'alignement.</li>
+<li>Triches : invincibilité, combat gagné, XP ×10, désactiver les
+rencontres.</li>
+<li>Éditeur de configs : voir et modifier les valeurs d'une créature ou
+d'une compétence en jeu, puis sauvegarder dans le JSON du mod.</li>
+<li>Simulateur de combat : 1 000 combats automatiques entre deux équipes
+pour voir taux de victoire et durée moyenne. C'est l'outil qui rend le
+min-maxing équilibrable.</li>
+</ul>
+<p><strong>Tests et builds</strong></p>
+<ul>
+<li>Tests automatiques (GUT ou gdUnit4) sur les formules : dégâts,
+résistances élémentaires, évolutions, chargement des mods.</li>
+<li>GitHub Actions construit une build Windows à chaque push sur
+<code>main</code> ; jonathan teste toujours une build numérotée, jamais
+« ce qui traîne ».</li>
+<li>Rituel par build : jonathan joue 15 minutes, note 3 choses (ce qui
+plaît, ce qui gêne, un bug) ; Claude les classe en tâches.</li>
+</ul>
+<h2 id="multijoueur">Multijoueur</h2>
+<p>La sortie 1.0 est <strong>solo</strong>, puis viennent <strong>le PvP
+en arène en ligne</strong>, puis <strong>la coop à 4 sur une sauvegarde
+partagée</strong> : un joueur par héros, chacun avec son propre
+questionnaire, son alignement et sa créature. Le réseau arrive tard,
+mais l'architecture qui le permet se construit dès la pré-production :
+la refaire après coup coûterait presque une réécriture.</p>
+<p><strong>Ce qu'on prépare dès maintenant (sans réseau)</strong></p>
+<ul>
+<li><strong>Combat séparé de l'affichage</strong> : un moteur de règles
+pur (entrées = actions choisies, sortie = résultats) qui tourne sans
+scène 3D. Il sert aussi au simulateur de 1 000 combats et aux tests
+automatiques.</li>
+<li><strong>Hasard contrôlé</strong> : tous les jets de dés viennent
+d'un générateur à graine ; avec la même graine et les mêmes actions, le
+combat donne le même résultat partout.</li>
+<li><strong>État de partie sérialisable</strong> : toute la partie
+(héros, créatures, inventaire, drapeaux d'histoire, position) tient dans
+un seul objet enregistrable, sans rien de caché dans les scènes.</li>
+<li><strong>Choix et alignement par héros</strong> : chaque décision est
+enregistrée avec le héros qui l'a prise ; chaque héros a son propre
+alignement, sa créature et son questionnaire. En solo, le joueur fait
+les choix des 4.</li>
+<li><strong>Actions sous forme de commandes</strong> : « héros 2 utilise
+compétence X sur cible Y » est un message, pas un appel direct. En solo
+il est traité sur place, en ligne il est envoyé à l'hôte.</li>
+<li><strong>Choix collectifs</strong> : règle à trancher pour les
+décisions communes (aller où, accepter une quête) : vote, chef de groupe
+tournant, ou héros concerné par la scène.</li>
+</ul>
+<p><strong>Comment ça marchera en ligne</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Mode</th>
+<th>Qui fait autorité</th>
+<th>Sauvegarde</th>
+<th>Coût serveur</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Coop 4 joueurs</td>
+<td>Le joueur hôte (son jeu valide toutes les actions)</td>
+<td>Chez l'hôte, une copie envoyée aux autres après chaque session</td>
+<td>Aucun en pair-à-pair, ou relais gratuit via Steam</td>
+</tr>
+<tr class="even">
+<td>PvP arène amical</td>
+<td>L'hôte du match</td>
+<td>Aucune (équipes importées)</td>
+<td>Aucun</td>
+</tr>
+<tr class="odd">
+<td>PvP classé</td>
+<td>Un serveur dédié Godot sans affichage, qui rejoue le combat</td>
+<td>Classement sur le serveur</td>
+<td>Environ 5 à 20 €/mois pour un petit serveur au début (estimation),
+plus en cas de succès</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Serveur dédié Linux et Windows</strong> : si on en fait un,
+c'est le même projet Godot exporté en mode serveur (sans affichage),
+avec les mêmes règles de combat que le jeu. Godot exporte ce mode vers
+Linux et vers Windows ; GitHub Actions construit les deux à chaque
+version. Linux sert pour un serveur loué (le moins cher), Windows pour
+qu'un joueur ou une communauté héberge le sien chez soi. Réglages dans
+un fichier texte (port, nombre de joueurs, mods autorisés), sans
+dépendance propre à un système. Si on choisit Nakama pour le crossplay,
+il tourne lui aussi sous Linux et Windows.</p>
+<p><strong>Anti-triche face au modding et aux triches</strong> : en
+ligne, seul l'hôte ou le serveur calcule les résultats, jamais le
+client. Les triches et la console sont coupées en ligne (sauf coop entre
+amis si l'hôte les autorise). Pour le PvP, chaque joueur doit avoir les
+mêmes mods, vérifiés par une empreinte (hash) des fichiers ; le PvP
+classé n'accepte que le mod <code>base</code>. Une équipe importée est
+revérifiée par le serveur (stats possibles au niveau donné).</p>
+<p><strong>Quand dans le planning</strong> : architecture en
+pré-production et vertical slice ; prototype coop à 2 en réseau local
+après la sortie solo ; PvP en ligne en première mise à jour majeure
+(plus simple : un combat isolé) ; coop à 4 complète ensuite, car elle
+touche toute l'histoire.</p>
+<p><strong>Risques spécifiques</strong></p>
+<ul>
+<li><em>Coop qui casse l'histoire</em> : 4 alignements différents dans
+un même groupe. Parade : scènes écrites dès le départ avec une réaction
+par héros, et une règle claire pour les choix communs.</li>
+<li><em>Rythme de la coop</em> : 4 personnes doivent être là en même
+temps. Parade : un héros absent est joué par l'IA ou par l'hôte, et son
+joueur retrouve sa progression au retour.</li>
+<li><em>Désynchronisation</em> : les écrans ne montrent plus la même
+chose. Parade : autorité de l'hôte et hasard à graine, testés par le
+simulateur.</li>
+<li><em>Coût et entretien des serveurs</em> : un PvP classé impose un
+serveur à payer et à surveiller dans la durée. Parade : commencer par le
+PvP amical sans serveur, n'ouvrir le classé que si la communauté le
+demande.</li>
+<li><em>Charge de travail</em> : le réseau peut doubler le temps de
+test. Parade : il ne commence qu'après la sortie solo, jamais
+avant.</li>
+</ul>
+<h2 id="plateformes-et-social">Plateformes et social</h2>
+<p><strong>Steam d'abord, puis Android et d'autres plateformes, avec
+crossplay.</strong> Le matchmaking n'est pas le plus dur si on s'appuie
+sur un service existant : on ne code pas de serveur de mise en relation,
+on code les écrans et les règles. Le vrai travail, c'est la modération
+du chat et les tests sur plusieurs plateformes.</p>
+<p><strong>Plateformes</strong></p>
+<ul>
+<li><strong>Steam (1re sortie)</strong> : intégration via GodotSteam
+(lobbies, invitations d'amis, relais réseau, succès, Workshop pour
+partager les mods). On développe avec l'App ID de test 480, et on ne
+paie les 100 $ de Steam Direct que si la démo gratuite sur itch.io a de
+bons retours.</li>
+<li><strong>Android puis autres plateformes</strong> : même jeu,
+interface adaptée au tactile, budget graphique plus bas. Les mods y
+passent par un dossier ou un téléchargement en jeu, puisque le Workshop
+n'existe que sur Steam.</li>
+<li><strong>Couche réseau abstraite</strong> : le jeu parle à une
+interface « en ligne » unique (créer un lobby, rejoindre, envoyer un
+message), branchée sur Steam ou sur un service multiplateforme. Sans
+elle, chaque nouvelle plateforme demanderait de réécrire le réseau.</li>
+<li><strong>Crossplay</strong> : pour que Steam et Android jouent
+ensemble, il faut un service commun. Deux candidats : <strong>Epic
+Online Services</strong> (gratuit, comptes, lobbies, matchmaking,
+relais) ou <strong>Nakama</strong> (open source, auto-hébergé sur un
+petit serveur, plus de contrôle). À trancher au moment du PvP, après un
+petit test des deux.</li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>Plateforme bonus</th>
+<th>Difficulté</th>
+<th>Contraintes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Linux et Steam Deck</td>
+<td>Faible</td>
+<td>Godot exporte vers Linux nativement ; GitHub Actions peut construire
+la build ; vérifier les contrôles manette et la lisibilité sur l'écran
+du Deck.</td>
+</tr>
+<tr class="even">
+<td>macOS</td>
+<td>Moyenne</td>
+<td>Export Godot natif, mais pour distribuer il faut signer et faire
+certifier (notariser) l'application par Apple, ce qui demande le compte
+Apple Developer. GitHub Actions propose des machines Mac pour compiler
+sans en acheter un.</td>
+</tr>
+<tr class="odd">
+<td>iOS (iPhone, iPad)</td>
+<td>Haute</td>
+<td>Un Mac est nécessaire pour compiler (machine Mac de GitHub Actions
+possible) ; compte Apple Developer 99 $/an ; validation de l'App Store ;
+règles Apple sur les mods et le contenu téléchargé plus strictes
+qu'Android.</td>
+</tr>
+</tbody>
+</table>
+<p>Ordre conseillé : Windows, puis Linux/Steam Deck dès la sortie Steam
+(presque gratuit), Android, puis macOS et iOS ensemble puisqu'ils
+partagent le même compte Apple.</p>
+<p><strong>Social</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Fonction</th>
+<th>Ce qu'elle fait</th>
+<th>Difficulté</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lobby</td>
+<td>Salle d'attente avant la partie : choix du héros, équipe visible,
+bouton « prêt », l'hôte lance</td>
+<td>Moyenne</td>
+</tr>
+<tr class="even">
+<td>Regroupement</td>
+<td>Inviter des amis, rejoindre une partie ouverte, reprendre la
+sauvegarde partagée avec le même groupe</td>
+<td>Moyenne</td>
+</tr>
+<tr class="odd">
+<td>Matchmaking</td>
+<td>Trouver des joueurs selon des critères : style de jeu (exploration,
+min-max, histoire), alignement, progression (zone ou étage atteint),
+langue ; et niveau d'équipe pour le PvP</td>
+<td>Moyenne avec un service, haute sans</td>
+</tr>
+<tr class="even">
+<td>Chat texte en jeu</td>
+<td>Canal du groupe et du lobby, pas de vocal ; messages rapides
+prédéfinis traduits automatiquement pour jouer entre langues</td>
+<td>Moyenne</td>
+</tr>
+<tr class="odd">
+<td>Modération</td>
+<td>Filtre de mots, signalement d'un joueur, blocage (on ne voit plus
+ses messages et on ne tombe plus avec lui), coupure du chat dans les
+options</td>
+<td>Moyenne, mais obligatoire</td>
+</tr>
+</tbody>
+</table>
+<p>La modération n'est pas un bonus : les magasins (Google Play en
+particulier) exigent signalement et blocage dès qu'il y a du chat entre
+joueurs. Les mineurs sont un cas à prévoir (chat coupé par défaut sous
+un certain âge).</p>
+<p><strong>Coûts (estimations)</strong> : Steam Direct 100 $ une fois ;
+Google Play environ 25 $ une fois ; Epic Online Services gratuit ;
+Nakama auto-hébergé environ 5 à 20 €/mois au début ; le chat et le
+matchmaking passent par ces mêmes services, sans coût à part.</p>
+<p><strong>Ordre</strong> : couche réseau abstraite dès la
+pré-production (vide, juste l'interface) ; Steam et lobby d'amis avec le
+PvP ; matchmaking à critères et chat avec la coop ; Android et crossplay
+ensuite.</p>
+<h2 id="tests-joueurs-légal-communauté-et-budget">Tests joueurs, légal,
+communauté et budget</h2>
+<p>Ce sont les tâches qui ne sont pas du jeu mais qui bloquent une
+sortie si on les oublie. Chacune a sa phase.</p>
+<p><strong>Tests avec de vrais joueurs (playtests)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Qui teste</th>
+<th>Combien</th>
+<th>Ce qu'on mesure</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pré-production</td>
+<td>jonathan</td>
+<td>À chaque build</td>
+<td>Le combat gris est-il amusant ?</td>
+</tr>
+<tr class="even">
+<td>Vertical slice</td>
+<td>3 à 5 proches qui ne connaissent pas le jeu</td>
+<td>Une session chacun, observée sans aider</td>
+<td>Où ils bloquent, ce qu'ils comprennent seuls, temps pour finir</td>
+</tr>
+<tr class="odd">
+<td>Production</td>
+<td>10 à 20 joueurs du Discord</td>
+<td>Une fois par jalon</td>
+<td>Questionnaire court + enregistrement de la partie (avec accord)</td>
+</tr>
+<tr class="even">
+<td>Démo publique</td>
+<td>Tout le monde (itch.io, Steam Next Fest)</td>
+<td>Une fois</td>
+<td>Avis, listes de souhaits gagnées, statistiques anonymes
+d'abandon</td>
+</tr>
+<tr class="odd">
+<td>Alpha / beta</td>
+<td>30 à 100 testeurs (clés Steam)</td>
+<td>Continu</td>
+<td>Bugs, équilibrage, tests multijoueur à plusieurs</td>
+</tr>
+</tbody>
+</table>
+<p>Règle : on n'explique rien pendant un test. Ce qu'il faut expliquer
+est un défaut du jeu.</p>
+<p><strong>Légal</strong></p>
+<ul>
+<li><strong>Titre libre</strong> : avant d'en choisir un définitivement,
+chercher le nom sur Steam, Google Play, l'App Store et les bases de
+marques (INPI pour la France, EUIPO pour l'Europe). Dépôt de marque
+seulement si le jeu décolle.</li>
+<li><strong>Registre des licences</strong> : un fichier
+<code>LICENCES.md</code> dans le dépôt, une ligne par asset (nom,
+source, lien, licence, auteur à créditer). Il alimente l'écran de
+crédits. Aucun asset n'entre dans le jeu sans sa ligne.</li>
+<li><strong>RGPD</strong> (dès qu'il y a comptes, chat ou statistiques)
+: politique de confidentialité, collecter le minimum, permettre de
+supprimer son compte et ses données, accord parental sous 15 ans en
+France pour les données. Les services en ligne choisis (Steam, Epic,
+Nakama) doivent être listés comme sous-traitants.</li>
+<li><strong>Classification d'âge</strong> : questionnaire IARC (gratuit,
+il donne PEGI pour l'Europe) demandé par Google Play et utile partout ;
+déclarer le chat entre joueurs et l'ambiance sombre façon Warhammer. À
+faire avant la démo publique.</li>
+<li><strong>Mods</strong> : conditions d'utilisation qui interdisent les
+contenus illégaux et permettent de retirer un mod signalé.</li>
+</ul>
+<p><strong>Communauté</strong></p>
+<ul>
+<li><strong>Discord</strong> ouvert à la vertical slice : salons
+annonces, retours, bugs, mods. Il sert aussi de réserve de
+testeurs.</li>
+<li><strong>Page Steam</strong> ouverte seulement après de bons retours
+sur la démo itch.io (d'ici là, la page itch.io gratuite joue ce rôle) :
+les listes de souhaits s'accumulent pendant toute la production et
+décident de la visibilité au lancement.</li>
+<li><strong>Journal de développement</strong> régulier (une courte vidéo
+ou une image par jalon) sur Discord et les réseaux.</li>
+<li><strong>Steam Next Fest</strong> avec la démo, quelques mois avant
+la sortie.</li>
+</ul>
+<p><strong>Budget (estimations)</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Poste</th>
+<th>Coût</th>
+<th>Quand</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Godot, assets CC0, VRoid, GitHub, Discord</td>
+<td>0 €</td>
+<td>Déjà</td>
+</tr>
+<tr class="even">
+<td>Démo et versions de test sur itch.io (Windows, Linux, Android en
+APK)</td>
+<td>0 €</td>
+<td>Vertical slice</td>
+</tr>
+<tr class="odd">
+<td>Coop entre amis en pair-à-pair, Epic Online Services</td>
+<td>0 €</td>
+<td>Multijoueur</td>
+</tr>
+<tr class="even">
+<td>Page web gratuite (itch.io ou GitHub Pages)</td>
+<td>0 €</td>
+<td>Vertical slice</td>
+</tr>
+<tr class="odd">
+<td><em>Plus tard, si bons retours :</em> Steam Direct</td>
+<td>100 $ une fois</td>
+<td>Quand la démo itch.io a de bons retours</td>
+</tr>
+<tr class="even">
+<td><em>Plus tard :</em> Google Play</td>
+<td>Environ 25 $ une fois</td>
+<td>Version Android en magasin</td>
+</tr>
+<tr class="odd">
+<td><em>Plus tard :</em> Apple Developer (macOS + iOS)</td>
+<td>99 $ par an</td>
+<td>Version Apple</td>
+</tr>
+<tr class="even">
+<td><em>Plus tard :</em> serveur (Nakama ou PvP classé)</td>
+<td>Environ 5 à 20 € par mois</td>
+<td>Si la communauté le demande</td>
+</tr>
+<tr class="odd">
+<td><em>Plus tard :</em> musique originale, assets payants, nom de
+domaine</td>
+<td>Variable</td>
+<td>Si le projet décolle</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pour l'instant, tout est à 0 €.</strong> La démo sort
+gratuitement sur itch.io et sert de test : si les retours sont bons
+(avis, joueurs qui finissent, demandes de suite), on débloque les
+dépenses dans l'ordre du tableau, en commençant par Steam. Le code est
+écrit dès maintenant pour que Steam, Android en magasin ou Apple se
+branchent plus tard sans rien réécrire.</p>
+<h2 id="leçons-des-indés-qui-lont-fait">Leçons des indés qui l'ont
+fait</h2>
+<p>Le message commun : les petites équipes réussissent en verrouillant
+le périmètre et en choisissant des outils qui font gagner du temps ;
+elles souffrent quand le contenu gonfle ou quand elles annoncent des
+dates trop tôt.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Jeu</th>
+<th>Équipe</th>
+<th>Ce qui s'est passé</th>
+<th>Ce qu'on en retient</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a
+href="https://godotengine.org/article/godot-showcase-cassette-beasts/">Cassette
+Beasts</a></td>
+<td>2 personnes, Godot</td>
+<td>Un RPG à monde ouvert de plus de 30 h ; Godot choisi après des
+prototypes et plugins d'éditeur pour la vitesse de travail ; quelques
+soucis de performance corrigés à la main ; jeu révélé avant d'avoir un
+éditeur.</td>
+<td>Godot tient la route pour notre genre. Investir dans les outils
+d'éditeur tôt. Ne pas annoncer de date avant que la build finale soit
+verrouillée.</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://www.digitaltq.com/coromon-interview-future-developers">Coromon</a></td>
+<td>2 fondateurs, commencé en 2014</td>
+<td>Semaines de 70 à 80 h avant la sortie, fin d'histoire précipitée,
+contenu de fin de jeu coupé ; une dizaine de versions du prologue, aucun
+sprite d'origine conservé.</td>
+<td>Le début du jeu sera réécrit plusieurs fois : c'est normal, le faire
+dans le slice. Garder une marge en fin de production pour ne pas couper
+la fin.</td>
+</tr>
+<tr class="odd">
+<td><a
+href="https://www.shacknews.com/article/132158/temtem-1-release-interview-early-access-switch">Temtem</a></td>
+<td>Équipe en croissance, accès anticipé de plusieurs années</td>
+<td>Périmètre bien plus grand que prévu, mécaniques changées par les
+retours ; le PDG dit ensuite qu'une île et ses créatures coûtent trop
+cher pour continuer à ce rythme (<a
+href="https://www.gamesradar.com/temtem-ceo-says-the-mmos-audience-expects-infinite-content-even-though-it-is-not-feasible-to-continue-big-updates-at-all-so-the-devs-making-a-new-game-instead">GamesRadar</a>).</td>
+<td>Mesurer le coût réel d'une zone + ses créatures pendant le slice.
+Rester un jeu solo, pas un service en ligne. Prudence sur les
+dates.</td>
+</tr>
+<tr class="even">
+<td><a
+href="https://www.rpgsite.net/interview/14807-developer-debrief-chatting-with-the-mind-behind-sea-of-stars">Sea
+of Stars</a></td>
+<td>Sabotage Studio</td>
+<td>Donjons volontairement un peu plus courts ; plafonds d'argent et
+boucles de ressources serrées pour que chaque système ait une raison
+d'exister. Le studio ne fixe sa date qu'une fois « la forme » du jeu
+apparue (<a
+href="https://gameinformer.com/interview/2025/07/30/sea-of-stars-was-seven-times-more-successful-than-anticipated-and-more-from">Game
+Informer</a>).</td>
+<td>Chaque système (jobs, éléments, fusion, alignement) doit nourrir les
+autres. On chiffre le planning après le slice, pas avant.</td>
+</tr>
+</tbody>
+</table>
+<p>Côté méthode, deux idées reviennent : la pré-production sert à
+<strong>valider le plaisir par des prototypes</strong> et figer les
+pipelines, car changer de pipeline en production coûte beaucoup plus
+cher (<a
+href="https://www.gamedeveloper.com/game-platforms/what-you-should-take-out-of-pre-production">Game
+Developer</a>) ; et le slice sert à <strong>connaître la valeur d'une
+fonction pour ajuster le plan</strong> (<a
+href="https://gamedeveloper.com/design/why-we-should-stop-saying-vertical-slices-">Clinton
+Keith</a>).</p>
+<h2 id="risques-et-parades">Risques et parades</h2>
+<p>Le risque numéro un est le périmètre : 21 créatures × éveils × 15
+formes élémentaires × 3 alignements, c'est des centaines de variantes à
+dessiner et équilibrer.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Risque</th>
+<th>Probabilité</th>
+<th>Parade</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Explosion du contenu (formes, évolutions, jobs)</td>
+<td>Haute</td>
+<td>Les formes partagent un modèle de base + couleurs/accessoires/effets
+; la 1.0 vise une région et environ 60 créatures ; le reste en mises à
+jour ou par les mods.</td>
+</tr>
+<tr class="even">
+<td>Le combat à 8 est confus ou lent</td>
+<td>Moyenne</td>
+<td>Prototype gris en pré-prod, mesurer la durée d'un tour ; vitesse ×2
+et combat auto dès le départ.</td>
+</tr>
+<tr class="odd">
+<td>Équilibrage impossible vu le min-maxing</td>
+<td>Haute</td>
+<td>Formules en données, simulateur de 1 000 combats, tests automatiques
+sur les formules.</td>
+</tr>
+<tr class="even">
+<td>Assets gratuits incohérents entre eux</td>
+<td>Moyenne</td>
+<td>Guide des assets avec palette, shader toon commun et scène de
+contrôle ; peu de sources différentes.</td>
+</tr>
+<tr class="odd">
+<td>Licence d'un asset incompatible avec une vente</td>
+<td>Moyenne</td>
+<td>N'utiliser que CC0 ou licences commerciales claires, listées avec
+lien dans le guide des assets.</td>
+</tr>
+<tr class="even">
+<td>Format de mod qui casse à chaque version</td>
+<td>Moyenne</td>
+<td>Numéro de version dans chaque mod, gel des formats en alpha, guide
+public seulement en beta.</td>
+</tr>
+<tr class="odd">
+<td>Performance Godot (3D + 8 combattants + Android)</td>
+<td>Moyenne</td>
+<td>Budget polygones par type, mesure d'images/s à chaque jalon ;
+Android traité après la version Windows.</td>
+</tr>
+<tr class="even">
+<td>Perte de motivation sur un projet long</td>
+<td>Moyenne</td>
+<td>Une build jouable toutes les 4 à 6 semaines ; démo publique tôt pour
+avoir des retours réels.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a
+href="https://godotengine.org/article/godot-showcase-cassette-beasts/">Godot
+Showcase : Cassette Beasts</a> (Godot, 2023)</li>
+<li><a
+href="https://www.digitaltq.com/coromon-interview-future-developers">Coromon
+: interview TRAGSoft</a> (DigitalTQ, 2022)</li>
+<li><a
+href="https://www.shacknews.com/article/132158/temtem-1-release-interview-early-access-switch">Temtem
+: interview à la sortie 1.0</a> (Shacknews, 2022)</li>
+<li><a
+href="https://www.gamesradar.com/temtem-ceo-says-the-mmos-audience-expects-infinite-content-even-though-it-is-not-feasible-to-continue-big-updates-at-all-so-the-devs-making-a-new-game-instead">Temtem
+: le coût du contenu selon le PDG de Crema</a> (GamesRadar, 2024)</li>
+<li><a
+href="https://www.rpgsite.net/interview/14807-developer-debrief-chatting-with-the-mind-behind-sea-of-stars">Sea
+of Stars : Developer Debrief</a> (RPG Site, 2023)</li>
+<li><a
+href="https://gameinformer.com/interview/2025/07/30/sea-of-stars-was-seven-times-more-successful-than-anticipated-and-more-from">Sea
+of Stars : interview Sabotage</a> (Game Informer, 2025)</li>
+<li><a
+href="https://www.gamedeveloper.com/game-platforms/what-you-should-take-out-of-pre-production">What
+you should take out of pre-production</a> (Game Developer, 2022)</li>
+<li><a
+href="https://gamedeveloper.com/design/why-we-should-stop-saying-vertical-slices-">Why
+we should stop saying vertical slices</a> (Clinton Keith, Game
+Developer, 2011)</li>
+<li><a
+href="https://dougpennant.substack.com/p/pre-production-alpha-what">Pre-Production?
+Alpha? What?</a> (Doug Pennant, 2026) : définitions des phases jusqu'à
+la sortie</li>
+<li><a
+href="https://schedule.gdconf.com/session/six-months-to-a-playable-demo-building-aelwater-as-indie-devs-presented-by-yeariver/917020">GDC
+2026 : six mois pour une démo jouable (Aelwater)</a> : 2 personnes, démo
++ slice en 6 mois</li>
+<li><a
+href="https://gamedeveloper.com/production/video-how-tom-francis-dealt-with-scope-change-while-making-i-heat-signature-i-">Heat
+Signature : gérer le changement de périmètre</a> (GDC 2018) : le jeu a
+pris trois fois plus de temps que le précédent</li>
+</ul>
+</main></body></html>

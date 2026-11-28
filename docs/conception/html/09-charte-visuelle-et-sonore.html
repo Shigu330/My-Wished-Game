@@ -1,0 +1,653 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Charte du Reliquaire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Marcellus+SC&family=Source+Sans+3:wght@400;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Layout : une colonne de lecture (même famille que la Boussole et le Reliquaire), les maquettes de jeu s'élargissent dans leur propre défilement. Le document suit le thème du lecteur ; les maquettes gardent la palette fixe du jeu. */
+:root{
+  --bg:#131715; --surface:#1b211e; --line:#2e3732; --fg:#e4e8e2; --muted:#9aa59d; --accent:#d1a96a;
+  --display:"Marcellus",Georgia,"Times New Roman",serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --num:"Barlow Semi Condensed","Arial Narrow",sans-serif-condensed,sans-serif;
+  --story:"Alegreya",Georgia,serif;
+  /* Palette du jeu (fixe, ne change pas avec le thème) */
+  --j-nuit:#0d1218; --j-panneau:#161f29; --j-panneau2:#1d2834; --j-or:#c9a961; --j-or-pale:#e6d3a0;
+  --j-cristal:#9fe3e0; --j-ivoire:#ece6d6; --j-gris:#93a0ab; --j-empire:#d9505e; --j-pm:#a68cf0; --j-moral:#e2b85a;
+  --feu:#f0764c; --vent:#7ec3d6; --foudre:#f0c63a; --eau:#6a9cf2; --flore:#5fc276; --terre:#c49a6c; --faune:#ef7fa6; --neutre:#b9b4a8;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#f7f8f4; --surface:#ffffff; --line:#cfd4ca; --fg:#1d2420; --muted:#5b655e; --accent:#8a6a2f; color-scheme:light } }
+:root[data-theme="light"]{ --bg:#f7f8f4; --surface:#ffffff; --line:#cfd4ca; --fg:#1d2420; --muted:#5b655e; --accent:#8a6a2f; color-scheme:light }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2.5rem 4rem}
+.page{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:3.5rem}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(2.1rem,5vw,3.2rem)}
+h2{font-size:1.85rem}
+h3{font-size:1.25rem}
+p{margin:0;max-width:68ch}
+.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.muted{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:1.25rem}
+.lead{font-size:1.12rem;max-width:64ch}
+.grid{display:grid;gap:1rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.55rem;min-width:0}
+.card h3{font-size:1.1rem}
+.card p,.card li{font-size:.95rem}
+ul{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:.3rem}
+.toc{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:.92rem}
+.toc a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+.toc a:hover,.toc a:focus-visible{border-color:var(--accent);outline:none}
+a{color:var(--accent)}
+.note{border-left:3px solid var(--accent);padding:.6rem 1rem;background:var(--surface);border-radius:0 6px 6px 0;font-size:.95rem;max-width:none}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px}
+th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .45rem;border-radius:3px;border:1px solid var(--line);white-space:nowrap}
+.cc0{color:#5fc276;border-color:#5fc27666}
+.ccby{color:#d1a96a;border-color:#d1a96a66}
+.libre{color:#7ec3d6;border-color:#7ec3d666}
+
+/* Nuancier */
+.sw{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.sw .chip{height:64px;border-radius:4px;border:1px solid var(--line)}
+.sw b{font-weight:600;font-size:.95rem}
+.sw code{font:500 .85rem var(--num);color:var(--muted)}
+.sw span{font-size:.85rem;color:var(--muted)}
+
+/* Éléments */
+.elems{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.7rem}
+.el{border-radius:6px;padding:.8rem .7rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;background:var(--j-panneau);border:1px solid #2a3642}
+.el svg{width:38px;height:38px}
+.el b{font-family:var(--display);font-weight:400;font-size:1.08rem}
+.el code{font:500 .8rem var(--num);color:var(--j-gris)}
+.el small{font-size:.75rem;color:var(--j-gris);line-height:1.3}
+
+/* Polices */
+.font{display:flex;flex-direction:column;gap:.4rem}
+.font .spec{font-size:2rem;line-height:1.15;color:var(--fg)}
+
+/* Cadres d'exemple */
+.cadre{--c:var(--j-or);position:relative;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);background:var(--c);padding:1px}
+.cadre > .in{clip-path:inherit;background:linear-gradient(180deg,rgba(29,40,52,.96),rgba(16,23,31,.96));padding:.7rem .9rem;height:100%;color:var(--j-ivoire)}
+.demo-cadres{background:var(--j-nuit);border-radius:6px;padding:1.2rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.demo-cadres small{display:block;color:var(--j-gris);font-size:.78rem;margin-top:.3rem}
+
+/* ===== Maquettes de jeu (palette fixe) ===== */
+.mk-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--line)}
+.ecran{min-width:760px;aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;color:var(--j-ivoire);font-family:var(--body);background:var(--j-nuit)}
+.ecran .cadre{position:absolute}
+.ecran .cadre > .in{padding:.9cqw 1.1cqw}
+.decor{position:absolute;inset:0;background:
+  radial-gradient(60% 40% at 70% 18%,rgba(159,227,224,.20),transparent 70%),
+  repeating-linear-gradient(60deg,rgba(159,227,224,.05) 0 1px,transparent 1px 4.2cqw),
+  repeating-linear-gradient(-60deg,rgba(159,227,224,.05) 0 1px,transparent 1px 4.2cqw),
+  linear-gradient(180deg,#183039 0%,#1c3a2e 46%,#20301f 62%,#141c14 100%)}
+.sol{position:absolute;left:-10%;right:-10%;top:52%;height:60%;background:radial-gradient(50% 50% at 50% 30%,#2d4a2a,#16231a 70%);border-radius:50%}
+.arbre{position:absolute;bottom:44%;width:9cqw;height:30cqw;background:linear-gradient(90deg,#0f1a14,#1c2e22);border-radius:45% 45% 8% 8%;opacity:.8}
+.bete{position:absolute;border-radius:50% 50% 42% 42%;background:radial-gradient(60% 60% at 40% 35%,#3a3029,#1b1613);box-shadow:0 0 0 .25cqw rgba(0,0,0,.25),0 1.2cqw 1.4cqw rgba(0,0,0,.5)}
+.bete::after{content:"";position:absolute;left:10%;right:10%;bottom:-1.2cqw;height:1.4cqw;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(.4cqw)}
+.heros{position:absolute;width:3.4cqw;height:7.6cqw;border-radius:40% 40% 18% 18%;background:linear-gradient(180deg,#38414c,#1f252d)}
+.heros::before{content:"";position:absolute;left:22%;top:-2.2cqw;width:56%;height:2.4cqw;border-radius:50%;background:#2f3741}
+.rim{box-shadow:inset -.35cqw 0 0 var(--r,var(--j-cristal))}
+.cible{position:absolute;width:2cqw;height:2cqw;border:.3cqw solid var(--j-cristal);transform:rotate(45deg);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45;transform:rotate(45deg) scale(.85)}}
+@media (prefers-reduced-motion:reduce){.cible,.curseur{animation:none}}
+.lbl{font-size:1.05cqw;color:var(--j-gris);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+.ordre{left:50%;transform:translateX(-50%);top:1.6cqw;display:flex;align-items:center;gap:.6cqw}
+.ordre .lbl{margin-right:.4cqw}
+.tok{width:3.2cqw;height:3.2cqw;border-radius:50%;display:grid;place-items:center;font:600 1.2cqw var(--num);background:#1f2a36;border:.22cqw solid var(--j-cristal);color:var(--j-ivoire)}
+.tok.en{border-color:var(--j-empire)}
+.tok.now{width:4.4cqw;height:4.4cqw;font-size:1.6cqw;box-shadow:0 0 1.2cqw rgba(159,227,224,.55)}
+.zone{left:1.6cqw;top:1.6cqw}
+.zone b{font-family:var(--display);font-weight:400;font-size:1.6cqw;display:block}
+.zone span{font-size:1.1cqw;color:var(--j-gris)}
+.tcard{right:1.6cqw;top:6.4cqw;width:25cqw}
+.tcard .t{display:flex;justify-content:space-between;align-items:baseline;gap:1cqw}
+.tcard .t b{font-family:var(--display);font-weight:400;font-size:1.55cqw}
+.pastille{display:inline-flex;align-items:center;gap:.4cqw;font-size:1.05cqw;font-weight:600;padding:.15cqw .55cqw;border-radius:.4cqw;background:var(--pb);color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 45%,transparent)}
+.pastille svg{width:1.2cqw;height:1.2cqw}
+.bar{height:.75cqw;background:#0b1015;border-radius:.4cqw;overflow:hidden;border:1px solid #2b3744}
+.bar i{display:block;height:100%;border-radius:inherit}
+.pv i{background:linear-gradient(90deg,#d4e9e2,#f2f7f2)}
+.pv.mi i{background:linear-gradient(90deg,#e7a64a,#f2c46c)}
+.pv.bas i{background:linear-gradient(90deg,#c9424f,#e86a6a)}
+.pm i{background:linear-gradient(90deg,#7d63d6,#b9a2f7)}
+.mo i{background:linear-gradient(90deg,#b98a2f,#e9c46a)}
+.fu i{background:linear-gradient(90deg,#4fb7b2,#c9f4f1)}
+.ligne{display:flex;justify-content:space-between;font-size:1.1cqw;gap:1cqw}
+.res{display:flex;flex-wrap:wrap;gap:.45cqw;margin-top:.5cqw}
+.res .pastille{font-family:var(--num)}
+.menu{left:1.6cqw;bottom:1.6cqw;width:15cqw}
+.menu ul,.skills ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.25cqw}
+.menu li{font-size:1.4cqw;padding:.25cqw .6cqw;border-radius:.3cqw;color:var(--j-gris)}
+.menu li.on{color:var(--j-ivoire);background:linear-gradient(90deg,rgba(159,227,224,.18),transparent);box-shadow:inset .25cqw 0 0 var(--j-cristal)}
+.menu li.on::after{content:"›";float:right;color:var(--j-cristal)}
+.skills{left:17.4cqw;bottom:1.6cqw;width:24cqw}
+.skills li{display:grid;grid-template-columns:2cqw 1fr auto;align-items:center;gap:.6cqw;font-size:1.3cqw;padding:.3cqw .55cqw;border-radius:.3cqw}
+.skills li svg{width:1.6cqw;height:1.6cqw}
+.skills li .c{font:600 1.15cqw var(--num);color:var(--j-pm)}
+.skills li.on{background:linear-gradient(90deg,color-mix(in srgb,var(--feu) 28%,transparent),transparent 85%);box-shadow:inset .25cqw 0 0 var(--feu)}
+.skills li.off{opacity:.42}
+.curseur{animation:pulse2 1.2s ease-in-out infinite}
+@keyframes pulse2{50%{opacity:.6}}
+.prev{left:1.6cqw;bottom:21cqw;width:24cqw}
+.prev .tt{font-family:var(--display);font-size:1.45cqw;display:flex;align-items:center;gap:.5cqw;color:var(--feu)}
+.prev .tt svg{width:1.5cqw;height:1.5cqw}
+.kv{display:grid;grid-template-columns:auto 1fr auto;gap:.15cqw .8cqw;font-size:1.12cqw;margin-top:.45cqw;align-items:baseline}
+.kv dt{color:var(--j-gris)} .kv dd{margin:0;text-align:right;font:600 1.3cqw var(--num)} .kv .why{color:var(--j-gris);font:500 1cqw var(--num);text-align:left}
+.equipe{right:1.6cqw;bottom:1.6cqw;width:40cqw}
+.membre{display:grid;grid-template-columns:8.6cqw 1fr 1fr 5.2cqw;gap:.35cqw .9cqw;align-items:center;padding:.35cqw 0;border-bottom:1px solid #26323e}
+.membre:last-child{border-bottom:0}
+.membre.actif{background:linear-gradient(90deg,rgba(159,227,224,.12),transparent);box-shadow:inset .22cqw 0 0 var(--j-cristal);padding-left:.5cqw;margin-left:-.5cqw}
+.membre .nom{font-size:1.25cqw;font-weight:600;line-height:1.15}
+.membre .nom small{display:block;font-weight:400;font-size:1cqw;color:var(--j-gris)}
+.membre .v{font:600 1.05cqw var(--num);color:var(--j-ivoire);display:flex;justify-content:space-between}
+.membre .v em{font-style:normal;color:var(--j-gris);font-weight:500}
+.buffs{display:flex;gap:.3cqw;flex-wrap:wrap;justify-content:flex-end}
+.buff{font:600 .95cqw var(--num);padding:.05cqw .35cqw;border-radius:.25cqw;background:#22303c;color:var(--j-ivoire);border:1px solid #33465a}
+.buff.up{color:#9ee6b0;border-color:#2f5c3e}
+.buff.dn{color:#f29a8f;border-color:#5c2f2f}
+.journal{left:42.8cqw;bottom:1.6cqw;width:14.6cqw;font-size:1.02cqw;color:var(--j-gris)}
+.journal p{margin:0 0 .3cqw;line-height:1.35}
+.journal b{color:var(--j-ivoire);font-weight:600}
+.dmg{position:absolute;font:700 2.6cqw var(--num);color:var(--feu);text-shadow:0 .2cqw 0 #3a1d14,0 0 1cqw rgba(240,118,76,.5)}
+.dmg small{display:block;font-size:1.1cqw;color:var(--j-or-pale);text-shadow:none;text-align:center;font-weight:600}
+
+/* Fiche */
+.fiche{background:radial-gradient(70% 60% at 50% 0%,#1d2a36,#0d1218 70%)}
+.liste{left:1.6cqw;top:6.2cqw;bottom:1.6cqw;width:17cqw}
+.liste li{display:flex;justify-content:space-between;font-size:1.3cqw;padding:.45cqw .6cqw;color:var(--j-gris)}
+.liste li.sub{padding-left:1.8cqw;font-size:1.15cqw}
+.liste li.on{color:var(--j-ivoire);box-shadow:inset .25cqw 0 0 var(--j-cristal);background:linear-gradient(90deg,rgba(159,227,224,.16),transparent)}
+.titrebar{left:1.6cqw;right:1.6cqw;top:1.6cqw;display:flex;justify-content:space-between;align-items:center}
+.titrebar b{font-family:"Marcellus SC",var(--display);font-weight:400;font-size:1.9cqw;letter-spacing:.06em}
+.onglets{display:flex;gap:1.6cqw;font-size:1.25cqw;color:var(--j-gris)}
+.onglets .on{color:var(--j-ivoire);border-bottom:.2cqw solid var(--j-or)}
+.portrait{left:20.4cqw;top:6.2cqw;width:21cqw;bottom:1.6cqw}
+.silh{height:22cqw;margin:.5cqw auto 0;width:10cqw;position:relative}
+.silh::before{content:"";position:absolute;left:30%;top:0;width:40%;height:22%;border-radius:50%;background:#2c3641}
+.silh::after{content:"";position:absolute;left:12%;top:21%;width:76%;bottom:0;border-radius:42% 42% 12% 12%;background:linear-gradient(180deg,#2f3a46,#1a2028);box-shadow:inset -.4cqw 0 0 var(--foudre)}
+.align{margin-top:.8cqw}
+.align .gauge{position:relative;height:.8cqw;border-radius:.4cqw;background:linear-gradient(90deg,#6b2a4f,#3a3346 30%,#3b4048 50%,#3d4a3c 70%,#c9a961)}
+.align .gauge i{position:absolute;top:-.45cqw;width:.5cqw;height:1.7cqw;background:var(--j-ivoire);border-radius:.2cqw;left:63%}
+.align .ends{display:flex;justify-content:space-between;font:500 .95cqw var(--num);color:var(--j-gris);margin-top:.3cqw}
+.stats{left:43cqw;top:6.2cqw;right:1.6cqw;bottom:1.6cqw}
+.st{width:100%;border-collapse:collapse;font-size:1.15cqw;min-width:0;color:var(--j-ivoire)}
+.st th{font:600 .9cqw var(--body);letter-spacing:.1em;color:var(--j-gris);text-transform:uppercase;padding:.25cqw .5cqw;border-bottom:1px solid #2b3744;text-align:right}
+.st th:first-child,.st td:first-child{text-align:left}
+.st td{padding:.22cqw .5cqw;border-bottom:1px solid #1f2a35;text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:500}
+.st td:first-child{font-family:var(--body);font-weight:600}
+.st td.tot{font-weight:700;color:var(--j-ivoire);font-size:1.3cqw}
+.st td.p{color:#9ee6b0} .st td.z{color:#4c5a66}
+.st tr.on td{background:rgba(159,227,224,.10)}
+.st tr.on td:first-child{box-shadow:inset .25cqw 0 0 var(--j-cristal)}
+.detail{margin-top:.7cqw;font:500 1.08cqw var(--num);color:var(--j-gris);border-top:1px solid #2b3744;padding-top:.5cqw;line-height:1.5}
+.detail b{color:var(--j-ivoire)}
+.pts{display:flex;justify-content:space-between;font-size:1.1cqw;margin-top:.4cqw;color:var(--j-or-pale)}
+
+/* Dialogue */
+.dial{min-width:560px;aspect-ratio:auto;padding:2.2cqw;background:linear-gradient(180deg,#1b3328,#0f1a14)}
+.dial .cadre{position:relative}
+.bulle{display:grid;grid-template-columns:8cqw 1fr;gap:1.6cqw;align-items:start}
+.face{aspect-ratio:1;border-radius:.4cqw;background:radial-gradient(60% 60% at 50% 40%,#3b4652,#1a2129);box-shadow:inset 0 0 0 .2cqw var(--flore)}
+.nomtag{font-family:"Marcellus SC",var(--display);color:var(--flore);font-size:2.2cqw;letter-spacing:.05em}
+.txt{font-family:var(--story);font-size:2.4cqw;line-height:1.45;color:var(--j-ivoire);margin-top:.4cqw}
+.txt .el-mot{color:var(--flore);font-weight:500}
+.suite{position:absolute;right:2cqw;bottom:1.4cqw;color:var(--j-cristal);font-size:1.8cqw}
+
+/* Étages */
+.etage{display:grid;grid-template-columns:150px 1fr;gap:1.2rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1rem;min-width:0}
+.etage .vign{border-radius:4px;min-height:150px;position:relative;overflow:hidden}
+.etage .vign span{position:absolute;left:.6rem;bottom:.5rem;font:500 2.2rem var(--display);color:rgba(255,255,255,.85);text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.etage .corps{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.etage .tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem .8rem}
+.etage .tete h3{font-size:1.3rem}
+.pal{display:flex;gap:4px}
+.pal i{width:26px;height:18px;border-radius:3px;border:1px solid rgba(0,0,0,.2)}
+.etage dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .9rem;margin:0;font-size:.93rem}
+.etage dt{color:var(--muted);font-weight:600}
+.etage dd{margin:0}
+@media (max-width:620px){.etage{grid-template-columns:1fr}.etage .vign{min-height:90px}.etage dl{grid-template-columns:1fr}.etage dt{margin-top:.3rem}}
+
+/* Questions */
+.q{display:grid;grid-template-columns:2.2rem 1fr;gap:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1rem 1.1rem}
+.q .n{font:400 1.6rem var(--display);color:var(--accent);line-height:1}
+.q b{display:block;font-size:1.02rem;margin-bottom:.25rem}
+.q p{font-size:.95rem}
+.reco{color:var(--accent);font-weight:600}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-feu" viewBox="0 0 24 24"><path fill="currentColor" d="M12.5 2c.6 3.4 3 5 4.6 7.3A7.2 7.2 0 0 1 12 21.5 7 7 0 0 1 5 14.6c0-2.6 1.2-4.4 2.6-5.9.2 1.7.9 3 2.2 3.6-.4-3.9.8-7.6 2.7-10.3z"/></symbol>
+    <symbol id="i-eau" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2c-3.4 4.8-6.6 8.4-6.6 12.4a6.6 6.6 0 0 0 13.2 0c0-4-3.2-7.6-6.6-12.4z"/></symbol>
+    <symbol id="i-vent" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h7"/></symbol>
+    <symbol id="i-foudre" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1.8 4.2 13.6h6.4l-1.4 8.6 10.6-12.6h-6.6z"/></symbol>
+    <symbol id="i-flore" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 19.5C4.5 9.6 10.4 4 20 4c0 9.7-5.6 15.5-15.5 15.5z"/><path fill="none" stroke="#0d1218" stroke-width="1.5" stroke-linecap="round" d="M5.5 18.5 14 10"/></symbol>
+    <symbol id="i-terre" viewBox="0 0 24 24"><path fill="currentColor" d="M1.8 20.5 9 6.5l4.3 7.2 2.3-3.6 6.6 10.4z"/></symbol>
+    <symbol id="i-faune" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.4"/><ellipse cx="5.2" cy="10.6" rx="2.1" ry="2.6"/><ellipse cx="9.3" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="14.7" cy="6.4" rx="2.1" ry="2.7"/><ellipse cx="18.8" cy="10.6" rx="2.1" ry="2.6"/></g></symbol>
+    <symbol id="i-neutre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+
+<header style="display:flex;flex-direction:column;gap:1rem">
+  <div class="eyebrow">Direction artistique et sonore · v1 validée · 28 novembre 2026</div>
+  <h1>Charte du Reliquaire</h1>
+  <p class="lead">Une seule identité pour l'interface, les décors 3D et le son : la <b>pierre</b> des bâtisseurs, le <b>cristal</b> qui fait vivre chaque étage, et la couleur de l'<b>élément</b> qui dit tout de suite à quoi on a affaire. Tout ce qui est proposé ici est gratuit, avec une licence qui autorise la vente du jeu.</p>
+  <nav class="toc" aria-label="Sommaire">
+    <a href="#principes">Principes</a><a href="#palette">Palette</a><a href="#elements">Éléments</a><a href="#polices">Polices</a><a href="#icones">Icônes et cadres</a><a href="#combat">Écran de combat</a><a href="#menus">Menus</a><a href="#godot">Dans Godot</a><a href="#trois-d">3D par étage</a><a href="#audio">Audio</a><a href="#questions">Décisions</a>
+  </nav>
+</header>
+
+<section id="principes">
+  <div class="eyebrow">Ce qui guide chaque choix</div>
+  <h2>Quatre principes</h2>
+  <div class="grid g4">
+    <div class="card"><h3>L'élément d'abord</h3><p>Chaque compétence, créature et effet porte la couleur et le symbole de son élément. Le symbole compte autant que la couleur, pour rester lisible par les joueurs daltoniens.</p></div>
+    <div class="card"><h3>Les chiffres en vrai</h3><p>On affiche des pourcentages exacts, des fourchettes de dégâts et des durées en tours. Chaque total se détaille en un appui. Aucun dé n'apparaît, comme le veulent les Règles du Pacte.</p></div>
+    <div class="card"><h3>Le décor reste au centre</h3><p>L'interface tient dans les bords de l'écran, en panneaux sombres un peu translucides. Le milieu de l'écran reste réservé à la 3D.</p></div>
+    <div class="card"><h3>Un seul cadre</h3><p>Tous les panneaux partagent le même cadre de pierre à coins biseautés et filet d'or. Le cyan du cristal sert seulement au curseur et à la sélection.</p></div>
+  </div>
+</section>
+
+<section id="palette">
+  <div class="eyebrow">Charte de l'interface</div>
+  <h2>Palette « pierre et cristal »</h2>
+  <p>Un fond d'ardoise bleutée, plus froid que les forêts et les laves des étages, fait ressortir les sept couleurs d'éléments sans jamais leur faire concurrence. L'or reste réservé aux cadres et aux titres, le cristal à ce qu'on a sous le curseur.</p>
+  <div class="grid g4">
+    <div class="sw"><div class="chip" style="background:var(--j-nuit)"></div><b>Nuit d'ardoise</b><code>#0D1218</code><span>Fond des menus plein écran</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-panneau)"></div><b>Pierre</b><code>#161F29 · 92 %</code><span>Fond des panneaux, légèrement translucide</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-or)"></div><b>Or ancien</b><code>#C9A961</code><span>Filets des cadres, titres, points à répartir</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-cristal)"></div><b>Cristal</b><code>#9FE3E0</code><span>Curseur, sélection, focus manette, alliés</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-ivoire)"></div><b>Ivoire</b><code>#ECE6D6</code><span>Texte principal</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-gris)"></div><b>Brume</b><code>#93A0AB</code><span>Texte secondaire, libellés</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-empire)"></div><b>Sang impérial</b><code>#D9505E</code><span>Ennemis, danger, PV bas</span></div>
+    <div class="sw"><div class="chip" style="background:var(--j-pm)"></div><b>Améthyste</b><code>#A68CF0</code><span>PM et coûts. Aucun élément n'est violet.</span></div>
+  </div>
+  <p class="note">Les jauges se lisent par leur place et leur libellé, jamais par une couleur d'élément. Les PV sont ivoire, puis ambre sous 50 % et rouge sous 25 %. Les PM sont améthyste, le Moral or, et la jauge de fusion prend le cyan du cristal.</p>
+</section>
+
+<section id="elements">
+  <div class="eyebrow">Couleurs et symboles</div>
+  <h2>Les sept éléments, plus le Neutre</h2>
+  <p>On reprend les couleurs déjà utilisées dans la Boussole, pour que les documents et le jeu se ressemblent. Chaque élément a aussi un symbole plein, reconnaissable même en noir et blanc. Le Vent et l'Eau sont proches en couleur, c'est donc leur symbole qui les distingue.</p>
+  <div class="elems">
+    <div class="el" style="color:var(--feu)"><svg><use href="#i-feu"/></svg><b>Feu</b><code>#F0764C</code><small>Flamme. Braises qui montent.</small></div>
+    <div class="el" style="color:var(--vent)"><svg><use href="#i-vent"/></svg><b>Vent</b><code>#7EC3D6</code><small>Trois souffles. Traînées et feuilles.</small></div>
+    <div class="el" style="color:var(--foudre)"><svg><use href="#i-foudre"/></svg><b>Foudre</b><code>#F0C63A</code><small>Éclair. Arcs et flash blanc.</small></div>
+    <div class="el" style="color:var(--eau)"><svg><use href="#i-eau"/></svg><b>Eau</b><code>#6A9CF2</code><small>Goutte. Éclaboussures, reflets.</small></div>
+    <div class="el" style="color:var(--flore)"><svg><use href="#i-flore"/></svg><b>Flore</b><code>#5FC276</code><small>Feuille. Pollen, lianes qui poussent.</small></div>
+    <div class="el" style="color:var(--terre)"><svg><use href="#i-terre"/></svg><b>Terre</b><code>#C49A6C</code><small>Montagne. Éclats de roche, poussière.</small></div>
+    <div class="el" style="color:var(--faune)"><svg><use href="#i-faune"/></svg><b>Faune</b><code>#EF7FA6</code><small>Patte. Griffures, poils, empreintes.</small></div>
+    <div class="el" style="color:var(--neutre)"><svg><use href="#i-neutre"/></svg><b>Neutre</b><code>#B9B4A8</code><small>Anneau vide. Créature pas encore éveillée.</small></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Formes de paire</h3><p>Une forme comme l'Orage (Vent + Eau) affiche les deux symboles côte à côte et un dégradé des deux couleurs sur sa pastille. Les 15 formes n'ont pas besoin de nouvelles couleurs.</p></div>
+    <div class="card"><h3>Alignement</h3><p>L'alignement ne change pas la couleur. Il ajoute un liseré : or doux pour le Bon, aucun pour le Neutre, veines violet sombre pour le Chaos. Un soin du Chaos devenu drain garde donc sa couleur d'élément.</p></div>
+    <div class="card"><h3>Effets de combat</h3><p>Les particules d'un sort reprennent la couleur de l'élément, avec un cœur plus clair. Les chiffres de dégâts prennent la couleur de l'élément. Les soins sont toujours ivoire avec un « + » devant.</p></div>
+  </div>
+</section>
+
+<section id="polices">
+  <div class="eyebrow">Toutes sous licence OFL, gratuites même pour un jeu vendu</div>
+  <h2>Quatre polices, quatre rôles</h2>
+  <div class="grid g2">
+    <div class="card font"><span class="eyebrow">Titres, noms de lieux et de compétences</span><div class="spec" style="font-family:var(--display)">Marcellus · Les Racines</div><p class="muted">Des capitales gravées dans la pierre, qui rappellent les bâtisseurs. Variante Marcellus SC pour les en-têtes de menu.</p></div>
+    <div class="card font"><span class="eyebrow">Texte de l'interface</span><div class="spec" style="font-family:var(--body);font-weight:600">Source Sans 3 · Objets</div><p class="muted">Très lisible en petit et sur Steam Deck, avec tous les accents et assez de langues pour les traductions.</p></div>
+    <div class="card font"><span class="eyebrow">Chiffres et statistiques</span><div class="spec num" style="font-family:var(--num);font-weight:600">87 % · 142–173 · ×1,5</div><p class="muted">Barlow Semi Condensed, avec des chiffres de largeur fixe. Les colonnes de stats restent alignées et beaucoup de chiffres tiennent dans peu de place.</p></div>
+    <div class="card font"><span class="eyebrow">Dialogues et textes d'histoire</span><div class="spec" style="font-family:var(--story)"><i>« Les pierres t'ont appelé. »</i></div><p class="muted">Alegreya, un caractère de livre chaleureux. On sent tout de suite la différence entre l'histoire et l'interface.</p></div>
+  </div>
+  <p class="note">Tailles minimales à 1080p : 18 px pour le texte, 16 px pour les libellés, 22 px pour les dialogues. Une option propose trois tailles de texte (100, 115 et 130 %).</p>
+</section>
+
+<section id="icones">
+  <div class="eyebrow">Icônes et cadres</div>
+  <h2>Icônes recolorées, cadre unique</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Icônes</h3>
+      <ul>
+        <li><b>game-icons.net</b> : plus de 4 000 icônes vectorielles de compétences, d'armes et d'objets <span class="tag ccby">CC BY 3.0</span>. On les recolore dans la couleur de l'élément, et on crédite les auteurs dans le jeu.</li>
+        <li><b>Kenney, Game Icons et UI Pack RPG</b> : boutons, flèches et touches de manette <span class="tag cc0">CC0</span>.</li>
+        <li>Les 8 symboles d'éléments ci-dessus sont dessinés pour le jeu. Ils nous appartiennent et sont modifiables.</li>
+        <li>Une icône de compétence est faite d'un symbole blanc sur une pastille de la couleur de l'élément, avec un coin qui montre le symbole d'élément.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Règles du cadre</h3>
+      <ul>
+        <li>Coins biseautés de 10 px, filet d'or de 1 px, fond pierre à 92 % d'opacité.</li>
+        <li>Le panneau actif prend un filet cristal. Un panneau ennemi prend un filet rouge.</li>
+        <li>Animations courtes de 120 à 180 ms. Le curseur pulse doucement. Tout reste lisible si les animations sont coupées.</li>
+        <li>Le focus est toujours visible, au clavier comme à la manette.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="demo-cadres">
+    <div class="cadre"><div class="in"><b style="font-family:var(--display);font-weight:400">Panneau standard</b><small>Filet or ancien</small></div></div>
+    <div class="cadre" style="--c:var(--j-cristal)"><div class="in"><b style="font-family:var(--display);font-weight:400">Panneau actif</b><small>Filet cristal, celui où l'on agit</small></div></div>
+    <div class="cadre" style="--c:var(--j-empire)"><div class="in"><b style="font-family:var(--display);font-weight:400">Fiche ennemie</b><small>Filet sang impérial</small></div></div>
+    <div class="cadre" style="--c:var(--feu)"><div class="in"><b style="font-family:var(--display);font-weight:400;color:var(--feu)">Compétence Feu</b><small>Le filet prend la couleur de l'élément</small></div></div>
+  </div>
+</section>
+
+<section id="combat">
+  <div class="eyebrow">Maquette · 1920 × 1080</div>
+  <h2>Écran de combat</h2>
+  <p>Le joueur choisit Braise vive pour Kael. Avant de valider, il voit tout : chance de toucher, fourchette de dégâts, critique, multiplicateur d'élément et d'où vient chaque chiffre. Les valeurs sont des exemples.</p>
+  <div class="mk-wrap">
+    <div class="ecran" role="img" aria-label="Maquette de l'écran de combat">
+      <div class="decor"></div><div class="sol"></div>
+      <div class="arbre" style="left:4cqw"></div><div class="arbre" style="left:86cqw;height:34cqw"></div><div class="arbre" style="left:60cqw;height:24cqw;opacity:.5"></div>
+      <!-- ennemis -->
+      <div class="bete rim" style="--r:var(--flore);left:56cqw;top:29cqw;width:9cqw;height:6.4cqw"></div>
+      <div class="bete rim" style="--r:var(--flore);left:67cqw;top:33cqw;width:8cqw;height:5.6cqw"></div>
+      <div class="heros" style="left:62cqw;top:22cqw;width:2.8cqw;height:6.6cqw;background:linear-gradient(180deg,#5a2a30,#2a1416);box-shadow:inset -.3cqw 0 0 var(--j-empire)"></div>
+      <div class="cible" style="left:59.6cqw;top:24.4cqw"></div>
+      <div class="dmg" style="left:56cqw;top:17cqw">158<small>FEU ×1,5</small></div>
+      <!-- héros -->
+      <div class="heros rim" style="left:29cqw;top:25cqw;--r:var(--foudre)"></div>
+      <div class="heros rim" style="left:35cqw;top:27cqw;--r:var(--feu);box-shadow:inset -.35cqw 0 0 var(--feu),0 0 1.4cqw rgba(159,227,224,.5)"></div>
+      <div class="bete rim" style="--r:var(--neutre);left:27cqw;top:33.5cqw;width:5cqw;height:3.6cqw"></div>
+      <div class="bete rim" style="--r:var(--faune);left:39cqw;top:34cqw;width:5.4cqw;height:3.8cqw"></div>
+
+      <div class="cadre zone"><div class="in"><b>Les Racines</b><span>Lisière des fourrés · tour 4</span></div></div>
+
+      <div class="cadre ordre"><div class="in" style="display:flex;align-items:center;gap:.6cqw">
+        <span class="lbl">Ordre</span>
+        <span class="tok now">K</span><span class="tok en">S1</span><span class="tok">A</span><span class="tok">Ro</span><span class="tok en">É</span><span class="tok">K</span><span class="tok en">S2</span><span class="tok">A</span>
+      </div></div>
+
+      <div class="cadre tcard" style="--c:var(--j-empire)"><div class="in">
+        <div class="t"><b>Sanglier des fourrés</b><span class="num" style="font-size:1.2cqw;color:var(--j-gris)">Niv 6</span></div>
+        <div style="display:flex;gap:.5cqw;margin:.4cqw 0 .6cqw;flex-wrap:wrap">
+          <span class="pastille" style="--pc:var(--flore);--pb:#15301d"><svg><use href="#i-flore"/></svg>Flore</span>
+          <span class="pastille" style="--pc:var(--j-moral);--pb:#3a2f14">Ébranlé · Moral 46</span>
+        </div>
+        <div class="ligne"><span class="lbl">PV</span><span class="num">412 / 640</span></div>
+        <div class="bar pv"><i style="width:64%"></i></div>
+        <div class="res">
+          <span class="pastille" style="--pc:var(--feu);--pb:#3a1d14"><svg><use href="#i-feu"/></svg>×1,5</span>
+          <span class="pastille" style="--pc:var(--faune);--pb:#3a1a27"><svg><use href="#i-faune"/></svg>×1,5</span>
+          <span class="pastille" style="--pc:var(--flore);--pb:#15301d"><svg><use href="#i-flore"/></svg>×0,5</span>
+          <span class="pastille" style="--pc:var(--eau);--pb:#16243f"><svg><use href="#i-eau"/></svg>soigne</span>
+        </div>
+      </div></div>
+
+      <div class="cadre prev" style="--c:var(--feu)"><div class="in">
+        <div class="tt"><svg><use href="#i-feu"/></svg>Braise vive → Sanglier</div>
+        <dl class="kv">
+          <dt>Toucher</dt><dd style="color:var(--j-ivoire)">87 %</dd><dd class="why">PRÉ 107 − ESQ 20</dd>
+          <dt>Dégâts</dt><dd style="color:var(--feu)">142–173</dd><dd class="why">×1,5 Feu domine</dd>
+          <dt>Critique</dt><dd style="color:var(--j-ivoire)">18 %</dd><dd class="why">→ 256–311</dd>
+          <dt>Effet</dt><dd style="color:var(--j-ivoire)">Brûlure</dd><dd class="why">30 % · 3 tours</dd>
+        </dl>
+      </div></div>
+
+      <div class="cadre menu"><div class="in">
+        <ul><li>Attaquer</li><li class="on">Compétences</li><li>Pacte</li><li>Objets</li><li>Garde</li><li>Fuir</li></ul>
+      </div></div>
+
+      <div class="cadre skills" style="--c:var(--j-cristal)"><div class="in">
+        <ul>
+          <li class="on curseur"><svg style="color:var(--feu)"><use href="#i-feu"/></svg><span style="color:var(--feu)">Braise vive</span><span class="c">12 PM</span></li>
+          <li><svg style="color:var(--foudre)"><use href="#i-foudre"/></svg><span style="color:var(--foudre)">Étincelle</span><span class="c">8 PM</span></li>
+          <li><svg style="color:var(--faune)"><use href="#i-faune"/></svg><span style="color:var(--faune)">Coup de griffe</span><span class="c">0 PM</span></li>
+          <li class="off"><svg style="color:var(--eau)"><use href="#i-eau"/></svg><span style="color:var(--eau)">Bruine</span><span class="c">6 PM</span></li>
+          <li class="off"><svg style="color:var(--neutre)"><use href="#i-neutre"/></svg><span>Cri du Pacte</span><span class="c">20 PM</span></li>
+        </ul>
+      </div></div>
+
+      <div class="cadre journal"><div class="in">
+        <span class="lbl">Journal</span>
+        <p><b>Aren</b> · Étincelle → Éclaireur : 64 (touché à 81 %)</p>
+        <p><b>Sanglier</b> · Charge → Kael : 37, Garde ×0,5</p>
+        <p><b>Kael</b> prépare…</p>
+      </div></div>
+
+      <div class="cadre equipe"><div class="in">
+        <div class="membre actif">
+          <div class="nom">Kael<small>Avant · Feu</small></div>
+          <div><div class="v"><em>PV</em>312 / 420</div><div class="bar pv"><i style="width:74%"></i></div></div>
+          <div><div class="v"><em>PM</em>48 / 90</div><div class="bar pm"><i style="width:53%"></i></div></div>
+          <div class="buffs"><span class="buff up">ATQ +20 % · 2</span></div>
+        </div>
+        <div class="membre">
+          <div class="nom">Roux<small>Créature · Faune</small></div>
+          <div><div class="v"><em>PV</em>96 / 210</div><div class="bar pv mi"><i style="width:46%"></i></div></div>
+          <div><div class="v"><em>Fusion</em>62 %</div><div class="bar fu"><i style="width:62%"></i></div></div>
+          <div class="buffs"><span class="buff dn">Saigne · 1</span></div>
+        </div>
+        <div class="membre">
+          <div class="nom">Aren<small>Arrière · Foudre</small></div>
+          <div><div class="v"><em>PV</em>268 / 300</div><div class="bar pv"><i style="width:89%"></i></div></div>
+          <div><div class="v"><em>PM</em>71 / 120</div><div class="bar pm"><i style="width:59%"></i></div></div>
+          <div class="buffs"><span class="buff up">ESQ +10 % · 3</span></div>
+        </div>
+        <div class="membre">
+          <div class="nom">Brindille<small>Créature · Neutre</small></div>
+          <div><div class="v"><em>PV</em>41 / 180</div><div class="bar pv bas"><i style="width:23%"></i></div></div>
+          <div><div class="v"><em>Moral</em>58</div><div class="bar mo"><i style="width:58%"></i></div></div>
+          <div class="buffs"></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>En haut</h3><p>Le lieu et le numéro du tour à gauche. Au centre, les 8 prochains tours : filet cristal pour les alliés, rouge pour les ennemis, le personnage actif plus grand. À droite, la fiche de la cible avec ses multiplicateurs par élément.</p></div>
+    <div class="card"><h3>En bas</h3><p>Le menu et les compétences à gauche, chaque compétence colorée par son élément. Ce qui est trop cher ou inutile est grisé. Au centre, le journal en phrases avec les vrais %. À droite, l'équipe de 1 à 4 héros, chacun avec sa créature.</p></div>
+    <div class="card"><h3>Pour le min-maxing</h3><p>Une touche (Y sur la manette, Tab au clavier) ouvre le calcul complet du coup, étape par étape, selon les formules des Règles du Pacte. Les bonus montrent leur durée en tours restants.</p></div>
+  </div>
+</section>
+
+<section id="menus">
+  <div class="eyebrow">Maquettes · menus</div>
+  <h2>Fiche de personnage et dialogue</h2>
+  <p>La fiche montre les 11 statistiques avec leur origine : base, équipement, bonus et total. Le joueur voit le prix de la prochaine amélioration avant de dépenser ses points.</p>
+  <div class="mk-wrap">
+    <div class="ecran fiche" role="img" aria-label="Maquette de la fiche de personnage">
+      <div class="cadre titrebar"><div class="in" style="display:flex;justify-content:space-between;align-items:center;width:100%">
+        <b>Équipe</b>
+        <div class="onglets"><span class="on">Statistiques</span><span>Compétences</span><span>Équipement</span><span>Créature</span><span>Pacte</span></div>
+      </div></div>
+      <div class="cadre liste"><div class="in">
+        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.2cqw">
+          <li class="on"><span>Aren</span><span class="num">Niv 12</span></li><li class="sub"><span>Lueur</span><span class="num">Niv 11</span></li>
+          <li><span>Kael</span><span class="num">Niv 12</span></li><li class="sub"><span>Roux</span><span class="num">Niv 10</span></li>
+          <li><span>Lys</span><span class="num">Niv 11</span></li><li class="sub"><span>Brindille</span><span class="num">Niv 9</span></li>
+        </ul>
+      </div></div>
+      <div class="cadre portrait"><div class="in">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-family:var(--display);font-weight:400;font-size:1.9cqw">Aren</b><span class="pastille" style="--pc:var(--foudre);--pb:#3a3012"><svg><use href="#i-foudre"/></svg>Foudre</span></div>
+        <div style="font-size:1.1cqw;color:var(--j-gris)">Voie de l'Étincelle · rang 2 · Arrière</div>
+        <div class="silh"></div>
+        <div class="align"><div class="ligne"><span class="lbl">Alignement</span><span class="num" style="color:var(--j-or-pale)">+26 · Neutre</span></div><div class="gauge"><i></i></div><div class="ends"><span>−100 Chaos</span><span>Bon +100</span></div></div>
+        <div style="margin-top:.8cqw"><div class="ligne"><span class="lbl">Expérience</span><span class="num">3 410 / 4 000</span></div><div class="bar fu"><i style="width:85%"></i></div></div>
+      </div></div>
+      <div class="cadre stats"><div class="in">
+        <table class="st">
+          <thead><tr><th>Stat</th><th>Base</th><th>Équip.</th><th>Bonus</th><th>Total</th></tr></thead>
+          <tbody>
+            <tr><td>PV</td><td>240</td><td class="p">+40</td><td class="p">+20</td><td class="tot">300</td></tr>
+            <tr><td>ATQ</td><td>28</td><td class="p">+6</td><td class="z">0</td><td class="tot">34</td></tr>
+            <tr><td>DÉF</td><td>26</td><td class="p">+12</td><td class="z">0</td><td class="tot">38</td></tr>
+            <tr><td>MAG</td><td>52</td><td class="p">+14</td><td class="p">+5</td><td class="tot">71</td></tr>
+            <tr><td>RÉS</td><td>40</td><td class="p">+8</td><td class="z">0</td><td class="tot">48</td></tr>
+            <tr><td>VIT</td><td>44</td><td class="z">0</td><td class="p">+4</td><td class="tot">48</td></tr>
+            <tr><td>PRÉ</td><td>100 %</td><td class="p">+5 %</td><td class="z">0</td><td class="tot">105 %</td></tr>
+            <tr><td>ESQ</td><td>12 %</td><td class="p">+3 %</td><td class="z">0</td><td class="tot">15 %</td></tr>
+            <tr class="on"><td>CRIT</td><td>11 %</td><td class="p">+4 %</td><td class="p">+3 %</td><td class="tot">18 %</td></tr>
+            <tr><td>DCRIT</td><td>150 %</td><td class="p">+10 %</td><td class="z">0</td><td class="tot">160 %</td></tr>
+            <tr><td>VOL</td><td>30</td><td class="z">0</td><td class="p">+6</td><td class="tot">36</td></tr>
+          </tbody>
+        </table>
+        <div class="detail"><b>CRIT 18 %</b> = 5 % de départ + 6 % (points dépensés) + 4 % Dague d'ambre + 3 % Serment de la Lame. Prochain +1 % : <b>4 points</b>, ou 2 si c'est une stat de ta Voie.</div>
+        <div class="pts"><span>Points à répartir</span><span class="num" style="font-weight:700">3</span></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="mk-wrap" style="max-width:820px">
+    <div class="ecran dial" role="img" aria-label="Maquette d'une boîte de dialogue">
+      <div class="cadre"><div class="in" style="position:relative;padding:1.6cqw 2cqw 2.4cqw">
+        <div class="bulle"><div class="face"></div><div><div class="nomtag">Ysolde</div><div class="txt">« Les pierres du Cercle ne parlent qu'une fois par génération. Cette nuit, elles ont dit ton nom, et la forêt a commencé à <span class="el-mot">faner</span>. »</div></div></div>
+        <span class="suite">▾</span>
+      </div></div>
+    </div>
+  </div>
+  <p class="muted">Dans les dialogues, les mots liés à un élément prennent sa couleur. Le nom du personnage prend la couleur de son élément, ou l'or s'il n'en a pas.</p>
+</section>
+
+<section id="godot">
+  <div class="eyebrow">Pour le fil qui code le jeu</div>
+  <h2>Appliquer la charte dans Godot 4.7</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Thème</h3><ul>
+      <li>Un seul fichier Theme (<code>theme_reliquaire.tres</code>) pour tous les écrans, avec des StyleBox pour le cadre biseauté (filet or, cristal, rouge, couleur d'élément).</li>
+      <li>Les couleurs et les polices viennent de <code>donnees/interface/charte.json</code>, que les mods peuvent remplacer.</li>
+      <li>Les couleurs des éléments sont lues depuis les données des éléments, jamais écrites en dur dans le code.</li>
+    </ul></div>
+    <div class="card"><h3>Écran et lisibilité</h3><ul>
+      <li>Résolution de référence 1920 × 1080, mise à l'échelle en mode <code>canvas_items</code> et <code>expand</code>. On teste aussi en 1280 × 800 pour le Steam Deck.</li>
+      <li>Polices en MSDF pour rester nettes à toutes les tailles.</li>
+      <li>Options d'accessibilité : taille du texte, symboles d'élément sur tous les chiffres et animations réduites.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="trois-d">
+  <div class="eyebrow">Direction artistique 3D</div>
+  <h2>Un rendu commun, sept pays différents</h2>
+  <p>Personnages anime aux proportions normales (VRoid), décors et créatures low-poly retouchés (Quaternius, Kenney, KayKit), tout unifié par un seul shader toon. Ce qui change d'un étage à l'autre, c'est la lumière, la palette et le ciel de cristal.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Shader toon commun</h3><p>Trois bandes d'ombre, un liseré de lumière teinté par l'élément de l'étage, et un contour fin sur les personnages et les créatures, pas sur les décors. Les textures sont simples et les couleurs fortes, sans photo réaliste.</p></div>
+    <div class="card"><h3>Le ciel de cristal</h3><p>Chaque étage a un plafond-ciel avec de fines facettes hexagonales, visibles surtout au lever et au coucher. C'est le signe que l'on est dans une tour. Il pâlit quand l'Empire pompe le cœur, ou après un gardien Absorbé.</p></div>
+    <div class="card"><h3>L'Empire</h3><p>Fer noir, cuir rouge sang, lignes droites, tuyaux qui aspirent le cristal. Les bâtisseurs ont fait l'inverse, avec des courbes, de la pierre pâle et des veines de cristal. On reconnaît un lieu impérial d'un seul coup d'œil.</p></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:.9rem">
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#a7d8a0,#3f7a45 45%,#1f3324 80%,#332d24)"><span>1</span></div>
+      <div class="corps"><div class="tete"><h3>Les Racines</h3><span class="tag" style="color:var(--flore);border-color:var(--flore)">Flore</span><div class="pal"><i style="background:#1f3324"></i><i style="background:#5fc276"></i><i style="background:#d9c38a"></i><i style="background:#8a5a3b"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Matin doré qui filtre entre les feuilles, rayons visibles, brume au sol.</dd><dt>Matières</dt><dd>Mousse, écorce, bois sculpté du hameau, pierre couverte de lierre.</dd><dt>Repère</dt><dd>La Mère-Racine qui traverse le plafond. La forêt fane près du poste impérial.</dd><dt>Empire</dt><dd>Un seul poste de bois et de fer, une bannière rouge.</dd><dt>Ressources</dt><dd>Nature et animaux Quaternius, KayKit Forest Nature, Kenney Fantasy Town Kit pour le hameau.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#cfe6f5,#5f93c9 40%,#1c2a3d 85%)"><span>2</span></div>
+      <div class="corps"><div class="tete"><h3>Les Bassins</h3><span class="tag" style="color:var(--eau);border-color:var(--eau)">Eau</span><div class="pal"><i style="background:#1c2a3d"></i><i style="background:#6a9cf2"></i><i style="background:#cfe6f5"></i><i style="background:#7a8f6a"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Lumière diffuse et nacrée, reflets sur l'eau, arcs-en-ciel près des cascades.</dd><dt>Matières</dt><dd>Eau en aplats toon avec écume blanche, bois de pilotis, roseaux, coquillages.</dd><dt>Repère</dt><dd>Les cascades qui tombent du plafond et le village de pêcheurs sur pilotis.</dd><dt>Empire</dt><dd>Des bouées-sondes et un bateau patrouilleur.</dd><dt>Ressources</dt><dd>Kenney Pirate Kit et Nature Kit, eau faite avec un shader maison.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#e8c99a,#a0764b 40%,#3b2b1e 85%)"><span>3</span></div>
+      <div class="corps"><div class="tete"><h3>La Fracture</h3><span class="tag" style="color:var(--terre);border-color:var(--terre)">Terre</span><div class="pal"><i style="background:#3b2b1e"></i><i style="background:#c49a6c"></i><i style="background:#e8c99a"></i><i style="background:#6f8fa3"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Lumière rasante d'en haut du gouffre, galeries éclairées par des cristaux bleus et des lanternes.</dd><dt>Matières</dt><dd>Strates de roche, poussière en suspension, échafaudages.</dd><dt>Repère</dt><dd>Le gouffre, avec un fil de ciel visible tout en haut.</dd><dt>Empire</dt><dd>Les premières vraies mines : rails, grues, habitants forcés au travail.</dd><dt>Ressources</dt><dd>KayKit Dungeon, Kenney Mini Dungeon, rochers Quaternius.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#3a1d14,#c9471f 50%,#f0a24c 75%,#1a1210)"><span>4</span></div>
+      <div class="corps"><div class="tete"><h3>Les Fournaises</h3><span class="tag" style="color:var(--feu);border-color:var(--feu)">Feu</span><div class="pal"><i style="background:#1a1210"></i><i style="background:#f0764c"></i><i style="background:#f0c27a"></i><i style="background:#4a4a52"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Contre-jour rouge-orange qui vient du sol, ciel de cendre, braises qui montent.</dd><dt>Matières</dt><dd>Basalte noir, lave avec des bords lumineux, métal chauffé, cendre.</dd><dt>Repère</dt><dd>La Fosse, l'arène impériale, et les forges creusées dans la lave.</dd><dt>Empire</dt><dd>Très présent : forges, gradins et chaînes.</dd><dt>Ressources</dt><dd>KayKit Dungeon recoloré, rochers Quaternius assombris, Kenney Particle Pack.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#f3f8fb,#a9d7e4 45%,#7ec3d6 70%,#e9eef2)"><span>5</span></div>
+      <div class="corps"><div class="tete"><h3>Les Hauts-Vents</h3><span class="tag" style="color:var(--vent);border-color:var(--vent)">Vent</span><div class="pal"><i style="background:#e9eef2"></i><i style="background:#7ec3d6"></i><i style="background:#d8c6a0"></i><i style="background:#6b7a8a"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Grand ciel clair, ombres des nuages qui glissent, couleurs pastel au coucher.</dd><dt>Matières</dt><dd>Pierre blanche des bâtisseurs, toiles et cordages, herbes couchées par le vent.</dd><dt>Repère</dt><dd>Îles suspendues reliées par des ponts, ruines où l'on apprend la vérité sur la catastrophe.</dd><dt>Empire</dt><dd>Des tours de guet et des dirigeables.</dd><dt>Ressources</dt><dd>Kenney Castle Kit, rochers Quaternius retournés pour les îles, ciels Poly Haven.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#141826,#2b3150 45%,#f0c63a 60%,#1a1d2a 75%)"><span>6</span></div>
+      <div class="corps"><div class="tete"><h3>Le Ciel captif</h3><span class="tag" style="color:var(--foudre);border-color:var(--foudre)">Foudre</span><div class="pal"><i style="background:#141826"></i><i style="background:#f0c63a"></i><i style="background:#9fe3e0"></i><i style="background:#5a5f73"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Nuit d'orage permanente, éclairs qui illuminent la scène, lueurs des machines.</dd><dt>Matières</dt><dd>Laiton et cristal des machines anciennes, pluie, métal mouillé qui brille.</dd><dt>Repère</dt><dd>Les pompes impériales branchées sur le cœur de la tour.</dd><dt>Empire</dt><dd>Occupation industrielle : câbles, pompes et bâtiments en fer.</dd><dt>Ressources</dt><dd>Kenney Space Kit et KayKit Space Base, retouchés en laiton et cristal.</dd></dl></div>
+    </article>
+    <article class="etage">
+      <div class="vign" style="background:linear-gradient(180deg,#f7d9e3,#ef7fa6 40%,#6a4a5a 75%,#2a1d22)"><span>7</span></div>
+      <div class="corps"><div class="tete"><h3>Le Faîte</h3><span class="tag" style="color:var(--faune);border-color:var(--faune)">Faune</span><div class="pal"><i style="background:#2a1d22"></i><i style="background:#ef7fa6"></i><i style="background:#c9a961"></i><i style="background:#5fc276"></i></div></div>
+      <dl><dt>Lumière</dt><dd>Lumière chaude de fin de journée, des touches des six autres étages qui se mélangent.</dd><dt>Matières</dt><dd>Une vraie savane de pierre et de végétation, d'immenses ossements anciens, des nids.</dd><dt>Repère</dt><dd>La Porte du Dehors, qui laisse passer une lumière d'une autre couleur.</dd><dt>Empire</dt><dd>Son quartier général : forteresse noire posée sur le sommet vivant.</dd><dt>Ressources</dt><dd>Tous les animaux Quaternius, KayKit Dungeon et Kenney Castle Kit assombris pour la forteresse.</dd></dl></div>
+    </article>
+  </div>
+  <p class="note">Les packs sont ceux de la page Ressources 3D ou de la même famille de licence. Avant d'importer un modèle, on note sa licence dans <code>LICENCES.md</code>. Quaternius, Kenney, KayKit et Poly Haven sont en CC0, mais on les crédite quand même.</p>
+</section>
+
+<section id="audio">
+  <div class="eyebrow">Plan audio · 100 % gratuit pour l'instant</div>
+  <h2>Musique et effets sonores</h2>
+  <p class="lead">Un même thème court, « le Pacte », revient partout : à l'écran titre, dans le hameau, au moment de lier une créature, et en version sombre chez l'Empire. Chaque étage change d'instruments selon son élément.</p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Étage</th><th>Instruments et ambiance</th><th>Pistes</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · Racines</b></td><td>Flûtes en bois, harpe, cordes douces. Chant d'oiseaux, feuilles.</td><td>Hameau, forêt, donjon, gardien</td></tr>
+      <tr><td><b>2 · Bassins</b></td><td>Piano, célesta, cordes lentes. Clapotis, gouttes.</td><td>Hameau, lacs, donjon, gardien</td></tr>
+      <tr><td><b>3 · Fracture</b></td><td>Percussions graves, violoncelle, marteaux. Échos, vent du gouffre.</td><td>Hameau, mines, donjon, gardien</td></tr>
+      <tr><td><b>4 · Fournaises</b></td><td>Cuivres, grands tambours, cris de foule à la Fosse.</td><td>Forges, Fosse, donjon, gardien</td></tr>
+      <tr><td><b>5 · Hauts-Vents</b></td><td>Flûtes aériennes, cordes pizzicato, chœur lointain.</td><td>Îles, ruines, donjon, gardien</td></tr>
+      <tr><td><b>6 · Ciel captif</b></td><td>Orchestre et synthé grave, tonnerre, bourdonnement des machines.</td><td>Machines, pompes, donjon, gardien</td></tr>
+      <tr><td><b>7 · Faîte</b></td><td>Chœur, percussions tribales, reprise de tous les thèmes d'étage.</td><td>Faîte, forteresse, gardien, boss final</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid g3">
+    <div class="card"><h3>Pour la démo (étage 1)</h3><ul><li>Écran titre</li><li>Hameau natal</li><li>Forêt (exploration)</li><li>Combat normal</li><li>Poste impérial</li><li>Gardien : la Mère-Racine</li><li>Jingles : victoire, capture, montée de niveau</li></ul><p class="muted">6 musiques et 3 jingles.</p></div>
+    <div class="card"><h3>Pour la version 1.0</h3><p>Environ 28 musiques d'étage, 8 musiques communes (titre, deux combats « sol » et « ciel », Empire, boss impérial, émotion, final, crédits) et 6 jingles, soit à peu près 40 pistes.</p></div>
+    <div class="card"><h3>Musique qui s'adapte</h3><p>Godot 4.7 sait enchaîner l'exploration et le combat sans coupure (AudioStreamInteractive) et ajouter des couches, par exemple des percussions quand le Moral de l'équipe baisse (AudioStreamSynchronized).</p></div>
+  </div>
+
+  <h3>Effets sonores à prévoir</h3>
+  <div class="grid g4">
+    <div class="card"><h3>Interface</h3><p>Curseur, valider, annuler, refus, ouvrir un menu, point dépensé. Un son doux, cristallin, jamais agaçant au centième clic.</p></div>
+    <div class="card"><h3>Combat</h3><p>Coups par type d'arme, un son par élément (7) avec des variantes par forme, soin, drain du Chaos, critique, esquive, Garde, KO, fuite, fusion.</p></div>
+    <div class="card"><h3>Exploration</h3><p>Pas sur 5 sols (herbe, bois, pierre, eau, métal), coffres, portes, téléporteur des paliers, et une ambiance de fond par étage.</p></div>
+    <div class="card"><h3>Créatures</h3><p>Cris faits à partir de vrais animaux (banques CC0), modifiés en hauteur et superposés. Chaque espèce a son cri, et l'éveil le rend plus grave.</p></div>
+  </div>
+
+  <h3>Sources gratuites qui autorisent la vente du jeu</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Source</th><th>Pour quoi</th><th>Licence</th><th>À savoir</th></tr></thead>
+    <tbody>
+      <tr><td><b>Kenney</b> (kenney.nl)</td><td>Sons d'interface, impacts, RPG Audio, jingles</td><td><span class="tag cc0">CC0</span></td><td>Le point de départ pour l'interface et les coups.</td></tr>
+      <tr><td><b>Sonniss · GDC Game Audio Bundle</b></td><td>Des dizaines de Go de bruitages professionnels</td><td><span class="tag libre">Libre de droits</span></td><td>Gratuit chaque année, usage commercial permis sans crédit. On n'a pas le droit de redistribuer les fichiers bruts, donc pas dans les mods.</td></tr>
+      <tr><td><b>Freesound</b> (freesound.org)</td><td>Cris d'animaux, ambiances, éléments</td><td><span class="tag cc0">CC0</span> <span class="tag ccby">CC BY</span></td><td>Filtrer sur CC0 ou CC BY. Ne jamais prendre de « NC » (pas d'usage commercial).</td></tr>
+      <tr><td><b>OpenGameArt</b> (opengameart.org)</td><td>Musiques fantasy et orchestrales, par exemple Alexandr Zhelanov ou Matthew Pablo</td><td><span class="tag cc0">CC0</span> <span class="tag ccby">CC BY</span></td><td>Vérifier la licence de chaque piste. On évite les licences GPL et « SA » pour rester simple.</td></tr>
+      <tr><td><b>Scott Buckley</b> (scottbuckley.com.au)</td><td>Pièces orchestrales et émouvantes pour les moments forts</td><td><span class="tag ccby">CC BY 4.0</span></td><td>Très bonne qualité. Créditer dans le jeu.</td></tr>
+      <tr><td><b>Soundimage.org</b> (Eric Matyas)</td><td>Boucles d'ambiance et de donjon</td><td><span class="tag ccby">Crédit demandé</span></td><td>Gratuit avec crédit, usage commercial permis.</td></tr>
+      <tr><td><b>Incompetech</b> (Kevin MacLeod)</td><td>Dépannage pour combler un trou</td><td><span class="tag ccby">CC BY 4.0</span></td><td>Très connu et très utilisé, les joueurs le reconnaissent. À garder pour des pistes secondaires.</td></tr>
+      <tr><td><b>Outils gratuits</b></td><td>Retoucher et fabriquer</td><td><span class="tag libre">Libres</span></td><td>Audacity pour couper, normaliser et faire des boucles. jsfxr pour les petits sons d'interface. MuseScore 4 avec Muse Sounds pour arranger le thème du Pacte.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid g2">
+    <div class="card"><h3>Organisation dans le jeu</h3><ul>
+      <li>Cinq canaux de son, chacun réglable dans les options : Musique, Effets, Ambiance, Interface et Créatures.</li>
+      <li>Les pistes de chaque étage sont listées dans les données (<code>etages/&lt;id&gt;/audio.json</code>). Un mod peut changer la musique d'un étage sans toucher au code.</li>
+      <li>Changer une piste plus tard, même pour celle d'un compositeur, demande seulement de remplacer un fichier.</li>
+    </ul></div>
+    <div class="card"><h3>Crédits et licences</h3><ul>
+      <li>Le fichier <code>LICENCES.md</code> du dépôt, en tableau : fichier, auteur, source, licence, lien, modifié ou pas.</li>
+      <li>L'écran Crédits du jeu est généré à partir de ce fichier, ce qui couvre automatiquement tous les CC BY.</li>
+      <li>C'est aussi la liste demandée pour l'étape légale avant Steam.</li>
+    </ul></div>
+  </div>
+  <p class="note"><b>Plus tard, si les retours sont bons :</b> faire composer le thème du Pacte et les sept gardiens par un compositeur, puis remplacer les pistes une par une. Rien d'autre à changer dans le jeu.</p>
+</section>
+
+<section id="questions">
+  <div class="eyebrow">Validé par jonathan le 28 novembre 2026</div>
+  <h2>Décisions prises</h2>
+  <p>Les sept questions ouvertes ont été tranchées selon les recommandations. Elles s'appliquent au jeu à partir de maintenant.</p>
+  <div style="display:flex;flex-direction:column;gap:.7rem">
+    <div class="q"><span class="n">1</span><div><b>Interface sombre « pierre et cristal »</b><p>Elle met mieux en valeur les couleurs des éléments et la 3D.</p></div></div>
+    <div class="q"><span class="n">2</span><div><b>Cadres à coins biseautés</b><p>De la pierre taillée, comme les bâtisseurs, dans l'ambiance Warhammer.</p></div></div>
+    <div class="q"><span class="n">3</span><div><b>Contour fin</b><p>Seulement sur les personnages et les créatures, pas sur les décors.</p></div></div>
+    <div class="q"><span class="n">4</span><div><b>Prévision de combat complète par défaut</b><p>Une option dans les réglages permet de l'alléger.</p></div></div>
+    <div class="q"><span class="n">5</span><div><b>Petits sons de voix pendant les dialogues</b><p>Un son différent pour chaque personnage, sans voix enregistrée.</p></div></div>
+    <div class="q"><span class="n">6</span><div><b>Musiques gratuites trouvées en ligne</b><p>Le thème du Pacte est arrangé par Claude dans MuseScore pour donner son identité au jeu. Un compositeur viendra plus tard, si les retours sont bons.</p></div></div>
+    <div class="q"><span class="n">7</span><div><b>Les quatre polices sont gardées</b><p>Marcellus, Source Sans 3, Barlow Semi Condensed et Alegreya.</p></div></div>
+  </div>
+</section>
+
+</div>
+
+</body></html>

@@ -1,0 +1,379 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Le Reliquaire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout : une colonne de lecture ; la tour dessinée en tête à côté du lore, puis les étages, l'anatomie d'un étage, la coop, le modding, le Dehors et les questions. Mêmes polices et couleurs d'éléments que la Boussole. */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --feu: #c9471f; --vent: #4f93a8; --foudre: #b88a00; --eau: #2a62c2; --flore: #2f8443; --terre: #84603a; --faune: #a83a62;
+  --stone: #d9dcd3; --sky: #dfe7ea;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+    --stone: #252c28; --sky: #1a2327; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --feu: #f0764c; --vent: #7ec3d6; --foudre: #f0c63a; --eau: #6a9cf2; --flore: #5fc276; --terre: #c49a6c; --faune: #ef7fa6;
+  --stone: #252c28; --sky: #1a2327; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 940px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.05; }
+h2 { font-size: 1.75rem; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 66ch; }
+ul, ol { margin: 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.el { font-weight: 700; white-space: nowrap; }
+.feu { color: var(--feu); } .vent { color: var(--vent); } .foudre { color: var(--foudre); }
+.eau { color: var(--eau); } .flore { color: var(--flore); } .terre { color: var(--terre); } .faune { color: var(--faune); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+.hero-text { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.tower svg { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto; }
+.tower text { font-family: var(--body); }
+.tower .num { font-family: var(--display); font-size: 20px; }
+.tower .lbl { font-size: 13px; font-weight: 700; }
+.tower .sub { font-size: 11px; }
+
+.not { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 6px; }
+.not p { font-size: .98rem; }
+
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 32px; }
+.story div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.choice { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.choice .who { font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.choice b { font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.choice p { font-size: .95rem; }
+
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+td.n { font-family: var(--display); font-size: 1.3rem; font-variant-numeric: tabular-nums; width: 2.2em; }
+td .name { font-family: var(--display); font-size: 1.08rem; display: block; }
+tr.half td { border-bottom: 2px solid var(--muted); }
+
+.scope { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card .big { font-family: var(--display); font-size: 1.6rem; line-height: 1.1; }
+.card ul { padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+
+.anatomy { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0; border-left: 2px solid var(--line); margin-left: 6px; }
+.anatomy li { position: relative; padding: 0 0 18px 22px; display: flex; flex-direction: column; gap: 2px; }
+.anatomy li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.anatomy li:last-child { padding-bottom: 0; }
+.anatomy b { font-size: 1.02rem; }
+.anatomy p { font-size: .95rem; color: var(--muted); }
+
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 32px; }
+.split > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.split ul { padding-left: 1.1em; display: flex; flex-direction: column; gap: 6px; }
+code { font-size: .9em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+.teasers { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.teasers li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.teasers .where { font-family: var(--display); color: var(--accent); }
+
+ol.questions { padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 72ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+footer { color: var(--muted); font-size: .88rem; }
+</style>
+
+<main>
+  <div class="hero">
+    <div class="hero-text">
+      <span class="eyebrow">Pacte de Cendre · conception v0 · sans code</span>
+      <h1>Le Reliquaire</h1>
+      <p class="lead">Le jeu se passe dans une tour de sept étages. Chaque étage contient un pays entier, avec son ciel, ses saisons et ses bêtes. Les héros sont nés au premier étage. Ils montent en battant le gardien de chaque escalier, et le dernier étage s'ouvre sur le monde extérieur, où se dressent beaucoup d'autres tours comme la leur.</p>
+      <div class="not">
+        <span class="eyebrow">Ce que ce n'est pas</span>
+        <p>Personne n'est dans un jeu vidéo ni dans une simulation. La tour est un vrai bâtiment de pierre et de cristal, dans le même monde que le Dehors. Ce n'est pas non plus une prison. C'est un refuge des anciens, et ses habitants y vivent depuis toujours.</p>
+      </div>
+      <p>« Reliquaire » est le nom que les anciens donnaient à ces tours. Les noms des étages et des personnages restent des noms de travail.</p>
+    </div>
+    <figure class="tower" style="margin:0">
+      <svg viewBox="0 0 340 640" role="img" aria-labelledby="tw-t">
+        <title id="tw-t">Coupe de la tour : sept étages, de la Flore en bas à la Faune au sommet, puis la Porte du Dehors</title>
+        <!-- Dehors -->
+        <rect x="20" y="8" width="300" height="58" rx="6" fill="var(--sky)" stroke="var(--muted)" stroke-dasharray="5 5"/>
+        <text x="170" y="34" text-anchor="middle" class="lbl" fill="var(--fg)">Le Dehors</text>
+        <text x="170" y="52" text-anchor="middle" class="sub" fill="var(--muted)">grande extension après la sortie</text>
+        <path d="M170 66 L170 82" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/>
+        <!-- Floors, top to bottom: 7 → 1 -->
+        <g>
+          <rect x="70" y="82" width="200" height="66" rx="4" fill="var(--stone)" stroke="var(--faune)" stroke-width="2"/>
+          <rect x="70" y="82" width="8" height="66" fill="var(--faune)"/>
+          <text x="92" y="122" class="num" fill="var(--faune)">7</text>
+          <text x="116" y="112" class="lbl" fill="var(--fg)">Le Faîte</text>
+          <text x="116" y="130" class="sub" fill="var(--muted)">Faune · Porte du Dehors</text>
+        </g>
+        <g>
+          <rect x="60" y="156" width="220" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
+          <rect x="60" y="156" width="8" height="62" fill="var(--foudre)"/>
+          <text x="82" y="194" class="num" fill="var(--foudre)">6</text>
+          <text x="106" y="184" class="lbl" fill="var(--fg)">Le Ciel captif</text>
+          <text x="106" y="202" class="sub" fill="var(--muted)">Foudre · orage permanent</text>
+        </g>
+        <g>
+          <rect x="52" y="226" width="236" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
+          <rect x="52" y="226" width="8" height="62" fill="var(--vent)"/>
+          <text x="74" y="264" class="num" fill="var(--vent)">5</text>
+          <text x="98" y="254" class="lbl" fill="var(--fg)">Les Hauts-Vents</text>
+          <text x="98" y="272" class="sub" fill="var(--muted)">Vent · îles suspendues</text>
+        </g>
+        <g>
+          <rect x="44" y="296" width="252" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
+          <rect x="44" y="296" width="8" height="62" fill="var(--feu)"/>
+          <text x="66" y="334" class="num" fill="var(--feu)">4</text>
+          <text x="90" y="324" class="lbl" fill="var(--fg)">Les Fournaises</text>
+          <text x="90" y="342" class="sub" fill="var(--muted)">Feu · forges de l'Empire</text>
+        </g>
+        <!-- half marker -->
+        <line x1="10" y1="366" x2="330" y2="366" stroke="var(--muted)" stroke-dasharray="2 4"/>
+        <text x="330" y="380" text-anchor="end" class="sub" fill="var(--muted)">↑ moitié du ciel · moitié du sol ↓</text>
+        <g>
+          <rect x="36" y="388" width="268" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
+          <rect x="36" y="388" width="8" height="62" fill="var(--terre)"/>
+          <text x="58" y="426" class="num" fill="var(--terre)">3</text>
+          <text x="82" y="416" class="lbl" fill="var(--fg)">La Fracture</text>
+          <text x="82" y="434" class="sub" fill="var(--muted)">Terre · mines de cristal</text>
+        </g>
+        <g>
+          <rect x="28" y="458" width="284" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
+          <rect x="28" y="458" width="8" height="62" fill="var(--eau)"/>
+          <text x="50" y="496" class="num" fill="var(--eau)">2</text>
+          <text x="74" y="486" class="lbl" fill="var(--fg)">Les Bassins</text>
+          <text x="74" y="504" class="sub" fill="var(--muted)">Eau · lacs et marais</text>
+        </g>
+        <g>
+          <rect x="20" y="528" width="300" height="66" rx="4" fill="var(--stone)" stroke="var(--flore)" stroke-width="2"/>
+          <rect x="20" y="528" width="8" height="66" fill="var(--flore)"/>
+          <text x="42" y="568" class="num" fill="var(--flore)">1</text>
+          <text x="66" y="558" class="lbl" fill="var(--fg)">Les Racines</text>
+          <text x="66" y="576" class="sub" fill="var(--muted)">Flore · hameau natal · démo</text>
+        </g>
+        <text x="170" y="624" text-anchor="middle" class="sub" fill="var(--muted)">Chaque escalier entre deux étages est gardé par un gardien</text>
+      </svg>
+    </figure>
+  </div>
+
+  <section>
+    <span class="eyebrow">Le lore</span>
+    <h2>Pourquoi on vit dans une tour</h2>
+    <div class="story">
+      <div>
+        <h3>Des refuges contre la fin du monde</h3>
+        <p>L'ancienne civilisation, celle des cristaux et des machines oubliées, a vu venir une catastrophe. Elle a bâti des dizaines de tours à travers le monde. Un cœur de cristal à chaque étage y fabrique un ciel, des saisons et un pays entier. Chaque peuple est entré dans sa tour avec ses bêtes, et les portes se sont fermées.</p>
+      </div>
+      <div>
+        <h3>Nés au premier étage</h3>
+        <p>C'était il y a si longtemps que plus personne ne s'en souvient. Les habitants de l'étage 1 sont nés là, comme leurs parents. Pour eux, le monde a un plafond. Les étages du dessus et « le Dehors » sont des contes, et l'escalier est gardé par une bête que personne n'a jamais vaincue.</p>
+      </div>
+      <div>
+        <h3>Ceux qui sont restés dehors : l'Empire</h3>
+        <p>Tout le monde n'a pas eu de place dans une tour. Un peuple laissé dehors a survécu à la catastrophe, endurci par des siècles de ruines et de faim. Il est devenu l'Empire. Il voit les peuples des tours comme des privilégiés qui se sont cachés pendant qu'il souffrait. Il cherche les tours pour prendre leurs cœurs de cristal et soumettre leurs peuples. Dans notre tour, il est entré par le haut : ses troupes tiennent déjà le sommet et descendent étage par étage.</p>
+      </div>
+      <div>
+        <h3>Pourquoi les héros partent maintenant</h3>
+        <p>L'Empire pompe le cristal des étages du haut, et la forêt du premier étage se met à faner. Une nuit, les pierres du Cercle du Pacte appellent les Appelés, de un à quatre enfants du peuple selon le nombre de joueurs. Leurs créatures naissent sans élément, ce que les anciens textes annoncent comme le signe que la tour doit s'ouvrir. Les Appelés partent pour monter, et ceux qui manquent au départ sont rencontrés plus haut.</p>
+      </div>
+    </div>
+    <p>Plus on monte, plus l'Empire est présent : un poste isolé à l'étage 1, une occupation complète au sommet. Le joueur découvre l'ennemi à peu près au même rythme que le monde.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Lien avec l'alignement</span>
+    <h2>Trois façons de vaincre un gardien</h2>
+    <p>Chaque gardien est une créature ancienne et colossale. Les bâtisseurs l'ont liée à l'escalier par un sceau de cristal, avec une mission : ne laisser monter que ceux qui sont assez forts pour survivre plus haut. Une fois le gardien vaincu, chaque héros choisit quoi faire de lui. Ce choix est le plus gros moment d'alignement de l'étage.</p>
+    <div class="choices">
+      <div class="choice">
+        <span class="who flore">Bon</span>
+        <b>Libérer</b>
+        <p>On brise le sceau et le gardien est délivré de sa mission. Il devient un allié qu'on peut appeler une fois par combat de boss. En échange, l'escalier n'est plus gardé, et l'Empire peut descendre plus facilement vers l'étage.</p>
+      </div>
+      <div class="choice">
+        <span class="who">Neutre</span>
+        <b>Honorer</b>
+        <p>On laisse le gardien à son poste, en reconnaissant qu'on l'a vaincu. Il continue de protéger l'étage contre l'Empire. On gagne un fragment de sceau qui ouvre des passages cachés de la tour.</p>
+      </div>
+      <div class="choice">
+        <span class="who feu">Chaos</span>
+        <b>Absorber</b>
+        <p>On boit le cœur du gardien. Grosse montée de puissance pour le héros et sa créature, et une Marque du Chaos visible en 3D. Le gardien meurt, et le cœur de cristal de l'étage faiblit : l'étage en souffre.</p>
+      </div>
+    </div>
+    <p>La fin du jeu change selon le total des sept choix. Une tour libérée s'ouvre en grand, une tour honorée reste un refuge fort et gardé, une tour absorbée devient l'arme des héros contre l'Empire.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Les étages</span>
+    <h2>Sept étages, un élément chacun</h2>
+    <p>Les étages suivent le cercle de la <a href="https://claude.ai/artifact/SFpGTDBeXxNLpjTpQYd7wT">Boussole des éléments</a>. Les trois premiers sont la moitié du sol (plus d'endurance, ennemis qui encaissent), les trois suivants la moitié du ciel (ennemis qui frappent fort), et la Faune, au centre de la boussole, est au sommet. Chaque étage a un élément dominant et des touches de ses voisins.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Étage</th><th>Nom et élément</th><th>Pays</th><th>Ce qu'on y trouve</th><th>Gardien de l'escalier</th></tr></thead>
+        <tbody>
+          <tr><td class="n flore">1</td><td><span class="name">Les Racines</span><span class="el flore">Flore</span></td><td>Forêt profonde, clairières, hameau natal</td><td>Le tutoriel, le Pacte, les premières captures, un éclaireur de l'Empire</td><td>Une mère-racine liée par le sceau, qui repousse à chaque tour</td></tr>
+          <tr><td class="n eau">2</td><td><span class="name">Les Bassins</span><span class="el eau">Eau</span></td><td>Lacs étagés, marais, cascades qui tombent du plafond</td><td>Le bateau, un peuple de pêcheurs qui croit être seul dans la tour</td><td>Un serpent des profondeurs</td></tr>
+          <tr class="half"><td class="n terre">3</td><td><span class="name">La Fracture</span><span class="el terre">Terre</span></td><td>Gouffre, carrières, galeries</td><td>Les premières mines de l'Empire, des habitants forcés d'y travailler, le rival</td><td>Un colosse de roche, mur du sol</td></tr>
+          <tr><td class="n feu">4</td><td><span class="name">Les Fournaises</span><span class="el feu">Feu</span></td><td>Coulées de lave, forges</td><td>Les forges impériales, la Fosse (arène de combat)</td><td>Une bête de braise forgée en arme</td></tr>
+          <tr><td class="n vent">5</td><td><span class="name">Les Hauts-Vents</span><span class="el vent">Vent</span></td><td>Îles suspendues, ponts, nuages intérieurs</td><td>L'engin volant, les ruines des bâtisseurs, la vérité sur la catastrophe et sur les autres tours</td><td>Un oiseau-tempête qui n'a jamais vu le vrai ciel</td></tr>
+          <tr><td class="n foudre">6</td><td><span class="name">Le Ciel captif</span><span class="el foudre">Foudre</span></td><td>Orage permanent, machines anciennes</td><td>Les pompes de l'Empire branchées sur le cœur de la tour</td><td>Une créature-machine à moitié vivante</td></tr>
+          <tr><td class="n faune">7</td><td><span class="name">Le Faîte</span><span class="el faune">Faune</span></td><td>Sommet vivant où toutes les bêtes se croisent</td><td>Le quartier général de l'Empire dans la tour, la Porte du Dehors</td><td>Le dernier gardien, puis le général de l'Empire et sa créature fusionnée (boss final)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Si ce découpage est validé, il remplace les « 8 régions avec emblème » du dossier de conception : chaque étage est une région, et le fragment de sceau tient le rôle de l'emblème.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Taille du jeu</span>
+    <h2>La démo et le jeu complet</h2>
+    <div class="scope">
+      <div class="card">
+        <span class="eyebrow">Démo publique</span>
+        <span class="big">1 étage, en partie</span>
+        <ul>
+          <li>Le hameau, une zone de forêt et un petit donjon de l'étage 1.</li>
+          <li>Le questionnaire, le Pacte, environ 8 créatures.</li>
+          <li>Le premier gardien et son choix Libérer, Honorer ou Absorber.</li>
+          <li>Fin : l'escalier s'ouvre sur un plan de l'étage 2. Environ 30 à 45 minutes, comme prévu dans le plan de production.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Version 1.0</span>
+        <span class="big">7 étages compacts</span>
+        <ul>
+          <li>Chaque étage a la taille d'une petite région : 3 à 4 heures, 8 à 9 créatures natives.</li>
+          <li>Environ 60 créatures au total, comme visé dans le plan.</li>
+          <li>Environ 25 heures pour l'histoire, plus les secrets et le post-game.</li>
+          <li>La fin s'arrête sur la Porte du Dehors ouverte.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Extension</span>
+        <span class="big">Le Dehors</span>
+        <ul>
+          <li>Le vrai monde, en grande partie conquis par l'Empire.</li>
+          <li>Plein d'autres tours à visiter : certaines encore fermées, d'autres déjà soumises, chacune avec son peuple et ses étages.</li>
+          <li>On garde sa sauvegarde, ses héros et ses créatures.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Anatomie d'un étage</span>
+    <h2>Ce que contient chaque étage</h2>
+    <p>Tous les étages suivent le même gabarit, ce qui simplifie la production et le modding. Les données d'un étage tiennent dans un seul fichier.</p>
+    <ol class="anatomy">
+      <li><b>Le Palier</b><p>L'arrivée par l'escalier. Point de sauvegarde, téléporteur de cristal vers les autres paliers déjà ouverts.</p></li>
+      <li><b>Le hameau</b><p>Un refuge des habitants : marchands, sanctuaire du Pacte, quêtes, rumeurs sur le Dehors. Il change selon ce qu'on a fait au gardien de l'étage précédent.</p></li>
+      <li><b>Deux ou trois zones d'exploration</b><p>Le biome de l'élément dominant, avec une zone mélangée à un élément voisin. Les créatures sont visibles sur la carte, pas de rencontres aléatoires qui font perdre du temps.</p></li>
+      <li><b>Le poste de l'Empire</b><p>Un camp impérial à infiltrer ou à prendre, de plus en plus gros à chaque étage. Mini-boss, cristaux volés, indice sur la suite de l'histoire.</p></li>
+      <li><b>Un passage caché</b><p>Fermé au premier passage. Il s'ouvre plus tard avec une capacité de créature, un véhicule ou un fragment de sceau. On y trouve une créature rare et un objet qui parle du Dehors.</p></li>
+      <li><b>La Montée</b><p>L'escalier lui-même est un court donjon en spirale qui monte vers le plafond. Le gardien attend au sommet.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="eyebrow">Progression</span>
+    <h2>Monter, redescendre, revenir</h2>
+    <div class="split">
+      <div>
+        <h3>L'escalier est une porte à sens unique, la première fois</h3>
+        <ul>
+          <li>Un escalier s'ouvre en battant son gardien. Ensuite, on monte et on descend librement.</li>
+          <li>Les paliers deviennent des téléporteurs : revenir à l'étage 1 depuis le 5 prend quelques secondes.</li>
+          <li>Les étages du bas gardent du contenu pour plus tard : passages cachés, créatures rares, quêtes qui ne s'ouvrent qu'avec un objet trouvé plus haut.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Une courbe sans grind</h3>
+        <ul>
+          <li>Chaque étage est calibré pour arriver au gardien au bon niveau en jouant normalement.</li>
+          <li>Les ennemis du bas ne donnent presque plus d'expérience quand on est trop fort : on y revient pour explorer, pas pour monter de niveau.</li>
+          <li>Les prévisions de dégâts et les vrais pourcentages s'affichent avant chaque combat de gardien.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Multijoueur et modding</span>
+    <h2>Une tour pour quatre, et des étages en plus</h2>
+    <div class="split">
+      <div>
+        <h3>Coop à 4</h3>
+        <ul>
+          <li>Un joueur par héros, sur une sauvegarde partagée, comme prévu dans l'architecture.</li>
+          <li>Au sceau d'un gardien, chaque joueur choisit pour son héros. Le sort du gardien se décide à la majorité, et chaque héros garde l'alignement de son propre choix.</li>
+          <li>Les joueurs peuvent se séparer dans un étage et se retrouver au palier. Certaines salles de la Montée ont besoin de quatre héros à quatre endroits en même temps.</li>
+          <li>Le PvP a une place dans l'histoire : la Fosse de l'étage 4, où l'Empire fait combattre les habitants et leurs créatures. L'arène en ligne en est la version ouverte. Plus tard, dans le Dehors, on pourra imaginer des duels entre tours.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Étages et tours de la communauté (modding)</h3>
+        <ul>
+          <li>Comme il existe des dizaines de tours dans le monde, un mod peut ajouter une tour entière, avec son peuple, ses étages et ses créatures, sans casser l'histoire.</li>
+          <li>Plus petit : des portes scellées mènent à des étages oubliés, entre deux étages officiels. Un mod peut ajouter par exemple un étage 3 bis entre la Fracture et les Fournaises.</li>
+          <li>Un étage est un dossier de données : <code>mods/&lt;nom&gt;/etages/</code> avec le biome, l'élément, les zones, les créatures, le gardien et l'endroit où il s'insère. Une tour est une liste d'étages.</li>
+          <li>Le jeu officiel utilise le même format pour sa tour, donc tout ce que fait le jeu, un moddeur peut le faire.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Teasing de l'extension</span>
+    <h2>Le Dehors se devine dès le début</h2>
+    <p>Le joueur doit sentir pendant tout le jeu qu'il y a un monde plus grand, sans jamais le voir avant la fin.</p>
+    <ul class="teasers">
+      <li><span class="where">Étage 1</span><span>Une fissure dans le mur du hameau laisse passer une lumière d'une autre couleur que le ciel de cristal. Les enfants disent qu'elle sent la pluie.</span></li>
+      <li><span class="where">Étage 2</span><span>Une pièce d'argent frappée d'un aigle inconnu, sur le corps d'un éclaireur impérial. Elle prouve que quelqu'un vient d'ailleurs.</span></li>
+      <li><span class="where">Étage 3</span><span>Un soldat impérial capturé parle de villes, de mers et d'« autres tours ». Personne ne le croit.</span></li>
+      <li><span class="where">Étage 5</span><span>Des oiseaux migrateurs entrent par une brèche. Le bestiaire les note avec « Origine : inconnue », grisée.</span></li>
+      <li><span class="where">Étage 6</span><span>Une carte des bâtisseurs montre des dizaines de tours, dont plusieurs barrées du sceau de l'Empire.</span></li>
+      <li><span class="where">Fin</span><span>La Porte s'ouvre. On voit le vrai ciel, et au loin d'autres tours à l'horizon, dont une qui brille encore. Écran : « Le Dehors ».</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">Validé le 28 novembre</span>
+    <h2>Décisions</h2>
+    <ol class="questions">
+      <li>La tour n'est pas une prison. Les héros y sont nés, à l'étage 1, et il existe beaucoup de tours dans le monde.</li>
+      <li>L'Empire est un peuple qui a survécu dehors, sans tour.</li>
+      <li>Toutes les tours s'appellent des Reliquaires. Chaque tour porte aussi le nom de son peuple (celui de notre peuple reste à inventer).</li>
+      <li>La version 1.0 a sept étages compacts, un par élément, avec environ 60 créatures.</li>
+      <li>Face à un gardien vaincu, on choisit Libérer (bon), Honorer (neutre) ou Absorber (chaos).</li>
+      <li>En coop, le sort du gardien se décide à la majorité. L'hôte tranche en cas d'égalité, et chaque héros garde l'alignement de son propre choix.</li>
+      <li>La fin dépend de l'alignement : une tour libérée sort avec les héros, une tour honorée reste un refuge, une tour absorbée reste derrière.</li>
+    </ol>
+  </section>
+
+  <footer>Concept validé le 28 novembre 2026. Rien n'est codé. Références : <a href="https://claude.ai/artifact/GpoEaa8P5LkgmCUhZDQf6e">Dossier de démarrage</a>, <a href="https://claude.ai/artifact/SFpGTDBeXxNLpjTpQYd7wT">Boussole des éléments</a>, <a href="https://claude.ai/artifact/RKCBUsWBnoWa6M7jhpqXRD">Règles du Pacte</a>, <a href="https://claude.ai/artifact/V8L9CFxGDuqpfsAN4NgKQS">Plan de production</a>.</footer>
+</main>
+
+</body></html>

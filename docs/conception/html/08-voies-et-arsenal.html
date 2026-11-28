@@ -1,0 +1,638 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Voies et Arsenal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout : une colonne de lecture, même famille visuelle que les Règles du Pacte ; un schéma des Voies en pentagone, puis des tableaux chiffrés. */
+:root {
+  --bg: #eceee8; --surface: #f7f8f4; --sunk: #e2e5dd; --fg: #1d2420; --muted: #5b655e; --line: #cfd4ca; --accent: #6b4f2a;
+  --bon: #2c6fb0; --neutre: #6a6f68; --chaos: #a3302a; --good: #2f8443; --bad: #b23a2a;
+  --fer: #7d8388; --bronze: #9a5f2e; --argent: #8d98a1; --or: #b08a1e; --cristal: #2f8c86;
+  --display: "Marcellus", "Palatino Linotype", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+    --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; --good: #5fc276; --bad: #f07a68;
+    --fer: #9ba1a6; --bronze: #c88a55; --argent: #c3ccd3; --or: #e0bd55; --cristal: #6fd0c8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1b211e; --sunk: #232a26; --fg: #e4e8e2; --muted: #9aa59d; --line: #2e3732; --accent: #d1a96a;
+  --bon: #7fb3ec; --neutre: #a9aea6; --chaos: #f07a68; --good: #5fc276; --bad: #f07a68;
+  --fer: #9ba1a6; --bronze: #c88a55; --argent: #c3ccd3; --or: #e0bd55; --cristal: #6fd0c8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 60px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { font-size: 1.7rem; } h3 { font-size: 1.15rem; }
+p { margin: 0; max-width: 70ch; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .92rem; }
+nav.toc a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { border-color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+thead th { font-size: .85rem; background: var(--sunk); }
+td { background: var(--surface); font-size: .93rem; }
+.num { font-family: var(--mono); font-size: .84rem; font-weight: 600; white-space: nowrap; }
+.formula { margin: 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: .85rem; line-height: 1.65; color: var(--fg); white-space: pre; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.grid2 > *, .grid3 > * { min-width: 0; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.box h3 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+ul.tight { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 5px; }
+.tag { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border: 1px solid var(--line); color: var(--muted); border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.al { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border: 1px solid currentColor; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.al.bon { color: var(--bon); } .al.neutre { color: var(--neutre); } .al.chaos { color: var(--chaos); }
+.up { color: var(--good); } .down { color: var(--bad); }
+.rank { font-family: var(--display); color: var(--accent); white-space: nowrap; }
+.cost { font-family: var(--mono); font-size: .78rem; color: var(--muted); white-space: nowrap; }
+/* schéma */
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.diagram .edge { stroke: var(--line); stroke-width: 2; fill: none; }
+.diagram .diag { stroke: var(--line); stroke-width: 2; stroke-dasharray: 5 5; fill: none; }
+.diagram .node { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.diagram .nlabel { font-family: var(--display); font-size: 19px; fill: var(--fg); }
+.diagram .nrole { font-family: var(--body); font-size: 12px; fill: var(--muted); letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.diagram .elabel { font-family: var(--body); font-size: 13px; font-weight: 700; fill: var(--fg); paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }
+/* raretés */
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 6px; }
+.pips i { width: 9px; height: 9px; transform: rotate(45deg); display: inline-block; background: currentColor; }
+.pips i.off { background: transparent; border: 1px solid currentColor; }
+.r-fer { color: var(--fer); } .r-bronze { color: var(--bronze); } .r-argent { color: var(--argent); } .r-or { color: var(--or); } .r-cristal { color: var(--cristal); }
+.rname { font-weight: 700; }
+ol.questions { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 14px; max-width: 74ch; }
+ol.questions li::marker { font-family: var(--display); color: var(--accent); }
+.reco { color: var(--muted); font-size: .94rem; display: block; margin-top: 2px; }
+.reco b { color: var(--fg); }
+footer { color: var(--muted); font-size: .88rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <span class="eyebrow">Pacte de Cendre · conception v1 · validée le 28 novembre 2026</span>
+    <h1>Voies et Arsenal</h1>
+    <p class="lead">Le système de jobs (les Voies), puis l'équipement, les objets, l'artisanat et l'économie. Tout est chiffré pour qu'on puisse l'équilibrer, et tout vit dans des fichiers de données que les mods peuvent changer.</p>
+    <nav class="toc" aria-label="Sommaire">
+      <a href="#voies">Les Voies</a><a href="#liste">Les 18 Voies</a><a href="#synergies">Créature et alignement</a><a href="#build">Exemple de build</a><a href="#equipement">Équipement</a><a href="#objets">Objets</a><a href="#artisanat">Artisanat</a><a href="#economie">Économie</a><a href="#donnees">Données</a><a href="#demo">Démo</a><a href="#questions">Décisions</a>
+    </nav>
+  </header>
+
+  <!-- ============ VOIES ============ -->
+  <section id="voies">
+    <span class="eyebrow">Les jobs</span>
+    <h2>Une Voie principale, une Voie secondaire, des passifs</h2>
+    <p>On reprend le cœur de FF5 : le job qu'on porte donne ses stats et ses compétences, et ce qu'on a appris ailleurs se garde et se recombine. Changer de Voie est gratuit, partout, hors combat.</p>
+    <div class="grid3">
+      <div class="box"><h3>Voie principale</h3>
+        <ul class="tight">
+          <li>Donne ses <b>modificateurs de stats</b> (en %) tant qu'elle est portée.</li>
+          <li>Toutes ses compétences des rangs atteints.</li>
+          <li>Tous ses passifs des rangs atteints, <b>gratuits</b>.</li>
+          <li>Fixe le <b>rôle</b> du héros pour la fusion.</li>
+          <li>Gagne 100 % de la Maîtrise.</li>
+        </ul></div>
+      <div class="box"><h3>Voie secondaire</h3>
+        <ul class="tight">
+          <li>Ajoute ses compétences actives des rangs atteints, sans perte de puissance.</li>
+          <li>Pas ses stats, pas ses passifs, pas sa compétence de Légende.</li>
+          <li>Gagne 25 % de la Maîtrise.</li>
+          <li>En mode Solitaire : <b>2 Voies secondaires</b>, pour couvrir les rôles qui manquent.</li>
+        </ul></div>
+      <div class="box"><h3>Passifs équipés</h3>
+        <ul class="tight">
+          <li>Chaque passif d'une autre Voie coûte <b>1 à 3 points</b>.</li>
+          <li>Budget = 3 + 1 tous les 10 niveaux (3 au niveau 1, 8 au niveau 50).</li>
+          <li>Seuls les passifs des rangs atteints sont disponibles.</li>
+        </ul></div>
+    </div>
+
+    <h3>Les rangs et la Maîtrise</h3>
+    <p>Chaque combat gagné donne de la <b>Maîtrise</b> à la Voie principale. On monte de rang quand la Maîtrise <i>et</i> le niveau du héros sont atteints.</p>
+    <div class="grid2">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Rang</th><th>Maîtrise totale</th><th>Niveau</th><th>Ouvre</th></tr></thead>
+        <tbody>
+          <tr><td class="rank">Novice</td><td class="num">0</td><td class="num">1</td><td>2 actives, 1 passif</td></tr>
+          <tr><td class="rank">Initié</td><td class="num">60</td><td class="num">10</td><td>+2 actives, +1 passif</td></tr>
+          <tr><td class="rank">Maître</td><td class="num">240</td><td class="num">25</td><td>+1 active, +1 passif</td></tr>
+          <tr><td class="rank">Légende</td><td class="num">720</td><td class="num">45</td><td>1 compétence ultime, +1 passif</td></tr>
+        </tbody>
+      </table></div>
+<div class="formula">Maîtrise par combat = 2 + numéro de l'étage
+  élite ×3 · gardien ×10
+Étage 1 : 3 par combat  ·  étage 7 : 9 par combat
+Sur une partie complète : environ 1 800 par héros</div>
+    </div>
+    <p class="muted">Avec 1 800 points sur une partie, un héros peut finir 2 Voies en Légende, ou 7 en Maître. Il ne peut pas tout avoir : c'est le choix qui fait le build. Le contenu d'après-jeu permettra de compléter.</p>
+    <div class="box">
+      <h3>Deux ajustements des Règles du Pacte (validés)</h3>
+      <ul class="tight">
+        <li><b>Monter de rang</b> se fait par la Maîtrise au lieu des améliorations achetées. Sinon les points de stats manquent pour 18 Voies.</li>
+        <li><b>Stats à moitié prix</b> : une stat coûte moitié moins si <i>une</i> de tes Voies au rang Initié ou plus la compte parmi ses stats. Plus besoin de changer de Voie juste pour acheter moins cher, et explorer plusieurs Voies est récompensé.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ LISTE ============ -->
+  <section id="liste">
+    <span class="eyebrow">Version 1.0</span>
+    <h2>Les 18 Voies</h2>
+    <p>5 Voies de base, 10 Voies avancées (une pour chaque paire de Voies de base) et 3 Voies du Pacte liées à l'alignement. Une Voie avancée s'ouvre quand ses deux parentes sont au rang Initié et qu'on a trouvé son <b>Éclat de Voie</b>, caché dans les étages 2 à 6 (deux par étage).</p>
+
+    <figure class="diagram" style="margin:0">
+      <svg viewBox="0 0 640 500" role="img" aria-label="Pentagone des Voies : les 5 Voies de base aux sommets, et sur chaque côté ou diagonale la Voie avancée née de la paire.">
+        <!-- côtés -->
+        <line class="edge" x1="320" y1="80" x2="510" y2="218"/>
+        <line class="edge" x1="510" y1="218" x2="437" y2="442"/>
+        <line class="edge" x1="437" y1="442" x2="203" y2="442"/>
+        <line class="edge" x1="203" y1="442" x2="130" y2="218"/>
+        <line class="edge" x1="130" y1="218" x2="320" y2="80"/>
+        <!-- diagonales -->
+        <line class="diag" x1="320" y1="80" x2="437" y2="442"/>
+        <line class="diag" x1="320" y1="80" x2="203" y2="442"/>
+        <line class="diag" x1="510" y1="218" x2="203" y2="442"/>
+        <line class="diag" x1="510" y1="218" x2="130" y2="218"/>
+        <line class="diag" x1="437" y1="442" x2="130" y2="218"/>
+        <!-- Voies avancées -->
+        <text class="elabel" x="415" y="153" text-anchor="middle">Briseur</text>
+        <text class="elabel" x="474" y="334" text-anchor="middle">Lame-sort</text>
+        <text class="elabel" x="320" y="446" text-anchor="middle">Alchimiste</text>
+        <text class="elabel" x="166" y="334" text-anchor="middle">Lieur</text>
+        <text class="elabel" x="225" y="153" text-anchor="middle">Porte-Étendard</text>
+        <text class="elabel" x="384" y="262" text-anchor="middle">Runiste</text>
+        <text class="elabel" x="256" y="262" text-anchor="middle">Sentinelle</text>
+        <text class="elabel" x="360" y="346" text-anchor="middle">Ascète</text>
+        <text class="elabel" x="320" y="222" text-anchor="middle">Rôdeur</text>
+        <text class="elabel" x="280" y="346" text-anchor="middle">Oracle</text>
+        <!-- Voies de base -->
+        <circle class="node" cx="320" cy="80" r="11"/>
+        <circle class="node" cx="510" cy="218" r="11"/>
+        <circle class="node" cx="437" cy="442" r="11"/>
+        <circle class="node" cx="203" cy="442" r="11"/>
+        <circle class="node" cx="130" cy="218" r="11"/>
+        <text class="nlabel" x="320" y="44" text-anchor="middle">Rempart</text>
+        <text class="nrole" x="320" y="62" text-anchor="middle">tank</text>
+        <text class="nlabel" x="530" y="216" text-anchor="start">Lame</text>
+        <text class="nrole" x="530" y="234" text-anchor="start">dégâts physiques</text>
+        <text class="nlabel" x="452" y="478" text-anchor="start">Évocateur</text>
+        <text class="nrole" x="452" y="494" text-anchor="start">dégâts magiques</text>
+        <text class="nlabel" x="188" y="478" text-anchor="end">Guérisseur</text>
+        <text class="nrole" x="188" y="494" text-anchor="end">soin</text>
+        <text class="nlabel" x="110" y="216" text-anchor="end">Héraut</text>
+        <text class="nrole" x="110" y="234" text-anchor="end">soutien</text>
+      </svg>
+    </figure>
+
+    <h3>Les 5 Voies de base</h3>
+    <div class="table-scroll"><table style="min-width:820px">
+      <thead><tr><th>Voie</th><th>Modificateurs de stats</th><th>Stats de Voie (moitié prix)</th><th>Armes</th><th>Armures</th><th>Ouverture</th></tr></thead>
+      <tbody>
+        <tr><td><b>Rempart</b></td><td><span class="up">PV +25 % · DÉF +30 % · RÉS +15 % · Garde +10</span> · <span class="down">VIT −10 % · MAG −20 %</span></td><td>PV, DÉF, RÉS</td><td>Épée, masse, lance, bouclier</td><td>Toutes</td><td>Départ</td></tr>
+        <tr><td><b>Lame</b></td><td><span class="up">ATQ +20 % · PV +5 % · PRÉ +5 · CRIT +5</span> · <span class="down">RÉS −10 %</span></td><td>ATQ, PRÉ, CRIT</td><td>Épée, hache, lance, dague</td><td>Légère, moyenne</td><td>Départ</td></tr>
+        <tr><td><b>Évocateur</b></td><td><span class="up">MAG +25 % · RÉS +5 %</span> · <span class="down">PV −15 % · DÉF −15 %</span></td><td>MAG, DCRIT, RÉS</td><td>Bâton, focus</td><td>Légère</td><td>Étage 2</td></tr>
+        <tr><td><b>Guérisseur</b></td><td><span class="up">MAG +15 % · RÉS +15 % · VOL +20 %</span> · <span class="down">ATQ −20 %</span></td><td>MAG, VOL, RÉS</td><td>Bâton, masse, focus</td><td>Légère, moyenne</td><td>Départ</td></tr>
+        <tr><td><b>Héraut</b></td><td><span class="up">VIT +15 % · VOL +15 % · ESQ +5</span> · <span class="down">ATQ −10 % · MAG −10 %</span></td><td>VIT, VOL, ESQ</td><td>Instrument, dague, arc</td><td>Légère, moyenne</td><td>Départ</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">PRÉ, CRIT, ESQ et Garde se comptent en points de % (CRIT +5 = 5 % de plus). P = puissance de la compétence dans la formule des dégâts du Pacte (une attaque de base vaut 10).</p>
+
+    <h3>Leurs compétences, rang par rang</h3>
+    <p>Les compétences marquées <span class="tag">3 faces</span> changent selon l'alignement du héros. Le coût indiqué après un passif est celui qu'il demande quand on l'équipe depuis une autre Voie.</p>
+    <div class="grid2">
+      <div class="box"><h3>Rempart <span class="tag">tank</span></h3>
+        <ul class="tight">
+          <li><span class="rank">Novice</span> · <b>Défi</b> <span class="tag">3 faces</span> : <span class="al bon">Bon</span> Protéger (prend les coups visant un allié, 2 tours) · <span class="al neutre">Neutre</span> Provocation (attire les attaques, 2 tours) · <span class="al chaos">Chaos</span> Épines (renvoie 25 % des dégâts de mêlée reçus, 3 tours). <b>Coup de bouclier</b> P 8, jauge de la cible −200. Passif <b>Robustesse</b> : PV +10 % <span class="cost">1 pt</span></li>
+          <li><span class="rank">Initié</span> · <b>Muraille</b> : DÉF +30 % pour la rangée avant, 3 tours. <b>Fracas</b> P 11, Garde de la cible −50 %, 2 tours. Passif <b>Maniement lourd</b> : armures lourdes et boucliers sans pénalité <span class="cost">1 pt</span></li>
+          <li><span class="rank">Maître</span> · <b>Mur vivant</b> : Garde +25 pour toute l'équipe, 2 tours. Passif <b>Tenir bon</b> : survit à 1 PV une fois par combat <span class="cost">2 pts</span></li>
+          <li><span class="rank">Légende</span> · <b>Inébranlable</b> : aucun dégât subi pendant 1 tour, compétence lourde. Passif <b>Couverture</b> : intercepte 30 % des coups visant un allié sous 30 % de PV <span class="cost">3 pts</span></li>
+        </ul></div>
+      <div class="box"><h3>Lame <span class="tag">dégâts physiques</span></h3>
+        <ul class="tight">
+          <li><span class="rank">Novice</span> · <b>Taille</b> P 12. <b>Coup précis</b> P 9, PRÉ +30. Passif <b>Maniement des armes</b> : épées, haches et lances sans pénalité <span class="cost">1 pt</span></li>
+          <li><span class="rank">Initié</span> · <b>Fente</b> P 10, frappe la rangée arrière sans le malus ×0,5. <b>Taillade</b> <span class="tag">3 faces</span> P 9 : <span class="al bon">Bon</span> +10 Moral aux alliés · <span class="al neutre">Neutre</span> Perforation +20 % · <span class="al chaos">Chaos</span> Saignement 5 % PV max, 3 tours. Passif <b>Œil du duelliste</b> : CRIT +5 <span class="cost">2 pts</span></li>
+          <li><span class="rank">Maître</span> · <b>Tourbillon</b> P 7 sur toute la rangée avant. Passif <b>Second souffle</b> : jauge +150 après avoir vaincu un ennemi <span class="cost">2 pts</span></li>
+          <li><span class="rank">Légende</span> · <b>Coup de grâce</b> P 30, lourde, ×1,5 si la cible est sous 30 % de PV. Passif <b>Double frappe</b> : l'attaque de base a 25 % de chances de frapper deux fois <span class="cost">3 pts</span></li>
+        </ul></div>
+      <div class="box"><h3>Évocateur <span class="tag">dégâts magiques</span></h3>
+        <ul class="tight">
+          <li><span class="rank">Novice</span> · <b>Trait</b> P 12, élément du héros. <b>Onde</b> P 6 sur tous les ennemis. Passif <b>Maniement arcanique</b> : bâtons et focus sans pénalité <span class="cost">1 pt</span></li>
+          <li><span class="rank">Initié</span> · <b>Marque élémentaire</b> : pose l'élément du héros sans dégâts, pour préparer une réaction. <b>Sort</b> <span class="tag">3 faces</span> P 10 : <span class="al bon">Bon</span> retire un buff ennemi · <span class="al neutre">Neutre</span> ignore 20 % de RÉS · <span class="al chaos">Chaos</span> Malédiction, RÉS −15 % 3 tours. Passif <b>Concentration</b> : MAG +8 % <span class="cost">2 pts</span></li>
+          <li><span class="rank">Maître</span> · <b>Déferlante</b> P 10 sur tous. Passif <b>Écho</b> : 20 % de chances de relancer gratuitement un sort à cible unique, à 50 % de puissance <span class="cost">3 pts</span></li>
+          <li><span class="rank">Légende</span> · <b>Cataclysme</b> P 22 sur tous, lourde, ×1,25 sur les cibles marquées. Passif <b>Fil de cristal</b> : coût en PM −15 % <span class="cost">2 pts</span></li>
+        </ul></div>
+      <div class="box"><h3>Guérisseur <span class="tag">soin</span></h3>
+        <ul class="tight">
+          <li><span class="rank">Novice</span> · <b>Soin</b> <span class="tag">3 faces</span> : <span class="al bon">Bon</span> P 14 + bouclier de 10 % des PV max · <span class="al neutre">Neutre</span> P 14 · <span class="al chaos">Chaos</span> Drain, P 12 en dégâts et rend 60 % de ce qu'il inflige. <b>Purifier</b> : retire un statut. Passif <b>Maniement sacré</b> : bâtons, masses et focus sans pénalité <span class="cost">1 pt</span></li>
+          <li><span class="rank">Initié</span> · <b>Soin de groupe</b> P 7 sur tous. <b>Apaiser</b> : Moral +25. Passif <b>Mains sûres</b> : soins +10 % <span class="cost">2 pts</span></li>
+          <li><span class="rank">Maître</span> · <b>Relever</b> <span class="tag">3 faces</span> : ranime à 30 % des PV (<span class="al chaos">Chaos</span> : à 50 %, mais l'allié perd 10 % de PV max pour le combat). Passif <b>Veille</b> : régénère 2 % des PV max par tour <span class="cost">2 pts</span></li>
+          <li><span class="rank">Légende</span> · <b>Sanctuaire</b> : soin P 10 sur tous et immunité aux statuts pendant 2 tours. Passif <b>Économe</b> : PM des soins −20 % <span class="cost">2 pts</span></li>
+        </ul></div>
+      <div class="box"><h3>Héraut <span class="tag">soutien</span></h3>
+        <ul class="tight">
+          <li><span class="rank">Novice</span> · <b>Cadence</b> <span class="tag">3 faces</span> : <span class="al bon">Bon</span> Inspiration, Moral +20 et jauge +150 · <span class="al neutre">Neutre</span> jauge +250 à un allié · <span class="al chaos">Chaos</span> Cri d'effroi, Moral −20 aux ennemis. <b>Chant de guerre</b> : ATQ et MAG +15 % à l'équipe, 3 tours. Passif <b>Maniement léger</b> : instruments, dagues et arcs sans pénalité <span class="cost">1 pt</span></li>
+          <li><span class="rank">Initié</span> · <b>Discordance</b> : PRÉ −10 aux ennemis, 3 tours. <b>Ralentando</b> : jauge −250 à un ennemi. Passif <b>Voix portante</b> : buffs lancés +1 tour <span class="cost">3 pts</span></li>
+          <li><span class="rank">Maître</span> · <b>Hymne</b> : jauge +300 à tous les alliés, lourde. Passif <b>Présence</b> : pertes de Moral de l'équipe −15 % <span class="cost">2 pts</span></li>
+          <li><span class="rank">Légende</span> · <b>Ultime refrain</b> : double l'effet des buffs actifs de l'équipe pendant 2 tours. Passif <b>Tempo</b> : jauge de départ +200 <span class="cost">1 pt</span></li>
+        </ul></div>
+      <div class="box"><h3>Où mènent les Voies de base</h3>
+        <p>Chaque Voie de base a 6 actives et 4 passifs, soit 30 compétences et 20 passifs en tout. Les Voies avancées en ont autant chacune ; elles sont résumées ci-dessous par leur compétence signature et leur passif le plus recherché.</p>
+        <p class="muted small">Toute compétence a une couleur d'élément quand elle en porte un (règle déjà validée). Les compétences physiques neutres prennent l'élément gravé sur l'arme (voir Artisanat).</p>
+      </div>
+    </div>
+
+    <h3>Les 10 Voies avancées</h3>
+    <div class="table-scroll"><table style="min-width:860px">
+      <thead><tr><th>Voie</th><th>Parentes</th><th>Rôle</th><th>Modificateurs clés</th><th>Compétence signature</th><th>Passif phare</th></tr></thead>
+      <tbody>
+        <tr><td><b>Briseur</b></td><td>Rempart + Lame</td><td>Tank offensif</td><td class="num">PV +15 % · ATQ +15 % · DÉF +15 %</td><td><b>Riposte</b> : contre-attaque P 8 à chaque coup de mêlée reçu, 3 tours</td><td>Perforation +10 % <span class="cost">2 pts</span></td></tr>
+        <tr><td><b>Sentinelle</b></td><td>Rempart + Guérisseur</td><td>Tank soigneur</td><td class="num">PV +20 % · RÉS +20 % · VOL +10 %</td><td><b>Lien vital</b> : reçoit 50 % des dégâts d'un allié, 3 tours</td><td>Soins reçus +15 % <span class="cost">2 pts</span></td></tr>
+        <tr><td><b>Runiste</b></td><td>Rempart + Évocateur</td><td>Tank magique</td><td class="num">RÉS +30 % · MAG +10 % · DÉF +10 %</td><td><b>Rune d'absorption</b> : l'équipe absorbe un élément choisi en soin, 2 tours</td><td>Dégâts magiques reçus −10 % <span class="cost">2 pts</span></td></tr>
+        <tr><td><b>Porte-Étendard</b></td><td>Rempart + Héraut</td><td>Tank de moral</td><td class="num">PV +15 % · VOL +25 % · DÉF +10 %</td><td><b>Bannière</b> : aura, Moral +5 par tour et immunité à la Peur pour l'équipe</td><td>Immunité Ébranlé <span class="cost">3 pts</span></td></tr>
+        <tr><td><b>Lame-sort</b></td><td>Lame + Évocateur</td><td>Dégâts mixtes</td><td class="num">ATQ +12 % · MAG +12 %</td><td><b>Lame chargée</b> : P 14, physique et de l'élément du héros ; déclenche les réactions</td><td>Attaques de base élémentaires <span class="cost">2 pts</span></td></tr>
+        <tr><td><b>Rôdeur</b></td><td>Lame + Héraut</td><td>Dégâts et butin</td><td class="num">VIT +15 % · CRIT +8 · ESQ +5</td><td><b>Dérober</b> : vole un objet de la table de butin de la cible</td><td>Chance d'objet +25 % (multiplie) <span class="cost">3 pts</span></td></tr>
+        <tr><td><b>Ascète</b></td><td>Lame + Guérisseur</td><td>Dégâts autonomes</td><td class="num">ATQ +15 % · PV +10 % · VOL +10 %</td><td><b>Paume</b> : P 11, rend 30 % des dégâts en PV (mains nues)</td><td>Poings : CRIT +10 sans arme <span class="cost">1 pt</span></td></tr>
+        <tr><td><b>Alchimiste</b></td><td>Évocateur + Guérisseur</td><td>Objets</td><td class="num">MAG +10 % · RÉS +10 % · VOL +10 %</td><td><b>Mélange</b> : combine deux objets de la besace en un effet plus fort</td><td>Objets ×1,5 <span class="cost">2 pts</span></td></tr>
+        <tr><td><b>Oracle</b></td><td>Évocateur + Héraut</td><td>Contrôle du temps</td><td class="num">VIT +20 % · MAG +10 %</td><td><b>Inversion</b> : échange la place de deux combattants dans l'ordre des tours</td><td>Voit 12 tours à l'avance au lieu de 8 <span class="cost">1 pt</span></td></tr>
+        <tr><td><b>Lieur</b></td><td>Guérisseur + Héraut</td><td>Maître de créature</td><td class="num">VOL +20 % · VIT +10 %</td><td><b>Ordre du Pacte</b> : la créature liée joue tout de suite, à +20 % de puissance</td><td>Jauge de fusion +20 % <span class="cost">2 pts</span></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Les 3 Voies du Pacte</h3>
+    <p>Elles demandent une Voie avancée au rang Maître, le seuil d'alignement et d'avoir atteint l'étage 6. Un héros ne peut en ouvrir qu'une : celle de son alignement à ce moment-là.</p>
+    <div class="grid3">
+      <div class="box"><h3><span class="al bon">Bon</span> Porte-Serment</h3>
+        <p class="small">Alignement +40 ou plus. Les Serments donnent 50 % de bonus en plus. Signature <b>Égide</b> : l'équipe ne peut pas tomber sous 1 PV pendant 1 tour. Passif : rompre un Serment ne coûte qu'un combat au lieu de trois.</p></div>
+      <div class="box"><h3><span class="al neutre">Neutre</span> Arpenteur</h3>
+        <p class="small">Alignement entre −39 et +39. Utilise la face Bon ou Chaos de ses compétences deux fois par combat au lieu d'une. Signature <b>Bascule</b> : inverse la relation élémentaire d'une cible (une faiblesse devient une résistance et l'inverse), 2 tours.</p></div>
+      <div class="box"><h3><span class="al chaos">Chaos</span> Dévoreur</h3>
+        <p class="small">Alignement −40 ou moins. Chaque tranche de 10 d'Emprise donne +3 % d'ATQ et de MAG. Signature <b>Festin</b> : P 18, rend 100 % des dégâts en PV, Emprise +3. Passif : la possession à 100 d'Emprise n'agit seule que 5 % des tours au lieu de 10 %.</p></div>
+    </div>
+    <p class="muted small">Une Voie oubliée, secrète, attend dans un passage caché d'un étage. Les mods pourront en ajouter autant qu'ils veulent.</p>
+  </section>
+
+  <!-- ============ SYNERGIES ============ -->
+  <section id="synergies">
+    <span class="eyebrow">Synergies</span>
+    <h2>Créature, alignement et nombre de joueurs</h2>
+    <div class="grid2">
+      <div class="box"><h3>L'Accord avec la créature</h3>
+        <p>Le rôle de la Voie principale du héros se compare au rôle que la créature a appris.</p>
+        <ul class="tight">
+          <li><b>Même rôle</b> : la fusion est plus forte, puissance de fusion +20 %.</li>
+          <li><b>Rôles différents</b> : la fusion arrive plus vite, jauge de fusion +15 %.</li>
+          <li>L'élément de la créature garde son effet déjà prévu : bonus de spécialiste sur les compétences de cet élément.</li>
+        </ul>
+        <p class="muted small">Changer de Voie change donc aussi la fusion : c'est un vrai levier de build.</p></div>
+      <div class="box"><h3>Les deux fusions qui manquaient</h3>
+        <ul class="tight">
+          <li><b>Tank + Tank, Citadelle</b> : l'équipe ne subit aucun dégât pendant 1 tour, puis la fusion encaisse 50 % des dégâts reçus par les alliés pendant 3 tours.</li>
+          <li><b>Soutien + Soutien, Chœur</b> : jauge +500 pour tous les alliés et durée de tous les buffs actifs doublée.</li>
+        </ul>
+        <p class="muted small">Elles complètent le tableau de fusion du dossier, où ces deux cases étaient « à définir ».</p></div>
+      <div class="box"><h3>L'alignement</h3>
+        <ul class="tight">
+          <li>Les compétences à 3 faces suivent la règle déjà validée : le Bon donne, le Neutre équilibre, le Chaos prend.</li>
+          <li>Les Voies du Pacte sont réservées à un alignement.</li>
+          <li>L'alignement ouvre aussi des marchands différents (voir Économie).</li>
+        </ul></div>
+      <div class="box"><h3>De 1 à 4 joueurs</h3>
+        <ul class="tight">
+          <li>En Solitaire, le héros a 2 Voies secondaires : un Lame peut porter Guérisseur et Rempart à la fois.</li>
+          <li>La créature peut tenir le rôle qui manque (règle du dossier).</li>
+          <li>En coop, chaque joueur choisit ses Voies pour son héros. Aucune Voie n'est réservée à un seul héros.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ BUILD ============ -->
+  <section id="build">
+    <span class="eyebrow">Exemple chiffré</span>
+    <h2>Le build d'Aren au niveau 20</h2>
+    <p>Aren a la Lame au rang Initié, le Rempart et le Héraut au rang Initié aussi. Il porte une hache Rare et une armure lourde.</p>
+    <div class="grid2">
+      <div class="box"><h3>Ce qu'il porte</h3>
+        <ul class="tight">
+          <li><b>Principale</b> : Lame. Passifs gratuits : Maniement des armes, Œil du duelliste.</li>
+          <li><b>Secondaire</b> : Rempart, donc Défi, Coup de bouclier, Muraille et Fracas.</li>
+          <li><b>Passifs</b> (budget 5) : Robustesse 1 + Maniement lourd 1 + Voix portante 3 = 5.</li>
+          <li><b>Arme</b> : Hache Rare, niveau d'objet 20, forgée +3, affixes ATQ +6 % et CRIT +3.</li>
+          <li><b>Corps</b> : Cuirasse lourde Soignée, niveau 18, affixe PV +5 %.</li>
+          <li><b>Accessoire</b> : Anneau de cendre, Garde +8.</li>
+        </ul></div>
+<div class="formula">Hache   = (6 + 1,2 × 20) × 1,25 hache × 1,2 Rare
+        × 1,12 forge +3            = 50 ATQ
+ATQ     = (70 + 50) × (1 + 0,20 Lame + 0,06)
+                                   = 151
+PV      = (640 + 90) × (1 + 0,05 + 0,10 + 0,05)
+                                   = 876
+CRIT    = 9 + 5 Lame + 5 Œil + 3   = 22 %
+PRÉ     = 100 + 5 Lame − 5 hache   = 100 %
+VIT     = 40 × (1 − 0,05 lourd)    = 38
+
+Taille (P 12) sur DÉF 50, Perforation 15 % :
+12 × 151 ÷ 10 × 100 ÷ (100 + 42,5) ≈ 127
+avant élément, bonus et aléa</div>
+    </div>
+    <p class="muted">Sans Maniement lourd, la cuirasse perdrait 15 % de ses stats, car la Lame ne porte pas d'armure lourde. Ce point dépensé rend un tank-dégâts possible : c'est exactement le genre de choix qu'on veut.</p>
+  </section>
+
+  <!-- ============ EQUIPEMENT ============ -->
+  <section id="equipement">
+    <span class="eyebrow">L'arsenal</span>
+    <h2>Emplacements, familles et poids</h2>
+    <div class="grid2">
+      <div class="table-scroll"><table>
+        <thead><tr><th>Héros · 6 emplacements</th><th>Stat de base au niveau d'objet n</th></tr></thead>
+        <tbody>
+          <tr><td>Arme</td><td class="num">ATQ ou MAG 6 + 1,2n</td></tr>
+          <tr><td>Main gauche</td><td>Bouclier : <span class="num">DÉF 3 + 0,8n, Garde 5 à 15</span>. Focus : <span class="num">MAG 3 + 0,6n</span>. Vide si arme à deux mains.</td></tr>
+          <tr><td>Tête</td><td class="num">DÉF et RÉS 2 + 0,5n</td></tr>
+          <tr><td>Corps</td><td class="num">DÉF et RÉS 4 + n, PV 10 + 4n</td></tr>
+          <tr><td>Accessoire ×2</td><td>Pas de stat de base : une propriété fixe et des affixes</td></tr>
+        </tbody>
+      </table></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Créature · 2 emplacements</th><th>Contenu</th></tr></thead>
+        <tbody>
+          <tr><td>Harnais</td><td class="num">DÉF et RÉS 3 + 0,8n, PV 8 + 3n</td></tr>
+          <tr><td>Charme</td><td>Comme un accessoire, avec des affixes propres aux créatures (évolution, fusion)</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top:10px">Le niveau d'objet suit le niveau des ennemis de l'étage : environ 1 à 8 à l'étage 1, 45 à 50 à l'étage 7. L'arme, la main gauche, la tête et le corps se voient sur le modèle 3D.</p></div>
+    </div>
+
+    <h3>Familles d'armes</h3>
+    <div class="table-scroll"><table style="min-width:720px">
+      <thead><tr><th>Famille</th><th>Base</th><th>Particularité</th><th>Mains</th></tr></thead>
+      <tbody>
+        <tr><td>Épée</td><td class="num">ATQ ×1,00</td><td>PRÉ +5</td><td>1</td></tr>
+        <tr><td>Hache</td><td class="num">ATQ ×1,25</td><td>Perforation 15 %, PRÉ −5</td><td>2</td></tr>
+        <tr><td>Masse</td><td class="num">ATQ ×1,10</td><td>Garde adverse −30 % contre ses coups</td><td>1</td></tr>
+        <tr><td>Lance</td><td class="num">ATQ ×1,10</td><td>Malus de rangée arrière ×0,75 au lieu de ×0,5</td><td>2</td></tr>
+        <tr><td>Dague</td><td class="num">ATQ ×0,75</td><td>CRIT +8, VIT +5</td><td>1</td></tr>
+        <tr><td>Arc</td><td class="num">ATQ ×0,90</td><td>Aucun malus de rangée, ni pour le tireur ni pour la cible</td><td>2</td></tr>
+        <tr><td>Bâton</td><td class="num">MAG ×1,00</td><td>Soins +10 %</td><td>2</td></tr>
+        <tr><td>Focus</td><td class="num">MAG ×0,60</td><td>En main gauche ; dégâts de son élément +10 %</td><td>main gauche</td></tr>
+        <tr><td>Instrument</td><td class="num">MAG ×0,70</td><td>Buffs lancés +1 tour</td><td>1</td></tr>
+        <tr><td>Poings</td><td class="num">—</td><td>Sans arme ; l'Ascète en tire ses bonus</td><td>0</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="grid2">
+      <div class="box"><h3>Poids des armures</h3>
+        <ul class="tight">
+          <li><b>Légère</b> : DÉF ×0,7, RÉS ×1,1, ESQ +2 par pièce.</li>
+          <li><b>Moyenne</b> : DÉF ×1, RÉS ×1.</li>
+          <li><b>Lourde</b> : DÉF ×1,4, RÉS ×0,8, VIT −5 % par pièce.</li>
+        </ul></div>
+      <div class="box"><h3>Tout se porte, rien n'est interdit</h3>
+        <p>Un héros peut porter n'importe quelle pièce. Si sa Voie principale ne l'autorise pas, la pièce perd <b>15 % de ses stats de base</b>, et c'est affiché. Le passif Maniement correspondant supprime cette perte, quelle que soit la Voie portée.</p></div>
+    </div>
+
+    <h3>Raretés</h3>
+    <p>Les couleurs sont déjà prises par les éléments. Les raretés se lisent donc par un <b>métal</b> et un nombre de losanges, jamais par une couleur vive.</p>
+    <div class="table-scroll"><table style="min-width:760px">
+      <thead><tr><th>Rareté</th><th>Affixes</th><th>Stats de base</th><th>Forge max</th><th>Où la trouver</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pips r-fer"><i></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i></span><span class="rname r-fer">Commun</span> · fer</td><td class="num">0</td><td class="num">×1,00</td><td class="num">+3</td><td>Boutiques, butin courant</td></tr>
+        <tr><td><span class="pips r-bronze"><i></i><i></i><i class="off"></i><i class="off"></i><i class="off"></i></span><span class="rname r-bronze">Soigné</span> · bronze</td><td class="num">1</td><td class="num">×1,10</td><td class="num">+5</td><td>Boutiques, butin</td></tr>
+        <tr><td><span class="pips r-argent"><i></i><i></i><i></i><i class="off"></i><i class="off"></i></span><span class="rname r-argent">Rare</span> · argent</td><td class="num">2</td><td class="num">×1,20</td><td class="num">+7</td><td>Butin, élites, marchand itinérant</td></tr>
+        <tr><td><span class="pips r-or"><i></i><i></i><i></i><i></i><i class="off"></i></span><span class="rname r-or">Épique</span> · or</td><td class="num">3</td><td class="num">×1,30</td><td class="num">+10</td><td>Élites, gardiens, panoplies</td></tr>
+        <tr><td><span class="pips r-cristal"><i></i><i></i><i></i><i></i><i></i></span><span class="rname r-cristal">Relique</span> · cristal</td><td class="num">2 fixes + 1 propriété unique</td><td class="num">×1,35</td><td class="num">+10</td><td>Une par gardien, plus les secrets. Nommée, unique.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">Exemple de Relique : <b>Sève-Mère</b>, bâton laissé par la Mère-Racine. MAG, soins +10 %, et chaque soin fait repousser la cible de 2 % de ses PV max pendant 2 tours.</p>
+
+    <h3>Affixes</h3>
+    <p>Chaque affixe a une fourchette qui grandit avec le niveau d'objet. Le jeu affiche la valeur exacte, la fourchette possible et la <b>qualité</b> du tirage (où elle se place dans la fourchette, de 0 à 100 %). Les bonus en % vont dans le groupe des bonus additifs du Pacte : ils s'additionnent entre eux.</p>
+<div class="formula">Plafond au niveau d'objet n = plafond au niveau 50 × (0,3 + 0,7 × n ÷ 50)
+Valeur tirée entre 50 % et 100 % du plafond</div>
+    <div class="table-scroll"><table style="min-width:760px">
+      <thead><tr><th>Affixe</th><th>Au niveau 50</th><th>Emplacements</th><th>Affixe</th><th>Au niveau 50</th><th>Emplacements</th></tr></thead>
+      <tbody>
+        <tr><td>ATQ ou MAG</td><td class="num">+6 à +12 %</td><td>Arme, accessoire</td><td>Perforation</td><td class="num">+5 à +10 %</td><td>Arme</td></tr>
+        <tr><td>PV</td><td class="num">+7 à +15 %</td><td>Corps, tête, harnais</td><td>Garde</td><td class="num">+4 à +8</td><td>Main gauche, accessoire</td></tr>
+        <tr><td>DÉF ou RÉS</td><td class="num">+8 à +16 %</td><td>Armures</td><td>VOL</td><td class="num">+6 à +12</td><td>Tête, accessoire</td></tr>
+        <tr><td>VIT</td><td class="num">+3 à +6</td><td>Corps léger, accessoire</td><td>Dégâts d'un élément</td><td class="num">+8 à +15 %</td><td>Arme, focus, charme</td></tr>
+        <tr><td>PRÉ</td><td class="num">+4 à +8</td><td>Arme, tête</td><td>Dégâts reçus d'un élément</td><td class="num">−8 à −15 %</td><td>Armures, harnais</td></tr>
+        <tr><td>ESQ</td><td class="num">+3 à +5</td><td>Armure légère, accessoire</td><td>Pertes de Moral</td><td class="num">−8 à −15 %</td><td>Tête, accessoire</td></tr>
+        <tr><td>CRIT</td><td class="num">+3 à +6</td><td>Arme, accessoire</td><td>Jauge de départ</td><td class="num">+100 à +200</td><td>Accessoire</td></tr>
+        <tr><td>DCRIT</td><td class="num">+12 à +25 %</td><td>Arme</td><td>Soins donnés ou reçus</td><td class="num">+6 à +12 %</td><td>Arme, accessoire</td></tr>
+        <tr><td>Maîtrise gagnée</td><td class="num">+10 à +20 %</td><td>Accessoire</td><td>Jauge de fusion</td><td class="num">+8 à +15 %</td><td>Charme</td></tr>
+        <tr><td>Emprise gagnée <span class="al chaos">Chaos</span></td><td class="num">−15 à −30 %</td><td>Accessoire</td><td>Points d'évolution</td><td class="num">+10 à +20 %</td><td>Charme</td></tr>
+      </tbody>
+    </table></div>
+    <div class="box"><h3>Panoplies</h3>
+      <p>Une panoplie Épique par étage (7) et une par Voie du Pacte (3). Deux pièces donnent un petit bonus, quatre pièces un effet qui change la façon de jouer. Exemple, <b>Écorce des Racines</b> : 2 pièces, DÉF +10 % ; 4 pièces, la règle de repousse de la Flore (5 % des PV max par tour) s'applique au porteur, et il devient faible au Feu comme une créature Flore.</p></div>
+  </section>
+
+  <!-- ============ OBJETS ============ -->
+  <section id="objets">
+    <span class="eyebrow">Objets</span>
+    <h2>Consommables, besace et capture</h2>
+    <p>Utiliser un objet en combat prend le tour. Chaque héros a une <b>besace de combat</b> de 6 emplacements, 5 objets par emplacement. Ce qu'on emporte est un choix, comme l'équipement. Hors combat, l'inventaire est illimité.</p>
+    <div class="table-scroll"><table style="min-width:720px">
+      <thead><tr><th>Objet</th><th>Effet</th><th>Prix</th><th>Dès</th></tr></thead>
+      <tbody>
+        <tr><td>Baume</td><td>Rend 30 % des PV max</td><td class="num">50</td><td>Étage 1</td></tr>
+        <tr><td>Grand baume</td><td>Rend 60 % des PV max</td><td class="num">220</td><td>Étage 3</td></tr>
+        <tr><td>Élixir</td><td>Rend 100 % des PV et des PM, Moral +20</td><td class="num">900</td><td>Étage 5</td></tr>
+        <tr><td>Fiole d'éther</td><td>Rend 30 % des PM max</td><td class="num">80</td><td>Étage 1</td></tr>
+        <tr><td>Remède</td><td>Retire un statut (poison, sommeil, paralysie, confusion, silence)</td><td class="num">40</td><td>Étage 1</td></tr>
+        <tr><td>Sel de courage</td><td>Moral +30, retire la Peur</td><td class="num">120</td><td>Étage 2</td></tr>
+        <tr><td>Bandage</td><td>Retire une Blessure grave</td><td class="num">150</td><td>Étage 2</td></tr>
+        <tr><td>Tonique</td><td>Une stat +20 % pendant 3 tours (un tonique par stat)</td><td class="num">100</td><td>Étage 2</td></tr>
+        <tr><td>Bombe d'élément</td><td>Dégâts fixes de 12 × niveau d'objet, de son élément, sur une rangée ; ignore DÉF et RÉS</td><td class="num">15 × n</td><td>Étage 1</td></tr>
+        <tr><td>Phénix de cendre</td><td>Ranime à 25 % des PV</td><td class="num">600</td><td>Étage 3</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+      <div class="box"><h3>Sceaux de Pacte (capture)</h3>
+        <ul class="tight">
+          <li><b>Sceau simple</b> : +0 point de capture · <span class="num">30</span></li>
+          <li><b>Sceau tressé</b> : +15 points · <span class="num">150</span></li>
+          <li><b>Sceau royal</b> : +30 points · <span class="num">600</span></li>
+          <li><b>Sceau d'élément</b> : +25 points sur une créature de cet élément · <span class="num">250</span></li>
+        </ul>
+        <p class="muted small">La chance exacte s'affiche avant de lancer le sceau, panique comprise (règle validée du Pacte).</p></div>
+      <div class="box"><h3>Ce qui ne s'achète pas</h3>
+        <ul class="tight">
+          <li><b>Essences d'élément</b> : +5 points d'évolution vers un élément pour une créature. Butin rare et gardiens.</li>
+          <li><b>Rite de purification</b> : Emprise −25. Un par étage, caché.</li>
+          <li><b>Éclats de Voie</b> : ouvrent les Voies avancées.</li>
+          <li><b>Objets clés</b> : ouvrent passages et étages.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ ARTISANAT ============ -->
+  <section id="artisanat">
+    <span class="eyebrow">Artisanat</span>
+    <h2>Forge, remodelage, gravure et démontage</h2>
+    <p>Aucune opération ne peut échouer. On voit le résultat exact avant de payer, sauf pour le remodelage qui propose trois tirages et laisse garder l'ancien.</p>
+    <div class="grid2">
+      <div class="box"><h3>Forge (+1 à +10)</h3>
+<div class="formula">Chaque niveau de forge : stats de base +4 %
+Coût du niveau k = 10 % du prix de base × k
+  + k matériaux communs (dès +6 : 1 matériau rare)
+De +0 à +10 : 5,5 fois le prix de base</div>
+        <p class="muted small">La limite dépend de la rareté (voir le tableau des raretés).</p></div>
+      <div class="box"><h3>Remodelage</h3>
+        <ul class="tight">
+          <li>On choisit <b>un</b> affixe d'un objet. Ce sera toujours le même pour cet objet.</li>
+          <li>Le jeu tire 3 nouvelles valeurs ou affixes ; on en garde un, ou l'ancien.</li>
+          <li>Coût : 20 % du prix de base, puis ×1,5 à chaque fois sur le même objet.</li>
+        </ul>
+        <p class="muted small">Un objet presque parfait reste précieux, sans qu'on puisse tout refaire à l'infini.</p></div>
+      <div class="box"><h3>Gravure d'élément</h3>
+        <p>Un <b>Noyau d'élément</b> (8 % sur les créatures de cet élément) grave une arme. Ses attaques de base et ses compétences physiques neutres prennent cet élément, avec les multiplicateurs de la Boussole. Une arme porte un seul élément ; regraver coûte un nouveau noyau.</p></div>
+      <div class="box"><h3>Démontage et recettes</h3>
+        <ul class="tight">
+          <li>Démonter rend de la <b>Poussière de cristal</b> : 1, 3, 9, 27 selon la rareté. Elle paie la forge et les recettes.</li>
+          <li>Chaque espèce de créature laisse 2 matériaux communs et 1 rare (dans le Bestiaire).</li>
+          <li>Les recettes (consommables, sceaux, accessoires) se trouvent dans le monde. L'Alchimiste en double l'effet.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ ECONOMIE ============ -->
+  <section id="economie">
+    <span class="eyebrow">Économie</span>
+    <h2>Les Éclats, et ce qu'on peut se payer</h2>
+    <p>La monnaie, ce sont les <b>Éclats</b> : des fragments de cristal, la même ressource que l'Empire arrache aux cœurs des tours. Chaque achat rappelle ce qui est en jeu. Il n'y a aucun achat en argent réel : tout se gagne en jouant.</p>
+<div class="formula">Éclats par ennemi vaincu = 3 × son niveau
+Prix d'une pièce Commune = 25 × niveau d'objet
+  (arme ×1,5 · accessoire ×1,2 · Soigné ×2 · Rare ×4)
+Revente : 25 % du prix (40 % pour un héros Neutre)</div>
+    <div class="table-scroll"><table style="min-width:700px">
+      <thead><tr><th>Étage</th><th>Niveau moyen</th><th>Éclats gagnés sur l'étage (4 héros)</th><th>Arme Commune</th><th>Équipement Commun complet d'un héros</th></tr></thead>
+      <tbody>
+        <tr><td>1 Les Racines</td><td class="num">5</td><td class="num">≈ 2 250</td><td class="num">190</td><td class="num">860</td></tr>
+        <tr><td>2 Les Bassins</td><td class="num">12</td><td class="num">≈ 5 400</td><td class="num">450</td><td class="num">2 060</td></tr>
+        <tr><td>3 La Fracture</td><td class="num">19</td><td class="num">≈ 8 550</td><td class="num">710</td><td class="num">3 270</td></tr>
+        <tr><td>4 Les Fournaises</td><td class="num">26</td><td class="num">≈ 11 700</td><td class="num">980</td><td class="num">4 470</td></tr>
+        <tr><td>5 Les Hauts-Vents</td><td class="num">33</td><td class="num">≈ 14 850</td><td class="num">1 240</td><td class="num">5 680</td></tr>
+        <tr><td>6 Le Ciel captif</td><td class="num">40</td><td class="num">≈ 18 000</td><td class="num">1 500</td><td class="num">6 880</td></tr>
+        <tr><td>7 Le Faîte</td><td class="num">47</td><td class="num">≈ 21 150</td><td class="num">1 760</td><td class="num">8 080</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted">Calcul sur environ 50 combats par étage de 3 ennemis. Avec 4 héros, les Éclats d'un étage paient les deux tiers d'un équipement Commun pour l'équipe : le butin et l'artisanat font le reste. En solo, il y a moins d'ennemis par groupe, donc moins d'Éclats, mais un seul héros à équiper.</p>
+
+    <div class="grid3">
+      <div class="box"><h3>Boutiques</h3>
+        <ul class="tight">
+          <li>Un marchand par hameau : Commun et Soigné, consommables, sceaux.</li>
+          <li>Un marchand itinérant par étage, avec 3 pièces Rares qui changent à chaque montée d'étage.</li>
+          <li>La Fosse (étage 4) : Jetons de la Fosse contre accessoires et cosmétiques.</li>
+        </ul></div>
+      <div class="box"><h3>Marchands selon l'alignement</h3>
+        <ul class="tight">
+          <li><span class="al bon">Bon</span> Confiance du hameau : prix −10 % et des <b>Offrandes</b>, objets bénis liés aux Serments.</li>
+          <li><span class="al neutre">Neutre</span> Troc : revente à 40 % au lieu de 25 %.</li>
+          <li><span class="al chaos">Chaos</span> Marché noir au poste de l'Empire : objets <b>Maudits</b>, un affixe très fort et un défaut, comme les Marques.</li>
+        </ul></div>
+      <div class="box"><h3>Où va l'argent</h3>
+        <p>La forge, le remodelage qui coûte de plus en plus cher, les sceaux et les consommables. Les soins au palier et les téléporteurs restent gratuits, pour ne pas punir l'exploration.</p></div>
+    </div>
+
+    <h3>Butin</h3>
+    <div class="table-scroll"><table style="min-width:700px">
+      <thead><tr><th>Source</th><th>Chance d'objet</th><th>Commun</th><th>Soigné</th><th>Rare</th><th>Épique</th><th>Relique</th></tr></thead>
+      <tbody>
+        <tr><td>Ennemi normal</td><td class="num">12 %</td><td class="num">70 %</td><td class="num">25 %</td><td class="num">5 %</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr><td>Élite</td><td class="num">100 %</td><td class="num">—</td><td class="num">55 %</td><td class="num">35 %</td><td class="num">10 %</td><td class="num">—</td></tr>
+        <tr><td>Gardien</td><td class="num">100 %</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">1 garanti</td><td class="num">1 garantie</td></tr>
+        <tr><td>Coffre</td><td colspan="6">Contenu fixe, placé à la main. Pas de hasard : un coffre a toujours le même contenu.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+      <div class="box"><h3>Persévérance</h3>
+        <p>Chaque combat sans objet ajoute <b>+2 points</b> à la chance d'objet du suivant, jusqu'à ce qu'un objet tombe. La valeur est affichée. Les longues séries sans rien disparaissent, sans dé caché.</p></div>
+      <div class="box"><h3>En coop</h3>
+        <p>Une bourse d'Éclats commune, et un butin <b>propre à chaque joueur</b> : chacun voit et ramasse ses objets, personne ne prend ceux des autres. Les échanges entre joueurs sont libres. En PvP classé, les niveaux et les objets sont ramenés au même niveau d'objet pour que le combat reste juste.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ DONNEES ============ -->
+  <section id="donnees">
+    <span class="eyebrow">Modding</span>
+    <h2>Tout dans des fichiers de données</h2>
+    <p>Rien de ce qui est sur cette page n'est écrit dans le code. Le jeu de base est le mod « base », et un mod peut ajouter une Voie, une famille d'arme ou un marchand sans toucher au reste.</p>
+    <div class="table-scroll"><table style="min-width:640px">
+      <thead><tr><th>Fichier</th><th>Contient</th></tr></thead>
+      <tbody>
+        <tr><td class="num">voies</td><td>Rôle, parentes, conditions (rang, Éclat, alignement, étage), modificateurs, stats de Voie, armes et armures permises, compétences et passifs par rang</td></tr>
+        <tr><td class="num">passifs</td><td>Effet, coût en points, Voie d'origine</td></tr>
+        <tr><td class="num">familles</td><td>Familles d'armes et poids d'armures, multiplicateurs, mains, modèle 3D</td></tr>
+        <tr><td class="num">objets</td><td>Pièces d'équipement, Reliques, consommables, sceaux, objets clés</td></tr>
+        <tr><td class="num">raretes · affixes</td><td>Nombre d'affixes, plafonds au niveau 50, emplacements permis, groupe de bonus</td></tr>
+        <tr><td class="num">panoplies</td><td>Pièces, bonus à 2 et à 4 pièces</td></tr>
+        <tr><td class="num">boutiques</td><td>Inventaires par hameau, conditions d'alignement, prix</td></tr>
+        <tr><td class="num">butin</td><td>Tables par ennemi, élite, gardien et coffre ; Persévérance</td></tr>
+        <tr><td class="num">recettes · forge</td><td>Ingrédients, résultats, coûts de forge et de remodelage</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted small">Chaque entrée a un identifiant stable et des clés de traduction, comme les créatures et les compétences déjà en place.</p>
+  </section>
+
+  <!-- ============ DEMO ============ -->
+  <section id="demo">
+    <span class="eyebrow">Vertical slice</span>
+    <h2>Ce qui entre dans la démo de l'étage 1</h2>
+    <p>La démo est fixée : étage 1, en solo, 6 à 8 animaux, <b>4 Voies</b>. Voici l'équipement minimal qu'il lui faut, rien de plus.</p>
+    <div class="grid2">
+      <div class="box"><h3>Voies</h3>
+        <ul class="tight">
+          <li>Rempart, Lame, Guérisseur et Héraut, au rang Novice (la démo s'arrête vers le niveau 8 à 10).</li>
+          <li>En solo, le héros a 2 Voies secondaires et des passifs d'autres Voies : la démo montre déjà le mélange.</li>
+          <li>Les fusions Citadelle et Chœur, si la fusion est dans la démo.</li>
+        </ul></div>
+      <div class="box"><h3>Arsenal</h3>
+        <ul class="tight">
+          <li>Environ 20 pièces : épée, hache, bâton, instrument, bouclier, 3 poids d'armure.</li>
+          <li>Raretés Commun à Rare, 8 affixes, la Relique Sève-Mère.</li>
+          <li>Le marchand de Souchebrune, la forge jusqu'à +3, 6 consommables et le sceau simple.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ DECISIONS ============ -->
+  <section id="questions">
+    <span class="eyebrow">Validé par jonathan le 28 novembre 2026</span>
+    <h2>Décisions</h2>
+    <ol class="questions">
+      <li>On monte de rang par la Maîtrise gagnée en combat (60, 240, 720) et le niveau (10, 25, 45).<span class="reco">Remplace l'ancienne règle des améliorations achetées. Reporté dans les Règles du Pacte.</span></li>
+      <li>Une stat est à moitié prix si une de tes Voies au rang Initié ou plus la compte parmi ses stats.<span class="reco">Reporté dans les Règles du Pacte.</span></li>
+      <li>Tout équipement se porte ; hors de sa Voie, une pièce perd 15 % de ses stats de base.<span class="reco">Les passifs Maniement suppriment cette perte.</span></li>
+      <li>La démo a 4 Voies : Rempart, Lame, Guérisseur, Héraut. L'Évocateur s'ouvre à l'étage 2.<span class="reco">Démo : étage 1, en solo, 6 à 8 animaux.</span></li>
+      <li>Les raretés se lisent par un métal et des losanges, sans couleur vive.<span class="reco">Les couleurs restent réservées aux éléments.</span></li>
+      <li>La monnaie s'appelle les Éclats.<span class="reco">Aucun achat en argent réel.</span></li>
+      <li>En coop : bourse d'Éclats commune et butin propre à chaque joueur.<span class="reco">Échanges libres entre joueurs.</span></li>
+      <li>Les marchands changent selon l'alignement : Offrandes (Bon), Troc (Neutre), Marché noir (Chaos).</li>
+      <li>En mode Solitaire, le héros a deux Voies secondaires.</li>
+      <li>Les fusions manquantes sont Citadelle (tank + tank) et Chœur (soutien + soutien).<span class="reco">Valeurs à ajuster en test.</span></li>
+    </ol>
+  </section>
+
+  <footer>Pacte de Cendre · Voies et Arsenal v1 · validé le 28 novembre 2026 · s'appuie sur les Règles du Pacte, la Boussole des éléments, le Bestiaire et Le Reliquaire. Tous les chiffres sont des points de départ à vérifier avec le simulateur de combats.</footer>
+</main>
+
+</body></html>
