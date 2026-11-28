@@ -450,20 +450,26 @@ func _menu_cibles(c, id: String) -> void:
 		match comp.type:
 			"degats":
 				if r.nourrit:
-					texte += "   le soigne +%d" % r.min
+					texte += "\nl'élément le soigne : +%d PV" % r.min
 					col = C_BUFF
 				else:
-					texte += "   %d–%d · %d %%" % [r.min, r.max, int(r.touche)]
+					texte += "\n%d–%d dégâts · touche %d %% · critique %d %%" % [r.min, r.max, int(r.touche), int(r.crit)]
+					if r.mult > 1.0:
+						texte += " · efficace"
+					elif r.mult < 1.0:
+						texte += " · résiste"
 					if r.mult > 1.0:
 						col = Color(1.0, 0.70, 0.40)
 					elif r.mult < 1.0:
 						col = C_GRIS
 			"soin":
-				texte += "   +%d  (%d/%d)" % [r.min, cible.pv, cible.pv_max]
+				texte += "\nsoin +%d PV · actuellement %d / %d" % [r.min, cible.pv, cible.pv_max]
 		var b := _bouton(texte, col, func(): soumettre_action(_action(c, id, cible)))
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
 			_montrer_fiche(Regles.detail(c, cible, comp, r) + "\n\n" + _fiche_combattant(cible)))
+	_retour = func(): _menu_competences(c)
+	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
 	_focus_premier()
@@ -492,6 +498,8 @@ func _bouton(texte: String, couleur: Color, action: Callable) -> Button:
 	b.add_theme_color_override("font_focus_color", couleur.lightened(0.25))
 	b.add_theme_color_override("font_hover_color", couleur.lightened(0.25))
 	b.pressed.connect(action)
+	# La souris donne aussi le focus : la fiche suit le survol comme au clavier.
+	b.mouse_entered.connect(func(): b.grab_focus())
 	_menu.add_child(b)
 	return b
 
@@ -527,7 +535,20 @@ func _focus_premier() -> void:
 		(_menu.get_child(0) as Button).grab_focus.call_deferred()
 
 
+## Retour au menu précédent (Échap, B, clic droit). Vide = pas de retour possible.
+var _retour := Callable()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var annuler: bool = event.is_action_pressed("ui_cancel") or (
+		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
+	if annuler and _retour.is_valid():
+		get_viewport().set_input_as_handled()
+		_retour.call()
+
+
 func _vider_menu() -> void:
+	_retour = Callable()
 	_titre_menu.text = ""
 	for enfant in _menu.get_children():
 		_menu.remove_child(enfant)
@@ -974,9 +995,21 @@ func _creer_interface() -> void:
 	_titre_menu.add_theme_color_override("font_color", C_OR)
 	_titre_menu.add_theme_font_size_override("font_size", 18)
 	colonne.add_child(_titre_menu)
+	# La liste défile si elle est trop longue (le focus la fait suivre).
+	var defil := ScrollContainer.new()
+	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil.follow_focus = true
+	colonne.add_child(defil)
 	_menu = VBoxContainer.new()
+	_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_menu.add_theme_constant_override("separation", 4)
-	colonne.add_child(_menu)
+	defil.add_child(_menu)
+	var aide := Label.new()
+	aide.text = "Entrée / A : valider   ·   Échap / B / clic droit : retour"
+	aide.add_theme_font_size_override("font_size", 11)
+	aide.add_theme_color_override("font_color", C_GRIS)
+	colonne.add_child(aide)
 
 	_banniere = Label.new()
 	_banniere.set_anchors_preset(Control.PRESET_FULL_RECT)

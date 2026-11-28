@@ -183,6 +183,7 @@ func _ecran(surtitre: String, titre: String, texte: String, options: Array, coul
 			b.add_theme_color_override("font_color", coul.lightened(0.35))
 		var index := i
 		b.pressed.connect(func(): _choisi.emit(index))
+		b.mouse_entered.connect(func(): b.grab_focus())
 		if detail.is_valid():
 			b.focus_entered.connect(func(): _fiche.text = detail.call(index))
 	if _boutons.get_child_count() > 0:
