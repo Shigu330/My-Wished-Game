@@ -18,8 +18,9 @@ const Combattant := preload("res://scripts/combat/combattant.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
+const Voies := preload("res://scripts/systeme/voies.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Créature", "Pacte", "Sac", "Journal", "Équipement"]
+const ONGLETS := ["Statistiques", "Compétences", "Voies", "Équipement", "Créature", "Pacte", "Sac", "Journal"]
 
 ## Ce que veut dire chaque stat, pour la ligne de détail.
 const SENS := {
@@ -90,8 +91,6 @@ func _ready() -> void:
 		b.text = ONGLETS[i]
 		b.flat = true
 		b.toggle_mode = true
-		b.disabled = ONGLETS[i] == "Équipement"
-		b.tooltip_text = "Arrive avec les Voies." if b.disabled else ""
 		b.add_theme_font_size_override("font_size", 17)
 		b.pressed.connect(func(): _choisir_onglet(i))
 		_onglets.add_child(b)
@@ -190,15 +189,12 @@ func _label(texte: String, taille: int, couleur: Color, police := "texte") -> La
 func _preparer() -> void:
 	for id in Partie.equipe_active():
 		id = str(id)
-		var d := Donnees.entree("combattants", "combattants", id).duplicate(true)
+		var d := Voies.fiche(id)
 		if d.is_empty():
 			continue
-		d.id = id
 		var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
-		for st in modifs:
-			d[st] = modifs[st]
 		var h = Combattant.creer(d)
-		_c[id] = {"c": h, "base": d, "modifs": modifs}
+		_c[id] = {"c": h, "base": d, "modifs": modifs, "origines": d._origines}
 		_ordre.append({"cle": id, "nom": str(d.get("nom", id)), "niveau": int(d.get("niveau", 1)), "creature": false, "id_heros": id})
 		var cr := Partie.creature(id)
 		if not cr.is_empty() and not Creature.animal(cr.animal).is_empty():
@@ -222,6 +218,7 @@ func _choisir(cle: String) -> void:
 	if cle == _sel:
 		return
 	_sel = cle
+	_emplacement_choisi = ""
 	if _liste:
 		for b in _liste.get_children():
 			if b is Button:
@@ -231,9 +228,8 @@ func _choisir(cle: String) -> void:
 
 
 func _choisir_onglet(i: int) -> void:
-	if ONGLETS[i] == "Équipement":
-		return
 	_onglet = i
+	_emplacement_choisi = ""
 	for j in _onglets.get_child_count():
 		var b: Button = _onglets.get_child(j)
 		b.button_pressed = j == i
@@ -375,6 +371,10 @@ func _maj_contenu() -> void:
 			_onglet_creature()
 		"Pacte":
 			_onglet_pacte()
+		"Voies":
+			_onglet_voies()
+		"Équipement":
+			_onglet_equipement()
 		"Sac":
 			_onglet_sac()
 		"Journal":
@@ -430,6 +430,8 @@ func _ligne_stats(cells: Array, entete := false, stat := "") -> Control:
 ## Base, équipement et bonus d'une stat : {base, equip, bonus, total}.
 func _origine(s: String) -> Dictionary:
 	var e: Dictionary = _c[_sel]
+	if e.has("origines") and e.origines.has(s):
+		return e.origines[s]
 	var c = e.c
 	var total: float = c.base(s)
 	var depart := total
@@ -477,12 +479,13 @@ func _detail_stat(s: String) -> void:
 	if o.bonus != 0.0:
 		morceaux.append("%s de bonus" % _txt(s, o.bonus, true))
 	var t := "[b][color=#%s]%s %s[/color][/b] = %s." % [Charte.couleur("ivoire").to_html(false), nom, _txt(s, o.total), " ".join(morceaux)]
+	if o.has("lignes"):
+		t += "\n[color=#%s]%s[/color]" % [Charte.couleur("brume").to_html(false), " · ".join(PackedStringArray(o.lignes))]
 	t += "\n" + str(SENS.get(s, ""))
 	if s == "volonte":
 		t += " Ici : chaque perte réduite de %d %%." % int(round(100.0 - 10000.0 / (100.0 + o.total)))
 	elif s == "defense" or s == "resistance":
 		t += " Ici : dégâts reçus ×%.2f." % (30.0 / (30.0 + o.total))
-	t += "\n[color=#%s]Équipement et points à répartir : avec les Voies.[/color]" % Color("4c5a66").to_html(false)
 	_detail.text = t
 
 
@@ -599,6 +602,266 @@ func _onglet_pacte() -> void:
 		_contenu.add_child(_label("Aucun grand choix pour l'instant.", 14, Charte.couleur("brume")))
 
 
+# --- Voies ---
+
+## Recalcule la fiche d'un héros après un changement (Voie, passif, équipement).
+func _recalculer(id: String) -> void:
+	var d := Voies.fiche(id)
+	_c[id] = {"c": Combattant.creer(d), "base": d, "modifs": Partie.modifs_combattants.get(id, {}), "origines": d._origines}
+	_maj_portrait()
+
+
+## Une ligne cliquable (style des lignes de stats) : texte à gauche, valeur à droite.
+func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callable, survol: Callable) -> Button:
+	var bt := Button.new()
+	bt.focus_mode = Control.FOCUS_ALL
+	bt.custom_minimum_size.y = 32
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0, 0, 0, 0)
+	normal.border_width_bottom = 1
+	normal.border_color = Color("1f2a35")
+	var on := normal.duplicate() as StyleBoxFlat
+	on.bg_color = Color(Charte.couleur("cristal"), 0.10)
+	on.border_width_left = 3
+	on.border_color = Charte.couleur("cristal")
+	bt.add_theme_stylebox_override("normal", normal)
+	for etat in ["focus", "hover", "pressed"]:
+		bt.add_theme_stylebox_override(etat, on)
+	bt.focus_entered.connect(survol)
+	bt.mouse_entered.connect(func(): bt.grab_focus())
+	bt.pressed.connect(action)
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 8
+	h.offset_right = -8
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bt.add_child(h)
+	var g := _label(texte, 16, couleur)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.clip_text = true
+	h.add_child(g)
+	var dr := _label(droite, 14, Charte.couleur("brume"), "chiffres")
+	dr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(dr)
+	return bt
+
+
+func _titre_section(t: String) -> void:
+	_contenu.add_child(_espace(6))
+	_contenu.add_child(_label(t, 12, Charte.couleur("brume"), "chiffres"))
+
+
+func _heros_sel() -> String:
+	var e := _entree()
+	if e.is_empty() or e.creature:
+		return ""
+	return str(e.id_heros)
+
+
+## Rouvre l'onglet en gardant le focus sur la ligne de même clé.
+func _rafraichir(id: String, garder := "") -> void:
+	_recalculer(id)
+	_maj_contenu()
+	if garder != "":
+		for b in _contenu.get_children():
+			if b is Button and b.get_meta("cle", "") == garder:
+				b.grab_focus.call_deferred()
+				return
+
+
+func _texte_voie(id: String, k: String) -> String:
+	var v := Voies.voie(k)
+	var mods: PackedStringArray = []
+	for st in v.get("mods", {}):
+		var val := float(v.mods[st])
+		if st in Combattant.STATS_PLATES:
+			mods.append("%s %+d" % [Voies.NOMS_STATS_COURTS.get(st, st), int(val)])
+		else:
+			mods.append("%s %+d %%" % [Voies.NOMS_STATS_COURTS.get(st, st), int(round(val * 100.0))])
+	var t := "[b][color=#%s]%s[/color][/b] · %s\n%s\n" % [Charte.couleur("ivoire").to_html(false), v.get("nom", k), v.get("role", ""), v.get("desc", "")]
+	t += "Stats (Voie principale) : %s\n" % ", ".join(mods)
+	var fam: PackedStringArray = []
+	for f in v.get("armes", []) + v.get("armures", []):
+		fam.append(str(Voies.NOMS_FAMILLES.get(f, f)))
+	t += "Porte sans perte : %s\n" % ", ".join(fam)
+	var rangs: Array = Voies.regles().get("rangs", [])
+	var r := Voies.rang(id, k)
+	for i in rangs.size():
+		var bloc: Dictionary = v.get("rangs", {}).get(str(rangs[i].id), {})
+		if bloc.is_empty():
+			continue
+		var cs: PackedStringArray = []
+		for a in bloc.get("actives", []):
+			cs.append(str(Donnees.entree("competences", "competences", Voies.face(a, id)).get("nom", a)))
+		if bloc.has("passif"):
+			cs.append("passif " + str(Voies.passif(bloc.passif).get("nom", bloc.passif)))
+		var col := Charte.couleur("ivoire") if i <= r else Color("4c5a66")
+		t += "[color=#%s]%s (%d Maîtrise, niv. %d) : %s[/color]\n" % [col.to_html(false), rangs[i].nom, int(rangs[i].maitrise), int(rangs[i].niveau), ", ".join(cs)]
+	return t
+
+
+func _onglet_voies() -> void:
+	var id := _heros_sel()
+	if id == "":
+		_contenu.add_child(_label("Les Voies sont celles des héros. Choisis un héros à gauche.", 15, Charte.couleur("brume")))
+		return
+	var e := Voies.etat(id)
+	var nb := Voies.nb_secondaires()
+	_contenu.add_child(_label("Niveau %d · XP %d / %d" % [int(e.niveau), int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 18, Charte.couleur("or_pale"), "titre"))
+	var aide := _label("Entrée : Voie principale (ses stats, ses passifs, toute la Maîtrise). Clic droit ou S : Voie secondaire (ses compétences seulement, 25 %% de la Maîtrise). Secondaires possibles : %d." % nb, 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	_titre_section("VOIES")
+	var premier: Button = null
+	for k in Voies.voies():
+		var v := Voies.voie(k)
+		var role := "principale" if k == e.voie else ("secondaire" if k in e.secondaires else "")
+		var suiv := Voies.rang_suivant(id, k)
+		var droite := "%s · Maîtrise %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))
+		var kk: String = k
+		var b := _bouton_ligne("%s%s" % [v.get("nom", k), ("  · " + role) if role != "" else ""], droite, col,
+			func():
+				Voies.choisir_voie(id, kk)
+				_rafraichir(id, "voie_" + kk),
+			func(): _detail.text = _texte_voie(id, kk))
+		b.set_meta("cle", "voie_" + kk)
+		b.gui_input.connect(func(ev):
+			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
+				ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_S)
+			if sec:
+				b.accept_event()
+				if not Voies.basculer_secondaire(id, kk):
+					_detail.text = "[color=#f29a8f]Impossible : c'est la Voie principale, ou les %d place(s) de secondaire sont prises.[/color]" % nb
+				else:
+					_rafraichir(id, "voie_" + kk))
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	# Passifs.
+	_titre_section("PASSIFS · %d / %d POINTS" % [Voies.cout_passifs(id), Voies.budget_passifs(id)])
+	for p in Voies.ouvert(id, str(e.voie)).passifs:
+		var ps := Voies.passif(str(p))
+		var pp := str(p)
+		var b := _bouton_ligne(str(ps.get("nom", p)), "de la Voie · gratuit", Charte.couleur("or_pale"), func(): pass,
+			func(): _detail.text = "[b]%s[/b] (passif de la Voie principale, gratuit)\n%s" % [ps.get("nom", pp), ps.get("desc", "")])
+		_contenu.add_child(b)
+	var dispo := Voies.passifs_disponibles(id)
+	if dispo.is_empty():
+		_contenu.add_child(_label("Aucun autre passif ouvert pour l'instant.", 13, Charte.couleur("brume")))
+	for p in dispo:
+		var ps := Voies.passif(str(p))
+		var pp := str(p)
+		var porte: bool = pp in e.passifs
+		var b := _bouton_ligne(("Équipé : " if porte else "") + str(ps.get("nom", p)), "%s · %d pt" % [Voies.voie(str(ps.get("voie", ""))).get("nom", ""), int(ps.get("cout", 1))],
+			Charte.couleur("cristal") if porte else Charte.couleur("ivoire"),
+			func():
+				if not Voies.basculer_passif(id, pp):
+					_detail.text = "[color=#f29a8f]Pas assez de points de passif (%d / %d).[/color]" % [Voies.cout_passifs(id), Voies.budget_passifs(id)]
+				else:
+					_rafraichir(id, "passif_" + pp),
+			func(): _detail.text = "[b]%s[/b] · coûte %d point(s)\n%s\nEntrée : %s." % [ps.get("nom", pp), int(ps.get("cout", 1)), ps.get("desc", ""), "retirer" if porte else "équiper"])
+		b.set_meta("cle", "passif_" + pp)
+		_contenu.add_child(b)
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+# --- Équipement ---
+
+var _emplacement_choisi := ""
+
+
+func _onglet_equipement() -> void:
+	var id := _heros_sel()
+	if id == "":
+		_contenu.add_child(_label("Une créature ne porte pas d'équipement (harnais et charmes : plus tard).", 15, Charte.couleur("brume")))
+		return
+	if _emplacement_choisi != "":
+		_liste_pieces(id, _emplacement_choisi)
+		return
+	var e := Voies.etat(id)
+	_contenu.add_child(_label("Voie principale : %s" % Voies.voie(str(e.voie)).get("nom", ""), 16, Charte.couleur("or_pale"), "titre"))
+	var aide := _label("Hors de sa Voie, une pièce perd 15 % de ses stats de base (un passif Maniement l'évite). Entrée : changer.", 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	_contenu.add_child(_espace(6))
+	var premier: Button = null
+	for em in Voies.EMPLACEMENTS:
+		var o := str(e.equipement.get(em, ""))
+		var nom := str(Voies.objet(o).get("nom", o)) if o != "" else "—"
+		var perte := o != "" and not Voies.manie(id, o)
+		var emm: String = em
+		var b := _bouton_ligne("%s : %s" % [Voies.NOMS_EMPLACEMENTS[em], nom], ("hors Voie −15 %" if perte else ""),
+			Charte.couleur("ivoire") if o != "" else Charte.couleur("brume"),
+			func():
+				_emplacement_choisi = emm
+				_maj_contenu(),
+			func(): _detail.text = _texte_piece(id, o) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.")
+		b.set_meta("cle", "em_" + em)
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+func _texte_piece(id: String, o: String) -> String:
+	var ob := Voies.objet(o)
+	var t := "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Charte.couleur("ivoire").to_html(false), ob.get("nom", o), Voies.resume_piece(o), ob.get("desc", "")]
+	if not Voies.manie(id, o):
+		t += "\n[color=#f29a8f]Hors de la Voie principale : −15 % des stats de base.[/color]"
+	return t
+
+
+func _retour_emplacements(em: String) -> void:
+	_emplacement_choisi = ""
+	_maj_contenu()
+	for b in _contenu.get_children():
+		if b is Button and b.get_meta("cle", "") == "em_" + em:
+			b.grab_focus.call_deferred()
+
+
+func _liste_pieces(id: String, em: String) -> void:
+	_contenu.add_child(_label("%s — choisir" % Voies.NOMS_EMPLACEMENTS[em], 18, Charte.couleur("or_pale"), "titre"))
+	var premier: Button = null
+	var e := Voies.etat(id)
+	for o in Partie.inventaire.keys():
+		if not em in Voies.emplacements_de(str(o)):
+			continue
+		var oo := str(o)
+		var deltas := Voies.comparer_sur(id, oo, em)
+		var b := _bouton_ligne("%s ×%d" % [Voies.objet(oo).get("nom", oo), int(Partie.inventaire[o])], ("hors Voie −15 %" if not Voies.manie(id, oo) else ""),
+			Charte.couleur("ivoire"),
+			func():
+				Voies.equiper(id, em, oo)
+				_recalculer(id)
+				_retour_emplacements(em),
+			func(): _detail.text = _texte_piece(id, oo) + "\nSi tu la portes : " + Voies.texte_deltas(deltas))
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	if e.equipement.has(em):
+		var b := _bouton_ligne("Retirer %s" % Voies.objet(str(e.equipement[em])).get("nom", ""), "", Charte.couleur("brume"),
+			func():
+				Voies.equiper(id, em, "")
+				_recalculer(id)
+				_retour_emplacements(em),
+			func(): _detail.text = "La pièce retourne dans le sac.")
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	var r := _bouton_ligne("← Retour", "", Charte.couleur("brume"), func(): _retour_emplacements(em), func(): _detail.text = "")
+	_contenu.add_child(r)
+	if premier == null:
+		premier = r
+		_detail.text = "Rien dans le sac pour cet emplacement. Les boutiques et les coffres en ont."
+	premier.grab_focus.call_deferred()
+
+
 # --- Sac (commun au groupe) ---
 
 func _onglet_sac() -> void:
@@ -651,16 +914,16 @@ func _espace(h: int) -> Control:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("equipe") or event.is_action_pressed("pause"):
+	if event.is_action_pressed("ui_cancel") and _emplacement_choisi != "" and ONGLETS[_onglet] == "Équipement":
+		get_viewport().set_input_as_handled()
+		_retour_emplacements(_emplacement_choisi)
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("equipe") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		fermer()
 	elif event.is_action_pressed("carte"):
 		var sens := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 		var i := _onglet
-		for k in ONGLETS.size():
-			i = posmod(i + sens, ONGLETS.size())
-			if ONGLETS[i] != "Équipement":
-				break
+		i = posmod(i + sens, ONGLETS.size())
 		_choisir_onglet(i)
 		get_viewport().set_input_as_handled()
 

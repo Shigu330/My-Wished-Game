@@ -10,6 +10,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 ## Revente : 25 % du prix (Voies et arsenal, Économie).
 const PART_REVENTE := 0.25
+const Voies := preload("res://scripts/systeme/voies.gd")
 
 var id_boutique := ""
 var _vente := false
@@ -182,6 +183,17 @@ func _montrer(id: String) -> void:
 			t += " · il te manque %d Éclats." % (int(o.get("prix", 0)) - Partie.argent)
 	if o.get("combat", false):
 		t += "\n[color=#%s]Utilisable en combat par un héros : prend son tour.[/color]" % Charte.couleur("brume").to_html(false)
+	if o.has("equipement"):
+		t += "\n[color=#%s]%s[/color]" % [Charte.couleur("brume").to_html(false), Voies.resume_piece(id)]
+		for h in Partie.equipe_active():
+			var cmp := Voies.comparer(str(h), id)
+			if cmp.is_empty():
+				continue
+			var nom_h := str(Donnees.entree("combattants", "combattants", str(h)).get("nom", h))
+			var ancien := str(Voies.objet(cmp.ancien).get("nom", "rien")) if cmp.ancien != "" else "rien"
+			t += "\n%s, à la place de %s : %s" % [nom_h, ancien, Voies.texte_deltas(cmp.deltas)]
+			if cmp.perte:
+				t += " [color=#f29a8f](hors de sa Voie : −15 % des stats de base)[/color]"
 	t += "\nPossédé : %d" % int(Partie.inventaire.get(id, 0))
 	_detail.text = t
 

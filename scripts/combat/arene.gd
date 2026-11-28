@@ -13,6 +13,7 @@ const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
+const Voies := preload("res://scripts/systeme/voies.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
@@ -504,8 +505,36 @@ func _experience() -> void:
 		if c.camp == "ennemis" and not c.enfui:
 			eclats += 3 * int(c.niveau)
 	Partie.ajouter_argent(eclats)
-	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque créature[/b]" % xp,
+	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque héros et chaque créature[/b]" % xp,
 		"[color=#%s]Éclats : +%d (bourse : %d)[/color]" % [C_OR.to_html(false), eclats, Partie.argent]]
+	# Héros : niveaux et Maîtrise de leurs Voies.
+	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
+	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
+	var pts := Voies.points_maitrise(1, elite, gardien)
+	for c in combattants:
+		if c.creature or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
+			continue
+		var e := Voies.etat(c.id)
+		for niv in Voies.gagner_xp(c.id, xp):
+			var gains: PackedStringArray = []
+			for s in niv.gains:
+				gains.append("%s %+d" % [Combattant.NOMS_STATS.get(s, s), niv.gains[s]])
+			lignes.append("[color=#%s][b]%s passe au niveau %d ![/b][/color] %s" % [C_OR.to_html(false), c.nom, niv.niveau, ", ".join(gains)])
+		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), c.nom, int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))])
+		for m in Voies.gagner_maitrise(c.id, pts):
+			var v := Voies.voie(m.voie)
+			var suiv := Voies.rang_suivant(c.id, m.voie)
+			var t := "%s · %s : Maîtrise +%s (%d)" % [c.nom, v.get("nom", m.voie), str(snappedf(m.apres - m.avant, 0.01)).replace(".", ","), int(m.apres)]
+			if not suiv.is_empty():
+				t += " · %s à %d Maîtrise et niveau %d" % [suiv.nom, int(suiv.maitrise), int(suiv.niveau)]
+			lignes.append("[color=#%s]%s[/color]" % [C_GRIS.to_html(false), t])
+			if m.rang_monte:
+				var ouv := Voies.ouvert(c.id, m.voie)
+				var noms: PackedStringArray = []
+				for a in ouv.actives:
+					noms.append(str(COMPETENCES.get(Voies.face(a, c.id), {}).get("nom", a)))
+				lignes.append("[color=#%s][b]%s devient %s %s ![/b] Compétences : %s.[/color]" % [C_OR.to_html(false), c.nom,
+					v.get("nom", m.voie), Voies.nom_rang(Voies.rang(c.id, m.voie)), ", ".join(noms)])
 	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
 	for c in combattants:
 		if not c.creature:
@@ -590,6 +619,8 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 	var cibles := combattants.filter(func(c): return c.camp == camp_cible and c.vivant())
 	if comp.type == "capture":
 		return cibles.filter(func(c): return c.sauvage)
+	if comp.get("exclut_soi", false):
+		cibles.erase(acteur)
 	if camp_cible != acteur.camp:
 		var provocateurs := cibles.filter(func(c): return c.provoque())
 		if not provocateurs.is_empty() and acteur.camp == "ennemis":
@@ -604,6 +635,13 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 func _executer(acteur, id: String, cible) -> void:
 	var comp: Dictionary = COMPETENCES[id]
 	var coul := _couleur_comp(comp).to_html(false)
+	# Protéger (Rempart, face Bon) : le protecteur prend le coup à la place de l'allié.
+	if comp.type == "degats" and acteur.camp != cible.camp:
+		var p = _protecteur(cible)
+		if p != null:
+			_ecrire("[color=#%s]%s s'interpose devant %s.[/color]" % [C_ALLIE.to_html(false), p.nom, cible.nom])
+			_bulle(p, "Protège", C_ALLIE, 0.9)
+			cible = p
 	var r := Regles.prevoir(acteur, cible, comp)
 	match comp.type:
 		"degats":
@@ -625,7 +663,13 @@ func _executer(acteur, id: String, cible) -> void:
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
 					acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), res.montant])
 			else:
+				# Bouclier (Soin béni) : absorbe d'abord.
+				var absorbe := _absorber(cible, int(res.montant))
+				res.montant = int(res.montant) - absorbe
+				if absorbe > 0:
+					_bulle(cible, "Bouclier −%d" % absorbe, C_ALLIE, 1.2)
 				cible.pv = maxi(0, cible.pv - res.montant)
+				_apres_coup(acteur, cible, comp, int(res.montant))
 				var texte := str(res.montant)
 				var col := C_TEXTE
 				if r.mult > 1.0:
@@ -679,6 +723,10 @@ func _executer(acteur, id: String, cible) -> void:
 		"soin":
 			cible.pv = mini(cible.pv_max, cible.pv + r.min)
 			_bulle(cible, "+%d" % r.min, C_BUFF)
+			if comp.has("bouclier_pct"):
+				var pts := int(round(cible.pv_max * float(comp.bouclier_pct) / 100.0))
+				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": float(pts), "tours": 2}, cible == acteur)
+				_bulle(cible, "Bouclier %d" % pts, C_ALLIE, 0.9)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]+%d PV[/color]." % [
 				acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), r.min])
 		"passer":
@@ -687,14 +735,77 @@ func _executer(acteur, id: String, cible) -> void:
 			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
 		"effet":
 			var textes: PackedStringArray = []
-			for e in comp.effets:
+			for e0 in comp.effets:
+				var e: Dictionary = e0
+				if e.stat == "protege":
+					e = e.duplicate()
+					e.par = acteur.id
 				cible.ajouter_effet(e, cible == acteur)
 				var positif: bool = e.valeur > 0.0
 				textes.append(Combattant.texte_effet(e))
 				_bulle(cible, _tag_effet(e), C_BUFF if positif else C_DEBUFF, 0.6 + textes.size() * 0.35)
+			if comp.has("moral"):
+				var m := float(comp.moral)
+				if m >= 0.0:
+					cible.gagner_moral(m)
+				else:
+					cible.perdre_moral(-m)
+				textes.append("Moral %+d" % int(m))
+				_bulle(cible, "Moral %+d" % int(m), C_MORAL if m > 0 else C_DEBUFF, 0.6 + textes.size() * 0.35)
+			if comp.has("jauge"):
+				cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
+				textes.append("jauge %+d" % int(comp.jauge))
+			if comp.get("purge", false):
+				var n_avant: int = cible.effets.size()
+				cible.effets = cible.effets.filter(func(x): return x.valeur > 0.0)
+				textes.append("%d effet(s) négatif(s) retiré(s)" % (n_avant - cible.effets.size()))
+				_bulle(cible, "Purifié", C_BUFF, 0.9)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
 	_maj_interface()
 	await get_tree().create_timer(0.45).timeout
+
+
+## Qui protège ce combattant (effet « protege » posé par un allié encore debout), sinon null.
+func _protecteur(cible):
+	for e in cible.effets:
+		if e.stat == "protege":
+			for x in combattants:
+				if x.id == e.get("par", "") and x != cible and x.vivant() and x.camp == cible.camp:
+					return x
+	return null
+
+
+## Le bouclier absorbe une partie des dégâts. Renvoie ce qui a été absorbé.
+func _absorber(cible, montant: int) -> int:
+	for e in cible.effets:
+		if e.stat == "bouclier" and e.valeur > 0.0:
+			var a := mini(montant, int(e.valeur))
+			e.valeur -= a
+			if e.valeur <= 0.0:
+				cible.effets.erase(e)
+			return a
+	return 0
+
+
+## Après un coup qui porte : Épines (renvoi), Drain, recul de jauge.
+func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
+	if montant <= 0:
+		return
+	var renvoi: float = cible.modificateur("renvoi")
+	if renvoi > 0.0 and comp.get("portee", "") == "melee" and acteur.vivant():
+		var r := int(round(montant * renvoi))
+		if r > 0:
+			acteur.pv = maxi(1, acteur.pv - r)  # les épines blessent, elles ne tuent pas
+			_bulle(acteur, "Épines −%d" % r, C_DEBUFF, 0.9)
+			_ecrire("Les épines de %s renvoient %d dégâts à %s." % [cible.nom, r, acteur.nom])
+	if comp.has("drain"):
+		var soin := int(round(montant * float(comp.drain)))
+		acteur.pv = mini(acteur.pv_max, acteur.pv + soin)
+		_bulle(acteur, "+%d" % soin, C_BUFF, 0.9)
+		_ecrire("%s draine %d PV." % [acteur.nom, soin])
+	if comp.has("jauge") and cible.vivant():
+		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
+		_ecrire("La jauge de %s recule de %d." % [cible.nom, -int(comp.jauge)])
 
 
 # --- Triche (appelé par la console) ---
@@ -1232,11 +1343,15 @@ func _fiches(ids: Array) -> Array:
 		if d.is_empty():
 			push_warning("Combattant inconnu : " + str(id))
 			continue
-		d.id = id
-		# Stats changées par la triche (console) ou la progression.
-		var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
-		for s in modifs:
-			d[s] = modifs[s]
+		if d.get("camp", "") == "heros":
+			# Héros : niveau, Voies, passifs et équipement (voies.gd), triche comprise.
+			d = Voies.fiche(str(id))
+		else:
+			d.id = id
+			# Stats changées par la triche (console).
+			var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
+			for s in modifs:
+				d[s] = modifs[s]
 		var comps: Array = d.get("competences", [])
 		d.competences = comps.filter(func(c): return COMPETENCES.has(c))
 		if d.competences.is_empty():

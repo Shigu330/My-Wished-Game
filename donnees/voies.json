@@ -1,0 +1,75 @@
+{
+	"_doc": "Voies (jobs) des héros. mods : stats en % (0.25 = +25 %) ; pour precision, esquive, critique, degats_crit et parade, en points. stats_voie : stats à moitié prix (Règles du Pacte, à venir). armes / armures : familles et poids portés sans perte (sinon -15 % des stats de base de la pièce). rangs : compétences actives et passif ouverts à chaque rang. Une compétence avec « faces » change selon l'alignement du héros (bon / neutre / chaos). Un mod peut ajouter une Voie ou un passif.",
+	"regles": {
+		"rangs": [
+			{"id": "novice", "nom": "Novice", "maitrise": 0, "niveau": 1},
+			{"id": "initie", "nom": "Initié", "maitrise": 60, "niveau": 10},
+			{"id": "maitre", "nom": "Maître", "maitrise": 240, "niveau": 25},
+			{"id": "legende", "nom": "Légende", "maitrise": 720, "niveau": 45}
+		],
+		"maitrise_base": 2,
+		"maitrise_par_etage": 1,
+		"maitrise_elite": 3,
+		"maitrise_gardien": 10,
+		"part_secondaire": 0.25,
+		"budget_passifs": 3,
+		"budget_par_10_niveaux": 1,
+		"secondaires": 1,
+		"secondaires_solitaire": 2,
+		"perte_hors_voie": 0.15,
+		"croissance": {"pv_max": 10, "attaque": 1.4, "defense": 1.0, "magie": 1.4, "resistance": 1.0, "vitesse": 0.4, "volonte": 0.6},
+		"niveau_max": 50
+	},
+	"heros": {
+		"aren": {"voie": "rempart", "equipement": {"arme": "epee_fer", "main_gauche": "bouclier_bois", "corps": "tunique_lin"}},
+		"kael": {"voie": "lame", "equipement": {"arme": "epee_fer", "corps": "tunique_lin"}},
+		"lys": {"voie": "guerisseur", "equipement": {"arme": "baton_frene", "corps": "tunique_lin"}},
+		"sena": {"voie": "heraut", "equipement": {"arme": "flute_roseau", "corps": "tunique_lin"}}
+	},
+	"voies": {
+		"rempart": {
+			"nom": "Rempart", "role": "tank", "desc": "Le mur de l'équipe : il prend les coups pour les autres.",
+			"mods": {"pv_max": 0.25, "defense": 0.30, "resistance": 0.15, "parade": 10, "vitesse": -0.10, "magie": -0.20},
+			"stats_voie": ["pv_max", "defense", "resistance"],
+			"armes": ["epee", "masse", "lance", "bouclier"], "armures": ["legere", "moyenne", "lourde"],
+			"rangs": {
+				"novice": {"actives": ["defi", "coup_bouclier"], "passif": "robustesse"},
+				"initie": {"actives": [], "passif": "maniement_lourd"}
+			}
+		},
+		"lame": {
+			"nom": "Lame", "role": "dégâts", "desc": "Frappe fort et juste, au corps à corps.",
+			"mods": {"attaque": 0.20, "pv_max": 0.05, "precision": 5, "critique": 5, "resistance": -0.10},
+			"stats_voie": ["attaque", "precision", "critique"],
+			"armes": ["epee", "hache", "lance", "dague"], "armures": ["legere", "moyenne"],
+			"rangs": {
+				"novice": {"actives": ["taille", "coup_precis"], "passif": "maniement_armes"}
+			}
+		},
+		"guerisseur": {
+			"nom": "Guérisseur", "role": "soin", "desc": "Garde l'équipe debout. Au Chaos, le soin devient un drain.",
+			"mods": {"magie": 0.15, "resistance": 0.15, "volonte": 0.20, "attaque": -0.20},
+			"stats_voie": ["magie", "volonte", "resistance"],
+			"armes": ["baton", "masse", "focus"], "armures": ["legere", "moyenne"],
+			"rangs": {
+				"novice": {"actives": ["soin_voie", "purifier"], "passif": "maniement_sacre"}
+			}
+		},
+		"heraut": {
+			"nom": "Héraut", "role": "soutien", "desc": "Donne le rythme : jauge, Moral et bonus pour toute l'équipe.",
+			"mods": {"vitesse": 0.15, "volonte": 0.15, "esquive": 5, "attaque": -0.10, "magie": -0.10},
+			"stats_voie": ["vitesse", "volonte", "esquive"],
+			"armes": ["instrument", "dague", "arc"], "armures": ["legere", "moyenne"],
+			"rangs": {
+				"novice": {"actives": ["cadence", "chant_de_guerre"], "passif": "maniement_leger"}
+			}
+		}
+	},
+	"passifs": {
+		"robustesse": {"nom": "Robustesse", "voie": "rempart", "cout": 1, "desc": "PV +10 %.", "mods": {"pv_max": 0.10}},
+		"maniement_lourd": {"nom": "Maniement lourd", "voie": "rempart", "cout": 1, "desc": "Armures lourdes et boucliers sans perte, quelle que soit la Voie.", "maniement": ["lourde", "bouclier"]},
+		"maniement_armes": {"nom": "Maniement des armes", "voie": "lame", "cout": 1, "desc": "Épées, haches et lances sans perte, quelle que soit la Voie.", "maniement": ["epee", "hache", "lance"]},
+		"maniement_sacre": {"nom": "Maniement sacré", "voie": "guerisseur", "cout": 1, "desc": "Bâtons, masses et focus sans perte, quelle que soit la Voie.", "maniement": ["baton", "masse", "focus"]},
+		"maniement_leger": {"nom": "Maniement léger", "voie": "heraut", "cout": 1, "desc": "Instruments, dagues et arcs sans perte, quelle que soit la Voie.", "maniement": ["instrument", "dague", "arc"]}
+	}
+}

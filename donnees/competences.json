@@ -397,6 +397,20 @@
 				}
 			],
 			"desc": "Un nuage gris tombe de la couronne : toute l'équipe adverse perd 15 points de Précision pendant 2 tours."
-		}
+		},
+		"defi": {"nom": "Défi", "voie": "rempart", "type": "effet", "element": "neutre", "cible": "soi", "faces": {"bon": "proteger", "chaos": "epines_defi"}, "effets": [{"id": "provoque", "stat": "provoque", "valeur": 1.0, "tours": 2}], "desc": "Neutre : Provocation, attire les attaques ennemies pendant 2 tours. Change selon l'alignement (Bon : Protéger · Chaos : Épines)."},
+		"proteger": {"nom": "Protéger", "voie": "rempart", "type": "effet", "element": "neutre", "cible": "allie", "exclut_soi": true, "effets": [{"id": "protege", "stat": "protege", "valeur": 1.0, "tours": 2}], "desc": "Défi, face Bon. Pendant 2 tours, les coups qui visent cet allié frappent le lanceur à sa place."},
+		"epines_defi": {"nom": "Épines", "voie": "rempart", "type": "effet", "element": "neutre", "cible": "soi", "effets": [{"id": "renvoi", "stat": "renvoi", "valeur": 0.25, "tours": 3}], "desc": "Défi, face Chaos. Pendant 3 tours, renvoie 25 % des dégâts de mêlée reçus à l'attaquant."},
+		"coup_bouclier": {"nom": "Coup de bouclier", "voie": "rempart", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 0.8, "cible": "ennemi", "portee": "melee", "jauge": -200, "desc": "Coup sec qui sonne la cible : sa jauge de tour recule de 200."},
+		"taille": {"nom": "Taille", "voie": "lame", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 1.2, "cible": "ennemi", "portee": "melee", "desc": "Un coup ample et lourd."},
+		"coup_precis": {"nom": "Coup précis", "voie": "lame", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 0.9, "cible": "ennemi", "portee": "melee", "precision_bonus": 30, "desc": "Vise la faille : PRÉ +30 pour ce coup."},
+		"soin_voie": {"nom": "Soin", "voie": "guerisseur", "type": "soin", "element": "neutre", "puissance": 1.4, "cible": "allie", "faces": {"bon": "soin_beni", "chaos": "drain"}, "desc": "Neutre : rend des PV à un allié (MAG). Change selon l'alignement (Bon : Soin béni · Chaos : Drain)."},
+		"soin_beni": {"nom": "Soin béni", "voie": "guerisseur", "type": "soin", "element": "neutre", "puissance": 1.4, "cible": "allie", "bouclier_pct": 10, "desc": "Soin, face Bon. Rend des PV et pose un bouclier de 10 % des PV max (2 tours) qui absorbe les dégâts."},
+		"drain": {"nom": "Drain", "voie": "guerisseur", "type": "degats", "nature": "magique", "element": "neutre", "puissance": 1.2, "cible": "ennemi", "portee": "distance", "drain": 0.6, "desc": "Soin, face Chaos. Dégâts magiques ; le lanceur récupère 60 % des dégâts infligés."},
+		"purifier": {"nom": "Purifier", "voie": "guerisseur", "type": "effet", "element": "neutre", "cible": "allie", "purge": true, "effets": [], "desc": "Retire tous les effets négatifs d'un allié (poison, lenteur, faiblesse…)."},
+		"cadence": {"nom": "Cadence", "voie": "heraut", "type": "effet", "element": "neutre", "cible": "allie", "exclut_soi": true, "jauge": 250, "faces": {"bon": "inspiration", "chaos": "cri_effroi"}, "effets": [], "desc": "Neutre : la jauge de tour d'un allié avance de 250. Change selon l'alignement (Bon : Inspiration · Chaos : Cri d'effroi)."},
+		"inspiration": {"nom": "Inspiration", "voie": "heraut", "type": "effet", "element": "neutre", "cible": "allie", "exclut_soi": true, "jauge": 150, "moral": 20, "effets": [], "desc": "Cadence, face Bon. Un allié : Moral +20 et jauge de tour +150."},
+		"cri_effroi": {"nom": "Cri d'effroi", "voie": "heraut", "type": "effet", "element": "neutre", "cible": "ennemi", "portee": "distance", "zone": true, "moral": -20, "effets": [], "desc": "Cadence, face Chaos. Tous les ennemis : Moral -20 (réduit par leur VOL)."},
+		"chant_de_guerre": {"nom": "Chant de guerre", "voie": "heraut", "type": "effet", "element": "neutre", "cible": "allie", "zone": true, "effets": [{"id": "chant_guerre_atq", "stat": "attaque", "valeur": 0.15, "tours": 3}, {"id": "chant_guerre_mag", "stat": "magie", "valeur": 0.15, "tours": 3}], "desc": "Toute l'équipe : ATQ et MAG +15 % pendant 3 tours."}
 	}
 }

@@ -1,0 +1,503 @@
+extends RefCounted
+## Voies (jobs), niveaux, Maîtrise et équipement des héros (donnees/voies.json, objets.json).
+##
+## L'état vit dans Partie.etat_heros(id) : niveau, xp, voie, secondaires, passifs,
+## maitrise {voie: points}, equipement {emplacement: objet}. fiche() calcule la fiche
+## de combat complète, avec l'origine de chaque stat (base, équipement, bonus) pour
+## les menus : tout est affiché, rien n'est caché.
+
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+
+const EMPLACEMENTS := ["arme", "main_gauche", "tete", "corps", "accessoire_1", "accessoire_2"]
+const NOMS_EMPLACEMENTS := {"arme": "Arme", "main_gauche": "Main gauche", "tete": "Tête", "corps": "Corps",
+	"accessoire_1": "Accessoire", "accessoire_2": "Accessoire"}
+const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit", "parade"]
+const STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "precision", "esquive",
+	"critique", "degats_crit", "parade", "volonte"]
+const NOMS_FAMILLES := {"epee": "Épée", "hache": "Hache", "masse": "Masse", "lance": "Lance", "dague": "Dague",
+	"arc": "Arc", "baton": "Bâton", "focus": "Focus", "instrument": "Instrument", "bouclier": "Bouclier",
+	"legere": "Légère", "moyenne": "Moyenne", "lourde": "Lourde", "accessoire": "Accessoire"}
+const RARETES := {"commun": "Commun · fer", "soigne": "Soigné · bronze", "rare": "Rare · argent",
+	"epique": "Épique · or", "relique": "Relique · cristal"}
+
+
+static func regles() -> Dictionary:
+	return Donnees.valeur("voies", "regles", {})
+
+
+static func voie(id: String) -> Dictionary:
+	return Donnees.entree("voies", "voies", id)
+
+
+static func voies() -> Dictionary:
+	return Donnees.table("voies", "voies")
+
+
+static func passif(id: String) -> Dictionary:
+	return Donnees.entree("voies", "passifs", id)
+
+
+static func objet(id: String) -> Dictionary:
+	return Donnees.entree("objets", "objets", id)
+
+
+static func equipable(id_objet: String) -> bool:
+	return objet(id_objet).has("equipement")
+
+
+## État du héros, complété la première fois (Voie et équipement de départ).
+static func etat(id: String) -> Dictionary:
+	var e := Partie.etat_heros(id)
+	if not e.has("voie"):
+		var depart: Dictionary = Donnees.entree("voies", "heros", id)
+		var role := str(Donnees.entree("combattants", "combattants", id).get("role", ""))
+		var v := str(depart.get("voie", ""))
+		if v == "":
+			for k in voies():
+				if str(voies()[k].get("role", "")) == role:
+					v = k
+		e.voie = v
+		e.secondaires = []
+		e.passifs = []
+		e.maitrise = {}
+		e.equipement = depart.get("equipement", {}).duplicate()
+	for k in ["niveau", "xp"]:
+		if not e.has(k):
+			e[k] = 1 if k == "niveau" else 0
+	return e
+
+
+static func niveau(id: String) -> int:
+	return int(etat(id).get("niveau", 1))
+
+
+static func nb_secondaires() -> int:
+	var r := regles()
+	return int(r.get("secondaires_solitaire", 2)) if Partie.mode_solo == "seul" and Partie.equipe_active().size() <= 1 else int(r.get("secondaires", 1))
+
+
+static func budget_passifs(id: String) -> int:
+	var r := regles()
+	return int(r.get("budget_passifs", 3)) + int(r.get("budget_par_10_niveaux", 1)) * (niveau(id) / 10)
+
+
+static func cout_passifs(id: String) -> int:
+	var total := 0
+	for p in etat(id).get("passifs", []):
+		total += int(passif(str(p)).get("cout", 1))
+	return total
+
+
+# --- Rangs et Maîtrise ---
+
+static func maitrise(id: String, id_voie: String) -> float:
+	return float(etat(id).get("maitrise", {}).get(id_voie, 0.0))
+
+
+## Indice du rang atteint dans regles.rangs (0 = Novice) : Maîtrise ET niveau.
+static func rang(id: String, id_voie: String) -> int:
+	var rangs: Array = regles().get("rangs", [])
+	var m := maitrise(id, id_voie)
+	var n := niveau(id)
+	var r := 0
+	for i in rangs.size():
+		if m >= float(rangs[i].maitrise) and n >= int(rangs[i].niveau):
+			r = i
+	return r
+
+
+static func nom_rang(i: int) -> String:
+	var rangs: Array = regles().get("rangs", [])
+	return str(rangs[i].nom) if i >= 0 and i < rangs.size() else ""
+
+
+## Prochain rang : {nom, maitrise, niveau} ou {} au maximum.
+static func rang_suivant(id: String, id_voie: String) -> Dictionary:
+	var rangs: Array = regles().get("rangs", [])
+	var i := rang(id, id_voie) + 1
+	return rangs[i] if i < rangs.size() else {}
+
+
+## Compétences actives et passifs ouverts par une Voie jusqu'au rang atteint.
+static func ouvert(id: String, id_voie: String) -> Dictionary:
+	var v := voie(id_voie)
+	var rangs: Array = regles().get("rangs", [])
+	var r := rang(id, id_voie)
+	var actives: Array = []
+	var passifs: Array = []
+	for i in r + 1:
+		var bloc: Dictionary = v.get("rangs", {}).get(str(rangs[i].id), {})
+		actives.append_array(bloc.get("actives", []))
+		if bloc.has("passif"):
+			passifs.append(bloc.passif)
+	return {"actives": actives, "passifs": passifs}
+
+
+## Passifs qu'on peut équiper (rangs atteints des autres Voies).
+static func passifs_disponibles(id: String) -> Array:
+	var e := etat(id)
+	var liste: Array = []
+	for k in voies():
+		if k == e.voie:
+			continue
+		for p in ouvert(id, k).passifs:
+			liste.append(p)
+	return liste
+
+
+## Gagne de la Maîtrise après un combat. Renvoie [{voie, avant, apres, rang_monte}].
+static func gagner_maitrise(id: String, points: float) -> Array:
+	var e := etat(id)
+	var part := float(regles().get("part_secondaire", 0.25))
+	var res: Array = []
+	var liste: Array = [[e.voie, 1.0]]
+	for s in e.get("secondaires", []):
+		liste.append([s, part])
+	for x in liste:
+		var v: String = x[0]
+		if v == "":
+			continue
+		var rang_avant := rang(id, v)
+		var avant := maitrise(id, v)
+		e.maitrise[v] = avant + points * float(x[1])
+		res.append({"voie": v, "avant": avant, "apres": e.maitrise[v], "rang_monte": rang(id, v) > rang_avant})
+	return res
+
+
+static func points_maitrise(etage: int, elite: bool, gardien: bool) -> float:
+	var r := regles()
+	var p := float(r.get("maitrise_base", 2)) + float(r.get("maitrise_par_etage", 1)) * etage
+	if gardien:
+		p *= float(r.get("maitrise_gardien", 10))
+	elif elite:
+		p *= float(r.get("maitrise_elite", 3))
+	return p
+
+
+# --- Niveaux ---
+
+static func xp_pour_niveau_suivant(n: int) -> int:
+	return int(Donnees.valeur("creatures", "xp_base", 30)) + int(Donnees.valeur("creatures", "xp_par_niveau", 10)) * n
+
+
+## Ajoute de l'expérience. Renvoie [{niveau, gains: {stat: +x}}] pour chaque niveau gagné.
+static func gagner_xp(id: String, xp: int) -> Array:
+	var e := etat(id)
+	var res: Array = []
+	var nmax := int(regles().get("niveau_max", 50))
+	e.xp = int(e.xp) + xp
+	while int(e.niveau) < nmax and int(e.xp) >= xp_pour_niveau_suivant(int(e.niveau)):
+		var avant := fiche(id)
+		e.xp = int(e.xp) - xp_pour_niveau_suivant(int(e.niveau))
+		e.niveau = int(e.niveau) + 1
+		var apres := fiche(id)
+		var gains := {}
+		for s in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
+			var d := int(apres[s]) - int(avant[s])
+			if d != 0:
+				gains[s] = d
+		res.append({"niveau": int(e.niveau), "gains": gains})
+	return res
+
+
+# --- Équipement ---
+
+## Le héros manie-t-il cette pièce sans perte ? (Voie principale ou passif Maniement)
+static func manie(id: String, id_objet: String) -> bool:
+	var eq: Dictionary = objet(id_objet).get("equipement", {})
+	var e := etat(id)
+	var v := voie(str(e.voie))
+	var cle := str(eq.get("famille", eq.get("poids", "")))
+	if cle == "" or cle == "accessoire":
+		return true
+	if cle in v.get("armes", []) or cle in v.get("armures", []):
+		return true
+	var mes_passifs: Array = ouvert(id, str(e.voie)).passifs + e.get("passifs", [])
+	for p in mes_passifs:
+		if cle in passif(str(p)).get("maniement", []):
+			return true
+	return false
+
+
+## Stats d'une pièce pour ce héros : {plates: {stat: v}, pct: {stat: v}, perte: bool}.
+static func stats_piece(id: String, id_objet: String) -> Dictionary:
+	var eq: Dictionary = objet(id_objet).get("equipement", {})
+	var perte := not manie(id, id_objet)
+	var f := 1.0 - (float(regles().get("perte_hors_voie", 0.15)) if perte else 0.0)
+	var plates := {}
+	for s in eq.get("stats", {}):
+		plates[s] = float(eq.stats[s]) * f
+	# Affixes et propriétés : jamais réduits par la perte (seules les stats de base le sont).
+	for s in eq.get("affixes", {}):
+		if not str(s).ends_with("_pct"):
+			plates[s] = float(plates.get(s, 0.0)) + float(eq.affixes[s])
+	var pct := {}
+	for src in [eq.get("mods", {}), eq.get("affixes", {})]:
+		for s in src:
+			if str(s).ends_with("_pct"):
+				var st := str(s).trim_suffix("_pct")
+				pct[st] = float(pct.get(st, 0.0)) + float(src[s])
+	return {"plates": plates, "pct": pct, "perte": perte}
+
+
+## Emplacements où cette pièce peut aller.
+static func emplacements_de(id_objet: String) -> Array:
+	var em := str(objet(id_objet).get("equipement", {}).get("emplacement", ""))
+	if em == "accessoire":
+		return ["accessoire_1", "accessoire_2"]
+	return [em] if em != "" else []
+
+
+## Équipe une pièce du sac (l'ancienne retourne au sac). "" retire.
+static func equiper(id: String, emplacement: String, id_objet: String) -> bool:
+	var e := etat(id)
+	if id_objet != "":
+		if int(Partie.inventaire.get(id_objet, 0)) <= 0 or not emplacement in emplacements_de(id_objet):
+			return false
+	var ancien := str(e.equipement.get(emplacement, ""))
+	if ancien != "":
+		Partie.ajouter_objet(ancien, 1)
+		e.equipement.erase(emplacement)
+	if id_objet != "":
+		Partie.ajouter_objet(id_objet, -1)
+		e.equipement[emplacement] = id_objet
+		# Arme à deux mains : la main gauche se libère.
+		if emplacement == "arme" and int(objet(id_objet).equipement.get("mains", 1)) == 2 and e.equipement.has("main_gauche"):
+			Partie.ajouter_objet(str(e.equipement.main_gauche), 1)
+			e.equipement.erase("main_gauche")
+		if emplacement == "main_gauche":
+			var arme := str(e.equipement.get("arme", ""))
+			if arme != "" and int(objet(arme).get("equipement", {}).get("mains", 1)) == 2:
+				Partie.ajouter_objet(arme, 1)
+				e.equipement.erase("arme")
+	return true
+
+
+# --- Voies ---
+
+static func choisir_voie(id: String, id_voie: String) -> void:
+	var e := etat(id)
+	if voie(id_voie).is_empty():
+		return
+	var ancienne := str(e.voie)
+	e.voie = id_voie
+	e.secondaires.erase(id_voie)
+	# Les passifs de la nouvelle Voie sont gratuits : on les retire des équipés.
+	for p in ouvert(id, id_voie).passifs:
+		e.passifs.erase(p)
+	if ancienne != "" and ancienne != id_voie and e.secondaires.size() < nb_secondaires() and not ancienne in e.secondaires:
+		pass  # on ne la remet pas d'office : le joueur choisit
+
+
+static func basculer_secondaire(id: String, id_voie: String) -> bool:
+	var e := etat(id)
+	if id_voie == e.voie:
+		return false
+	if id_voie in e.secondaires:
+		e.secondaires.erase(id_voie)
+		return true
+	if e.secondaires.size() >= nb_secondaires():
+		return false
+	e.secondaires.append(id_voie)
+	return true
+
+
+static func basculer_passif(id: String, id_passif: String) -> bool:
+	var e := etat(id)
+	if id_passif in e.passifs:
+		e.passifs.erase(id_passif)
+		return true
+	if not id_passif in passifs_disponibles(id):
+		return false
+	if cout_passifs(id) + int(passif(id_passif).get("cout", 1)) > budget_passifs(id):
+		return false
+	e.passifs.append(id_passif)
+	return true
+
+
+## Une compétence à faces prend la face de l'alignement du héros.
+static func face(id_comp: String, id_heros: String) -> String:
+	var comp := Donnees.entree("competences", "competences", id_comp)
+	var al := Partie.alignement(id_heros)
+	return str(comp.get("faces", {}).get(al, id_comp))
+
+
+# --- Fiche complète ---
+
+## Fiche de combat du héros (données + niveau + Voie + passifs + équipement + modifs),
+## avec "_origines" : {stat: {base, equip, bonus, total, lignes: [texte]}}.
+static func fiche(id: String) -> Dictionary:
+	var d := Donnees.entree("combattants", "combattants", id).duplicate(true)
+	if d.is_empty():
+		return d
+	d.id = id
+	var e := etat(id)
+	var n := int(e.niveau)
+	d.niveau = n
+	var croissance: Dictionary = regles().get("croissance", {})
+	var modele = load("res://scripts/combat/combattant.gd").new()
+	var origines := {}
+	var pct := {}      # stat -> somme des % (additifs, Règles du Pacte)
+	var plates_bonus := {}
+	var lignes := {}   # stat -> [texte]
+	for s in STATS:
+		var b := float(d.get(s, modele.get(s)))
+		var lv := float(croissance.get(s, 0.0)) * (n - 1)
+		origines[s] = {"base": b + lv, "equip": 0.0}
+		lignes[s] = ["%s de départ" % _fmt(s, b)]
+		if lv != 0.0:
+			lignes[s].append("%s par les niveaux (%d × %s)" % [_fmt(s, lv, true), n - 1, str(croissance[s]).replace(".", ",")])
+	# Voie principale.
+	var v := voie(str(e.voie))
+	if not v.is_empty():
+		d.role = v.get("role", d.get("role", ""))
+		for s in v.get("mods", {}):
+			_ajouter(s, float(v.mods[s]), "Voie %s" % v.nom, pct, plates_bonus, lignes)
+	# Passifs : ceux de la Voie (gratuits) et les équipés.
+	var mes_passifs: Array = ouvert(id, str(e.voie)).passifs + e.get("passifs", [])
+	for p in mes_passifs:
+		var ps := passif(str(p))
+		for s in ps.get("mods", {}):
+			_ajouter(s, float(ps.mods[s]), "passif %s" % ps.get("nom", p), pct, plates_bonus, lignes)
+	# Équipement.
+	for em in EMPLACEMENTS:
+		var o := str(e.equipement.get(em, ""))
+		if o == "" or objet(o).is_empty():
+			continue
+		var sp := stats_piece(id, o)
+		var nom_o := str(objet(o).get("nom", o)) + (" (hors Voie, −15 %)" if sp.perte else "")
+		for s in sp.plates:
+			if origines.has(s):
+				origines[s].equip += sp.plates[s]
+				lignes[s].append("%s par %s" % [_fmt(s, sp.plates[s], true), nom_o])
+		for s in sp.pct:
+			_ajouter(s, sp.pct[s], nom_o, pct, plates_bonus, lignes)
+	# Total : (base + équipement) × (1 + somme des %), + points pour les stats plates.
+	for s in STATS:
+		var o: Dictionary = origines[s]
+		var brut: float = o.base + o.equip
+		var total: float
+		if s in STATS_PLATES:
+			total = brut + float(plates_bonus.get(s, 0.0))
+		else:
+			total = maxf(1.0, brut * (1.0 + float(pct.get(s, 0.0))))
+		if s in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
+			total = round(total)
+		o.bonus = total - brut
+		o.total = total
+		o.lignes = lignes[s]
+		d[s] = int(total) if typeof(modele.get(s)) == TYPE_INT else total
+	# Stats changées par la triche (console) : elles remplacent tout.
+	var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
+	for s in modifs:
+		d[s] = modifs[s]
+		if origines.has(s):
+			origines[s].bonus = float(modifs[s]) - origines[s].base - origines[s].equip
+			origines[s].total = float(modifs[s])
+			origines[s].lignes.append("remplacé par la console : %s" % str(modifs[s]))
+	# Compétences : propres au héros, puis Voie principale, puis secondaires (faces selon l'alignement).
+	var comps: Array = []
+	var ajouter_comp := func(c):
+		var f := face(str(c), id)
+		if not f in comps:
+			comps.append(f)
+	for c in d.get("competences", []):
+		if c != "defendre":
+			ajouter_comp.call(c)
+	if not v.is_empty():
+		for c in ouvert(id, str(e.voie)).actives:
+			ajouter_comp.call(c)
+	for sv in e.get("secondaires", []):
+		for c in ouvert(id, str(sv)).actives:
+			ajouter_comp.call(c)
+	if "defendre" in d.get("competences", []):
+		comps.append("defendre")
+	d.competences = comps
+	d._origines = origines
+	return d
+
+
+static func _ajouter(s: String, val: float, source: String, pct: Dictionary, plates: Dictionary, lignes: Dictionary) -> void:
+	if not lignes.has(s):
+		return
+	if s in STATS_PLATES:
+		plates[s] = float(plates.get(s, 0.0)) + val
+		lignes[s].append("%+d pts par %s" % [int(round(val)), source])
+	else:
+		pct[s] = float(pct.get(s, 0.0)) + val
+		lignes[s].append("%+d %% par %s" % [int(round(val * 100.0)), source])
+
+
+static func _fmt(s: String, v: float, signe := false) -> String:
+	var t := ("%+d" % int(round(v))) if signe else ("%d" % int(round(v)))
+	if absf(v - round(v)) > 0.05:
+		t = ("%+.1f" % v) if signe else ("%.1f" % v)
+		t = t.replace(".", ",")
+	return t + (" %" if s in STATS_PLATES else "")
+
+
+## Texte court d'une pièce : « Épée · Commun · fer · ATQ +8, PRÉ +5 ».
+static func resume_piece(id_objet: String) -> String:
+	var o := objet(id_objet)
+	var eq: Dictionary = o.get("equipement", {})
+	var noms := NOMS_STATS_COURTS
+	var parts: PackedStringArray = []
+	for src in [eq.get("stats", {}), eq.get("mods", {}), eq.get("affixes", {})]:
+		for s in src:
+			var st := str(s).trim_suffix("_pct")
+			var nom: String = noms.get(st, st)
+			if str(s).ends_with("_pct"):
+				parts.append("%s %+d %%" % [nom, int(round(float(src[s]) * 100.0))])
+			else:
+				parts.append("%s %+d" % [nom, int(round(float(src[s])))])
+	var genre := str(NOMS_FAMILLES.get(str(eq.get("famille", eq.get("poids", ""))), ""))
+	if int(eq.get("mains", 1)) == 2:
+		genre += " · 2 mains"
+	return "%s · %s · %s" % [genre, RARETES.get(str(eq.get("rarete", "commun")), ""), ", ".join(parts)]
+
+
+const NOMS_STATS_COURTS := {"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS", "vitesse": "VIT",
+	"precision": "PRÉ", "esquive": "ESQ", "critique": "CRIT", "degats_crit": "DCRIT", "parade": "Garde", "volonte": "VOL"}
+
+
+## Écarts de stats si le héros portait cette pièce dans cet emplacement : {stat: ±x}.
+static func comparer_sur(id: String, id_objet: String, em: String) -> Dictionary:
+	var e := etat(id)
+	var sauve: Dictionary = e.equipement.duplicate()
+	var avant := fiche(id)
+	e.equipement[em] = id_objet
+	if em == "arme" and int(objet(id_objet).get("equipement", {}).get("mains", 1)) == 2:
+		e.equipement.erase("main_gauche")
+	if em == "main_gauche" and int(objet(str(e.equipement.get("arme", ""))).get("equipement", {}).get("mains", 1)) == 2:
+		e.equipement.erase("arme")
+	var apres := fiche(id)
+	e.equipement = sauve
+	var deltas := {}
+	for s in STATS:
+		var dlt := float(apres[s]) - float(avant[s])
+		if absf(dlt) >= 0.5:
+			deltas[s] = dlt
+	return deltas
+
+
+## Ce que changerait cette pièce si le héros la portait (à la place de celle de l'emplacement) :
+## {emplacement, ancien, deltas: {stat: ±x}, perte}. Ne touche ni au sac ni à l'équipement.
+static func comparer(id: String, id_objet: String) -> Dictionary:
+	var ems := emplacements_de(id_objet)
+	if ems.is_empty():
+		return {}
+	var e := etat(id)
+	var em: String = ems[0]
+	if ems.size() > 1 and e.equipement.has(ems[0]) and not e.equipement.has(ems[1]):
+		em = ems[1]
+	return {"emplacement": em, "ancien": str(e.equipement.get(em, "")), "deltas": comparer_sur(id, id_objet, em), "perte": not manie(id, id_objet)}
+
+
+static func texte_deltas(deltas: Dictionary) -> String:
+	var noms := NOMS_STATS_COURTS
+	var parts: PackedStringArray = []
+	for s in deltas:
+		var col := "9ee6b0" if deltas[s] > 0 else "f29a8f"
+		parts.append("[color=#%s]%s %+d[/color]" % [col, noms.get(s, s), int(round(deltas[s]))])
+	return ", ".join(parts) if not parts.is_empty() else "aucun changement"

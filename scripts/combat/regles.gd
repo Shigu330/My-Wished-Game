@@ -31,7 +31,7 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus)
 			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
 			r.mult = Elements.multiplicateur(comp.element, c.elements)
-			r.touche = clampf(a.stat("precision") - c.stat("esquive"), 5.0, 100.0)
+			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - c.stat("esquive"), 5.0, 100.0)
 			r.crit = clampf(a.stat("critique"), 0.0, 100.0)
 			# Parade : seulement contre une attaque physique au corps à corps.
 			r.parade = clampf(c.stat("parade"), 0.0, 95.0) if not magique and comp.get("portee", "") == "melee" else 0.0

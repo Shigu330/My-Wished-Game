@@ -10,6 +10,7 @@ const NOMS_STATS := {
 	"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
 	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
 	"degats_crit": "Dégâts crit.", "parade": "Parade", "provoque": "Provocation", "volonte": "VOL",
+	"protege": "Protégé", "renvoi": "Épines", "bouclier": "Bouclier",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -173,6 +174,12 @@ static func texte_effet(e: Dictionary) -> String:
 	var duree := "jusqu'à son tour" if e.get("jusqu_au_tour", false) else "%d t." % e.tours
 	if e.stat == "provoque":
 		return "Provoque (%s)" % duree
+	if e.stat == "protege":
+		return "Protégé (%s)" % duree
+	if e.stat == "renvoi":
+		return "Épines %d %% (%s)" % [int(round(e.valeur * 100.0)), duree]
+	if e.stat == "bouclier":
+		return "Bouclier %d PV (%s)" % [int(e.valeur), duree]
 	if e.stat in STATS_PLATES:
 		return "%s %+d pts (%s)" % [nom_stat, int(e.valeur), duree]
 	return "%s %+d %% (%s)" % [nom_stat, int(round(e.valeur * 100.0)), duree]
