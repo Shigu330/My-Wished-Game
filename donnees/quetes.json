@@ -1,6 +1,41 @@
 {
 	"_doc": "Quêtes courtes, sans flèche ni marqueur : le journal note ce qu'on a entendu. objectif : {objet, nombre} (pris à la fin) ou {question, reponses, bonne} (on répond au donneur). recompense : {eclats, objets: {id: n}}. Les lignes « debut », « rappel », « fin » et « apres » sont dites par le donneur.",
 	"quetes": {
+		"remede_dabrel": {
+			"nom": "La fièvre du prisonnier",
+			"donneur": "Maëlle",
+			"debut": [
+				"Grâce à toi, Mère Hulotte tousse moins. Mais il y a autre chose.",
+				"Le prisonnier impérial, dans la grange, brûle de fièvre. Ou Mère Hulotte elle-même, quand le froid reviendra… Il faudrait de l'écorce de saule.",
+				"Le vieux saule pousse sur l'îlot de l'étang. Seulement, le gué s'est effondré à la dernière crue : il manque des pierres."
+			],
+			"rappel": ["L'écorce du vieux saule, sur l'îlot de l'étang. Il faudra remettre les pierres du gué."],
+			"fin": ["Tu l'as ! Elle sent l'eau et la terre."],
+			"apres": ["On fait ce qu'on peut, avec ce que la tour nous donne."],
+			"journal": {
+				"en_cours": "Maëlle veut de l'écorce du vieux saule, sur l'îlot de l'Étang aux rainettes. Le gué s'est effondré : il manque des pierres plates.",
+				"finie": "J'ai rapporté l'écorce de saule à Maëlle, et j'ai décidé qui la recevrait."
+			},
+			"objectif": {"objet": "ecorce_saule", "nombre": 1},
+			"recompense": {}
+		},
+		"lettre_odile": {
+			"nom": "La lettre d'Odile",
+			"donneur": "Bastien",
+			"debut": [],
+			"rappel": ["Une lettre ? Pour moi ?"],
+			"fin": [
+				"Le cachet vert… c'est Odile ! Elle est vivante ?",
+				"Les pillards de l'Empire… Et tu l'as tirée de là. Tiens. C'était pour elle, mais elle voudrait que ce soit pour toi."
+			],
+			"apres": ["Odile m'écrit qu'elle t'attend au hameau, un jour, pour te remercier comme il faut."],
+			"journal": {
+				"en_cours": "Odile, la colporteuse sauvée des pillards, m'a confié une lettre pour Bastien, le marchand de la route.",
+				"finie": "J'ai remis la lettre d'Odile à Bastien."
+			},
+			"objectif": {"objet": "lettre_odile", "nombre": 1},
+			"recompense": {"eclats": 40, "objets": {"bandeau_brume": 1}}
+		},
 		"baies_pernelle": {
 			"nom": "Les baies de Pernelle",
 			"donneur": "Pernelle",

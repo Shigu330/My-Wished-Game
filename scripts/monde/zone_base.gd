@@ -1062,3 +1062,42 @@ func _feu_de_camp(pos: Vector3) -> void:
 	]), pos + Vector3(0.0, 0.0, 0.9), "E : se reposer", func():
 		Partie.reposer()
 		Partie.sauver(chemin_scene(), heros.global_position), 1.4)
+
+
+## Un lieu discret : pas d'icône sur la carte, on ne le trouve qu'en passant tout près (traces, secrets).
+func _lieu_discret(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable, rayon := 1.6, hauteur_nom := 1.0) -> Node3D:
+	var lieu := Node3D.new()
+	lieu.set_script(Pnj)
+	lieu.nom = nom
+	lieu.hauteur_nom = hauteur_nom
+	lieu.lignes = lignes
+	lieu.invite = invite
+	lieu.rayon = rayon
+	lieu.action = action
+	lieu.position = pos
+	add_child(lieu)
+	return lieu
+
+
+## Une bête éveillée (combat unique, plus fort, qu'on ne peut pas apprivoiser) : une fois vaincue,
+## son repaire livre un butin (un coffre, à sa place).
+func _elite(id: String, pos: Vector3, groupe: String, butin: Dictionary) -> void:
+	if id in Partie.ennemis_vaincus:
+		_coffre("elite_" + id, pos, butin)
+	else:
+		_ajouter_ennemi(id, pos, groupe)
+
+
+## Dit quelques lignes dans la boîte de dialogue et attend qu'on les ferme.
+func _dire(nom: String, lignes: Array) -> void:
+	var boite = get_tree().get_first_node_in_group("boite_dialogue")
+	if boite == null or lignes.is_empty():
+		return
+	boite.ouvrir(nom, PackedStringArray(lignes))
+	await boite.termine
+
+
+## Un choix qui engage chaque Appelé de l'équipe (alignement) : delta > 0 vers Bon, < 0 vers Chaos.
+func _choix_equipe(nom: String, valeur, delta: int) -> void:
+	for id in Partie.equipe_active():
+		Partie.choix_heros(str(id), nom, valeur, delta)

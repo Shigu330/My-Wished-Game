@@ -7,6 +7,9 @@ const BOIS := "res://scenes/test/scene_test.tscn"
 const ETANG := "res://scenes/zones/etang.tscn"
 ## Le centre du pré, dégagé.
 const PRE := Vector3(0.0, 0.0, 2.0)
+const CerfBlanc := preload("res://scripts/monde/cerf_blanc.gd")
+## Les coins du pré où le cerf blanc se réfugie quand il voit quelqu'un.
+const REFUGES_CERF := [Vector3(-8.0, 0.0, -4.0), Vector3(9.0, 0.0, -6.0), Vector3(8.0, 0.0, 10.0), Vector3(-9.0, 0.0, 9.0)]
 
 
 func _init() -> void:
@@ -53,6 +56,7 @@ func _construire_decor() -> void:
 	_ajouter_lieu("Stèle moussue", PackedStringArray([
 		"Une pierre dressée, couverte de mousse. Des runes de cristal y dessinent un cerf aux bois feuillus.",
 		"Dessous, gravé plus petit : « Celui qui porte la forêt sur sa tête guérit ce qu'il touche. »",
+		"Griffé dans la mousse, d'une main plus récente : « Le blanc ne voit pas derrière lui. »",
 	]), PRE + Vector3(0.0, 0.0, 5.2), "E : lire", Callable(), 1.6)
 
 	# Secrets : une gravure au bord du pré, un coffre caché dans le coin sud-ouest, derrière les rochers.
@@ -61,5 +65,31 @@ func _construire_decor() -> void:
 	_poser("rocher", Vector3(-21.5, 0.0, 22.5), 0.4, {}, true)
 	_poser("rocher", Vector3(-23.0, 0.0, 20.8), 1.7, {}, true)
 
+	# Le cerf blanc : on ne l'approche que dans son dos.
+	if not Partie.drapeaux.get("cerf_blanc", false):
+		var cerf := CerfBlanc.new()
+		cerf.zone = self
+		cerf.points = REFUGES_CERF
+		add_child(cerf)
+
+	# Au nord-ouest, sous les arbres, le cerf sylvestre garde son coin d'ombre.
+	_elite("clairiere_eveille", Vector3(-15.0, 0.0, -13.0), "eveille_clairiere", {"ramure_sylvestre": 1, "baume": 1, "eclats": 70})
+
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), BOIS, "depuis_clairiere", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), ETANG, "depuis_clairiere", "Étang aux rainettes")
+
+
+## Le héros a touché le cerf blanc sans être vu.
+func cerf_blanc_approche(cerf: Node3D) -> void:
+	heros.bloque = true
+	Partie.drapeaux["cerf_blanc"] = true
+	Partie.ajouter_objet("ramure_blanche", 1)
+	Journal.info("Cerf blanc approché.")
+	await _dire("Le cerf blanc", [
+		"Le cerf blanc ne bouge plus. Il tourne la tête, lentement, et te regarde sans peur.",
+		"Il pose son museau contre ta main. Son souffle est tiède. Puis il secoue la tête, et quelque chose tombe dans l'herbe.",
+		"Reçu : Ramure blanche × 1.",
+	])
+	heros.bloque = false
+	cerf.s_en_aller()
+

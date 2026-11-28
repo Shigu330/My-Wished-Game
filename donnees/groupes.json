@@ -98,6 +98,16 @@
 			"xp": 35,
 			"ennemis": [{"id": "eclaireur_imperial", "niveau": 3}, {"id": "arbaletrier_imperial", "niveau": 3}]
 		},
+		"eveille_bois": {"nom": "Sanglier des chênaies", "couleur": "#5f8f3a", "xp": 60, "menace": "severe", "max": 2,
+			"ennemis": [{"animal": "sanglier", "niveau": 5, "eveil": "flore"}, {"animal": "sanglier", "niveau": 3}]},
+		"eveille_clairiere": {"nom": "Cerf sylvestre", "couleur": "#5f8f3a", "xp": 70, "menace": "severe", "max": 2,
+			"ennemis": [{"animal": "cerf_elaphe", "niveau": 6, "eveil": "flore"}, {"animal": "sanglier", "niveau": 4}]},
+		"eveille_etang": {"nom": "Rainette des pluies", "couleur": "#3a7a8f", "xp": 70, "menace": "severe", "max": 3,
+			"ennemis": [{"animal": "rainette", "niveau": 6, "eveil": "eau"}, {"animal": "rainette", "niveau": 4}, {"animal": "rainette", "niveau": 4}]},
+		"eveille_route": {"nom": "Ratel", "couleur": "#8f6a3a", "xp": 70, "menace": "severe", "max": 2,
+			"ennemis": [{"animal": "blaireau", "niveau": 6, "eveil": "faune"}, {"animal": "hermine", "niveau": 4}]},
+		"pillards_route": {"nom": "Pillards impériaux", "couleur": "#8c2e33", "xp": 30, "menace": "moderee", "max": 3,
+			"ennemis": ["eclaireur_imperial", "loup_de_cendre"]},
 		"sergent_dabrel": {
 			"nom": "Sergent Dabrel",
 			"couleur": "#a32a36",

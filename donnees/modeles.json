@@ -728,6 +728,18 @@
    "hauteur": 1.66,
    "centrer": true
   },
+  "pnj_odile": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_casual.glb"
+   ],
+   "hauteur": 1.64,
+   "centrer": true,
+   "teinte": [
+    0.85,
+    1.0,
+    0.85
+   ]
+  },
   "pnj_maelle": {
    "fichiers": [
     "res://assets/personnages/pnj/woman.glb"

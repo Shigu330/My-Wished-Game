@@ -8,6 +8,18 @@ const CERCLE := Vector3(6.0, 0.0, -18.0)
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
 const Quetes := preload("res://scripts/systeme/quetes.gd")
+## Les traces du grand sanglier, de la sente jusqu'à sa tanière (on les suit une à une).
+const TRACES := [Vector3(-6.0, 0.0, -1.5), Vector3(-12.0, 0.0, 3.5), Vector3(-18.0, 0.0, 0.5), Vector3(-22.0, 0.0, -7.5), Vector3(-20.5, 0.0, -14.5)]
+const TEXTES_TRACES := [
+	["De larges empreintes fendues, profondes, et des poils raides accrochés à l'écorce. Elles partent vers l'ouest.", "Un sanglier. Un gros. Plus gros que tous ceux du bois."],
+	["La terre est retournée sur un grand cercle : il a fouillé ici. Les traces repartent vers le nord-ouest."],
+	["Un tronc lacéré à hauteur de poitrine. Les marques luisent un peu, comme de la sève fraîche. Les traces filent vers le nord."],
+	["Des fougères écrasées, une coulée dans les broussailles. L'odeur est forte, maintenant."],
+	["Les traces se perdent entre des rochers moussus, au fond du bois. On entend un souffle lourd."],
+]
+const TANIERE := Vector3(-22.5, 0.0, -21.0)
+## Le trésor des bâtisseurs : entre deux pierres jumelles, là où le bois descend vers le pré, côté couchant.
+const TRESOR := Vector3(-8.0, 0.0, 23.0)
 
 
 func _init() -> void:
@@ -66,6 +78,7 @@ func _construire_decor() -> void:
 			"Les pierres du Cercle ont brillé cette nuit. Le pacte est scellé, alors.",
 			"Prends soin de tes compagnons. Ils grandiront avec ce que tu leur apprendras.",
 			"Le sentier au nord fait le tour de la racine jusqu'à la route marchande. Bonne chance.",
+			"Et méfie-toi à l'ouest du bois : j'ai vu des traces de sanglier larges comme ma main. Il a la sève dans le sang, celui-là.",
 		])
 	if not pacte_fait:
 		_ajouter_pnj("Ysolde, garde-forestière", lignes_ysolde, Vector3(3.0, 0.0, -3.0), Color(0.30, 0.45, 0.70), 0.0, "pnj_ysolde")
@@ -138,6 +151,9 @@ func _construire_decor() -> void:
 			Partie.sauver(chemin_scene(), heros.global_position)
 			get_tree().change_scene_to_file.call_deferred(PACTE), 2.6)
 
+	_traces()
+	_tresor()
+
 	# Bêtes sauvages : on peut les apprivoiser en combat. Elles reviennent au prochain lancement.
 	_ajouter_ennemi("foret_renard", Vector3(-9.0, 0.0, -9.0), "renard_sauvage")
 	_ajouter_ennemi("foret_sangliers", Vector3(-11.0, 0.0, 9.0), "sangliers_sauvages")
@@ -175,4 +191,92 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 		await Quetes.ramasser(self, id_lieu, "baie_sureau", 1, "Une grappe de baies noires, bien mûres.")
 		grappes.queue_free()
 		ref.lieu.queue_free(), 1.5)
+
+
+# --- Les traces du sanglier des chênaies ---
+
+## Une seule trace à la fois : on l'examine, la suivante apparaît plus loin. Au bout, la tanière.
+func _traces() -> void:
+	_taniere()
+	_trace_suivante()
+
+
+func _trace_suivante() -> void:
+	var n := int(Partie.drapeaux.get("traces_bois", 0))
+	if n >= TRACES.size():
+		_elite("bois_eveille", TANIERE + Vector3(2.5, 0.0, 2.5), "eveille_bois",
+			{"defense_chene": 1, "baume": 2, "eclats": 60})
+		return
+	var p: Vector3 = TRACES[n]
+	var vers: Vector3 = (TRACES[n + 1] if n + 1 < TRACES.size() else TANIERE) - p
+	var marques := _empreintes(p, vers.normalized())
+	var ref := {}
+	ref.lieu = _lieu_discret("Traces", PackedStringArray(), p, "E : examiner", func():
+		await _dire("Traces", TEXTES_TRACES[n])
+		Partie.drapeaux["traces_bois"] = n + 1
+		marques.queue_free()
+		ref.lieu.queue_free()
+		_trace_suivante(), 1.8)
+
+
+## Des empreintes de sabot fendu, en file, dans la direction donnée.
+func _empreintes(p: Vector3, dir: Vector3) -> Node3D:
+	var n := Node3D.new()
+	var mat := _materiau(Color(0.20, 0.15, 0.11), false)
+	var cote := dir.cross(Vector3.UP)
+	for k in 5:
+		for s in [-1.0, 1.0]:
+			var m := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.14
+			c.bottom_radius = 0.14
+			c.height = 0.02
+			c.radial_segments = 8
+			c.material = mat
+			m.mesh = c
+			m.scale = Vector3(1.0, 1.0, 1.7)
+			m.position = p + dir * (k * 0.7 - 1.4) + cote * s * (0.07 + 0.18 * (k % 2)) + Vector3(0.0, 0.02, 0.0)
+			m.rotation.y = atan2(dir.x, dir.z)
+			n.add_child(m)
+	add_child(n)
+	return n
+
+
+## La tanière : des rochers moussus autour d'un creux sombre, au fond du bois.
+func _taniere() -> void:
+	_poser("rocher", TANIERE + Vector3(-1.6, 0.0, 0.0), 0.3, {"hauteur": 1.6}, true)
+	_poser("rocher", TANIERE + Vector3(1.4, 0.0, -0.8), 1.9, {"hauteur": 1.9}, true)
+	_poser("rocher", TANIERE + Vector3(0.0, 0.0, -1.8), 0.9, {"hauteur": 1.4}, true)
+	var creux := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = 0.9
+	d.bottom_radius = 0.9
+	d.height = 0.02
+	d.material = _materiau(Color(0.10, 0.08, 0.07), false)
+	creux.mesh = d
+	creux.position = TANIERE + Vector3(0.0, 0.03, -0.6)
+	add_child(creux)
+	_poser("champignons", TANIERE + Vector3(1.8, 0.0, 0.9), 0.4)
+
+
+# --- Le trésor des bâtisseurs (indices sur trois gravures) ---
+
+func _tresor() -> void:
+	# Les deux pierres jumelles, toujours là ; ce qui dort entre elles, une seule fois.
+	_poser("rocher", TRESOR + Vector3(-1.1, 0.0, 0.0), 0.2, {"hauteur": 1.7}, true)
+	_poser("rocher", TRESOR + Vector3(1.1, 0.0, 0.0), 0.2, {"hauteur": 1.7}, true)
+	if Partie.drapeaux.get("tresor_batisseurs", false):
+		return
+	var ref := {}
+	ref.lieu = _lieu_discret("Terre meuble", PackedStringArray(), TRESOR, "E : creuser", func():
+		Partie.drapeaux["tresor_batisseurs"] = true
+		Partie.ajouter_objet("eclat_batisseur", 1)
+		Partie.ajouter_argent(150)
+		Journal.info("Trésor des bâtisseurs trouvé.")
+		await _dire("Entre les pierres jumelles", [
+			"La terre est plus souple ici, comme si on l'avait remuée il y a très longtemps et que rien n'avait voulu y repousser.",
+			"Sous une dalle gravée : une petite boîte de pierre. Dedans, un cristal taillé qui bat doucement, et des éclats anciens.",
+			"Reçu : Éclat des bâtisseurs × 1, 150 Éclats.",
+		])
+		ref.lieu.queue_free(), 1.3)
 

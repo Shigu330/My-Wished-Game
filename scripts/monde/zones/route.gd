@@ -4,6 +4,9 @@ extends "res://scripts/monde/zone_base.gd"
 const FORET := "res://scenes/test/scene_test.tscn"
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Boutique := preload("res://scripts/systeme/boutique.gd")
+const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
+## La charrette d'Odile, renversée en travers de la route par des pillards.
+const CARAVANE := Vector3(0.0, 0.0, 12.0)
 
 
 func _init() -> void:
@@ -73,6 +76,8 @@ func _construire_decor() -> void:
 	# Bastien n'a plus rien à vendre : il demande un éclat du Poste, puis rouvre sa charrette.
 	_ajouter_pnj("Bastien, marchand ambulant", PackedStringArray(), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25), 0.0, "pnj_bastien",
 		"E : parler", func():
+			if Quetes.etat("lettre_odile") == "en_cours":
+				await Quetes.parler(self, "lettre_odile", "Bastien")
 			await Quetes.parler(self, "eclat_bastien", "Bastien")
 			if Quetes.finie("eclat_bastien"):
 				await Boutique.ouvrir(self, "bastien"))
@@ -94,6 +99,11 @@ func _construire_decor() -> void:
 				hache.queue_free()
 			ref.lieu.queue_free(), 1.2)
 
+	_caravane()
+
+	# Au nord-ouest, loin de la route, un ratel a fait son terrier sous la borne.
+	_elite("route_eveille", Vector3(-17.0, 0.0, -15.0), "eveille_route", {"griffe_ratel": 1, "baume": 1, "eclats": 70})
+
 	# La patrouille tient le virage, là où la route part vers le Poste.
 	_ajouter_ennemi("route_patrouille_1", Vector3(9.0, 0.0, 0.0), "patrouille_imperiale")
 
@@ -102,3 +112,60 @@ func _construire_decor() -> void:
 
 	_ajouter_passage(Vector3(0.0, 1.0, 28.5), Vector3(5.0, 2.0, 2.0), FORET, "depuis_route", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 5.0), "res://scenes/zones/poste.tscn", "depuis_route", "Poste impérial")
+
+
+# --- La caravane attaquée ---
+
+func _caravane() -> void:
+	var choix: String = str(Partie.drapeaux.get("odile", ""))
+	# La charrette renversée et ses sacs éventrés restent là, quoi qu'il arrive.
+	var charrette := _poser("charrette", CARAVANE + Vector3(2.2, 0.0, 0.6), 1.2)
+	if charrette:
+		charrette.rotation.z = 1.25
+		charrette.position.y = 0.4
+	_poser("sacs", CARAVANE + Vector3(-1.4, 0.0, 1.2), 0.3)
+	_poser("sacs", CARAVANE + Vector3(0.8, 0.0, -1.6), 2.1)
+	_poser("caisse", CARAVANE + Vector3(-2.0, 0.0, -0.8), 0.7)
+	if choix != "":
+		return
+	if not "route_pillards" in Partie.ennemis_vaincus:
+		_ajouter_ennemi("route_pillards", CARAVANE + Vector3(0.0, 0.0, -1.5), "pillards_route")
+	_ajouter_pnj("Odile, colporteuse", PackedStringArray(), CARAVANE + Vector3(2.6, 0.0, -1.4), Color(0.35, 0.55, 0.40), 0.0, "pnj_odile",
+		"E : parler", func():
+			if not "route_pillards" in Partie.ennemis_vaincus:
+				await _dire("Odile", ["À l'aide ! Ils prennent tout ! Ma charrette, mes herbes, tout !"])
+				return
+			await _odile())
+
+
+func _odile() -> void:
+	await _dire("Odile", [
+		"Ils sont partis… Merci. Sans vous, j'y laissais ma charrette, et peut-être plus.",
+		"Je suis Odile. Je porte des herbes et du fil de hameau en hameau, autour de la racine.",
+	])
+	var i := await BoiteChoix.demander(self, "Odile, colporteuse",
+		"Ses marchandises sont éparpillées dans l'herbe. Elle te regarde, inquiète, en serrant son sac contre elle.",
+		[
+			{"texte": "« Ramasse tes affaires, on t'escorte jusqu'au virage. »", "detail": "Elle garde tout. · Alignement : Bon +10"},
+			{"texte": "« Un petit quelque chose pour la peine ? »", "detail": "Elle paie ce qu'elle peut. · Alignement : 0"},
+			{"texte": "« Ce qui est par terre est à nous. »", "detail": "Tu te sers dans ses sacs. · Alignement : Chaos −10"},
+		])
+	var noms := ["aidee", "payee", "depouillee"]
+	_choix_equipe("odile", noms[i], [10, 0, -10][i])
+	Partie.drapeaux["odile"] = noms[i]
+	match i:
+		0:
+			Partie.ajouter_objet("lettre_odile", 1)
+			Partie.drapeaux["quete_lettre_odile"] = "en_cours"
+			Partie.drapeaux["quete_ordre_lettre_odile"] = Time.get_unix_time_from_system()
+			await _dire("Odile", ["Vous êtes de braves gens. Tenez : portez cette lettre à Bastien, le marchand, un peu plus loin.",
+				"C'est un vieil ami. Il saura vous remercier mieux que moi.", "Reçu : Lettre d'Odile × 1. (Noté dans ton journal.)"])
+		1:
+			Partie.ajouter_argent(60)
+			await _dire("Odile", ["Voilà ce que j'ai. C'est honnête, je crois.", "Reçu : 60 Éclats."])
+		2:
+			Partie.ajouter_argent(120)
+			Partie.ajouter_objet("baume", 2)
+			await _dire("Odile", ["… Vous valez à peine mieux qu'eux.", "Reçu : 120 Éclats, Baume × 2."])
+	recharger()
+

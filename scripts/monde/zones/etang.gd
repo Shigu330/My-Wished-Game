@@ -9,6 +9,11 @@ const Quetes := preload("res://scripts/systeme/quetes.gd")
 ## L'étang : centre et rayons (ellipse).
 const EAU := Vector3(2.0, 0.0, 6.0)
 const RAYON_EAU := Vector2(11.0, 8.0)
+## Le gué : trois pierres plates, de la rive nord à l'îlot du vieux saule (au centre de l'étang).
+const ILOT := 2.6
+const GUE := [Vector3(2.0, 0.0, -0.9), Vector3(2.0, 0.0, 1.1), Vector3(2.0, 0.0, 3.0)]
+## Les pierres emportées par la crue, sur les rives.
+const PIERRES := [Vector3(21.0, 0.0, -5.5), Vector3(-17.5, 0.0, 17.0), Vector3(-2.5, 0.0, 21.5)]
 
 
 func _init() -> void:
@@ -68,6 +73,8 @@ func _construire_decor() -> void:
 			fleur.queue_free()
 			ref.lieu.queue_free(), 1.2)
 
+	_gue()
+
 	# Secrets : une pierre gravée à l'ouest, un coffre dans les roseaux de la rive est.
 	_gravure("etang", Vector3(-15.0, 0.0, -9.0), -0.5)
 	_coffre("etang", Vector3(17.5, 0.0, 13.5), {"epee_bucheronne": 1, "remede": 2}, -PI * 0.7)
@@ -99,25 +106,28 @@ func _etang() -> void:
 	eau.scale = Vector3(RAYON_EAU.x, 1.0, RAYON_EAU.y)
 	eau.position = EAU + Vector3(0.0, 0.03, 0.0)
 	add_child(eau)
-	# On n'entre pas dans l'eau : un bord invisible en ellipse.
+	# On n'entre pas dans l'eau : des colonnes invisibles qui couvrent l'ellipse.
+	# Une fois le gué refait, un couloir et l'îlot restent libres.
+	var gue_fait: bool = Partie.drapeaux.get("gue_etang", false)
 	var bord := StaticBody3D.new()
-	for i in 32:
-		var a := TAU * i / 32.0
-		var col := CollisionShape3D.new()
-		var c := CylinderShape3D.new()
-		c.radius = 1.6
-		c.height = 2.0
-		col.shape = c
-		col.position = EAU + Vector3(cos(a) * (RAYON_EAU.x - 1.2), 1.0, sin(a) * (RAYON_EAU.y - 1.2))
-		bord.add_child(col)
-	var centre := CollisionShape3D.new()
-	var bc := CylinderShape3D.new()
-	bc.radius = RAYON_EAU.y - 1.0
-	bc.height = 2.0
-	centre.shape = bc
-	centre.position = EAU + Vector3(0.0, 1.0, 0.0)
-	centre.scale = Vector3(RAYON_EAU.x / RAYON_EAU.y, 1.0, 1.0)
-	bord.add_child(centre)
+	var pas := 1.7
+	var gx := -RAYON_EAU.x
+	while gx <= RAYON_EAU.x:
+		var gz := -RAYON_EAU.y
+		while gz <= RAYON_EAU.y:
+			var p := EAU + Vector3(gx, 0.0, gz)
+			var e := Vector2(gx / (RAYON_EAU.x - 0.9), gz / (RAYON_EAU.y - 0.9)).length()
+			var libre := gue_fait and ((absf(p.x - GUE[0].x) < 2.1 and p.z < EAU.z) or p.distance_to(EAU) < ILOT + 0.9)
+			if e < 1.0 and not libre:
+				var col := CollisionShape3D.new()
+				var c := CylinderShape3D.new()
+				c.radius = 1.2
+				c.height = 2.0
+				col.shape = c
+				col.position = p + Vector3(0.0, 1.0, 0.0)
+				bord.add_child(col)
+			gz += pas
+		gx += pas
 	add_child(bord)
 	_marquer_bati(EAU, RAYON_EAU * 2.0, Color(0.22, 0.44, 0.50), true)
 
@@ -204,4 +214,88 @@ func _nenuphar(p: Vector3) -> Node3D:
 	n.add_child(lumiere)
 	add_child(n)
 	return n
+
+
+# --- Le gué et l'îlot du vieux saule ---
+
+func _gue() -> void:
+	var gue_fait: bool = Partie.drapeaux.get("gue_etang", false)
+	var posees := int(Partie.drapeaux.get("gue_posees", 0))
+	var pierre_mat := _materiau(Color(0.36, 0.36, 0.38))
+	# L'îlot : une butte d'herbe, le vieux saule, et ce qui vit dessous.
+	var ilot := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = ILOT
+	d.bottom_radius = ILOT + 0.3
+	d.height = 0.16
+	d.radial_segments = 24
+	d.material = _materiau(Color(0.32, 0.46, 0.27))
+	ilot.mesh = d
+	ilot.position = EAU + Vector3(0.0, 0.06, 0.0)
+	add_child(ilot)
+	_ajouter_arbre(EAU + Vector3(0.9, 0.0, 0.8), 1.5, _materiau(Color(0.34, 0.27, 0.21)), _materiau(Color(0.36, 0.50, 0.30)))
+	# Les pierres déjà remises.
+	for k in GUE.size():
+		if k < posees or gue_fait:
+			_pierre_plate(GUE[k] + Vector3(0.0, 0.06, 0.0), pierre_mat, 0.75)
+	# Les pierres encore sur les rives.
+	for k in PIERRES.size():
+		if Partie.drapeaux.get("pierre_etang_%d" % k, false):
+			continue
+		var kk := k
+		var pierre := _pierre_plate(PIERRES[k], pierre_mat, 0.55)
+		var ref := {}
+		ref.lieu = _lieu_discret("Pierre plate", PackedStringArray(), PIERRES[k], "E : soulever", func():
+			Partie.drapeaux["pierre_etang_%d" % kk] = true
+			pierre.queue_free()
+			ref.lieu.queue_free()
+			await _dire("Pierre plate", ["Une pierre plate et lisse, usée par l'eau. Lourde, mais elle se porte.",
+				"(Pierres en main : %d.)" % _pierres_en_main()]), 1.6)
+	if not gue_fait:
+		_ajouter_lieu("Gué effondré", PackedStringArray(), EAU + Vector3(0.0, 0.0, -RAYON_EAU.y - 0.6), "E : examiner", func():
+			var n := _pierres_en_main()
+			var deja := int(Partie.drapeaux.get("gue_posees", 0))
+			if n == 0:
+				await _dire("Gué effondré", ["Des pierres plates menaient jusqu'à l'îlot du vieux saule. La crue en a emporté %d." % (GUE.size() - deja),
+					"L'eau ne les a pas portées bien loin : elles doivent être quelque part sur les rives."])
+				return
+			Partie.drapeaux["gue_posees"] = deja + n
+			if deja + n >= GUE.size():
+				Partie.drapeaux["gue_etang"] = true
+				await _dire("Gué effondré", ["Tu remets la dernière pierre en place. Le gué tient : on peut passer sur l'îlot."])
+			else:
+				await _dire("Gué effondré", ["Tu remets la pierre en place. Il en manque encore %d." % (GUE.size() - deja - n)])
+			recharger(), 2.0)
+		return
+	# Sur l'îlot : la reine des rainettes, et l'écorce du vieux saule.
+	_elite("etang_eveille", EAU + Vector3(-1.0, 0.0, 0.6), "eveille_etang", {"perle_pluie": 1, "remede": 2, "eclats": 70})
+	if not Quetes.ramasse("etang_ecorce"):
+		var ref2 := {}
+		ref2.lieu = _ajouter_lieu("Vieux saule", PackedStringArray(), EAU + Vector3(0.9, 0.0, 0.0), "E : prélever l'écorce", func():
+			await Quetes.ramasser(self, "etang_ecorce", "ecorce_saule", 1, "Tu détaches une lanière d'écorce, sans blesser l'arbre. Elle sent l'eau et la terre.")
+			ref2.lieu.queue_free(), 2.0)
+
+
+## Pierres ramassées sur les rives mais pas encore remises dans le gué.
+func _pierres_en_main() -> int:
+	var n := 0
+	for k in PIERRES.size():
+		if Partie.drapeaux.get("pierre_etang_%d" % k, false):
+			n += 1
+	return n - int(Partie.drapeaux.get("gue_posees", 0))
+
+
+func _pierre_plate(p: Vector3, mat: Material, rayon: float) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = rayon
+	c.bottom_radius = rayon * 1.1
+	c.height = 0.16
+	c.radial_segments = 9
+	c.material = mat
+	m.mesh = c
+	m.position = p + Vector3(0.0, 0.08, 0.0)
+	m.scale = Vector3(1.0, 1.0, 0.8)
+	add_child(m)
+	return m
 

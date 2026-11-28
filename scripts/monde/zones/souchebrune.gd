@@ -5,6 +5,7 @@ extends "res://scripts/monde/zone_base.gd"
 const FORET := "res://scenes/test/scene_test.tscn"
 const ETANG := "res://scenes/zones/etang.tscn"
 const Quetes := preload("res://scripts/systeme/quetes.gd")
+const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const Boutique := preload("res://scripts/systeme/boutique.gd")
 ## Maison des héros, au sud du hameau.
 const MAISON := Vector3(0.0, 0.0, 14.0)
@@ -144,7 +145,7 @@ func _construire_decor() -> void:
 	_ajouter_pnj("Tobie, bûcheron", PackedStringArray(), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0, "pnj_tobie",
 		"E : parler", func(): await Quetes.parler(self, "hache_tobie", "Tobie"))
 	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray(), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle",
-		"E : parler", func(): await Quetes.parler(self, "fleur_maelle", "Maëlle"))
+		"E : parler", func(): await _maelle())
 
 	# Poteau indicateur à la sortie du hameau.
 	_objet_a_lire("panneau", Vector3(-24.0, 0.0, 3.0), PI)
@@ -256,3 +257,47 @@ func _lanterne(pos: Vector3) -> void:
 	globe.mesh = s
 	globe.position = pos + Vector3(0.0, 2.1, 0.0)
 	add_child(globe)
+
+
+## Maëlle : la fleur pour Hulotte, puis la fièvre du prisonnier (l'écorce du vieux saule).
+func _maelle() -> void:
+	if not Quetes.finie("fleur_maelle"):
+		await Quetes.parler(self, "fleur_maelle", "Maëlle")
+		return
+	var etat := Quetes.etat("remede_dabrel")
+	if etat == "" or etat == "finie" or not Quetes.objectif_rempli("remede_dabrel"):
+		await Quetes.parler(self, "remede_dabrel", "Maëlle")
+		return
+	# L'écorce est là : à qui va la tisane ?
+	Partie.ajouter_objet("ecorce_saule", -1)
+	Partie.drapeaux["quete_remede_dabrel"] = "finie"
+	await _dire("Maëlle", ["Tu l'as ! Elle sent l'eau et la terre. Je n'ai de quoi faire qu'une tisane… À qui la donne-t-on ?"])
+	var prisonnier := str(Partie.drapeaux.get("sort_dabrel", "")) == "interroge"
+	var opts: Array = []
+	if prisonnier:
+		opts.append({"texte": "Au prisonnier impérial", "detail": "Un ennemi, mais un homme malade. · Alignement : Bon +10"})
+	opts.append({"texte": "À Mère Hulotte, pour l'hiver", "detail": "Les nôtres d'abord. · Alignement : 0"})
+	opts.append({"texte": "La vendre à Pernelle", "detail": "Une tisane rare se vend cher. · Alignement : Chaos −5"})
+	var i := await BoiteChoix.demander(self, "La fièvre du prisonnier", "Une seule tisane. Qui la boira ?", opts)
+	if not prisonnier:
+		i += 1
+	match i:
+		0:
+			_choix_equipe("tisane", "prisonnier", 10)
+			Partie.ajouter_objet("remede", 1)
+			await _dire("Maëlle", ["Bien. Je la lui porte. Il ne dira pas merci, mais il la boira."])
+			await _dire("Dabrel, prisonnier", [
+				"(Plus tard, le sergent te fait signe à travers les planches de la grange.)",
+				"Ta tisane… Je te dois ça. Écoute : nos éclaireurs ont vu des vieux signes gravés, un peu partout dans l'étage.",
+				"Ils parlaient d'un trésor des bâtisseurs. Entre deux pierres jumelles, là où le bois descend vers le pré. Nous n'avons jamais eu le temps de creuser.",
+			])
+		1:
+			_choix_equipe("tisane", "hulotte", 0)
+			Partie.ajouter_objet("remede", 2)
+			Partie.ajouter_objet("infusion_sureau", 1)
+			await _dire("Maëlle", ["Mère Hulotte passera l'hiver, grâce à toi. Prends ça, elle insiste.", "Reçu : Remède × 2, Infusion de sureau × 1."])
+		2:
+			_choix_equipe("tisane", "vendue", -5)
+			Partie.ajouter_argent(110)
+			await _dire("Maëlle", ["… Si c'est ce que tu veux. Pernelle en donne 110 Éclats.", "Reçu : 110 Éclats."])
+

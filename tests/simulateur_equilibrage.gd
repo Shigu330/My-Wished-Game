@@ -32,7 +32,7 @@ func _initialize():
 		for c in CHEMIN: niv[c[0]] = c
 		for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
 			for t in TRONCONS.size():
-				for g in [1, 2, 3, 4, 5]:
+				for g in range(1, int(OS.get_environment("SIM_GRAINES")) + 1 if OS.get_environment("SIM_GRAINES") != "" else 6):
 					for i in TRONCONS[t].size():
 						var c = niv[TRONCONS[t][i]]
 						cas.append([h, c[0], c[1], c[2], g, t, i])
@@ -129,6 +129,8 @@ func _process(_d):
 		res[cle].n += 1; res[cle].v += 1 if gagne else 0
 		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
 		res[cle].tours += arene.historique.size()
+		if chaine:
+			print("PAS %s graine %d : %s, PV héros %d %%" % [cle, c[4], "gagné" if gagne else "PERDU", int(100.0 * max(0, hp.pv) / hp.pv_max)])
 		if chaine and arene.has_method("_garder_pv"):
 			arene._garder_pv()
 		arene.queue_free()
