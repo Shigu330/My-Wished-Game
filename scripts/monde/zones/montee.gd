@@ -388,11 +388,33 @@ func _escalier(ouvert: bool) -> void:
 	for k in marches:
 		var corps := StaticBody3D.new()
 		corps.position = depart + Vector3(-0.8 * k - 0.4, 0.35 * (k + 1), 0.0)
-		_boite(corps, Vector3(0.8, 0.35, 3.0), Vector3(0.0, -0.175, 0.0), _ecorce_grise if k % 2 == 0 else _ecorce)
+		# La marche est un décor : on marche sur la pente invisible juste dessous
+		# (un héros ne franchit pas une contremarche de 35 cm).
+		var marche := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.8, 0.35, 3.0)
+		bm.material = _ecorce_grise if k % 2 == 0 else _ecorce
+		marche.mesh = bm
+		marche.position.y = -0.175
+		corps.add_child(marche)
 		for cote in [-1.0, 1.0]:
 			_boite(corps, Vector3(0.8, 1.2, 0.3), Vector3(0.0, 0.5, cote * 1.65), _mousse)
 		add_child(corps)
 	var haut := depart + Vector3(-0.8 * marches, 0.35 * marches, 0.0)
+	# La pente : du sol du sommet (un peu avant la 1re marche) au palier du haut.
+	var bas := depart + Vector3(0.6, 0.0, 0.0)
+	var pente := StaticBody3D.new()
+	var dp := haut - bas
+	var axe := dp.normalized()
+	var cote_p := Vector3.UP.cross(axe).normalized()
+	var dessus := axe.cross(cote_p).normalized()
+	pente.transform = Transform3D(Basis(axe, dessus, axe.cross(dessus)), (bas + haut) / 2.0 - dessus * 0.15)
+	var col_p := CollisionShape3D.new()
+	var bp := BoxShape3D.new()
+	bp.size = Vector3(dp.length() + 0.4, 0.3, 3.0)
+	col_p.shape = bp
+	pente.add_child(col_p)
+	add_child(pente)
 	# Un palier au bout des marches, sous la fente de lumière : l'étage 2, au-dessus.
 	var fin := StaticBody3D.new()
 	fin.position = haut + Vector3(-1.5, 0.0, 0.0)
