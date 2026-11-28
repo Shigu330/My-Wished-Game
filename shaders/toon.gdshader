@@ -4,6 +4,8 @@ shader_type spatial;
 
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform sampler2D texture_couleur : source_color, hint_default_white;
+// Répétition de la texture (écorce de la racine maîtresse : autour × le long). 1 = telle quelle.
+uniform vec2 echelle_uv = vec2(1.0, 1.0);
 uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
 uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
 uniform float douceur : hint_range(0.0, 0.2) = 0.02;
@@ -29,7 +31,7 @@ void fragment() {
 			discard;
 		}
 	}
-	vec4 tex = texture(texture_couleur, UV);
+	vec4 tex = texture(texture_couleur, UV * echelle_uv);
 	if (coupe_alpha > 0.0 && tex.a * couleur.a < coupe_alpha) {
 		discard;
 	}

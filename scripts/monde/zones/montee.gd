@@ -48,6 +48,8 @@ func _construire_decor() -> void:
 	_paroi()
 	_rais_de_lumiere()
 	_ajouter_bande(Vector3(0.0, 0.0, 19.5), Vector2(4.0, 21.0), Color(0.42, 0.33, 0.24))
+	# Dernier repos avant la montée et la Mère-Racine.
+	_feu_de_camp(Vector3(3.6, 0.0, 21.5))
 
 	# 1er palier, au sol : des bêtes nichées dans les racines.
 	_ajouter_ennemi("montee_palier_1", PALIER_1, "montee_palier_1")

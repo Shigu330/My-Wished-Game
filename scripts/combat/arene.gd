@@ -385,6 +385,8 @@ func _verifier_fin() -> void:
 
 func _fin_combat(victoire: bool) -> void:
 	_fini = true
+	if victoire:
+		_garder_pv()
 	if Partie.simulation:
 		return
 	_vider_menu()
@@ -403,6 +405,17 @@ func _fin_combat(victoire: bool) -> void:
 	else:
 		await get_tree().create_timer(1.0).timeout
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+## Après une victoire, le groupe garde ses blessures. Un héros à terre se relève à 1 PV.
+func _garder_pv() -> void:
+	for c in combattants:
+		if c.camp == "heros" and not c.invocation:
+			var manque: int = c.pv_max - maxi(1, c.pv)
+			if manque > 0:
+				Partie.pv_manquants[c.id] = manque
+			else:
+				Partie.pv_manquants.erase(c.id)
 
 
 # --- Gardiens (boss) : phases, repousse, renforts ---
@@ -861,6 +874,7 @@ func triche_soigner() -> String:
 		if c.camp == "heros":
 			c.pv = c.pv_max
 			c.effets = c.effets.filter(func(e): return e.valeur > 0.0)
+	Partie.reposer()
 	_maj_interface()
 	return "Équipe soignée."
 
@@ -1388,6 +1402,9 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 	for d in liste:
 		var c = Combattant.creer(d)
 		c.camp = camp
+		if camp == "heros":
+			# Les blessures restent d'un combat à l'autre (repos au sanctuaire ou au feu de camp).
+			c.pv = maxi(1, Partie.pv_actuels(c.id, c.pv_max))
 		if not par_rangee.has(c.rangee):
 			c.rangee = "avant"
 		c.couleur = Elements.couleur(c.element_principal())

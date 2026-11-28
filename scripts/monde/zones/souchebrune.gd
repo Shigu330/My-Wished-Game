@@ -110,10 +110,11 @@ func _construire_decor() -> void:
 	_marquer_bati(sanct, Vector2(3.2, 3.2), Color(0.45, 0.47, 0.50), true)
 	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
 		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",
-		"Ta créature et toi vous sentez reposés. La partie est sauvegardée.",
+		"Ta créature et toi vous sentez reposés : tous les PV reviennent. La partie est sauvegardée.",
 		"Dans les bois et à l'étang, les bêtes sauvages reprennent leurs habitudes.",
 	]), sanct, "E : se recueillir", func():
 		Partie.sauvages_partis.clear()  # les bêtes battues ou apprivoisées reviennent
+		Partie.reposer()
 		Partie.sauver(chemin_scene(), heros.global_position), 2.1)
 
 	# Habitants.

@@ -9,6 +9,7 @@ extends "res://scripts/monde/zone_base.gd"
 
 const CharteUI := preload("res://scripts/systeme/charte.gd")
 const Sol := preload("res://scripts/monde/sol.gd")
+const Racines := preload("res://scripts/monde/racines.gd")
 
 ## Un tronçon est chargé quand le héros est à moins de CHARGE mètres de son bord,
 ## et retiré au-delà de DECHARGE (l'écart évite de charger et retirer en boucle).
@@ -203,9 +204,8 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	var corps := StaticBody3D.new()
 	corps.name = "RacineMaitresse"
 	corps.position = pos
-	var ecorce := ShaderMaterial.new()
-	ecorce.shader = SHADER_TOON
-	ecorce.set_shader_parameter("couleur", Color(0.38, 0.27, 0.19))
+	# Écorce texturée (sillons), répétée autour du tronc et sur sa hauteur.
+	var ecorce := Racines.materiau_ecorce(Vector2(10.0, 14.0))
 	# Pas de contour : la caméra peut passer dans le tronc (héros au nord), et la coque
 	# de contour se verrait alors de l'intérieur.
 	var tronc := MeshInstance3D.new()
@@ -220,23 +220,9 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	# Sous le plafond de cristal, la lumière vient de partout : le tronc ne noie pas la zone d'ombre.
 	tronc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corps.add_child(tronc)
-	# Les contreforts des racines, qui plongent dans le sol tout autour.
-	for i in 9:
-		# Décalées pour laisser la porte de la Montée (côté Poste) entre deux racines.
-		var a := TAU * i / 9.0 + deg_to_rad(35.0)
-		var dir := Vector3(cos(a), 0.0, sin(a))
-		var r := MeshInstance3D.new()
-		var cr := CylinderMesh.new()
-		cr.top_radius = 1.4
-		cr.bottom_radius = 2.4
-		cr.height = 9.0
-		cr.radial_segments = 10
-		cr.material = ecorce
-		r.mesh = cr
-		r.position = dir * (rayon + 2.0) + Vector3(0.0, 1.6, 0.0)
-		# Le haut dans le tronc, le pied au sol, vers l'extérieur : une racine qui plonge.
-		r.basis = Basis(dir.cross(Vector3.UP).normalized(), 1.05)
-		corps.add_child(r)
+	# Les racines, noueuses et moussues, qui plongent dans le sol tout autour
+	# (décalées pour laisser la porte de la Montée, côté Poste, entre deux racines).
+	corps.add_child(Racines.construire(rayon))
 	# Mousse et cristal : le cœur de l'étage vit encore.
 	var mousse := ShaderMaterial.new()
 	mousse.shader = SHADER_TOON

@@ -1,6 +1,8 @@
 ## Simulateur d'équilibrage (outil, pas une partie du jeu) : un héros seul + sa créature affrontent
 ## les groupes du chemin principal, avec une IA simple, 5 graines par cas. Ne touche pas à la sauvegarde.
 ## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
+## SIM_CHAINE=1 : les PV restent d'un combat à l'autre, par tronçon entre deux repos (sanctuaire → Poste,
+## feu de camp → Mère-Racine), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
 extends SceneTree
 ## Simulateur d'équilibrage : un héros seul + sa créature sur le chemin principal, IA simple.
 var P; var V; var Cr; var R
@@ -9,6 +11,10 @@ var n := 0
 var cas: Array = []
 var idx := 0
 var res := {}
+var chaine := false
+var baumes := 3
+const TRONCONS := [["renard_sauvage", "sangliers_sauvages", "patrouille_imperiale", "garde_poste", "sergent_dabrel"],
+	["montee_palier_1", "montee_palier_2", "montee_palier_3", "mere_racine"]]
 const SEC := {"aren": ["lame", "guerisseur"], "kael": ["rempart", "guerisseur"], "lys": ["lame", "heraut"], "sena": ["lame", "guerisseur"]}
 const HEROS := {"aren": "tortue", "kael": "renard_roux", "lys": "rainette", "sena": "aigle_royal"}
 # [groupe, niveau héros, niveau créature]
@@ -19,6 +25,20 @@ func _initialize():
 	R = load("res://scripts/combat/regles.gd")
 	P._charge = true; P.sans_sauvegarde = true; P.mode_solo = "seul"; P.simulation = true
 	var filtre = OS.get_environment("SIM_GROUPE")
+	chaine = OS.get_environment("SIM_CHAINE") != ""
+	if OS.get_environment("SIM_BAUMES") != "": baumes = int(OS.get_environment("SIM_BAUMES"))
+	if chaine:
+		var niv := {}
+		for c in CHEMIN: niv[c[0]] = c
+		for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
+			for t in TRONCONS.size():
+				for g in [1, 2, 3, 4, 5]:
+					for i in TRONCONS[t].size():
+						var c = niv[TRONCONS[t][i]]
+						cas.append([h, c[0], c[1], c[2], g, t, i])
+		Engine.time_scale = 30.0
+		_lancer()
+		return
 	for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
 		for c in CHEMIN:
 			if filtre != "" and not c[0] in filtre.split(","): continue
@@ -42,7 +62,20 @@ func _lancer():
 	var cr = Cr.nouvelle(HEROS[c[0]])
 	for k in c[3] - 1: Cr.monter_niveau(cr)
 	P.etat_heros(c[0]).creature = cr
-	P.inventaire = {"baume": 2}
+	if not chaine:
+		P.inventaire = {"baume": 2}
+		P.pv_manquants = {}
+	elif c[6] == 0:
+		P.inventaire = {"baume": baumes}
+		P.pv_manquants = {}  # repos : sanctuaire ou feu de camp
+	else:
+		# Hors combat : un Baume sur qui est sous la moitié de ses PV.
+		var hf = V.fiche(c[0])
+		var cles := {c[0]: int(hf.get("pv_max", 100)), "creature_" + c[0]: int(Cr.fiche_combat(cr, c[0], "avant").get("pv_max", 100))}
+		for k in cles:
+			while int(P.pv_manquants.get(k, 0)) > cles[k] / 2 and int(P.inventaire.get("baume", 0)) > 0:
+				P.inventaire.baume -= 1
+				P.pv_manquants[k] = max(0, int(P.pv_manquants[k]) - int(round(cles[k] * 0.3)))
 	P.combat_groupe = c[1]
 	P.combat_graine = c[4]
 	arene = load("res://scenes/combat/arene.tscn").instantiate()
@@ -89,15 +122,25 @@ func _process(_d):
 		_jouer(arene._c_au_menu)
 	if arene._fini or n > 20000:
 		var c = cas[idx]
-		var cle = "%s %-22s niv %d" % [c[0], c[1], c[2]]
+		var cle = ("%s T%d %d. %-22s niv %d" % [c[0], c[5] + 1, c[6] + 1, c[1], c[2]]) if chaine else "%s %-22s niv %d" % [c[0], c[1], c[2]]
 		var gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
 		var hp = arene.combattants.filter(func(x): return x.camp == "heros" and not x.creature)[0]
 		if not res.has(cle): res[cle] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": arene.combattants.filter(func(x): return x.camp == "ennemis").map(func(x): return "%s%d" % [x.nom.left(6), x.niveau])}
 		res[cle].n += 1; res[cle].v += 1 if gagne else 0
 		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
 		res[cle].tours += arene.historique.size()
+		if chaine and arene.has_method("_garder_pv"):
+			arene._garder_pv()
 		arene.queue_free()
 		idx += 1
+		if chaine and not gagne:
+			# Défaite : le reste du tronçon n'est pas joué (compté comme non atteint).
+			while idx < cas.size() and cas[idx][6] != 0:
+				var cc = cas[idx]
+				var k2 = "%s T%d %d. %-22s niv %d" % [cc[0], cc[5] + 1, cc[6] + 1, cc[1], cc[2]]
+				if not res.has(k2): res[k2] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": []}
+				res[k2].n += 1
+				idx += 1
 		if idx >= cas.size():
 			for k in res:
 				var r = res[k]

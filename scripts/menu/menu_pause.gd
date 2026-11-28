@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Menu pause en exploration (Échap / Start) : reprendre, sauvegarder, menu principal, quitter.
+## Menu pause en exploration (Échap / Start) : reprendre, Héros, Créatures, Voies, Équipement, Sac, Journal,
+## sauvegarder, menu principal, quitter.
 
 signal ferme
 
@@ -7,6 +8,10 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const MENU := "res://scenes/menu/menu_principal.tscn"
+
+## Rubriques du menu pause : [libellé, onglet du menu du groupe].
+const RUBRIQUES := [["Héros", "Statistiques"], ["Créatures", "Créature"], ["Voies", "Voies"],
+	["Équipement", "Équipement"], ["Sac", "Sac"], ["Journal", "Journal"]]
 
 var _info: Label
 var _premier: Button
@@ -26,7 +31,7 @@ func _ready() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.custom_minimum_size = Vector2(380, 0)
-	p.position = Vector2(-190, -170)
+	p.position = Vector2(-190, -300)
 	racine.add_child(p)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -40,9 +45,15 @@ func _ready() -> void:
 	_premier = _bouton(col, "Reprendre", fermer)
 	var sc0 := get_tree().current_scene
 	if sc0 and sc0.has_method("ouvrir_equipe"):
-		_bouton(col, "Équipe", func():
-			fermer()
-			sc0.add_child(load("res://scripts/menu/menu_equipe.gd").new()))
+		# Une entrée par rubrique, comme dans un FF : chacune ouvre le menu du groupe au bon onglet.
+		for r in RUBRIQUES:
+			var rub: Array = r
+			_bouton(col, rub[0], func():
+				fermer()
+				var m = load("res://scripts/menu/menu_equipe.gd").new()
+				m.onglet_depart = rub[1]
+				m.creature_d_abord = rub[0] == "Créatures"
+				sc0.add_child(m))
 	_bouton(col, "Sauvegarder", func():
 		_sauver()
 		_info.text = "Partie sauvegardée (emplacement %d)." % Partie.emplacement)
@@ -69,7 +80,7 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = texte
 	b.add_theme_font_override("font", Charte.police("titre"))
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(action)
 	b.mouse_entered.connect(func(): b.grab_focus())
 	parent.add_child(b)

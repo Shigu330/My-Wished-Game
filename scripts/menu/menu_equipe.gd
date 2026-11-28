@@ -43,6 +43,10 @@ var _ordre: Array = [] # [{cle, nom, niveau, creature, id_heros}]
 var _sel := ""
 var _onglet := 0
 var _stat_sel := "pv_max"
+## Ouverture depuis le menu pause : onglet de départ (nom dans ONGLETS) et sélection d'une créature.
+var onglet_depart := ""
+var creature_d_abord := false
+var _titre: Label
 
 var _liste: VBoxContainer
 var _onglets: HBoxContainer
@@ -80,9 +84,9 @@ func _ready() -> void:
 	col.add_child(barre)
 	var bh := HBoxContainer.new()
 	barre.add_child(bh)
-	var titre := _label("Équipe", 26, Charte.couleur("ivoire"), "titre_sc")
-	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bh.add_child(titre)
+	_titre = _label("Héros", 26, Charte.couleur("ivoire"), "titre_sc")
+	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(_titre)
 	_onglets = HBoxContainer.new()
 	_onglets.add_theme_constant_override("separation", 18)
 	bh.add_child(_onglets)
@@ -171,9 +175,17 @@ func _ready() -> void:
 		_liste.add_child(b)
 	get_tree().paused = true
 	if not _ordre.is_empty():
-		_choisir(_ordre[0].cle)
-		_liste.get_child(0).grab_focus.call_deferred()
-	_choisir_onglet(0)
+		var depart: String = _ordre[0].cle
+		if creature_d_abord:
+			for e in _ordre:
+				if e.creature:
+					depart = e.cle
+					break
+		_choisir(depart)
+		for b in _liste.get_children():
+			if b is Button and b.get_meta("cle", "") == depart:
+				b.grab_focus.call_deferred()
+	_choisir_onglet(maxi(0, ONGLETS.find(onglet_depart)))
 
 
 func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
@@ -227,8 +239,15 @@ func _choisir(cle: String) -> void:
 	_maj_contenu()
 
 
+## Titre de la barre selon l'onglet : on sait toujours où l'on est.
+const TITRES := {"Statistiques": "Héros", "Compétences": "Héros", "Voies": "Voies", "Équipement": "Équipement",
+	"Créature": "Créatures", "Pacte": "Pacte", "Sac": "Sac", "Journal": "Journal"}
+
+
 func _choisir_onglet(i: int) -> void:
 	_onglet = i
+	if _titre:
+		_titre.text = TITRES.get(ONGLETS[i], ONGLETS[i])
 	_emplacement_choisi = ""
 	for j in _onglets.get_child_count():
 		var b: Button = _onglets.get_child(j)
@@ -268,6 +287,12 @@ func _maj_portrait() -> void:
 		else ("Créature de %s · %s" % [_c[e.id_heros].base.get("nom", e.id_heros), "avant" if c.rangee == "avant" else "arrière"]) if e.creature \
 		else "%s · rangée %s" % [str(c.role).capitalize(), "avant" if c.rangee == "avant" else "arrière"]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
+	if not e.has("reserve"):
+		# Les blessures restent entre les combats : PV actuels / PV max.
+		var pv := Partie.pv_actuels(_sel, c.pv_max)
+		var ratio := float(pv) / float(maxi(1, c.pv_max))
+		_portrait.add_child(_label("PV  %d / %d" % [pv, c.pv_max], 16,
+			Charte.couleur("ivoire") if ratio > 0.5 else (Color("e0b45a") if ratio > 0.25 else Color("e06a5a")), "chiffres"))
 	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
 	var silh := Panel.new()
 	silh.custom_minimum_size = Vector2(0, 200)
@@ -904,7 +929,37 @@ func _onglet_sac() -> void:
 		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(d)
+		# Hors combat, un soin se donne à un membre blessé du groupe.
+		var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
+		if soin > 0.0:
+			for e in _ordre:
+				if e.has("reserve"):
+					continue
+				var cle: String = e.cle
+				var pvm: int = _c[cle].c.pv_max
+				var pv := Partie.pv_actuels(cle, pvm)
+				if pv >= pvm:
+					continue
+				var gain := mini(pvm - pv, int(round(pvm * soin / 100.0)))
+				var objet: String = id
+				var bt := _bouton_ligne("    Donner à %s  (+%d PV)" % [e.nom, gain], "%d / %d" % [pv, pvm], Charte.couleur("ivoire"),
+					func(): _soigner_hors_combat(objet, cle, gain), func(): pass)
+				bt.set_meta("cle", objet + ":" + cle)
+				_contenu.add_child(bt)
 		_contenu.add_child(_espace(8))
+
+
+func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
+	if int(Partie.inventaire.get(objet, 0)) <= 0:
+		return
+	Partie.ajouter_objet(objet, -1)
+	var manque := int(Partie.pv_manquants.get(cle, 0)) - gain
+	if manque > 0:
+		Partie.pv_manquants[cle] = manque
+	else:
+		Partie.pv_manquants.erase(cle)
+	_maj_portrait()
+	_maj_contenu()
 
 
 # --- Journal des quêtes ---

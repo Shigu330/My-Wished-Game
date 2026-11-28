@@ -86,6 +86,9 @@ static var heros := {}
 static var temps_jeu := 0.0
 ## Secondes passées par section (lieu, ou « Combats ») : la mesure de la démo.
 static var temps_sections := {}
+## PV perdus qui restent d'un combat à l'autre : id du combattant (héros ou « creature_<héros> ») → PV manquants.
+## On les retrouve avec des soins, des objets, au repos (sanctuaire, feu de camp) ou en se repliant au refuge.
+static var pv_manquants := {}
 
 # --- Triche (voir la console) ---
 static var triche_active := OS.is_debug_build()
@@ -161,6 +164,7 @@ static func reinitialiser() -> void:
 	heros = {}
 	temps_jeu = 0.0
 	temps_sections = {}
+	pv_manquants = {}
 	dieu = false
 	sans_rencontres = false
 
@@ -214,6 +218,7 @@ static func charger(forcer := false) -> void:
 	drapeaux = d.get("drapeaux", {})
 	temps_jeu = float(d.get("temps_jeu", 0.0))
 	temps_sections = d.get("temps_sections", {})
+	pv_manquants = d.get("pv_manquants", {})
 	joueurs = d.get("joueurs", joueurs)
 	reserve = d.get("reserve", [])
 	bestiaire = d.get("bestiaire", {})
@@ -254,6 +259,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"heros": heros,
 		"temps_jeu": temps_jeu,
 		"temps_sections": temps_sections,
+		"pv_manquants": pv_manquants,
 		"triche_active": triche_active,
 	}, "\t"))
 	f.close()
@@ -315,6 +321,16 @@ static func equipe_active() -> Array:
 		return equipe
 	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
 	return depart.slice(0, clampi(nb_joueurs, 1, maxi(1, depart.size())))
+
+
+## Repos complet (sanctuaire, feu de camp, repli au refuge) : tout le monde retrouve ses PV.
+static func reposer() -> void:
+	pv_manquants.clear()
+
+
+## PV actuels d'un combattant du groupe hors combat, d'après ses PV max.
+static func pv_actuels(id: String, pv_max: int) -> int:
+	return clampi(pv_max - int(pv_manquants.get(id, 0)), 0, pv_max)
 
 
 static func etat_heros(id: String) -> Dictionary:
@@ -487,7 +503,8 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 		a_une_position = true
 		aller(arbre, zone)
 	else:
-		# Défaite (ou arène lancée seule) : retour au dernier refuge, dans un monde neuf.
+		# Défaite (ou arène lancée seule) : retour au dernier refuge, dans un monde neuf, soigné.
+		reposer()
 		_oublier_monde()
 		zone = REFUGE
 		a_une_position = false

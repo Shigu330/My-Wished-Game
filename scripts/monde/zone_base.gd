@@ -996,3 +996,69 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 			boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
 			await boite.termine
 		ref.lieu.queue_free(), 1.2)
+
+
+## Feu de camp : on s'y repose (tout le groupe retrouve ses PV) et la partie est sauvegardée.
+## Les bêtes battues ne reviennent pas (seul le sanctuaire du hameau les rappelle).
+func _feu_de_camp(pos: Vector3) -> void:
+	var feu := StaticBody3D.new()
+	feu.position = pos
+	var forme := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.55
+	cyl.height = 0.5
+	forme.shape = cyl
+	forme.position.y = 0.25
+	feu.add_child(forme)
+	var pierre := _materiau(Color(0.42, 0.41, 0.40))
+	var bois := _materiau(Color(0.30, 0.20, 0.13))
+	for i in 8:
+		var a := TAU * i / 8.0
+		var p := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 0.16
+		sp.height = 0.22
+		sp.material = pierre
+		p.mesh = sp
+		p.position = Vector3(cos(a) * 0.55, 0.08, sin(a) * 0.55)
+		feu.add_child(p)
+	for i in 3:
+		var buche := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.07
+		c.bottom_radius = 0.08
+		c.height = 0.8
+		c.material = bois
+		buche.mesh = c
+		buche.rotation = Vector3(deg_to_rad(70.0), TAU * i / 3.0, 0.0)
+		buche.position.y = 0.15
+		feu.add_child(buche)
+	var flamme := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.38, 0.6, 0.38)
+	var mf := StandardMaterial3D.new()
+	mf.albedo_color = Color(1.0, 0.62, 0.22)
+	mf.emission_enabled = true
+	mf.emission = Color(1.0, 0.5, 0.15)
+	mf.emission_energy_multiplier = 2.5
+	mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.material = mf
+	flamme.mesh = pm
+	flamme.position.y = 0.42
+	feu.add_child(flamme)
+	var t := flamme.create_tween().set_loops()
+	t.tween_property(flamme, "scale", Vector3(1.1, 1.25, 1.1), 0.35).set_trans(Tween.TRANS_SINE)
+	t.tween_property(flamme, "scale", Vector3(0.9, 0.85, 0.9), 0.4).set_trans(Tween.TRANS_SINE)
+	var lum := OmniLight3D.new()
+	lum.light_color = Color(1.0, 0.65, 0.35)
+	lum.light_energy = 1.6
+	lum.omni_range = 6.0
+	lum.position.y = 0.9
+	feu.add_child(lum)
+	add_child(feu)
+	_ajouter_lieu("Feu de camp", PackedStringArray([
+		"Des braises tenues vivantes par d'autres passants. Il reste du bois sec à côté.",
+		"Le groupe souffle un moment. Les blessures se referment. La partie est sauvegardée.",
+	]), pos + Vector3(0.0, 0.0, 0.9), "E : se reposer", func():
+		Partie.reposer()
+		Partie.sauver(chemin_scene(), heros.global_position), 1.4)
