@@ -71,4 +71,8 @@ func _construire_decor() -> void:
 			Partie.sauver(scene_file_path, heros.global_position)
 			get_tree().change_scene_to_file.call_deferred(PACTE))
 
+	# Bêtes sauvages : on peut les apprivoiser en combat. Elles reviennent au prochain lancement.
+	_ajouter_ennemi("foret_renard", Vector3(-9.0, 0.0, -9.0), "renard_sauvage")
+	_ajouter_ennemi("foret_sangliers", Vector3(-11.0, 0.0, 9.0), "sangliers_sauvages")
+
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ROUTE, "depuis_foret", "Route marchande")

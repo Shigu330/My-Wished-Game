@@ -7,10 +7,11 @@ extends RefCounted
 const VERSION_JEU := "0.3.0"
 ## Format du fichier de sauvegarde. À augmenter quand il change, avec une
 ## conversion dans _migrer() pour que les anciennes sauvegardes restent lisibles.
-const VERSION_FORMAT := 4
+const VERSION_FORMAT := 5
 const FICHIER := "user://sauvegarde.json"
 
 const ARENE := "res://scenes/combat/arene.tscn"
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 const REFUGE := "res://scenes/test/scene_test.tscn"
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -26,6 +27,12 @@ static var a_une_position := false
 static var arrivee := ""
 ## Ennemis de la carte déjà battus.
 static var ennemis_vaincus: Array = []
+## Bêtes sauvages battues ou capturées : elles reviennent au prochain lancement (non sauvegardé).
+static var sauvages_partis: Array = []
+## Créatures capturées, en réserve (même format que la créature d'un héros).
+static var reserve: Array = []
+## Bestiaire : animal -> {vu: bool, captures: n}.
+static var bestiaire := {}
 
 # --- Progression ---
 static var argent := 0
@@ -88,6 +95,8 @@ static func charger(forcer := false) -> void:
 	drapeaux = d.get("drapeaux", {})
 	temps_jeu = float(d.get("temps_jeu", 0.0))
 	joueurs = d.get("joueurs", joueurs)
+	reserve = d.get("reserve", [])
+	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
 	if d.has("triche_active"):
 		triche_active = bool(d.triche_active)
@@ -115,6 +124,8 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"modifs_combattants": modifs_combattants,
 		"drapeaux": drapeaux,
 		"joueurs": joueurs,
+		"reserve": reserve,
+		"bestiaire": bestiaire,
 		"heros": heros,
 		"temps_jeu": temps_jeu,
 		"triche_active": triche_active,
@@ -140,6 +151,11 @@ static func _migrer(d: Dictionary) -> Dictionary:
 				var a: Dictionary = h.alignement
 				h.alignement = clampi(int(a.get("bon", 0)) - int(a.get("chaos", 0)), -100, 100)
 		d.version_format = 4
+	if int(d.version_format) < 5:
+		# Format 4 → 5 : réserve de créatures capturées et bestiaire.
+		d.reserve = []
+		d.bestiaire = {}
+		d.version_format = 5
 	return d
 
 
@@ -210,6 +226,17 @@ static func a_une_creature(id_heros: String) -> bool:
 	return not creature(id_heros).is_empty()
 
 
+static func voir_animal(id: String) -> void:
+	if not bestiaire.has(id):
+		bestiaire[id] = {"vu": true, "captures": 0}
+
+
+static func capturer(creature_capturee: Dictionary) -> void:
+	reserve.append(creature_capturee)
+	voir_animal(creature_capturee.animal)
+	bestiaire[creature_capturee.animal].captures = int(bestiaire[creature_capturee.animal].get("captures", 0)) + 1
+
+
 # --- Scènes ---
 
 static func changer_zone(arbre: SceneTree, zone_cible: String, point: String) -> void:
@@ -232,7 +259,10 @@ static func lancer_combat(arbre: SceneTree, zone_actuelle: String, pos: Vector3,
 static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 	Journal.info("Fin de combat : %s." % ("victoire" if victoire else "défaite"))
 	if victoire and combat_retour_zone != "":
-		if combat_ennemi != "" and not combat_ennemi in ennemis_vaincus:
+		var sauvage: bool = Donnees.entree("groupes", "groupes", combat_groupe).get("sauvage", false)
+		if sauvage:
+			sauvages_partis.append(combat_ennemi)
+		elif combat_ennemi != "" and not combat_ennemi in ennemis_vaincus:
 			ennemis_vaincus.append(combat_ennemi)
 		zone = combat_retour_zone
 		position = combat_retour_position

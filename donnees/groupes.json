@@ -1,5 +1,5 @@
 {
-	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur. xp : expérience donnée à chaque créature en cas de victoire.",
+	"_info": "Groupes d'ennemis rencontrés sur la carte. ennemis = identifiants de combattants.json ; heros = l'équipe du joueur. xp : expérience donnée à chaque créature en cas de victoire. sauvage : bêtes capturables, qui reviennent au prochain lancement ; une entrée d'ennemis peut être {animal, niveau}.",
 	"equipe_depart": [
 		"aren",
 		"kael",
@@ -16,6 +16,34 @@
 				"arbaletrier_imperial"
 			],
 			"xp": 60
+		},
+		"renard_sauvage": {
+			"nom": "Renard roux sauvage",
+			"couleur": "#db5429",
+			"sauvage": true,
+			"xp": 35,
+			"ennemis": [
+				{
+					"animal": "renard_roux",
+					"niveau": 2
+				}
+			]
+		},
+		"sangliers_sauvages": {
+			"nom": "Sangliers sauvages",
+			"couleur": "#b34773",
+			"sauvage": true,
+			"xp": 50,
+			"ennemis": [
+				{
+					"animal": "sanglier",
+					"niveau": 3
+				},
+				{
+					"animal": "sanglier",
+					"niveau": 2
+				}
+			]
 		}
 	}
 }

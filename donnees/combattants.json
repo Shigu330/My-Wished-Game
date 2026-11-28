@@ -23,7 +23,8 @@
 				"provocation",
 				"defendre"
 			],
-			"camp": "heros"
+			"camp": "heros",
+			"volonte": 16
 		},
 		"kael": {
 			"nom": "Kael",
@@ -47,7 +48,8 @@
 				"taille_ardente",
 				"defendre"
 			],
-			"camp": "heros"
+			"camp": "heros",
+			"volonte": 10
 		},
 		"lys": {
 			"nom": "Lys",
@@ -71,7 +73,8 @@
 				"soin",
 				"defendre"
 			],
-			"camp": "heros"
+			"camp": "heros",
+			"volonte": 14
 		},
 		"sena": {
 			"nom": "Sena",
@@ -97,7 +100,8 @@
 				"affaiblir",
 				"defendre"
 			],
-			"camp": "heros"
+			"camp": "heros",
+			"volonte": 18
 		},
 		"loup_de_cendre": {
 			"nom": "Loup de cendre",
@@ -119,7 +123,8 @@
 			"competences": [
 				"morsure"
 			],
-			"camp": "ennemis"
+			"camp": "ennemis",
+			"volonte": 8
 		},
 		"eclaireur_imperial": {
 			"nom": "Éclaireur impérial",
@@ -142,7 +147,8 @@
 				"attaque",
 				"eclair"
 			],
-			"camp": "ennemis"
+			"camp": "ennemis",
+			"volonte": 12
 		},
 		"arbaletrier_imperial": {
 			"nom": "Arbalétrier impérial",
@@ -165,7 +171,8 @@
 				"carreau",
 				"eclair"
 			],
-			"camp": "ennemis"
+			"camp": "ennemis",
+			"volonte": 10
 		}
 	}
 }

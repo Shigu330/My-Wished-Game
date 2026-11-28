@@ -4,6 +4,7 @@ extends RefCounted
 
 const Elements := preload("res://scripts/combat/elements.gd")
 const Combattant := preload("res://scripts/combat/combattant.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 
 ## Dégâts = Puissance × ATQ (ou MAG) × 2 × K / (K + DÉF (ou RÉS)) × élément.
 const K_DEFENSE := 30.0
@@ -43,6 +44,20 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 				r.moyenne = moy
 				r.min = maxi(1, int(floor(moy * (1.0 - ECART))))
 				r.max = maxi(1, int(ceil(moy * (1.0 + ECART))))
+		"capture":
+			# Chance d'apprivoiser une bête sauvage (vrai %, affiché tel quel).
+			var cap: Dictionary = Donnees.valeur("creatures", "capture", {})
+			var perdu := 1.0 - float(c.pv) / float(c.pv_max)
+			var bonus_moral := 0.0
+			match c.etat_moral():
+				"panique":
+					bonus_moral = float(cap.get("bonus_panique", 30))
+				"ebranle":
+					bonus_moral = float(cap.get("bonus_ebranle", 10))
+			r.part_pv = perdu
+			r.bonus_moral = bonus_moral
+			r.touche = clampf(float(cap.get("base", 10)) + float(cap.get("par_pv_perdu", 50)) * perdu + bonus_moral,
+				float(cap.get("min", 5)), float(cap.get("max", 95)))
 		"soin":
 			r.att = a.stat("magie")
 			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0))
@@ -99,6 +114,12 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 		"soin":
 			t += "[b]Soin sur %s : +%d PV[/b]\n" % [c.nom, r.min]
 			t += "[color=#a9a3b5]Calcul : %.1f × MAG %.0f × %.1f + %d[/color]" % [comp.puissance, r.att, SOIN_FACTEUR, int(SOIN_FIXE)]
+		"capture":
+			var cap: Dictionary = Donnees.valeur("creatures", "capture", {})
+			t += "[b]Apprivoiser %s : %d %% de réussite[/b]\n" % [c.nom, int(round(r.touche))]
+			t += "[color=#a9a3b5]Calcul : base %d %% + %d %% × PV perdus (%d %%) + moral %+d %% (%s), entre %d et %d %%.[/color]" % [
+				int(cap.get("base", 10)), int(cap.get("par_pv_perdu", 50)), int(round(r.part_pv * 100)), int(r.bonus_moral),
+				{"normal": "normal", "ebranle": "Ébranlé", "panique": "Panique"}[c.etat_moral()], int(cap.get("min", 5)), int(cap.get("max", 95))]
 		"effet":
 			t += "[b]Effets sur %s[/b]\n" % c.nom
 			for e in comp.effets:

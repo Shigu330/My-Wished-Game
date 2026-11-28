@@ -329,6 +329,14 @@
 				}
 			],
 			"desc": "Galvanise un allié."
+		},
+		"apprivoiser": {
+			"nom": "Apprivoiser",
+			"type": "capture",
+			"element": "neutre",
+			"cible": "ennemi",
+			"portee": "distance",
+			"desc": "Tente d'approcher une bête sauvage pour la lier au groupe. Plus facile si elle est blessée ou paniquée."
 		}
 	}
 }

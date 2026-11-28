@@ -9,10 +9,18 @@ const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit"]
 const NOMS_STATS := {
 	"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
 	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
-	"degats_crit": "Dégâts crit.", "provoque": "Provocation",
+	"degats_crit": "Dégâts crit.", "provoque": "Provocation", "volonte": "VOL",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
-	"precision", "esquive", "critique", "degats_crit"]
+	"precision", "esquive", "critique", "degats_crit", "volonte"]
+
+## Moral (Règles du Pacte) : 100 au départ ; Ébranlé sous 50, Panique sous 25.
+const MORAL_EBRANLE := 50.0
+const MORAL_PANIQUE := 25.0
+## Ébranlé : ATQ et MAG −10 %, Précision −10 points.
+const MALUS_EBRANLE := 0.10
+## Panique : chance de perdre son tour (une bête sauvage tente plutôt de fuir).
+const CHANCE_PANIQUE := 30.0
 
 ## Identifiant dans donnees/combattants.json.
 var id := ""
@@ -32,10 +40,18 @@ var precision := 95.0  # % de base pour toucher
 var esquive := 5.0  # % retranché à la précision de l'attaquant
 var critique := 5.0  # % de chance de coup critique
 var degats_crit := 50.0  # % de dégâts en plus sur un critique
+var volonte := 10  # protège le Moral : perte réelle = perte × 100 / (100 + VOL)
 var competences: Array = []  # identifiants de compétences
 var couleur := Color.WHITE
 ## Bonus de puissance par élément (affinité, forme) : {"feu": 0.10}.
 var bonus_elements := {}
+## Moral actuel (0 à 100) et jauge de tour (on joue à 1000).
+var moral := 100.0
+var jauge := 0.0
+## Bête sauvage (capturable) et animal correspondant ; « enfui » = a quitté le combat.
+var sauvage := false
+var animal := ""
+var enfui := false
 ## Créatures : niveau et héros lié.
 var creature := false
 var niveau := 1
@@ -49,7 +65,26 @@ var etiquette: Label3D = null
 
 
 func vivant() -> bool:
-	return pv > 0
+	return pv > 0 and not enfui
+
+
+func etat_moral() -> String:
+	if moral < MORAL_PANIQUE:
+		return "panique"
+	if moral < MORAL_EBRANLE:
+		return "ebranle"
+	return "normal"
+
+
+## Applique une perte de moral, réduite par la Volonté. Renvoie la perte réelle.
+func perdre_moral(perte: float) -> float:
+	var reelle := perte * 100.0 / (100.0 + stat("volonte"))
+	moral = clampf(moral - reelle, 0.0, 100.0)
+	return reelle
+
+
+func gagner_moral(gain: float) -> void:
+	moral = clampf(moral + gain, 0.0, 100.0)
 
 
 func element_principal() -> String:
@@ -75,8 +110,13 @@ func stat(nom_stat: String) -> float:
 		return modificateur("provoque")
 	var b := base(nom_stat)
 	var m := modificateur(nom_stat)
+	var ebranle := moral < MORAL_EBRANLE
 	if nom_stat in STATS_PLATES:
+		if ebranle and nom_stat == "precision":
+			m -= MALUS_EBRANLE * 100.0
 		return b + m
+	if ebranle and nom_stat in ["attaque", "magie"]:
+		m -= MALUS_EBRANLE
 	return maxf(b * 0.1, b * (1.0 + m))
 
 

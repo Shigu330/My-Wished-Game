@@ -416,7 +416,7 @@ func _ajouter_passage(centre: Vector3, taille: Vector3, zone_cible: String, arri
 func _ajouter_ennemi(id: String, pos: Vector3, groupe: String) -> void:
 	# Ennemi visible sur la carte : le toucher lance le combat contre son groupe
 	# (donnees/groupes.json). Il fait une petite ronde.
-	if id in Partie.ennemis_vaincus:
+	if id in Partie.ennemis_vaincus or id in Partie.sauvages_partis:
 		return
 	var infos := Donnees.entree("groupes", "groupes", groupe)
 	var nom: String = infos.get("nom", "Ennemis")

@@ -11,7 +11,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 
 const STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
-	"precision", "esquive", "critique", "degats_crit"]
+	"precision", "esquive", "critique", "degats_crit", "volonte"]
 const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit"]
 
 

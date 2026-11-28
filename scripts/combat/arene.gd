@@ -78,36 +78,109 @@ func _ready() -> void:
 func _boucle_combat() -> void:
 	_ecrire("[color=#%s]Des ennemis surgissent ![/color]" % C_ENNEMI.to_html(false))
 	await get_tree().create_timer(0.8).timeout
+	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
+	for c in combattants:
+		c.jauge = c.stat("vitesse") * 10.0
 	while not _fini:
-		var ordre := _ordre_du_tour()
-		for c in ordre:
-			if _fini:
-				break
-			if not c.vivant():
-				continue
-			c.debut_tour()
-			_actif = c
-			_maj_ordre(ordre, c)
-			_maj_interface()
-			_placer_anneau(_anneau_actif, c)
+		var c = _prochain()
+		if c == null:
+			break
+		c.debut_tour()
+		_actif = c
+		_maj_ordre(c)
+		_maj_interface()
+		_placer_anneau(_anneau_actif, c)
+		if await _moral_debut_tour(c):
 			if c.camp == "heros":
 				await _tour_joueur(c)
 			else:
 				await _tour_ennemi(c)
-			c.fin_tour()
-			_maj_interface()
-			_verifier_fin()
-			await get_tree().create_timer(0.35).timeout
+		c.fin_tour()
+		_maj_interface()
+		_verifier_fin()
+		await get_tree().create_timer(0.35).timeout
 
 
-func _ordre_du_tour() -> Array:
-	var vivants := combattants.filter(func(c): return c.vivant())
-	# Égalité de vitesse : l'ordre de la liste tranche, pour que l'ordre soit toujours le même.
-	vivants.sort_custom(func(a, b):
-		var va: float = a.stat("vitesse")
-		var vb: float = b.stat("vitesse")
-		return va > vb or (va == vb and combattants.find(a) < combattants.find(b)))
-	return vivants
+## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
+const JAUGE_TOUR := 1000.0
+
+
+## Avance le temps jusqu'au prochain combattant prêt et le renvoie (sa jauge repart à 0).
+func _prochain():
+	var vivants := combattants.filter(func(x): return x.vivant())
+	if vivants.is_empty():
+		return null
+	var choisi = null
+	var t_min := INF
+	for x in vivants:
+		var t: float = maxf(0.0, JAUGE_TOUR - x.jauge) / maxf(1.0, x.stat("vitesse"))
+		if t < t_min - 0.000001:
+			t_min = t
+			choisi = x
+	for x in vivants:
+		x.jauge += x.stat("vitesse") * t_min
+	choisi.jauge = 0.0
+	return choisi
+
+
+## Les n prochains tours, simulés sans rien changer (pour la barre du haut).
+func _prevision_tours(n: int) -> Array:
+	var vivants := combattants.filter(func(x): return x.vivant())
+	var jauges := {}
+	for x in vivants:
+		jauges[x] = x.jauge
+	var liste: Array = []
+	while liste.size() < n and not vivants.is_empty():
+		var choisi = null
+		var t_min := INF
+		for x in vivants:
+			var t: float = maxf(0.0, JAUGE_TOUR - jauges[x]) / maxf(1.0, x.stat("vitesse"))
+			if t < t_min - 0.000001:
+				t_min = t
+				choisi = x
+		for x in vivants:
+			jauges[x] += x.stat("vitesse") * t_min
+		jauges[choisi] = 0.0
+		liste.append(choisi)
+	return liste
+
+
+## Moral au début du tour : sous-nombre, puis Panique (vraie chance, affichée en %).
+## Renvoie false si le combattant ne joue pas ce tour.
+func _moral_debut_tour(c) -> bool:
+	var miens := combattants.filter(func(x): return x.camp == c.camp and x.vivant()).size()
+	var autres := combattants.filter(func(x): return x.camp != c.camp and x.vivant()).size()
+	if miens < autres:
+		c.perdre_moral(5.0)
+	if c.etat_moral() != "panique":
+		return true
+	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
+		return true
+	if c.sauvage:
+		c.enfui = true
+		_bulle(c, "S'enfuit", C_GRIS)
+		_ecrire("%s panique (%d %%) et s'enfuit." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
+		var t := create_tween()
+		t.tween_property(c.noeud, "position:x", c.noeud.position.x - 6.0, 0.5)
+		t.tween_callback(func(): c.noeud.visible = false)
+	else:
+		_bulle(c, "Panique", C_DEBUFF)
+		_ecrire("%s panique (%d %%) et perd son tour." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
+	await get_tree().create_timer(0.6).timeout
+	return false
+
+
+## Moral quand un combattant tombe : −15 pour ses alliés (−30 de plus pour sa créature), +10 pour ses ennemis.
+func _moral_chute(tombe) -> void:
+	for x in combattants:
+		if x == tombe or not x.vivant():
+			continue
+		if x.camp == tombe.camp:
+			x.perdre_moral(15.0)
+			if x.creature and x.maitre == tombe.id:
+				x.perdre_moral(30.0)
+		else:
+			x.gagner_moral(10.0)
 
 
 func _tour_joueur(c) -> void:
@@ -297,6 +370,8 @@ func _texte_points(etat: Dictionary, id_comp: String) -> String:
 
 func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 	var cibles := combattants.filter(func(c): return c.camp == camp_cible and c.vivant())
+	if comp.type == "capture":
+		return cibles.filter(func(c): return c.sauvage)
 	if camp_cible != acteur.camp:
 		var provocateurs := cibles.filter(func(c): return c.provoque())
 		if not provocateurs.is_empty() and acteur.camp == "ennemis":
@@ -341,6 +416,8 @@ func _executer(acteur, id: String, cible) -> void:
 					_bulle(cible, "CRITIQUE", C_OR, 0.9)
 				_bulle(cible, texte, col)
 				_secouer(cible)
+				if res.critique:
+					cible.perdre_moral(5.0)
 				var note := ""
 				if r.mult > 1.0:
 					note = " · efficace ×%.1f" % r.mult
@@ -350,10 +427,27 @@ func _executer(acteur, id: String, cible) -> void:
 					note += " · critique"
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
 				if not cible.vivant():
+					_moral_chute(cible)
 					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
 					var t := create_tween()
 					t.tween_property(cible.noeud, "scale", Vector3(1.0, 0.05, 1.0), 0.3)
 					t.tween_callback(func(): cible.noeud.visible = false)
+		"capture":
+			await _elan(acteur, cible)
+			if rng.randf() * 100.0 < r.touche:
+				cible.enfui = true
+				var etat := Creature.nouvelle(cible.animal)
+				etat.niveau = cible.niveau
+				Partie.capturer(etat)
+				_bulle(cible, "Apprivoisé !", C_OR)
+				_ecrire("[color=#%s]%s apprivoise %s (%d %%). Il rejoint la réserve.[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche))])
+				Journal.info("Capture : %s niv. %d." % [cible.animal, cible.niveau])
+				var t := create_tween()
+				t.tween_property(cible.noeud, "scale", Vector3(0.1, 0.1, 0.1), 0.4)
+				t.tween_callback(func(): cible.noeud.visible = false)
+			else:
+				_bulle(cible, "Se dérobe", C_GRIS)
+				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
 			cible.pv = mini(cible.pv_max, cible.pv + r.min)
 			_bulle(cible, "+%d" % r.min, C_BUFF)
@@ -464,11 +558,13 @@ func _menu_cibles(c, id: String) -> void:
 						col = C_GRIS
 			"soin":
 				texte += "\nsoin +%d PV · actuellement %d / %d" % [r.min, cible.pv, cible.pv_max]
+			"capture":
+				texte += "\nréussite %d %%" % int(round(r.touche))
+				col = C_BUFF if r.touche >= 50.0 else C_TEXTE
 		var b := _bouton(texte, col, func(): soumettre_action(_action(c, id, cible)))
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
 			_montrer_fiche(Regles.detail(c, cible, comp, r) + "\n\n" + _fiche_combattant(cible)))
-	_retour = func(): _menu_competences(c)
 	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
@@ -485,6 +581,7 @@ func _menu_inspecter(c) -> void:
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, x)
 			_montrer_fiche(_fiche_combattant(x)))
+	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
 	_focus_premier()
@@ -619,6 +716,12 @@ func _fiche_combattant(c) -> String:
 		t += "[cell]%s[/cell][cell]%s[/cell][cell][color=#%s]%s[/color][/cell][cell][color=#%s][b]%s[/b][/color][/cell]" % [
 			nom, base_txt, col, mod_txt, col, fin_txt]
 	t += "[/table]"
+	var em: String = c.etat_moral()
+	var col_m := (C_TEXTE if em == "normal" else C_DEBUFF).to_html(false)
+	t += "\n[color=#%s]Moral %d / 100 · %s[/color]" % [col_m, int(round(c.moral)), _texte_moral(em)]
+	t += "[color=#%s]  (Ébranlé sous %d : ATQ et MAG −%d %%, PRÉ −%d pts · Panique sous %d : %d %% de chances de perdre son tour · VOL %d réduit chaque perte de %d %%)[/color]" % [
+		C_GRIS.to_html(false), Combattant.MORAL_EBRANLE, int(Combattant.MALUS_EBRANLE * 100), int(Combattant.MALUS_EBRANLE * 100),
+		Combattant.MORAL_PANIQUE, Combattant.CHANCE_PANIQUE, int(c.stat("volonte")), int(round(100.0 - 10000.0 / (100.0 + c.stat("volonte"))))]
 	if c.effets.is_empty():
 		t += "\n[color=#%s]Aucun effet actif.[/color]" % C_GRIS.to_html(false)
 	else:
@@ -720,14 +823,47 @@ func _creer_equipes() -> void:
 			var fc := Creature.fiche_combat(Partie.creature(d.id), d.id, d.get("rangee", "avant"))
 			fc.competences = fc.competences.filter(func(c): return COMPETENCES.has(c))
 			camp_heros.append(fc)
+	# Bêtes sauvages : les héros (pas les créatures) peuvent tenter de les apprivoiser.
+	if groupe.get("sauvage", false) and COMPETENCES.has("apprivoiser"):
+		for d in camp_heros:
+			if not d.get("creature", false):
+				d.competences.append("apprivoiser")
 	_placer_camp(camp_heros, "heros", 1.0)
-	_placer_camp(_fiches(groupe.get("ennemis", [])), "ennemis", -1.0)
+	var ennemis := _fiches(groupe.get("ennemis", []))
+	# Deux ennemis du même nom : on les distingue par une lettre (Sanglier A, Sanglier B).
+	var compte := {}
+	for d in ennemis:
+		compte[d.nom] = int(compte.get(d.nom, 0)) + 1
+	var vus := {}
+	for d in ennemis:
+		if compte[d.nom] > 1:
+			vus[d.nom] = int(vus.get(d.nom, 0)) + 1
+			d.nom = "%s %s" % [d.nom, "ABCDEFGH"[vus[d.nom] - 1]]
+	_placer_camp(ennemis, "ennemis", -1.0)
 
 
 ## Données des combattants à partir de leurs identifiants ; une compétence inconnue est ignorée.
 func _fiches(ids: Array) -> Array:
 	var liste: Array = []
 	for id in ids:
+		if id is Dictionary:
+			# Bête sauvage : {animal, niveau} → stats de créature de ce niveau.
+			var bete := Creature.nouvelle(id.get("animal", ""))
+			if bete.is_empty() or Creature.animal(id.get("animal", "")).is_empty():
+				continue
+			bete.niveau = int(id.get("niveau", 1))
+			var fb := Creature.fiche_combat(bete, "", Creature.animal(bete.animal).get("rangee", "avant"))
+			fb.id = "sauvage_%d" % liste.size()
+			fb.nom = Creature.animal(bete.animal).get("nom", bete.animal)
+			fb.role = "bête sauvage"
+			fb.sauvage = true
+			fb.animal = bete.animal
+			fb.creature = false
+			fb.erase("maitre")
+			fb.competences = fb.competences.filter(func(c): return COMPETENCES.has(c))
+			Partie.voir_animal(bete.animal)
+			liste.append(fb)
+			continue
 		var d := Donnees.entree("combattants", "combattants", id).duplicate(true)
 		if d.is_empty():
 			push_warning("Combattant inconnu : " + str(id))
@@ -906,7 +1042,7 @@ func _creer_interface() -> void:
 	ligne.add_theme_constant_override("separation", 8)
 	haut.add_child(ligne)
 	var titre := Label.new()
-	titre.text = "TOUR"
+	titre.text = "8 PROCHAINS TOURS"
 	titre.add_theme_color_override("font_color", C_OR)
 	ligne.add_child(titre)
 	_ordre_box = HBoxContainer.new()
@@ -1096,6 +1232,8 @@ func _maj_interface() -> void:
 			var tags: PackedStringArray = []
 			for e in c.effets:
 				tags.append(_tag_effet(e))
+			if c.etat_moral() != "normal":
+				tags.append(_texte_moral(c.etat_moral()).to_upper())
 			c.etiquette.text = c.nom + ("\n" + "  ".join(tags) if not tags.is_empty() else "")
 			c.etiquette.visible = c.vivant()
 		var carte: Dictionary = _cartes.get(c, {})
@@ -1106,8 +1244,11 @@ func _maj_interface() -> void:
 		create_tween().tween_property(barre, "value", float(c.pv), 0.25)
 		(carte.remplissage as StyleBoxFlat).bg_color = Color(0.35, 0.80, 0.42) if ratio > 0.5 else (
 			Color(0.92, 0.72, 0.25) if ratio > 0.25 else Color(0.90, 0.30, 0.25))
-		(carte.pv as Label).text = "PV %d / %d" % [c.pv, c.pv_max]
+		(carte.pv as Label).text = "PV %d / %d · Moral %d" % [c.pv, c.pv_max, int(round(c.moral))]
 		var morceaux: PackedStringArray = []
+		var etat_m: String = c.etat_moral()
+		if etat_m != "normal" and c.vivant():
+			morceaux.append("[color=#%s][b]%s[/b][/color]" % [C_DEBUFF.to_html(false), _texte_moral(etat_m)])
 		for e in c.effets:
 			var coul := (C_BUFF if e.valeur > 0.0 else C_DEBUFF).to_html(false)
 			morceaux.append("[color=#%s]%s[/color]" % [coul, Combattant.texte_effet(e)])
@@ -1118,20 +1259,17 @@ func _maj_interface() -> void:
 		(carte.panneau as Control).modulate = Color(1, 1, 1, 1.0 if c.vivant() else 0.4)
 
 
-func _maj_ordre(ordre: Array, actif) -> void:
+func _texte_moral(etat: String) -> String:
+	return {"normal": "serein", "ebranle": "Ébranlé", "panique": "Panique"}.get(etat, etat)
+
+
+func _maj_ordre(actif) -> void:
 	for enfant in _ordre_box.get_children():
 		enfant.queue_free()
-	var suite: Array = ordre.slice(ordre.find(actif))
-	suite = suite.filter(func(c): return c.vivant())
-	var prochain := _ordre_du_tour()
-	for i in suite.size() + prochain.size():
-		if i == suite.size():
-			var sep := Label.new()
-			sep.text = "  tour suivant :"
-			sep.add_theme_font_size_override("font_size", 12)
-			sep.add_theme_color_override("font_color", C_GRIS)
-			_ordre_box.add_child(sep)
-		var c = suite[i] if i < suite.size() else prochain[i - suite.size()]
+	var liste: Array = [actif]
+	liste.append_array(_prevision_tours(7))
+	for i in liste.size():
+		var c = liste[i]
 		var est_actif := i == 0
 		var puce := PanelContainer.new()
 		var s := StyleBoxFlat.new()
@@ -1146,9 +1284,10 @@ func _maj_ordre(ordre: Array, actif) -> void:
 		s.content_margin_bottom = 1
 		puce.add_theme_stylebox_override("panel", s)
 		var l := Label.new()
-		l.text = "%s  %d" % [c.nom, int(c.stat("vitesse"))]
+		l.text = c.nom if i > 0 else "▶ " + c.nom
 		l.add_theme_font_size_override("font_size", 15 if est_actif else 13)
 		puce.add_child(l)
+		puce.tooltip_text = "VIT %d" % int(c.stat("vitesse"))
 		_ordre_box.add_child(puce)
 
 

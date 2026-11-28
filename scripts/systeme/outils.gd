@@ -301,6 +301,8 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("xp", _cmd_xp, "xp <heros> <n>", "Donne de l'expérience à la créature d'un héros.", true)
 	ajouter_commande("apprendre", _cmd_apprendre, "apprendre <heros> <competence>", "La créature apprend une compétence (donne ses points d'élément).", true)
 	ajouter_commande("points", _cmd_points, "points <heros> <element> <n>", "Fixe les points d'un élément de la créature.", true)
+	ajouter_commande("reserve", _cmd_reserve, "reserve", "Créatures capturées en réserve.")
+	ajouter_commande("bestiaire", _cmd_bestiaire, "bestiaire", "Animaux vus et capturés.")
 	ajouter_commande("liste", _cmd_liste, "liste <elements|competences|combattants|groupes>", "Liste les identifiants d'un fichier de données.")
 	ajouter_commande("mods", _cmd_mods, "mods", "Mods chargés.")
 	ajouter_commande("recharger", _cmd_recharger, "recharger", "Relit les données et les mods (pris en compte au prochain combat).")
@@ -387,6 +389,25 @@ func _cmd_inventaire(_a: Array) -> String:
 	for o in Partie.inventaire:
 		t += "\n  %s × %d" % [o, Partie.inventaire[o]]
 	return t if not Partie.inventaire.is_empty() else t + "\n  (inventaire vide)"
+
+
+func _cmd_reserve(_a: Array) -> String:
+	if Partie.reserve.is_empty():
+		return "Réserve vide. Apprivoise une bête sauvage en combat."
+	var t := "Réserve (%d) :" % Partie.reserve.size()
+	for i in Partie.reserve.size():
+		var c: Dictionary = Partie.reserve[i]
+		t += "\n  %d. %s (%s, niv. %d)" % [i + 1, Creature.nom(c), c.get("animal", "?"), int(c.get("niveau", 1))]
+	return t
+
+
+func _cmd_bestiaire(_a: Array) -> String:
+	if Partie.bestiaire.is_empty():
+		return "Bestiaire vide."
+	var t := "Bestiaire (%d animaux vus) :" % Partie.bestiaire.size()
+	for id in Partie.bestiaire:
+		t += "\n  %s : vu, %d capturé(s)" % [id, int(Partie.bestiaire[id].get("captures", 0))]
+	return t
 
 
 func _cmd_equipe(a: Array) -> String:
