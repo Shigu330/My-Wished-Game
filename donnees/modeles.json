@@ -3,123 +3,121 @@
  "modeles": {
   "arbre": {
    "fichiers": [
-    "res://assets/decors/nature/tree.glb",
-    "res://assets/decors/nature/tree_2.glb",
-    "res://assets/decors/nature/tree_3.glb",
-    "res://assets/decors/nature/tree_4.glb",
-    "res://assets/decors/nature/tree_5.glb"
+    "res://assets/decors/nature_mk/CommonTree_1.gltf",
+    "res://assets/decors/nature_mk/CommonTree_2.gltf",
+    "res://assets/decors/nature_mk/CommonTree_3.gltf",
+    "res://assets/decors/nature_mk/CommonTree_4.gltf",
+    "res://assets/decors/nature_mk/CommonTree_5.gltf"
    ],
    "hauteur": 5.0,
    "estompable": true
   },
   "pin": {
    "fichiers": [
-    "res://assets/decors/nature/pine.glb",
-    "res://assets/decors/nature/pine_2.glb",
-    "res://assets/decors/nature/pine_3.glb",
-    "res://assets/decors/nature/pine_4.glb",
-    "res://assets/decors/nature/pine_5.glb"
+    "res://assets/decors/nature_mk/Pine_1.gltf",
+    "res://assets/decors/nature_mk/Pine_2.gltf",
+    "res://assets/decors/nature_mk/Pine_3.gltf",
+    "res://assets/decors/nature_mk/Pine_4.gltf",
+    "res://assets/decors/nature_mk/Pine_5.gltf"
    ],
    "hauteur": 6.0,
    "estompable": true
   },
   "arbre_mort": {
    "fichiers": [
-    "res://assets/decors/nature/dead_tree.glb",
-    "res://assets/decors/nature/dead_tree_2.glb",
-    "res://assets/decors/nature/dead_tree_3.glb",
-    "res://assets/decors/nature/dead_tree_4.glb",
-    "res://assets/decors/nature/dead_tree_5.glb"
+    "res://assets/decors/nature_mk/DeadTree_1.gltf",
+    "res://assets/decors/nature_mk/DeadTree_2.gltf",
+    "res://assets/decors/nature_mk/DeadTree_3.gltf",
+    "res://assets/decors/nature_mk/DeadTree_4.gltf",
+    "res://assets/decors/nature_mk/DeadTree_5.gltf"
    ],
    "hauteur": 4.5,
    "estompable": true
   },
   "arbre_tordu": {
    "fichiers": [
-    "res://assets/decors/nature/twisted_tree.glb",
-    "res://assets/decors/nature/twisted_tree_2.glb",
-    "res://assets/decors/nature/twisted_tree_3.glb",
-    "res://assets/decors/nature/twisted_tree_4.glb",
-    "res://assets/decors/nature/twisted_tree_5.glb"
+    "res://assets/decors/nature_mk/TwistedTree_1.gltf",
+    "res://assets/decors/nature_mk/TwistedTree_2.gltf",
+    "res://assets/decors/nature_mk/TwistedTree_3.gltf",
+    "res://assets/decors/nature_mk/TwistedTree_4.gltf",
+    "res://assets/decors/nature_mk/TwistedTree_5.gltf"
    ],
    "hauteur": 5.0,
    "estompable": true
   },
   "rocher": {
    "fichiers": [
-    "res://assets/decors/nature/rock_medium.glb",
-    "res://assets/decors/nature/rock_medium_2.glb",
-    "res://assets/decors/nature/rock_medium_3.glb"
+    "res://assets/decors/nature_mk/Rock_Medium_1.gltf",
+    "res://assets/decors/nature_mk/Rock_Medium_2.gltf",
+    "res://assets/decors/nature_mk/Rock_Medium_3.gltf"
    ],
    "hauteur": 1.0
   },
   "caillou": {
    "fichiers": [
-    "res://assets/decors/nature/pebble_round.glb",
-    "res://assets/decors/nature/pebble_round_2.glb",
-    "res://assets/decors/nature/pebble_round_3.glb",
-    "res://assets/decors/nature/pebble_round_4.glb",
-    "res://assets/decors/nature/pebble_round_5.glb"
+    "res://assets/decors/nature_mk/Pebble_Round_1.gltf",
+    "res://assets/decors/nature_mk/Pebble_Round_2.gltf",
+    "res://assets/decors/nature_mk/Pebble_Round_3.gltf",
+    "res://assets/decors/nature_mk/Pebble_Round_4.gltf",
+    "res://assets/decors/nature_mk/Pebble_Round_5.gltf"
    ],
    "hauteur": 0.3
   },
   "pierre_taillee": {
    "fichiers": [
-    "res://assets/decors/nature/pebble_square.glb",
-    "res://assets/decors/nature/pebble_square_2.glb",
-    "res://assets/decors/nature/pebble_square_3.glb",
-    "res://assets/decors/nature/pebble_square_4.glb",
-    "res://assets/decors/nature/pebble_square_5.glb",
-    "res://assets/decors/nature/pebble_square_6.glb"
+    "res://assets/decors/nature_mk/Pebble_Square_1.gltf",
+    "res://assets/decors/nature_mk/Pebble_Square_2.gltf",
+    "res://assets/decors/nature_mk/Pebble_Square_3.gltf",
+    "res://assets/decors/nature_mk/Pebble_Square_4.gltf",
+    "res://assets/decors/nature_mk/Pebble_Square_5.gltf",
+    "res://assets/decors/nature_mk/Pebble_Square_6.gltf"
    ],
    "hauteur": 0.9
   },
   "buisson": {
    "fichiers": [
-    "res://assets/decors/nature/bush_with_flowers.glb"
+    "res://assets/decors/nature_mk/Bush_Common_Flowers.gltf"
    ],
    "hauteur": 0.9
   },
   "buisson_roux": {
    "fichiers": [
-    "res://assets/decors/nature/bush.glb"
+    "res://assets/decors/nature_mk/Bush_Common.gltf"
    ],
    "hauteur": 0.9
   },
   "fougere": {
    "fichiers": [
-    "res://assets/decors/nature/fern.glb",
-    "res://assets/decors/nature/plant.glb",
-    "res://assets/decors/nature/plant_big_2.glb"
+    "res://assets/decors/nature_mk/Fern_1.gltf",
+    "res://assets/decors/nature_mk/Plant_1.gltf",
+    "res://assets/decors/nature_mk/Plant_7.gltf"
    ],
    "hauteur": 0.7,
    "contour": false
   },
   "fleurs": {
    "fichiers": [
-    "res://assets/decors/nature/flower_group.glb",
-    "res://assets/decors/nature/flower_group_2.glb",
-    "res://assets/decors/nature/flower_single.glb",
-    "res://assets/decors/nature/flower_single_2.glb"
+    "res://assets/decors/nature_mk/Flower_3_Group.gltf",
+    "res://assets/decors/nature_mk/Flower_4_Group.gltf"
    ],
    "hauteur": 0.45,
    "contour": false
   },
   "champignons": {
    "fichiers": [
-    "res://assets/decors/nature/mushroom.glb",
-    "res://assets/decors/nature/mushroom_laetiporus.glb"
+    "res://assets/decors/nature_mk/Mushroom_Common.gltf",
+    "res://assets/decors/nature_mk/Mushroom_Laetiporus.gltf"
    ],
    "hauteur": 0.3
   },
   "herbe": {
    "fichiers": [
-    "res://assets/decors/nature/grass.glb",
-    "res://assets/decors/nature/grass_wispy.glb",
-    "res://assets/decors/nature/grass_wispy_2.glb",
-    "res://assets/decors/nature/tall_grass.glb",
-    "res://assets/decors/nature/clover.glb",
-    "res://assets/decors/nature/clover_2.glb"
+    "res://assets/decors/nature_mk/Grass_Common_Short.gltf",
+    "res://assets/decors/nature_mk/Grass_Common_Tall.gltf",
+    "res://assets/decors/nature_mk/Grass_Wispy_Short.gltf",
+    "res://assets/decors/nature_mk/Grass_Wispy_Tall.gltf",
+    "res://assets/decors/nature_mk/Clover_1.gltf",
+    "res://assets/decors/nature_mk/Clover_2.gltf"
    ],
    "hauteur": 0.45,
    "contour": false,
@@ -127,11 +125,11 @@
   },
   "dalles": {
    "fichiers": [
-    "res://assets/decors/nature/rock_path_round_wide.glb",
-    "res://assets/decors/nature/rock_path_round_thin.glb",
-    "res://assets/decors/nature/rock_path_round_small.glb",
-    "res://assets/decors/nature/rock_path_round_small_2.glb",
-    "res://assets/decors/nature/rock_path_round_small_3.glb"
+    "res://assets/decors/nature_mk/RockPath_Round_Small_1.gltf",
+    "res://assets/decors/nature_mk/RockPath_Round_Small_2.gltf",
+    "res://assets/decors/nature_mk/RockPath_Round_Small_3.gltf",
+    "res://assets/decors/nature_mk/RockPath_Round_Wide.gltf",
+    "res://assets/decors/nature_mk/RockPath_Round_Thin.gltf"
    ],
    "hauteur": 0.12,
    "contour": false,
@@ -203,8 +201,8 @@
   },
   "etal": {
    "fichiers": [
-    "res://assets/decors/village/market_stand.glb",
-    "res://assets/decors/village/market_stand_2.glb"
+    "res://assets/decors/props_mk/Stall_Empty.gltf",
+    "res://assets/decors/props_mk/Stall_Cart_Empty.gltf"
    ],
    "hauteur": 2.6,
    "centrer": true
@@ -218,22 +216,26 @@
   },
   "tonneau": {
    "fichiers": [
-    "res://assets/decors/village/barrel.glb"
+    "res://assets/decors/props_mk/Barrel.gltf",
+    "res://assets/decors/props_mk/Barrel_Apples.gltf"
    ],
    "hauteur": 0.95,
    "centrer": true
   },
   "caisse": {
    "fichiers": [
-    "res://assets/decors/village/crate.glb"
+    "res://assets/decors/props_mk/Crate_Wooden.gltf",
+    "res://assets/decors/props_mk/FarmCrate_Apple.gltf",
+    "res://assets/decors/props_mk/FarmCrate_Carrot.gltf",
+    "res://assets/decors/props_mk/FarmCrate_Empty.gltf"
    ],
    "hauteur": 0.8,
    "centrer": true
   },
   "sacs": {
    "fichiers": [
-    "res://assets/decors/village/bags.glb",
-    "res://assets/decors/village/bag.glb"
+    "res://assets/decors/props_mk/Bag.gltf",
+    "res://assets/decors/props_mk/Pouch_Large.gltf"
    ],
    "hauteur": 0.5,
    "centrer": true
@@ -255,15 +257,14 @@
   },
   "banc": {
    "fichiers": [
-    "res://assets/decors/village/bench.glb",
-    "res://assets/decors/village/bench_2.glb"
+    "res://assets/decors/props_mk/Bench.gltf"
    ],
    "hauteur": 0.8,
    "centrer": true
   },
   "chaudron": {
    "fichiers": [
-    "res://assets/decors/village/cauldron.glb"
+    "res://assets/decors/props_mk/Cauldron.gltf"
    ],
    "hauteur": 0.8,
    "centrer": true
@@ -277,7 +278,9 @@
   },
   "barriere": {
    "fichiers": [
-    "res://assets/decors/village/fence.glb"
+    "res://assets/decors/village_mk/Prop_WoodenFence_Single.gltf",
+    "res://assets/decors/village_mk/Prop_WoodenFence_Extension1.gltf",
+    "res://assets/decors/village_mk/Prop_WoodenFence_Extension2.gltf"
    ],
    "hauteur": 1.0,
    "centrer": true
@@ -364,8 +367,8 @@
   },
   "marmite": {
    "fichiers": [
-    "res://assets/decors/camp/pot.glb",
-    "res://assets/decors/camp/pot_2.glb"
+    "res://assets/decors/props_mk/Pot_1.gltf",
+    "res://assets/decors/props_mk/Pot_1_Lid.gltf"
    ],
    "hauteur": 0.28,
    "centrer": true
@@ -697,7 +700,7 @@
   },
   "mere_racine_tronc": {
    "fichiers": [
-    "res://assets/decors/nature/twisted_tree_4.glb"
+    "res://assets/decors/nature_mk/TwistedTree_4.gltf"
    ],
    "hauteur": 7.5,
    "centrer": true,
@@ -774,8 +777,8 @@
   },
   "fleurs_violettes": {
    "fichiers": [
-    "res://assets/decors/nature/plant_2.glb",
-    "res://assets/decors/nature/plant_big.glb"
+    "res://assets/decors/nature_mk/Plant_1_Big.gltf",
+    "res://assets/decors/nature_mk/Plant_7_Big.gltf"
    ],
    "hauteur": 0.6,
    "contour": false
@@ -1153,6 +1156,245 @@
     0.78,
     0.6
    ]
+  },
+  "enclume": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Anvil.gltf",
+    "res://assets/decors/props_mk/Anvil_Log.gltf"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "etabli": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Workbench.gltf",
+    "res://assets/decors/props_mk/Workbench_Drawers.gltf"
+   ],
+   "hauteur": 1.0,
+   "centrer": true
+  },
+  "coffre": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Chest_Wood.gltf"
+   ],
+   "hauteur": 0.7,
+   "centrer": true
+  },
+  "lanterne_murale": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Lantern_Wall.gltf"
+   ],
+   "hauteur": 0.6,
+   "centrer": true
+  },
+  "chandelier": {
+   "fichiers": [
+    "res://assets/decors/props_mk/CandleStick_Stand.gltf",
+    "res://assets/decors/props_mk/CandleStick_Triple.gltf"
+   ],
+   "hauteur": 1.5,
+   "centrer": true
+  },
+  "livres": {
+   "fichiers": [
+    "res://assets/decors/props_mk/BookGroup_Medium_1.gltf",
+    "res://assets/decors/props_mk/BookGroup_Medium_2.gltf",
+    "res://assets/decors/props_mk/BookGroup_Medium_3.gltf",
+    "res://assets/decors/props_mk/Book_Stack_1.gltf",
+    "res://assets/decors/props_mk/Book_Stack_2.gltf"
+   ],
+   "hauteur": 0.3,
+   "centrer": true
+  },
+  "potions": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Potion_1.gltf",
+    "res://assets/decors/props_mk/Potion_2.gltf",
+    "res://assets/decors/props_mk/Potion_4.gltf",
+    "res://assets/decors/props_mk/SmallBottles_1.gltf"
+   ],
+   "hauteur": 0.3,
+   "centrer": true
+  },
+  "mannequin": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Dummy.gltf"
+   ],
+   "hauteur": 1.8,
+   "centrer": true
+  },
+  "ratelier": {
+   "fichiers": [
+    "res://assets/decors/props_mk/WeaponStand.gltf"
+   ],
+   "hauteur": 1.6,
+   "centrer": true
+  },
+  "banniere": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Banner_1.gltf",
+    "res://assets/decors/props_mk/Banner_2.gltf"
+   ],
+   "hauteur": 2.6,
+   "centrer": true
+  },
+  "seau": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Bucket_Wooden_1.gltf",
+    "res://assets/decors/props_mk/Bucket_Metal.gltf"
+   ],
+   "hauteur": 0.45,
+   "centrer": true
+  },
+  "cage": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Cage_Small.gltf"
+   ],
+   "hauteur": 0.9,
+   "centrer": true
+  },
+  "etagere": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Shelf_Simple.gltf",
+    "res://assets/decors/props_mk/Shelf_Small_Bottles.gltf"
+   ],
+   "hauteur": 1.8,
+   "centrer": true
+  },
+  "grande_table": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Table_Large.gltf"
+   ],
+   "hauteur": 0.85,
+   "centrer": true
+  },
+  "tabouret": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Stool.gltf",
+    "res://assets/decors/props_mk/Chair_1.gltf"
+   ],
+   "hauteur": 0.7,
+   "centrer": true
+  },
+  "corde": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Rope_1.gltf",
+    "res://assets/decors/props_mk/Rope_2.gltf",
+    "res://assets/decors/props_mk/Rope_3.gltf"
+   ],
+   "hauteur": 0.3,
+   "centrer": true
+  },
+  "pierre_a_aiguiser": {
+   "fichiers": [
+    "res://assets/decors/props_mk/Whetstone.gltf"
+   ],
+   "hauteur": 0.9,
+   "centrer": true
+  },
+  "lierre": {
+   "fichiers": [
+    "res://assets/decors/village_mk/Prop_Vine1.gltf",
+    "res://assets/decors/village_mk/Prop_Vine2.gltf",
+    "res://assets/decors/village_mk/Prop_Vine4.gltf",
+    "res://assets/decors/village_mk/Prop_Vine5.gltf",
+    "res://assets/decors/village_mk/Prop_Vine6.gltf",
+    "res://assets/decors/village_mk/Prop_Vine9.gltf"
+   ],
+   "hauteur": 2.0,
+   "centrer": true
+  },
+  "cheminee": {
+   "fichiers": [
+    "res://assets/decors/village_mk/Prop_Chimney.gltf",
+    "res://assets/decors/village_mk/Prop_Chimney2.gltf"
+   ],
+   "hauteur": 1.5,
+   "centrer": true
+  },
+  "chariot": {
+   "fichiers": [
+    "res://assets/decors/village_mk/Prop_Wagon.gltf"
+   ],
+   "hauteur": 1.8,
+   "centrer": true
+  },
+  "mur_galerie": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/wall.gltf",
+    "res://assets/decors/donjon_kk/wall_cracked.gltf",
+    "res://assets/decors/donjon_kk/wall_broken.gltf"
+   ],
+   "hauteur": 4.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "pilier": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/pillar.gltf",
+    "res://assets/decors/donjon_kk/column.gltf"
+   ],
+   "hauteur": 4.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "gravats": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/rubble_half.gltf",
+    "res://assets/decors/donjon_kk/rubble_large.gltf"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "etai": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/wall_archedwindow_gated_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_corner_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_doorway_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_open_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_window_closed_scaffold.gltf",
+    "res://assets/decors/donjon_kk/wall_window_open_scaffold.gltf"
+   ],
+   "hauteur": 4.0,
+   "estompable": true,
+   "centrer": true
+  },
+  "coffre_fer": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/chest.gltf"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "tonnelet": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/keg.gltf",
+    "res://assets/decors/donjon_kk/barrel_small.gltf"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "torche_murale": {
+   "fichiers": [
+    "res://assets/decors/donjon_kk/torch_mounted.gltf"
+   ],
+   "hauteur": 0.8,
+   "centrer": true
+  },
+  "rocher_anguleux": {
+   "fichiers": [
+    "res://assets/decors/foret_kk/Rock_3_A_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_B_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_C_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_D_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_E_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_F_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_G_Color1.gltf",
+    "res://assets/decors/foret_kk/Rock_3_H_Color1.gltf"
+   ],
+   "hauteur": 1.4,
+   "centrer": true
   }
  }
 }

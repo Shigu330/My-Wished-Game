@@ -1,0 +1,3 @@
+Godot Skies (shader de ciel, version gratuite) — Binbun — licence CC0 1.0 (domaine public)
+https://binbun3d.itch.io/godot-skies
+main.gdshader et clouds_01..07.tres (NoiseTexture2D) copiés tels quels, sans les .uid d'origine ni util/triplanar.gdshaderinc (vide, non utilisé).

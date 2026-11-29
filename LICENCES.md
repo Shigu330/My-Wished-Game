@@ -15,6 +15,12 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | assets/decors/camp/ | Décor : camp | CC0 | [assets/decors/camp/SOURCES.txt](assets/decors/camp/SOURCES.txt) |
 | assets/decors/nature/ | Décor : nature | CC0 | [assets/decors/nature/SOURCES.txt](assets/decors/nature/SOURCES.txt) |
 | assets/decors/village/ | Décor : village | CC0 | [assets/decors/village/SOURCES.txt](assets/decors/village/SOURCES.txt) |
+| assets/decors/nature_mk/ | Décor : nature (MegaKit) — Stylized Nature MegaKit, Quaternius | CC0 | [assets/decors/nature_mk/SOURCES.txt](assets/decors/nature_mk/SOURCES.txt) |
+| assets/decors/props_mk/ | Décor : accessoires (MegaKit) — Fantasy Props MegaKit, Quaternius | CC0 | [assets/decors/props_mk/SOURCES.txt](assets/decors/props_mk/SOURCES.txt) |
+| assets/decors/village_mk/ | Décor : village modulaire (MegaKit) — Medieval Village MegaKit, Quaternius | CC0 | [assets/decors/village_mk/SOURCES.txt](assets/decors/village_mk/SOURCES.txt) |
+| assets/decors/donjon_kk/ | Décor : galeries (KayKit) — KayKit Dungeon Pack 1.1, Kay Lousberg (KayKit) | CC0 | [assets/decors/donjon_kk/SOURCES.txt](assets/decors/donjon_kk/SOURCES.txt) |
+| assets/decors/foret_kk/ | Décor : rochers (KayKit) — KayKit Forest Nature Pack 1.0, Kay Lousberg (KayKit) | CC0 | [assets/decors/foret_kk/SOURCES.txt](assets/decors/foret_kk/SOURCES.txt) |
+| shaders/ciel_binbun/ | Shader de ciel — Godot Skies, Binbun | CC0 | [shaders/ciel_binbun/SOURCES.txt](shaders/ciel_binbun/SOURCES.txt) |
 | assets/monstres/ | Monstres 3D | CC0 | [assets/monstres/SOURCES.txt](assets/monstres/SOURCES.txt) |
 | assets/personnages/pnj/ | Habitants 3D | CC0 | [assets/personnages/pnj/SOURCES.txt](assets/personnages/pnj/SOURCES.txt) |
 | assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
