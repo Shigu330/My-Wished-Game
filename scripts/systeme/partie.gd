@@ -414,6 +414,15 @@ static func equipe_active() -> Array:
 ## Repos complet (sanctuaire, feu de camp, repli au refuge) : tout le monde retrouve ses PV.
 static func reposer() -> void:
 	pv_manquants.clear()
+	# Les créatures portées et celles de la réserve gardent leurs blessures dans leur fiche (Relais).
+	for liste in [portees, reserve]:
+		for cr in liste:
+			if cr is Dictionary:
+				cr.erase("pv_manquants")
+	for id in heros:
+		var cr = heros[id].get("creature", {})
+		if cr is Dictionary:
+			cr.erase("pv_manquants")
 
 
 ## PV actuels d'un combattant du groupe hors combat, d'après ses PV max.

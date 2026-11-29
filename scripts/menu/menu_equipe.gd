@@ -242,12 +242,18 @@ func _carte(e: Dictionary) -> Button:
 	var niv := _label("Niv %d" % e.niveau, 12, Charte.couleur("brume"), "chiffres")
 	niv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(niv)
-	if not e.has("portee"):
-		var pv := Partie.pv_actuels(e.cle, c.pv_max)
-		v.add_child(_barre(float(pv) / float(maxi(1, c.pv_max)), _couleur_pv(float(pv) / float(maxi(1, c.pv_max))), 4))
+	var pv := _pv(e, c.pv_max)
+	v.add_child(_barre(float(pv) / float(maxi(1, c.pv_max)), _couleur_pv(float(pv) / float(maxi(1, c.pv_max))), 4))
 	var xp := _xp(e)
 	v.add_child(_barre(float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"), 2))
 	return b
+
+
+## PV actuels hors combat : héros et créatures liées dans Partie.pv_manquants, créatures portées dans leur fiche.
+func _pv(e: Dictionary, pv_max: int) -> int:
+	if e.has("portee"):
+		return clampi(pv_max - int(_c[e.cle].etat.get("pv_manquants", 0)), 0, pv_max)
+	return Partie.pv_actuels(e.cle, pv_max)
 
 
 ## XP actuelle et XP du niveau suivant, héros ou créature.
@@ -428,12 +434,9 @@ func _maj_portrait() -> void:
 		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	# Les mêmes jauges pour tous : PV (les blessures restent entre les combats), puis XP.
-	if not e.has("portee"):
-		var pv := Partie.pv_actuels(_sel, c.pv_max)
-		var ratio := float(pv) / float(maxi(1, c.pv_max))
-		_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
-	else:
-		_jauge("PV", "%d" % c.pv_max, 1.0, _couleur_pv(1.0))
+	var pv := _pv(e, c.pv_max)
+	var ratio := float(pv) / float(maxi(1, c.pv_max))
+	_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
 	var xp := _xp(e)
 	_jauge("EXPÉRIENCE", "%d / %d" % [xp.x, xp.y], float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"))
 	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
@@ -1417,11 +1420,9 @@ func _onglet_sac() -> void:
 		var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
 		if soin > 0.0:
 			for e in _ordre:
-				if e.has("portee"):
-					continue
 				var cle: String = e.cle
 				var pvm: int = _c[cle].c.pv_max
-				var pv := Partie.pv_actuels(cle, pvm)
+				var pv := _pv(e, pvm)
 				if pv >= pvm:
 					continue
 				var gain := mini(pvm - pv, int(round(pvm * soin / 100.0)))
@@ -1437,6 +1438,17 @@ func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
 	if int(Partie.inventaire.get(objet, 0)) <= 0:
 		return
 	Partie.ajouter_objet(objet, -1)
+	if cle.begins_with("portee_"):
+		# Créature portée : ses blessures sont rangées dans sa fiche.
+		var etat: Dictionary = _c[cle].etat
+		var reste := int(etat.get("pv_manquants", 0)) - gain
+		if reste > 0:
+			etat["pv_manquants"] = reste
+		else:
+			etat.erase("pv_manquants")
+		_maj_portrait()
+		_maj_contenu()
+		return
 	var manque := int(Partie.pv_manquants.get(cle, 0)) - gain
 	if manque > 0:
 		Partie.pv_manquants[cle] = manque
