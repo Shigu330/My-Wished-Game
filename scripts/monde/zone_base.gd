@@ -1085,15 +1085,15 @@ func _voyager(ici: String) -> void:
 		await _dire("Cristal de palier", ["Le cristal bourdonne doucement. Il attend d'autres paliers pour leur répondre."])
 		return
 	options.append({"texte": "Rester ici", "detail": ""})
-	var i := await _demander_choix("Cristal de palier", "Le cristal répond aux autres paliers que tu as déjà touchés.", options)
+	var i := await _demander_choix("Cristal de palier", "Le cristal répond aux autres paliers que tu as déjà touchés.", options, true)
 	if i < 0 or i >= cibles.size():
 		return
 	Partie.sauver(chemin_scene(), heros.global_position)
 	Partie.changer_zone(get_tree(), cibles[i], "depart")
 
 
-func _demander_choix(t: String, txt: String, opts: Array) -> int:
-	return await load("res://scripts/systeme/boite_choix.gd").demander(self, t, txt, opts)
+func _demander_choix(t: String, txt: String, opts: Array, peut_annuler := false) -> int:
+	return await load("res://scripts/systeme/boite_choix.gd").demander(self, t, txt, opts, peut_annuler)
 
 
 ## Feu de camp : on s'y repose (tout le groupe retrouve ses PV) et la partie est sauvegardée.
@@ -1276,9 +1276,15 @@ func _lire_tableau(id_etage: String) -> void:
 		for id in ids:
 			var c := Chasses.chasse(str(id))
 			var e := Chasses.etat(str(id))
-			opts.append("%s%s" % [c.get("nom", id), {"en_cours": "  · en cours", "finie": "  · chassée"}.get(e, "")])
-		opts.append("Partir")
-		var i := await _demander_choix("Tableau de chasse", "Des avis cloués à la hâte. Chaque bête garde une pièce d'équipement qu'on ne trouve nulle part ailleurs.", opts)
+			var piece := ""
+			for r in c.get("recompense", {}):
+				if str(r).begins_with("pano_"):
+					piece = str(Donnees.entree("objets", "objets", str(r)).get("nom", r))
+			var etat_txt: String = {"en_cours": "En cours : suis ses traces.", "finie": "Chassée."}.get(e, "Lire l'avis pour accepter la chasse.")
+			opts.append({"texte": "%s%s" % [c.get("nom", id), {"en_cours": "  · en cours", "finie": "  · chassée"}.get(e, "")],
+				"detail": ("Garde : %s · " % piece if piece != "" else "") + etat_txt})
+		opts.append({"texte": "Partir", "detail": "Laisser les avis où ils sont."})
+		var i := await _demander_choix("Tableau de chasse", "Des avis cloués à la hâte. Chaque bête garde une pièce d'équipement qu'on ne trouve nulle part ailleurs.", opts, true)
 		if i < 0 or i >= ids.size():
 			return
 		var id := str(ids[i])

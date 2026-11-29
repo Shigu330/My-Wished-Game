@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Choix d'histoire : une question, de 2 à 4 réponses, chacune avec son effet affiché
 ## en clair (ex. « Bon +15 »). Usage : var i = await BoiteChoix.demander(self, titre, texte, options)
 ## options = [{texte, detail}]. Le jeu est en pause pendant le choix.
+## annulable : Échap ferme la boîte et rend -1 (jamais pour un choix d'histoire).
 
 signal choisi(index: int)
 
@@ -10,10 +11,12 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 var titre := ""
 var texte := ""
 var options: Array = []
+var annulable := false
 
 
-static func demander(parent: Node, t: String, txt: String, opts: Array) -> int:
+static func demander(parent: Node, t: String, txt: String, opts: Array, peut_annuler := false) -> int:
 	var b = load("res://scripts/systeme/boite_choix.gd").new()
+	b.annulable = peut_annuler
 	b.titre = t
 	b.texte = txt
 	b.options = opts
@@ -58,7 +61,7 @@ func _ready() -> void:
 	col.add_child(r)
 	var premier: Button = null
 	for i in options.size():
-		var o: Dictionary = options[i]
+		var o: Dictionary = options[i] if options[i] is Dictionary else {"texte": str(options[i])}
 		var b := Button.new()
 		b.text = "%s\n%s" % [o.get("texte", ""), o.get("detail", "")]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -73,3 +76,11 @@ func _ready() -> void:
 			premier = b
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+func _input(event: InputEvent) -> void:
+	if annulable and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		get_tree().paused = false
+		choisi.emit(-1)
+		queue_free()
