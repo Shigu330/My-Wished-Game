@@ -54,6 +54,7 @@ var jauge := 0.0
 var sauvage := false
 ## Bête sauvage déjà éveillée (« flore ») : elle le reste une fois apprivoisée.
 var eveil := ""
+var stade := 1  # créature : 1 Spécimen, 2 Éveil, 3 Forme (apparence en combat)
 var animal := ""
 var enfui := false
 ## Créatures : niveau et héros lié.
@@ -180,6 +181,10 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Protégé (%s)" % duree
 	if e.stat == "renvoi":
 		return "Épines %d %% (%s)" % [int(round(e.valeur * 100.0)), duree]
+	if e.stat == "brulure":
+		return "%s %d %% PV/tour (%s)" % ["Poison" if e.get("id", "") == "poison" else "Brûlure", int(round(e.valeur * 100.0)), duree]
+	if e.stat == "regen":
+		return "Régénération %d %% PV/tour (%s)" % [int(round(e.valeur * 100.0)), duree]
 	if e.stat == "bouclier":
 		return "Bouclier %d PV (%s)" % [int(e.valeur), duree]
 	if e.stat in STATS_PLATES:

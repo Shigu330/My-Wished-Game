@@ -248,6 +248,20 @@ static func description_evolution(c: Dictionary) -> String:
 		int(r.get("niveau_eveil", 15)), int(float(r.get("part_eveil", 0.4)) * 100)]
 
 
+## Compétence de signature du stade 3 (formes.json) : "" avant la Forme.
+static func signature(c: Dictionary) -> String:
+	if c.get("forme", {}).is_empty():
+		return ""
+	var r := regles()
+	match str(c.forme.type):
+		"voie_neutre":
+			return str(r.get("signature_voie_neutre", ""))
+		"pure", "legendaire":
+			return str(r.get("signature_pure", "")) + str(c.forme.elements[0])
+		_:
+			return str(Donnees.entree("formes", "formes", cle_forme(c.forme.elements[0], c.forme.elements[1])).get("signature", ""))
+
+
 ## Bonus de puissance par élément : affinité, forme.
 static func bonus_elements(c: Dictionary) -> Dictionary:
 	var r := regles()
@@ -258,6 +272,8 @@ static func bonus_elements(c: Dictionary) -> Dictionary:
 	if not c.forme.is_empty() and c.forme.has("elements"):
 		var t: String = c.forme.type
 		var bonus := float(r.get("bonus_type", {}).get("pure" if t == "legendaire" else t, 0.0))
+		if t == "legendaire":
+			bonus += float(r.get("legendaire_bonus", 0.10))
 		for e in c.forme.elements:
 			b[e] = float(b.get(e, 0.0)) + bonus
 	return b
@@ -274,11 +290,17 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 	var role_bonus: Dictionary = r.get("role_bonus", {}).get(a.get("role", ""), {})
 	var pente: Dictionary = a.get("pente_stats", {})
 	var neutre: bool = not c.forme.is_empty() and c.forme.type == "voie_neutre"
+	# La signature de la Forme s'ajoute aux compétences apprises (elle ne prend pas de place).
+	var comps: Array = c.competences.duplicate()
+	var sig := signature(c)
+	if sig != "" and not sig in comps and not Donnees.entree("competences", "competences", sig).is_empty():
+		comps.push_front(sig)
 	var d := {
 		"id": "creature_" + id_heros, "nom": nom(c), "camp": "heros", "role": "créature · " + str(a.get("role", "")),
-		"elements": elements(c), "rangee": rangee, "competences": load("res://scripts/systeme/voies.gd").filtrer_rangees(c.competences, c.get("rangees", [])),
-		"competences_toutes": c.competences.duplicate(),
+		"elements": elements(c), "rangee": rangee, "competences": load("res://scripts/systeme/voies.gd").filtrer_rangees(comps, c.get("rangees", [])),
+		"competences_toutes": comps,
 		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true, "animal": str(c.animal),
+		"stade": stade(c), "eveil": str(c.get("eveil", "")),
 	}
 	var n := int(c.niveau) - 1
 	for s in STATS:

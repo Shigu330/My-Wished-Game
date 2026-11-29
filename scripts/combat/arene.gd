@@ -120,6 +120,11 @@ func _boucle_combat() -> void:
 		if c == null:
 			break
 		c.debut_tour()
+		_effets_debut(c)
+		if not c.vivant():
+			_maj_interface()
+			_verifier_fin()
+			continue
 		_actif = c
 		_maj_ordre(c)
 		_maj_interface()
@@ -747,6 +752,8 @@ func _executer(acteur, id: String, cible) -> void:
 				if res.critique:
 					note += " · critique"
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
+				for e in comp.get("effets_soi", []):
+					acteur.ajouter_effet(e, true)
 				if not cible.vivant():
 					Sons.jouer("ko")
 					_moral_chute(cible)
@@ -906,6 +913,34 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if comp.has("jauge") and cible.vivant():
 		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
 		_ecrire("La jauge de %s recule de %d." % [cible.nom, -int(comp.jauge)])
+	# Effets posés par le coup (brûlure, lenteur…) : seulement s'il a porté.
+	if cible.vivant():
+		for e in comp.get("effets_cible", []):
+			cible.ajouter_effet(e, false)
+			_bulle(cible, _tag_effet(e), C_DEBUFF if float(e.valeur) < 0.0 or e.stat == "brulure" else C_BUFF, 1.1)
+			_ecrire("%s : %s." % [cible.nom, Combattant.texte_effet(e)])
+
+
+## Brûlure, poison et régénération : au début du tour du porteur.
+func _effets_debut(c) -> void:
+	for e in c.effets.duplicate():
+		if not c.vivant():
+			return
+		if e.stat == "brulure":
+			var d := maxi(1, int(round(c.pv_max * float(e.valeur))))
+			c.pv = maxi(0, c.pv - d)
+			_bulle(c, "−%d" % d, C_DEBUFF, 0.8)
+			_ecrire("%s souffre (%s) : %d dégâts." % [c.nom, "poison" if e.id == "poison" else "brûlure", d])
+			if not c.vivant():
+				Sons.jouer("ko")
+				_moral_chute(c)
+				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
+				if c.noeud:
+					c.noeud.visible = false
+		elif e.stat == "regen":
+			var g := maxi(1, int(round(c.pv_max * float(e.valeur))))
+			c.pv = mini(c.pv_max, c.pv + g)
+			_bulle(c, "+%d" % g, C_BUFF, 0.8)
 
 
 # --- Triche (appelé par la console) ---
@@ -1518,9 +1553,11 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
 	var est_bete := false
 	if perso == null and nom_modele != "":
-		var bete := Modeles.instancier(nom_modele, hash(c.id))
+		var bete := Modeles.instancier(nom_modele, hash(c.id), _reglages_stade(c, nom_modele))
 		if bete:
 			bete.name = "Bete"
+			if c.stade >= 2:
+				_aura_stade(bete, c)
 			if bool(Modeles.entree(nom_modele).get("vole", false)):
 				bete.position.y = 0.8
 			bete.rotation.y = atan2(-signf(pos.x), 0.0)
@@ -1635,11 +1672,86 @@ func _bulle(c, texte: String, couleur: Color, hauteur := 0.0) -> void:
 
 
 ## Étiquette courte d'un effet pour le dessus de la tête : « ▲ATQ 3 ».
+## Apparence d'une créature évoluée : plus grande, et son pelage prend la couleur de son élément.
+func _reglages_stade(c, nom_modele: String) -> Dictionary:
+	if c.stade < 2:
+		return {}
+	var e := Modeles.entree(nom_modele)
+	var el: String = c.element_principal()
+	var r := {"hauteur": float(e.get("hauteur", 1.0)) * (1.15 if c.stade == 2 else 1.35)}
+	if el != "neutre":
+		var base: Array = e.get("teinte", [1.0, 1.0, 1.0])
+		var k := 0.35 if c.stade == 2 else 0.55
+		var ce := Elements.couleur(el)
+		r["teinte"] = [lerpf(float(base[0]), ce.r * 1.4, k), lerpf(float(base[1]), ce.g * 1.4, k), lerpf(float(base[2]), ce.b * 1.4, k)]
+		r["gris"] = 0.0
+	return r
+
+
+## Halo et étincelles de l'élément autour d'une créature éveillée (plus forts à la Forme).
+func _aura_stade(bete: Node3D, c) -> void:
+	var el: String = c.element_principal()
+	var coul := Elements.couleur(el) if el != "neutre" else Color(0.95, 0.88, 0.62)
+	var taille: Vector3 = bete.get_meta("taille", Vector3.ONE)
+	var p := CPUParticles3D.new()
+	p.amount = 14 if c.stade == 2 else 34
+	p.lifetime = 1.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = maxf(taille.x, taille.z) * 0.55
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.gravity = Vector3(0, 0.6, 0)
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.6
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var m := SphereMesh.new()
+	m.radius = 0.035 if c.stade == 2 else 0.05
+	m.height = m.radius * 2.0
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = coul.lightened(0.3)
+	mat.emission_enabled = true
+	mat.emission = coul
+	m.material = mat
+	p.mesh = m
+	p.position.y = taille.y * 0.5
+	bete.add_child(p)
+	var l := OmniLight3D.new()
+	l.light_color = coul
+	l.light_energy = 0.6 if c.stade == 2 else 1.4
+	l.omni_range = 2.5 + taille.y
+	l.position.y = taille.y * 0.6
+	bete.add_child(l)
+	if c.stade >= 3:
+		# La Forme : un anneau de l'élément au sol, qui tourne lentement.
+		var anneau := MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = maxf(taille.x, taille.z) * 0.62
+		t.outer_radius = t.inner_radius + 0.06
+		var am := StandardMaterial3D.new()
+		am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		am.albedo_color = coul
+		am.emission_enabled = true
+		am.emission = coul
+		am.emission_energy_multiplier = 1.6
+		t.material = am
+		anneau.mesh = t
+		anneau.position.y = 0.03
+		bete.add_child(anneau)
+		var tw := anneau.create_tween().set_loops()
+		tw.tween_property(anneau, "rotation:y", TAU, 6.0).from(0.0)
+
+
 func _tag_effet(e: Dictionary) -> String:
 	var fleche := "▲" if e.valeur > 0.0 else "▼"
 	var nom: String = Combattant.NOMS_STATS.get(e.stat, e.stat)
 	if e.stat == "provoque":
 		return "◆Provoc %d" % e.tours
+	if e.stat == "brulure":
+		return "▼%s %d" % ["Poison" if e.get("id", "") == "poison" else "Brûlure", e.tours]
+	if e.stat == "regen":
+		return "▲Régén %d" % e.tours
 	if e.get("jusqu_au_tour", false):
 		return "%s%s" % [fleche, nom]
 	return "%s%s %d" % [fleche, nom, e.tours]

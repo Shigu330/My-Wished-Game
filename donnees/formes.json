@@ -23,92 +23,116 @@
 			"flore",
 			"terre"
 		],
-		"centre": "faune"
+		"centre": "faune",
+		"signature_pure": "sig_pure_",
+		"signature_voie_neutre": "sig_voie_neutre",
+		"legendaire_bonus": 0.1
 	},
 	"formes": {
 		"feu+vent": {
 			"nom": "Brasier",
-			"desc": "Flammes qui dansent au vent. Signature : propage le feu à toute une rangée."
+			"desc": "Flammes qui dansent au vent. Signature : propage le feu à toute une rangée.",
+			"signature": "sig_brasier"
 		},
 		"feu+foudre": {
 			"nom": "Plasma",
-			"desc": "Corps d'éclairs brûlants. Signature : explosion très forte, longue à recharger."
+			"desc": "Corps d'éclairs brûlants. Signature : explosion très forte, longue à recharger.",
+			"signature": "sig_plasma"
 		},
 		"eau+feu": {
 			"nom": "Vapeur",
-			"desc": "Corps de brume chaude. Signature : brouillard qui fait rater les ennemis."
+			"desc": "Corps de brume chaude. Signature : brouillard qui fait rater les ennemis.",
+			"signature": "sig_vapeur"
 		},
 		"feu+flore": {
 			"nom": "Cendre",
-			"desc": "Bois calciné, braises dans l'écorce. Signature : brûlure qui dure."
+			"desc": "Bois calciné, braises dans l'écorce. Signature : brûlure qui dure.",
+			"signature": "sig_cendre"
 		},
 		"feu+terre": {
 			"nom": "Magma",
-			"desc": "Roche fondue qui coule. Signature : sol brûlant sous la rangée avant."
+			"desc": "Roche fondue qui coule. Signature : sol brûlant sous la rangée avant.",
+			"signature": "sig_magma"
 		},
 		"foudre+vent": {
 			"nom": "Tempête",
-			"desc": "Nuée qui crépite. Signature : éclair qui rebondit d'ennemi en ennemi."
+			"desc": "Nuée qui crépite. Signature : éclair qui rebondit d'ennemi en ennemi.",
+			"signature": "sig_tempete"
 		},
 		"eau+vent": {
 			"nom": "Orage",
-			"desc": "Nuage noir chargé de pluie. Signature : appelle un éclair."
+			"desc": "Nuage noir chargé de pluie. Signature : appelle un éclair.",
+			"signature": "sig_orage"
 		},
 		"flore+vent": {
 			"nom": "Pollen",
-			"desc": "Fleurs et graines en suspension. Signature : endort ou empoisonne."
+			"desc": "Fleurs et graines en suspension. Signature : endort ou empoisonne.",
+			"signature": "sig_pollen"
 		},
 		"terre+vent": {
 			"nom": "Sable",
-			"desc": "Tourbillon de poussière. Signature : aveugle une rangée."
+			"desc": "Tourbillon de poussière. Signature : aveugle une rangée.",
+			"signature": "sig_sable"
 		},
 		"eau+foudre": {
 			"nom": "Courant",
-			"desc": "Eau qui brille d'électricité. Signature : frappe tous les mouillés."
+			"desc": "Eau qui brille d'électricité. Signature : frappe tous les mouillés.",
+			"signature": "sig_courant"
 		},
 		"flore+foudre": {
 			"nom": "Foudroyé",
-			"desc": "Arbre fendu par l'éclair, sève lumineuse. Signature : enflamme la cible."
+			"desc": "Arbre fendu par l'éclair, sève lumineuse. Signature : enflamme la cible.",
+			"signature": "sig_foudroye"
 		},
 		"foudre+terre": {
 			"nom": "Fulgurite",
-			"desc": "Verre né de la foudre dans le sable. Signature : renvoie une partie des dégâts."
+			"desc": "Verre né de la foudre dans le sable. Signature : renvoie une partie des dégâts.",
+			"signature": "sig_fulgurite"
 		},
 		"eau+flore": {
 			"nom": "Marais",
-			"desc": "Mousse, roseaux, eau stagnante. Signature : lianes qui immobilisent."
+			"desc": "Mousse, roseaux, eau stagnante. Signature : lianes qui immobilisent.",
+			"signature": "sig_marais"
 		},
 		"eau+terre": {
 			"nom": "Boue",
-			"desc": "Argile molle et lourde. Signature : ralentit la cible."
+			"desc": "Argile molle et lourde. Signature : ralentit la cible.",
+			"signature": "sig_boue"
 		},
 		"flore+terre": {
 			"nom": "Sylve",
-			"desc": "Racines, mousse et pierre. Signature : grosse défense pour la rangée avant."
+			"desc": "Racines, mousse et pierre. Signature : grosse défense pour la rangée avant.",
+			"signature": "sig_sylve"
 		},
 		"faune+feu": {
 			"nom": "Salamandre",
-			"desc": "Lézard de braise. Signature : se régénère quand il est dans le feu."
+			"desc": "Lézard de braise. Signature : se régénère quand il est dans le feu.",
+			"signature": "sig_salamandre"
 		},
 		"faune+vent": {
 			"nom": "Rapace",
-			"desc": "Ailes et serres. Signature : attaque en piqué sur la rangée arrière."
+			"desc": "Ailes et serres. Signature : attaque en piqué sur la rangée arrière.",
+			"signature": "sig_rapace"
 		},
 		"faune+foudre": {
 			"nom": "Torpille",
-			"desc": "Comme le vrai poisson électrique. Signature : paralyse la cible un tour."
+			"desc": "Comme le vrai poisson électrique. Signature : paralyse la cible un tour.",
+			"signature": "sig_torpille"
 		},
 		"eau+faune": {
 			"nom": "Récif",
-			"desc": "Corail vivant et carapace. Signature : protège un allié et le soigne doucement."
+			"desc": "Corail vivant et carapace. Signature : protège un allié et le soigne doucement.",
+			"signature": "sig_recif"
 		},
 		"faune+flore": {
 			"nom": "Essaim",
-			"desc": "Insectes pollinisateurs. Signature : piqûres sur plusieurs ennemis."
+			"desc": "Insectes pollinisateurs. Signature : piqûres sur plusieurs ennemis.",
+			"signature": "sig_essaim"
 		},
 		"faune+terre": {
 			"nom": "Fouisseur",
-			"desc": "Griffes et terrier. Signature : disparaît sous terre un tour, puis surgit."
+			"desc": "Griffes et terrier. Signature : disparaît sous terre un tour, puis surgit.",
+			"signature": "sig_fouisseur"
 		}
 	}
 }

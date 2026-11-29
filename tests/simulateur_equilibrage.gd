@@ -89,6 +89,16 @@ func _lancer():
 		e.equipement["accessoire_1"] = "anneau_aube"
 	var cr = Cr.nouvelle(HEROS[c[0]])
 	for k in c[3] - 1: Cr.monter_niveau(cr)
+	# SIM_FORME=feu+vent (paire), pure:feu, legendaire:feu ou voie_neutre : impose la Forme du stade 3.
+	var sf := OS.get_environment("SIM_FORME")
+	if sf != "":
+		if sf == "voie_neutre":
+			cr.eveil = "neutre"; cr.forme = {"type": "voie_neutre"}
+		elif ":" in sf:
+			cr.eveil = sf.get_slice(":", 1); cr.forme = {"type": sf.get_slice(":", 0), "elements": [cr.eveil]}
+		else:
+			var els := sf.split("+")
+			cr.eveil = els[0]; cr.forme = {"type": Cr.type_paire(els[0], els[1]), "elements": [els[0], els[1]]}
 	P.etat_heros(c[0]).creature = cr
 	if not chaine:
 		P.inventaire = {"baume": 2}
@@ -157,6 +167,9 @@ func _process(_d):
 		res[cle].n += 1; res[cle].v += 1 if gagne else 0
 		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
 		res[cle].tours += arene.historique.size()
+		if OS.get_environment("SIM_FORME") != "":
+			var sigs = arene.historique.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
+			print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
 		if chaine:
 			print("PAS %s graine %d : %s, PV héros %d %%" % [cle, c[4], "gagné" if gagne else "PERDU", int(100.0 * max(0, hp.pv) / hp.pv_max)])
 		if chaine and arene.has_method("_garder_pv"):
