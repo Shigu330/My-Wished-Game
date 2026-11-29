@@ -1478,6 +1478,7 @@ func _creer_equipes() -> void:
 			vus[d.nom] = int(vus.get(d.nom, 0)) + 1
 			d.nom = "%s %s" % [d.nom, "ABCDEFGH"[vus[d.nom] - 1]]
 	_placer_camp(ennemis, "ennemis", -1.0)
+	_generer_miniatures()
 
 
 ## Niveau de l'équipe : moyenne des niveaux des créatures du Pacte (1 sans créature).
@@ -1669,6 +1670,8 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		corps.mesh = capsule
 		corps.position.y = capsule.height / 2.0
 		n.add_child(corps)
+	if perso:
+		n.set_meta("modele", perso)
 	var e := Label3D.new()
 	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	e.position.y = haut_nom
@@ -2420,6 +2423,90 @@ func _texte_moral(etat: String) -> String:
 
 
 ## Initiales d'un jeton d'ordre : « K », « Ro » pour une créature, « É·A » pour l'éclaireur A.
+var _miniatures := {}
+var _rond: Shader
+
+
+func _shader_rond() -> Shader:
+	if _rond == null:
+		_rond = Shader.new()
+		_rond.code = "shader_type canvas_item;\nvoid fragment() { vec4 c = texture(TEXTURE, UV); float d = distance(UV, vec2(0.5)); c.a *= 1.0 - smoothstep(0.47, 0.5, d); COLOR = c; }"
+	return _rond
+
+
+## Une miniature par combattant, prise sur son propre modèle 3D (le visage d'un humain, la bête de trois quarts).
+func _generer_miniatures() -> void:
+	if Partie.simulation or DisplayServer.get_name() == "headless":
+		return
+	var vues: Array = []
+	for c in combattants:
+		if c.noeud == null or not c.noeud.has_meta("modele"):
+			continue
+		var source: Node3D = c.noeud.get_meta("modele")
+		var vp := SubViewport.new()
+		vp.size = Vector2i(96, 96)
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(vp)
+		var monde := Node3D.new()
+		vp.add_child(monde)
+		var copie := source.duplicate() as Node3D
+		copie.position = Vector3.ZERO  # garde son orientation : il regarde le centre de l'arène
+		for x in copie.find_children("*", "", true, false):
+			if x is CPUParticles3D or x is Light3D or x is Label3D or (x is MeshInstance3D and x.mesh is TorusMesh):
+				x.get_parent().remove_child(x)
+				x.free()
+		monde.add_child(copie)
+		var anims := Personnages.animations_de(copie) if not c.noeud.has_meta("bete") else null
+		if anims and anims.has_animation("Idle"):
+			anims.play("Idle")
+			anims.seek(0.4, true)
+		var l1 := DirectionalLight3D.new()
+		l1.rotation_degrees = Vector3(-30.0, 25.0, 0.0)
+		monde.add_child(l1)
+		var env := WorldEnvironment.new()
+		env.environment = Environment.new()
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color = Color(0.75, 0.72, 0.8)
+		env.environment.background_mode = Environment.BG_CLEAR_COLOR
+		monde.add_child(env)
+		var cam := Camera3D.new()
+		monde.add_child(cam)
+		var b := Modeles.englobant(copie)
+		var haut := b.size.y
+		# Il regarde vers le centre de l'arène : la caméra se place devant lui.
+		var devant := Vector3(-signf(c.noeud.position.x), 0.0, 0.0)
+		if devant == Vector3.ZERO:
+			devant = Vector3.FORWARD
+		var cote := devant.cross(Vector3.UP)
+		if c.noeud.has_meta("bete"):
+			# La tête de la bête est devant, en haut : on la prend de trois quarts.
+			var long := maxf(b.size.x, b.size.z)
+			var centre := b.get_center() + Vector3(0.0, b.size.y * 0.15, 0.0) + devant * long * 0.25
+			var r := maxf(b.size.length() * 0.42, 0.25)
+			cam.position = centre + devant * r * 0.85 + cote * r * 0.55 + Vector3.UP * r * 0.25
+			cam.look_at(centre)
+		else:
+			# Le visage : le haut du modèle.
+			var tete := Vector3(b.get_center().x, b.position.y + haut * 0.85, b.get_center().z)
+			cam.position = tete + devant * maxf(haut * 0.36, 0.4)
+			cam.look_at(tete)
+			cam.fov = 40.0
+		vues.append([c, vp])
+	if vues.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	for v in vues:
+		var img: Image = v[1].get_texture().get_image()
+		_miniatures[v[0]] = ImageTexture.create_from_image(img)
+		v[1].queue_free()
+	if _actif:
+		_nb_tours -= 1
+		_maj_ordre(_actif)
+
+
 func _initiales(c) -> String:
 	var nom: String = c.nom
 	var suffixe := ""
@@ -2454,10 +2541,23 @@ func _maj_ordre(actif) -> void:
 			s.shadow_color = Color(cote, 0.55)
 			s.shadow_size = 8
 		jeton.add_theme_stylebox_override("panel", s)
-		var l := _label(_initiales(c), 17 if est_actif else 13, C_TEXTE, "chiffres")
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		jeton.add_child(l)
+		var mini: Texture2D = _miniatures.get(c, null)
+		if mini:
+			# Miniature du combattant, découpée en rond dans le jeton.
+			var tr := TextureRect.new()
+			tr.texture = mini
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.custom_minimum_size = Vector2(d - 6.0, d - 6.0)
+			var m := ShaderMaterial.new()
+			m.shader = _shader_rond()
+			tr.material = m
+			jeton.add_child(tr)
+		else:
+			var l := _label(_initiales(c), 17 if est_actif else 13, C_TEXTE, "chiffres")
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			jeton.add_child(l)
 		jeton.tooltip_text = "%s · VIT %d" % [c.nom, int(c.stat("vitesse"))]
 		_ordre_box.add_child(jeton)
 
