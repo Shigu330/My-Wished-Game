@@ -640,7 +640,7 @@ func _exigeant_fin(victoire: bool) -> bool:
 	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
 	if victoire and gardien and Partie.destin < Partie.DESTIN_MAX:
 		Partie.destin += 1
-		lignes.append("[color=#%s]Un gardien de moins : +1 point de Destin (%d).[/color]" % [C_OR.to_html(false), Partie.destin])
+		lignes.append(Icones.bb("destin", 18, C_OR) + "[color=#%s]Un gardien de moins : +1 point de Destin (%d).[/color]" % [C_OR.to_html(false), Partie.destin])
 	if victoire:
 		for c in combattants:
 			if c.camp != "heros" or c.creature or c.allie or c.invocation or c.vivant():
@@ -648,10 +648,10 @@ func _exigeant_fin(victoire: bool) -> bool:
 			if Partie.destin > 0:
 				Partie.destin -= 1
 				Partie.pv_manquants[c.id] = c.pv_max - 1
-				lignes.append("[color=#%s]Le Destin retient %s au bord du gouffre (Destin restant : %d).[/color]" % [C_OR.to_html(false), c.nom, Partie.destin])
+				lignes.append(Icones.bb("destin", 18, C_OR) + "[color=#%s]Le Destin retient %s au bord du gouffre (Destin restant : %d).[/color]" % [C_OR.to_html(false), c.nom, Partie.destin])
 			else:
 				Partie.mourir(str(c.id))
-				lignes.append("[color=#%s][b]%s est mort.[/b] Il n'y a plus de Destin pour le retenir.[/color]" % [C_ENNEMI.to_html(false), c.nom])
+				lignes.append(Icones.bb("mort", 18, C_ENNEMI) + "[color=#%s][b]%s est mort.[/b] Il n'y a plus de Destin pour le retenir.[/color]" % [C_ENNEMI.to_html(false), c.nom])
 		if Partie.equipe.is_empty():
 			victoire = false
 		else:
@@ -660,10 +660,10 @@ func _exigeant_fin(victoire: bool) -> bool:
 			return true
 	if Partie.destin > 0 and not Partie.equipe.is_empty():
 		Partie.destin -= 1
-		lignes.append("[color=#%s]Le Destin vous ramène au refuge (Destin restant : %d).[/color]" % [C_OR.to_html(false), Partie.destin])
+		lignes.append(Icones.bb("destin", 18, C_OR) + "[color=#%s]Le Destin vous ramène au refuge (Destin restant : %d).[/color]" % [C_OR.to_html(false), Partie.destin])
 		await _annonce_exigeant(lignes)
 		return true
-	lignes.append("[color=#%s][b]Le Pacte est rompu.[/b] Sans Destin, personne ne revient de cette défaite.[/color]" % C_ENNEMI.to_html(false))
+	lignes.append(Icones.bb("mort", 18, C_ENNEMI) + "[color=#%s][b]Le Pacte est rompu.[/b] Sans Destin, personne ne revient de cette défaite.[/color]" % C_ENNEMI.to_html(false))
 	_banniere.text = "Le Pacte est rompu"
 	_banniere.add_theme_color_override("font_color", C_ENNEMI)
 	await _annonce_exigeant(lignes)
@@ -813,7 +813,7 @@ func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
 		Partie.ajouter_objet(id, int(gains[id]))
 		textes.append("%s ×%d" % [Donnees.entree("objets", "objets", id).get("nom", id), int(gains[id])])
 	if not textes.is_empty():
-		lignes.append("[color=#%s]Matériaux : %s[/color]" % [C_GRIS.to_html(false), ", ".join(textes)])
+		lignes.append(Icones.bb("butin", 18, C_OR) + "[color=#%s]Matériaux : %s[/color]" % [C_GRIS.to_html(false), ", ".join(textes)])
 	return lignes
 
 
@@ -826,8 +826,8 @@ func _experience() -> void:
 		if c.camp == "ennemis" and not c.enfui:
 			eclats += 3 * int(c.niveau)
 	Partie.ajouter_argent(eclats)
-	var lignes: PackedStringArray = ["[b]Expérience : +%d pour chaque héros et chaque créature[/b]" % xp,
-		"[color=#%s]Éclats : +%d (bourse : %d)[/color]" % [C_OR.to_html(false), eclats, Partie.argent]]
+	var lignes: PackedStringArray = [Icones.bb("xp", 18, C_OR_PALE) + "[b]Expérience : +%d pour chaque héros et chaque créature[/b]" % xp,
+		Icones.bb("eclats", 18, Charte.couleur("cristal")) + "[color=#%s]Éclats : +%d (bourse : %d)[/color]" % [C_OR.to_html(false), eclats, Partie.argent]]
 	# Héros : niveaux et Maîtrise de leurs Voies.
 	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
 	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
@@ -842,21 +842,21 @@ func _experience() -> void:
 			for s in niv.gains:
 				gains.append("%s %+d" % [Combattant.NOMS_STATS.get(s, s), niv.gains[s]])
 			gains.append("+%d points d'amélioration" % int(Voies.regles_amelio().get("par_niveau", 3)))
-			lignes.append("[color=#%s][b]%s passe au niveau %d ![/b][/color] %s" % [C_OR.to_html(false), c.nom, niv.niveau, ", ".join(gains)])
-		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), c.nom, int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))])
+			lignes.append(Icones.bb("niveau", 18, C_OR) + "[color=#%s][b]%s passe au niveau %d ![/b][/color] %s" % [C_OR.to_html(false), c.nom, niv.niveau, ", ".join(gains)])
+		lignes.append(Icones.bb(c.element_principal(), 18, Elements.couleur(c.element_principal())) + "[color=#%s]%s : niveau %d · XP %d / %d[/color]" % [C_GRIS.to_html(false), c.nom, int(e.niveau), int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))])
 		for m in Voies.gagner_maitrise(c.id, pts):
 			var v := Voies.voie(m.voie)
 			var suiv := Voies.rang_suivant(c.id, m.voie)
 			var t := "%s · %s : Maîtrise +%s (%d)" % [c.nom, v.get("nom", m.voie), str(snappedf(m.apres - m.avant, 0.01)).replace(".", ","), int(m.apres)]
 			if not suiv.is_empty():
 				t += " · %s à %d Maîtrise et niveau %d" % [suiv.nom, int(suiv.maitrise), int(suiv.niveau)]
-			lignes.append("[color=#%s]%s[/color]" % [C_GRIS.to_html(false), t])
+			lignes.append(Icones.bb("maitrise", 18, Charte.couleur("cristal")) + "[color=#%s]%s[/color]" % [C_GRIS.to_html(false), t])
 			if m.rang_monte:
 				var ouv := Voies.ouvert(c.id, m.voie)
 				var noms: PackedStringArray = []
 				for a in ouv.actives:
 					noms.append(str(COMPETENCES.get(Voies.face(a, c.id), {}).get("nom", a)))
-				lignes.append("[color=#%s][b]%s devient %s %s ![/b] Compétences : %s.[/color]" % [C_OR.to_html(false), c.nom,
+				lignes.append(Icones.bb("rang", 18, C_OR) + "[color=#%s][b]%s devient %s %s ![/b] Compétences : %s.[/color]" % [C_OR.to_html(false), c.nom,
 					v.get("nom", m.voie), Voies.nom_rang(Voies.rang(c.id, m.voie)), ", ".join(noms)])
 	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
 	for c in combattants:
@@ -867,25 +867,27 @@ func _experience() -> void:
 		for ev in Creature.gagner_xp(etat, xp):
 			match ev.type:
 				"niveau":
-					lignes.append("%s passe au niveau [b]%d[/b]." % [Creature.nom(etat), ev.niveau])
+					lignes.append(Icones.bb("niveau", 18, C_OR) + "%s passe au niveau [b]%d[/b]." % [Creature.nom(etat), ev.niveau])
 				"eveil", "forme":
-					lignes.append("[color=#%s][b]Évolution ![/b] %s devient %s.[/color]" % [C_OR.to_html(false), avant, ev.nom])
+					lignes.append(Icones.bb("evolution", 18, C_OR) + "[color=#%s][b]Évolution ![/b] %s devient %s.[/color]" % [C_OR.to_html(false), avant, ev.nom])
 					avant = ev.nom
 					Partie.Plateforme.debloquer_succes("premiere_evolution")
 				"apprendre":
 					a_apprendre.append(c.maitre)
-		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.xp),
+					lignes.append(Icones.bb("apprendre", 18, Charte.couleur("cristal")) + "%s peut apprendre une compétence." % Creature.nom(etat))
+		lignes.append(Icones.bb("faune", 18, Elements.couleur("faune")) + "[color=#%s]%s : niveau %d · XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.niveau), int(etat.xp),
 			Creature.xp_pour_niveau_suivant(int(etat.niveau))])
 	if lignes.size() == 2 and eclats == 0:
 		return  # rien à montrer
+	# La bannière « Victoire » s'efface pour laisser lire le récapitulatif.
+	create_tween().tween_property(_banniere, "modulate:a", 0.0, 0.4)
 	_montrer_fiche("\n".join(lignes))
-	if a_apprendre.is_empty():
-		_vider_menu()
-		_titre_menu.text = "Fin du combat"
-		_bouton("Continuer", C_TEXTE, func(): _choix_fin.emit(""))
-		_focus_premier()
-		await _choix_fin
-		return
+	# Le récapitulatif reste lisible jusqu'à « Continuer » ; les choix de compétences viennent après.
+	_vider_menu()
+	_titre_menu.text = "Fin du combat"
+	_bouton("Continuer", C_TEXTE, func(): _choix_fin.emit(""))
+	_focus_premier()
+	await _choix_fin
 	for id_heros in a_apprendre:
 		await _choisir_competence(id_heros)
 

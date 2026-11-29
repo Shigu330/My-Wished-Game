@@ -29,3 +29,46 @@ static func element(e: String, taille: int, couleur: Color) -> Texture2D:
 		tex = ImageTexture.create_from_image(img)
 	_cache[cle] = tex
 	return tex
+
+
+# --- Symboles d'interface (récapitulatif de fin de combat, etc.) ---
+# Tracés simples en 24×24, dans la même veine que les éléments.
+const SVG_UI := {
+	"xp": '<path fill="C" d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8 6.2 20l1.4-6.4L2.7 9.2l6.5-.7z"/>',
+	"eclats": '<path fill="C" d="M12 1.8 18.5 8 12 22.2 5.5 8z"/><path fill="none" stroke="#0d1218" stroke-width="1.1" d="M5.5 8h13M12 1.8 9.4 8 12 22.2 14.6 8z"/>',
+	"niveau": '<path fill="C" d="M12 3 20 12h-5v9H9v-9H4z"/>',
+	"maitrise": '<path fill="C" d="M12 2 20 6v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path fill="none" stroke="#0d1218" stroke-width="1.6" d="M8.5 12l2.4 2.4 4.6-4.8"/>',
+	"rang": '<path fill="C" d="M3 18h18l-1.5-10-4.5 4-3-7-3 7-4.5-4z"/><rect x="3" y="19.2" width="18" height="2.3" fill="C"/>',
+	"butin": '<path fill="C" d="M8 6.5 6 3h12l-2 3.5c3.2 1.6 5 5 5 8.5 0 4-3.5 6.5-9 6.5S3 19 3 15c0-3.5 1.8-6.9 5-8.5z"/>',
+	"evolution": '<path fill="C" d="M12 1.5l2 7.2 7.5 1.3-7.5 1.3L12 22.5l-2-11.2L2.5 10l7.5-1.3z"/>',
+	"apprendre": '<path fill="C" d="M2.5 5.5c3.5-1 6.6-.6 9 1.3v14c-2.4-1.9-5.5-2.3-9-1.3zM21.5 5.5c-3.5-1-6.6-.6-9 1.3v14c2.4-1.9 5.5-2.3 9-1.3z"/>',
+	"destin": '<circle cx="12" cy="12" r="9" fill="none" stroke="C" stroke-width="2.2"/><circle cx="12" cy="12" r="3.6" fill="C"/>',
+	"mort": '<path fill="C" d="M12 2.5c-5 0-8.5 3.4-8.5 8 0 2.8 1.3 4.8 3 6v3.5h11V16.5c1.7-1.2 3-3.2 3-6 0-4.6-3.5-8-8.5-8z"/><circle cx="8.6" cy="11" r="2" fill="#0d1218"/><circle cx="15.4" cy="11" r="2" fill="#0d1218"/>',
+}
+
+
+static func symbole(nom: String, taille: int, couleur: Color) -> Texture2D:
+	if not SVG_UI.has(nom):
+		return element(nom, taille, couleur)
+	var cle := "ui|%s|%d|%s" % [nom, taille, couleur.to_html()]
+	if _cache.has(cle):
+		return _cache[cle]
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">%s</svg>' % str(SVG_UI[nom]).replace('"C"', '"#%s"' % couleur.to_html(false))
+	var img := Image.new()
+	var tex: Texture2D = null
+	if img.load_svg_from_string(svg, taille / 24.0) == OK:
+		tex = ImageTexture.create_from_image(img)
+	_cache[cle] = tex
+	return tex
+
+
+## Le symbole en BBCode, pour un RichTextLabel : « [img]…[/img] ».
+## La texture est rangée dans le cache des ressources sous un chemin virtuel, que [img] sait lire.
+static func bb(nom: String, taille: int, couleur: Color) -> String:
+	var tex := symbole(nom, taille * 2, couleur)
+	if tex == null:
+		return ""
+	var chemin := "res://__icones/%s_%d_%s.tres" % [nom, taille, couleur.to_html(false)]
+	if not ResourceLoader.has_cached(chemin):
+		tex.take_over_path(chemin)
+	return "[img=%dx%d]%s[/img] " % [taille, taille, chemin]
