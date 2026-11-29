@@ -930,6 +930,28 @@ signal _choix_fin(valeur: String)
 
 ## Matériaux d'artisanat : Poussière de cristal (1 par ennemi vaincu), Cristal pur (élite ou gardien),
 ## et 8 % de chances de Noyau d'élément sur chaque ennemi d'un élément (Voies et arsenal, Gravure).
+## Relique d'un gardien vaincu : donnée une fois, quel que soit son sort.
+func _reliques_gardiens() -> String:
+	if Partie.simulation:
+		return ""
+	var table: Dictionary = Donnees.valeur("butin", "reliques", {})
+	var noms: PackedStringArray = []
+	for c in combattants:
+		if c.camp != "ennemis" or c.gardien.is_empty() or not table.has(str(c.id)):
+			continue
+		var id_r := str(table[str(c.id)])
+		var drap := "relique_" + id_r
+		if Partie.drapeaux.get(drap, false):
+			continue
+		Partie.drapeaux[drap] = true
+		Partie.ajouter_objet(id_r, 1)
+		var o := Donnees.entree("objets", "objets", id_r)
+		noms.append("[b]%s[/b] : %s" % [o.get("nom", id_r), o.get("propriete", "")])
+	if noms.is_empty():
+		return ""
+	return Icones.bb("eclats", 16, Charte.couleur("cristal")) + "[color=#%s]Relique · %s[/color]" % [Charte.couleur("cristal").to_html(false), " · ".join(noms)]
+
+
 ## Butin d'équipement (vrais %, Persévérance) : une ligne du récapitulatif.
 func _butin_equipement(elite: bool) -> String:
 	if Partie.simulation:
@@ -946,7 +968,12 @@ func _butin_equipement(elite: bool) -> String:
 		ennemis.append({"gardien": not c.gardien.is_empty(), "elite": est_elite})
 	if ennemis.is_empty():
 		return ""
-	var r: Dictionary = Butin.tirer(ennemis, _numero_etage(), rng)
+	# Doigts agiles (Rôdeur) : chance de butin d'objet +25 % (le meilleur de l'équipe).
+	var bonus := 0.0
+	for x in combattants:
+		if x.camp == "heros":
+			bonus = maxf(bonus, float(x.speciaux.get("chance_objet", 0.0)))
+	var r: Dictionary = Butin.tirer(ennemis, _numero_etage(), rng, bonus)
 	var jets: PackedStringArray = []
 	for j in r.jets:
 		jets.append("%d %%" % int(j[1]))
@@ -1008,6 +1035,9 @@ func _experience() -> void:
 	if not mats.is_empty():
 		tete += "   " + Icones.bb("butin", 16, C_OR) + "[color=#%s]%s[/color]" % [gris, mats[0]]
 	var lignes: PackedStringArray = [tete]
+	var ligne_relique := _reliques_gardiens()
+	if ligne_relique != "":
+		lignes.append(ligne_relique)
 	var ligne_butin := _butin_equipement(elite)
 	if ligne_butin != "":
 		lignes.append(ligne_butin)
@@ -1352,6 +1382,10 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
 			_bulle(cible, "+%d" % soigne, C_BUFF)
 			_floraison_alliee(acteur, cible, comp)
+			# Sève-Mère : chaque soin fait repousser la cible.
+			var srp := float(acteur.speciaux.get("soin_repousse", 0.0))
+			if srp > 0.0:
+				cible.ajouter_effet({"id": "seve_mere", "stat": "regen", "valeur": srp, "tours": 2}, false)
 			if comp.get("purge_soin", false):
 				cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
 			if comp.has("moral_soin"):

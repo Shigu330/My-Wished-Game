@@ -6,6 +6,7 @@
 		"gardien": {"chance": 100, "raretes": {"epique": 100}}
 	},
 	"perseverance": 2,
+	"reliques": {"_info": "Une Relique par gardien, donnée à sa première défaite, quel que soit son sort.", "mere_racine": "seve_mere", "ondoire": "diademe_ondoire", "le_mur": "egide_du_mur", "molosse_de_braise": "croc_du_molosse", "haute_aile": "remige_haute_aile", "coeur_orage": "aiguille_orage", "ainee": "bois_de_l_ainee", "ainee_rage": "bois_de_l_ainee"},
 	"raretes": {
 		"commun": {"nom": "Commun", "metal": "fer", "losanges": 1, "mult": 1.0, "affixes": 0, "prix": 1.0},
 		"soigne": {"nom": "Soigné", "metal": "bronze", "losanges": 2, "mult": 1.1, "affixes": 1, "prix": 1.6},

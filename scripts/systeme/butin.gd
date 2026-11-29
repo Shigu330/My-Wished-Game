@@ -15,9 +15,9 @@ static func perseverance() -> int:
 
 
 ## Chance d'objet par ennemi pour une source, Persévérance comprise.
-static func chance(source: String) -> float:
+static func chance(source: String, bonus := 0.0) -> float:
 	var base := float(Donnees.valeur("butin", "sources", {}).get(source, {}).get("chance", 0))
-	return minf(100.0, base + (perseverance() if source == "ennemi" else 0))
+	return minf(100.0, (base + (perseverance() if source == "ennemi" else 0)) * (1.0 + bonus))
 
 
 static func nom_rarete(r: String) -> String:
@@ -106,13 +106,13 @@ static func creer(base: String, rarete: String, rng: RandomNumberGenerator) -> S
 
 ## Tire le butin d'un combat gagné. ennemis : [{elite: bool, gardien: bool}, …].
 ## Rend {objets: [id], lignes: [texte], perseverance_avant, perseverance_apres}.
-static func tirer(ennemis: Array, etage: int, rng: RandomNumberGenerator) -> Dictionary:
+static func tirer(ennemis: Array, etage: int, rng: RandomNumberGenerator, bonus := 0.0) -> Dictionary:
 	var res := {"objets": [], "jets": [], "perseverance_avant": perseverance()}
 	var sources: Dictionary = Donnees.valeur("butin", "sources", {})
 	var pool := bases(etage)
 	for en in ennemis:
 		var src := "gardien" if en.get("gardien", false) else ("elite" if en.get("elite", false) else "ennemi")
-		var ch := chance(src)
+		var ch := chance(src, bonus)
 		res.jets.append([src, ch])
 		if pool.is_empty() or rng.randf() * 100.0 >= ch:
 			continue

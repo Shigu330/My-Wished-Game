@@ -511,6 +511,10 @@ static func fiche(id: String) -> Dictionary:
 				lignes[s].append("%s par %s" % [_fmt(s, sp.plates[s], true), nom_o])
 		for s in sp.pct:
 			_ajouter(s, sp.pct[s], nom_o, pct, plates_bonus, lignes)
+		# Propriété d'une Relique (ou d'une pièce spéciale) : effets de combat, lus par l'arène.
+		var cb_o: Dictionary = objet(o).get("equipement", {}).get("combat", {})
+		for k in cb_o:
+			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb_o[k])
 	# Panoplies : bonus des 2 pièces (l'effet des 4 pièces se joue en combat).
 	for p in Artisanat.panoplies_portees(e.equipement):
 		for s in p.fiche.get("deux", {}):
@@ -613,6 +617,8 @@ static func resume_piece(id_objet: String) -> String:
 	var g := Artisanat.gravure(id_objet)
 	if g != "":
 		t += " · gravée %s" % g.capitalize()
+	if str(o.get("propriete", "")) != "":
+		t += " · Propriété : %s" % o.propriete
 	return t
 
 
