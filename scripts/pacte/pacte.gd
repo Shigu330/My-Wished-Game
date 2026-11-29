@@ -9,6 +9,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 
 const RETOUR := "res://scenes/test/scene_test.tscn"
 
@@ -34,6 +35,7 @@ var _pris: Array = []
 
 
 func _ready() -> void:
+	Sons.musique_parmi(["pacte"])
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	get_tree().root.content_scale_size = Vector2i(1280, 720)

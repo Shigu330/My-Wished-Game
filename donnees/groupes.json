@@ -1128,6 +1128,7 @@
 			]
 		},
 		"legate_morne": {
+			"musique": "boss_final",
 			"nom": "La Légate et Morne",
 			"couleur": "#5a3a4a",
 			"menace": "extreme",
@@ -1166,6 +1167,7 @@
 			]
 		},
 		"legate_morne_scellee": {
+			"musique": "boss_final",
 			"nom": "La Légate et Morne",
 			"couleur": "#5a3a4a",
 			"menace": "extreme",

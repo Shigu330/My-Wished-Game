@@ -711,7 +711,9 @@ func _actualiser() -> void:
 ## Musique du tronçon (« musique » dans etages.json), sinon celle de l'étage.
 func _musique_lieu() -> void:
 	var t := _troncon(troncon_actuel)
-	Sons.musique(str(t.get("musique", Etages.etage(id_etage).get("musique", ""))))
+	# Une piste propre au lieu si elle existe (« lieu_poste »…), sinon celle du tronçon, puis de l'étage.
+	Sons.musique_parmi(["lieu_" + str(t.get("id", "")), str(t.get("musique", "")), str(Etages.etage(id_etage).get("musique", ""))])
+	Sons.ambiance(Sons.premier_present("effets", ["amb_" + str(t.get("id", "")), "amb_" + str(id_etage)]))
 
 
 func _troncon(id: String) -> Dictionary:

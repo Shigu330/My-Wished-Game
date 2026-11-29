@@ -47,7 +47,10 @@ static func _flux(table: String, id: String) -> Array:
 		return _cache[cle]
 	var res := [null, 0.0, true, ""]
 	var d := Donnees.entree("sons", table, id)
-	if not d.is_empty():
+	if d.is_empty():
+		# Sans entrée dans sons.json, un fichier nommé comme l'id suffit (volume par défaut).
+		d = {"fichier": id, "volume": -6.0 if table == "musiques" else -8.0}
+	if true:
 		for ext in EXTENSIONS:
 			var chemin := "%s%s.%s" % [DOSSIERS[table], str(d.get("fichier", id)), ext]
 			if ResourceLoader.exists(chemin):
@@ -90,6 +93,32 @@ static func musique(id: String) -> void:
 	p.volume_db = -40.0
 	p.play.call_deferred()
 	p.create_tween().tween_property(p, "volume_db", f[1], FONDU)
+
+
+## Premier id de la liste qui a un fichier (« gardien_ysolde », puis « gardien »…).
+static func premier_present(table: String, ids: Array) -> String:
+	for id in ids:
+		if str(id) != "" and _flux(table, str(id))[0] != null:
+			return str(id)
+	return ""
+
+
+## Musique : la première de la liste qui existe. Rien ne change si aucune n'existe.
+static func musique_parmi(ids: Array) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var id := premier_present("musiques", ids)
+	if id != "":
+		musique(id)
+
+
+## Bruitage : le premier de la liste qui existe (« el_feu », puis « coup_magique »).
+static func jouer_parmi(ids: Array, variation := 0.06, bus := "") -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var id := premier_present("effets", ids)
+	if id != "":
+		jouer(id, variation, bus)
 
 
 static func musique_actuelle() -> String:

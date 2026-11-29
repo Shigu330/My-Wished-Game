@@ -103,7 +103,15 @@ func _ready() -> void:
 # --- Déroulement ---
 
 func _boucle_combat() -> void:
-	Sons.musique("gardien" if combattants.any(func(x): return not x.gardien.is_empty()) else "combat")
+	Sons.ambiance("")
+	# Musique : celle du groupe (groupes.json › musique, ex. combat final), celle du gardien
+	# (« gardien_<id> »), sinon le thème commun des gardiens ou du combat.
+	var g_mus := str(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("musique", ""))
+	var gardiens_ici := combattants.filter(func(x): return not x.gardien.is_empty())
+	if not gardiens_ici.is_empty():
+		Sons.musique_parmi([g_mus, "gardien_" + str(gardiens_ici[0].id), "gardien"])
+	else:
+		Sons.musique_parmi([g_mus, "combat"])
 	_ecrire("[color=#%s]Des ennemis surgissent ![/color]" % C_ENNEMI.to_html(false))
 	await get_tree().create_timer(0.8).timeout
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
@@ -426,6 +434,7 @@ func _cibles_objet(c, objet: Dictionary) -> Array:
 
 
 func _utiliser_objet(acteur, id_objet: String, cible) -> void:
+	Sons.jouer_parmi(["objet"], 0.0)
 	var objet := Donnees.entree("objets", "objets", id_objet)
 	var effet: Dictionary = objet.get("effet", {})
 	Partie.ajouter_objet(id_objet, -1)
@@ -1157,6 +1166,8 @@ func _experience() -> void:
 		var cumul := {}
 		var nb_niv := 0
 		for niv in Voies.gagner_xp(c.id, xp):
+			if nb_niv == 0:
+				Sons.jouer("niveau", 0.0)
 			nb_niv += 1
 			for st in niv.gains:
 				cumul[st] = int(cumul.get(st, 0)) + int(niv.gains[st])
@@ -1458,7 +1469,12 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					col = Color(1.0, 0.62, 0.30)
 				elif r.mult < 1.0:
 					col = C_GRIS
-				Sons.jouer("critique" if res.critique else ("coup_magique" if comp.get("nature", "physique") == "magique" else "coup"))
+				if res.critique:
+					Sons.jouer("critique")
+				elif comp.get("nature", "physique") == "magique":
+					Sons.jouer_parmi(["el_" + str(comp.get("element", "neutre")), "coup_magique"])
+				else:
+					Sons.jouer_parmi(["arme_" + _famille_arme(acteur), "el_" + str(comp.get("element", "neutre")) if acteur.creature else "", "coup"])
 				if res.critique:
 					texte = "%d !" % res.montant
 					col = C_OR
@@ -2191,6 +2207,7 @@ func _fusionner(h) -> void:
 	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
 	if f.is_empty():
 		return
+	Sons.jouer_parmi(["fusion", "effet"], 0.0)
 	var k := 1.0 + (float(Donnees.valeur("fusion", "meme_role", 0.2)) if _role_fusion(h) == _role_fusion(cr) else 0.0)
 	var duree := int(Donnees.valeur("fusion", "duree", 3))
 	var nom := str(f.get("nom", cle))
@@ -3244,9 +3261,21 @@ func _silhouette(c) -> Node3D:
 	return n
 
 
+## Famille de l'arme d'un héros (épée, hache…), "" pour une créature ou un ennemi.
+func _famille_arme(c) -> String:
+	if c.camp != "heros" or c.creature or not Partie.equipe.has(c.id):
+		return ""
+	var arme := str(Voies.etat(c.id).get("equipement", {}).get("arme", ""))
+	if arme == "":
+		return "poings"
+	return str(Voies.objet(arme).get("equipement", {}).get("famille", ""))
+
+
 func _elan(acteur, cible) -> void:
 	if acteur.noeud == null or cible.noeud == null:
 		return
+	if acteur.animal != "" and randf() < 0.5:
+		Sons.jouer_parmi(["cri_" + acteur.animal, "cri"], 0.1, "Creatures")
 	if bool(Options.valeur("animations_reduites")):
 		_animer(acteur, "Attack")
 		return

@@ -14,6 +14,10 @@ var animations: AnimationPlayer
 ## Vrai pendant un dialogue : le héros ne bouge plus.
 var bloque := false
 
+const Sons := preload("res://scripts/systeme/sons.gd")
+## Temps avant le prochain bruit de pas.
+var _pas := 0.0
+
 var gravite: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
@@ -51,6 +55,19 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_choisir_animation()
+	_bruit_de_pas(delta)
+
+
+## Bruits de pas (sons.json › effets › pas, silencieux sans fichier), plus serrés en courant.
+func _bruit_de_pas(delta: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if v < 0.2 or not is_on_floor():
+		_pas = 0.0
+		return
+	_pas -= delta
+	if _pas <= 0.0:
+		_pas = 0.34 if v > 3.0 else 0.5
+		Sons.jouer_parmi(["pas"], 0.12)
 
 
 func _choisir_animation() -> void:
