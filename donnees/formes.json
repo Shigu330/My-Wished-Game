@@ -32,107 +32,1135 @@
 		"feu+vent": {
 			"nom": "Brasier",
 			"desc": "Flammes qui dansent au vent. Signature : propage le feu à toute une rangée.",
-			"signature": "sig_brasier"
+			"signature": "sig_brasier",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#fff1a8",
+							"#f0764c",
+							"#7a1d0a"
+						],
+						"ou": "corps",
+						"nombre": 26,
+						"vie": 1.2,
+						"taille": 0.08,
+						"gravite": [
+							1.2,
+							1.4,
+							0
+						],
+						"vitesse": [
+							0.6,
+							1.2
+						],
+						"rayon": 0.9
+					}
+				],
+				"anneau": {
+					"couleur": "#f0764c",
+					"duree": 2.5
+				},
+				"lumiere": "#ff9a5c"
+			}
 		},
 		"feu+foudre": {
 			"nom": "Plasma",
 			"desc": "Corps d'éclairs brûlants. Signature : explosion très forte, longue à recharger.",
-			"signature": "sig_plasma"
+			"signature": "sig_plasma",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#ffd36a",
+							"#f0764c"
+						],
+						"ou": "corps",
+						"nombre": 20,
+						"vie": 0.6,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0.2,
+							0
+						],
+						"vitesse": [
+							1.0,
+							2.0
+						],
+						"rayon": 0.9
+					}
+				],
+				"arcs": {
+					"couleur": "#ffd36a",
+					"nombre": 3
+				},
+				"lumiere": "#ffe0a0"
+			}
 		},
 		"eau+feu": {
 			"nom": "Vapeur",
 			"desc": "Corps de brume chaude. Signature : brouillard qui fait rater les ennemis.",
-			"signature": "sig_vapeur"
+			"signature": "sig_vapeur",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#d8e4ee",
+							"#9fb2c4"
+						],
+						"ou": "corps",
+						"nombre": 22,
+						"vie": 2.6,
+						"taille": 0.16,
+						"gravite": [
+							0,
+							0.35,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.1,
+						"additif": false
+					}
+				],
+				"voile": {
+					"couleur": "#e8eef4",
+					"alpha": 0.14,
+					"taille": 1.25
+				}
+			}
 		},
 		"feu+flore": {
 			"nom": "Cendre",
 			"desc": "Bois calciné, braises dans l'écorce. Signature : brûlure qui dure.",
-			"signature": "sig_cendre"
+			"signature": "sig_cendre",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffb060",
+							"#c0401a",
+							"#2a1a12"
+						],
+						"ou": "dos",
+						"nombre": 18,
+						"vie": 2.2,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							0.6,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 0.9
+					},
+					{
+						"couleurs": [
+							"#3a3a3a",
+							"#1a1a1a"
+						],
+						"ou": "dessus",
+						"nombre": 10,
+						"vie": 3.0,
+						"taille": 0.12,
+						"gravite": [
+							0,
+							0.3,
+							0
+						],
+						"vitesse": [
+							0.05,
+							0.15
+						],
+						"rayon": 1.0,
+						"additif": false
+					}
+				],
+				"lumiere": "#ff7a3a"
+			}
 		},
 		"feu+terre": {
 			"nom": "Magma",
 			"desc": "Roche fondue qui coule. Signature : sol brûlant sous la rangée avant.",
-			"signature": "sig_magma"
+			"signature": "sig_magma",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffd080",
+							"#ff5a1a",
+							"#5a1a08"
+						],
+						"ou": "sol",
+						"nombre": 20,
+						"vie": 1.4,
+						"taille": 0.09,
+						"gravite": [
+							0,
+							-1.2,
+							0
+						],
+						"vitesse": [
+							0.8,
+							1.4
+						],
+						"rayon": 1.1
+					}
+				],
+				"prismes": {
+					"couleur": "#3a2418",
+					"eclat": 0.2,
+					"nombre": 5,
+					"hauteur": 0.2
+				},
+				"anneau": {
+					"couleur": "#ff5a1a",
+					"duree": 9.0
+				},
+				"lumiere": "#ff6a2a"
+			}
 		},
 		"foudre+vent": {
 			"nom": "Tempête",
 			"desc": "Nuée qui crépite. Signature : éclair qui rebondit d'ennemi en ennemi.",
-			"signature": "sig_tempete"
+			"signature": "sig_tempete",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#e8f6ff",
+							"#7ec3d6",
+							"#3a5a70"
+						],
+						"ou": "corps",
+						"nombre": 24,
+						"vie": 1.0,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0,
+							0
+						],
+						"vitesse": [
+							1.0,
+							1.6
+						],
+						"rayon": 1.2
+					}
+				],
+				"arcs": {
+					"couleur": "#bfe8ff",
+					"nombre": 4
+				},
+				"orbites": {
+					"couleur": "#f0c63a",
+					"nombre": 3,
+					"duree": 1.4
+				}
+			}
 		},
 		"eau+vent": {
 			"nom": "Orage",
 			"desc": "Nuage noir chargé de pluie. Signature : appelle un éclair.",
-			"signature": "sig_orage"
+			"signature": "sig_orage",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#cfe0ff",
+							"#6a9cf2"
+						],
+						"ou": "dessus",
+						"nombre": 30,
+						"vie": 0.9,
+						"taille": 0.04,
+						"gravite": [
+							0,
+							-4.0,
+							0
+						],
+						"vitesse": [
+							0.0,
+							0.1
+						],
+						"rayon": 1.1,
+						"additif": false
+					},
+					{
+						"couleurs": [
+							"#5a6270",
+							"#2a3038"
+						],
+						"ou": "dessus",
+						"nombre": 8,
+						"vie": 3.0,
+						"taille": 0.22,
+						"gravite": [
+							0,
+							0.05,
+							0
+						],
+						"vitesse": [
+							0.02,
+							0.08
+						],
+						"rayon": 0.8,
+						"additif": false
+					}
+				],
+				"arcs": {
+					"couleur": "#e0ecff",
+					"nombre": 1
+				}
+			}
 		},
 		"flore+vent": {
 			"nom": "Pollen",
 			"desc": "Fleurs et graines en suspension. Signature : endort ou empoisonne.",
-			"signature": "sig_pollen"
+			"signature": "sig_pollen",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#fff3a8",
+							"#f6c1d8",
+							"#5fc276"
+						],
+						"ou": "corps",
+						"nombre": 26,
+						"vie": 3.0,
+						"taille": 0.06,
+						"gravite": [
+							0.3,
+							0.15,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.4
+					}
+				],
+				"orbites": {
+					"couleur": "#f6c1d8",
+					"nombre": 5,
+					"taille": 0.035,
+					"duree": 4.0
+				}
+			}
 		},
 		"terre+vent": {
 			"nom": "Sable",
 			"desc": "Tourbillon de poussière. Signature : aveugle une rangée.",
-			"signature": "sig_sable"
+			"signature": "sig_sable",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#e6cf9c",
+							"#c49a6c",
+							"#6a5038"
+						],
+						"ou": "sol",
+						"nombre": 34,
+						"vie": 1.6,
+						"taille": 0.1,
+						"gravite": [
+							0,
+							0.8,
+							0
+						],
+						"vitesse": [
+							0.6,
+							1.2
+						],
+						"rayon": 1.3,
+						"additif": false
+					}
+				],
+				"anneau": {
+					"couleur": "#c49a6c",
+					"duree": 1.2,
+					"hauteur": 0.25
+				}
+			}
 		},
 		"eau+foudre": {
 			"nom": "Courant",
 			"desc": "Eau qui brille d'électricité. Signature : frappe tous les mouillés.",
-			"signature": "sig_courant"
+			"signature": "sig_courant",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#dff6ff",
+							"#6a9cf2"
+						],
+						"ou": "corps",
+						"nombre": 18,
+						"vie": 1.2,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							-0.3,
+							0
+						],
+						"vitesse": [
+							0.2,
+							0.5
+						],
+						"rayon": 0.9
+					}
+				],
+				"arcs": {
+					"couleur": "#7ad8ff",
+					"nombre": 3
+				},
+				"anneau": {
+					"couleur": "#4fb7ff",
+					"duree": 2.0
+				},
+				"lumiere": "#7ad8ff"
+			}
 		},
 		"flore+foudre": {
 			"nom": "Foudroyé",
 			"desc": "Arbre fendu par l'éclair, sève lumineuse. Signature : enflamme la cible.",
-			"signature": "sig_foudroye"
+			"signature": "sig_foudroye",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#eaffc8",
+							"#9ef06a",
+							"#3a8a40"
+						],
+						"ou": "dos",
+						"nombre": 18,
+						"vie": 1.6,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							0.6,
+							0
+						],
+						"vitesse": [
+							0.2,
+							0.5
+						],
+						"rayon": 0.9
+					}
+				],
+				"arcs": {
+					"couleur": "#d8ff8a",
+					"nombre": 2
+				},
+				"prismes": {
+					"couleur": "#4a3a28",
+					"eclat": 0.1,
+					"nombre": 3,
+					"hauteur": 0.18
+				},
+				"lumiere": "#c8ff8a"
+			}
 		},
 		"foudre+terre": {
 			"nom": "Fulgurite",
 			"desc": "Verre né de la foudre dans le sable. Signature : renvoie une partie des dégâts.",
-			"signature": "sig_fulgurite"
+			"signature": "sig_fulgurite",
+			"visuel": {
+				"prismes": {
+					"couleur": "#d8f0e8",
+					"eclat": 1.6,
+					"nombre": 7,
+					"hauteur": 0.26,
+					"cotes": 6
+				},
+				"arcs": {
+					"couleur": "#f0c63a",
+					"nombre": 2
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#f0c63a"
+						],
+						"ou": "dos",
+						"nombre": 10,
+						"vie": 0.8,
+						"taille": 0.04,
+						"gravite": [
+							0,
+							0.2,
+							0
+						],
+						"vitesse": [
+							0.4,
+							0.8
+						],
+						"rayon": 0.9
+					}
+				]
+			}
 		},
 		"eau+flore": {
 			"nom": "Marais",
 			"desc": "Mousse, roseaux, eau stagnante. Signature : lianes qui immobilisent.",
-			"signature": "sig_marais"
+			"signature": "sig_marais",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#c8f0d0",
+							"#5fc276",
+							"#2a7a8a"
+						],
+						"ou": "sol",
+						"nombre": 16,
+						"vie": 2.4,
+						"taille": 0.08,
+						"gravite": [
+							0,
+							0.4,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.2
+					}
+				],
+				"orbites": {
+					"couleur": "#7ad8a0",
+					"nombre": 4,
+					"taille": 0.04,
+					"duree": 5.0
+				},
+				"voile": {
+					"couleur": "#6ac2a0",
+					"alpha": 0.08
+				}
+			}
 		},
 		"eau+terre": {
 			"nom": "Boue",
 			"desc": "Argile molle et lourde. Signature : ralentit la cible.",
-			"signature": "sig_boue"
+			"signature": "sig_boue",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#8a7a5a",
+							"#4a3a28"
+						],
+						"ou": "sol",
+						"nombre": 22,
+						"vie": 1.8,
+						"taille": 0.12,
+						"gravite": [
+							0,
+							-0.6,
+							0
+						],
+						"vitesse": [
+							0.2,
+							0.5
+						],
+						"rayon": 1.1,
+						"additif": false
+					},
+					{
+						"couleurs": [
+							"#a8c8e8",
+							"#6a9cf2"
+						],
+						"ou": "corps",
+						"nombre": 10,
+						"vie": 1.2,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							-1.5,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.2
+						],
+						"rayon": 0.9
+					}
+				],
+				"anneau": {
+					"couleur": "#6a7a5a",
+					"duree": 7.0
+				}
+			}
 		},
 		"flore+terre": {
 			"nom": "Sylve",
 			"desc": "Racines, mousse et pierre. Signature : grosse défense pour la rangée avant.",
-			"signature": "sig_sylve"
+			"signature": "sig_sylve",
+			"visuel": {
+				"prismes": {
+					"couleur": "#4f8a3a",
+					"eclat": 0.4,
+					"nombre": 5,
+					"hauteur": 0.24,
+					"cotes": 4
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#b8f08a",
+							"#5fc276"
+						],
+						"ou": "sol",
+						"nombre": 14,
+						"vie": 2.4,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0.5,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.2
+					}
+				],
+				"anneau": {
+					"couleur": "#5fc276",
+					"duree": 10.0
+				}
+			}
 		},
 		"faune+feu": {
 			"nom": "Salamandre",
 			"desc": "Lézard de braise. Signature : se régénère quand il est dans le feu.",
-			"signature": "sig_salamandre"
+			"signature": "sig_salamandre",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffd0a0",
+							"#ef7fa6",
+							"#f0764c"
+						],
+						"ou": "dos",
+						"nombre": 22,
+						"vie": 1.2,
+						"taille": 0.07,
+						"gravite": [
+							0,
+							1.0,
+							0
+						],
+						"vitesse": [
+							0.3,
+							0.7
+						],
+						"rayon": 0.9
+					}
+				],
+				"orbites": {
+					"couleur": "#f0764c",
+					"nombre": 2,
+					"taille": 0.06,
+					"duree": 2.0
+				},
+				"lumiere": "#ff8a7a"
+			}
 		},
 		"faune+vent": {
 			"nom": "Rapace",
 			"desc": "Ailes et serres. Signature : attaque en piqué sur la rangée arrière.",
-			"signature": "sig_rapace"
+			"signature": "sig_rapace",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#ef7fa6",
+							"#7ec3d6"
+						],
+						"ou": "corps",
+						"nombre": 20,
+						"vie": 2.0,
+						"taille": 0.06,
+						"gravite": [
+							0.8,
+							0.4,
+							0
+						],
+						"vitesse": [
+							0.4,
+							0.8
+						],
+						"rayon": 1.3
+					}
+				],
+				"orbites": {
+					"couleur": "#bfe8ff",
+					"nombre": 3,
+					"taille": 0.04,
+					"duree": 1.8
+				}
+			}
 		},
 		"faune+foudre": {
 			"nom": "Torpille",
 			"desc": "Comme le vrai poisson électrique. Signature : paralyse la cible un tour.",
-			"signature": "sig_torpille"
+			"signature": "sig_torpille",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#fff4c8",
+							"#ef7fa6"
+						],
+						"ou": "corps",
+						"nombre": 16,
+						"vie": 0.9,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							0.4,
+							0
+						],
+						"vitesse": [
+							0.6,
+							1.2
+						],
+						"rayon": 0.9
+					}
+				],
+				"arcs": {
+					"couleur": "#ffb8d0",
+					"nombre": 3
+				},
+				"anneau": {
+					"couleur": "#f0c63a",
+					"duree": 1.6
+				}
+			}
 		},
 		"eau+faune": {
 			"nom": "Récif",
 			"desc": "Corail vivant et carapace. Signature : protège un allié et le soigne doucement.",
-			"signature": "sig_recif"
+			"signature": "sig_recif",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#e0f0ff",
+							"#6a9cf2",
+							"#ef7fa6"
+						],
+						"ou": "corps",
+						"nombre": 18,
+						"vie": 2.2,
+						"taille": 0.07,
+						"gravite": [
+							0,
+							0.3,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.1
+					}
+				],
+				"voile": {
+					"couleur": "#8ab4f2",
+					"alpha": 0.09
+				},
+				"orbites": {
+					"couleur": "#6a9cf2",
+					"nombre": 4,
+					"taille": 0.035,
+					"duree": 4.0
+				}
+			}
 		},
 		"faune+flore": {
 			"nom": "Essaim",
 			"desc": "Insectes pollinisateurs. Signature : piqûres sur plusieurs ennemis.",
-			"signature": "sig_essaim"
+			"signature": "sig_essaim",
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffe0ec",
+							"#ef7fa6",
+							"#5fc276"
+						],
+						"ou": "dos",
+						"nombre": 22,
+						"vie": 2.8,
+						"taille": 0.06,
+						"gravite": [
+							0.2,
+							0.2,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.2
+					}
+				],
+				"prismes": {
+					"couleur": "#5fc276",
+					"eclat": 0.5,
+					"nombre": 4,
+					"hauteur": 0.16,
+					"cotes": 3
+				}
+			}
 		},
 		"faune+terre": {
 			"nom": "Fouisseur",
 			"desc": "Griffes et terrier. Signature : disparaît sous terre un tour, puis surgit.",
-			"signature": "sig_fouisseur"
+			"signature": "sig_fouisseur",
+			"visuel": {
+				"prismes": {
+					"couleur": "#c49a6c",
+					"eclat": 0.3,
+					"nombre": 6,
+					"hauteur": 0.24,
+					"cotes": 4
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#e6cf9c",
+							"#8a6a48"
+						],
+						"ou": "sol",
+						"nombre": 14,
+						"vie": 1.4,
+						"taille": 0.08,
+						"gravite": [
+							0,
+							0.6,
+							0
+						],
+						"vitesse": [
+							0.3,
+							0.6
+						],
+						"rayon": 1.0,
+						"additif": false
+					}
+				],
+				"anneau": {
+					"couleur": "#ef7fa6",
+					"duree": 8.0
+				}
+			}
+		}
+	},
+	"_info_visuel": "Apparence propre à chaque forme de niveau 35 (formes › visuel, pures › visuel) : particules [{couleurs, ou: corps|sol|tete|dos|queue|dessus, nombre, vie, taille, gravite, vitesse, rayon, additif}], arcs {couleur, nombre}, prismes {couleur, eclat, nombre, hauteur, cotes}, orbites {couleur, nombre, taille, duree, hauteur}, voile {couleur, alpha, taille}, anneau {couleur, duree, hauteur}, lumiere \"#rrggbb\". Les légendaires ajoutent une couronne de cristaux d'or.",
+	"pures": {
+		"pure_feu": {
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#fff1a8",
+							"#f0764c",
+							"#6a1a08"
+						],
+						"ou": "corps",
+						"nombre": 34,
+						"vie": 1.0,
+						"taille": 0.1,
+						"gravite": [
+							0,
+							1.8,
+							0
+						],
+						"vitesse": [
+							0.4,
+							0.9
+						],
+						"rayon": 0.9
+					}
+				],
+				"lumiere": "#ff8a4a",
+				"anneau": {
+					"couleur": "#f0764c",
+					"duree": 4.0
+				}
+			}
+		},
+		"pure_vent": {
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#7ec3d6"
+						],
+						"ou": "corps",
+						"nombre": 30,
+						"vie": 1.4,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							0,
+							0
+						],
+						"vitesse": [
+							1.2,
+							2.0
+						],
+						"rayon": 1.4
+					}
+				],
+				"anneau": {
+					"couleur": "#7ec3d6",
+					"duree": 1.0,
+					"hauteur": 0.5
+				},
+				"orbites": {
+					"couleur": "#e8f8ff",
+					"nombre": 6,
+					"taille": 0.03,
+					"duree": 1.2
+				}
+			}
+		},
+		"pure_foudre": {
+			"visuel": {
+				"arcs": {
+					"couleur": "#fff0a0",
+					"nombre": 6
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#f0c63a"
+						],
+						"ou": "corps",
+						"nombre": 16,
+						"vie": 0.5,
+						"taille": 0.05,
+						"gravite": [
+							0,
+							0,
+							0
+						],
+						"vitesse": [
+							1.5,
+							2.5
+						],
+						"rayon": 0.9
+					}
+				],
+				"lumiere": "#ffe070"
+			}
+		},
+		"pure_eau": {
+			"visuel": {
+				"voile": {
+					"couleur": "#6a9cf2",
+					"alpha": 0.14,
+					"taille": 1.2
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#e0f0ff",
+							"#6a9cf2"
+						],
+						"ou": "corps",
+						"nombre": 20,
+						"vie": 2.0,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0.2,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.2
+					}
+				],
+				"orbites": {
+					"couleur": "#9ac4ff",
+					"nombre": 5,
+					"taille": 0.045,
+					"duree": 5.0
+				}
+			}
+		},
+		"pure_flore": {
+			"visuel": {
+				"prismes": {
+					"couleur": "#5fc276",
+					"eclat": 0.6,
+					"nombre": 7,
+					"hauteur": 0.26,
+					"cotes": 3
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#eaffc8",
+							"#5fc276"
+						],
+						"ou": "corps",
+						"nombre": 22,
+						"vie": 3.0,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0.2,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.3
+					}
+				],
+				"anneau": {
+					"couleur": "#5fc276",
+					"duree": 12.0
+				}
+			}
+		},
+		"pure_terre": {
+			"visuel": {
+				"prismes": {
+					"couleur": "#c49a6c",
+					"eclat": 0.3,
+					"nombre": 7,
+					"hauteur": 0.3,
+					"cotes": 4
+				},
+				"orbites": {
+					"couleur": "#8a6a48",
+					"nombre": 4,
+					"taille": 0.07,
+					"duree": 6.0
+				},
+				"particules": [
+					{
+						"couleurs": [
+							"#e6cf9c",
+							"#6a5038"
+						],
+						"ou": "sol",
+						"nombre": 16,
+						"vie": 1.6,
+						"taille": 0.1,
+						"gravite": [
+							0,
+							0.6,
+							0
+						],
+						"vitesse": [
+							0.2,
+							0.5
+						],
+						"rayon": 1.2,
+						"additif": false
+					}
+				]
+			}
+		},
+		"pure_faune": {
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffe0ec",
+							"#ef7fa6",
+							"#7a2a4a"
+						],
+						"ou": "corps",
+						"nombre": 26,
+						"vie": 2.0,
+						"taille": 0.07,
+						"gravite": [
+							0,
+							0.6,
+							0
+						],
+						"vitesse": [
+							0.2,
+							0.5
+						],
+						"rayon": 1.2
+					}
+				],
+				"orbites": {
+					"couleur": "#ef7fa6",
+					"nombre": 4,
+					"taille": 0.05,
+					"duree": 3.0
+				},
+				"lumiere": "#ff9ac0"
+			}
+		},
+		"voie_neutre": {
+			"visuel": {
+				"particules": [
+					{
+						"couleurs": [
+							"#ffffff",
+							"#b9b4a8"
+						],
+						"ou": "corps",
+						"nombre": 14,
+						"vie": 2.4,
+						"taille": 0.06,
+						"gravite": [
+							0,
+							0.3,
+							0
+						],
+						"vitesse": [
+							0.1,
+							0.3
+						],
+						"rayon": 1.1
+					}
+				],
+				"anneau": {
+					"couleur": "#e6e0d0",
+					"duree": 8.0
+				},
+				"orbites": {
+					"couleur": "#ffffff",
+					"nombre": 7,
+					"taille": 0.03,
+					"duree": 7.0
+				}
+			}
 		}
 	}
 }

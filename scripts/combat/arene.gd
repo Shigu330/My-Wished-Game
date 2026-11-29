@@ -3362,7 +3362,7 @@ func _reglages_stade(c, nom_modele: String) -> Dictionary:
 
 ## Ornements de l'élément et aura de l'alignement du maître (scripts/combat/evolution_visuel.gd).
 func _aura_stade(bete: Node3D, c) -> void:
-	EvolutionVisuel.appliquer(bete, c.stade, c.elements, _alignement_de(c))
+	EvolutionVisuel.appliquer(bete, c.stade, c.elements, _alignement_de(c), not c.pouvoir.is_empty())
 
 
 ## Alignement qui colore une créature évoluée : celui de son maître ; une bête sans maître reste neutre.

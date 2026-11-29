@@ -8,6 +8,7 @@ extends RefCounted
 ## Les ornements 3D téléchargés (assets/creatures/ornements/*.glb) remplacent les formes
 ## procédurales quand ils existent ; sinon tout est construit ici, sans fichier.
 
+const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const SHADER := preload("res://shaders/aura_evolution.gdshader")
@@ -19,7 +20,7 @@ const C_FUMEE := Color(0.16, 0.05, 0.20)
 
 
 ## Point d'entrée. « bete » : la racine rendue par Modeles.instancier (modèle tourné vers +Z).
-static func appliquer(bete: Node3D, stade: int, elements: Array, alignement: String) -> void:
+static func appliquer(bete: Node3D, stade: int, elements: Array, alignement: String, legendaire := false) -> void:
 	if stade < 2 or bete == null or bete.get_child_count() == 0:
 		return
 	var modele := bete.get_child(0) as Node3D
@@ -37,6 +38,8 @@ static func appliquer(bete: Node3D, stade: int, elements: Array, alignement: Str
 		_element(ornements, b, el, forme, alignement)
 	if el2 != "" and el2 != "neutre" and el2 != el:
 		_element(ornements, b, el2, false, alignement)
+	if forme:
+		_signature(ornements, b, cle_forme(elements), legendaire)
 	match alignement:
 		"bon":
 			_aura_bon(ornements, b, el, forme)
@@ -44,6 +47,123 @@ static func appliquer(bete: Node3D, stade: int, elements: Array, alignement: Str
 			_aura_chaos(ornements, b, el, forme)
 		_:
 			_aura_neutre(ornements, b, el, forme)
+
+
+## Clé de la forme dans formes.json : « eau+feu » (paire triée), « pure_feu » pour une forme Pure.
+static func cle_forme(elements: Array) -> String:
+	var els: Array = []
+	for e in elements:
+		if str(e) != "neutre" and not str(e) in els:
+			els.append(str(e))
+	if els.is_empty():
+		return "voie_neutre"
+	if els.size() == 1:
+		return "pure_" + els[0]
+	var paire := [els[0], els[1]]
+	paire.sort()
+	return "%s+%s" % paire
+
+
+## Apparence propre à chaque forme (formes.json › formes/pures › visuel), et couronne des légendaires.
+## Vocabulaire : particules, arcs, prismes, orbites, voile, anneau, lumiere (voir docs/MODDING.md).
+static func _signature(o: Node3D, b: AABB, cle: String, legendaire: bool) -> void:
+	var f: Dictionary = Donnees.entree("formes", "formes", cle)
+	if f.is_empty():
+		f = Donnees.entree("formes", "pures", cle)
+	var v: Dictionary = f.get("visuel", {})
+	var h := b.size.y
+	var r := _rayon(b)
+	var centre := b.get_center()
+	for pa in v.get("particules", []):
+		var cols: Array = (pa.get("couleurs", ["#ffffff"]) as Array).map(func(x): return Color(str(x)))
+		var pos := _lieu(b, str(pa.get("ou", "corps")))
+		var g: Array = pa.get("gravite", [0.0, 0.5, 0.0])
+		var vit: Array = pa.get("vitesse", [0.2, 0.5])
+		_particules(o, pos, int(pa.get("nombre", 14)), float(pa.get("vie", 1.6)), cols, float(pa.get("taille", 0.07)) * maxf(h, 0.6),
+			r * float(pa.get("rayon", 0.9)), Vector2(float(vit[0]), float(vit[1])), Vector3(float(g[0]), float(g[1]), float(g[2])), bool(pa.get("additif", true)))
+	if v.has("arcs"):
+		_arcs(o, b, Color(str(v.arcs.get("couleur", "#ffffff"))), int(v.arcs.get("nombre", 2)))
+	if v.has("prismes"):
+		var pr: Dictionary = v.prismes
+		var mat := _matiere(Color(str(pr.get("couleur", "#9fe3e0"))), float(pr.get("eclat", 0.8)))
+		var n := int(pr.get("nombre", 5))
+		var dos := _dos(b)
+		for i in n:
+			var t := (float(i) / maxf(1.0, n - 1)) - 0.5
+			_prisme(o, dos + Vector3(t * b.size.x * 0.5, -h * 0.06, -t * t * b.size.z * 0.3), h * float(pr.get("hauteur", 0.22)) * (1.0 - absf(t) * 0.6),
+				h * 0.045, mat, int(pr.get("cotes", 5)), Vector3(-0.35, 0.0, t * 1.1))
+	if v.has("orbites"):
+		var orb: Dictionary = v.orbites
+		var pivot := Node3D.new()
+		pivot.position = Vector3(centre.x, h * float(orb.get("hauteur", 0.6)), centre.z)
+		o.add_child(pivot)
+		var mat := _lumiere(Color(str(orb.get("couleur", "#ffffff"))), 2.5)
+		var n := int(orb.get("nombre", 3))
+		for i in n:
+			var mi := MeshInstance3D.new()
+			var sp := SphereMesh.new()
+			sp.radius = h * float(orb.get("taille", 0.05))
+			sp.height = sp.radius * 2.0
+			sp.material = mat
+			mi.mesh = sp
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var a := TAU * i / n
+			mi.position = Vector3(cos(a), 0.15 * sin(a * 2.0), sin(a)) * r * 1.35
+			pivot.add_child(mi)
+		_tourner(pivot, float(orb.get("duree", 3.0)))
+	if v.has("voile"):
+		var vo: Dictionary = v.voile
+		var mi := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = maxf(r, h * 0.5) * float(vo.get("taille", 1.15))
+		sp.height = sp.radius * 2.0
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(Color(str(vo.get("couleur", "#ffffff"))), float(vo.get("alpha", 0.12)))
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sp.material = m
+		mi.mesh = sp
+		mi.position = Vector3(centre.x, h * 0.5, centre.z)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.add_child(mi)
+	if v.has("anneau"):
+		var an := _anneau(o, Vector3(centre.x, h * float(v.anneau.get("hauteur", 0.03)), centre.z), r * 1.3, 0.03, _lumiere(Color(str(v.anneau.get("couleur", "#ffffff"))), 2.0, 0.85))
+		_tourner(an, float(v.anneau.get("duree", 5.0)))
+	if v.has("lumiere"):
+		var l := OmniLight3D.new()
+		l.light_color = Color(str(v.lumiere))
+		l.light_energy = 0.8
+		l.omni_range = 2.0 + h
+		l.position = Vector3(centre.x, h * 0.6, centre.z)
+		o.add_child(l)
+	if legendaire:
+		# Couronne de cristaux d'or qui flotte au-dessus de la tête, et pluie d'étincelles dorées.
+		var couronne := Node3D.new()
+		couronne.position = _tete(b) + Vector3(0, h * 0.32, 0)
+		o.add_child(couronne)
+		var mat := _matiere(C_OR, 1.4)
+		for i in 7:
+			var a := TAU * i / 7.0
+			_prisme(couronne, Vector3(cos(a), 0.0, sin(a)) * h * 0.12, h * (0.12 if i % 2 == 0 else 0.08), h * 0.025, mat, 4)
+		_tourner(couronne, 6.0)
+		_flotter(couronne, h * 0.03, 1.4)
+		_particules(o, Vector3(centre.x, h * 1.1, centre.z), 16, 2.0, [Color(1, 1, 0.9), C_OR], 0.05 * maxf(h, 0.6), r * 1.2, Vector2(0.05, 0.15), Vector3(0, -0.4, 0))
+
+
+static func _lieu(b: AABB, ou: String) -> Vector3:
+	match ou:
+		"sol":
+			return Vector3(b.get_center().x, 0.05, b.get_center().z)
+		"tete":
+			return _tete(b)
+		"dos":
+			return _dos(b)
+		"queue":
+			return _queue(b)
+		"dessus":
+			return Vector3(b.get_center().x, b.end.y + b.size.y * 0.2, b.get_center().z)
+	return Vector3(b.get_center().x, b.size.y * 0.5, b.get_center().z)
 
 
 # --- Repères sur le corps (le modèle regarde vers +Z) ---
