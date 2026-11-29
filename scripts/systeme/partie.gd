@@ -40,6 +40,16 @@ const NOMS_ZONES := {
 	"res://scenes/zones/fracture_galeries.tscn": "Galeries de cristal",
 	"res://scenes/zones/fracture_refuge.tscn": "Refuge des Cavés",
 	"res://scenes/zones/fracture_antre.tscn": "Antre du Mur",
+	"res://scenes/etages/etage_4.tscn": "Étage 4 · Les Fournaises",
+	"res://scenes/zones/fournaises_forges.tscn": "Forges des Braisiers",
+	"res://scenes/zones/fournaises_coulees.tscn": "Coulées ardentes",
+	"res://scenes/zones/fournaises_fosse.tscn": "La Fosse",
+	"res://scenes/zones/fournaises_cheminee.tscn": "Grande Cheminée",
+	"res://scenes/etages/etage_5.tscn": "Étage 5 · Les Hauts-Vents",
+	"res://scenes/zones/vents_quai.tscn": "Quai des nuées",
+	"res://scenes/zones/vents_veilleurs.tscn": "Sanctuaire des Veilleurs",
+	"res://scenes/zones/vents_archive.tscn": "Archive des bâtisseurs",
+	"res://scenes/zones/vents_nid.tscn": "Nid de Haute-Aile",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -58,6 +68,14 @@ const ZONES := {
 	"galeries": "res://scenes/zones/fracture_galeries.tscn",
 	"refuge": "res://scenes/zones/fracture_refuge.tscn",
 	"antre": "res://scenes/zones/fracture_antre.tscn",
+	"forges": "res://scenes/zones/fournaises_forges.tscn",
+	"coulees": "res://scenes/zones/fournaises_coulees.tscn",
+	"fosse": "res://scenes/zones/fournaises_fosse.tscn",
+	"cheminee": "res://scenes/zones/fournaises_cheminee.tscn",
+	"quai": "res://scenes/zones/vents_quai.tscn",
+	"veilleurs": "res://scenes/zones/vents_veilleurs.tscn",
+	"archive": "res://scenes/zones/vents_archive.tscn",
+	"nid": "res://scenes/zones/vents_nid.tscn",
 }
 
 # --- Monde ---

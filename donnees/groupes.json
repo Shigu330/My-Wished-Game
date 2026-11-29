@@ -562,6 +562,324 @@
 			"ennemis": [
 				"le_mur"
 			]
+		},
+		"patrouille_forges": {
+			"nom": "Patrouille des forges",
+			"couleur": "#a33a2a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 95,
+			"ennemis": [
+				{
+					"id": "forgeron_imperial",
+					"niveau": 14
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 14
+				},
+				{
+					"id": "forgeron_imperial",
+					"niveau": 14
+				}
+			]
+		},
+		"patrouille_forges_alerte": {
+			"nom": "Patrouille renforcée",
+			"couleur": "#a33a2a",
+			"menace": "extreme",
+			"max": 4,
+			"xp": 120,
+			"ennemis": [
+				{
+					"id": "forgeron_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "dresseur_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "forgeron_imperial",
+					"niveau": 15
+				}
+			]
+		},
+		"garde_coulees": {
+			"nom": "Gardes des coulées",
+			"couleur": "#a33a2a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 100,
+			"ennemis": [
+				{
+					"id": "forgeron_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "dresseur_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 15
+				}
+			]
+		},
+		"capitaine_coulees": {
+			"nom": "Capitaine des coulées",
+			"couleur": "#a33a2a",
+			"menace": "extreme",
+			"max": 3,
+			"xp": 130,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "contremaitre",
+					"niveau": 16
+				},
+				{
+					"id": "forgeron_imperial",
+					"niveau": 15
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 15
+				}
+			]
+		},
+		"fosse_manche_1": {
+			"nom": "Première manche",
+			"couleur": "#a33a2a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 110,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "champion_fosse",
+					"niveau": 15
+				},
+				{
+					"id": "dresseur_imperial",
+					"niveau": 15
+				}
+			]
+		},
+		"fosse_sorin": {
+			"nom": "Sorin, dans la Fosse",
+			"couleur": "#7d7d86",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 170,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "sorin",
+					"niveau": 16
+				},
+				{
+					"id": "fane",
+					"niveau": 16
+				}
+			]
+		},
+		"fosse_finale": {
+			"nom": "Finale : Brasque et le Molosse",
+			"couleur": "#a33a2a",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 260,
+			"boss": true,
+			"ennemis": [
+				"molosse_de_braise",
+				{
+					"id": "brasque",
+					"niveau": 16
+				}
+			]
+		},
+		"fosse_molosse": {
+			"nom": "Le Molosse et ses dresseurs",
+			"couleur": "#a33a2a",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 240,
+			"boss": true,
+			"ennemis": [
+				"molosse_de_braise",
+				{
+					"id": "dresseur_imperial",
+					"niveau": 16
+				}
+			]
+		},
+		"eveille_forges": {
+			"nom": "Taureau de braise",
+			"couleur": "#a8542a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 135,
+			"ennemis": [
+				{
+					"animal": "taureau",
+					"niveau": 17,
+					"eveil": "feu"
+				},
+				{
+					"animal": "bouc",
+					"niveau": 14
+				},
+				{
+					"animal": "bouc",
+					"niveau": 14
+				}
+			]
+		},
+		"eveille_coulees": {
+			"nom": "Sanglier des laves",
+			"couleur": "#a8542a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 140,
+			"ennemis": [
+				{
+					"animal": "sanglier",
+					"niveau": 17,
+					"eveil": "feu"
+				},
+				{
+					"animal": "sanglier",
+					"niveau": 14
+				},
+				{
+					"animal": "renard_roux",
+					"niveau": 14
+				}
+			]
+		},
+		"matelots_quai": {
+			"nom": "Matelots du quai",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 110,
+			"ennemis": [
+				{
+					"id": "matelot_imperial",
+					"niveau": 17
+				},
+				{
+					"id": "canonnier_imperial",
+					"niveau": 17
+				},
+				{
+					"id": "matelot_imperial",
+					"niveau": 17
+				}
+			]
+		},
+		"barge_hald": {
+			"nom": "La capitaine Hald",
+			"couleur": "#a33a3a",
+			"menace": "extreme",
+			"max": 3,
+			"xp": 170,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "capitaine_hald",
+					"niveau": 18
+				},
+				{
+					"id": "matelot_imperial",
+					"niveau": 17
+				},
+				{
+					"id": "canonnier_imperial",
+					"niveau": 17
+				}
+			]
+		},
+		"archivistes": {
+			"nom": "Archivistes impériaux",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 120,
+			"ennemis": [
+				{
+					"id": "archiviste_imperial",
+					"niveau": 18
+				},
+				{
+					"id": "matelot_imperial",
+					"niveau": 18
+				},
+				{
+					"id": "archiviste_imperial",
+					"niveau": 18
+				}
+			]
+		},
+		"eveille_archive": {
+			"nom": "Aigle des ruines",
+			"couleur": "#4d6fa3",
+			"menace": "severe",
+			"max": 3,
+			"xp": 160,
+			"ennemis": [
+				{
+					"animal": "aigle_royal",
+					"niveau": 20,
+					"eveil": "vent"
+				},
+				{
+					"animal": "milan_noir",
+					"niveau": 17
+				},
+				{
+					"animal": "milan_noir",
+					"niveau": 17
+				}
+			]
+		},
+		"eveille_veilleurs": {
+			"nom": "Martinet d'orage",
+			"couleur": "#4d6fa3",
+			"menace": "severe",
+			"max": 3,
+			"xp": 160,
+			"ennemis": [
+				{
+					"animal": "martinet_noir",
+					"niveau": 20,
+					"eveil": "vent"
+				},
+				{
+					"animal": "martinet_noir",
+					"niveau": 17
+				},
+				{
+					"animal": "chouette_effraie",
+					"niveau": 17
+				}
+			]
+		},
+		"haute_aile": {
+			"nom": "Haute-Aile",
+			"couleur": "#4d6fa3",
+			"menace": "extreme",
+			"max": 1,
+			"xp": 300,
+			"boss": true,
+			"ennemis": [
+				"haute_aile"
+			]
 		}
 	}
 }

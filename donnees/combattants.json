@@ -623,6 +623,409 @@
 					"renforts_max": 1
 				}
 			}
+		},
+		"forgeron_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Garde des forges",
+			"role": "soldat",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 105,
+			"attaque": 15,
+			"defense": 11,
+			"magie": 7,
+			"resistance": 8,
+			"vitesse": 9,
+			"competences": [
+				"attaque",
+				"coup_de_marteau"
+			],
+			"volonte": 14,
+			"niveau": 2
+		},
+		"dresseur_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Dresseur impérial",
+			"role": "dresseur",
+			"elements": [
+				"feu"
+			],
+			"rangee": "arriere",
+			"pv_max": 80,
+			"attaque": 14,
+			"defense": 6,
+			"magie": 12,
+			"resistance": 7,
+			"vitesse": 11,
+			"competences": [
+				"fouet_de_dresseur",
+				"flammeche"
+			],
+			"volonte": 12,
+			"niveau": 2
+		},
+		"champion_fosse": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 10.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_forgeron",
+			"nom": "Champion de la Fosse",
+			"role": "combattant de l'arène",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 140,
+			"attaque": 17,
+			"defense": 10,
+			"magie": 9,
+			"resistance": 8,
+			"vitesse": 11,
+			"competences": [
+				"coup_de_marteau",
+				"cri_de_la_foule",
+				"attaque"
+			],
+			"volonte": 18,
+			"niveau": 3
+		},
+		"brasque": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "pnj_brasque",
+			"nom": "Brasque, Maître de la Fosse",
+			"role": "maître de l'arène",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 200,
+			"attaque": 19,
+			"defense": 13,
+			"magie": 12,
+			"resistance": 10,
+			"vitesse": 10,
+			"competences": [
+				"coup_de_marteau",
+				"gerbe_de_braise",
+				"cri_de_la_foule"
+			],
+			"volonte": 24,
+			"niveau": 4
+		},
+		"braise_vivante": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"modele": "braise_vivante",
+			"nom": "Braise vivante",
+			"role": "renfort",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 120,
+			"attaque": 14,
+			"defense": 8,
+			"magie": 20,
+			"resistance": 10,
+			"vitesse": 12,
+			"competences": [
+				"flammeche",
+				"gerbe_de_braise"
+			],
+			"volonte": 20,
+			"niveau": 14
+		},
+		"molosse_de_braise": {
+			"camp": "ennemis",
+			"precision": 94.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "molosse_de_braise",
+			"nom": "Molosse de braise",
+			"role": "gardien des Fournaises",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"niveau": 17,
+			"pv_max": 2200,
+			"attaque": 40,
+			"defense": 18,
+			"magie": 26,
+			"resistance": 16,
+			"vitesse": 13,
+			"volonte": 50,
+			"competences": [
+				"morsure_ardente",
+				"flammeche"
+			],
+			"gardien": {
+				"hauteur_nom": 3.4,
+				"phases": [
+					{
+						"nom": "Enchaîné",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"morsure_ardente",
+							"flammeche"
+						],
+						"texte": "Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe qu'au plus près."
+					},
+					{
+						"nom": "Brasier",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"morsure_ardente",
+							"souffle_de_forge"
+						],
+						"renforts": [
+							"braise_vivante",
+							"braise_vivante"
+						],
+						"texte": "Une chaîne a cédé. Des braises se détachent de son pelage et se mettent à ramper."
+					},
+					{
+						"nom": "Libre",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"souffle_de_forge",
+							"morsure_ardente"
+						],
+						"texte": "Plus aucune chaîne ne le tient. Il ne sait plus qui est l'ennemi : il brûle tout."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"matelot_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 5.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Matelot de la barge",
+			"role": "matelot",
+			"elements": [
+				"vent"
+			],
+			"rangee": "avant",
+			"pv_max": 100,
+			"attaque": 15,
+			"defense": 9,
+			"magie": 8,
+			"resistance": 8,
+			"vitesse": 12,
+			"competences": [
+				"sabre_abordage",
+				"attaque"
+			],
+			"volonte": 13,
+			"niveau": 2
+		},
+		"canonnier_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 5.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Canonnier impérial",
+			"role": "tireur",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "arriere",
+			"pv_max": 75,
+			"attaque": 10,
+			"defense": 5,
+			"magie": 16,
+			"resistance": 8,
+			"vitesse": 9,
+			"competences": [
+				"foudre_de_barge",
+				"eclair"
+			],
+			"volonte": 12,
+			"niveau": 2
+		},
+		"archiviste_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 5.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Archiviste impérial",
+			"role": "savant",
+			"elements": [
+				"vent"
+			],
+			"rangee": "arriere",
+			"pv_max": 80,
+			"attaque": 8,
+			"defense": 6,
+			"magie": 17,
+			"resistance": 11,
+			"vitesse": 10,
+			"competences": [
+				"bourrasque",
+				"eclair"
+			],
+			"volonte": 16,
+			"niveau": 2
+		},
+		"capitaine_hald": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 10.0,
+			"critique": 12.0,
+			"degats_crit": 60.0,
+			"modele": "pnj_hald",
+			"nom": "Capitaine Hald",
+			"role": "capitaine de la barge",
+			"elements": [
+				"vent"
+			],
+			"rangee": "avant",
+			"pv_max": 200,
+			"attaque": 19,
+			"defense": 12,
+			"magie": 13,
+			"resistance": 11,
+			"vitesse": 14,
+			"competences": [
+				"sabre_abordage",
+				"bourrasque",
+				"oeil_du_cyclone"
+			],
+			"volonte": 26,
+			"niveau": 4
+		},
+		"rafale_vivante": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 15.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"modele": "rafale_vivante",
+			"nom": "Rafale vivante",
+			"role": "renfort",
+			"elements": [
+				"vent"
+			],
+			"rangee": "avant",
+			"pv_max": 120,
+			"attaque": 12,
+			"defense": 7,
+			"magie": 22,
+			"resistance": 12,
+			"vitesse": 16,
+			"competences": [
+				"bourrasque"
+			],
+			"volonte": 20,
+			"niveau": 17
+		},
+		"haute_aile": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 12.0,
+			"critique": 12.0,
+			"degats_crit": 60.0,
+			"modele": "haute_aile",
+			"nom": "Haute-Aile",
+			"role": "gardienne des Hauts-Vents",
+			"elements": [
+				"vent"
+			],
+			"rangee": "avant",
+			"niveau": 20,
+			"pv_max": 2400,
+			"attaque": 44,
+			"defense": 15,
+			"magie": 38,
+			"resistance": 18,
+			"vitesse": 18,
+			"volonte": 55,
+			"competences": [
+				"serres_tempete",
+				"bourrasque"
+			],
+			"gardien": {
+				"hauteur_nom": 3.6,
+				"phases": [
+					{
+						"nom": "Vol",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"serres_tempete",
+							"bourrasque",
+							"oeil_du_cyclone"
+						],
+						"texte": "L'oiseau-tempête tourne au-dessus du nid. Il esquive presque tout : frappe quand il plonge."
+					},
+					{
+						"nom": "Tempête",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"bourrasque",
+							"serres_tempete"
+						],
+						"renforts": [
+							"rafale_vivante",
+							"rafale_vivante"
+						],
+						"texte": "Le vent se lève de partout. Deux rafales prennent forme et volent à son secours."
+					},
+					{
+						"nom": "Œil",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"bourrasque",
+							"serres_tempete"
+						],
+						"texte": "Plus d'esquive, plus de calme : elle jette toute la tempête sur toi."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
 		}
 	}
 }

@@ -191,6 +191,72 @@
 					"chant_des_profondeurs": 1
 				}
 			}
+		},
+		"braises_ardente": {
+			"nom": "Les fours sacrés",
+			"donneur": "Ardente, maîtresse de forge",
+			"debut": [
+				"Les soldats ont éteint nos fours sacrés. Ceux où l'on forgeait pour nous, pas pour eux.",
+				"Pour les rallumer, il faut des braises vives. Il en reste au bord des coulées, là où la lave affleure.",
+				"Trois. Rapporte-m'en trois, et je te forgerai quelque chose qui n'aura jamais vu l'aigle."
+			],
+			"rappel": [
+				"Trois braises vives, au bord des coulées. Elles brillent plus que les autres, et elles ne s'éteignent pas."
+			],
+			"fin": [
+				"Regarde ça. Le four sacré repart.",
+				"Tiens. Je l'avais commencée pour ma fille. Elle est partie à la Fosse et elle n'est pas revenue."
+			],
+			"apres": [
+				"Le four sacré brûle. Ce qui sort d'ici, c'est pour nous."
+			],
+			"journal": {
+				"en_cours": "Ardente, aux forges, veut trois braises vives ramassées au bord des coulées pour rallumer les fours sacrés.",
+				"finie": "J'ai rapporté trois braises vives à Ardente. Les fours sacrés des Forgerons brûlent de nouveau."
+			},
+			"objectif": {
+				"objet": "braise_vive",
+				"nombre": 3
+			},
+			"recompense": {
+				"eclats": 220,
+				"objets": {
+					"cuirasse_molosse": 1
+				}
+			}
+		},
+		"plumes_migrateurs": {
+			"nom": "Les plumes d'or",
+			"donneur": "Aïla, dernière Veilleuse",
+			"debut": [
+				"Les migrateurs entrent par la brèche du plafond chaque saison. Ils laissent des plumes d'or sur les îles.",
+				"Autrefois, les Veilleurs les tressaient dans leurs capes. Il n'y a plus que moi pour en tresser.",
+				"Trouve-m'en quatre. Les îles sont dangereuses, mais tu as l'air de quelqu'un qui ne tombe pas."
+			],
+			"rappel": [
+				"Quatre plumes d'or. Les migrateurs se posent au bord des îles, là où le vent est le plus fort."
+			],
+			"fin": [
+				"Quatre. Le compte y est.",
+				"Tiens. C'était la cape de mon maître. Elle t'attendait, je crois."
+			],
+			"apres": [
+				"Le vent a tourné, ce matin. Il vient d'en bas, maintenant. C'est toi qui l'as amené."
+			],
+			"journal": {
+				"en_cours": "Aïla, la dernière Veilleuse, veut quatre plumes d'or laissées par les migrateurs au bord des îles.",
+				"finie": "J'ai rapporté quatre plumes d'or à Aïla. Elle m'a donné la cape de son maître."
+			},
+			"objectif": {
+				"objet": "plume_or",
+				"nombre": 4
+			},
+			"recompense": {
+				"eclats": 300,
+				"objets": {
+					"cape_veilleur": 1
+				}
+			}
 		}
 	}
 }

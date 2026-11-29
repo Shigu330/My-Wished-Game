@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/zones/fournaises_fosse.gd" id="1_fosse"]
+
+[node name="Fosse" type="Node3D"]
+script = ExtResource("1_fosse")

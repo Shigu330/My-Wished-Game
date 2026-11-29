@@ -179,7 +179,7 @@ static func wagonnet(zone: Node3D, pos: Vector3, angle := 0.0, charge := true) -
 
 ## Une faille dans le sol (ellipse noire, bords de roche) : on n'y entre pas, sauf sur les « libres »
 ## (mêmes formes que pour l'eau : couloirs {a, b, l} et disques {c, r}).
-static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [], lueur := Color(0.85, 0.45, 0.20)) -> void:
+static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [], lueur := Color(0.85, 0.45, 0.20), lave := false) -> void:
 	var Eau = load("res://scripts/monde/eau.gd")
 	var bord := MeshInstance3D.new()
 	var cb := CylinderMesh.new()
@@ -199,10 +199,11 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 	ct.height = 0.04
 	ct.radial_segments = 32
 	var noir := StandardMaterial3D.new()
-	noir.albedo_color = Color(0.02, 0.015, 0.012)
+	var ciel := not lave and lueur.v > 0.7
+	noir.albedo_color = Color(1.0, 0.42, 0.12) if lave else (lueur if ciel else Color(0.02, 0.015, 0.012))
 	noir.emission_enabled = true
 	noir.emission = lueur
-	noir.emission_energy_multiplier = 0.12
+	noir.emission_energy_multiplier = 1.5 if lave else (0.45 if ciel else 0.12)
 	ct.material = noir
 	trou.mesh = ct
 	trou.scale = Vector3(rayons.x, 1.0, rayons.y)
@@ -212,10 +213,45 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 	var dedans := func(q: Vector3) -> bool:
 		return Vector2((q.x - centre.x) / rayons.x, (q.z - centre.z) / rayons.y).length() < 1.0
 	Eau._fermer(zone, dedans, centre, rayons * 2.0, libres)
-	zone.carte.append({"type": "eau", "pos": centre, "taille": rayons * 2.0, "rond": true, "couleur": Color(0.08, 0.06, 0.05)})
+	zone._marquer_bati(centre, rayons * 2.0, Color(0.85, 0.35, 0.10) if lave else (Color(0.78, 0.84, 0.92) if ciel else Color(0.08, 0.06, 0.05)), absf(rayons.x - rayons.y) < 1.5)
+	if lave:
+		var l := OmniLight3D.new()
+		l.light_color = lueur
+		l.light_energy = 1.6
+		l.omni_range = maxf(rayons.x, rayons.y) * 1.6
+		l.position = centre + Vector3(0.0, 1.5, 0.0)
+		zone.add_child(l)
+
+
+## Une coulée de lave (faille brillante, on n'y entre pas).
+static func coulee(zone: Node3D, centre: Vector3, rayons: Vector2, libres := []) -> void:
+	faille(zone, centre, rayons, libres, Color(1.0, 0.38, 0.08), true)
 
 
 ## Une passerelle de planches au-dessus d'une faille (le passage doit être dans ses « libres »).
 static func passerelle(zone: Node3D, a: Vector3, b: Vector3, largeur := 2.0) -> void:
 	var Eau = load("res://scripts/monde/eau.gd")
 	Eau.ponton(zone, a, b, largeur, Color(0.40, 0.30, 0.20))
+
+
+## Le vide des Hauts-Vents : un trou dans l'île, et des nuages très loin dessous. On n'y entre pas.
+static func vide(zone: Node3D, centre: Vector3, rayons: Vector2, libres := []) -> void:
+	faille(zone, centre, rayons, libres, Color(0.80, 0.86, 0.95), false)
+
+
+## Un pont de cordes et de planches au-dessus du vide (le passage doit être dans ses « libres »).
+static func pont_cordes(zone: Node3D, a: Vector3, b: Vector3, largeur := 1.8) -> void:
+	var Eau = load("res://scripts/monde/eau.gd")
+	Eau.ponton(zone, a, b, largeur, Color(0.55, 0.44, 0.30))
+	var corde: Material = zone._materiau(Color(0.62, 0.55, 0.42), false)
+	var d := b - a
+	var angle := atan2(d.x, d.z)
+	for s in [-1.0, 1.0]:
+		var c := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.05, d.length())
+		bm.material = corde
+		c.mesh = bm
+		c.position = a + d / 2.0 + Vector3(cos(angle), 0.0, -sin(angle)) * s * largeur / 2.0 + Vector3(0.0, 0.9, 0.0)
+		c.rotation.y = angle
+		zone.add_child(c)

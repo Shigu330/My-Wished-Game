@@ -201,6 +201,10 @@ func _creer_tour() -> void:
 				_cascade_maitresse(c.pos, c.rayon)
 			"fracture":
 				_fracture_maitresse(c.pos, c.rayon)
+			"fournaise":
+				_fournaise_maitresse(c.pos, c.rayon)
+			"tourbillon":
+				_tourbillon_maitre(c.pos, c.rayon)
 			"aucun":
 				pass
 			_:
@@ -395,6 +399,157 @@ func _fracture_maitresse(pos: Vector3, rayon: float) -> void:
 	lumiere.omni_range = rayon * 2.2
 	lumiere.position.y = 4.0
 	corps.add_child(lumiere)
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 6.0
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = 3.0
+	corps.add_child(cs)
+
+
+## Le cœur des Fournaises : un lac de lave cerclé de basalte, d'où monte une colonne de fumée
+## traversée d'étincelles. Toute la chaleur de l'étage vient de là.
+func _fournaise_maitresse(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "FournaiseMaitresse"
+	corps.position = pos
+	add_child(corps)
+	var basalte := _materiau(Color(0.18, 0.16, 0.15), false)
+	for i in 30:
+		var a := TAU * i / 30.0
+		var bloc := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.6, 0.9 + (i % 3) * 0.3, 1.5)
+		b.material = basalte
+		bloc.mesh = b
+		bloc.position = Vector3(cos(a), 0.0, sin(a)) * rayon + Vector3(0.0, b.size.y / 2.0, 0.0)
+		bloc.rotation.y = -a + PI / 2.0
+		corps.add_child(bloc)
+	var lave := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = rayon - 0.4
+	d.bottom_radius = rayon - 0.4
+	d.height = 0.05
+	d.radial_segments = 48
+	var ml := StandardMaterial3D.new()
+	ml.albedo_color = Color(1.0, 0.42, 0.12)
+	ml.emission_enabled = true
+	ml.emission = Color(1.0, 0.38, 0.08)
+	ml.emission_energy_multiplier = 1.6
+	d.material = ml
+	lave.mesh = d
+	lave.position.y = 0.2
+	lave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(lave)
+	var fumee := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = rayon * 0.9
+	cyl.bottom_radius = rayon * 0.4
+	cyl.height = 90.0
+	cyl.radial_segments = 24
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var mf := StandardMaterial3D.new()
+	mf.albedo_color = Color(0.20, 0.15, 0.13, 0.45)
+	mf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cyl.material = mf
+	fumee.mesh = cyl
+	fumee.position.y = 45.0
+	fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(fumee)
+	var etincelles := CPUParticles3D.new()
+	etincelles.amount = 60
+	etincelles.lifetime = 4.0
+	etincelles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	etincelles.emission_sphere_radius = rayon * 0.6
+	etincelles.direction = Vector3.UP
+	etincelles.spread = 15.0
+	etincelles.gravity = Vector3(0.0, 2.0, 0.0)
+	etincelles.initial_velocity_min = 2.0
+	etincelles.initial_velocity_max = 5.0
+	var pm := SphereMesh.new()
+	pm.radius = 0.06
+	pm.height = 0.12
+	var me := StandardMaterial3D.new()
+	me.albedo_color = Color(1.0, 0.7, 0.3)
+	me.emission_enabled = true
+	me.emission = Color(1.0, 0.6, 0.2)
+	me.emission_energy_multiplier = 3.0
+	pm.material = me
+	etincelles.mesh = pm
+	etincelles.position.y = 1.0
+	corps.add_child(etincelles)
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = Color(1.0, 0.55, 0.25)
+	lumiere.light_energy = 2.6
+	lumiere.omni_range = rayon * 2.4
+	lumiere.position.y = 3.0
+	corps.add_child(lumiere)
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 6.0
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = 3.0
+	corps.add_child(cs)
+
+
+## Le cœur des Hauts-Vents : un puits de nuages, et un cyclone d'anneaux pâles qui tourne
+## jusqu'au plafond. On sent son souffle dans tout l'étage.
+func _tourbillon_maitre(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "TourbillonMaitre"
+	corps.position = pos
+	add_child(corps)
+	var pierre := _materiau(Color(0.70, 0.72, 0.74), false)
+	for i in 24:
+		var a := TAU * i / 24.0
+		var bloc := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(3.0, 0.6 + (i % 3) * 0.2, 1.2)
+		b.material = pierre
+		bloc.mesh = b
+		bloc.position = Vector3(cos(a), 0.0, sin(a)) * rayon + Vector3(0.0, b.size.y / 2.0, 0.0)
+		bloc.rotation.y = -a + PI / 2.0
+		corps.add_child(bloc)
+	var nuages := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = rayon - 0.4
+	d.bottom_radius = rayon - 0.4
+	d.height = 0.05
+	d.radial_segments = 48
+	var mn := StandardMaterial3D.new()
+	mn.albedo_color = Color(0.92, 0.95, 1.0)
+	mn.emission_enabled = true
+	mn.emission = Color(0.80, 0.86, 0.95)
+	mn.emission_energy_multiplier = 0.5
+	d.material = mn
+	nuages.mesh = d
+	nuages.position.y = 0.1
+	corps.add_child(nuages)
+	var pivot := Node3D.new()
+	corps.add_child(pivot)
+	var mv := StandardMaterial3D.new()
+	mv.albedo_color = Color(0.95, 0.97, 1.0, 0.28)
+	mv.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mv.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for k in 12:
+		var anneau := MeshInstance3D.new()
+		var t := TorusMesh.new()
+		var r := rayon * (0.35 + 0.05 * k)
+		t.inner_radius = r - 0.6
+		t.outer_radius = r
+		t.material = mv
+		anneau.mesh = t
+		anneau.position = Vector3(sin(k * 1.3) * 0.8, 3.0 + k * 7.0, cos(k * 1.3) * 0.8)
+		anneau.rotation = Vector3(0.12 * sin(k), 0.0, 0.12 * cos(k))
+		anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(anneau)
+	var tw := create_tween().set_loops()
+	tw.tween_property(pivot, "rotation:y", TAU, 6.0).from(0.0)
 	var forme := CylinderShape3D.new()
 	forme.radius = rayon + 0.6
 	forme.height = 6.0
