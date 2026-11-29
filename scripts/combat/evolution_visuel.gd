@@ -568,3 +568,41 @@ static func _aura_chaos(o: Node3D, b: AABB, _el: String, forme: bool) -> void:
 		var interieur := _anneau(o, Vector3(b.get_center().x, 0.035, b.get_center().z), r * 0.85, 0.015, _lumiere(C_CHAOS.darkened(0.2), 1.6))
 		_tourner(interieur, 3.0)
 		_particules(o, Vector3(b.get_center().x, 0.05, b.get_center().z), 18, 1.2, [Color(1.0, 0.3, 0.35), Color(0.4, 0.0, 0.15)], h * 0.16, r * 1.2, Vector2(0.5, 1.1), Vector3(0, 0.9, 0))
+
+
+# --- Marque du Chaos d'un héros ---
+
+## Un héros qui a absorbé un gardien porte la Marque : des fissures rouges qui palpitent sous la peau,
+## un liseré sombre et une fumée qui monte de lui. Plus il a absorbé de gardiens, plus elle se voit.
+## Renvoie true si la marque est posée.
+static func marque_chaos(perso: Node3D, id_heros: String, avec_fumee := true) -> bool:
+	if perso == null or id_heros == "":
+		return false
+	var Partie = load("res://scripts/systeme/partie.gd")
+	if not bool(Partie.etat_heros(id_heros).get("choix", {}).get("marque_chaos", false)):
+		return false
+	var n := clampi(int(Partie.compter_sorts("absorbe")), 1, 7)
+	var force := 0.22 + 0.06 * n
+	for x in perso.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter("couleur", C_CHAOS.darkened(0.3))
+		m.set_shader_parameter("force", 0.2 + 0.03 * n)
+		m.set_shader_parameter("puissance", 3.0)
+		m.set_shader_parameter("pulsation", 2.4)
+		m.set_shader_parameter("fissures", force)
+		m.set_shader_parameter("frequence", 26.0 / maxf(mi.mesh.get_aabb().size.length(), 0.001))
+		m.set_shader_parameter("couleur_fissures", Color(0.9, 0.05, 0.12))
+		mi.material_overlay = m
+	if avec_fumee:
+		var b := Modeles.englobant(perso)
+		var h := b.size.y if b.size.y > 0.1 else 1.6
+		var marque := Node3D.new()
+		marque.name = "MarqueChaos"
+		perso.add_child(marque)
+		_particules(marque, Vector3(0.0, h * 0.5, 0.0), 6 + n * 2, 2.0, [Color(0.10, 0.02, 0.12, 0.55), Color(0.03, 0.0, 0.04, 0.3)], h * 0.25, h * 0.15, Vector2(0.1, 0.3), Vector3(0, 0.3, 0), false)
+		_particules(marque, Vector3(0.0, h * 0.55, 0.0), 2 + n, 1.2, [Color(1.0, 0.35, 0.3), C_CHAOS], 0.04, h * 0.18, Vector2(0.15, 0.4), Vector3(0, 0.4, 0))
+	return true

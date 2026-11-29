@@ -3,6 +3,7 @@ extends Node3D
 ## caméra, dialogues, passages vers d'autres zones et sauvegarde automatique.
 ## Chaque zone hérite de ce script et décrit son décor dans _construire_decor().
 
+const EvolutionVisuel := preload("res://scripts/combat/evolution_visuel.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 const Joueur := preload("res://scripts/joueur/joueur.gd")
@@ -343,6 +344,8 @@ func _creer_heros() -> CharacterBody3D:
 	if perso:
 		modele.add_child(perso)
 		nouveau.animations = Personnages.animations_de(perso)
+		# La Marque du Chaos se voit aussi en explorant.
+		EvolutionVisuel.marque_chaos(perso, str(eq[0]))
 	else:
 		_ajouter_capsule(modele)
 	nouveau.add_child(modele)

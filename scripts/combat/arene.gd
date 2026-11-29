@@ -1702,6 +1702,8 @@ func _creer_visuel(c, pos: Vector3) -> void:
 		var ap := Personnages.apparence_combattant(c.id)
 		if ap != "":
 			perso = Personnages.creer(ap)
+			if perso and c.camp == "heros" and not Partie.simulation:
+				EvolutionVisuel.marque_chaos(perso, str(c.id))
 	# Bêtes et monstres : modèle animé du catalogue (donnees/modeles.json), par « modele » ou par l'animal.
 	var nom_modele: String = c.modele if c.modele != "" else c.animal
 	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
