@@ -7,12 +7,16 @@ var n := 0
 var P
 var m = null
 var sortie := "user://"
+## Animal ouvert dans le Codex (2e argument facultatif).
+var animal_codex := "renard_roux"
 
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	if args.size() > 1:
+		animal_codex = args[1]
 	DirAccess.make_dir_recursive_absolute(sortie)
 	P = load("res://scripts/systeme/partie.gd")
 	var Creature = load("res://scripts/creatures/creature.gd")
@@ -63,7 +67,7 @@ func _process(_d):
 	if n == 360:
 		_photo("codex")
 		if m:
-			m._codex_fiche = "renard_roux"
+			m._codex_fiche = animal_codex
 			m._codex_vue = "Stats"
 			m._maj_contenu()
 	if n == 420:
