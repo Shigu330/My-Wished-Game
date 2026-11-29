@@ -59,6 +59,29 @@ func _process(_d):
 		Hud.notifier(self, "Noté dans le journal : La fièvre du prisonnier")
 	if n == 240:
 		root.get_viewport().get_texture().get_image().save_png(sortie + "hud_toast.png")
+	# Caméra basse (20°) : l'horizon et les repères lointains (s'il y a la version réglable).
+	if n == 250:
+		var Cam = load("res://scripts/joueur/camera_suivi.gd")
+		if "inclinaison" in Cam:
+			Cam.inclinaison = 20.0
+	if n == 330:
+		root.get_viewport().get_texture().get_image().save_png(sortie + "hud_horizon.png")
+		var Cam = load("res://scripts/joueur/camera_suivi.gd")
+		if "inclinaison" in Cam:
+			Cam.inclinaison = 45.0
+		# Le journal, onglet Quêtes, avec un peu d'historique de dialogues.
+		P.drapeaux["quete_baies_pernelle"] = "finie"
+		if sc.has_method("ouvrir_equipe"):
+			sc.ouvrir_equipe()
+	if n == 360:
+		var m = null
+		for x in sc.get_children():
+			if x.get_script() and str(x.get_script().resource_path).ends_with("menu_equipe.gd"):
+				m = x
+		if m and m.has_method("_choisir_onglet"):
+			m._choisir_onglet(m.ONGLETS.find("Journal"))
+	if n == 400:
+		root.get_viewport().get_texture().get_image().save_png(sortie + "journal.png")
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false

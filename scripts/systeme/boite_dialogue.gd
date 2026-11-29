@@ -67,6 +67,24 @@ func _ready() -> void:
 	visible = false
 
 
+## Historique des dialogues (journal › Dialogues) : les dernières répliques entendues, gardées
+## dans la sauvegarde. Un jeu qui ne répète pas ses indices doit permettre de les relire.
+const MAX_HISTORIQUE := 80
+
+
+static func noter_historique(nom: String, lignes: PackedStringArray) -> void:
+	var h: Array = Partie.drapeaux.get("historique_dialogues", [])
+	var lieu := ""
+	var arbre := Engine.get_main_loop() as SceneTree
+	if arbre and arbre.current_scene and arbre.current_scene.has_method("nom_lieu"):
+		lieu = str(arbre.current_scene.nom_lieu())
+	for l in lignes:
+		h.append({"nom": nom, "texte": str(l), "lieu": lieu})
+	if h.size() > MAX_HISTORIQUE:
+		h = h.slice(h.size() - MAX_HISTORIQUE)
+	Partie.drapeaux["historique_dialogues"] = h
+
+
 func est_ouverte() -> bool:
 	return visible
 
@@ -77,6 +95,7 @@ func ouvrir(nom: String, lignes: PackedStringArray) -> void:
 	_nom.text = nom
 	_nom.add_theme_color_override("font_color", couleur_nom(nom))
 	_voix = voix(nom)
+	noter_historique(nom, lignes)
 	_lignes = lignes
 	_index = 0
 	_afficher_ligne()
