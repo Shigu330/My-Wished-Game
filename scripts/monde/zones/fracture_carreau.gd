@@ -96,7 +96,7 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("carreau_garnison", Vector3(7.0, 0.0, -16.0), "garnison_carreau")
 
 	# Au sud-ouest, derrière la faille : une tortue éveillée par le cristal.
-	_elite("carreau_eveille", Vector3(-18.0, 0.0, 18.0), "eveille_carreau", {"anneau_geode": 1, "grand_baume": 1, "eclats": 140})
+	_elite("carreau_eveille", Vector3(-18.0, 0.0, 18.0), "eveille_carreau", {"pano_roc_tete": 1, "anneau_geode": 1, "grand_baume": 1, "eclats": 140})
 
 	_gravure("carreau", Vector3(-14.0, 0.0, -4.0), 0.6)
 	_coffre("carreau", Vector3(27.0, 0.0, -21.0), {"grand_baume": 2, "remede": 1, "eclats": 120}, PI)

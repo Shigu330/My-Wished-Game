@@ -61,7 +61,7 @@ func _construire_decor() -> void:
 
 	# Secrets : une gravure au bord du pré, un coffre caché dans le coin sud-ouest, derrière les rochers.
 	_gravure("clairiere", Vector3(-9.0, 0.0, -6.0), 0.6)
-	_coffre("clairiere", Vector3(-24.5, 0.0, 24.0), {"manteau_veilleur": 1, "baume": 2}, PI * 0.75)
+	_coffre("clairiere", Vector3(-24.5, 0.0, 24.0), {"pano_ecorce_corps": 1, "manteau_veilleur": 1, "baume": 2}, PI * 0.75)
 	_poser("rocher", Vector3(-21.5, 0.0, 22.5), 0.4, {}, true)
 	_poser("rocher", Vector3(-23.0, 0.0, 20.8), 1.7, {}, true)
 
@@ -73,7 +73,7 @@ func _construire_decor() -> void:
 		add_child(cerf)
 
 	# Au nord-ouest, sous les arbres, le cerf sylvestre garde son coin d'ombre.
-	_elite("clairiere_eveille", Vector3(-15.0, 0.0, -13.0), "eveille_clairiere", {"ramure_sylvestre": 1, "baume": 1, "eclats": 70})
+	_elite("clairiere_eveille", Vector3(-15.0, 0.0, -13.0), "eveille_clairiere", {"pano_ecorce_tete": 1, "ramure_sylvestre": 1, "baume": 1, "eclats": 70})
 
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), BOIS, "depuis_clairiere", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), ETANG, "depuis_clairiere", "Étang aux rainettes")

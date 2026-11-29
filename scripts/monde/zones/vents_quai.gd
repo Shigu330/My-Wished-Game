@@ -55,7 +55,7 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("quai_matelots", Vector3(8.0, 0.0, -2.0), "matelots_quai")
 	_plume("quai_plume", Vector3(-22.0, 0.0, 4.0))
 	_gravure("quai", BARGE + Vector3(-4.0, 0.0, -5.0), 0.0)
-	_coffre("quai", Vector3(26.0, 0.0, 26.0), {"grand_baume": 2, "remede": 1, "eclats": 220}, -PI * 0.75)
+	_coffre("quai", Vector3(26.0, 0.0, 26.0), {"pano_plume_corps": 1, "grand_baume": 2, "remede": 1, "eclats": 220}, -PI * 0.75)
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), VEILLEURS, "depuis_quai", "Sanctuaire des Veilleurs")
 
 

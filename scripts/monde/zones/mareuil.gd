@@ -164,6 +164,10 @@ func _marchands() -> void:
 				await _dire("Corentin", ["Je ne vends rien aux revenants. Va voir Ysé, si tu veux qu'on te croie vivant."])
 			else:
 				await Boutique.ouvrir(self, "mareuil"))
+	_enclume_forge("Corentin, des Mareux", PLACE + Vector3(-7.0, 0.0, -3.0), 5, func():
+		if Partie.drapeaux.get("dilemme_bassins", "") == "ecluse":
+			return "Mon enclume est froide. Pour toi, elle le restera."
+		return "" if _confiance() else "Je ne travaille pas pour les revenants.")
 
 
 func _villageois() -> void:

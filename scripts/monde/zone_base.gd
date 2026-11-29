@@ -941,6 +941,16 @@ func _gravure(id: String, pos: Vector3, tourne := 0.0) -> void:
 ## Un coffre : s'ouvre une fois (drapeau coffre_<id>). contenu : {objet: quantité, "eclats": n}.
 func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> void:
 	var ouvert: bool = Partie.drapeaux.get("coffre_" + id, false)
+	# Une pièce de panoplie ajoutée après qu'on a ouvert ce coffre : il se referme, avec elle seule dedans.
+	var recues: Array = Partie.drapeaux.get("panoplie_recues", [])
+	var manquantes := {}
+	for o in contenu:
+		if str(o).begins_with("pano_") and not str(o) in recues:
+			manquantes[o] = contenu[o]
+	if ouvert and not manquantes.is_empty():
+		id += "_panoplie"
+		contenu = manquantes
+		ouvert = Partie.drapeaux.get("coffre_" + id, false)
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	corps.rotation.y = angle
@@ -1002,6 +1012,10 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 				gains.append("%d Éclats" % int(contenu[o]))
 			else:
 				Partie.ajouter_objet(str(o), int(contenu[o]))
+				if str(o).begins_with("pano_"):
+					var r: Array = Partie.drapeaux.get("panoplie_recues", [])
+					r.append(str(o))
+					Partie.drapeaux["panoplie_recues"] = r
 				gains.append("%s × %d" % [Donnees.entree("objets", "objets", str(o)).get("nom", o), int(contenu[o])])
 		Journal.info("Coffre %s : %s." % [id, ", ".join(gains)])
 		var boite = get_tree().get_first_node_in_group("boite_dialogue")
@@ -1159,6 +1173,43 @@ func executer_action(action: Callable, h: Node, lieu: Node) -> void:
 
 
 ## Un endroit libre près de « voulu » : hors des chemins, loin du cœur et des objets déjà posés.
+## Enclume où un forgeron travaille les pièces (scripts/systeme/forge.gd) : forge jusqu'à « limite »,
+## remodelage, gravure, démontage. « condition » peut la fermer (rend un texte de refus, ou "").
+func _enclume_forge(forgeron: String, voulu: Vector3, limite: int, condition := Callable()) -> void:
+	var pos := _place_libre(voulu, 1.6)
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	var socle := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.6, 0.6, 0.6)
+	b.material = _materiau(Color(0.36, 0.27, 0.18))
+	socle.mesh = b
+	socle.position.y = 0.3
+	corps.add_child(socle)
+	var e := MeshInstance3D.new()
+	var be := PrismMesh.new()
+	be.size = Vector3(1.1, 0.32, 0.42)
+	be.left_to_right = 0.15
+	be.material = _materiau(Color(0.20, 0.20, 0.22))
+	e.mesh = be
+	e.position.y = 0.76
+	corps.add_child(e)
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = Vector3(1.1, 0.9, 0.6)
+	col.shape = f
+	col.position.y = 0.45
+	corps.add_child(col)
+	_ajouter_lieu("Enclume de %s" % forgeron.get_slice(",", 0), PackedStringArray(), pos, "E : forger", func():
+		if condition.is_valid():
+			var refus: String = await condition.call()
+			if refus != "":
+				await _dire(forgeron.get_slice(",", 0), [refus])
+				return
+		await load("res://scripts/systeme/forge.gd").ouvrir(self, forgeron, limite), 1.2)
+
+
 func _place_libre(voulu: Vector3, rayon := 3.0) -> Vector3:
 	var demi: float = taille_terrain / 2.0 - 3.0
 	for anneau in 8:

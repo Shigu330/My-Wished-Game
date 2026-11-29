@@ -58,7 +58,7 @@ func _construire_decor() -> void:
 		_braise(str(b[0]), b[1])
 
 	_ajouter_ennemi("coulees_gardes", Vector3(-12.0, 0.0, -6.0), "garde_coulees")
-	_elite("coulees_eveille", Vector3(20.0, 0.0, 22.0), "eveille_coulees", {"grand_baume": 1, "eclats": 190, "dague_scorie": 1})
+	_elite("coulees_eveille", Vector3(20.0, 0.0, 22.0), "eveille_coulees", {"pano_braise_tete": 1, "grand_baume": 1, "eclats": 190, "dague_scorie": 1})
 	_ajouter_pnj("Forgeron enchaîné", PackedStringArray([
 		"On nous fait casser la scorie au bord de la lave. Ceux qui tombent, on ne les repêche pas.",
 		"La stèle, là-bas ? Elle parle des soupapes de la Grande Cheminée. Les vieux savaient la faire respirer.",

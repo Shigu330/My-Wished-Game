@@ -47,7 +47,7 @@ func _construire_decor() -> void:
 	if not "archive_archivistes" in Partie.ennemis_vaincus and str(Partie.drapeaux.get("dilemme_vents", "")) == "":
 		_ajouter_ennemi("archive_archivistes", Vector3(8.0, 0.0, -6.0), "archivistes")
 	_plume("archive_plume", Vector3(-26.0, 0.0, -26.0))
-	_elite("archive_eveille", Vector3(-24.0, 0.0, 4.0), "eveille_archive", {"grand_baume": 2, "eclats": 240, "arc_nuages": 1})
+	_elite("archive_eveille", Vector3(-24.0, 0.0, 4.0), "eveille_archive", {"pano_plume_tete": 1, "grand_baume": 2, "eclats": 240, "arc_nuages": 1})
 	_gravure("archive", CERCLE + Vector3(10.0, 0.0, 0.5), -PI / 2.0)
 	_coffre("archive", Vector3(-26.0, 0.0, -12.0), {"grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))

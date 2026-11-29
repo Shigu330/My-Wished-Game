@@ -81,7 +81,7 @@ func _construire_decor() -> void:
 		"Si tu te trompes, la vapeur te le dira. Fort.",
 	]), Vector3(-6.0, 0.0, 2.0), Color(0.55, 0.42, 0.32), 0.0, "pnj_forgeron")
 	_gravure("cheminee", ESCALIER + Vector3(5.0, 0.0, -4.0), -0.6)
-	_coffre("cheminee", Vector3(20.0, 0.0, 24.0), {"grand_baume": 2, "remede": 1, "eclats": 200}, -PI * 0.75)
+	_coffre("cheminee", Vector3(20.0, 0.0, 24.0), {"pano_braise_corps": 1, "grand_baume": 2, "remede": 1, "eclats": 200}, -PI * 0.75)
 	_feu_de_camp(Vector3(-2.0, 0.0, -22.0))
 	_ajouter_passage(Vector3(-10.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), FOSSE, "depuis_cheminee", "La Fosse")
 

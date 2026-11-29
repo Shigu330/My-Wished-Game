@@ -8,6 +8,7 @@ extends RefCounted
 
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Artisanat := preload("res://scripts/systeme/artisanat.gd")
 
 const EMPLACEMENTS := ["arme", "main_gauche", "tete", "corps", "accessoire_1", "accessoire_2"]
 const NOMS_EMPLACEMENTS := {"arme": "Arme", "main_gauche": "Main gauche", "tete": "Tête", "corps": "Corps",
@@ -299,15 +300,18 @@ static func stats_piece(id: String, id_objet: String) -> Dictionary:
 	var eq: Dictionary = objet(id_objet).get("equipement", {})
 	var perte := not manie(id, id_objet)
 	var f := 1.0 - (float(regles().get("perte_hors_voie", 0.15)) if perte else 0.0)
+	# La forge augmente les stats de base (+4 % par niveau).
+	f *= Artisanat.mult_forge(id_objet)
 	var plates := {}
 	for s in eq.get("stats", {}):
 		plates[s] = float(eq.stats[s]) * f
 	# Affixes et propriétés : jamais réduits par la perte (seules les stats de base le sont).
-	for s in eq.get("affixes", {}):
+	var affixes := Artisanat.affixes(id_objet)
+	for s in affixes:
 		if not str(s).ends_with("_pct"):
-			plates[s] = float(plates.get(s, 0.0)) + float(eq.affixes[s])
+			plates[s] = float(plates.get(s, 0.0)) + float(affixes[s])
 	var pct := {}
-	for src in [eq.get("mods", {}), eq.get("affixes", {})]:
+	for src in [eq.get("mods", {}), affixes]:
 		for s in src:
 			if str(s).ends_with("_pct"):
 				var st := str(s).trim_suffix("_pct")
@@ -450,13 +454,20 @@ static func fiche(id: String) -> Dictionary:
 		if o == "" or objet(o).is_empty():
 			continue
 		var sp := stats_piece(id, o)
-		var nom_o := str(objet(o).get("nom", o)) + (" (hors Voie, −15 %)" if sp.perte else "")
+		var nf := Artisanat.niveau_forge(o)
+		var nom_o := str(objet(o).get("nom", o)) + (" +%d" % nf if nf > 0 else "") + (" (hors Voie, −15 %)" if sp.perte else "")
 		for s in sp.plates:
 			if origines.has(s):
 				origines[s].equip += sp.plates[s]
 				lignes[s].append("%s par %s" % [_fmt(s, sp.plates[s], true), nom_o])
 		for s in sp.pct:
 			_ajouter(s, sp.pct[s], nom_o, pct, plates_bonus, lignes)
+	# Panoplies : bonus des 2 pièces (l'effet des 4 pièces se joue en combat).
+	for p in Artisanat.panoplies_portees(e.equipement):
+		for s in p.fiche.get("deux", {}):
+			_ajouter(str(s).trim_suffix("_pct"), float(p.fiche.deux[s]), "panoplie %s (%d pièces)" % [p.fiche.get("nom", p.id), p.nb], pct, plates_bonus, lignes)
+	# Arme gravée : ses attaques physiques neutres prennent l'élément du noyau.
+	d.element_arme = Artisanat.gravure(str(e.equipement.get("arme", "")))
 	# Total : (base + équipement) × (1 + somme des %), + points pour les stats plates.
 	for s in STATS:
 		var o: Dictionary = origines[s]
@@ -529,7 +540,10 @@ static func resume_piece(id_objet: String) -> String:
 	var eq: Dictionary = o.get("equipement", {})
 	var noms := NOMS_STATS_COURTS
 	var parts: PackedStringArray = []
-	for src in [eq.get("stats", {}), eq.get("mods", {}), eq.get("affixes", {})]:
+	var forgees := {}
+	for s in eq.get("stats", {}):
+		forgees[s] = float(eq.stats[s]) * Artisanat.mult_forge(id_objet)
+	for src in [forgees, eq.get("mods", {}), Artisanat.affixes(id_objet)]:
 		for s in src:
 			var st := str(s).trim_suffix("_pct")
 			var nom: String = noms.get(st, st)
@@ -540,7 +554,35 @@ static func resume_piece(id_objet: String) -> String:
 	var genre := str(NOMS_FAMILLES.get(str(eq.get("famille", eq.get("poids", ""))), ""))
 	if int(eq.get("mains", 1)) == 2:
 		genre += " · 2 mains"
-	return "%s · %s · %s" % [genre, RARETES.get(str(eq.get("rarete", "commun")), ""), ", ".join(parts)]
+	var t := "%s · %s · %s" % [genre, RARETES.get(str(eq.get("rarete", "commun")), ""), ", ".join(parts)]
+	var nf := Artisanat.niveau_forge(id_objet)
+	if nf > 0:
+		t += " · forgée +%d" % nf
+	var g := Artisanat.gravure(id_objet)
+	if g != "":
+		t += " · gravée %s" % g.capitalize()
+	return t
+
+
+## Nom d'une pièce avec son niveau de forge : « Épée de fer +3 ».
+static func nom_piece(id_objet: String) -> String:
+	var nf := Artisanat.niveau_forge(id_objet)
+	return str(objet(id_objet).get("nom", id_objet)) + (" +%d" % nf if nf > 0 else "")
+
+
+## Texte d'une panoplie : pièces portées et bonus à 2 et 4 pièces.
+static func texte_panoplie(id_pano: String, portees: int) -> String:
+	var p := Donnees.entree("artisanat", "panoplies", id_pano)
+	if p.is_empty():
+		return ""
+	var deux: PackedStringArray = []
+	for s in p.get("deux", {}):
+		var st := str(s).trim_suffix("_pct")
+		deux.append("%s %+d %%" % [NOMS_STATS_COURTS.get(st, st), int(round(float(p.deux[s]) * 100.0))])
+	var vert := "9ee6b0"
+	var gris := "93a0ab"
+	return "Panoplie [b]%s[/b] · %d / 4 pièces\n[color=#%s]2 pièces : %s[/color]\n[color=#%s]4 pièces : %s[/color]" % [p.get("nom", id_pano), portees,
+		vert if portees >= 2 else gris, ", ".join(deux), vert if portees >= 4 else gris, p.get("quatre", {}).get("texte", "")]
 
 
 const NOMS_STATS_COURTS := {"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS", "vitesse": "VIT",

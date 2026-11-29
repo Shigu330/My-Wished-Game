@@ -62,6 +62,8 @@ var enfui := false
 var creature := false
 var niveau := 1
 var maitre := ""
+## Élément gravé sur l'arme (artisanat) : les attaques physiques neutres le prennent.
+var element_arme := ""
 ## Gardien (boss) : phases, repousse, invocations (voir combattants.json › mere_racine).
 var gardien := {}
 ## Phase actuelle du gardien (index dans gardien.phases).
@@ -194,7 +196,7 @@ func fin_tour() -> void:
 ## Texte court d'un effet, ex. « ATQ +30 % (3) ».
 static func texte_effet(e: Dictionary) -> String:
 	var nom_stat: String = NOMS_STATS.get(e.stat, e.stat)
-	var duree := "jusqu'à son tour" if e.get("jusqu_au_tour", false) else "%d t." % e.tours
+	var duree := "jusqu'à son tour" if e.get("jusqu_au_tour", false) else ("tout le combat" if int(e.tours) >= 99 else "%d t." % e.tours)
 	if e.stat == "provoque":
 		return "Provoque (%s)" % duree
 	if e.stat == "protege":

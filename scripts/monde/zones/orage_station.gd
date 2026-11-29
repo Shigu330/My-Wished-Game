@@ -61,7 +61,7 @@ func _construire_decor() -> void:
 			"Tu n'as pas l'uniforme. Tant mieux. Ici, les soldats gardent, nous, on répare.",
 			"Les automates des bâtisseurs se sont réveillés quand on a branché les pompes. Ils croient défendre la tour. Ils n'ont peut-être pas tort.",
 		]), STATION + Vector3(3.0, 0.0, -3.0), Color(0.45, 0.45, 0.42), 1.2, Personnages.apparence_combattant("technicien_imperial"))
-	_elite("station_eveille", Vector3(-20.0, 0.0, -26.0), "eveille_station", {"anneau_bobine": 1, "grand_baume": 1, "eclats": 260})
+	_elite("station_eveille", Vector3(-20.0, 0.0, -26.0), "eveille_station", {"pano_orage_tete": 1, "anneau_bobine": 1, "grand_baume": 1, "eclats": 260})
 	_gravure("station", STATION + Vector3(0.0, 0.0, -4.5), 0.0)
 	_coffre("station", Vector3(26.0, 0.0, -26.0), {"grand_baume": 2, "remede": 2, "eclats": 260}, PI)
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), POMPES, "depuis_station", "Les Pompes")
@@ -137,6 +137,7 @@ func _reserve() -> void:
 			if _choix() == "surcharger":
 				await _dire("Pell", ["… Tu as fait sauter la moitié de mes collègues. Mais l'argent n'a pas d'odeur. Fais vite."])
 			await Boutique.ouvrir(self, "station"))
+	_enclume_forge("Pell, magasinier", STATION + Vector3(8.5, 0.0, -1.0), 10)
 
 
 func _bastien() -> void:

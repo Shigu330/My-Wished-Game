@@ -59,7 +59,7 @@ func _construire_decor() -> void:
 		"L'Archive est à l'ouest. Les hommes de l'aigle y fouillent depuis des mois. Ils cherchent comment les bâtisseurs tiraient le cristal.",
 	]), SANCTUAIRE + Vector3(4.0, 0.0, 3.0), Color(0.62, 0.66, 0.74), 1.5, "pnj_veilleur")
 	_plume("veilleurs_plume", Vector3(26.0, 0.0, -24.0))
-	_elite("veilleurs_eveille", Vector3(-20.0, 0.0, 18.0), "eveille_veilleurs", {"anneau_plume": 1, "grand_baume": 1, "eclats": 220})
+	_elite("veilleurs_eveille", Vector3(-20.0, 0.0, 18.0), "eveille_veilleurs", {"pano_plume_bouclier": 1, "anneau_plume": 1, "grand_baume": 1, "eclats": 220})
 	_gravure("veilleurs", SANCTUAIRE + Vector3(0.0, 0.0, -5.0), 0.0)
 	_coffre("veilleurs", Vector3(26.0, 0.0, 26.0), {"grand_baume": 2, "remede": 2, "eclats": 220}, -PI * 0.75)
 	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), QUAI, "depuis_veilleurs", "Quai des nuées")
@@ -138,6 +138,8 @@ func _reserve() -> void:
 				await _dire("Oren", ["La réserve est fermée. Pour toi, elle le restera."])
 				return
 			await Boutique.ouvrir(self, "vents"))
+	_enclume_forge("Oren, gardien de la réserve", SANCTUAIRE + Vector3(7.5, 0.0, -1.0), 10, func():
+		return "La réserve est fermée. Pour toi, elle le restera." if _banni() else "")
 
 
 func _bastien() -> void:

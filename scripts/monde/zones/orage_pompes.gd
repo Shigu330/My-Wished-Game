@@ -53,7 +53,7 @@ func _construire_decor() -> void:
 		_ajouter_ennemi("pompes_garnison", SALLE + Vector3(0.0, 0.0, 7.0), "garnison_pompes")
 	Orage.capteur(self, "capteur_pompes", Vector3(-24.0, 0.0, -24.0))
 	_gravure("pompes", SALLE + Vector3(-8.5, 0.0, 4.0), PI / 2.0)
-	_coffre("pompes", Vector3(-26.0, 0.0, 26.0), {"grand_baume": 2, "remede": 2, "eclats": 280}, PI / 2.0)
+	_coffre("pompes", Vector3(-26.0, 0.0, 26.0), {"pano_orage_bouclier": 1, "grand_baume": 2, "remede": 2, "eclats": 280}, PI / 2.0)
 	_ajouter_passage(Vector3(-10.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), COEUR, "depuis_pompes", "Cœur de l'orage")
 
 

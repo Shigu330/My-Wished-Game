@@ -106,10 +106,10 @@ func _construire_decor() -> void:
 		]), Vector3(6.0, 0.0, 2.0), Color(0.52, 0.46, 0.40), 2.0, "pnj_cave")
 
 	# Au sud-ouest, un pangolin éveillé dort sur une veine de cristal.
-	_elite("galeries_eveille", Vector3(-8.0, 0.0, 14.0), "eveille_galeries", {"pelisse_pangolin": 1, "grand_baume": 1, "eclats": 160})
+	_elite("galeries_eveille", Vector3(-8.0, 0.0, 14.0), "eveille_galeries", {"pano_roc_bouclier": 1, "pelisse_pangolin": 1, "grand_baume": 1, "eclats": 160})
 
 	_gravure("galeries", Vector3(-26.0, 0.0, -14.0), PI / 2.0)
-	_coffre("galeries", Vector3(27.0, 0.0, 26.0), {"marteau_batisseurs": 1, "grand_baume": 1}, -PI * 0.75)
+	_coffre("galeries", Vector3(27.0, 0.0, 26.0), {"pano_roc_corps": 1, "marteau_batisseurs": 1, "grand_baume": 1}, -PI * 0.75)
 
 	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), CARREAU, "depuis_galeries", "Carreau de la mine")
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), REFUGE, "depuis_galeries", "Refuge des Cavés")

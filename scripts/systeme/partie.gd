@@ -112,6 +112,8 @@ static var sauvages_partis: Array = []
 static var reserve: Array = []
 ## Créatures portées (en plus de celle de chaque héros) : on en garde peu sur soi, le reste part en réserve.
 static var portees: Array = []
+## Travail d'artisanat sur les pièces (forge, gravure, remodelage) : voir scripts/systeme/artisanat.gd.
+static var artisanat: Dictionary = {}
 const MAX_PORTEES := 4
 ## Bestiaire : animal -> {vu: bool, captures: n}.
 static var bestiaire := {}
@@ -211,6 +213,7 @@ static func reinitialiser() -> void:
 	sauvages_partis = []
 	reserve = []
 	portees = []
+	artisanat = {}
 	bestiaire = {}
 	argent = 0
 	inventaire = {}
@@ -281,6 +284,7 @@ static func charger(forcer := false) -> void:
 	joueurs = d.get("joueurs", joueurs)
 	reserve = d.get("reserve", [])
 	portees = d.get("portees", [])
+	artisanat = d.get("artisanat", {})
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
 	if d.has("triche_active"):
@@ -316,6 +320,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"joueurs": joueurs,
 		"reserve": reserve,
 		"portees": portees,
+		"artisanat": artisanat,
 		"bestiaire": bestiaire,
 		"heros": heros,
 		"temps_jeu": temps_jeu,

@@ -53,7 +53,7 @@ func _construire_decor() -> void:
 	_sorin()
 	_garnison()
 	_gravure("qg", BUREAU + Vector3(0.0, 0.0, 3.2), 0.0)
-	_coffre("qg", Vector3(-24.0, 0.0, -24.0), {"grand_baume": 3, "remede": 3, "eclats": 320}, PI / 4.0)
+	_coffre("qg", Vector3(-24.0, 0.0, -24.0), {"pano_fourrure_bouclier": 1, "grand_baume": 3, "remede": 3, "eclats": 320}, PI / 4.0)
 	_ajouter_passage(Vector3(-10.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), PORTE, "depuis_qg", "La Porte")
 
 

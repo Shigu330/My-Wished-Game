@@ -69,7 +69,7 @@ func _construire_decor() -> void:
 
 	_feu_de_camp(Vector3(-5.0, 0.0, -25.0))
 	_gravure("antre", MUR + Vector3(8.0, 0.0, -7.0), -0.7)
-	_coffre("antre", Vector3(16.0, 0.0, 24.0), {"grand_baume": 2, "remede": 2, "eclats": 150}, -PI * 0.75)
+	_coffre("antre", Vector3(16.0, 0.0, 24.0), {"pano_roc_bijou": 1, "grand_baume": 2, "remede": 2, "eclats": 150}, -PI * 0.75)
 
 	_sorin()
 	_le_mur()

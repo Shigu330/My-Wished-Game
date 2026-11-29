@@ -64,10 +64,10 @@ func _construire_decor() -> void:
 	_noye()
 
 	# Au sud-ouest, un héron éveillé par les marées pêche dans les roseaux.
-	_elite("lacs_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_lacs", {"voile_brume": 1, "eclats": 120})
+	_elite("lacs_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_lacs", {"pano_maree_tete": 1, "voile_brume": 1, "eclats": 120})
 
 	_gravure("lacs", VANNE + Vector3(-5.0, 0.0, 1.6), 0.0)
-	_coffre("lacs", Vector3(-26.0, 0.0, -6.0), {"lame_des_marees": 1, "grand_baume": 1}, PI * 0.5)
+	_coffre("lacs", Vector3(-26.0, 0.0, -6.0), {"pano_maree_corps": 1, "lame_des_marees": 1, "grand_baume": 1}, PI * 0.5)
 
 	_ajouter_passage(Vector3(28.5, 1.0, 8.0), Vector3(2.0, 2.0, 4.0), MAREUIL, "depuis_lacs", "Mareuil")
 	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).

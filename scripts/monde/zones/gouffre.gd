@@ -84,7 +84,7 @@ func _construire_decor() -> void:
 		if etage_parent and etage_parent.has_method("teleporter"):
 			etage_parent.teleporter("mareuil", "retour_barque"), 1.2)
 	_gravure("gouffre", JETEE + Vector3(-2.5, 0.0, 4.5), -0.8)
-	_coffre("gouffre", JETEE + Vector3(7.0, 0.0, 2.0), {"grand_baume": 2, "eclats": 80}, -PI * 0.6)
+	_coffre("gouffre", JETEE + Vector3(7.0, 0.0, 2.0), {"pano_maree_bijou": 1, "grand_baume": 2, "eclats": 80}, -PI * 0.6)
 
 	_ondoire()
 	_escalier(str(Partie.drapeaux.get("sort_ondoire", "")) != "")

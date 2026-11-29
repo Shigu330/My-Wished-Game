@@ -1219,7 +1219,7 @@ func _onglet_equipement() -> void:
 	var premier: Button = null
 	for em in Voies.EMPLACEMENTS:
 		var o := str(e.equipement.get(em, ""))
-		var nom := str(Voies.objet(o).get("nom", o)) if o != "" else "—"
+		var nom := Voies.nom_piece(o) if o != "" else "—"
 		var perte := o != "" and not Voies.manie(id, o)
 		var emm: String = em
 		var b := _bouton_ligne("%s : %s" % [Voies.NOMS_EMPLACEMENTS[em], nom], ("hors Voie −15 %" if perte else ""),
@@ -1241,6 +1241,13 @@ func _texte_piece(id: String, o: String) -> String:
 	var t := "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Charte.couleur("ivoire").to_html(false), ob.get("nom", o), Voies.resume_piece(o), ob.get("desc", "")]
 	if not Voies.manie(id, o):
 		t += "\n[color=#f29a8f]Hors de la Voie principale : −15 % des stats de base.[/color]"
+	var pano := str(ob.get("panoplie", ""))
+	if pano != "":
+		var n := 0
+		for em in Voies.EMPLACEMENTS:
+			if str(Voies.objet(str(Voies.etat(id).equipement.get(em, ""))).get("panoplie", "")) == pano:
+				n += 1
+		t += "\n\n" + Voies.texte_panoplie(pano, n)
 	return t
 
 
@@ -1261,7 +1268,7 @@ func _liste_pieces(id: String, em: String) -> void:
 			continue
 		var oo := str(o)
 		var deltas := Voies.comparer_sur(id, oo, em)
-		var b := _bouton_ligne("%s ×%d" % [Voies.objet(oo).get("nom", oo), int(Partie.inventaire[o])], ("hors Voie −15 %" if not Voies.manie(id, oo) else ""),
+		var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], ("hors Voie −15 %" if not Voies.manie(id, oo) else ""),
 			Charte.couleur("ivoire"),
 			func():
 				Voies.equiper(id, em, oo)

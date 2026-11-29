@@ -57,7 +57,7 @@ func _construire_decor() -> void:
 	_habitants()
 	if not "village_gardes" in Partie.ennemis_vaincus:
 		_ajouter_ennemi("village_gardes", PLACE + Vector3(0.0, 0.0, 9.0), "gardes_faite")
-	_elite("village_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_faite", {"anneau_aube": 1, "grand_baume": 2, "eclats": 300})
+	_elite("village_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_faite", {"pano_fourrure_tete": 1, "anneau_aube": 1, "grand_baume": 2, "eclats": 300})
 	_gravure("village", PLACE + Vector3(-3.0, 0.0, -4.0), 0.0)
 	_coffre("village", Vector3(26.0, 0.0, -26.0), {"grand_baume": 3, "remede": 2, "eclats": 300}, PI)
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), ENCLOS, "depuis_village", "Les Enclos")
@@ -114,6 +114,7 @@ func _orane() -> void:
 func _reserve() -> void:
 	_ajouter_pnj("Tiphaine, la réserve", PackedStringArray(), PLACE + Vector3(6.0, 0.0, -2.0), Color(0.66, 0.58, 0.42), 0.0, "pnj_veilleur",
 		"E : parler", func(): await Boutique.ouvrir(self, "faite"))
+	_enclume_forge("Tiphaine, la réserve", PLACE + Vector3(8.5, 0.0, -1.0), 10)
 
 
 func _bastien() -> void:

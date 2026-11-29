@@ -49,7 +49,7 @@ func _construire_decor() -> void:
 			_ajouter_arbre(p, h.randf_range(0.8, 1.3), tronc_mat, feuille_mat)
 	_feu_de_camp(Vector3(-4.0, 0.0, -14.0))
 	_gravure("porte", PORTE + Vector3(5.0, 0.0, -3.0), -PI / 4.0)
-	_coffre("porte", Vector3(18.0, 0.0, 22.0), {"grand_baume": 4, "remede": 3, "eclats": 400}, -PI * 0.75)
+	_coffre("porte", Vector3(18.0, 0.0, 22.0), {"pano_fourrure_bijou": 1, "grand_baume": 4, "remede": 3, "eclats": 400}, -PI * 0.75)
 	_sorin_seul()
 	if _sort_ainee() == "":
 		_ainee()

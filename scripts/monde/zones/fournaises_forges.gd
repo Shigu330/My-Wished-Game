@@ -43,6 +43,7 @@ func _construire_decor() -> void:
 		_batiment("maison_pierre", m[0], m[1], Color(0.34, 0.30, 0.28), {"hauteur": 4.5})
 	for k in 4:
 		_enclume(PLACE + Vector3(-6.0 + k * 4.0, 0.0, 3.5))
+	_enclume_forge("Les Braisiers", PLACE + Vector3(0.0, 0.0, 6.5), 10)
 	_poser("chaudron", PLACE + Vector3(-4.0, 0.0, -3.5), 0.0)
 	_poser("caisse", PLACE + Vector3(6.0, 0.0, -3.0), 0.4)
 	_poser("caisse", PLACE + Vector3(7.0, 0.0, -2.0), 1.1)
@@ -67,7 +68,7 @@ func _construire_decor() -> void:
 	if not libres:
 		var groupe := "patrouille_forges_alerte" if Partie.drapeaux.get("represailles_etage_4", false) else "patrouille_forges"
 		_ajouter_ennemi("forges_patrouille", Vector3(8.0, 0.0, -14.0), groupe)
-	_elite("forges_eveille", Vector3(-20.0, 0.0, 24.0), "eveille_forges", {"anneau_braise": 1, "grand_baume": 1, "eclats": 180})
+	_elite("forges_eveille", Vector3(-20.0, 0.0, 24.0), "eveille_forges", {"pano_braise_bouclier": 1, "anneau_braise": 1, "grand_baume": 1, "eclats": 180})
 	_gravure("forges", PLACE + Vector3(2.0, 0.0, -4.5), 0.0)
 	_coffre("forges", Vector3(27.0, 0.0, -26.0), {"grand_baume": 2, "remede": 1, "eclats": 160}, PI)
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), COULEES, "depuis_forges", "Coulées ardentes")

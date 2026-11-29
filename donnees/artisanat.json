@@ -1,0 +1,323 @@
+{
+	"_doc": "Artisanat (Voies et arsenal) : forge +1 à +10, remodelage, gravure d'élément, démontage, panoplies. Aucune opération n'échoue ; le résultat exact est affiché avant de payer (sauf le remodelage, qui propose trois tirages et laisse garder l'ancien). Un mod peut changer chaque chiffre.",
+	"forge": {
+		"par_niveau": 0.04,
+		"part_prix": 0.1,
+		"rare_des": 6,
+		"materiau": "poussiere_cristal",
+		"materiau_rare": "cristal_pur",
+		"prix_minimum": 100
+	},
+	"remodelage": {
+		"part_prix": 0.2,
+		"multiplicateur": 1.5,
+		"tirages": 3
+	},
+	"gravure": {
+		"noyau": "noyau_%s",
+		"chance_noyau": 8
+	},
+	"raretes": {
+		"commun": {
+			"forge_max": 3,
+			"poussiere": 1
+		},
+		"soigne": {
+			"forge_max": 5,
+			"poussiere": 3
+		},
+		"rare": {
+			"forge_max": 7,
+			"poussiere": 9
+		},
+		"epique": {
+			"forge_max": 10,
+			"poussiere": 27
+		},
+		"relique": {
+			"forge_max": 10,
+			"poussiere": 27
+		}
+	},
+	"affixes": {
+		"attaque_pct": {
+			"plafond": 0.12,
+			"emplacements": [
+				"arme",
+				"accessoire"
+			]
+		},
+		"magie_pct": {
+			"plafond": 0.12,
+			"emplacements": [
+				"arme",
+				"accessoire"
+			]
+		},
+		"pv_max_pct": {
+			"plafond": 0.15,
+			"emplacements": [
+				"corps",
+				"tete"
+			]
+		},
+		"defense_pct": {
+			"plafond": 0.16,
+			"emplacements": [
+				"corps",
+				"tete",
+				"main_gauche"
+			]
+		},
+		"resistance_pct": {
+			"plafond": 0.16,
+			"emplacements": [
+				"corps",
+				"tete",
+				"main_gauche"
+			]
+		},
+		"vitesse": {
+			"plafond": 6,
+			"emplacements": [
+				"corps",
+				"accessoire"
+			]
+		},
+		"precision": {
+			"plafond": 8,
+			"emplacements": [
+				"arme",
+				"tete"
+			]
+		},
+		"esquive": {
+			"plafond": 5,
+			"emplacements": [
+				"corps",
+				"accessoire"
+			]
+		},
+		"critique": {
+			"plafond": 6,
+			"emplacements": [
+				"arme",
+				"accessoire"
+			]
+		},
+		"degats_crit": {
+			"plafond": 25,
+			"emplacements": [
+				"arme"
+			]
+		},
+		"parade": {
+			"plafond": 8,
+			"emplacements": [
+				"main_gauche",
+				"accessoire"
+			]
+		},
+		"volonte": {
+			"plafond": 12,
+			"emplacements": [
+				"tete",
+				"accessoire"
+			]
+		}
+	},
+	"panoplies": {
+		"pano_ecorce": {
+			"nom": "Écorce des Racines",
+			"element": "flore",
+			"etage": 1,
+			"pieces": [
+				"pano_ecorce_tete",
+				"pano_ecorce_corps",
+				"pano_ecorce_bouclier",
+				"pano_ecorce_bijou"
+			],
+			"deux": {
+				"defense_pct": 0.1
+			},
+			"quatre": {
+				"texte": "La repousse de la Flore s'applique au porteur (5 % des PV max par tour), et il devient Flore : faible au Feu.",
+				"effets": [
+					{
+						"stat": "regen",
+						"valeur": 0.05
+					}
+				],
+				"element": "flore"
+			}
+		},
+		"pano_maree": {
+			"nom": "Marée d'Ondoire",
+			"element": "eau",
+			"etage": 2,
+			"pieces": [
+				"pano_maree_tete",
+				"pano_maree_corps",
+				"pano_maree_bouclier",
+				"pano_maree_bijou"
+			],
+			"deux": {
+				"resistance_pct": 0.1
+			},
+			"quatre": {
+				"texte": "Soins reçus +25 %, et un bouclier de 15 % des PV max au début du combat.",
+				"effets": [
+					{
+						"stat": "soins_recus",
+						"valeur": 0.25
+					}
+				],
+				"bouclier_pct": 15
+			}
+		},
+		"pano_roc": {
+			"nom": "Roc du Mur",
+			"element": "terre",
+			"etage": 3,
+			"pieces": [
+				"pano_roc_tete",
+				"pano_roc_corps",
+				"pano_roc_bouclier",
+				"pano_roc_bijou"
+			],
+			"deux": {
+				"pv_max_pct": 0.1
+			},
+			"quatre": {
+				"texte": "Épines : renvoie 20 % des dégâts reçus au corps à corps, DÉF +15 %.",
+				"effets": [
+					{
+						"stat": "renvoi",
+						"valeur": 0.2
+					},
+					{
+						"stat": "defense",
+						"valeur": 0.15
+					}
+				]
+			}
+		},
+		"pano_braise": {
+			"nom": "Braise du Molosse",
+			"element": "feu",
+			"etage": 4,
+			"pieces": [
+				"pano_braise_tete",
+				"pano_braise_corps",
+				"pano_braise_bouclier",
+				"pano_braise_bijou"
+			],
+			"deux": {
+				"attaque_pct": 0.08
+			},
+			"quatre": {
+				"texte": "Critique +10 points et dégâts critiques +25 points.",
+				"effets": [
+					{
+						"stat": "critique",
+						"valeur": 10.0
+					},
+					{
+						"stat": "degats_crit",
+						"valeur": 25.0
+					}
+				]
+			}
+		},
+		"pano_plume": {
+			"nom": "Plume de Haute-Aile",
+			"element": "vent",
+			"etage": 5,
+			"pieces": [
+				"pano_plume_tete",
+				"pano_plume_corps",
+				"pano_plume_bouclier",
+				"pano_plume_bijou"
+			],
+			"deux": {
+				"vitesse_pct": 0.06
+			},
+			"quatre": {
+				"texte": "Jauge de départ +400 (agit presque toujours en premier), esquive +8 points.",
+				"effets": [
+					{
+						"stat": "esquive",
+						"valeur": 8.0
+					}
+				],
+				"jauge": 400
+			}
+		},
+		"pano_orage": {
+			"nom": "Cœur de l'Orage",
+			"element": "foudre",
+			"etage": 6,
+			"pieces": [
+				"pano_orage_tete",
+				"pano_orage_corps",
+				"pano_orage_bouclier",
+				"pano_orage_bijou"
+			],
+			"deux": {
+				"magie_pct": 0.08
+			},
+			"quatre": {
+				"texte": "MAG +15 % et VIT +10 %.",
+				"effets": [
+					{
+						"stat": "magie",
+						"valeur": 0.15
+					},
+					{
+						"stat": "vitesse",
+						"valeur": 0.1
+					}
+				]
+			}
+		},
+		"pano_fourrure": {
+			"nom": "Fourrure de l'Aînée",
+			"element": "faune",
+			"etage": 7,
+			"pieces": [
+				"pano_fourrure_tete",
+				"pano_fourrure_corps",
+				"pano_fourrure_bouclier",
+				"pano_fourrure_bijou"
+			],
+			"deux": {
+				"volonte_pct": 0.1
+			},
+			"quatre": {
+				"texte": "Régénère 3 % des PV max par tour, ATQ, DÉF, MAG et RÉS +5 %.",
+				"effets": [
+					{
+						"stat": "regen",
+						"valeur": 0.03
+					},
+					{
+						"stat": "attaque",
+						"valeur": 0.05
+					},
+					{
+						"stat": "defense",
+						"valeur": 0.05
+					},
+					{
+						"stat": "magie",
+						"valeur": 0.05
+					},
+					{
+						"stat": "resistance",
+						"valeur": 0.05
+					}
+				]
+			}
+		}
+	}
+}

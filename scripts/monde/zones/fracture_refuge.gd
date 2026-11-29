@@ -96,6 +96,8 @@ func _atelier() -> void:
 			if str(Partie.drapeaux.get("dilemme_fracture", "")) == "effondrer":
 				await _dire("Orin", ["Mon fils travaillait dans la galerie que tu as fait tomber.", "Prends ce que tu veux et paie. Ne me parle pas."])
 			await Boutique.ouvrir(self, "caves"))
+	_enclume_forge("Orin, forgeron cavé", Vector3(14.0, 0.0, 7.5), 7, func():
+		return "" if _confiance() else "Fais quelque chose pour nous, et on parlera fer.")
 
 
 ## Le soldat impérial capturé par les Cavés : il parle du Dehors, et personne ne le croit.

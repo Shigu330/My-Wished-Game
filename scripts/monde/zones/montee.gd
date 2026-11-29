@@ -368,7 +368,7 @@ func _enigme_lumiere() -> void:
 		]), sortie + Vector3(0.0, 0.0, -0.8), "E : examiner", Callable(), 3.2)
 	# La gravure des bâtisseurs, et un coffre au coin nord-est.
 	_gravure("montee", PALIER_3 + Vector3(3.3, 0.0, -3.4), PI)
-	_coffre("montee", PALIER_3 + Vector3(3.3, 0.0, 3.4), {"bandeau_brume": 1, "infusion_sureau": 1}, PI * 1.25)
+	_coffre("montee", PALIER_3 + Vector3(3.3, 0.0, 3.4), {"pano_ecorce_bijou": 1, "bandeau_brume": 1, "infusion_sureau": 1}, PI * 1.25)
 	_tracer_rai()
 
 

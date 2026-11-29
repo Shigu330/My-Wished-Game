@@ -90,7 +90,7 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("rives_eclaireurs_2", Vector3(10.0, 0.0, -24.0), "eclaireurs_bassins")
 
 	# Au sud-ouest, une loutre éveillée par les brumes garde la berge.
-	_elite("rives_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_rives", {"anneau_maree": 1, "grand_baume": 1, "eclats": 110})
+	_elite("rives_eveille", Vector3(-20.0, 0.0, 22.0), "eveille_rives", {"pano_maree_bouclier": 1, "anneau_maree": 1, "grand_baume": 1, "eclats": 110})
 
 	# Secrets : une pierre gravée près de la flaque, un coffre dans le coin sud-est.
 	_gravure("rives", Vector3(-24.0, 0.0, -9.0), 0.4)

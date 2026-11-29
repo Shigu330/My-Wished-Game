@@ -34,7 +34,7 @@ func _construire_decor() -> void:
 			continue
 		_ajouter_roche(p, h.randf_range(0.8, 1.7), roche_mat)
 	_gravure("fosse", ARENE + Vector3(RAYON + 6.0, 0.0, 4.0), -PI / 2.0)
-	_coffre("fosse", Vector3(-26.0, 0.0, -26.0), {"grand_baume": 2, "remede": 2, "eclats": 200}, PI * 0.25)
+	_coffre("fosse", Vector3(-26.0, 0.0, -26.0), {"pano_braise_bijou": 1, "grand_baume": 2, "remede": 2, "eclats": 200}, PI * 0.25)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))
 	_brasque()
 	_deroule()

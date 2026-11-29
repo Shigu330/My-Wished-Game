@@ -28,6 +28,7 @@ const Personnages := preload("res://scripts/monde/personnages.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 const EvolutionVisuel := preload("res://scripts/combat/evolution_visuel.gd")
+const Artisanat := preload("res://scripts/systeme/artisanat.gd")
 const C_FOND := Color("161f29eb")       # pierre
 const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
 const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
@@ -97,7 +98,7 @@ func _boucle_combat() -> void:
 	await get_tree().create_timer(0.8).timeout
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
-		c.jauge = c.stat("vitesse") * 10.0
+		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0))
 	if Partie.combat_surprise:
 		# Infiltration réussie : tout le groupe agit avant l'ennemi.
 		Partie.combat_surprise = false
@@ -689,6 +690,33 @@ func _invoquer(source, ids: Array) -> void:
 signal _choix_fin(valeur: String)
 
 
+## Matériaux d'artisanat : Poussière de cristal (1 par ennemi vaincu), Cristal pur (élite ou gardien),
+## et 8 % de chances de Noyau d'élément sur chaque ennemi d'un élément (Voies et arsenal, Gravure).
+func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
+	var lignes: PackedStringArray = []
+	if Partie.simulation:
+		return lignes
+	var gains := {}
+	var chance := float(Artisanat.regles("gravure").get("chance_noyau", 8))
+	for c in combattants:
+		if c.camp != "ennemis" or c.enfui:
+			continue
+		gains["poussiere_cristal"] = int(gains.get("poussiere_cristal", 0)) + 1
+		var el: String = c.element_principal()
+		if el != "neutre" and rng.randf() * 100.0 < chance:
+			var n := Artisanat.noyau(el)
+			gains[n] = int(gains.get(n, 0)) + 1
+	if elite or gardien:
+		gains["cristal_pur"] = 2 if gardien else 1
+	var textes: PackedStringArray = []
+	for id in gains:
+		Partie.ajouter_objet(id, int(gains[id]))
+		textes.append("%s ×%d" % [Donnees.entree("objets", "objets", id).get("nom", id), int(gains[id])])
+	if not textes.is_empty():
+		lignes.append("[color=#%s]Matériaux : %s[/color]" % [C_GRIS.to_html(false), ", ".join(textes)])
+	return lignes
+
+
 func _experience() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	var xp := int(groupe.get("xp", 40))
@@ -703,6 +731,7 @@ func _experience() -> void:
 	# Héros : niveaux et Maîtrise de leurs Voies.
 	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
 	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
+	lignes.append_array(_butin_artisanat(elite, gardien))
 	var pts := Voies.points_maitrise(1, elite, gardien)
 	for c in combattants:
 		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
@@ -826,8 +855,31 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 	return cibles
 
 
-func _executer(acteur, id: String, cible) -> void:
+## Compétence telle que l'acteur la lance : une arme gravée donne son élément aux attaques physiques neutres.
+func _comp_de(acteur, id: String) -> Dictionary:
 	var comp: Dictionary = COMPETENCES[id]
+	if acteur.element_arme != "" and comp.get("type", "") == "degats" and comp.get("nature", "physique") == "physique" \
+			and str(comp.get("element", "neutre")) == "neutre":
+		comp = comp.duplicate()
+		comp.element = acteur.element_arme
+	return comp
+
+
+## Panoplies à 4 pièces : leurs effets durent tout le combat.
+func _effets_panoplies(c) -> void:
+	var pe := Artisanat.effets_combat(Voies.etat(str(c.id)).get("equipement", {}))
+	for e in pe.effets:
+		c.ajouter_effet(e, false)
+	if str(pe.element) != "":
+		c.elements = [pe.element]
+	if float(pe.bouclier_pct) > 0.0:
+		c.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(c.pv_max * float(pe.bouclier_pct) / 100.0), "tours": 999}, false)
+	if float(pe.jauge) > 0.0:
+		c.set_meta("jauge_panoplie", float(pe.jauge))
+
+
+func _executer(acteur, id: String, cible) -> void:
+	var comp: Dictionary = _comp_de(acteur, id)
 	var coul := _couleur_comp(comp).to_html(false)
 	# Protéger (Rempart, face Bon) : le protecteur prend le coup à la place de l'allié.
 	if comp.type == "degats" and acteur.camp != cible.camp:
@@ -1191,7 +1243,7 @@ func _menu_competences(c) -> void:
 	for id in c.competences:
 		if id in ACTIONS_COMMUNES:
 			continue
-		var comp: Dictionary = COMPETENCES[id]
+		var comp: Dictionary = _comp_de(c, id)
 		var b := _bouton_competence(comp, func(): _menu_cibles(c, id))
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
@@ -1739,6 +1791,8 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 		if camp == "heros":
 			# Les blessures restent d'un combat à l'autre (repos au sanctuaire ou au feu de camp).
 			c.pv = maxi(1, Partie.pv_actuels(c.id, c.pv_max))
+			if not c.creature and not c.allie:
+				_effets_panoplies(c)
 		if not par_rangee.has(c.rangee):
 			c.rangee = "avant"
 		c.couleur = Elements.couleur(c.element_principal())
@@ -1925,6 +1979,10 @@ func _alignement_de(c) -> String:
 
 
 func _tag_effet(e: Dictionary) -> String:
+	if int(e.get("tours", 0)) >= 99:
+		# Effet de panoplie : tout le combat, sans compteur.
+		var nom_p: String = {"regen": "Régén", "renvoi": "Épines"}.get(e.stat, Combattant.NOMS_STATS.get(e.stat, e.stat))
+		return "◆%s" % nom_p
 	var fleche := "▲" if e.valeur > 0.0 else "▼"
 	var nom: String = Combattant.NOMS_STATS.get(e.stat, e.stat)
 	if e.stat == "provoque":

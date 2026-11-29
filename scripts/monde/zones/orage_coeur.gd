@@ -50,7 +50,7 @@ func _construire_decor() -> void:
 	_feu_de_camp(ESCALIER + Vector3(4.0, 0.0, 4.0))
 	Orage.capteur(self, "capteur_coeur", Vector3(20.0, 0.0, -10.0))
 	_gravure("coeur", DAIS + Vector3(-7.5, 0.0, 5.0), PI / 2.0)
-	_coffre("coeur", Vector3(-26.0, 0.0, 26.0), {"grand_baume": 3, "remede": 2, "eclats": 300}, PI / 2.0)
+	_coffre("coeur", Vector3(-26.0, 0.0, 26.0), {"pano_orage_bijou": 1, "grand_baume": 3, "remede": 2, "eclats": 300}, PI / 2.0)
 	_gardien()
 	if Partie.drapeaux.get("sorin_sauve", false):
 		_ajouter_pnj("Sorin", PackedStringArray([
