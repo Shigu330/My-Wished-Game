@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Menu pause en exploration (Échap / Start) : reprendre, Héros, Créatures, Voies, Équipement, Sac, Journal,
-## sauvegarder, menu principal, quitter.
+## Menu pause en exploration (Échap / Start) : Reprendre, Équipe, Réserve, Sac, Journal, Codex (mêmes noms
+## que les onglets du menu du groupe), puis Sauvegarder, Menu principal, Quitter le jeu.
 
 signal ferme
 
@@ -11,8 +11,9 @@ const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const MENU := "res://scenes/menu/menu_principal.tscn"
 
 ## Rubriques du menu pause : [libellé, onglet du menu du groupe].
-const RUBRIQUES := [["Héros", "Statistiques"], ["Créatures", "Évolution"], ["Voies", "Voies"],
-	["Équipement", "Équipement"], ["Réserve", "Réserve"], ["Sac", "Sac"], ["Journal", "Journal"], ["Codex", "Codex"]]
+## Les rubriques portent exactement le nom des onglets du menu du groupe (comme Pokémon / FF) :
+## « Équipe » ouvre la fiche (Statistiques, Compétences, Voies, Équipement, Pacte ou Évolution).
+const RUBRIQUES := [["Équipe", "Statistiques"], ["Réserve", "Réserve"], ["Sac", "Sac"], ["Journal", "Journal"], ["Codex", "Codex"]]
 
 var _info: Label
 var _premier: Button
@@ -53,7 +54,6 @@ func _ready() -> void:
 				fermer()
 				var m = load("res://scripts/menu/menu_equipe.gd").new()
 				m.onglet_depart = rub[1]
-				m.creature_d_abord = rub[0] == "Créatures"
 				sc0.add_child(m))
 	_bouton(col, "Sauvegarder", func():
 		_sauver()

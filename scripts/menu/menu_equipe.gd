@@ -92,7 +92,7 @@ func _ready() -> void:
 	col.add_child(barre)
 	var bh := HBoxContainer.new()
 	barre.add_child(bh)
-	_titre = _label("Héros", 26, Charte.couleur("ivoire"), "titre_sc")
+	_titre = _label("Équipe", 26, Charte.couleur("ivoire"), "titre_sc")
 	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bh.add_child(_titre)
 	_onglets = HBoxContainer.new()
@@ -366,7 +366,7 @@ func _maj_onglets() -> void:
 
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
 const TITRES := {"Statistiques": "Équipe", "Compétences": "Équipe", "Évolution": "Équipe", "Voies": "Équipe", "Équipement": "Équipe",
-	"Pacte": "Équipe", "Réserve": "Réserve des créatures", "Sac": "Sac du groupe", "Journal": "Journal", "Codex": "Codex"}
+	"Pacte": "Équipe", "Réserve": "Réserve", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
 
 
 func _choisir_onglet(i: int) -> void:
