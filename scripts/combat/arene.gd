@@ -3415,11 +3415,12 @@ var _arret_en_cours := false
 
 
 func _ressenti_coup(critique: bool) -> void:
-	if not _arret_en_cours and not bool(Options.valeur("animations_reduites")):
+	if not _arret_en_cours and not Partie.simulation and not bool(Options.valeur("animations_reduites")):
 		_arret_en_cours = true
 		Engine.time_scale = 0.05
 		await get_tree().create_timer(0.11 if critique else 0.05, true, false, true).timeout
-		Engine.time_scale = 1.0
+		# On reprend à la vitesse choisie (×2 compris).
+		Engine.time_scale = 2.0 if bool(Options.valeur("combat_x2", false)) else 1.0
 		_arret_en_cours = false
 	if critique and _camera and not bool(Options.valeur("tremblements_reduits")):
 		var base := _camera.position
