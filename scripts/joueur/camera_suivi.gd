@@ -43,8 +43,23 @@ func _process(delta: float) -> void:
 	if InputMap.has_action("camera_haut") and not get_tree().paused:
 		inclinaison = clampf(inclinaison + Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta, INCLINAISON_MIN, INCLINAISON_MAX)
 	var vise := cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0)
+	var depuis_h := cible.global_position + Vector3(0.0, 1.2, 0.0)
 	var voulu := cible.global_position + _decalage()
-	var libre := _sans_obstacle(cible.global_position + Vector3(0.0, 1.2, 0.0), voulu)
+	var libre := _sans_obstacle(depuis_h, voulu)
+	# Obstacle tout près (tente, mur) : plutôt que de coller la caméra au héros, elle monte par-dessus,
+	# comme une caméra de Zelda. On essaie des inclinaisons plus hautes, la première dégagée gagne.
+	if not libre.is_equal_approx(voulu) and depuis_h.distance_to(libre) < depuis_h.distance_to(voulu) * 0.6:
+		var meilleur := libre
+		for plus in [12.0, 24.0, 36.0, 50.0]:
+			var essai := cible.global_position + _decalage(minf(inclinaison + plus, 80.0))
+			var l2 := _sans_obstacle(depuis_h, essai)
+			if l2.is_equal_approx(essai):
+				meilleur = essai
+				break
+			if depuis_h.distance_to(l2) > depuis_h.distance_to(meilleur):
+				meilleur = l2
+		voulu = meilleur
+		libre = meilleur
 	if libre.is_equal_approx(voulu):
 		global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
 	else:
@@ -59,10 +74,12 @@ func _process(delta: float) -> void:
 	_estomper()
 
 
-func _decalage() -> Vector3:
+func _decalage(incl := -1.0) -> Vector3:
+	if incl < 0.0:
+		incl = inclinaison
 	# Même distance que la vue d'origine (un peu plus loin quand on regarde l'horizon).
-	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(inclinaison, INCLINAISON_MIN, 45.0)))
-	var a := deg_to_rad(inclinaison)
+	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(incl, INCLINAISON_MIN, 45.0)))
+	var a := deg_to_rad(incl)
 	var d := Vector3(0.0, sin(a), cos(a)) * dist
 	return d.rotated(Vector3.UP, angle)
 

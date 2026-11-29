@@ -175,7 +175,8 @@ func _creer_tour() -> void:
 		veine.emission_enabled = true
 		veine.emission = Color(0.62, 0.89, 0.88)
 		veine.emission_energy_multiplier = 1.3
-		var pierre := _materiau(Color(0.50, 0.46, 0.42), false)
+		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
+		var pierre := _materiau_paroi(0.85)
 		for i in 24:
 			var a := TAU * i / 24.0
 			var dir := Vector3(cos(a), 0.0, sin(a))
@@ -1117,7 +1118,7 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color) -> void:
 
 ## Pierre de la paroi : strates horizontales et taches de roche (bruit), plus sombre en bas.
 ## Elle se lit comme un mur rocheux au loin, au lieu d'un fond gris plat de la couleur du ciel.
-func _materiau_paroi() -> Material:
+func _materiau_paroi(teinte := 1.0) -> Material:
 	var bruit := FastNoiseLite.new()
 	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	bruit.frequency = 0.02
@@ -1128,14 +1129,16 @@ func _materiau_paroi() -> Material:
 	tex.seamless = true
 	tex.noise = bruit
 	var rampe := Gradient.new()
-	rampe.set_color(0, Color(0.55, 0.52, 0.48))
-	rampe.set_color(1, Color(1.05, 1.0, 0.95))
+	rampe.set_color(0, Color(0.35, 0.32, 0.30))
+	rampe.set_color(1, Color(1.25, 1.2, 1.12))
 	tex.color_ramp = rampe
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.46, 0.42, 0.38)
+	m.albedo_color = Color(0.40, 0.36, 0.32) * teinte
 	m.albedo_texture = tex
-	# Étiré en largeur : des strates plutôt que des taches.
-	m.uv1_scale = Vector3(14.0, 3.0, 1.0)
+	# Strates : le bruit, très étiré en largeur, en coordonnées du monde (même échelle partout).
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.012, 0.09, 0.012)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_BACK
 	return m
