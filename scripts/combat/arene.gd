@@ -822,7 +822,7 @@ func _experience() -> void:
 	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
 	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
 	lignes.append_array(_butin_artisanat(elite, gardien))
-	var pts := Voies.points_maitrise(1, elite, gardien)
+	var pts := Voies.points_maitrise(_numero_etage(), elite, gardien)
 	for c in combattants:
 		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
 			continue
@@ -2250,6 +2250,15 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 		groupe.get("nom", "?"), nb_heros, niv_eq, groupe.get("menace", "moderee"), compo.budget, compo.depense,
 		", ".join(liste.map(func(d): return "%s%s" % [d.nom, (" (%s)" % Rencontres.nom_ajustement(d.ajustement)) if d.ajustement != 0 else ""]))])
 	return liste
+
+
+## Numéro de l'étage où se joue le combat (1 hors des étages : hameau, route, Montée…).
+func _numero_etage() -> int:
+	var sc := str(Partie.combat_retour_zone)
+	var id := Etages.etage_de_scene(sc)
+	if id == "":
+		id = str(Etages.troncon_de_scene(sc).get("etage", ""))
+	return maxi(1, int(id.get_slice("_", 1))) if id != "" else 1
 
 
 ## Données des combattants à partir de leurs identifiants ; une compétence inconnue est ignorée.
