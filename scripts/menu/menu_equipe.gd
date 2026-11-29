@@ -20,7 +20,12 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Voies", "Équipement", "Créature", "Pacte", "Sac", "Journal", "Codex"]
+const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Sac", "Journal", "Codex"]
+## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
+const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte"]
+const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution"]
+## Onglets communs au groupe : ils prennent toute la largeur.
+const GROUPE := ["Sac", "Journal", "Codex"]
 
 ## Ce que veut dire chaque stat, pour la ligne de détail.
 const SENS := {
@@ -53,6 +58,9 @@ var _onglets: HBoxContainer
 var _portrait: VBoxContainer
 var _contenu: VBoxContainer
 var _detail: RichTextLabel
+var _panneau_liste: Control
+var _panneau_portrait: Control
+var _aide: Label
 
 
 func _ready() -> void:
@@ -91,12 +99,17 @@ func _ready() -> void:
 	_onglets.add_theme_constant_override("separation", 18)
 	bh.add_child(_onglets)
 	for i in ONGLETS.size():
+		if ONGLETS[i] == GROUPE[0]:
+			var sep := VSeparator.new()
+			sep.add_theme_constant_override("separation", 10)
+			_onglets.add_child(sep)
 		var b := Button.new()
 		b.text = ONGLETS[i]
 		b.flat = true
 		b.toggle_mode = true
 		b.add_theme_font_size_override("font_size", 17)
 		b.pressed.connect(func(): _choisir_onglet(i))
+		b.set_meta("onglet", ONGLETS[i])
 		_onglets.add_child(b)
 
 	var corps := HBoxContainer.new()
@@ -108,6 +121,7 @@ func _ready() -> void:
 	pl.custom_minimum_size.x = 210
 	pl.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 10))
 	corps.add_child(pl)
+	_panneau_liste = pl
 	_liste = VBoxContainer.new()
 	_liste.add_theme_constant_override("separation", 2)
 	pl.add_child(_liste)
@@ -116,6 +130,7 @@ func _ready() -> void:
 	pp.custom_minimum_size.x = 280
 	pp.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 14))
 	corps.add_child(pp)
+	_panneau_portrait = pp
 	_portrait = VBoxContainer.new()
 	_portrait.add_theme_constant_override("separation", 8)
 	pp.add_child(_portrait)
@@ -146,8 +161,8 @@ func _ready() -> void:
 	_detail.add_theme_font_size_override("bold_font_size", 15)
 	cc.add_child(_detail)
 
-	var aide := _label("Échap ou %s : fermer · %s : onglet suivant · ↑/↓ : personnage · → : détail des stats" % [Controles.touche("equipe"), Controles.touche("carte")], 13, Charte.couleur("brume"))
-	col.add_child(aide)
+	_aide = _label("", 13, Charte.couleur("brume"))
+	col.add_child(_aide)
 
 	var entete_reserve := false
 	for e in _ordre:
@@ -157,22 +172,7 @@ func _ready() -> void:
 			sep.custom_minimum_size.y = 30
 			sep.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			_liste.add_child(sep)
-		var b := Button.new()
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = ("    " if e.creature and not e.has("reserve") else "") + e.nom
-		b.add_theme_font_size_override("font_size", 15 if e.creature else 18)
-		b.set_meta("cle", e.cle)
-		b.pressed.connect(func(): _choisir(e.cle))
-		b.focus_entered.connect(func(): _choisir(e.cle))
-		b.mouse_entered.connect(func(): b.grab_focus())
-		var niv := _label("Niv %d" % e.niveau, 13, Charte.couleur("brume"), "chiffres")
-		niv.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-		niv.offset_left = -60
-		niv.offset_right = -8
-		niv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		niv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		b.add_child(niv)
-		_liste.add_child(b)
+		_liste.add_child(_carte(e))
 	get_tree().paused = true
 	if not _ordre.is_empty():
 		var depart: String = _ordre[0].cle
@@ -185,7 +185,103 @@ func _ready() -> void:
 		for b in _liste.get_children():
 			if b is Button and b.get_meta("cle", "") == depart:
 				b.grab_focus.call_deferred()
+	if onglet_depart == "Créature":
+		onglet_depart = "Évolution"  # ancien nom de l'onglet
 	_choisir_onglet(maxi(0, ONGLETS.find(onglet_depart)))
+
+
+## Une carte de l'équipe (façon écran d'équipe) : nom, niveau, PV et XP d'un coup d'œil.
+## La créature d'un héros est collée sous lui, en retrait.
+func _carte(e: Dictionary) -> Button:
+	var b := Button.new()
+	var lie: bool = e.creature and not e.has("reserve")
+	b.custom_minimum_size.y = 50 if not e.creature else 44
+	b.set_meta("cle", e.cle)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("16202a") if not e.creature else Color("131b24")
+	normal.set_corner_radius_all(6)
+	normal.content_margin_left = 22 if lie else 10
+	var on := normal.duplicate() as StyleBoxFlat
+	on.bg_color = Color(Charte.couleur("cristal"), 0.14)
+	on.border_width_left = 3
+	on.border_color = Charte.couleur("cristal")
+	b.add_theme_stylebox_override("normal", normal)
+	b.set_meta("style_normal", normal)
+	b.set_meta("style_on", on)
+	b.add_theme_stylebox_override("hover", on)
+	b.add_theme_stylebox_override("pressed", on)
+	b.add_theme_stylebox_override("focus", on)
+	b.pressed.connect(func(): _choisir(e.cle))
+	b.focus_entered.connect(func(): _choisir(e.cle))
+	b.mouse_entered.connect(func(): b.grab_focus())
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 22 if lie else 10
+	v.offset_right = -8
+	v.offset_top = 5
+	v.offset_bottom = -5
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(h)
+	var c = _c[e.cle].c
+	var el: String = c.element_principal()
+	var ic := TextureRect.new()
+	ic.texture = Icones.element(el, 14, Elements.couleur(el))
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(ic)
+	var n := _label(("↳ " if lie else "") + str(e.nom), 14 if e.creature else 17, Charte.couleur("ivoire"), "titre" if not e.creature else "texte")
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n.clip_text = true
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n.name = "Nom"
+	h.add_child(n)
+	var niv := _label("Niv %d" % e.niveau, 12, Charte.couleur("brume"), "chiffres")
+	niv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(niv)
+	if not e.has("reserve"):
+		var pv := Partie.pv_actuels(e.cle, c.pv_max)
+		v.add_child(_barre(float(pv) / float(maxi(1, c.pv_max)), _couleur_pv(float(pv) / float(maxi(1, c.pv_max))), 4))
+	var xp := _xp(e)
+	v.add_child(_barre(float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"), 2))
+	return b
+
+
+## XP actuelle et XP du niveau suivant, héros ou créature.
+func _xp(e: Dictionary) -> Vector2i:
+	if e.creature:
+		var etat: Dictionary = _c[e.cle].etat
+		return Vector2i(int(etat.xp), Creature.xp_pour_niveau_suivant(int(etat.niveau)))
+	var ve := Voies.etat(str(e.id_heros))
+	return Vector2i(int(ve.get("xp", 0)), Voies.xp_pour_niveau_suivant(int(ve.get("niveau", 1))))
+
+
+func _couleur_pv(ratio: float) -> Color:
+	return Color("7fcf8a") if ratio > 0.5 else (Color("e0b45a") if ratio > 0.25 else Color("e06a5a"))
+
+
+func _barre(ratio: float, couleur: Color, hauteur: int) -> Control:
+	var g := Control.new()
+	g.custom_minimum_size.y = hauteur
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.draw.connect(func():
+		g.draw_rect(Rect2(Vector2.ZERO, g.size), Color("0b1117"))
+		g.draw_rect(Rect2(Vector2.ZERO, Vector2(g.size.x * clampf(ratio, 0.0, 1.0), g.size.y)), couleur))
+	return g
+
+
+## Une jauge titrée du portrait : « PV       77 / 202 » puis la barre.
+func _jauge(titre: String, droite: String, ratio: float, couleur: Color) -> void:
+	var l := HBoxContainer.new()
+	_portrait.add_child(l)
+	var la := _label(titre, 12, Charte.couleur("brume"), "chiffres")
+	la.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_child(la)
+	l.add_child(_label(droite, 14, Charte.couleur("ivoire"), "chiffres"))
+	_portrait.add_child(_barre(ratio, couleur, 6))
 
 
 func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
@@ -233,26 +329,65 @@ func _choisir(cle: String) -> void:
 	_emplacement_choisi = ""
 	if _liste:
 		for b in _liste.get_children():
-			if b is Button:
-				b.add_theme_color_override("font_color", Charte.couleur("ivoire") if b.get_meta("cle", "") == cle else Charte.couleur("brume"))
+			if b is Button and b.has_meta("style_on"):
+				b.add_theme_stylebox_override("normal", b.get_meta("style_on") if b.get_meta("cle", "") == cle else b.get_meta("style_normal"))
 	_maj_portrait()
+	_maj_onglets()
+	if _onglets and not _onglet_visible(ONGLETS[_onglet]):
+		_choisir_onglet(0)
+		return
 	_maj_contenu()
 
 
+## Onglets de la fiche choisie (héros ou créature), puis ceux du groupe.
+func _onglets_de(e: Dictionary) -> Array:
+	if e.is_empty():
+		return GROUPE
+	return (FICHE_CREATURE if e.creature else FICHE_HEROS) + GROUPE
+
+
+func _onglet_visible(nom: String) -> bool:
+	return nom in _onglets_de(_entree())
+
+
+func _maj_onglets() -> void:
+	if _onglets == null:
+		return
+	for b in _onglets.get_children():
+		if b.has_meta("onglet"):
+			b.visible = _onglet_visible(str(b.get_meta("onglet")))
+
+
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
-const TITRES := {"Statistiques": "Héros", "Compétences": "Héros", "Voies": "Voies", "Équipement": "Équipement",
-	"Créature": "Créatures", "Pacte": "Pacte", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
+const TITRES := {"Statistiques": "Équipe", "Compétences": "Équipe", "Évolution": "Équipe", "Voies": "Équipe", "Équipement": "Équipe",
+	"Pacte": "Équipe", "Sac": "Sac du groupe", "Journal": "Journal", "Codex": "Codex"}
 
 
 func _choisir_onglet(i: int) -> void:
+	if not _onglet_visible(ONGLETS[i]):
+		i = 0
 	_onglet = i
+	var nom: String = ONGLETS[i]
+	var groupe: bool = nom in GROUPE
 	if _titre:
-		_titre.text = TITRES.get(ONGLETS[i], ONGLETS[i])
+		_titre.text = TITRES.get(nom, nom)
 	_emplacement_choisi = ""
-	for j in _onglets.get_child_count():
-		var b: Button = _onglets.get_child(j)
-		b.button_pressed = j == i
-		b.add_theme_color_override("font_color", Charte.couleur("or_pale") if j == i else Charte.couleur("brume"))
+	_maj_onglets()
+	for b in _onglets.get_children():
+		if b is Button:
+			var on: bool = b.get_meta("onglet", "") == nom
+			b.button_pressed = on
+			b.add_theme_color_override("font_color", Charte.couleur("or_pale") if on else Charte.couleur("brume"))
+	# Sac, Journal et Codex ne dépendent pas d'un personnage : pleine largeur.
+	if _panneau_liste:
+		_panneau_liste.visible = not groupe
+		_panneau_portrait.visible = not groupe
+	if _aide:
+		var t := "Échap ou %s : fermer · %s / Maj+%s : onglet suivant / précédent" % [Controles.touche("equipe"), Controles.touche("carte"), Controles.touche("carte")]
+		if not groupe:
+			t += " · %s / %s : personnage précédent / suivant · survoler une ligne : son détail en bas" % [
+				OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(KEY_Q)), OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(KEY_E))]
+		_aide.text = t
 	_maj_contenu()
 
 
@@ -283,19 +418,28 @@ func _maj_portrait() -> void:
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.add_child(ic)
 	t.add_child(_label(Elements.nom(el), 15, coul.lightened(0.15), "chiffres"))
-	var sous := ("En réserve · rangée %s" % ("avant" if c.rangee == "avant" else "arrière")) if e.has("reserve") \
-		else ("Créature de %s · %s" % [_c[e.id_heros].base.get("nom", e.id_heros), "avant" if c.rangee == "avant" else "arrière"]) if e.creature \
-		else "%s · rangée %s" % [str(c.role).capitalize(), "avant" if c.rangee == "avant" else "arrière"]
+	var rangee := "avant" if c.rangee == "avant" else "arrière"
+	var sous := ""
+	if e.has("reserve"):
+		sous = "En réserve · niveau %d · rangée %s" % [e.niveau, rangee]
+	elif e.creature:
+		sous = "Créature · niveau %d · rangée %s" % [e.niveau, rangee]
+	else:
+		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
+	# Les mêmes jauges pour tous : PV (les blessures restent entre les combats), puis XP.
 	if not e.has("reserve"):
-		# Les blessures restent entre les combats : PV actuels / PV max.
 		var pv := Partie.pv_actuels(_sel, c.pv_max)
 		var ratio := float(pv) / float(maxi(1, c.pv_max))
-		_portrait.add_child(_label("PV  %d / %d" % [pv, c.pv_max], 16,
-			Charte.couleur("ivoire") if ratio > 0.5 else (Color("e0b45a") if ratio > 0.25 else Color("e06a5a")), "chiffres"))
+		_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
+	else:
+		_jauge("PV", "%d" % c.pv_max, 1.0, _couleur_pv(1.0))
+	var xp := _xp(e)
+	_jauge("EXPÉRIENCE", "%d / %d" % [xp.x, xp.y], float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"))
 	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
 	var silh := Panel.new()
-	silh.custom_minimum_size = Vector2(0, 200)
+	silh.custom_minimum_size = Vector2(0, 150)
+	silh.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color("1f2a36")
 	s.border_color = coul
@@ -304,50 +448,16 @@ func _maj_portrait() -> void:
 	silh.add_theme_stylebox_override("panel", s)
 	_portrait.add_child(silh)
 	if not e.creature:
-		var j := Partie.jauge_alignement(e.cle)
-		var l := HBoxContainer.new()
-		_portrait.add_child(l)
-		var la := _label("ALIGNEMENT", 12, Charte.couleur("brume"), "chiffres")
-		la.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_child(la)
-		l.add_child(_label("%+d · %s" % [j, Partie.alignement(e.cle).capitalize()], 14, Charte.couleur("or_pale"), "chiffres"))
-		var g := Control.new()
-		g.custom_minimum_size.y = 18
-		g.draw.connect(func():
-			var w := g.size.x
-			var cols := [Color("6b2a4f"), Color("3a3346"), Color("3b4048"), Color("3d4a3c"), Charte.couleur("or")]
-			for k in 4:
-				var x0 := w * k / 4.0
-				var r := Rect2(x0, 5, w / 4.0, 8)
-				g.draw_rect(r, cols[k].lerp(cols[k + 1], 0.5))
-			var x := w * (j + 100) / 200.0
-			g.draw_rect(Rect2(x - 2, 0, 4, 18), Charte.couleur("ivoire")))
-		_portrait.add_child(g)
-		var bouts := HBoxContainer.new()
-		_portrait.add_child(bouts)
-		var b1 := _label("−100 Chaos", 12, Charte.couleur("brume"), "chiffres")
-		b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bouts.add_child(b1)
-		bouts.add_child(_label("Bon +100", 12, Charte.couleur("brume"), "chiffres"))
+		_bloc_alignement(e.cle)
 	else:
-		var etat: Dictionary = _c[_sel].etat
-		var suivant := Creature.xp_pour_niveau_suivant(int(etat.niveau))
-		var l := HBoxContainer.new()
-		_portrait.add_child(l)
-		var lx := _label("EXPÉRIENCE", 12, Charte.couleur("brume"), "chiffres")
-		lx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_child(lx)
-		l.add_child(_label("%d / %d" % [int(etat.xp), suivant], 14, Charte.couleur("ivoire"), "chiffres"))
-		var b := ProgressBar.new()
-		b.show_percentage = false
-		b.custom_minimum_size.y = 8
-		b.max_value = maxi(suivant, 1)
-		b.value = int(etat.xp)
-		var f := StyleBoxFlat.new()
-		f.bg_color = Color("6fd0cb")
-		f.set_corner_radius_all(4)
-		b.add_theme_stylebox_override("fill", f)
-		_portrait.add_child(b)
+		_bloc_stade(_c[_sel].etat)
+	# Le lien héros ↔ créature : un clic pour passer de l'un à l'autre.
+	if e.creature and not e.has("reserve"):
+		var hid: String = e.id_heros
+		_portrait.add_child(_bouton_lien("Liée à %s" % _c[hid].base.get("nom", hid), hid))
+	elif not e.creature and _c.has("creature_" + str(e.id_heros)):
+		var cc: String = "creature_" + str(e.id_heros)
+		_portrait.add_child(_bouton_lien("Créature : %s" % Creature.nom(_c[cc].etat), cc))
 	# Une créature de la réserve peut prendre la place de celle d'un héros.
 	if e.has("reserve"):
 		for id in Partie.equipe_active():
@@ -358,6 +468,92 @@ func _maj_portrait() -> void:
 			var i_r: int = e.reserve
 			bt.pressed.connect(func(): _echanger(i_r, str(id)))
 			_portrait.add_child(bt)
+
+
+func _bouton_lien(texte: String, cle: String) -> Button:
+	var bt := Button.new()
+	bt.text = texte + "  →"
+	bt.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bt.add_theme_font_size_override("font_size", 14)
+	bt.add_theme_color_override("font_color", Charte.couleur("cristal"))
+	bt.pressed.connect(func(): _aller_a(cle))
+	return bt
+
+
+## Choisit un personnage en gardant l'onglet, et met le focus sur sa carte.
+func _aller_a(cle: String) -> void:
+	_choisir(cle)
+	for b in _liste.get_children():
+		if b is Button and b.get_meta("cle", "") == cle:
+			b.grab_focus.call_deferred()
+
+
+## Personnage suivant / précédent sans quitter l'onglet (comme les pages de résumé).
+func _personnage_suivant(sens: int) -> void:
+	if _ordre.is_empty():
+		return
+	var i := 0
+	for k in _ordre.size():
+		if _ordre[k].cle == _sel:
+			i = k
+	_aller_a(_ordre[posmod(i + sens, _ordre.size())].cle)
+
+
+func _bloc_alignement(id: String) -> void:
+	var j := Partie.jauge_alignement(id)
+	var l := HBoxContainer.new()
+	_portrait.add_child(l)
+	var la := _label("ALIGNEMENT", 12, Charte.couleur("brume"), "chiffres")
+	la.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_child(la)
+	l.add_child(_label("%+d · %s" % [j, Partie.alignement(id).capitalize()], 14, Charte.couleur("or_pale"), "chiffres"))
+	var g := Control.new()
+	g.custom_minimum_size.y = 18
+	g.draw.connect(func():
+		var w := g.size.x
+		var cols := [Color("6b2a4f"), Color("3a3346"), Color("3b4048"), Color("3d4a3c"), Charte.couleur("or")]
+		for k in 4:
+			var x0 := w * k / 4.0
+			g.draw_rect(Rect2(x0, 5, w / 4.0, 8), cols[k].lerp(cols[k + 1], 0.5))
+		var x := w * (j + 100) / 200.0
+		g.draw_rect(Rect2(x - 2, 0, 4, 18), Charte.couleur("ivoire")))
+	_portrait.add_child(g)
+	var bouts := HBoxContainer.new()
+	_portrait.add_child(bouts)
+	var b1 := _label("−100 Chaos", 12, Charte.couleur("brume"), "chiffres")
+	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bouts.add_child(b1)
+	bouts.add_child(_label("Bon +100", 12, Charte.couleur("brume"), "chiffres"))
+
+
+## Les trois stades de la créature (Spécimen, Éveil, Forme), et le prochain palier.
+func _bloc_stade(etat: Dictionary) -> void:
+	var r := Creature.regles()
+	var st := Creature.stade(etat)
+	var l := HBoxContainer.new()
+	_portrait.add_child(l)
+	var la := _label("STADE", 12, Charte.couleur("brume"), "chiffres")
+	la.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_child(la)
+	l.add_child(_label("%d / 3 · %s" % [st, ["Spécimen", "Éveil", "Forme"][st - 1]], 14, Charte.couleur("or_pale"), "chiffres"))
+	var paliers := [1, int(r.get("niveau_eveil", 15)), int(r.get("niveau_forme", 35))]
+	var els := Creature.elements(etat)
+	var coul := Elements.couleur(str(els[0])) if str(els[0]) != "neutre" else Charte.couleur("or")
+	var g := Control.new()
+	g.custom_minimum_size.y = 18
+	g.draw.connect(func():
+		var w := g.size.x
+		for k in 3:
+			var x0 := w * k / 3.0 + 2.0
+			g.draw_rect(Rect2(x0, 5, w / 3.0 - 4.0, 8), coul if k < st else Color("2a3440")))
+	_portrait.add_child(g)
+	var bouts := HBoxContainer.new()
+	_portrait.add_child(bouts)
+	for k in 3:
+		var lb := _label("niv %d" % paliers[k], 12, Charte.couleur("ivoire") if k < st else Charte.couleur("brume"), "chiffres")
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.horizontal_alignment = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][k]
+		bouts.add_child(lb)
 
 
 ## Échange une créature de la réserve avec celle d'un héros, puis rouvre le menu à jour.
@@ -392,8 +588,8 @@ func _maj_contenu() -> void:
 			_onglet_stats()
 		"Compétences":
 			_onglet_competences()
-		"Créature":
-			_onglet_creature()
+		"Évolution":
+			_onglet_evolution()
 		"Pacte":
 			_onglet_pacte()
 		"Voies":
@@ -481,9 +677,10 @@ func _onglet_stats() -> void:
 		var libres := Voies.points_libres(hid)
 		_contenu.add_child(_label("POINTS D'AMÉLIORATION · %d LIBRE%s SUR %d" % [libres, "S" if libres > 1 else "", Voies.points_gagnes(hid)], 12,
 			Charte.couleur("cristal") if libres > 0 else gris, "chiffres"))
-	var entete := [["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris]]
-	if hid != "":
-		entete.append(["AMÉL.", gris])
+	else:
+		_contenu.add_child(_label("CROISSANCE · PAR LE NIVEAU, L'ÉLÉMENT ET L'ÉVOLUTION", 12, gris, "chiffres"))
+	# Même tableau pour un héros et une créature (la créature n'achète pas d'améliorations).
+	var entete := [["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris], ["AMÉL.", gris]]
 	_contenu.add_child(_ligne_stats(entete, true))
 	var premier: Control = null
 	for s in Combattant.ORDRE_STATS:
@@ -498,8 +695,7 @@ func _onglet_stats() -> void:
 			[_txt(s, o.bonus, true) if o.bonus != 0.0 else "0", (vert if o.bonus > 0.0 else rouge) if o.bonus != 0.0 else eteint],
 			[_txt(s, o.total), Charte.couleur("ivoire")],
 		]
-		if hid != "":
-			cells.append(_cellule_amelio(hid, s))
+		cells.append(_cellule_amelio(hid, s) if hid != "" else ["—", Color("4c5a66")])
 		var l := _ligne_stats(cells, false, s)
 		if hid != "" and Voies.ameliorable(s):
 			_brancher_amelio(l as Button, hid, s)
@@ -568,44 +764,140 @@ func _detail_stat(s: String) -> void:
 # --- Compétences ---
 
 func _onglet_competences() -> void:
-	var c = _c[_sel].c
-	for id in c.competences:
+	var e := _entree()
+	var toutes: Array = _c[_sel].base.get("competences_toutes", _c[_sel].c.competences)
+	var rangees := _rangees(e)
+	var au_combat := toutes.filter(func(x): return not x in rangees and x != "defendre").size()
+	_contenu.add_child(_label("COMPÉTENCES · %d CONNUES · %d DANS LE MENU DE COMBAT" % [toutes.filter(func(x): return x != "defendre").size(), au_combat],
+		12, Charte.couleur("brume"), "chiffres"))
+	var aide := _label("Entrée ou clic : ranger une compétence (elle reste connue, mais n'encombre plus le menu de combat) ou la remettre.", 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	_contenu.add_child(_espace(4))
+	var premier: Button = null
+	for id in toutes:
+		if id == "defendre":
+			continue
 		var comp := Donnees.entree("competences", "competences", str(id))
 		if comp.is_empty():
 			continue
+		var cid := str(id)
+		var rangee: bool = cid in rangees
 		var el: String = comp.get("element", "neutre")
 		var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 8)
-		v.add_child(h)
-		var ic := TextureRect.new()
-		ic.texture = Icones.element(el, 18, coul)
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		h.add_child(ic)
-		var n := _label(str(comp.get("nom", id)), 17, coul.lightened(0.1))
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(n)
-		var genre: String = {"degats": "Dégâts %s" % ("magiques" if comp.get("nature", "") == "magique" else "physiques"),
-			"soin": "Soin", "effet": "Effet", "capture": "Apprivoiser", "passer": "Passer"}.get(str(comp.get("type", "")), "")
-		if comp.has("puissance"):
-			genre += " · ×%s" % str(comp.puissance).replace(".", ",")
-		h.add_child(_label(genre, 13, Charte.couleur("brume"), "chiffres"))
-		var d := _label(str(comp.get("desc", "")), 14, Charte.couleur("brume"))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(d)
-		var m := MarginContainer.new()
-		m.add_theme_constant_override("margin_bottom", 10)
-		m.add_child(v)
-		_contenu.add_child(m)
+		var plus_forte := _version_plus_forte(cid, toutes)
+		var droite := ("rangée · " if rangee else "") + ("plus faible que %s · " % Donnees.entree("competences", "competences", plus_forte).get("nom", plus_forte) if plus_forte != "" else "") + _genre_competence(comp)
+		var b := _bouton_ligne(str(comp.get("nom", id)), droite, Color("4c5a66") if rangee else coul.lightened(0.1),
+			func():
+				_basculer_rangee(e, cid)
+				_rafraichir_competences(cid),
+			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee), Icones.element(el, 16, Color("4c5a66") if rangee else coul))
+		b.set_meta("cle", "comp_" + cid)
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee)
 
 
-# --- Créature ---
+## Compétences rangées du personnage choisi (héros : son état ; créature : sa fiche).
+func _rangees(e: Dictionary) -> Array:
+	if e.creature:
+		return _c[e.cle].etat.get("rangees", [])
+	return Partie.etat_heros(str(e.id_heros)).get("rangees", [])
 
-func _onglet_creature() -> void:
+
+func _basculer_rangee(e: Dictionary, id: String) -> void:
+	var cible: Dictionary = _c[e.cle].etat if e.creature else Partie.etat_heros(str(e.id_heros))
+	var l: Array = cible.get("rangees", [])
+	if id in l:
+		l.erase(id)
+	else:
+		l.append(id)
+	cible["rangees"] = l
+	if e.creature:
+		var fc := Creature.fiche_combat(cible, str(e.id_heros), Creature.animal(cible.animal).get("rangee", "avant"))
+		_c[e.cle].c = Combattant.creer(fc)
+		_c[e.cle].base = fc
+	else:
+		_recalculer(str(e.id_heros))
+
+
+func _rafraichir_competences(garder: String) -> void:
+	_maj_contenu()
+	for b in _contenu.get_children():
+		if b is Button and b.get_meta("cle", "") == "comp_" + garder:
+			b.grab_focus.call_deferred()
+
+
+## Une compétence connue qui fait la même chose en plus fort (même type, élément, nature, cible, zone et portée).
+func _version_plus_forte(id: String, toutes: Array) -> String:
+	var a := Donnees.entree("competences", "competences", id)
+	if not a.has("puissance"):
+		return ""
+	var meilleure := ""
+	var p := float(a.puissance)
+	for autre in toutes:
+		if str(autre) == id:
+			continue
+		var b := Donnees.entree("competences", "competences", str(autre))
+		if not b.has("puissance") or float(b.puissance) <= p:
+			continue
+		var pareil := true
+		for k in ["type", "element", "nature", "cible", "zone", "portee"]:
+			if a.get(k) != b.get(k):
+				pareil = false
+		if pareil and b.get("effets", []).is_empty() and a.get("effets", []).is_empty() and not b.has("drain") and not a.has("drain"):
+			meilleure = str(autre)
+			p = float(b.puissance)
+	return meilleure
+
+
+func _genre_competence(comp: Dictionary) -> String:
+	var genre: String = {"degats": "Dégâts %s" % ("magiques" if comp.get("nature", "") == "magique" else "physiques"),
+		"soin": "Soin", "effet": "Effet", "capture": "Apprivoiser", "passer": "Passer"}.get(str(comp.get("type", "")), "")
+	if comp.has("puissance"):
+		genre += " · ×%s" % str(comp.puissance).replace(".", ",")
+	return genre
+
+
+## Fiche complète d'une compétence : tout ce qui compte pour choisir, en clair.
+func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false) -> String:
+	var el: String = comp.get("element", "neutre")
+	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
+	var t := "[b][color=#%s]%s[/color][/b] · %s · %s\n" % [coul.to_html(false), comp.get("nom", "?"), Elements.nom(el), _genre_competence(comp)]
+	var cible: String = {"ennemi": "un ennemi", "allie": "un allié", "soi": "soi-même"}.get(str(comp.get("cible", "")), str(comp.get("cible", "")))
+	if comp.get("zone", false):
+		cible = {"ennemi": "tous les ennemis", "allie": "tous les alliés"}.get(str(comp.get("cible", "")), cible)
+	var morceaux: PackedStringArray = ["Cible : " + cible]
+	if comp.has("portee"):
+		morceaux.append("portée : %s" % ("corps à corps (rangée avant)" if comp.portee == "melee" else "distance (toute rangée)"))
+	if comp.has("precision_bonus"):
+		morceaux.append("PRÉ %+d" % int(comp.precision_bonus))
+	if comp.has("jauge"):
+		morceaux.append("jauge de la cible %+d" % int(comp.jauge))
+	if comp.has("drain"):
+		morceaux.append("rend %d %% des dégâts" % int(float(comp.drain) * 100))
+	t += " · ".join(morceaux) + "\n"
+	for ef in comp.get("effets", []):
+		var st := str(ef.get("stat", ""))
+		var val := float(ef.get("valeur", 0.0))
+		var nom_st: String = Combattant.NOMS_STATS.get(st, st)
+		var v: String = ("%+d" % int(val)) if st in Combattant.STATS_PLATES or absf(val) >= 2.0 else ("%+d %%" % int(round(val * 100.0)))
+		t += "%s %s pendant %d tour%s · " % [nom_st, v, int(ef.get("tours", 1)), "s" if int(ef.get("tours", 1)) > 1 else ""]
+	t += str(comp.get("desc", ""))
+	if plus_forte != "":
+		t += "\n[color=#e0b45a]Tu connais déjà %s, qui fait la même chose en plus fort : tu peux ranger celle-ci.[/color]" % Donnees.entree("competences", "competences", plus_forte).get("nom", plus_forte)
+	t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), "Rangée : absente du menu de combat. Entrée pour la remettre." if rangee else "Dans le menu de combat. Entrée pour la ranger."]
+	if pour_creature and comp.get("creature", false) and el != "neutre":
+		t += "\n[color=#%s]Apprise : +%d point %s pour l'évolution.[/color]" % [Charte.couleur("cristal").to_html(false), int(comp.get("points", 1)), Elements.nom(el)]
+	return t
+
+
+# --- Évolution (créatures) ---
+
+func _onglet_evolution() -> void:
 	var e := _entree()
-	var cle: String = str(e.cle) if e.has("reserve") else "creature_" + str(e.id_heros)
+	var cle: String = str(e.cle) if e.creature else "creature_" + str(e.id_heros)
 	if not _c.has(cle):
 		_contenu.add_child(_label("Pas encore de créature : le Pacte se scelle au Cercle, dans le Bois de Cendre.", 15, Charte.couleur("brume")))
 		return
@@ -646,6 +938,41 @@ func _onglet_creature() -> void:
 		h.add_child(b)
 		h.add_child(_label("%d %%" % int(round(float(p[1]) * 100)), 14, Charte.couleur("ivoire"), "chiffres"))
 		_contenu.add_child(h)
+	_apercu_evolution(etat)
+
+
+## Où mène l'évolution : les sept éveils de l'animal, et ce qu'elle deviendrait si elle passait le cap maintenant.
+func _apercu_evolution(etat: Dictionary) -> void:
+	var a := Creature.animal(etat.animal)
+	var r := Creature.regles()
+	_titre_section("LES SEPT ÉVEILS · STADE 2, NIVEAU %d" % int(r.get("niveau_eveil", 15)))
+	var parts := {}
+	for p in Creature.parts(etat):
+		parts[p[0]] = p[1]
+	for el in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
+		var nom_e: String = a.get("eveils", {}).get(el, "?")
+		var actuel: bool = etat.eveil == el
+		var part := float(parts.get(el, 0.0))
+		var droite := ("actuel" if actuel else ("%d %%" % int(round(part * 100)) if part > 0.0 else ""))
+		var ee: String = el
+		_contenu.add_child(_bouton_ligne(nom_e + ("  · affinité" if el == a.get("affinite", "") else ""), droite,
+			Elements.couleur(el).lightened(0.1) if (actuel or part >= float(r.get("part_eveil", 0.4))) else Color("6b7884"), func(): pass,
+			func(): _detail.text = "[b]%s[/b] · éveil %s\nIl faut qu'au niveau %d, %s pèse au moins %d %% des points d'élément de la créature (aujourd'hui : %d %%)." % [
+				nom_e, Elements.nom(ee), int(r.get("niveau_eveil", 15)), Elements.nom(ee), int(float(r.get("part_eveil", 0.4)) * 100), int(round(part * 100))],
+			Icones.element(el, 16, Elements.couleur(el))))
+	_titre_section("STADE 3 · NIVEAU %d" % int(r.get("niveau_forme", 35)))
+	var copie := etat.duplicate(true)
+	if copie.eveil == "":
+		var p := Creature.parts(copie)
+		copie.eveil = p[0][0] if not p.is_empty() and p[0][1] >= float(r.get("part_eveil", 0.4)) else "neutre"
+	copie.forme = Creature.calculer_forme(copie)
+	var t := _label("Si elle passait le cap aujourd'hui : %s. %s" % [Creature.nom(copie), Creature.description_evolution(copie)], 14, Charte.couleur("ivoire"))
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(t)
+	var leg := _label("Forme légendaire (%s pur, l'élément d'affinité) : %s. %s" % [Elements.nom(str(a.get("affinite", ""))),
+		a.get("legendaire", {}).get("nom", "?"), a.get("legendaire", {}).get("effet", "")], 13, Charte.couleur("or_pale"))
+	leg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(leg)
 
 
 # --- Pacte ---
@@ -688,7 +1015,7 @@ func _recalculer(id: String) -> void:
 
 
 ## Une ligne cliquable (style des lignes de stats) : texte à gauche, valeur à droite.
-func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callable, survol: Callable) -> Button:
+func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callable, survol: Callable, icone: Texture2D = null) -> Button:
 	var bt := Button.new()
 	bt.focus_mode = Control.FOCUS_ALL
 	bt.custom_minimum_size.y = 32
@@ -712,6 +1039,12 @@ func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callab
 	h.offset_right = -8
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bt.add_child(h)
+	if icone:
+		var ic := TextureRect.new()
+		ic.texture = icone
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(ic)
 	var g := _label(texte, 16, couleur)
 	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1163,10 +1496,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("equipe") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		fermer()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_Q, KEY_E] \
+			and not ONGLETS[_onglet] in GROUPE and _emplacement_choisi == "":
+		get_viewport().set_input_as_handled()
+		_personnage_suivant(-1 if event.physical_keycode == KEY_Q else 1)
 	elif event.is_action_pressed("carte"):
 		var sens := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 		var i := _onglet
-		i = posmod(i + sens, ONGLETS.size())
+		for k in ONGLETS.size():
+			i = posmod(i + sens, ONGLETS.size())
+			if _onglet_visible(ONGLETS[i]):
+				break
 		_choisir_onglet(i)
 		get_viewport().set_input_as_handled()
 

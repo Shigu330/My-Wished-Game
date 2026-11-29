@@ -276,7 +276,8 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 	var neutre: bool = not c.forme.is_empty() and c.forme.type == "voie_neutre"
 	var d := {
 		"id": "creature_" + id_heros, "nom": nom(c), "camp": "heros", "role": "créature · " + str(a.get("role", "")),
-		"elements": elements(c), "rangee": rangee, "competences": c.competences.duplicate(),
+		"elements": elements(c), "rangee": rangee, "competences": load("res://scripts/systeme/voies.gd").filtrer_rangees(c.competences, c.get("rangees", [])),
+		"competences_toutes": c.competences.duplicate(),
 		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true, "animal": str(c.animal),
 	}
 	var n := int(c.niveau) - 1

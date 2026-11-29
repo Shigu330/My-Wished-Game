@@ -497,7 +497,9 @@ static func fiche(id: String) -> Dictionary:
 			ajouter_comp.call(c)
 	if "defendre" in d.get("competences", []):
 		comps.append("defendre")
-	d.competences = comps
+	# Compétences rangées par le joueur (menu Équipe) : connues, mais absentes du menu de combat.
+	d.competences_toutes = comps.duplicate()
+	d.competences = filtrer_rangees(comps, Partie.etat_heros(id).get("rangees", []))
 	d._origines = origines
 	return d
 
@@ -585,3 +587,11 @@ static func texte_deltas(deltas: Dictionary) -> String:
 		var col := "9ee6b0" if deltas[s] > 0 else "f29a8f"
 		parts.append("[color=#%s]%s %+d[/color]" % [col, noms.get(s, s), int(round(deltas[s]))])
 	return ", ".join(parts) if not parts.is_empty() else "aucun changement"
+
+
+## Retire les compétences rangées, en gardant toujours au moins une compétence à jouer.
+static func filtrer_rangees(comps: Array, rangees: Array) -> Array:
+	var reste := comps.filter(func(c): return not c in rangees or c == "defendre")
+	if reste.filter(func(c): return c != "defendre").is_empty():
+		return comps.duplicate()
+	return reste
