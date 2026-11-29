@@ -55,6 +55,11 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.execution = not ex.is_empty() and float(c.pv) < c.pv_max * float(ex.get("seuil", 0.3))
 			if r.execution:
 				r.brut *= float(ex.get("mult", 1.5))
+			# Allonge (lance, arc) : un coup au corps à corps qui passe la rangée avant debout.
+			r.allonge = 1.0
+			if str(comp.get("portee", "")) == "melee" and c.couvert and float(a.speciaux.get("allonge", 0.0)) > 0.0:
+				r.allonge = minf(1.0, float(a.speciaux.allonge))
+				r.brut *= r.allonge
 			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
 			r.mult = Elements.multiplicateur(comp.element, c.elements)
 			# Bascule (Arpenteur) : faiblesses et résistances s'inversent.
@@ -68,6 +73,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.crit = clampf(a.stat("critique") + float(comp.get("critique_bonus", 0.0)), 0.0, 100.0)
 			# Garde : contre tout coup, chance (40 % au plus) de diviser les dégâts par deux.
 			r.parade = clampf(c.stat("parade"), 0.0, GARDE_MAX)
+			# Masse : la Garde de la cible baisse contre ses coups.
+			r.parade *= 1.0 - clampf(float(a.speciaux.get("garde_adverse", 0.0)), 0.0, 1.0)
 			r.mult_crit = 1.0 + a.stat("degats_crit") / 100.0
 			if r.mult < 0.0:
 				r.nourrit = true
@@ -168,6 +175,12 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 				t += "\nCible sous %d %% de ses PV : ×%.1f." % [int(float(comp.execution.get("seuil", 0.3)) * 100), float(comp.execution.get("mult", 1.5))]
 			if float(comp.get("ignore_res", 0.0)) > 0.0:
 				t += "\n%s ignore %d %% de la %s." % [comp.nom, int(round(float(comp.ignore_res) * 100)), n_def]
+			if float(a.speciaux.get("perforation", 0.0)) > 0.0:
+				t += "\nPerforation de %s : ignore %d %% de la %s." % [a.nom, int(round(float(a.speciaux.perforation) * 100)), n_def]
+			if float(r.get("allonge", 1.0)) < 1.0:
+				t += "\nAllonge : rangée arrière atteinte malgré la rangée avant, ×%s." % str(r.allonge).replace(".", ",")
+			if float(a.speciaux.get("garde_adverse", 0.0)) > 0.0:
+				t += "\nMasse : la Garde de la cible baisse de %d %%." % int(round(float(a.speciaux.garde_adverse) * 100))
 			if comp.element != "neutre":
 				t += "\nÉlément %s → %s : %+.1f pt → %s" % [
 					Elements.nom(comp.element), ", ".join(c.elements.map(func(e): return Elements.nom(e))),

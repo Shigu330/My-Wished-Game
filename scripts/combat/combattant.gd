@@ -35,6 +35,7 @@ var camp := "heros"  # "heros" ou "ennemis"
 var role := ""  # tank, soin, degats, soutien
 var elements: Array = ["neutre"]
 var rangee := "avant"  # "avant" ou "arriere"
+var couvert := false  # rangée arrière derrière une rangée avant debout (tenu à jour par l'arène)
 var pv_max := 100
 var pv := 100
 var attaque := 10

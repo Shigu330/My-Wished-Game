@@ -76,6 +76,12 @@ static func objet(id: String) -> Dictionary:
 	return Donnees.entree("objets", "objets", id)
 
 
+## Règles d'une famille d'arme (ou d'un poids d'armure) : donnees/familles.json.
+static func famille(cle: String) -> Dictionary:
+	var f := Donnees.entree("familles", "familles", cle)
+	return f if not f.is_empty() else Donnees.entree("familles", "poids", cle)
+
+
 static func equipable(id_objet: String) -> bool:
 	return objet(id_objet).has("equipement")
 
@@ -515,6 +521,18 @@ static func fiche(id: String) -> Dictionary:
 		var cb_o: Dictionary = objet(o).get("equipement", {}).get("combat", {})
 		for k in cb_o:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb_o[k])
+		# Famille de l'arme ou de la main gauche (donnees/familles.json) : Perforation de la hache, Allonge de la lance…
+		if em in ["arme", "main_gauche"]:
+			var fam := famille(str(objet(o).get("equipement", {}).get("famille", "")))
+			for k in fam.get("combat", {}):
+				if k == "focus_element":
+					var el := str(objet(o).equipement.get("element", ""))
+					if el != "":
+						var be: Dictionary = d.get("bonus_elements", {})
+						be[el] = float(be.get(el, 0.0)) + float(fam.combat[k])
+						d.bonus_elements = be
+				else:
+					speciaux[k] = float(speciaux.get(k, 0.0)) + float(fam.combat[k])
 	# Panoplies : bonus des 2 pièces (l'effet des 4 pièces se joue en combat).
 	for p in Artisanat.panoplies_portees(e.equipement):
 		for s in p.fiche.get("deux", {}):
@@ -608,6 +626,8 @@ static func resume_piece(id_objet: String) -> String:
 			else:
 				parts.append("%s %+d" % [nom, int(round(float(src[s])))])
 	var genre := str(NOMS_FAMILLES.get(str(eq.get("famille", eq.get("poids", ""))), ""))
+	if str(eq.get("element", "")) != "":
+		genre += " " + str(eq.element).capitalize()
 	if int(eq.get("mains", 1)) == 2:
 		genre += " · 2 mains"
 	if genre == "" and str(eq.get("emplacement", "")) in ["harnais", "charme"]:
@@ -625,6 +645,9 @@ static func resume_piece(id_objet: String) -> String:
 		t += " · gravée %s" % g.capitalize()
 	if str(o.get("propriete", "")) != "":
 		t += " · Propriété : %s" % o.propriete
+	var fam := famille(str(eq.get("famille", eq.get("poids", ""))))
+	if str(fam.get("texte", "")) != "":
+		t += " · %s : %s" % [fam.get("nom", ""), fam.texte]
 	return t
 
 

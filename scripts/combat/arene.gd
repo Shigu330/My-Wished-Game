@@ -1194,7 +1194,10 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 			return provocateurs
 		if comp.get("portee", "") == "melee":
 			var avant := cibles.filter(func(c): return c.rangee == "avant")
-			if not avant.is_empty():
+			for c in cibles:
+				c.couvert = c.rangee == "arriere" and not avant.is_empty()
+			# Allonge (lance, arc) : le coup atteint aussi la rangée arrière.
+			if not avant.is_empty() and float(acteur.speciaux.get("allonge", 0.0)) <= 0.0:
 				return avant
 	return cibles
 
@@ -3951,7 +3954,9 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 				_apercu_ligne("Critique", "%d %%" % int(r.crit), C_TEXTE,
 					"→ %d–%d" % [int(r.min * r.mult_crit), int(r.max * r.mult_crit)])
 				if r.get("parade", 0.0) > 0.0:
-					_apercu_ligne("Garde", "%d %%" % int(r.parade), C_DEBUFF, "dégâts divisés par deux")
+					_apercu_ligne("Garde", "%d %%" % int(r.parade), C_DEBUFF, "dégâts divisés par deux" + (" (−%d %% par la masse)" % int(round(float(c.speciaux.garde_adverse) * 100.0)) if float(c.speciaux.get("garde_adverse", 0.0)) > 0.0 else ""))
+				if float(r.get("allonge", 1.0)) < 1.0:
+					_apercu_ligne("Allonge", "×%s" % _virgule(r.allonge), C_DEBUFF, "rangée arrière, la rangée avant est debout")
 		"soin":
 			_apercu_ligne("Soin", "+%d PV" % r.min, C_BUFF, "%d / %d PV" % [cible.pv, cible.pv_max])
 		"capture":

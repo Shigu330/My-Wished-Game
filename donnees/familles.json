@@ -1,0 +1,20 @@
+{
+	"_doc": "Voies et arsenal › Familles d'armes et poids d'armures. Les bonus plats (Précision de l'épée, Critique de la dague, Esquive des armures légères…) sont déjà dans les stats de chaque pièce. « combat » : effets lus par l'arène, ajoutés à la fiche du porteur (perforation, garde_adverse, allonge, soins_donnes, buffs_plus, focus_element). Un mod peut ajouter une famille.",
+	"familles": {
+		"epee": {"nom": "Épée", "base": "ATQ ×1,00", "mains": 1, "texte": "Précision +5 (dans les stats de l'arme)."},
+		"hache": {"nom": "Hache", "base": "ATQ ×1,25", "mains": 2, "texte": "Perforation 15 % : ignore 15 % de la DÉF. Précision −5.", "combat": {"perforation": 0.15}},
+		"masse": {"nom": "Masse", "base": "ATQ ×1,10", "mains": 1, "texte": "La Garde de la cible baisse de 30 % contre ses coups.", "combat": {"garde_adverse": 0.3}},
+		"lance": {"nom": "Lance", "base": "ATQ ×1,10", "mains": 2, "texte": "Allonge : ses coups au corps à corps atteignent la rangée arrière, à ×0,75.", "combat": {"allonge": 0.75}},
+		"dague": {"nom": "Dague", "base": "ATQ ×0,75", "mains": 1, "texte": "Critique +8 et Vitesse (dans les stats de l'arme)."},
+		"arc": {"nom": "Arc", "base": "ATQ ×0,90", "mains": 2, "texte": "Ses coups au corps à corps atteignent la rangée arrière, sans malus.", "combat": {"allonge": 1.0}},
+		"baton": {"nom": "Bâton", "base": "MAG ×1,00", "mains": 2, "texte": "Soins donnés +10 %.", "combat": {"soins_donnes": 0.1}},
+		"focus": {"nom": "Focus", "base": "MAG ×0,60", "mains": 0, "texte": "Se tient en main gauche : dégâts de son élément +10 %.", "combat": {"focus_element": 0.1}},
+		"instrument": {"nom": "Instrument", "base": "MAG ×0,70", "mains": 1, "texte": "Bonus lancés sur un allié : +1 tour.", "combat": {"buffs_plus": 1}},
+		"bouclier": {"nom": "Bouclier", "base": "DÉF", "mains": 0, "texte": "Se tient en main gauche : Garde (dans les stats)."}
+	},
+	"poids": {
+		"legere": {"nom": "Légère", "texte": "DÉF ×0,7, RÉS ×1,1, Esquive +2 par pièce (dans les stats)."},
+		"moyenne": {"nom": "Moyenne", "texte": "DÉF ×1, RÉS ×1."},
+		"lourde": {"nom": "Lourde", "texte": "DÉF ×1,4, RÉS ×0,8, VIT −5 % par pièce (dans les stats)."}
+	}
+}
