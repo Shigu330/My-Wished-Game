@@ -16,10 +16,10 @@ const ACTIONS := {
 	"gauche": {"nom": "Aller à gauche", "touches": [KEY_A, KEY_LEFT], "axe": JOY_AXIS_LEFT_X, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_LEFT},
 	"droite": {"nom": "Aller à droite", "touches": [KEY_D, KEY_RIGHT], "axe": JOY_AXIS_LEFT_X, "sens": 1.0, "bouton": JOY_BUTTON_DPAD_RIGHT},
 	"camera_gauche": {"nom": "Tourner la caméra (gauche)", "touches": [KEY_Q], "axe": JOY_AXIS_RIGHT_X, "sens": -1.0, "bouton": JOY_BUTTON_INVALID},
-	"camera_droite": {"nom": "Tourner la caméra (droite)", "touches": [KEY_R], "axe": JOY_AXIS_RIGHT_X, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
+	"camera_droite": {"nom": "Tourner la caméra (droite)", "touches": [KEY_E], "axe": JOY_AXIS_RIGHT_X, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
 	"camera_haut": {"nom": "Caméra : regarder plus loin (aussi la molette)", "touches": [KEY_PAGEUP], "axe": JOY_AXIS_RIGHT_Y, "sens": -1.0, "bouton": JOY_BUTTON_INVALID},
 	"camera_bas": {"nom": "Caméra : regarder de plus haut (aussi la molette)", "touches": [KEY_PAGEDOWN], "axe": JOY_AXIS_RIGHT_Y, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
-	"interagir": {"nom": "Parler, examiner", "touches": [KEY_E, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
+	"interagir": {"nom": "Parler, examiner", "touches": [KEY_F, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
 	"passer": {"nom": "Combat : passer", "touches": [KEY_P], "bouton": JOY_BUTTON_Y},
 	"equipe": {"nom": "Équipe", "touches": [KEY_I], "bouton": JOY_BUTTON_Y},
@@ -43,9 +43,7 @@ static func installer(forcer := false) -> void:
 		if InputMap.has_action(nom):
 			InputMap.erase_action(nom)
 		InputMap.add_action(nom, 0.3)
-		var touches: Array = a.touches
-		if perso.has(nom):
-			touches = [int(perso[nom])]
+		var touches: Array = touches_de(nom, perso)
 		for t in touches:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = int(t)
@@ -59,6 +57,23 @@ static func installer(forcer := false) -> void:
 			var b := InputEventJoypadButton.new()
 			b.button_index = a.bouton
 			InputMap.action_add_event(nom, b)
+
+
+## Touches d'une action : la touche choisie par le joueur remplace la première touche par défaut ;
+## les autres (flèches, Espace, Entrée) restent, sauf si une autre action en a fait sa touche.
+static func touches_de(nom: String, perso: Dictionary) -> Array:
+	var defaut: Array = ACTIONS[nom].touches
+	if not perso.has(nom):
+		return defaut.duplicate()
+	var prises: Array = []
+	for autre in perso:
+		if autre != nom:
+			prises.append(int(perso[autre]))
+	var liste: Array = [int(perso[nom])]
+	for t in defaut.slice(1):
+		if not int(t) in liste and not int(t) in prises:
+			liste.append(int(t))
+	return liste
 
 
 ## Nom d'une touche physique selon la disposition du joueur (Z sur AZERTY, W sur QWERTY).
@@ -86,7 +101,7 @@ static func touche(nom: String) -> String:
 	return texte_touches(nom).get_slice(", ", 0)
 
 
-## Remplace les touches clavier d'une action par une seule touche (la manette ne change pas).
+## Change la touche principale d'une action (les touches de secours et la manette restent).
 static func remapper(nom: String, touche: Key) -> void:
 	var perso: Dictionary = Options.valeur("controles", {}).duplicate()
 	perso[nom] = int(touche)
