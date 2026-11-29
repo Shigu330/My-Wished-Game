@@ -2,7 +2,7 @@
 	"_info": "Crédits affichés au menu principal. Chaque ressource gratuite utilisée doit être créditée ici, avec sa licence.",
 	"sections": [
 		{"titre": "Création", "lignes": ["Conception et direction : jonathan", "Programmation : Claude (Anthropic), avec jonathan"]},
-		{"titre": "Moteur", "lignes": ["Godot Engine — licence MIT · godotengine.org"]},
+		{"titre": "Moteur", "lignes": ["Godot Engine — licence MIT · godotengine.org", "Godot VRM et MToon (addons) — V-Sekai Contributors, Masataka SUMI — licence MIT"]},
 		{"titre": "Animations", "lignes": ["Universal Animation Library — Quaternius — CC0 · quaternius.com"]},
 		{"titre": "Objets 3D", "lignes": ["Bouclier, hachette, épée, lance, arc et bâton — Quaternius — CC0 · quaternius.com, via poly.pizza"]},
 		{"titre": "Bêtes", "lignes": [
@@ -11,14 +11,19 @@
 			"« Flying Owl » (chouette) — Google Data Arts Team — CC-BY 3.0, via poly.pizza",
 			"Ornements des évolutions (cristaux, épines, flamme, éclair, goutte) — Quaternius — CC0 · quaternius.com, via poly.pizza",
 			"« Ring » (auréole) — Zsky — CC-BY 3.0, via poly.pizza",
-			"« Long-Necked Turtle » (tortue) — Crispy_Prawn — CC-BY 3.0, via poly.pizza"
+			"« Long-Necked Turtle » (tortue) — Crispy_Prawn — CC-BY 3.0, via poly.pizza",
+			"« Running Brown Bear » — Google Data Arts Team — CC-BY 3.0, via poly.pizza",
+			"« Bear » — antoine1germ — CC-BY 3.0, via poly.pizza",
+			"« Turtle » — marioba — CC-BY 3.0, via poly.pizza"
 		]},
 		{"titre": "Personnages", "lignes": ["Aren, Kael, Lys, Sena et les soldats impériaux — créés pour le jeu avec VRoid Studio (pixiv)"]},
+		{"titre": "Textures", "lignes": ["Textures de sol — Poly Haven — CC0 · polyhaven.com"]},
 		{"titre": "Polices (SIL Open Font License)", "lignes": [
 			"Marcellus et Marcellus SC — Astigmatic",
 			"Source Sans 3 — Paul D. Hunt, Adobe",
 			"Barlow Semi Condensed — Jeremy Tribby",
-			"Alegreya — Juan Pablo del Peral, Huerta Tipográfica"
+			"Alegreya — Juan Pablo del Peral, Huerta Tipográfica",
+			"Texte de la licence : assets/ui/polices/OFL.txt"
 		]},
 		{"titre": "Musique et sons", "lignes": [
 			"« The Fall of Arcana » — Matthew Pablo — CC-BY 3.0 · opengameart.org",

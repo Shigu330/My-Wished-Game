@@ -1,0 +1,49 @@
+# Licences des ressources
+
+Tout ce qui n'a pas été fait pour le jeu est gratuit et sous une licence qui permet de le redistribuer, même dans un jeu vendu : CC0 (domaine public), CC-BY (crédit obligatoire), MIT ou SIL OFL. Jamais de licence NC (pas d'usage commercial) ni ND (pas de modification).
+
+Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'origine, son auteur, son adresse et sa licence. Les crédits affichés dans le jeu sont dans donnees/credits.json.
+
+## Par dossier
+
+| Dossier | Contenu | Licences | Détail |
+|---|---|---|---|
+| assets/accessoires/ | Armes et boucliers 3D | CC0 | [assets/accessoires/SOURCES.txt](assets/accessoires/SOURCES.txt) |
+| assets/audio/ | Musiques et bruitages | CC0, CC-BY | [assets/audio/SOURCES.txt](assets/audio/SOURCES.txt) |
+| assets/creatures/ | Bêtes 3D | CC0, CC-BY | [assets/creatures/SOURCES.txt](assets/creatures/SOURCES.txt) |
+| assets/creatures/ornements/ | Ornements des évolutions | CC0, CC-BY | [assets/creatures/ornements/SOURCES.txt](assets/creatures/ornements/SOURCES.txt) |
+| assets/decors/camp/ | Décor : camp | CC0 | [assets/decors/camp/SOURCES.txt](assets/decors/camp/SOURCES.txt) |
+| assets/decors/nature/ | Décor : nature | CC0 | [assets/decors/nature/SOURCES.txt](assets/decors/nature/SOURCES.txt) |
+| assets/decors/village/ | Décor : village | CC0 | [assets/decors/village/SOURCES.txt](assets/decors/village/SOURCES.txt) |
+| assets/monstres/ | Monstres 3D | CC0 | [assets/monstres/SOURCES.txt](assets/monstres/SOURCES.txt) |
+| assets/personnages/pnj/ | Habitants 3D | CC0 | [assets/personnages/pnj/SOURCES.txt](assets/personnages/pnj/SOURCES.txt) |
+| assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
+| assets/ui/polices/ | Polices Marcellus, Source Sans 3, Barlow Semi Condensed, Alegreya | SIL OFL 1.1 | [OFL.txt](assets/ui/polices/OFL.txt) |
+| addons/vrm, addons/Godot-MToon-Shader | Lecture des personnages VRM | MIT | LICENSE dans chaque dossier |
+| (moteur) | Godot Engine | MIT | godotengine.org/license |
+| assets/personnages/ (héros, soldats) | Faits pour le jeu avec VRoid Studio | à nous | conditions d'utilisation de VRoid Studio : modèles utilisables dans un jeu, y compris vendu |
+
+## Ressources CC-BY (crédit obligatoire)
+
+Toutes sont créditées à l'écran des crédits du jeu.
+
+| Fichier | Auteur | Licence |
+|---|---|---|
+| assets/audio/musique/titre.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/hameau.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/racines.ogg | syncopika | CC-BY 3.0 |
+| assets/audio/musique/montee.ogg | Alexandr Zhelanov | CC-BY 3.0 |
+| assets/audio/musique/victoire.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/etage_4.ogg | Patrick Maney | CC-BY 3.0 |
+| assets/audio/musique/etage_5.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/etage_7.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/fin.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/creatures/bear_course.glb | Google Data Arts Team | CC-BY 3.0 |
+| assets/creatures/bear_a.glb | madtrollstudio | CC-BY 3.0 |
+| assets/creatures/bear_b.glb | antoine1germ | CC-BY 3.0 |
+| assets/creatures/owl.glb | Google Data Arts Team | CC-BY 3.0 |
+| assets/creatures/turtle.glb | marioba | CC-BY 3.0 |
+| assets/creatures/turtle_b.glb | Crispy_Prawn | CC-BY 3.0 |
+| assets/creatures/ornements/aureole.glb | Zsky | CC-BY 3.0 |
+
+Ce fichier est généré à partir des SOURCES.txt : après un ajout, mets à jour la ligne du dossier et la liste CC-BY.
