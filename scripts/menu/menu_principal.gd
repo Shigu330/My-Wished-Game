@@ -40,8 +40,6 @@ var _titre_section: Label
 var _bouton_retour_focus: Button = null
 ## Emplacement à écraser ou effacer : demande de confirmation (deuxième appui).
 var _confirmer := ""
-## L'intro se joue une fois par lancement du jeu (on peut la revoir depuis les Crédits).
-static var _intro_vue := false
 
 
 func _ready() -> void:
@@ -59,9 +57,6 @@ func _ready() -> void:
 	theme = Charte.theme()
 	_construire()
 	_afficher_accueil()
-	if not _intro_vue:
-		_intro_vue = true
-		_jouer_intro()
 
 
 func _jouer_intro() -> void:
@@ -392,6 +387,11 @@ func _afficher_nouvelle_partie(focus := "") -> void:
 			go.text = "Sûr ? L'emplacement %d sera effacé. Appuie encore pour confirmer." % _np_emplacement
 			go.add_theme_color_override("font_color", Charte.couleur("empire"))
 			return
+		# L'intro se joue au début d'une nouvelle partie (passable), pas au lancement du jeu.
+		go.disabled = true
+		var intro = load("res://scripts/menu/intro.gd").new()
+		add_child(intro)
+		await intro.fini
 		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros, _np_exigeant))
 	# Le curseur reste sur l'option qu'on vient de choisir (sinon il saute au bouton du bas).
 	var cible: Control = go
