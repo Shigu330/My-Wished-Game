@@ -1144,6 +1144,16 @@ func _feu_de_camp(pos: Vector3) -> void:
 		Partie.sauver(chemin_scene(), heros.global_position), 1.4)
 
 
+## Lance l'action d'un PNJ ou d'un lieu et rend la main au héros à la fin, même si l'action
+## a retiré le lieu entre-temps (objet ramassé, pierre soulevée).
+func executer_action(action: Callable, h: Node, lieu: Node) -> void:
+	await action.call()
+	if is_instance_valid(h) and h.is_inside_tree():
+		h.bloque = false
+	if is_instance_valid(lieu) and lieu.is_inside_tree():
+		lieu.fin_action()
+
+
 ## Un lieu discret : pas d'icône sur la carte, on ne le trouve qu'en passant tout près (traces, secrets).
 func _lieu_discret(nom: String, lignes: PackedStringArray, pos: Vector3, invite: String, action: Callable, rayon := 1.6, hauteur_nom := 1.0) -> Node3D:
 	var lieu := Node3D.new()

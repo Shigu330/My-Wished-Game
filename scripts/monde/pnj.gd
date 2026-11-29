@@ -182,6 +182,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	_parle = false
 	if action.is_valid():
 		var h := _heros
+		# L'action peut retirer ce lieu (objet ramassé) : c'est la zone qui l'attend et
+		# qui rend la main au héros, sinon il resterait bloqué.
+		var zone := get_parent()
+		while zone and not zone.has_method("executer_action"):
+			zone = zone.get_parent()
+		if zone:
+			zone.executer_action(action, h, self)
+			return
 		await action.call()
 		# L'action est finie (choix fait, dialogue lu) : le héros peut repartir.
 		if is_instance_valid(h) and h.is_inside_tree():
@@ -191,4 +199,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _heros:
 		_heros.bloque = false
+		_invite.visible = true
+
+
+## Appelé par la zone quand l'action de ce lieu est finie.
+func fin_action() -> void:
+	if _heros:
 		_invite.visible = true
