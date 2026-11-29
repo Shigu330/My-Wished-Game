@@ -1,5 +1,5 @@
 {
-	"_doc": "Toutes les icônes d'objets (sauf celles du lot pilote). Même format que lot_pilote.json. Regénérer une icône : la retirer d'assets/ui/objets/ et relancer.",
+	"_doc": "Toutes les icônes d'objets (sauf celles du lot pilote). Même format que lot_pilote.json. Regénérer une icône : la retirer d'assets/ui/objets/ et relancer. « ordre » = style_avant : le style va AVANT la description (CLIP ne lit que 77 jetons). Le détail du rendu (lumière douce dorée, vignette, pas de mains) est dans « style_suite », ajouté à la fin.",
 	"groupes": {
 		"objets": {
 			"taille": [
@@ -11,7 +11,7 @@
 				768
 			],
 			"dossier": "res://assets/ui/objets/",
-			"style": "fantasy RPG inventory icon, single object centered and fully visible, slight three-quarter view, hand-painted anime JRPG style, clean crisp shapes, soft warm rim light, muted natural colors with small gold accents, plain dark slate blue background (#161f29) with a soft vignette, no text, no border, no hands, no character",
+			"style": "RPG item icon, hand-painted anime JRPG style, single object centered, dark slate blue background, no text",
 			"images": {
 				"infusion_sureau": "a steaming clay cup of dark purple elderberry infusion with a few elderflowers and berries beside it",
 				"remede": "a small bundle of bitter green herbs tied with string next to a tiny stoppered vial of green liquid",
@@ -307,7 +307,9 @@
 				"bandeau_de_sable": "a tightly knotted sand-colored scarf",
 				"masque_de_la_foule": "a copper mask with painted red cheeks",
 				"casque_aile": "a sailor helmet of iron with two small iron winglets on the sides"
-			}
+			},
+			"ordre": "style_avant",
+			"style_suite": "soft warm rim light, muted natural colors with small gold accents, soft vignette, no border, no hands, no character"
 		}
 	}
 }
