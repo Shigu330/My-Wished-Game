@@ -238,9 +238,13 @@ func _estompable(mat: Material) -> Material:
 func _creer_ambiance() -> void:
 	var env := Environment.new()
 	# Ciel doux (on voit le haut de la tour, baigné de lumière) ; la lumière ambiante en vient.
+	# Chaque étage peut avoir sa lumière (etages.json › ambiance).
+	var amb: Dictionary = {}
+	if get("id_etage") != null:
+		amb = Etages.etage(str(get("id_etage"))).get("ambiance", {})
 	var ciel := ProceduralSkyMaterial.new()
-	ciel.sky_top_color = Color(0.40, 0.55, 0.74)
-	ciel.sky_horizon_color = Color(0.78, 0.80, 0.80)
+	ciel.sky_top_color = Color(str(amb.get("ciel_haut", "#668cbd")))
+	ciel.sky_horizon_color = Color(str(amb.get("ciel_horizon", "#c7cccc")))
 	ciel.ground_horizon_color = Color(0.70, 0.72, 0.70)
 	ciel.ground_bottom_color = Color(0.30, 0.33, 0.30)
 	ciel.sun_angle_max = 20.0
@@ -266,21 +270,21 @@ func _creer_ambiance() -> void:
 	env.adjustment_saturation = 1.06
 	# Brume légère : le lointain s'adoucit, et un voile bas traîne au ras du sol.
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.70, 0.74, 0.80)
+	env.fog_light_color = Color(str(amb.get("brume", "#b3bdcc")))
 	env.fog_light_energy = 0.9
-	env.fog_density = 0.006
+	env.fog_density = float(amb.get("brume_densite", 0.006))
 	env.fog_aerial_perspective = 0.35
 	env.fog_sky_affect = 0.25
 	env.fog_height = 0.8
-	env.fog_height_density = 0.04
+	env.fog_height_density = float(amb.get("brume_basse", 0.04))
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)
 
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
-	soleil.light_energy = 1.25
-	soleil.light_color = Color(1.0, 0.96, 0.88)
+	soleil.light_energy = float(amb.get("soleil_energie", 1.25))
+	soleil.light_color = Color(str(amb.get("soleil", "#fff5e0")))
 	soleil.shadow_enabled = true
 	# Ombres nettes près du héros, encore présentes plus loin.
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS

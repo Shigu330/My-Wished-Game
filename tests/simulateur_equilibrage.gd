@@ -19,7 +19,8 @@ const SEC := {"aren": ["lame", "guerisseur"], "kael": ["rempart", "guerisseur"],
 const HEROS := {"aren": "tortue", "kael": "renard_roux", "lys": "rainette", "sena": "aigle_royal"}
 # [groupe, niveau héros, niveau créature]
 var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patrouille_imperiale", 2, 2], ["garde_poste", 3, 3],
-	["sergent_dabrel", 4, 4], ["montee_palier_1", 4, 4], ["montee_palier_2", 5, 5], ["montee_palier_3", 5, 5], ["mere_racine", 6, 6]]
+	["sergent_dabrel", 4, 4], ["montee_palier_1", 4, 4], ["montee_palier_2", 5, 5], ["montee_palier_3", 5, 5], ["mere_racine", 6, 6],
+	["eclaireurs_bassins", 7, 7], ["camp_ecluse", 8, 8], ["eveille_rives", 8, 8], ["assaut_mareuil", 9, 9], ["ondoire", 10, 10]]
 func _initialize():
 	P = load("res://scripts/systeme/partie.gd"); V = load("res://scripts/systeme/voies.gd"); Cr = load("res://scripts/creatures/creature.gd")
 	R = load("res://scripts/combat/regles.gd")
@@ -59,6 +60,9 @@ func _lancer():
 		e.equipement["corps"] = "broigne"
 	if c[2] >= 5:
 		e.equipement["accessoire_1"] = "anneau_seve"
+	if c[2] >= 7:
+		e.equipement["corps"] = "veste_ecailles"
+		e.equipement["accessoire_1"] = "anneau_maree"
 	var cr = Cr.nouvelle(HEROS[c[0]])
 	for k in c[3] - 1: Cr.monter_niveau(cr)
 	P.etat_heros(c[0]).creature = cr

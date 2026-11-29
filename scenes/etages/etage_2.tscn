@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/monde/etage.gd" id="1_etage"]
+
+[node name="Etage2" type="Node3D"]
+script = ExtResource("1_etage")
+id_etage = "etage_2"

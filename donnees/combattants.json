@@ -299,6 +299,128 @@
 				"etreinte_racine"
 			],
 			"camp": "ennemis"
+		},
+		"harponneur_imperial": {
+			"apparence": "soldat",
+			"nom": "Harponneur impérial",
+			"role": "soldat",
+			"elements": [
+				"eau"
+			],
+			"rangee": "arriere",
+			"pv_max": 85,
+			"attaque": 14,
+			"defense": 8,
+			"magie": 8,
+			"resistance": 8,
+			"vitesse": 10,
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 8.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"harpon",
+				"attaque"
+			],
+			"camp": "ennemis",
+			"volonte": 12,
+			"niveau": 2
+		},
+		"remous_vivant": {
+			"nom": "Remous vivant",
+			"role": "renfort",
+			"elements": [
+				"eau"
+			],
+			"rangee": "avant",
+			"modele": "remous_vivant",
+			"niveau": 9,
+			"pv_max": 120,
+			"attaque": 18,
+			"defense": 10,
+			"magie": 16,
+			"resistance": 12,
+			"vitesse": 10,
+			"precision": 95.0,
+			"esquive": 5.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"volonte": 30,
+			"competences": [
+				"onde",
+				"trombe"
+			],
+			"camp": "ennemis"
+		},
+		"ondoire": {
+			"nom": "Ondoire",
+			"role": "gardien des Bassins",
+			"elements": [
+				"eau"
+			],
+			"rangee": "avant",
+			"modele": "ondoire",
+			"niveau": 11,
+			"pv_max": 1500,
+			"attaque": 30,
+			"defense": 14,
+			"magie": 26,
+			"resistance": 17,
+			"vitesse": 10,
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 8.0,
+			"degats_crit": 50.0,
+			"volonte": 45,
+			"competences": [
+				"morsure_abyssale",
+				"onde"
+			],
+			"camp": "ennemis",
+			"gardien": {
+				"hauteur_nom": 4.0,
+				"phases": [
+					{
+						"nom": "Remous",
+						"seuil": 1.0,
+						"repousse": 0.04,
+						"competences": [
+							"morsure_abyssale",
+							"onde"
+						],
+						"texte": "Le serpent tourne autour de l'îlot et frappe depuis l'eau. L'eau le soigne un peu à chaque tour."
+					},
+					{
+						"nom": "Crue",
+						"seuil": 0.65,
+						"repousse": 0.04,
+						"repousse_renforts": 0.09,
+						"competences": [
+							"morsure_abyssale",
+							"voile_d_ecume"
+						],
+						"renforts": [
+							"remous_vivant",
+							"remous_vivant"
+						],
+						"texte": "Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus."
+					},
+					{
+						"nom": "Abysses",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"raz_de_maree",
+							"morsure_abyssale"
+						],
+						"texte": "Blessé, il ne se soigne plus : il soulève tout le gouffre contre vous."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
 		}
 	}
 }

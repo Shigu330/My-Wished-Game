@@ -125,6 +125,39 @@
 			},
 			"objectif": {"objet": "eclat_brut", "nombre": 1},
 			"recompense": {"eclats": 80, "objets": {}}
+		},
+		"nasses_yse": {
+			"nom": "Les nasses d'Ysé",
+			"donneur": "Ysé",
+			"debut": [
+				"N'approche pas, revenant ! … Tu… tu as une ombre. Les revenants n'ont pas d'ombre.",
+				"Bon. Si tu es vivant, rends-toi utile. Le courant a emporté trois de mes nasses vers les Rives du Bas.",
+				"Elles portent ma marque : trois vagues. Rapporte-les, et je dirai à la Doyenne que tu respires comme nous."
+			],
+			"rappel": [
+				"Trois nasses, marquées de trois vagues. Le courant les a poussées vers les Rives du Bas, au sud."
+			],
+			"fin": [
+				"Mes nasses ! Toutes les trois. Et pas une maille déchirée.",
+				"Je vais parler à la Doyenne. Un revenant qui rapporte les nasses, ça ne s'est jamais vu."
+			],
+			"apres": [
+				"La Doyenne t'attend sur la grande plate-forme. Elle n'aime pas attendre."
+			],
+			"journal": {
+				"en_cours": "Ysé, une pêcheuse de Mareuil, a perdu trois nasses marquées de trois vagues, emportées vers les Rives du Bas.",
+				"finie": "J'ai rapporté ses nasses à Ysé. Les Mareux commencent à croire que je suis vivant."
+			},
+			"objectif": {
+				"objet": "nasse_mareux",
+				"nombre": 3
+			},
+			"recompense": {
+				"eclats": 90,
+				"objets": {
+					"grand_baume": 2
+				}
+			}
 		}
 	}
 }

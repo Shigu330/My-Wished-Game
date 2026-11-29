@@ -759,6 +759,70 @@
    ],
    "hauteur": 0.6,
    "contour": false
+  },
+  "ondoire": {
+   "fichiers": [
+    "res://assets/monstres/snake.glb"
+   ],
+   "hauteur": 3.2,
+   "centrer": true,
+   "teinte": [
+    0.45,
+    0.75,
+    1.25
+   ]
+  },
+  "remous_vivant": {
+   "fichiers": [
+    "res://assets/monstres/glub_evolved.glb"
+   ],
+   "hauteur": 1.4,
+   "centrer": true,
+   "teinte": [
+    0.55,
+    0.85,
+    1.3
+   ]
+  },
+  "pnj_doyenne": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_in_dress.glb"
+   ],
+   "hauteur": 1.62,
+   "centrer": true,
+   "teinte": [
+    0.8,
+    0.85,
+    1.0
+   ]
+  },
+  "pnj_yse": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_in_tank_top.glb"
+   ],
+   "hauteur": 1.66,
+   "centrer": true
+  },
+  "pnj_mareux": {
+   "fichiers": [
+    "res://assets/personnages/pnj/man_2.glb",
+    "res://assets/personnages/pnj/farmer.glb"
+   ],
+   "hauteur": 1.75,
+   "centrer": true
+  },
+  "barque": {
+   "fichiers": [
+    "res://assets/decors/camp/raft.glb"
+   ],
+   "hauteur": 0.5,
+   "centrer": true,
+   "gris": 1.0,
+   "teinte": [
+    0.62,
+    0.45,
+    0.30
+   ]
   }
  }
 }

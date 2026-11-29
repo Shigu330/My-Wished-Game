@@ -196,7 +196,13 @@ func _creer_tour() -> void:
 			v.rotation.z = (i % 5 - 2) * 0.08
 			add_child(v)
 	if not c.is_empty():
-		_racine_maitresse(c.pos, c.rayon)
+		match str(c.get("type", "racine")):
+			"cascade":
+				_cascade_maitresse(c.pos, c.rayon)
+			"aucun":
+				pass
+			_:
+				_racine_maitresse(c.pos, c.rayon)
 
 
 ## La racine maîtresse : un tronc colossal qui monte jusqu'au plafond de l'étage.
@@ -249,6 +255,111 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	corps.set_meta("rayon_estompe", rayon)
 	corps.set_meta("hauteur_estompe", 90.0)
 	add_child(corps)
+
+
+## Le cœur des Bassins : une colonne d'eau qui tombe du plafond dans un puits sans fond,
+## cerclé de pierres des bâtisseurs et de cristaux.
+func _cascade_maitresse(pos: Vector3, rayon: float) -> void:
+	var Eau = load("res://scripts/monde/eau.gd")
+	var corps := StaticBody3D.new()
+	corps.name = "PuitsDesBassins"
+	corps.position = pos
+	add_child(corps)
+	# Margelle : un anneau de blocs de pierre.
+	var pierre := _materiau(Color(0.38, 0.40, 0.41), false)
+	for i in 28:
+		var a := TAU * i / 28.0
+		var bloc := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.9, 1.0 + (i % 3) * 0.15, 1.4)
+		b.material = pierre
+		bloc.mesh = b
+		bloc.position = Vector3(cos(a), 0.0, sin(a)) * rayon + Vector3(0.0, 0.5, 0.0)
+		bloc.rotation.y = -a + PI / 2.0
+		corps.add_child(bloc)
+	# L'eau du puits, sombre, et la colonne qui tombe du plafond.
+	var eau := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = rayon - 0.6
+	d.bottom_radius = rayon - 0.6
+	d.height = 0.05
+	d.radial_segments = 48
+	d.material = Eau.materiau(Color(0.10, 0.30, 0.42, 0.92), Color(0.02, 0.08, 0.14))
+	eau.mesh = d
+	eau.position.y = 0.3
+	corps.add_child(eau)
+	var colonne := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = rayon * 0.45
+	cyl.bottom_radius = rayon * 0.55
+	cyl.height = 90.0
+	cyl.radial_segments = 32
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var mc := StandardMaterial3D.new()
+	mc.albedo_color = Color(0.72, 0.90, 0.97, 0.45)
+	mc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mc.emission_enabled = true
+	mc.emission = Color(0.50, 0.78, 0.90)
+	mc.emission_energy_multiplier = 0.45
+	mc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cyl.material = mc
+	colonne.mesh = cyl
+	colonne.position.y = 45.0
+	colonne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(colonne)
+	# Cristaux à demi noyés autour de la margelle.
+	var cristal := StandardMaterial3D.new()
+	cristal.albedo_color = Color(0.62, 0.89, 0.88)
+	cristal.emission_enabled = true
+	cristal.emission = Color(0.62, 0.89, 0.88)
+	cristal.emission_energy_multiplier = 1.4
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.3
+		var k := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.9, 2.4 + (i % 2) * 1.2, 0.9)
+		pm.material = cristal
+		k.mesh = pm
+		k.position = Vector3(cos(a), 0.0, sin(a)) * (rayon + 1.4) + Vector3(0.0, 1.2, 0.0)
+		k.rotation.z = (i % 3 - 1) * 0.25
+		corps.add_child(k)
+	var col := CollisionShape3D.new()
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.7
+	forme.height = 6.0
+	col.shape = forme
+	col.position.y = 3.0
+	corps.add_child(col)
+
+
+## Emmène le héros à un point d'un autre tronçon du même étage (barque, passage secret), en fondu.
+func teleporter(id_t: String, point: String) -> void:
+	if heros == null:
+		return
+	heros.bloque = true
+	var calque := CanvasLayer.new()
+	calque.layer = 60
+	add_child(calque)
+	var voile := ColorRect.new()
+	voile.color = Color(0.02, 0.04, 0.06, 0.0)
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.add_child(voile)
+	var t := create_tween()
+	t.tween_property(voile, "color:a", 1.0, 0.6)
+	await t.finished
+	var n := _charger_maintenant(id_t)
+	if n:
+		heros.global_position = n.position + n.points_arrivee.get(point, n.points_arrivee.get("depart", Vector3(0.0, 1.0, 0.0)))
+		heros.velocity = Vector3.ZERO
+	_actualiser()
+	await get_tree().create_timer(0.3).timeout
+	var t2 := create_tween()
+	t2.tween_property(voile, "color:a", 0.0, 0.6)
+	await t2.finished
+	calque.queue_free()
+	heros.bloque = false
 
 
 # --- Chargement au fur et à mesure ---

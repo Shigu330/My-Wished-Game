@@ -29,6 +29,12 @@ const NOMS_ZONES := {
 	"res://scenes/zones/montee.tscn": "La Montée",
 	"res://scenes/zones/clairiere.tscn": "Clairière des cerfs",
 	"res://scenes/zones/etang.tscn": "Étang aux rainettes",
+	"res://scenes/etages/etage_1.tscn": "Étage 1 · Les Racines",
+	"res://scenes/etages/etage_2.tscn": "Étage 2 · Les Bassins",
+	"res://scenes/zones/bassins_rives.tscn": "Rives du Bas",
+	"res://scenes/zones/mareuil.tscn": "Mareuil",
+	"res://scenes/zones/bassins_lacs.tscn": "Lacs en escalier",
+	"res://scenes/zones/gouffre.tscn": "Gouffre d'Ondoire",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -39,6 +45,10 @@ const ZONES := {
 	"montee": "res://scenes/zones/montee.tscn",
 	"clairiere": "res://scenes/zones/clairiere.tscn",
 	"etang": "res://scenes/zones/etang.tscn",
+	"rives": "res://scenes/zones/bassins_rives.tscn",
+	"mareuil": "res://scenes/zones/mareuil.tscn",
+	"lacs": "res://scenes/zones/bassins_lacs.tscn",
+	"gouffre": "res://scenes/zones/gouffre.tscn",
 }
 
 # --- Monde ---

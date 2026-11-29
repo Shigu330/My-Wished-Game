@@ -89,6 +89,21 @@
 			},
 			"paroi": 128,
 			"_doc_sol": "Chaque tronçon donne la couleur de son sol (« sol ») et sa part de tapis de feuilles (« feuilles », 0..1) : le sol de l'étage est continu, les couleurs se fondent près des bords."
+		},
+		"etage_2": {
+			"nom": "Étage 2 · Les Bassins",
+			"scene": "res://scenes/etages/etage_2.tscn",
+			"musique": "bassins",
+			"ambiance": {"ciel_haut": "#5b86a8", "ciel_horizon": "#c4d6dc", "brume": "#a9c3cf", "brume_densite": 0.009, "brume_basse": 0.07, "soleil": "#f2f4ec", "soleil_energie": 1.1},
+			"troncons": {
+				"rives": {"nom": "Rives du Bas", "scene": "res://scenes/zones/bassins_rives.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#5d7a5a", "feuilles": 0.05},
+				"mareuil": {"nom": "Mareuil, village des Mareux", "scene": "res://scenes/zones/mareuil.tscn", "musique": "hameau", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#6b7a5c", "feuilles": 0.05},
+				"lacs": {"nom": "Lacs en escalier", "scene": "res://scenes/zones/bassins_lacs.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#56705a", "feuilles": 0.05},
+				"gouffre": {"nom": "Gouffre d'Ondoire", "scene": "res://scenes/zones/gouffre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b5f5c", "feuilles": 0.0}
+			},
+			"_doc_coeur": "Au cœur des Bassins, une colonne d'eau tombe du plafond dans un puits sans fond (type « cascade »).",
+			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "cascade"},
+			"paroi": 128
 		}
 	}
 }

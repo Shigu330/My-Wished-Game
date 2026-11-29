@@ -171,6 +171,230 @@
 			"ennemis": [
 				"mere_racine"
 			]
+		},
+		"eclaireurs_bassins": {
+			"nom": "Éclaireurs des Bassins",
+			"couleur": "#8c2e33",
+			"menace": "severe",
+			"max": 3,
+			"xp": 60,
+			"ennemis": [
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 8
+				},
+				{
+					"id": "harponneur_imperial",
+					"niveau": 8
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 8
+				}
+			]
+		},
+		"eclaireurs_bassins_alerte": {
+			"nom": "Éclaireurs sur leurs gardes",
+			"couleur": "#8c2e33",
+			"menace": "severe",
+			"max": 4,
+			"xp": 65,
+			"ennemis": [
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 8
+				},
+				{
+					"id": "harponneur_imperial",
+					"niveau": 8
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 8
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 8
+				}
+			]
+		},
+		"camp_ecluse": {
+			"nom": "Camp de l'écluse",
+			"couleur": "#8c2e33",
+			"menace": "severe",
+			"max": 4,
+			"xp": 75,
+			"ennemis": [
+				{
+					"id": "harponneur_imperial",
+					"niveau": 9
+				},
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 9
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 9
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 9
+				}
+			]
+		},
+		"assaut_mareuil": {
+			"nom": "Assaut sur Mareuil",
+			"couleur": "#a32a36",
+			"menace": "extreme",
+			"max": 4,
+			"xp": 100,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 10
+				},
+				{
+					"id": "harponneur_imperial",
+					"niveau": 10
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 10
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 10
+				}
+			]
+		},
+		"loutres_sauvages": {
+			"nom": "Loutres sauvages",
+			"couleur": "#4073d9",
+			"sauvage": true,
+			"xp": 35,
+			"menace": "moderee",
+			"max": 2,
+			"ennemis": [
+				{
+					"animal": "loutre",
+					"niveau": 7
+				},
+				{
+					"animal": "loutre",
+					"niveau": 6
+				}
+			]
+		},
+		"herons_sauvages": {
+			"nom": "Héron cendré sauvage",
+			"couleur": "#4073d9",
+			"sauvage": true,
+			"xp": 35,
+			"menace": "faible",
+			"max": 1,
+			"ennemis": [
+				{
+					"animal": "heron_cendre",
+					"niveau": 8
+				}
+			]
+		},
+		"anguilles_sauvages": {
+			"nom": "Anguille électrique sauvage",
+			"couleur": "#d9ad1a",
+			"sauvage": true,
+			"xp": 40,
+			"menace": "moderee",
+			"max": 2,
+			"ennemis": [
+				{
+					"animal": "anguille_electrique",
+					"niveau": 8
+				},
+				{
+					"animal": "anguille_electrique",
+					"niveau": 7
+				}
+			]
+		},
+		"rainettes_bassins": {
+			"nom": "Rainettes des Bassins",
+			"couleur": "#4073d9",
+			"sauvage": true,
+			"xp": 30,
+			"menace": "faible",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "rainette",
+					"niveau": 7
+				},
+				{
+					"animal": "rainette",
+					"niveau": 6
+				},
+				{
+					"animal": "rainette",
+					"niveau": 6
+				}
+			]
+		},
+		"eveille_rives": {
+			"nom": "Loutre des brumes",
+			"couleur": "#3a7a8f",
+			"xp": 90,
+			"menace": "severe",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "loutre",
+					"niveau": 11,
+					"eveil": "eau"
+				},
+				{
+					"animal": "loutre",
+					"niveau": 8
+				},
+				{
+					"animal": "loutre",
+					"niveau": 8
+				}
+			]
+		},
+		"eveille_lacs": {
+			"nom": "Héron des marées",
+			"couleur": "#3a7a8f",
+			"xp": 95,
+			"menace": "severe",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "heron_cendre",
+					"niveau": 11,
+					"eveil": "eau"
+				},
+				{
+					"animal": "anguille_electrique",
+					"niveau": 9
+				},
+				{
+					"animal": "heron_cendre",
+					"niveau": 8
+				}
+			]
+		},
+		"ondoire": {
+			"nom": "Ondoire",
+			"couleur": "#4073d9",
+			"xp": 170,
+			"menace": "extreme",
+			"max": 1,
+			"boss": true,
+			"ennemis": [
+				"ondoire"
+			]
 		}
 	}
 }
