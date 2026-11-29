@@ -403,7 +403,7 @@ func _appel_gardien(acteur, gid: String) -> void:
 func _soumettre_objet(c, id_comp: String, ic: int) -> bool:
 	var id_objet := id_comp.trim_prefix("objet_")
 	var objet := Donnees.entree("objets", "objets", id_objet)
-	if c.creature or not objet.get("combat", false) or int(Partie.inventaire.get(id_objet, 0)) <= 0:
+	if c.creature or not objet.get("combat", false) or _reste_besace(c, id_objet) <= 0:
 		return false
 	if ic < 0 or ic >= combattants.size():
 		return false
@@ -428,6 +428,8 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	var objet := Donnees.entree("objets", "objets", id_objet)
 	var effet: Dictionary = objet.get("effet", {})
 	Partie.ajouter_objet(id_objet, -1)
+	var cle_b := "%s|%s" % [acteur.id, id_objet]
+	_besace_utilises[cle_b] = int(_besace_utilises.get(cle_b, 0)) + 1
 	var textes: PackedStringArray = []
 	if effet.has("soin_pct"):
 		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0))))
@@ -501,21 +503,30 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	await get_tree().create_timer(0.45).timeout
 
 
-## Objets du sac utilisables en combat : [[id, quantité, fiche], …].
-func _objets_combat() -> Array:
+## Combien de cet objet le héros peut encore sortir de sa besace ce combat (sac, emplacement, 5 par combat).
+func _reste_besace(c, id_objet: String) -> int:
+	if not id_objet in Voies.besace(str(c.id)):
+		return 0
+	var par := int(Voies.besace_regles().get("par_emplacement", 5))
+	return mini(int(Partie.inventaire.get(id_objet, 0)), par - int(_besace_utilises.get("%s|%s" % [c.id, id_objet], 0)))
+
+
+## Objets de la besace du héros utilisables maintenant : [[id, quantité, fiche], …].
+func _objets_combat(c) -> Array:
 	var liste: Array = []
 	var table := Donnees.table("objets", "objets")
-	for id in Partie.inventaire:
+	for id in Voies.besace(str(c.id)):
 		var o: Dictionary = table.get(id, {})
-		if o.get("combat", false) and int(Partie.inventaire[id]) > 0:
-			liste.append([id, int(Partie.inventaire[id]), o])
+		var n := _reste_besace(c, str(id))
+		if o.get("combat", false) and n > 0:
+			liste.append([id, n, o])
 	return liste
 
 
 func _menu_objets(c) -> void:
 	_vider_menu()
 	_titre_menu.text = "%s — quel objet ?" % c.nom
-	for entree in _objets_combat():
+	for entree in _objets_combat(c):
 		var id: String = entree[0]
 		var o: Dictionary = entree[2]
 		var b := _bouton(o.get("nom", id), C_TEXTE, func(): _menu_cibles_objet(c, id), "×%d" % entree[1])
@@ -2403,7 +2414,7 @@ func _menu_competences(c) -> void:
 			_anneau_cible.visible = false
 			_apercu_panneau.visible = false
 			_montrer_fiche("[b]Relais[/b]\nUne créature portée prend la place de %s, qui retourne avec les portées. Prend le tour." % c.nom))
-	if not c.creature and not _objets_combat().is_empty():
+	if not c.creature and not _objets_combat(c).is_empty():
 		var sac := _bouton("Objets", C_TEXTE, func(): _menu_objets(c))
 		sac.focus_entered.connect(func():
 			_anneau_cible.visible = false
@@ -2618,6 +2629,8 @@ var _c_au_menu = null
 
 ## Vitesse ×2 et combat automatique (gardés dans les options).
 var _auto := false
+## Besace : objets déjà utilisés ce combat, par héros et par objet (« héros|objet » → nombre).
+var _besace_utilises := {}
 
 
 func _basculer_vitesse() -> void:

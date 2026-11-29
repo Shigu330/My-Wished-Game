@@ -1545,6 +1545,18 @@ func _onglet_sac() -> void:
 	if Partie.exigeant:
 		_contenu.add_child(_label("Mode Exigeant · Destin : %d / %d" % [Partie.destin, Partie.DESTIN_MAX], 16, Charte.couleur("empire"), "chiffres"))
 	var table := Donnees.table("objets", "objets")
+	# Besace de combat du héros choisi : ce qu'il peut sortir en combat.
+	var hb := _heros_besace()
+	var br := Voies.besace_regles()
+	if hb != "":
+		var noms_b: PackedStringArray = []
+		for ob in Voies.besace(hb):
+			noms_b.append(str(table.get(ob, {}).get("nom", ob)))
+		var lb := _label("Besace de %s (%d / %d) : %s" % [Donnees.entree("combattants", "combattants", hb).get("nom", hb), noms_b.size(), int(br.get("emplacements", 6)),
+			", ".join(noms_b) if not noms_b.is_empty() else "vide, il n'aura aucun objet en combat"], 14, Charte.couleur("cristal"), "chiffres")
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(lb)
+		_contenu.add_child(_label("En combat, chaque héros n'utilise que les objets de sa besace, %d de chacun au plus. Change de personnage pour régler la besace d'un autre." % int(br.get("par_emplacement", 5)), 13, Charte.couleur("brume")))
 	var ids: Array = Partie.inventaire.keys()
 	if ids.is_empty():
 		_contenu.add_child(_label("Le sac est vide.", 14, Charte.couleur("brume")))
@@ -1565,6 +1577,17 @@ func _onglet_sac() -> void:
 		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(d)
+		# Objet de combat : dans la besace du héros choisi, ou non.
+		if o.get("combat", false) and hb != "":
+			var dedans := str(id) in Voies.besace(hb)
+			var objet_b: String = id
+			var nom_hb := str(Donnees.entree("combattants", "combattants", hb).get("nom", hb))
+			var bb := _bouton_ligne("    %s la besace de %s" % ["Retirer de" if dedans else "Mettre dans", nom_hb],
+				"dans la besace" if dedans else "%d / %d" % [Voies.besace(hb).size(), int(br.get("emplacements", 6))],
+				Charte.couleur("cristal") if dedans else Charte.couleur("ivoire"),
+				func(): _basculer_besace(hb, objet_b), func(): pass)
+			bb.set_meta("cle", objet_b + ":besace")
+			_contenu.add_child(bb)
 		# Hors combat, un soin se donne à un membre blessé du groupe.
 		var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
 		if soin > 0.0:
@@ -1616,6 +1639,21 @@ func _onglet_sac() -> void:
 				bh.set_meta("cle", objet_h + ":" + hid)
 				_contenu.add_child(bh)
 		_contenu.add_child(_espace(8))
+
+
+## Le héros dont on règle la besace : le personnage choisi, ou le maître de la créature choisie.
+func _heros_besace() -> String:
+	for e in _ordre:
+		if e.cle == _sel and str(e.get("id_heros", "")) != "":
+			return str(e.id_heros)
+	var eq: Array = Partie.equipe_active()
+	return str(eq[0]) if not eq.is_empty() else ""
+
+
+func _basculer_besace(hid: String, objet: String) -> void:
+	if not Voies.basculer_besace(hid, objet):
+		Journal.info("Besace pleine : retire d'abord un objet.")
+	_maj_contenu()
 
 
 func _essence(objet: String, cle: String) -> void:

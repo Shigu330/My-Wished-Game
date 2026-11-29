@@ -701,6 +701,39 @@ const AFFIXES_SPECIAUX := {"perforation_pct": "perforation", "soins_donnes_pct":
 	"moral_pct": "moral_affixe", "jauge_depart": "jauge_depart"}
 
 
+# --- Besace de combat (donnees/objets.json, « besace ») ---
+
+static func besace_regles() -> Dictionary:
+	return Donnees.valeur("objets", "besace", {"emplacements": 6, "par_emplacement": 5})
+
+
+## Objets de combat qu'emporte le héros. Jamais réglée : les premiers objets de combat du sac.
+static func besace(id: String) -> Array:
+	var e := Partie.etat_heros(id)
+	if e.has("besace"):
+		return e.besace
+	var l: Array = []
+	var ids: Array = Partie.inventaire.keys()
+	ids.sort()
+	for o in ids:
+		if objet(str(o)).get("combat", false) and l.size() < int(besace_regles().get("emplacements", 6)):
+			l.append(str(o))
+	return l
+
+
+## Met l'objet dans la besace du héros, ou l'en retire. Renvoie faux si la besace est pleine.
+static func basculer_besace(id: String, id_objet: String) -> bool:
+	var l: Array = besace(id).duplicate()
+	if id_objet in l:
+		l.erase(id_objet)
+	elif l.size() >= int(besace_regles().get("emplacements", 6)):
+		return false
+	else:
+		l.append(id_objet)
+	Partie.etat_heros(id).besace = l
+	return true
+
+
 ## « degats_feu_pct » → « feu » ; « » si ce n'est pas un affixe d'élément.
 static func element_affixe(cle: String) -> String:
 	if cle.begins_with("degats_") and cle.ends_with("_pct") and cle != "degats_crit":

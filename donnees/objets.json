@@ -1,5 +1,6 @@
 {
 	"_doc": "Objets du jeu. prix : en Éclats (revente : 25 % du prix). combat : utilisable en combat par un héros (prend son tour), sur un allié. effet : soin_pct (% des PV max rendus), moral (points de Moral), purge (retire les effets négatifs). quete : objet de quête (ni vendu ni revendu). equipement : pièce à porter (voir voies.gd) : emplacement (arme, main_gauche, tete, corps, accessoire), famille ou poids, mains, niveau, rarete, stats (points), mods (stat_pct : %, ex. vitesse_pct -0.05), affixes (bonus fixes, jamais réduits hors Voie). unique : ne se vend pas. Un mod peut ajouter ou changer des objets.",
+	"besace": {"_info": "Besace de combat (Voies et arsenal) : chaque héros emporte au plus « emplacements » objets différents, et en utilise au plus « par_emplacement » de chacun par combat. Hors combat, le sac est illimité.", "emplacements": 6, "par_emplacement": 5},
 	"objets": {
 		"baume": {"nom": "Baume", "desc": "Un onguent de sève et de miel. Rend 30 % des PV max.", "prix": 50, "combat": true, "effet": {"soin_pct": 30}},
 		"infusion_sureau": {"nom": "Infusion de sureau", "desc": "La recette de Pernelle. Moral +30 et rend 10 % des PV max.", "prix": 60, "combat": true, "effet": {"moral": 30, "soin_pct": 10}},
