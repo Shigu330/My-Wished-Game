@@ -124,7 +124,12 @@
 				"tete",
 				"accessoire"
 			]
-		}
+		},
+		"perforation_pct": {"plafond": 0.1, "emplacements": ["arme"], "nom": "Perforation"},
+		"soins_donnes_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Soins donnés"},
+		"maitrise_pct": {"plafond": 0.2, "emplacements": ["accessoire"], "nom": "Maîtrise gagnée"},
+		"moral_pct": {"plafond": 0.15, "emplacements": ["tete", "accessoire"], "nom": "Pertes de Moral réduites"},
+		"jauge_depart": {"plafond": 200, "emplacements": ["accessoire"], "nom": "Jauge de départ"}
 	},
 	"panoplies": {
 		"pano_ecorce": {

@@ -200,7 +200,8 @@ static func gagner_maitrise(id: String, points: float) -> Array:
 			continue
 		var rang_avant := rang(id, v)
 		var avant := maitrise(id, v)
-		e.maitrise[v] = avant + points * float(x[1])
+		# Affixe « Maîtrise gagnée » : plus de points.
+		e.maitrise[v] = avant + points * float(x[1]) * (1.0 + affixe_special(id, "maitrise_pct"))
 		res.append({"voie": v, "avant": avant, "apres": e.maitrise[v], "rang_monte": rang(id, v) > rang_avant})
 	return res
 
@@ -346,6 +347,8 @@ static func stats_piece(id: String, id_objet: String) -> Dictionary:
 		plates[s] = float(eq.stats[s]) * f
 	# Affixes et propriétés : jamais réduits par la perte (seules les stats de base le sont).
 	var affixes := Artisanat.affixes(id_objet)
+	for k in AFFIXES_SPECIAUX:
+		affixes.erase(k)
 	for s in affixes:
 		if not str(s).ends_with("_pct"):
 			plates[s] = float(plates.get(s, 0.0)) + float(affixes[s])
@@ -518,7 +521,11 @@ static func fiche(id: String) -> Dictionary:
 		for s in sp.pct:
 			_ajouter(s, sp.pct[s], nom_o, pct, plates_bonus, lignes)
 		# Propriété d'une Relique (ou d'une pièce spéciale) : effets de combat, lus par l'arène.
-		var cb_o: Dictionary = objet(o).get("equipement", {}).get("combat", {})
+		var cb_o: Dictionary = objet(o).get("equipement", {}).get("combat", {}).duplicate()
+		var af_o := Artisanat.affixes(o)
+		for k in AFFIXES_SPECIAUX:
+			if af_o.has(k):
+				cb_o[AFFIXES_SPECIAUX[k]] = float(cb_o.get(AFFIXES_SPECIAUX[k], 0.0)) + float(af_o[k])
 		for k in cb_o:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb_o[k])
 		# Famille de l'arme ou de la main gauche (donnees/familles.json) : Perforation de la hache, Allonge de la lance…
@@ -629,7 +636,7 @@ static func resume_piece(id_objet: String) -> String:
 	for src in [forgees, eq.get("mods", {}), Artisanat.affixes(id_objet)]:
 		for s in src:
 			var st := str(s).trim_suffix("_pct")
-			var nom: String = noms.get(st, st)
+			var nom: String = noms.get(st, str(Artisanat.regles("affixes").get(str(s), {}).get("nom", st)))
 			if str(s).ends_with("_pct"):
 				parts.append("%s %+d %%" % [nom, int(round(float(src[s]) * 100.0))])
 			else:
@@ -679,6 +686,21 @@ static func texte_panoplie(id_pano: String, portees: int) -> String:
 	var gris := "93a0ab"
 	return "Panoplie [b]%s[/b] · %d / 4 pièces\n[color=#%s]2 pièces : %s[/color]\n[color=#%s]4 pièces : %s[/color]" % [p.get("nom", id_pano), portees,
 		vert if portees >= 2 else gris, ", ".join(deux), vert if portees >= 4 else gris, p.get("quatre", {}).get("texte", "")]
+
+
+## Affixes qui ne sont pas des stats : effets de combat (clé d'affixe → clé lue par l'arène).
+const AFFIXES_SPECIAUX := {"perforation_pct": "perforation", "soins_donnes_pct": "soins_donnes", "maitrise_pct": "maitrise_bonus",
+	"moral_pct": "moral_affixe", "jauge_depart": "jauge_depart"}
+
+
+## Somme d'un affixe spécial sur tout ce que porte le héros.
+static func affixe_special(id: String, cle: String) -> float:
+	var t := 0.0
+	for em in EMPLACEMENTS:
+		var o := str(etat(id).get("equipement", {}).get(em, ""))
+		if o != "":
+			t += float(Artisanat.affixes(o).get(cle, 0.0))
+	return t
 
 
 const NOMS_STATS_COURTS := {"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS", "vitesse": "VIT",

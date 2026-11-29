@@ -115,6 +115,9 @@ func _boucle_combat() -> void:
 		# Alignement : Serment « Jamais en arrière », Équilibre, Serment « Cœur ferme ».
 		if float(c.speciaux.get("defense_avant", 0.0)) > 0.0 and c.rangee == "avant":
 			c.ajouter_effet({"id": "serment_avant", "stat": "defense", "valeur": float(c.speciaux.defense_avant), "tours": 999}, false)
+		# Affixe « Pertes de Moral réduites » : s'ajoute aux autres réductions.
+		if float(c.speciaux.get("moral_affixe", 0.0)) > 0.0:
+			c.reduction_moral = minf(0.9, c.reduction_moral + float(c.speciaux.moral_affixe))
 		if float(c.speciaux.get("equilibre_moral", 0.0)) > 0.0:
 			c.reduction_moral = maxf(c.reduction_moral, float(c.speciaux.equilibre_moral))
 		var cf := float(c.speciaux.get("moral_voisins", 0.0))

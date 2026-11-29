@@ -247,7 +247,7 @@ func _stats_texte(id: String, mult: float) -> String:
 
 func _affixe_texte(cle: String, v: float) -> String:
 	var st := cle.trim_suffix("_pct")
-	var nom: String = Voies.NOMS_STATS_COURTS.get(st, st)
+	var nom: String = Voies.NOMS_STATS_COURTS.get(st, str(Artisanat.regles("affixes").get(cle, {}).get("nom", st)))
 	if cle.ends_with("_pct"):
 		return "%s %+d %%" % [nom, int(round(v * 100.0))]
 	return "%s %+d" % [nom, int(round(v))]
