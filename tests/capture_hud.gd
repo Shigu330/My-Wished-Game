@@ -21,6 +21,8 @@ func _initialize():
 	P.sans_rencontres = true
 	P.equipe = ["aren", "kael", "lys", "sena"]
 	P.drapeaux["pacte_fait"] = true
+	# Pas d'illustration plein écran d'arrivée sur l'étage : elle cacherait le HUD.
+	P.drapeaux["vu_etage_1"] = true
 	P.drapeaux["quete_remede_dabrel"] = "en_cours"
 	P.drapeaux["quete_suivie"] = "remede_dabrel"
 	P.pv_manquants = {"kael": 46, "sena": 70}
