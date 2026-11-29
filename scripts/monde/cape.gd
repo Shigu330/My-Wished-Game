@@ -19,6 +19,12 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 var _derniere := Vector3.ZERO
 var _elan := 0.0
 var _pret := false
+# Aplomb : la cape suit le torse en tournant, mais pend toujours comme au repos (le tissu ne
+# bascule pas vers le ciel quand le porteur se penche en avant pour courir).
+var _base_locale := Basis()
+var _inclinaison := 8.0
+var _roulis := 0.0
+var _porteur: Node3D
 
 
 static func creer(acc: Dictionary) -> MeshInstance3D:
@@ -40,15 +46,48 @@ static func creer(acc: Dictionary) -> MeshInstance3D:
 	cape.material_override = m
 	# Le mouvement sort un peu de la boîte d'origine : on l'élargit pour ne pas la voir disparaître.
 	cape.extra_cull_margin = 0.4
+	# Inclinaison vers l'arrière de la cape qui pend (degrés) : réglage « inclinaison ».
+	cape.set("_inclinaison", float(acc.get("inclinaison", 8.0)))
+	cape.set("_roulis", float(acc.get("rotation", [0, 0, 0])[2]))
 	return cape
+
+
+## Cap (rotation autour de la verticale) d'une base : pris sur la ligne des épaules (axe X),
+## qui reste horizontale même quand le torse se penche en avant.
+static func _cap(b: Basis) -> float:
+	var x := b.x
+	return atan2(-x.z, x.x)
+
+
+func _aplomb() -> void:
+	var parent := get_parent() as Node3D
+	if parent == null:
+		return
+	var rigide := parent.global_transform.basis.orthonormalized() * _base_locale
+	var bas := (-rigide.y).normalized()
+	# Cap du porteur (plus stable que celui du torse, qui se tord à la course) ; à défaut, celui du torse.
+	var cap := _cap(_porteur.global_transform.basis) if is_instance_valid(_porteur) else _cap(rigide)
+	# Base voulue : cap du porteur, tissu penché de « inclinaison » vers l'arrière, puis le
+	# roulis de l'accessoire (rotation Z d'apparences.json, la cape un peu sur une épaule).
+	var b := Basis(Vector3.UP, cap) * Basis(Vector3.RIGHT, deg_to_rad(_inclinaison)) * Basis(Vector3.BACK, deg_to_rad(_roulis))
+	var gt := global_transform
+	gt.basis = b.scaled(gt.basis.get_scale())
+	global_transform = gt
 
 
 func _process(delta: float) -> void:
 	var p := global_position
 	if not _pret:
+		_base_locale = transform.basis.orthonormalized()
+		# Le porteur : le premier ancêtre qui porte les animations (racine du personnage).
+		var n := get_parent()
+		while n != null and not n.has_meta("animations"):
+			n = n.get_parent()
+		_porteur = n as Node3D
 		_derniere = p
 		_pret = true
 		return
+	_aplomb()
 	var v := Vector2(p.x - _derniere.x, p.z - _derniere.z).length() / maxf(delta, 0.0001)
 	_derniere = p
 	# Marche ~2 m/s : la cape se décolle un peu ; course ~5 m/s : elle vole derrière.

@@ -11,8 +11,8 @@ vec3 cape_flotte(vec3 v, vec2 uv, float t) {
 	float ondule = sin(t * 1.7 + uv.x * 3.2 + uv.y * 2.4) * 0.022 + sin(t * 2.9 + uv.x * 7.0) * 0.008;
 	float lateral = sin(t * 1.3 + uv.y * 3.0) * 0.012;
 	// Vent léger toujours présent, plus l'élan de la course qui rejette la cape en arrière et un peu vers le haut.
-	v.z -= (ondule * ampleur_vent * (0.6 + 0.8 * elan) + elan * 0.26) * w;
-	v.y += elan * 0.09 * w * w;
+	v.z -= (ondule * ampleur_vent * (0.6 + 0.8 * elan) + elan * 0.42) * w;
+	v.y += elan * 0.16 * w * w;
 	v.x += lateral * ampleur_vent * w;
 	return v;
 }
