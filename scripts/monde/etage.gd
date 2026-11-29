@@ -199,6 +199,8 @@ func _creer_tour() -> void:
 		match str(c.get("type", "racine")):
 			"cascade":
 				_cascade_maitresse(c.pos, c.rayon)
+			"fracture":
+				_fracture_maitresse(c.pos, c.rayon)
 			"aucun":
 				pass
 			_:
@@ -331,6 +333,75 @@ func _cascade_maitresse(pos: Vector3, rayon: float) -> void:
 	col.shape = forme
 	col.position.y = 3.0
 	corps.add_child(col)
+
+
+## Le cœur de la Fracture : un gouffre fendu jusqu'au fond de la tour, d'où monte une colonne
+## de cristal veinée de lumière ambrée. Les mines de l'Empire mordent dedans.
+func _fracture_maitresse(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "FractureMaitresse"
+	corps.position = pos
+	add_child(corps)
+	var roche := _materiau(Color(0.30, 0.26, 0.23), false)
+	for i in 30:
+		var a := TAU * i / 30.0
+		var bloc := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.6, 0.8 + (i % 4) * 0.35, 1.6)
+		b.material = roche
+		bloc.mesh = b
+		bloc.position = Vector3(cos(a), 0.0, sin(a)) * rayon + Vector3(0.0, b.size.y / 2.0, 0.0)
+		bloc.rotation = Vector3(0.0, -a + PI / 2.0, (i % 3 - 1) * 0.12)
+		corps.add_child(bloc)
+	# Le vide : noir, avec une lueur de braise tout au fond.
+	var trou := MeshInstance3D.new()
+	var d := CylinderMesh.new()
+	d.top_radius = rayon - 0.4
+	d.bottom_radius = rayon - 0.4
+	d.height = 0.05
+	d.radial_segments = 48
+	var noir := StandardMaterial3D.new()
+	noir.albedo_color = Color(0.02, 0.015, 0.01)
+	noir.emission_enabled = true
+	noir.emission = Color(0.85, 0.45, 0.20)
+	noir.emission_energy_multiplier = 0.18
+	d.material = noir
+	trou.mesh = d
+	trou.position.y = 0.05
+	corps.add_child(trou)
+	# La colonne de cristal qui monte jusqu'au plafond, fendue et entamée par les mines.
+	var cristal := StandardMaterial3D.new()
+	cristal.albedo_color = Color(0.78, 0.66, 0.48, 0.85)
+	cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cristal.emission_enabled = true
+	cristal.emission = Color(0.95, 0.72, 0.42)
+	cristal.emission_energy_multiplier = 0.6
+	for k in 3:
+		var col := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = rayon * (0.22 - k * 0.04)
+		cyl.bottom_radius = rayon * (0.30 - k * 0.05)
+		cyl.height = 90.0
+		cyl.radial_segments = 6
+		cyl.material = cristal
+		col.mesh = cyl
+		col.position = Vector3(cos(k * 2.1), 0.0, sin(k * 2.1)) * rayon * 0.18 * k + Vector3(0.0, 45.0, 0.0)
+		col.rotation.z = (k - 1) * 0.03
+		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		corps.add_child(col)
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = Color(0.95, 0.70, 0.40)
+	lumiere.light_energy = 2.0
+	lumiere.omni_range = rayon * 2.2
+	lumiere.position.y = 4.0
+	corps.add_child(lumiere)
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 6.0
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = 3.0
+	corps.add_child(cs)
 
 
 ## Emmène le héros à un point d'un autre tronçon du même étage (barque, passage secret), en fondu.

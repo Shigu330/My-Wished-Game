@@ -35,6 +35,11 @@ const NOMS_ZONES := {
 	"res://scenes/zones/mareuil.tscn": "Mareuil",
 	"res://scenes/zones/bassins_lacs.tscn": "Lacs en escalier",
 	"res://scenes/zones/gouffre.tscn": "Gouffre d'Ondoire",
+	"res://scenes/etages/etage_3.tscn": "Étage 3 · La Fracture",
+	"res://scenes/zones/fracture_carreau.tscn": "Carreau de la mine",
+	"res://scenes/zones/fracture_galeries.tscn": "Galeries de cristal",
+	"res://scenes/zones/fracture_refuge.tscn": "Refuge des Cavés",
+	"res://scenes/zones/fracture_antre.tscn": "Antre du Mur",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -49,6 +54,10 @@ const ZONES := {
 	"mareuil": "res://scenes/zones/mareuil.tscn",
 	"lacs": "res://scenes/zones/bassins_lacs.tscn",
 	"gouffre": "res://scenes/zones/gouffre.tscn",
+	"carreau": "res://scenes/zones/fracture_carreau.tscn",
+	"galeries": "res://scenes/zones/fracture_galeries.tscn",
+	"refuge": "res://scenes/zones/fracture_refuge.tscn",
+	"antre": "res://scenes/zones/fracture_antre.tscn",
 }
 
 # --- Monde ---

@@ -104,6 +104,21 @@
 			"_doc_coeur": "Au cœur des Bassins, une colonne d'eau tombe du plafond dans un puits sans fond (type « cascade »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "cascade"},
 			"paroi": 128
+		},
+		"etage_3": {
+			"nom": "Étage 3 · La Fracture",
+			"scene": "res://scenes/etages/etage_3.tscn",
+			"musique": "etage_3",
+			"ambiance": {"ciel_haut": "#3a3130", "ciel_horizon": "#8a6d55", "brume": "#6e5a4a", "brume_densite": 0.014, "brume_basse": 0.10, "soleil": "#e6dccb", "soleil_energie": 0.8},
+			"troncons": {
+				"carreau": {"nom": "Carreau de la mine", "scene": "res://scenes/zones/fracture_carreau.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#5c5650", "feuilles": 0.0},
+				"galeries": {"nom": "Galeries de cristal", "scene": "res://scenes/zones/fracture_galeries.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#45403d", "feuilles": 0.0},
+				"refuge": {"nom": "Refuge des Cavés", "scene": "res://scenes/zones/fracture_refuge.tscn", "musique": "hameau", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#514b45", "feuilles": 0.0},
+				"antre": {"nom": "Antre du Mur", "scene": "res://scenes/zones/fracture_antre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b4540", "feuilles": 0.0}
+			},
+			"_doc_coeur": "Au cœur de la Fracture, un gouffre fendu jusqu'au fond de la tour, d'où monte une colonne de cristal ambré (type « fracture »).",
+			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "fracture"},
+			"paroi": 128
 		}
 	}
 }
