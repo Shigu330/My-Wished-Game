@@ -35,7 +35,8 @@
 	},
 	"voies_pacte": {
 		"porte_serment": {"serments_bonus": 0.5, "rupture_combats": 1},
-		"devoreur": {"par_tranche": 0.03, "possede_chance": 5}
+		"devoreur": {"par_tranche": 0.03, "possede_chance": 5},
+		"arpenteur": {"faces_bonus": 1}
 	},
 	"marchands": {
 		"_info": "L'alignement du héros en tête de l'équipe décide de l'accueil des marchands.",

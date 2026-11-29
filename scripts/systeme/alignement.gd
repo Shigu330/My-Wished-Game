@@ -129,16 +129,23 @@ static func preter_serment(id: String, id_serment: String) -> void:
 	e.serments = l
 
 
-## Rompre un Serment : son bonus est perdu pendant N combats (1 seul avec le passif du Porte-Serment).
+## Rompre un Serment : son bonus est perdu pendant N combats (1 seul avec Parole gardée, passif du Porte-Serment).
 static func rompre(id: String, id_serment: String, combats := -1) -> void:
 	var e := Partie.etat_heros(id)
 	var r: Dictionary = e.get("serments_rompus", {})
 	if combats <= 0:
 		combats = int(regles("serments").get("rupture_combats", 3))
-		if str(load("res://scripts/systeme/voies.gd").etat(id).get("voie", "")) == "porte_serment":
+		if a_passif(id, "serment_tenu"):
 			combats = int(regles("voies_pacte").get("porte_serment", {}).get("rupture_combats", 1))
 	r[id_serment] = combats
 	e.serments_rompus = r
+
+
+## Le héros a ce passif : celui de sa Voie (gratuit) ou un équipé.
+static func a_passif(id: String, id_passif: String) -> bool:
+	var V = load("res://scripts/systeme/voies.gd")
+	var e: Dictionary = V.etat(id)
+	return id_passif in (V.ouvert(id, str(e.get("voie", ""))).get("passifs", []) + e.get("passifs", []))
 
 
 ## Après chaque combat : un combat de pénitence en moins pour les Serments rompus avant ce combat.
@@ -181,19 +188,21 @@ static func bonus(id: String) -> Dictionary:
 		var fs := serment(str(s))
 		for k in fs.get("combat", {}):
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(fs.combat[k]) * mult_serment
-	# Dévoreur : chaque tranche de 10 d'Emprise donne ATQ et MAG +3 % ; la possession agit seule moins souvent.
+	# Dévoreur : chaque tranche de 10 d'Emprise donne ATQ et MAG +3 %.
 	if voie == "devoreur":
 		var dv: Dictionary = pacte.get("devoreur", {})
 		var tranches := int(emprise(id) / 10.0)
 		if tranches > 0:
 			for st in ["attaque", "magie"]:
 				mods.append([st, tranches * float(dv.get("par_tranche", 0.03)), "Dévoreur (Emprise %d)" % int(emprise(id))])
-		if speciaux.has("possede"):
-			speciaux["possede"] = float(dv.get("possede_chance", 5))
+	# Faim maîtrisée (passif du Dévoreur) : la possession agit seule moins souvent.
+	if speciaux.has("possede") and a_passif(id, "faim_sans_fin"):
+		speciaux["possede"] = float(pacte.get("devoreur", {}).get("possede_chance", 5))
 	if al == "neutre":
 		var eq := regles("equilibre")
 		speciaux["equilibre_moral"] = float(eq.get("reduction_moral", 0.1))
-		speciaux["equilibre_faces"] = float(eq.get("faces_par_combat", 1))
+		# Double face (passif de l'Arpenteur) : une face de plus par combat.
+		speciaux["equilibre_faces"] = float(eq.get("faces_par_combat", 1)) + (float(pacte.get("arpenteur", {}).get("faces_bonus", 1)) if a_passif(id, "equilibre_parfait") else 0.0)
 		if dans_equilibre(id):
 			for s in eq.get("mods", {}):
 				mods.append([str(s), float(eq.mods[s]), "Équilibre (entre −%d et +%d)" % [int(eq.get("zone", 20)), int(eq.get("zone", 20))]])

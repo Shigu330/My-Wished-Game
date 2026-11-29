@@ -138,9 +138,9 @@
 		"objets_puissants": {"nom": "Dosage", "voie": "alchimiste", "cout": 2, "desc": "Les objets utilisés en combat font 50 % d'effet en plus.", "combat": {"objets_mult": 0.5}},
 		"vision": {"nom": "Vision", "voie": "oracle", "cout": 1, "desc": "Voit 12 tours à l'avance au lieu de 8.", "combat": {"vision": 12}},
 		"lien_fusion": {"nom": "Lien profond", "voie": "lieur", "cout": 2, "desc": "Jauge de fusion +20 %.", "combat": {"jauge_fusion": 0.2}},
-		"serment_tenu": {"nom": "Serment tenu", "voie": "porte_serment", "cout": 2, "desc": "Une fois par combat, un allié qui devrait tomber reste à 1 PV.", "combat": {"serment_tenu": 1}},
-		"equilibre_parfait": {"nom": "Équilibre parfait", "voie": "arpenteur", "cout": 2, "desc": "ATQ, MAG, DÉF et RÉS +5 %.", "mods": {"attaque": 0.05, "magie": 0.05, "defense": 0.05, "resistance": 0.05}},
-		"faim_sans_fin": {"nom": "Faim sans fin", "voie": "devoreur", "cout": 2, "desc": "Chaque ennemi vaincu lui rend 10 % de ses PV max.", "combat": {"faim": 0.1}},
+		"serment_tenu": {"nom": "Parole gardée", "voie": "porte_serment", "cout": 2, "desc": "Rompre un Serment ne coûte qu'un combat de pénitence au lieu de trois.", "combat": {"parole_gardee": 1}},
+		"equilibre_parfait": {"nom": "Double face", "voie": "arpenteur", "cout": 2, "desc": "Utilise la face Bon ou Chaos de ses compétences deux fois par combat au lieu d'une.", "combat": {"faces_bonus": 1}},
+		"faim_sans_fin": {"nom": "Faim maîtrisée", "voie": "devoreur", "cout": 2, "desc": "Possédé, il n'agit seul que 5 % des tours au lieu de 10 %.", "combat": {"possession_maitrisee": 1}},
 		"langue_des_cristaux": {"nom": "Langue des cristaux", "voie": "batisseur", "cout": 2, "desc": "Les cristaux répondent : jauge de départ +150, dégâts magiques reçus −10 %.", "combat": {"jauge_depart": 150, "reduc_magique": 0.1}}
 	}
 }
