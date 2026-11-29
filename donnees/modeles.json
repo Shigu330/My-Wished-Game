@@ -483,15 +483,15 @@
   },
   "hermine": {
    "fichiers": [
-    "res://assets/creatures/fox.glb"
+    "res://assets/creatures/hermine_ia.glb"
    ],
    "hauteur": 0.42,
    "centrer": true,
-   "gris": 0.9,
+   "gris": 0.0,
    "teinte": [
-    1.6,
-    1.6,
-    1.6
+    0.92,
+    0.92,
+    0.95
    ]
   },
   "taureau": {
