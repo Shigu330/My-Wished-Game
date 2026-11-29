@@ -19,6 +19,8 @@
 | 09 | Charte visuelle et sonore | Direction artistique, interface, musique | [09-charte-visuelle-et-sonore.md](09-charte-visuelle-et-sonore.md) | [lien](https://claude.ai/artifact/KfZgNmLrzkd9HQaNnywCva) |
 | 10 | Plan de production | Phases, démo, multijoueur, risques, budget | [10-plan-de-production.md](10-plan-de-production.md) | [lien](https://claude.ai/artifact/V8L9CFxGDuqpfsAN4NgKQS) |
 | 11 | Annexe : ressources 3D | Sources gratuites de modèles et licences | [11-annexe-ressources-3d.md](11-annexe-ressources-3d.md) | |
+| 12 | Évolutions mythiques | Le mythe réel derrière chaque éveil et chaque forme légendaire | [12-evolutions-mythiques.md](12-evolutions-mythiques.md) | [lien](https://claude.ai/artifact/YJUen3Gk7g1tU9EWRGHAAv) |
+| 12 | Évolutions mythiques | Le mythe réel derrière chaque éveil et chaque forme légendaire, légendaires uniques | [12-evolutions-mythiques.md](12-evolutions-mythiques.md) | [lien](https://claude.ai/artifact/YJUen3Gk7g1tU9EWRGHAAv) |
 
 ## Formats
 

@@ -1,5 +1,5 @@
 {
-	"_info": "Animaux du Pacte (Bestiaire). affinite : élément naturel (+10 % de puissance, points ×1,25). pente_stats : +0,10 = +10 %. eveils : nom au stade 2 selon l'élément. Les formes du stade 3 viennent de formes.json.",
+	"_info": "Animaux du Pacte (Bestiaire). affinite : élément naturel (+10 % de puissance, points ×1,25). pente_stats : +0,10 = +10 %. eveils : nom au stade 2 selon l'élément. mythes : le mythe réel derrière chaque éveil et la forme légendaire (récit montré en jeu, source pour les auteurs de mods). Les formes du stade 3 viennent de formes.json.",
 	"animaux": {
 		"renard_roux": {
 			"nom": "Renard roux",
@@ -11,20 +11,21 @@
 				"defense": -0.1
 			},
 			"eveils": {
-				"feu": "Renard de braise",
-				"vent": "Renard des bises",
-				"foudre": "Renard fulgurant",
-				"eau": "Renard des brumes",
-				"flore": "Renard-fougère",
-				"terre": "Renard d'ocre",
-				"faune": "Grand renard à trois queues"
+				"feu": "Renard aux feux follets",
+				"vent": "Renard de Teumesse",
+				"foudre": "Renard des aurores",
+				"eau": "Renard des noces de pluie",
+				"flore": "Renard d'Inari",
+				"terre": "Renard des tertres",
+				"faune": "Maître Renart"
 			},
 			"legendaire": {
-				"nom": "Renard aux neuf queues",
+				"nom": "Kyūbi, le renard aux neuf queues",
 				"effet": "Neuf queues de flamme qui dessinent une aurore au-dessus du combat.", "pouvoir": {"texte": "Toute l'équipe : Précision +10 ; lui : MAG +15 %.", "effets_equipe": [["precision", 10]], "effets_soi": [["magie", 0.15]]}
 			},
 			"nature": "Pelage couleur de flamme, chasse au crépuscule quand le ciel rougeoie.",
 			"legende": "En Finlande, les aurores boréales s'appellent « les feux du renard » : sa queue ferait jaillir des étincelles en balayant la neige. En Asie, le renard magicien gagne une queue tous les cent ans.",
+			"mythes": {"feu": {"mythe": "Kitsunebi, les « feux de renard »", "recit": "Les renards allument des lueurs flottantes la nuit.", "source": "Japon, folklore d'Edo (Toriyama Sekien)"}, "vent": {"mythe": "Le renard de Teumesse, que nul ne peut attraper", "recit": "Le renard le plus rapide qui soit, destiné à n'être jamais rattrapé.", "source": "Grèce (Ovide, Métamorphoses VII ; Apollodore)"}, "foudre": {"mythe": "Revontulet, « les feux du renard »", "recit": "Sa queue fait jaillir des étincelles sur la neige et allume les aurores.", "source": "Finlande (folklore finnois et same)"}, "eau": {"mythe": "Kitsune no yomeiri, la pluie sous le soleil", "recit": "Quand il pleut au soleil, un renard se marie : une pluie fine l'accompagne.", "source": "Japon (folklore)"}, "flore": {"mythe": "Les messagers de la déesse du riz", "recit": "Gardien des récoltes : épi dans la gueule, cordelette rouge au cou.", "source": "Japon (sanctuaire Fushimi Inari, Kyoto)"}, "terre": {"mythe": "Gumiho et huli jing, renards des vieilles tombes", "recit": "Ils vivent sous les tertres funéraires.", "source": "Corée et Chine (Taiping Guangji, contes coréens)"}, "faune": {"mythe": "Renart le goupil", "recit": "La ruse animale à l'état pur.", "source": "France (Roman de Renart, XIIe–XIIIe s.)"}, "legendaire": {"mythe": "Jiuweihu, puis Tamamo-no-Mae", "recit": "Un renard magicien qui gagne une queue tous les cent ans, jusqu'à neuf.", "source": "Chine (Shanhaijing) puis Japon"}, "alignement": "Bon : zenko, renard céleste doré au service d'Inari. Chaos : yako, la renarde Tamamo-no-Mae qui trompe et dévore."},
 			"competences_depart": [
 				"charge",
 				"flammeche"
@@ -40,20 +41,21 @@
 				"pv_max": -0.1
 			},
 			"eveils": {
-				"feu": "Milan tison",
-				"vent": "Milan des hauteurs",
-				"foudre": "Milan-éclair",
-				"eau": "Milan pêcheur",
-				"flore": "Milan des cimes",
-				"terre": "Milan des falaises",
-				"faune": "Grand milan"
+				"feu": "Faucon-tison",
+				"vent": "Stratim",
+				"foudre": "Anzû",
+				"eau": "Oiseau du Stymphale",
+				"flore": "Simurgh des graines",
+				"terre": "Alicanto",
+				"faune": "Bourreau du Caucase"
 			},
 			"legendaire": {
-				"nom": "Voleur de feu",
+				"nom": "Garuda",
 				"effet": "Il porte une branche ardente dans ses serres et sème le feu sur toute la rangée.", "pouvoir": {"texte": "ATQ +15 % et Critique +15.", "effets_soi": [["attaque", 0.15], ["critique", 15]]}
 			},
 			"nature": "Rapace observé en Australie en train de saisir des brindilles en feu pour propager les incendies et faire fuir ses proies.",
-			"legende": "Les peuples aborigènes racontaient ces « oiseaux pyromanes » bien avant que la science les confirme : un vrai voleur de feu.",
+			"legende": "Les peuples aborigènes d'Australie racontaient ces « oiseaux pyromanes » bien avant que la science les confirme. En Inde, Garuda, roi des oiseaux, brillait comme le feu à sa naissance, et un cousin du milan passe pour son incarnation.",
+			"mythes": {"feu": {"mythe": "Les « oiseaux pyromanes »", "recit": "Ils portent des braises pour étendre les feux de brousse : le milan noir en fait vraiment partie.", "source": "Australie, savoirs aborigènes du Territoire du Nord (confirmés par Bonta et al., 2017)"}, "vent": {"mythe": "Stratim, mère des oiseaux et des tempêtes", "recit": "Quand elle bat des ailes sur la mer, la tempête se lève.", "source": "Russie (Livre de la colombe, chants spirituels)"}, "foudre": {"mythe": "Anzû, l'oiseau-tempête voleur", "recit": "Il vole les Tablettes des destins : un voleur, comme le milan qui chaparde.", "source": "Mésopotamie (Épopée d'Anzû)"}, "eau": {"mythe": "Les oiseaux du lac Stymphale", "recit": "Oiseaux des marais aux plumes de bronze tranchantes.", "source": "Grèce (Apollodore II, 6e travail d'Héraclès)"}, "flore": {"mythe": "Le Simurgh, sur l'Arbre de toutes les graines", "recit": "Son envol secoue l'arbre et sème toutes les plantes du monde.", "source": "Perse (Bundahishn ; Shahnameh de Ferdowsi)"}, "terre": {"mythe": "Alicanto, l'oiseau des mines", "recit": "Il mange l'or et l'argent des filons et luit dans le noir : un oiseau des profondeurs.", "source": "Chili (mineurs du désert d'Atacama)"}, "faune": {"mythe": "L'aigle qui ronge le foie de Prométhée", "recit": "Le chasseur envoyé contre le voleur du feu.", "source": "Grèce (Hésiode, Théogonie)"}, "legendaire": {"mythe": "Garuda, roi des oiseaux", "recit": "À sa naissance il brille comme le feu, au point que les dieux le prennent pour Agni. En Asie, un cousin du milan passe pour son incarnation.", "source": "Inde (Mahabharata, Adi Parva)"}, "alignement": "Bon : Garuda protecteur, ennemi des serpents. Chaos : Anzû le voleur, plumes noircies."},
 			"competences_depart": [
 				"charge",
 				"flammeche"
@@ -69,13 +71,13 @@
 				"vitesse": -0.1
 			},
 			"eveils": {
-				"feu": "Taureau d'airain",
-				"vent": "Taureau des steppes",
-				"foudre": "Taureau-tonnerre",
-				"eau": "Taureau des fleuves",
-				"flore": "Taureau des prés",
-				"terre": "Taureau de granit",
-				"faune": "Aurochs"
+				"feu": "Bœuf du Soleil",
+				"vent": "Taureau céleste",
+				"foudre": "Taureau d'Europe",
+				"eau": "Taureau de la mer",
+				"flore": "Apis",
+				"terre": "Kujata",
+				"faune": "Taureau brun de Cooley"
 			},
 			"legendaire": {
 				"nom": "Taureau de Colchide",
@@ -83,6 +85,7 @@
 			},
 			"nature": "Masse, charge, sang chaud : le taureau s'échauffe avant de foncer.",
 			"legende": "Dans la légende de la Toison d'or, les taureaux de Colchide ont des sabots de bronze et soufflent le feu.",
+			"mythes": {"feu": {"mythe": "Les troupeaux d'Hélios", "recit": "Bêtes sacrées du soleil : y toucher attire la colère du ciel.", "source": "Grèce (Odyssée, chant XII)"}, "vent": {"mythe": "Gugalanna, le Taureau du ciel", "recit": "Il descend du ciel, et chacun de ses souffles ouvre un gouffre.", "source": "Mésopotamie (Épopée de Gilgamesh, tablette VI)"}, "foudre": {"mythe": "Zeus changé en taureau blanc", "recit": "Le dieu de la foudre lui-même, sous forme de taureau.", "source": "Grèce (Ovide, Métamorphoses II)"}, "eau": {"mythe": "Le taureau de Crète sorti des flots", "recit": "Envoyé par Poséidon, il sort de la mer.", "source": "Grèce (Apollodore II, 7e travail d'Héraclès)"}, "flore": {"mythe": "Apis", "recit": "Taureau de la fertilité, marqué de taches sacrées.", "source": "Égypte (Hérodote III, 28)"}, "terre": {"mythe": "Kuyūthā, le taureau qui porte la Terre", "recit": "Il porte le monde sur son dos.", "source": "Monde arabo-persan (al-Qazwini, Merveilles de la création, XIIIe s.)"}, "faune": {"mythe": "Donn Cúailnge", "recit": "Le taureau le plus puissant d'Irlande, cause d'une guerre entière.", "source": "Irlande (Táin Bó Cúailnge)"}, "legendaire": {"mythe": "Les Khalkotauroi", "recit": "Sabots de bronze et souffle de feu.", "source": "Grèce (Apollonios de Rhodes, Argonautiques III)"}, "alignement": "Bon : Apis doré et paisible. Chaos : bronze noirci et fumant."},
 			"competences_depart": [
 				"charge",
 				"flammeche"
@@ -98,13 +101,13 @@
 				"pv_max": -0.1
 			},
 			"eveils": {
-				"feu": "Aigle solaire",
-				"vent": "Aigle des crêtes",
-				"foudre": "Aigle-tonnerre",
-				"eau": "Aigle des mers",
-				"flore": "Aigle des forêts",
-				"terre": "Aigle des pierres",
-				"faune": "Aigle de Haast"
+				"feu": "Aigle-soleil",
+				"vent": "Hræsvelgr",
+				"foudre": "Aigle porte-foudre",
+				"eau": "Ziz",
+				"flore": "Aigle d'Yggdrasil",
+				"terre": "Aigle des diamants",
+				"faune": "Pouākai"
 			},
 			"legendaire": {
 				"nom": "Roc",
@@ -112,6 +115,7 @@
 			},
 			"nature": "Plane des heures sur les courants chauds sans battre des ailes et pique à plus de 200 km/h.",
 			"legende": "Oiseau du roi des dieux chez les Grecs et les Romains, messager du ciel dans presque toutes les cultures.",
+			"mythes": {"feu": {"mythe": "Cuauhtli, l'aigle qui est le soleil", "recit": "Pour les Mexicas, le soleil levant est un aigle.", "source": "Mexique aztèque (Codex de Florence, Sahagún)"}, "vent": {"mythe": "Hræsvelgr, le géant-aigle", "recit": "Chaque battement de ses ailes fait souffler le vent sur le monde.", "source": "Scandinavie (Edda poétique, Vafþrúðnismál 37)"}, "foudre": {"mythe": "L'aigle de Zeus qui porte ses éclairs", "recit": "Il tient la foudre dans ses serres.", "source": "Grèce (Pindare, Pythique I ; Hésiode)"}, "eau": {"mythe": "Ziz", "recit": "Si grand qu'il marche dans la mer avec de l'eau aux chevilles.", "source": "Tradition juive (Talmud, Bava Batra 73b)"}, "flore": {"mythe": "L'aigle perché au sommet de l'arbre-monde", "recit": "Il veille sur l'arbre-monde.", "source": "Scandinavie (Edda en prose, Gylfaginning 16)"}, "terre": {"mythe": "Les aigles de la vallée des diamants", "recit": "Il remonte les diamants du fond d'un gouffre.", "source": "Monde arabe (Mille et une nuits, 2e voyage de Sindbad)"}, "faune": {"mythe": "Pouākai, l'aigle géant", "recit": "Un aigle immense qui chassait les moas, et peut-être les hommes.", "source": "Nouvelle-Zélande (traditions maories ; l'aigle de Haast, réel)"}, "legendaire": {"mythe": "Le Rukh", "recit": "L'oiseau géant capable d'emporter un éléphant.", "source": "Monde arabo-persan (Mille et une nuits ; Marco Polo)"}, "alignement": "Bon : plumes blanc et or de l'aigle de Zeus. Chaos : Hræsvelgr, rapace charognard."},
 			"competences_depart": [
 				"charge",
 				"rafale"
@@ -127,20 +131,21 @@
 				"defense": -0.1
 			},
 			"eveils": {
-				"feu": "Martinet des cendres",
-				"vent": "Martinet sans-pattes",
-				"foudre": "Martinet-étincelle",
-				"eau": "Martinet des cascades",
-				"flore": "Martinet des feuilles",
-				"terre": "Martinet des falaises",
-				"faune": "Martinet géant"
+				"feu": "Oiseau de feu",
+				"vent": "Merlette",
+				"foudre": "Raichō",
+				"eau": "Alcyon",
+				"flore": "Colibri des guerriers",
+				"terre": "Ababil",
+				"faune": "Guácharo"
 			},
 			"legendaire": {
-				"nom": "Apode éternel",
+				"nom": "Huma",
 				"effet": "Ne touche jamais le sol : immunisé aux effets de terrain, joue toujours parmi les premiers.", "pouvoir": {"texte": "Jauge de départ +400 et VIT +20 % : joue presque toujours en premier.", "speciaux": {"jauge_depart": 400}, "effets_soi": [["vitesse", 0.2]]}
 			},
 			"nature": "Reste en vol jusqu'à dix mois d'affilée : il mange, boit et dort dans le ciel.",
-			"legende": "On le croyait sans pattes. Les blasons médiévaux en ont tiré la merlette, oiseau qui ne se pose jamais.",
+			"legende": "On le croyait sans pattes : les blasons en ont tiré la merlette. En Perse, le Huma vole toute sa vie sans jamais se poser, et celui que son ombre touche devient roi.",
+			"mythes": {"feu": {"mythe": "Jar-ptitsa", "recit": "Une seule de ses plumes éclaire toute une salle.", "source": "Russie (contes recueillis par Afanassiev)"}, "vent": {"mythe": "La merlette, oiseau sans pattes", "recit": "Le martinet ne se pose presque jamais : les blasons en ont fait un oiseau sans pattes.", "source": "France (héraldique médiévale)"}, "foudre": {"mythe": "Raichō, l'oiseau-tonnerre", "recit": "Oiseau des montagnes qui protège de la foudre.", "source": "Japon (monts Tateyama)"}, "eau": {"mythe": "Alcyone et Céyx changés en oiseaux", "recit": "Quand il niche, la mer se calme : les « jours alcyoniens ».", "source": "Grèce (Ovide, Métamorphoses XI)"}, "flore": {"mythe": "Les âmes des guerriers revenues en colibris", "recit": "Les âmes des guerriers tombés reviennent butiner les fleurs.", "source": "Mexique aztèque (Codex de Florence)"}, "terre": {"mythe": "Les oiseaux Ababil", "recit": "Une nuée qui lâche des pierres d'argile ; en persan, « abābil » désigne justement le martinet.", "source": "Arabie (Coran, sourate 105 « L'Éléphant »)"}, "faune": {"mythe": "Le guácharo, l'oiseau des âmes", "recit": "Il vit dans le noir des cavernes et crie comme des esprits.", "source": "Venezuela (grotte du Guácharo, Caripe)"}, "legendaire": {"mythe": "Huma, l'oiseau qui ne se pose jamais", "recit": "Il vole toute sa vie, et celui que son ombre touche devient roi.", "source": "Perse (poésie soufie, Hafez)"}, "alignement": "Bon : l'ombre du Huma qui bénit. Chaos : la nuée d'Ababil qui écrase."},
 			"competences_depart": [
 				"charge",
 				"rafale"
@@ -156,20 +161,21 @@
 				"attaque": -0.1
 			},
 			"eveils": {
-				"feu": "Effraie des braises",
-				"vent": "Effraie silencieuse",
-				"foudre": "Effraie spectrale",
-				"eau": "Effraie des brumes",
-				"flore": "Effraie des ruines",
-				"terre": "Effraie des cavernes",
-				"faune": "Grand-duc"
+				"feu": "Ulūka des lampes",
+				"vent": "Strix",
+				"foudre": "Effraie lumineuse",
+				"eau": "Kotan-kor-kamuy",
+				"flore": "Blodeuwedd",
+				"terre": "Ascalaphe",
+				"faune": "Lechuza"
 			},
 			"legendaire": {
-				"nom": "Messagère d'Athéna",
+				"nom": "Chouette d'Athéna",
 				"effet": "Voit tout : révèle les stats complètes et les intentions des ennemis.", "pouvoir": {"texte": "Toute l'équipe : Précision +10 et Esquive +5.", "effets_equipe": [["precision", 10], ["esquive", 5]]}
 			},
 			"nature": "Ses plumes frangées rendent son vol totalement silencieux.",
 			"legende": "Compagne de la déesse de la sagesse chez les Grecs ; ailleurs, messagère des esprits et des présages.",
+			"mythes": {"feu": {"mythe": "Ulūka, la chouette de Lakshmi", "recit": "La déesse arrive sur une chouette la nuit des lampes.", "source": "Inde (fête de Diwali, iconographie de Lakshmi)"}, "vent": {"mythe": "La strix, oiseau de nuit qui crie", "recit": "Son nom vient de « stridere », crisser : le cri dans le vent nocturne.", "source": "Rome (Ovide, Fastes VI)"}, "foudre": {"mythe": "Les chouettes lumineuses du Norfolk", "recit": "Des effraies qui brillaient la nuit, prises pour des feux follets.", "source": "Angleterre (observations de 1907–1908)"}, "eau": {"mythe": "Le dieu-hibou pêcheur qui garde le village", "recit": "Un hibou pêcheur, dieu protecteur.", "source": "Aïnous, Japon (Chants des dieux, Chiri Yukie, 1923)"}, "flore": {"mythe": "Blodeuwedd, faite de fleurs puis changée en chouette", "recit": "Une chouette née des fleurs.", "source": "Pays de Galles (Mabinogion, 4e branche)"}, "terre": {"mythe": "Ascalaphe, gardien des vergers des Enfers", "recit": "Changé en hibou sous la terre : le gardien des profondeurs.", "source": "Grèce (Ovide, Métamorphoses V)"}, "faune": {"mythe": "La lechuza, grande chouette-sorcière", "recit": "Une effraie géante qui chasse la nuit.", "source": "Mexique et sud des États-Unis (folklore)"}, "legendaire": {"mythe": "La chouette d'Athéna", "recit": "Elle voit tout.", "source": "Grèce (monnaies d'Athènes, culte d'Athéna)"}, "alignement": "Bon : la chouette d'Athéna. Chaos : la strix qui crie dans la nuit."},
 			"competences_depart": [
 				"charge",
 				"rafale"
@@ -185,20 +191,21 @@
 				"pv_max": -0.1
 			},
 			"eveils": {
-				"feu": "Hermine de braise",
-				"vent": "Hermine des bourrasques",
-				"foudre": "Hermine-éclair",
-				"eau": "Hermine des rives",
-				"flore": "Hermine des haies",
-				"terre": "Hermine des terriers",
-				"faune": "Glouton"
+				"feu": "Belette des colonnes de feu",
+				"vent": "Kamaitachi",
+				"foudre": "Huang Xian",
+				"eau": "Hermine de Bretagne",
+				"flore": "Belette à la rue",
+				"terre": "Galinthias",
+				"faune": "Carcajou"
 			},
 			"legendaire": {
-				"nom": "Bête-tonnerre",
+				"nom": "Raijū",
 				"effet": "Tombe avec la foudre, frappe deux fois par tour quand le ciel est chargé.", "pouvoir": {"texte": "Son attaque de base frappe deux fois une fois sur deux ; VIT +10 %.", "speciaux": {"double_frappe": 0.5}, "effets_soi": [["vitesse", 0.1]]}
 			},
 			"nature": "Attaque d'un bond fulgurant ; sa « danse » saccadée fascine ses proies avant le coup.",
 			"legende": "Au Japon, la bête-tonnerre tombe du ciel avec l'éclair ; on la représente souvent comme une belette d'un blanc bleuté.",
+			"mythes": {"feu": {"mythe": "Itachi no hibashira, colonne de feu des belettes", "recit": "Des belettes rassemblées font monter une colonne de feu qui annonce un incendie.", "source": "Japon (folklore)"}, "vent": {"mythe": "Kamaitachi, la belette-faux", "recit": "Elle chevauche les tourbillons et entaille sans qu'on la voie.", "source": "Japon (Toriyama Sekien, 1776)"}, "foudre": {"mythe": "Huang Xian, l'Immortel belette", "recit": "Un esprit qui saisit les gens comme une décharge.", "source": "Chine du Nord-Est (culte des Cinq Grands Immortels)"}, "eau": {"mythe": "L'hermine qui refuse de se salir", "recit": "Elle se laisse prendre plutôt que de traverser la boue.", "source": "France, Bretagne (devise « Plutôt la mort que la souillure »)"}, "flore": {"mythe": "La belette qui mange de la rue avant d'affronter les serpents", "recit": "Une herbe qui la protège du venin, même celui du basilic.", "source": "Rome (Pline, Histoire naturelle VIII et XX)"}, "terre": {"mythe": "Galinthias, changée en belette, compagne d'Hécate", "recit": "La compagne de la déesse des carrefours et des souterrains.", "source": "Grèce (Antoninus Liberalis, Métamorphoses 29)"}, "faune": {"mythe": "Kuekuatsheu, le carcajou farceur", "recit": "Le glouton est un cousin de l'hermine, en bien plus féroce.", "source": "Innus, Québec et Labrador"}, "legendaire": {"mythe": "Raijū, la bête-tonnerre", "recit": "Elle tombe avec la foudre ; on la peint souvent en belette.", "source": "Japon (Toriyama Sekien ; folklore d'Edo)"}, "alignement": "Bon : l'hermine blanche de Bretagne. Chaos : la kamaitachi qui taillade."},
 			"competences_depart": [
 				"charge",
 				"eclair"
@@ -214,20 +221,21 @@
 				"magie": -0.1
 			},
 			"eveils": {
-				"feu": "Bouc de soufre",
-				"vent": "Bouc des crêtes",
-				"foudre": "Bouc-tonnerre",
-				"eau": "Bouc des cascades",
-				"flore": "Bouc des alpages",
-				"terre": "Bouquetin de granit",
-				"faune": "Markhor"
+				"feu": "Bélier d'Agni",
+				"vent": "Chrysomallos",
+				"foudre": "Égide d'Amalthée",
+				"eau": "Chèvre-poisson",
+				"flore": "Heiðrún",
+				"terre": "Akerbeltz",
+				"faune": "Bouc de Yule"
 			},
 			"legendaire": {
-				"nom": "Bouc du char",
+				"nom": "Tanngrisnir",
 				"effet": "Une fois par combat, revient à la vie avec 30 % de ses PV.", "pouvoir": {"texte": "Une fois par combat, revient à la vie avec 30 % de ses PV.", "speciaux": {"renaissance": 0.3}}
 			},
 			"nature": "Grimpe aux crêtes où tombent les orages ; ses coups de tête claquent comme le tonnerre.",
 			"legende": "Le dieu du tonnerre nordique voyage sur un char tiré par deux boucs. Il les mange le soir et les ressuscite chaque matin avec son marteau.",
+			"mythes": {"feu": {"mythe": "Le bélier, monture d'Agni", "recit": "Le dieu du feu chevauche un bélier.", "source": "Inde (iconographie védique et hindoue)"}, "vent": {"mythe": "Le bélier à la toison d'or qui vole", "recit": "Il emporte Phrixos à travers le ciel.", "source": "Grèce (Apollodore I, 9)"}, "foudre": {"mythe": "Amalthée, la chèvre qui nourrit Zeus", "recit": "Sa peau devient l'égide, le bouclier de la foudre.", "source": "Grèce (Callimaque ; Hygin)"}, "eau": {"mythe": "Suhurmašu, la chèvre-poisson d'Enki", "recit": "La bête des eaux profondes du dieu Enki.", "source": "Mésopotamie (sceaux et bornes kassites ; ancêtre du Capricorne)"}, "flore": {"mythe": "Heiðrún", "recit": "Elle broute l'arbre Lærad sur le toit du Valhalla et donne l'hydromel.", "source": "Scandinavie (Edda, Grímnismál 25)"}, "terre": {"mythe": "Akerbeltz, le bouc noir protecteur", "recit": "Esprit des grottes qui protège les bêtes.", "source": "Pays basque (mythologie basque)"}, "faune": {"mythe": "Julbocken", "recit": "L'héritier populaire des boucs de Thor.", "source": "Scandinavie (traditions de Noël)"}, "legendaire": {"mythe": "Les boucs du char de Thor", "recit": "Mangés le soir, ressuscités le matin.", "source": "Scandinavie (Edda en prose, Gylfaginning 44)"}, "alignement": "Bon : Amalthée nourricière. Chaos : bouc noir du sabbat, cornes fendues."},
 			"competences_depart": [
 				"charge",
 				"eclair"
@@ -243,20 +251,21 @@
 				"defense": -0.1
 			},
 			"eveils": {
-				"feu": "Anguille ardente",
-				"vent": "Anguille volante",
-				"foudre": "Anguille-dynamo",
-				"eau": "Anguille des abysses",
-				"flore": "Anguille des roseaux",
-				"terre": "Anguille des grottes",
-				"faune": "Murène géante"
+				"feu": "Xiuhcoatl",
+				"vent": "Jaculus",
+				"foudre": "Narkē",
+				"eau": "Taniwha",
+				"flore": "Tuna",
+				"terre": "Namazu",
+				"faune": "Oilliphéist"
 			},
 			"legendaire": {
-				"nom": "Serpent d'éclair",
+				"nom": "Avanyu",
 				"effet": "Nage dans l'air comme dans l'eau ; ses décharges sautent d'un ennemi mouillé à l'autre.", "pouvoir": {"texte": "MAG +20 %, et ses coups ignorent 15 % de la DÉF ou de la RÉS.", "speciaux": {"perforation": 0.15}, "effets_soi": [["magie", 0.2]]}
 			},
 			"nature": "Produit des décharges allant jusqu'à 860 volts, le record du monde animal.",
-			"legende": "Les médecins antiques utilisaient les poissons électriques contre les maux de tête : la foudre qui guérit.",
+			"legende": "Les médecins antiques soignaient les maux de tête avec des poissons électriques. Au Nouveau-Mexique, le serpent d'eau Avanyu garde les sources, et sa langue est un éclair.",
+			"mythes": {"feu": {"mythe": "Le serpent de feu", "recit": "L'arme du dieu soleil : un serpent de braise.", "source": "Mexique aztèque (mythe de Huitzilopochtli)"}, "vent": {"mythe": "Le jaculus, serpent-javelot", "recit": "Il se lance des arbres comme un javelot.", "source": "Rome (Lucain, Pharsale IX ; Pline VIII)"}, "foudre": {"mythe": "La torpille qui engourdit", "recit": "Les médecins l'utilisaient contre les maux de tête : la foudre qui soigne et qui fige.", "source": "Grèce et Rome (Platon, Ménon 80a ; Scribonius Largus)"}, "eau": {"mythe": "Taniwha, gardien des eaux", "recit": "Souvent une anguille géante qui protège ou dévore.", "source": "Nouvelle-Zélande (traditions maories)"}, "flore": {"mythe": "Tuna, l'anguille dont la tête devient le cocotier", "recit": "Une plante qui naît d'une anguille.", "source": "Polynésie (mythe de Hina et Tuna)"}, "terre": {"mythe": "Ōnamazu, le poisson-chat des séismes", "recit": "Il dort sous la terre et la fait trembler.", "source": "Japon (estampes namazu-e, 1855)"}, "faune": {"mythe": "L'Oilliphéist", "recit": "Le monstre qui creuse le lit du Shannon en fuyant.", "source": "Irlande (légende de saint Patrick)"}, "legendaire": {"mythe": "Avanyu, serpent d'eau à la langue d'éclair", "recit": "Gardien des eaux dont la langue est un éclair.", "source": "Tewa, Nouveau-Mexique"}, "alignement": "Bon : Avanyu gardien des sources. Chaos : l'Oilliphéist dévoreur."},
 			"competences_depart": [
 				"charge",
 				"eclair"
@@ -272,20 +281,21 @@
 				"pv_max": -0.1
 			},
 			"eveils": {
-				"feu": "Loutre des sources chaudes",
-				"vent": "Loutre des écumes",
-				"foudre": "Loutre crépitante",
-				"eau": "Loutre des marées",
-				"flore": "Loutre des nénuphars",
-				"terre": "Loutre des galets",
-				"faune": "Loutre géante"
+				"feu": "Loutre de saint Cuthbert",
+				"vent": "Kawauso",
+				"foudre": "Roi des loutres",
+				"eau": "Udra",
+				"flore": "Loutre du varech",
+				"terre": "Loutre aux offrandes",
+				"faune": "Dobhar-chú"
 			},
 			"legendaire": {
-				"nom": "Loutre d'or",
+				"nom": "Ótr",
 				"effet": "Chaque victoire rapporte plus de butin ; elle protège l'allié qu'elle tient par la patte.", "pouvoir": {"texte": "Chance d'objet +25 % ; encaisse 30 % des coups portés à un allié sous 30 % de ses PV.", "speciaux": {"chance_objet": 0.25, "couverture": 0.3}}
 			},
 			"nature": "Se sert de galets comme outils ; les loutres de mer se tiennent la patte pour ne pas dériver en dormant.",
 			"legende": "Dans les mythes nordiques, un être changé en loutre est tué, et sa famille exige une rançon d'or : l'origine d'un trésor maudit.",
+			"mythes": {"feu": {"mythe": "Les loutres qui réchauffent le saint", "recit": "Elles sèchent et réchauffent ses pieds glacés : une chaleur qui protège.", "source": "Angleterre (Bède le Vénérable, Vie de saint Cuthbert, VIIIe s.)"}, "vent": {"mythe": "Kawauso, la loutre métamorphe", "recit": "Elle imite les voix et trompe les passants dans la brume.", "source": "Japon (folklore d'Ishikawa ; Toriyama Sekien)"}, "foudre": {"mythe": "Le roi des loutres", "recit": "Sa peau est un talisman qui détourne les coups : une loutre chargée qui renvoie les attaques.", "source": "Écosse (folklore des Highlands)"}, "eau": {"mythe": "Udra, le « chien d'eau » sacré", "recit": "Gardienne des eaux pures : la tuer était un crime grave.", "source": "Perse (Avesta, Vendidad 13–14)"}, "flore": {"mythe": "Les loutres de mer enroulées dans le varech", "recit": "Elles dorment enroulées dans les forêts d'algues.", "source": "Aléoutes, Alaska (récits sur l'origine des loutres de mer)"}, "terre": {"mythe": "La loutre qui aligne ses poissons sur la rive", "recit": "Elle dépose ses prises sur les pierres comme une offrande.", "source": "Chine (Livre des Rites, Yueling)"}, "faune": {"mythe": "Dobhar-chú, le chien des eaux", "recit": "Le roi féroce des loutres, gros comme un chien.", "source": "Irlande (pierre tombale de Glenade, 1722)"}, "legendaire": {"mythe": "Ótr, la loutre d'or", "recit": "Sa rançon d'or devient un trésor maudit.", "source": "Scandinavie (Edda, Reginsmál)"}, "alignement": "Bon : la loutre de Cuthbert, qui réchauffe. Chaos : Ótr et l'or maudit."},
 			"competences_depart": [
 				"charge",
 				"onde"
@@ -301,20 +311,21 @@
 				"attaque": -0.1
 			},
 			"eveils": {
-				"feu": "Rainette braise",
-				"vent": "Rainette planeuse",
-				"foudre": "Rainette des orages",
-				"eau": "Rainette des pluies",
-				"flore": "Rainette des feuilles",
-				"terre": "Crapaud de pierre",
-				"faune": "Grenouille-taureau"
+				"feu": "Grenouille d'or",
+				"vent": "Pluie de grenouilles",
+				"foudre": "Crapaud oncle du Ciel",
+				"eau": "Uo",
+				"flore": "Heqet",
+				"terre": "Crapaud à la pierre",
+				"faune": "Ōgama"
 			},
 			"legendaire": {
-				"nom": "Mère des pluies",
+				"nom": "Tiddalik",
 				"effet": "Fait tomber une pluie douce qui soigne toute l'équipe à chaque tour.", "pouvoir": {"texte": "Toute l'équipe régénère 3 % de ses PV max par tour.", "effets_equipe": [["regen", 0.03]]}
 			},
 			"nature": "Chante juste avant la pluie ; respire en partie par la peau, toujours humide.",
-			"legende": "Dans de nombreuses cultures, les grenouilles appellent la pluie. En Égypte, une déesse à tête de grenouille veillait sur les naissances.",
+			"legende": "Partout, les grenouilles appellent la pluie. En Australie, on raconte que Tiddalik but toute l'eau du monde, et qu'il fallut le faire rire pour que les rivières reviennent.",
+			"mythes": {"feu": {"mythe": "Huaca, la grenouille dorée", "recit": "On dit qu'elle se change en or et porte chance.", "source": "Panama (folklore)"}, "vent": {"mythe": "Les pluies de grenouilles", "recit": "Les tornades les soulèvent : elle tombe du ciel.", "source": "Grèce antique (Athénée, Deipnosophistes) et récits européens"}, "foudre": {"mythe": "Le crapaud qui fit procès au Ciel", "recit": "Il force l'Empereur de jade à envoyer l'orage et la pluie.", "source": "Vietnam (conte populaire)"}, "eau": {"mythe": "Les grenouilles uo, musiciennes de Chaac", "recit": "Elles annoncent la pluie du dieu Chaac.", "source": "Maya (Yucatán, rite du Cha-Chaac)"}, "flore": {"mythe": "Heqet", "recit": "Déesse-grenouille des naissances et de la crue fertile.", "source": "Égypte ancienne"}, "terre": {"mythe": "La crapaudine, pierre cachée dans la tête du crapaud", "recit": "Sa pierre guérit les poisons : un soin de terre.", "source": "Europe (Pline ; Shakespeare, Comme il vous plaira)"}, "faune": {"mythe": "Le crapaud géant de Jiraiya", "recit": "La bête géante du héros ninja.", "source": "Japon (Jiraiya Gōketsu Monogatari, 1839)"}, "legendaire": {"mythe": "Tiddalik, la grenouille qui but toute l'eau", "recit": "Quand elle rit enfin, toute l'eau revient au monde.", "source": "Australie, Gunai/Kurnai (Victoria)"}, "alignement": "Bon : Heqet qui veille. Chaos : Tiddalik assoiffée, qui prend toute l'eau."},
 			"competences_depart": [
 				"charge",
 				"onde"
@@ -330,13 +341,13 @@
 				"defense": -0.1
 			},
 			"eveils": {
-				"feu": "Héron de braise",
-				"vent": "Héron des vents",
-				"foudre": "Héron-éclair",
-				"eau": "Héron des lagunes",
-				"flore": "Héron des roselières",
-				"terre": "Héron des grèves",
-				"faune": "Bec-en-sabot"
+				"feu": "Phénix",
+				"vent": "Grue d'Ibycos",
+				"foudre": "Aosagibi",
+				"eau": "Grue de Manannán",
+				"flore": "Héron d'Aztlán",
+				"terre": "Héron d'Ardée",
+				"faune": "Kōtuku"
 			},
 			"legendaire": {
 				"nom": "Bennu",
@@ -344,6 +355,7 @@
 			},
 			"nature": "Pêcheur immobile pendant de longues minutes, puis coup de bec instantané.",
 			"legende": "Le Bennu, héron sacré d'Égypte, renaissait avec la crue du Nil. Les Grecs en ont tiré le phénix.",
+			"mythes": {"feu": {"mythe": "Le phénix", "recit": "Né du héron sacré d'Égypte.", "source": "Grèce (Hérodote II, 73)"}, "vent": {"mythe": "Les grues qui vengent le poète Ibycos", "recit": "Elles passent dans le ciel et dénoncent les meurtriers.", "source": "Grèce (Plutarque)"}, "foudre": {"mythe": "Aosagibi, le héron qui luit", "recit": "Un héron dont le plumage brille d'une lumière bleue la nuit.", "source": "Japon (Toriyama Sekien)"}, "eau": {"mythe": "Le sac en peau de grue du dieu de la mer", "recit": "Le trésor du dieu de la mer gardé dans une peau d'échassier.", "source": "Irlande (cycle de Finn)"}, "flore": {"mythe": "Aztlán, « le pays des hérons blancs »", "recit": "La terre d'origine des Mexicas, faite de roseaux et de hérons.", "source": "Mexique aztèque (Codex Boturini)"}, "terre": {"mythe": "L'oiseau né des cendres de la ville d'Ardée", "recit": "Un héron cendré né des ruines d'une ville brûlée.", "source": "Rome (Ovide, Métamorphoses XIV)"}, "faune": {"mythe": "Kōtuku, le héron blanc qu'on ne voit qu'une fois", "recit": "L'oiseau rare par excellence.", "source": "Nouvelle-Zélande (proverbe maori)"}, "legendaire": {"mythe": "Le Bennu", "recit": "Il renaît avec la crue du fleuve.", "source": "Égypte (Héliopolis)"}, "alignement": "Bon : le Bennu de la crue. Chaos : le héron d'Ardée, fils des cendres."},
 			"competences_depart": [
 				"charge",
 				"onde"
@@ -359,13 +371,13 @@
 				"defense": -0.1
 			},
 			"eveils": {
-				"feu": "Cerf de l'aube",
-				"vent": "Cerf des landes",
-				"foudre": "Cerf foudroyant",
-				"eau": "Cerf des gués",
-				"flore": "Cerf sylvestre",
-				"terre": "Cerf de pierre",
-				"faune": "Mégacéros"
+				"feu": "Biche de Cérynie",
+				"vent": "Cerf d'Yggdrasil",
+				"foudre": "Cerf de saint Hubert",
+				"eau": "Eikþyrnir",
+				"flore": "Cerf de Kasuga",
+				"terre": "Cerf des kourganes",
+				"faune": "Cerf merveilleux"
 			},
 			"legendaire": {
 				"nom": "Cerf blanc",
@@ -373,6 +385,7 @@
 			},
 			"nature": "Ses bois tombent et repoussent chaque année, comme les branches d'un arbre.",
 			"legende": "Le dieu cornu des Celtes portait des bois de cerf et régnait sur la forêt. Le cerf blanc guide les égarés dans les légendes.",
+			"mythes": {"feu": {"mythe": "La biche aux cornes d'or", "recit": "Cornes d'or et sabots de bronze.", "source": "Grèce (Apollodore II, 3e travail ; Pindare, Olympique III)"}, "vent": {"mythe": "Les quatre cerfs de l'arbre-monde", "recit": "Ils broutent les branches ; on les lit parfois comme les quatre vents.", "source": "Scandinavie (Edda, Grímnismál 33)"}, "foudre": {"mythe": "Le cerf à la croix de lumière", "recit": "Une lumière éclatante apparaît entre ses bois.", "source": "Ardennes, Belgique et France (légende de saint Hubert)"}, "eau": {"mythe": "Eikþyrnir", "recit": "De ses bois coule l'eau de tous les fleuves.", "source": "Scandinavie (Edda, Grímnismál 26)"}, "flore": {"mythe": "Les cerfs messagers des dieux", "recit": "Les messagers sacrés de la forêt.", "source": "Japon (sanctuaire Kasuga, Nara)"}, "terre": {"mythe": "Le cerf d'or des tombes scythes", "recit": "Le gardien d'or des tombes enterrées.", "source": "Scythes (tumulus de Kostromskaïa, VIIe–VIe s. av. J.-C.)"}, "faune": {"mythe": "Csodaszarvas", "recit": "Il entraîne les chasseurs Hunor et Magor vers une terre nouvelle.", "source": "Hongrie (Chronique de Simon de Kéza)"}, "legendaire": {"mythe": "Le cerf blanc et le dieu cornu", "recit": "Ses bois fleurissent et guident les égarés.", "source": "France (Chrétien de Troyes, Érec et Énide) et Gaule (Cernunnos)"}, "alignement": "Bon : le cerf blanc qui guide. Chaos : bois noircis et ronces du dieu cornu."},
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
@@ -388,13 +401,13 @@
 				"vitesse": -0.1
 			},
 			"eveils": {
-				"feu": "Paresseux braise",
-				"vent": "Paresseux des cimes",
-				"foudre": "Paresseux chargé",
-				"eau": "Paresseux nageur",
-				"flore": "Paresseux-mousse",
-				"terre": "Paresseux terrestre",
-				"faune": "Mégathérium"
+				"feu": "Curupira",
+				"vent": "Saci",
+				"foudre": "Paresseux de Tupã",
+				"eau": "Iara",
+				"flore": "Paresseux du Ceiba",
+				"terre": "Mylodon",
+				"faune": "Caipora"
 			},
 			"legendaire": {
 				"nom": "Mapinguari",
@@ -402,6 +415,7 @@
 			},
 			"nature": "Des algues vertes poussent dans sa fourrure et le camouflent dans les arbres.",
 			"legende": "En Amazonie, on parle du Mapinguari, géant velu de la forêt que certains rapprochent des paresseux géants disparus.",
+			"mythes": {"feu": {"mythe": "Curupira, gardien des forêts", "recit": "Le protecteur des bois aux cheveux de flammes.", "source": "Brésil (récits tupi ; José de Anchieta, 1560)"}, "vent": {"mythe": "Saci, qui voyage dans les tourbillons", "recit": "Il se cache dans les tourbillons de vent.", "source": "Brésil (folklore)"}, "foudre": {"mythe": "Tupã, le tonnerre", "recit": "La voix de l'orage.", "source": "Guarani (Paraguay, Brésil)"}, "eau": {"mythe": "Iara, la dame des eaux", "recit": "Le vrai paresseux a des algues vertes dans ses poils : la dame des eaux s'y cache.", "source": "Brésil (Amazonie)"}, "flore": {"mythe": "Yaxche, l'arbre du monde", "recit": "Le fromager qui relie le ciel et le monde d'en dessous.", "source": "Maya (livres du Chilam Balam)"}, "terre": {"mythe": "Le mylodon de la grotte", "recit": "Un paresseux géant qu'on a cru encore vivant dans une grotte de Patagonie.", "source": "Chili (Cueva del Milodón ; expéditions de 1899)"}, "faune": {"mythe": "Caipora, protectrice du gibier", "recit": "Elle protège les bêtes contre les chasseurs.", "source": "Brésil (Tupi)"}, "legendaire": {"mythe": "Mapinguari", "recit": "Le géant velu qui garde la forêt.", "source": "Amazonie (folklore)"}, "alignement": "Bon : Caipora, qui protège les bêtes. Chaos : Mapinguari, à la bouche dans le ventre."},
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
@@ -417,20 +431,21 @@
 				"pv_max": -0.1
 			},
 			"eveils": {
-				"feu": "Écureuil de braise",
-				"vent": "Écureuil volant",
-				"foudre": "Écureuil-étincelle",
-				"eau": "Écureuil des rives",
-				"flore": "Écureuil des chênes",
-				"terre": "Écureuil des terriers",
-				"faune": "Écureuil géant"
+				"feu": "Écureuil de Rama",
+				"vent": "Nobusuma",
+				"foudre": "Écureuil de Donar",
+				"eau": "Écureuil à voile",
+				"flore": "Écureuil de Connla",
+				"terre": "Tamia rayé",
+				"faune": "Écureuil du tsar Saltan"
 			},
 			"legendaire": {
-				"nom": "Coureur de l'arbre-monde",
+				"nom": "Ratatosk",
 				"effet": "Transmet un ordre : un allié rejoue immédiatement.", "pouvoir": {"texte": "Toute l'équipe : VIT +10 %.", "effets_equipe": [["vitesse", 0.1]]}
 			},
 			"nature": "Il enterre des graines et en oublie une partie : il plante des forêts entières.",
 			"legende": "Dans les mythes nordiques, un écureuil court sans cesse le long de l'arbre-monde pour porter les messages.",
+			"mythes": {"feu": {"mythe": "Les rayures laissées par les doigts de Rama", "recit": "Rama, prince de la dynastie du Soleil, le remercie d'avoir aidé à bâtir le pont.", "source": "Inde (versions populaires du Ramayana)"}, "vent": {"mythe": "Nobusuma, l'écureuil volant", "recit": "Il plane de nuit d'arbre en arbre.", "source": "Japon (Toriyama Sekien)"}, "foudre": {"mythe": "L'écureuil roux, animal du dieu du tonnerre", "recit": "Sa couleur de feu le liait au dieu de l'orage.", "source": "Allemagne (folkloristes du XIXe s.)"}, "eau": {"mythe": "L'écureuil qui traverse les lacs", "recit": "Il traverse l'eau sur une écorce, la queue dressée en voile.", "source": "Scandinavie (Olaus Magnus, Histoire des peuples du Nord, 1555)"}, "flore": {"mythe": "Les noisettes de sagesse du puits de Connla", "recit": "Les noisettes magiques tombent dans le puits : lui seul sait les cueillir.", "source": "Irlande (Dindshenchas)"}, "terre": {"mythe": "Comment le tamia eut ses rayures", "recit": "L'ours l'a griffé en le laissant filer dans son terrier.", "source": "Haudenosaunee (Iroquois)"}, "faune": {"mythe": "L'écureuil qui casse des noix d'or en chantant", "recit": "Une bête merveilleuse aux noix d'or et aux amandes d'émeraude.", "source": "Russie (Pouchkine, Conte du tsar Saltan, 1831)"}, "legendaire": {"mythe": "Ratatosk", "recit": "Il court le long de l'arbre-monde pour porter les messages.", "source": "Scandinavie (Edda, Grímnismál 32)"}, "alignement": "Bon : l'écureuil de Rama, qui aide. Chaos : Ratatosk qui sème la discorde entre l'aigle et le dragon."},
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
@@ -446,20 +461,21 @@
 				"vitesse": -0.1
 			},
 			"eveils": {
-				"feu": "Tortue de braise",
-				"vent": "Tortue des dunes",
-				"foudre": "Tortue-paratonnerre",
-				"eau": "Tortue des mers",
-				"flore": "Tortue-îlot",
-				"terre": "Tortue de granit",
-				"faune": "Tortue alligator"
+				"feu": "Tortue des oracles",
+				"vent": "Tortue bavarde",
+				"foudre": "Ao",
+				"eau": "Minogame",
+				"flore": "Zaratan",
+				"terre": "Bixi",
+				"faune": "Genbu"
 			},
 			"legendaire": {
-				"nom": "Tortue-Monde",
+				"nom": "Akupāra",
 				"effet": "Porte la rangée avant sur sa carapace : les alliés devant elle subissent 25 % de dégâts en moins.", "pouvoir": {"texte": "Les alliés de la rangée avant subissent 25 % de dégâts en moins.", "effets_avant": [["degats_recus_moins", 0.25]]}
 			},
 			"nature": "Carapace de plaques osseuses ; certaines vivent plus de cent cinquante ans.",
 			"legende": "En Inde, en Chine et chez plusieurs peuples d'Amérique, le monde repose sur le dos d'une tortue géante.",
+			"mythes": {"feu": {"mythe": "Les carapaces chauffées au feu pour lire l'avenir", "recit": "Le feu fend la carapace et les fissures parlent.", "source": "Chine (os oraculaires de la dynastie Shang)"}, "vent": {"mythe": "La tortue portée dans les airs par deux oies", "recit": "Elle s'envole accrochée à un bâton, et chute en ouvrant la bouche.", "source": "Inde (Panchatantra ; Jataka)"}, "foudre": {"mythe": "Ao, dont les pattes soutiennent le ciel", "recit": "Quand le ciel s'est brisé, ses pattes sont devenues les piliers du ciel.", "source": "Chine (Huainanzi, mythe de Nüwa)"}, "eau": {"mythe": "Minogame, la tortue à traîne d'algues", "recit": "Si vieille que les algues lui font une longue queue.", "source": "Japon"}, "flore": {"mythe": "Zaratan, la tortue-île", "recit": "Si grande qu'une forêt pousse sur sa carapace.", "source": "Monde arabe (al-Jahiz) et Physiologus"}, "terre": {"mythe": "Bixi, la tortue de pierre porte-stèle", "recit": "Elle porte les grandes stèles de pierre.", "source": "Chine"}, "faune": {"mythe": "Genbu, la tortue enlacée d'un serpent", "recit": "Le gardien du Nord.", "source": "Chine et Japon"}, "legendaire": {"mythe": "Akupāra et Kurma, la tortue qui porte le monde", "recit": "Le monde entier repose sur sa carapace.", "source": "Inde (Mahabharata ; Bhagavata Purana)"}, "alignement": "Bon : Akupāra qui porte. Chaos : la carapace fendue des oracles."},
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
@@ -475,20 +491,21 @@
 				"vitesse": -0.1
 			},
 			"eveils": {
-				"feu": "Blaireau charbon",
-				"vent": "Blaireau des landes",
-				"foudre": "Blaireau crépitant",
-				"eau": "Blaireau des berges",
-				"flore": "Blaireau des racines",
-				"terre": "Blaireau de roche",
+				"feu": "Bunbuku chagama",
+				"vent": "Tanuki-bayashi",
+				"foudre": "Tanuki-bi",
+				"eau": "Blaireau de Kachi-kachi",
+				"flore": "Blaireau à la feuille",
+				"terre": "Grimbert",
 				"faune": "Ratel"
 			},
 			"legendaire": {
-				"nom": "Blaireau aux cent visages",
+				"nom": "Mujina aux cent visages",
 				"effet": "Copie la dernière compétence utilisée par un ennemi.", "pouvoir": {"texte": "ATQ et MAG +15 %.", "effets_soi": [["attaque", 0.15], ["magie", 0.15]]}
 			},
 			"nature": "Creuse des terriers que les générations agrandissent pendant des siècles ; griffes faites pour la roche.",
 			"legende": "Au Japon, le blaireau métamorphe trompe les voyageurs en prenant d'autres visages.",
+			"mythes": {"feu": {"mythe": "Le blaireau changé en bouilloire", "recit": "Posé sur le feu, il ne peut plus se retenir et se brûle.", "source": "Japon (conte du temple Morin-ji)"}, "vent": {"mythe": "La musique nocturne des blaireaux", "recit": "Ils tambourinent sur leur ventre et la musique flotte dans la nuit.", "source": "Japon (temple Shōjō-ji, Kisarazu)"}, "foudre": {"mythe": "Les feux follets des blaireaux", "recit": "Des lueurs crépitantes qui égarent les voyageurs.", "source": "Japon (Ehon Hyaku Monogatari, 1841)"}, "eau": {"mythe": "Le blaireau de la barque d'argile", "recit": "Sa barque d'argile fond dans le lac.", "source": "Japon (Kachi-kachi Yama)"}, "flore": {"mythe": "La feuille posée sur la tête pour se métamorphoser", "recit": "Une feuille, et il prend n'importe quelle forme.", "source": "Japon (folklore, estampes d'Edo)"}, "terre": {"mythe": "Grimbert le blaireau, cousin de Renart", "recit": "Le sage de son terrier.", "source": "France (Roman de Renart)"}, "faune": {"mythe": "Le ratel et l'oiseau indicateur", "recit": "L'oiseau le guide au miel ; rien ne lui fait peur.", "source": "Afrique de l'Est et australe (récits populaires)"}, "legendaire": {"mythe": "Mujina", "recit": "Il prend d'autres visages.", "source": "Japon (Lafcadio Hearn, Kwaidan, 1904)"}, "alignement": "Bon : Bunbuku, le blaireau qui rend service. Chaos : la Mujina sans visage."},
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
@@ -504,20 +521,21 @@
 				"attaque": -0.1
 			},
 			"eveils": {
-				"feu": "Pangolin de bronze",
-				"vent": "Pangolin roulant",
-				"foudre": "Pangolin-aimant",
-				"eau": "Pangolin des rivières",
-				"flore": "Pangolin pomme-de-pin",
-				"terre": "Pangolin de fer",
-				"faune": "Pangolin géant"
+				"feu": "Peluda",
+				"vent": "Tsuchikorobi",
+				"foudre": "Mušḫuššu",
+				"eau": "Pangolin de pluie",
+				"flore": "Pangolin des Lele",
+				"terre": "Tarasque",
+				"faune": "Ling li"
 			},
 			"legendaire": {
-				"nom": "Perce-montagne",
+				"nom": "Chuanshanjia",
 				"effet": "Ses écailles se détachent et deviennent des barrières sur tous les alliés.", "pouvoir": {"texte": "Au début du combat, chaque allié reçoit un bouclier de 12 % de ses PV max.", "bouclier_equipe_pct": 12}
 			},
 			"nature": "Couvert d'écailles dures ; il se roule en boule et devient presque impossible à blesser.",
 			"legende": "En Chine, on le croyait capable de percer les montagnes et de voyager sous la terre.",
+			"mythes": {"feu": {"mythe": "La Peluda", "recit": "La bête qui lançait ses piquants et brûlait les champs de son souffle.", "source": "France (La Ferté-Bernard, Sarthe)"}, "vent": {"mythe": "Tsuchikorobi, la bête qui dévale en roulant", "recit": "Elle roule le long des pentes comme une boule.", "source": "Japon (folklore)"}, "foudre": {"mythe": "Mušḫuššu, le dragon écailleux de Marduk", "recit": "La bête du dieu de l'orage.", "source": "Babylone (porte d'Ishtar)"}, "eau": {"mythe": "Le pangolin, présage de pluie", "recit": "Le voir annonce la pluie ; il est offert au chef.", "source": "Shona, Zimbabwe"}, "flore": {"mythe": "Le pangolin médiateur de la fertilité", "recit": "Il fait le lien entre les gens et les esprits de la forêt.", "source": "Lele, Congo (Mary Douglas, De la souillure, 1966)"}, "terre": {"mythe": "La Tarasque", "recit": "Le monstre à carapace hérissée, apprivoisé.", "source": "Provence (Légende dorée, Tarascon)"}, "faune": {"mythe": "Ling li, la « carpe-dragon » qui piège les fourmis", "recit": "Il ouvre ses écailles pour piéger les fourmis.", "source": "Chine (Li Shizhen, Bencao gangmu, 1578)"}, "legendaire": {"mythe": "Chuanshanjia, « l'armure qui perce les montagnes »", "recit": "Il traverse les montagnes et voyage sous la terre.", "source": "Chine"}, "alignement": "Bon : la Tarasque apprivoisée. Chaos : la Peluda qui brûle les champs."},
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
@@ -533,20 +551,21 @@
 				"resistance": -0.1
 			},
 			"eveils": {
-				"feu": "Loup de braise",
-				"vent": "Loup des steppes",
-				"foudre": "Loup-tonnerre",
-				"eau": "Loup des fjords",
-				"flore": "Loup des forêts",
-				"terre": "Loup des cavernes",
-				"faune": "Loup sinistre"
+				"feu": "Sköll",
+				"vent": "Börte Chino",
+				"foudre": "Lycaon",
+				"eau": "Hati",
+				"flore": "Louve du Ruminal",
+				"terre": "Ōkami de Mitsumine",
+				"faune": "Bête du Gévaudan"
 			},
 			"legendaire": {
-				"nom": "Loup dévoreur",
+				"nom": "Fenrir",
 				"effet": "Hurlement de meute : +15 % de Force à toute l'équipe, et sa morsure avale les bonus ennemis.", "pouvoir": {"texte": "Hurlement de meute : toute l'équipe ATQ +15 %.", "effets_equipe": [["attaque", 0.15]]}
 			},
 			"nature": "Chasse en meute coordonnée ; chaque loup a sa place et son rôle.",
 			"legende": "Une louve nourrit les fondateurs de Rome ; dans le Nord, un loup géant doit dévorer le soleil à la fin des temps.",
+			"mythes": {"feu": {"mythe": "Sköll, le loup qui chasse le soleil", "recit": "Il poursuit le soleil à travers le ciel.", "source": "Scandinavie (Edda en prose, Gylfaginning 12)"}, "vent": {"mythe": "Le loup bleu, ancêtre des Mongols", "recit": "Le loup né du ciel, qui court sur la steppe.", "source": "Mongolie (Histoire secrète des Mongols)"}, "foudre": {"mythe": "Lycaon, foudroyé et changé en loup", "recit": "Zeus frappe sa maison de la foudre et en fait un loup.", "source": "Grèce (Ovide, Métamorphoses I)"}, "eau": {"mythe": "Hati, le loup qui chasse la lune", "recit": "La lune qu'il poursuit fait monter les marées.", "source": "Scandinavie (Edda en prose, Gylfaginning 12)"}, "flore": {"mythe": "La louve de Romulus et Rémus, sous le figuier", "recit": "La louve qui nourrit les fondateurs de Rome.", "source": "Rome (Tite-Live I, 4)"}, "terre": {"mythe": "Le loup gardien de la montagne", "recit": "Messager sacré des montagnes.", "source": "Japon (sanctuaire Mitsumine, Chichibu)"}, "faune": {"mythe": "La Bête du Gévaudan", "recit": "La bête la plus célèbre de France.", "source": "France (Lozère, 1764–1767)"}, "legendaire": {"mythe": "Fenrir", "recit": "Le loup géant enchaîné par les dieux, qui doit briser ses liens à la fin des temps.", "source": "Scandinavie (Edda en prose, Gylfaginning 34)"}, "alignement": "Bon : la louve du Ruminal, qui nourrit. Chaos : Fenrir, qui dévore."},
 			"competences_depart": [
 				"charge",
 				"morsure"
@@ -562,20 +581,21 @@
 				"vitesse": -0.1
 			},
 			"eveils": {
-				"feu": "Ours de braise",
-				"vent": "Ours des hauts plateaux",
-				"foudre": "Ours-tonnerre",
-				"eau": "Ours pêcheur",
-				"flore": "Ours des forêts",
-				"terre": "Ours des cavernes",
-				"faune": "Ours kodiak"
+				"feu": "Ours qui perdit le feu",
+				"vent": "Otso",
+				"foudre": "Callisto",
+				"eau": "Nanuq",
+				"flore": "Artio",
+				"terre": "Kim-un kamuy",
+				"faune": "Ungnyeo"
 			},
 			"legendaire": {
-				"nom": "Ours-guerrier",
+				"nom": "Bjarki",
 				"effet": "Sous 50 % de PV, entre en furie : +30 % de Force et ne peut plus tomber sous 1 PV pendant 2 tours.", "pouvoir": {"texte": "La première fois qu'il passe sous 50 % de ses PV : furie, ATQ +30 % 3 tours, et il ne peut plus tomber sous 1 PV pendant 2 tours.", "speciaux": {"furie": 1}}
 			},
 			"nature": "Force colossale ; il dort tout l'hiver sur ses réserves et se réveille affamé.",
 			"legende": "Les guerriers-fauves nordiques portaient une peau d'ours pour combattre. Une déesse celte à forme d'ours protégeait les bêtes.",
+			"mythes": {"feu": {"mythe": "L'ours qui possédait le feu et l'abandonna", "recit": "Le feu appartenait à l'ours avant d'être aux hommes.", "source": "Alabama-Coushatta (sud-est des États-Unis)"}, "vent": {"mythe": "Otso, l'ours né près des étoiles", "recit": "Il descend du ciel dans un berceau doré.", "source": "Finlande (Kalevala, chant 46)"}, "foudre": {"mythe": "Callisto, la Grande Ourse", "recit": "Changée en ourse puis placée dans le ciel par Zeus.", "source": "Grèce (Ovide, Métamorphoses II)"}, "eau": {"mythe": "Nanuq, maître des ours polaires", "recit": "Le maître de la glace et de la mer.", "source": "Inuit (Arctique)"}, "flore": {"mythe": "Artio, la déesse ourse", "recit": "Elle est assise devant une corbeille de fruits.", "source": "Gaule (statuette de Muri, près de Berne)"}, "terre": {"mythe": "Kim-un kamuy, dieu des montagnes", "recit": "L'ours dieu de la montagne.", "source": "Aïnous, Japon"}, "faune": {"mythe": "L'ourse qui endura cent jours dans la grotte", "recit": "Elle endure cent jours dans le noir d'une grotte.", "source": "Corée (Samguk yusa, mythe de Dangun)"}, "legendaire": {"mythe": "Bödvar Bjarki, le guerrier-ours", "recit": "Un ours géant qui se bat à la place du guerrier.", "source": "Scandinavie (Saga de Hrólf Kraki)"}, "alignement": "Bon : Artio protectrice. Chaos : la furie de Bjarki."},
 			"competences_depart": [
 				"charge",
 				"morsure"
@@ -591,20 +611,21 @@
 				"resistance": -0.1
 			},
 			"eveils": {
-				"feu": "Sanglier de braise",
-				"vent": "Sanglier des landes",
-				"foudre": "Sanglier fulgurant",
-				"eau": "Sanglier des fanges",
-				"flore": "Sanglier des chênaies",
-				"terre": "Sanglier de pierre",
-				"faune": "Entélodonte"
+				"feu": "Gullinbursti",
+				"vent": "Sanglier d'Érymanthe",
+				"foudre": "Sanglier de Marishiten",
+				"eau": "Twrch Trwyth",
+				"flore": "Sanglier d'Adonis",
+				"terre": "Varaha",
+				"faune": "Hildisvíni"
 			},
 			"legendaire": {
-				"nom": "Sanglier d'or",
+				"nom": "Sanglier de Calydon",
 				"effet": "Ses soies brillent : charge qui traverse toute la rangée et aveugle les ennemis touchés.", "pouvoir": {"texte": "ATQ +20 %, et ses coups ignorent 20 % de la DÉF.", "speciaux": {"perforation": 0.2}, "effets_soi": [["attaque", 0.2]]}
 			},
 			"nature": "Charge tête baissée, ne recule jamais ; ses défenses se taillent toutes seules.",
 			"legende": "Le sanglier d'or d'un dieu nordique éclairait la nuit de ses soies ; le sanglier de Calydon ravageait tout un royaume.",
+			"mythes": {"feu": {"mythe": "Gullinbursti, le sanglier aux soies d'or", "recit": "Ses soies brillent et éclairent la nuit.", "source": "Scandinavie (Edda en prose, Skáldskaparmál)"}, "vent": {"mythe": "Le sanglier du mont enneigé", "recit": "La bête des sommets glacés.", "source": "Grèce (Apollodore II, 4e travail d'Héraclès)"}, "foudre": {"mythe": "Les sangliers de Marishiten", "recit": "La déesse de la lumière de l'aube chevauche des sangliers.", "source": "Japon (bouddhisme japonais)"}, "eau": {"mythe": "Twrch Trwyth", "recit": "Un roi changé en sanglier qui traverse la mer à la nage.", "source": "Pays de Galles (Culhwch ac Olwen, Mabinogion)"}, "flore": {"mythe": "Le sanglier qui tua Adonis", "recit": "Des anémones naissent du sang versé.", "source": "Grèce (Ovide, Métamorphoses X)"}, "terre": {"mythe": "Varaha, le sanglier qui soulève la Terre", "recit": "Il remonte la Terre du fond des eaux sur ses défenses.", "source": "Inde (Bhagavata Purana)"}, "faune": {"mythe": "Hildisvíni, le sanglier de bataille", "recit": "La monture de guerre de Freyja.", "source": "Scandinavie (Edda, Hyndluljóð)"}, "legendaire": {"mythe": "Le sanglier de Calydon", "recit": "La bête qui ravagea tout un royaume.", "source": "Grèce (Iliade IX ; Ovide, Métamorphoses VIII)"}, "alignement": "Bon : Gullinbursti qui éclaire. Chaos : Calydon qui ravage."},
 			"competences_depart": [
 				"charge",
 				"morsure"

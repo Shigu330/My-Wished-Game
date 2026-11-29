@@ -46,7 +46,7 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			if marquee:
 				r.marque += float(comp.get("bonus_marque", 0.0))
 			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus) * (1.0 + r.marque)
-			# Tortue-Monde et autres protections : dégâts reçus réduits.
+			# Akupāra (tortue) et autres protections : dégâts reçus réduits.
 			r.brut *= 1.0 - clampf(c.modificateur("degats_recus_moins"), 0.0, 0.9)
 			# Peau runique : dégâts magiques reçus réduits.
 			if magique:
@@ -105,8 +105,21 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			# Sceau de Pacte : points en plus (sans sceau, un malus).
 			r.sceau = str(comp.get("sceau", ""))
 			r.bonus_sceau = points_sceau(r.sceau, c.elements)
+			# Légendaire unique (legendaires.json) : sa propre règle, sans aide du moral, et rien sans l'objet de son épreuve.
+			var lg := Donnees.entree("legendaires", "legendaires", str(c.animal))
+			r.unique = bool(lg.get("unique", false))
+			if r.unique:
+				cap = lg.get("capture", cap)
+				bonus_moral = 0.0
+				r.bonus_moral = 0.0
+				r.epreuve = str(lg.get("epreuve", {}).get("objet", ""))
+				var P = load("res://scripts/systeme/partie.gd")
+				r.epreuve_ok = r.epreuve == "" or int(P.inventaire.get(r.epreuve, 0)) > 0
+				r.cap_unique = cap
 			r.touche = clampf(float(cap.get("base", 10)) + float(cap.get("par_pv_perdu", 50)) * perdu + bonus_moral + r.bonus_sceau,
 				float(cap.get("min", 5)), float(cap.get("max", 95)))
+			if r.get("unique", false) and not r.epreuve_ok:
+				r.touche = 0.0
 		"soin":
 			r.att = a.stat("magie")
 			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0)) + a.modificateur("nourri")
@@ -194,8 +207,13 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 			t += "[b]Soin sur %s : +%d PV[/b]\n" % [c.nom, r.min]
 			t += "[color=#a9a3b5]Calcul : %.1f × MAG %.0f × %.1f + %d[/color]" % [comp.puissance, r.att, SOIN_FACTEUR, int(SOIN_FIXE)]
 		"capture":
-			var cap: Dictionary = Donnees.valeur("creatures", "capture", {})
+			var cap: Dictionary = r.get("cap_unique", Donnees.valeur("creatures", "capture", {}))
 			t += "[b]Apprivoiser %s : %d %% de réussite[/b]\n" % [c.nom, int(round(r.touche))]
+			if r.get("unique", false):
+				var lg := Donnees.entree("legendaires", "legendaires", str(c.animal))
+				if not r.epreuve_ok:
+					return t + "[color=#a9a3b5]%s[/color]" % str(lg.get("epreuve", {}).get("texte", "Il lui manque quelque chose."))
+				t += "[color=#a9a3b5]Légendaire unique : la panique et l'ébranlement n'aident pas.[/color]\n"
 			var nom_sc := "sans sceau" if str(r.get("sceau", "")) == "" else str(Donnees.entree("objets", "objets", str(r.sceau)).get("nom", r.sceau))
 			t += "[color=#a9a3b5]Calcul : base %d %% + %d %% × PV perdus (%d %%) + moral %+d %% (%s) %+d (%s), entre %d et %d %%.[/color]" % [
 				int(cap.get("base", 10)), int(cap.get("par_pv_perdu", 50)), int(round(r.part_pv * 100)), int(r.bonus_moral),

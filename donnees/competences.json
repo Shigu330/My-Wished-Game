@@ -330,6 +330,7 @@
 			],
 			"desc": "Galvanise un allié."
 		},
+		"sig_escarboucle": {"nom": "Éclat d'escarboucle", "type": "degats", "nature": "magique", "element": "feu", "puissance": 1.5, "cible": "ennemi", "portee": "distance", "effets_cible": [{"id": "sable", "stat": "aveugle", "valeur": 1, "tours": 2}], "signature": true, "desc": "La pierre du front de la Vouivre s'allume comme une braise : brûle la cible et l'aveugle (Précision −30 %) pendant 2 tours."},
 		"apprivoiser": {
 			"nom": "Apprivoiser",
 			"type": "capture",

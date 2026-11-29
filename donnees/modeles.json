@@ -629,6 +629,13 @@
    "gris": 0.9,
    "vole": true
   },
+  "vouivre": {
+    "fichiers": ["res://assets/monstres/dragon_evolved.glb"],
+    "hauteur": 1.7,
+    "centrer": true,
+    "teinte": [0.55, 0.85, 0.6],
+    "vole": true
+  },
   "anguille_electrique": {
    "fichiers": [
     "res://assets/monstres/snake.glb"
