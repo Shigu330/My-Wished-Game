@@ -1706,6 +1706,9 @@ func _proposer_fortune(c, texte: String) -> bool:
 		return true
 	if Partie.controleur(h) != "local":
 		return false
+	# Combat automatique : jamais de jet de Fortune, ce choix reste au joueur (le point est gardé).
+	if _auto:
+		return false
 	var menu_avant = _c_au_menu
 	_vider_menu()
 	_titre_menu.text = "Fortune de %s (%d)" % [h.capitalize(), int(fortune[h])]
