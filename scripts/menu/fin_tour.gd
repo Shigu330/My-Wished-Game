@@ -1,6 +1,7 @@
 extends Node3D
-## La fin de la tour : la Porte s'ouvre sur le Dehors. Une plaine de cendre sous un ciel gris
-## déchiré de bleu, et des dizaines de tours au loin, presque toutes éteintes.
+## La fin de la tour : la Porte s'ouvre sur le Dehors. La tour est enterrée : on remonte par son
+## sommet, qui affleure dans une plaine de cendre sous un ciel gris déchiré de bleu. Au loin, les
+## sommets d'autres tours enterrées percent la cendre, presque tous éteints.
 ## Pages : la fin de la tour (selon le sort des sept gardiens), les épilogues personnels,
 ## l'accroche du Dehors, puis le bilan de la partie.
 
@@ -203,8 +204,8 @@ static func epilogue_aren(al: String) -> String:
 func _dehors_texte(fin: String) -> String:
 	var brume := Charte.couleur("brume").to_html(false)
 	var lignes: PackedStringArray = [
-		"Pour la première fois, tu vois le vrai ciel : gris, déchiré par endroits de bleu. La cendre recouvre encore la plaine.",
-		"Au loin, des dizaines de tours, la plupart éteintes. Une seule brille encore, et sa lumière pulse au rythme des pierres du Cercle : là-bas aussi, des Appelés viennent d'être appelés.",
+		"Le dernier escalier débouche à fleur de terre. Pour la première fois, tu vois le vrai ciel : gris, déchiré par endroits de bleu. La cendre recouvre encore la plaine.",
+		"Au loin, des dizaines de pointes de cristal percent la cendre : les sommets d'autres tours, enterrées comme la tienne. La plupart sont éteintes. Une seule brille encore, et sa lumière pulse au rythme des pierres du Cercle : là-bas aussi, des Appelés viennent d'être appelés.",
 	]
 	var qui := ""
 	var dit := ""
@@ -309,7 +310,7 @@ func _dehors() -> void:
 	p.material = _mat(Color(0.42, 0.41, 0.40))
 	sol.mesh = p
 	add_child(sol)
-	# La Porte, derrière la caméra, et le seuil de pierre.
+	# Le sommet de la tour, derrière la caméra : le seuil de pierre où débouche le dernier escalier.
 	var seuil := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = Vector3(10.0, 0.4, 6.0)
@@ -329,19 +330,20 @@ func _dehors() -> void:
 		d.mesh = s
 		d.position = Vector3(h.randf_range(-200.0, 200.0), -s.radius * 0.12, h.randf_range(-260.0, -20.0))
 		add_child(d)
-	# Les tours au loin, presque toutes éteintes. Une seule brille.
+	# Les autres tours, enterrées elles aussi : seule leur pointe de cristal perce la cendre.
+	# Presque toutes éteintes. Une seule brille.
 	for k in 22:
 		var tour := MeshInstance3D.new()
 		var c := CylinderMesh.new()
-		c.top_radius = h.randf_range(2.0, 4.0)
-		c.bottom_radius = c.top_radius * 1.3
-		c.height = h.randf_range(40.0, 90.0)
+		c.top_radius = 0.15
+		c.bottom_radius = h.randf_range(2.5, 5.0)
+		c.height = h.randf_range(8.0, 18.0)
 		var eteinte := k != 7
 		c.material = _mat(Color(0.30, 0.30, 0.32)) if eteinte else Silhouettes.lumineux(Color(0.85, 0.92, 1.0), 1.4)
 		tour.mesh = c
 		var a := lerpf(-1.2, 1.2, k / 21.0) + h.randf_range(-0.05, 0.05)
 		var r := h.randf_range(160.0, 320.0)
-		tour.position = Vector3(sin(a) * r, c.height / 2.0, -cos(a) * r)
+		tour.position = Vector3(sin(a) * r, c.height * 0.35, -cos(a) * r)
 		add_child(tour)
 		if not eteinte:
 			var l := OmniLight3D.new()

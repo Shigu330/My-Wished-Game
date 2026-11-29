@@ -105,7 +105,7 @@ footer { color: var(--muted); font-size: .88rem; }
     <div class="hero-text">
       <span class="eyebrow">Pacte de Cendre · conception v0 · sans code</span>
       <h1>Le Reliquaire</h1>
-      <p class="lead">Le jeu se passe dans une tour de sept étages. Chaque étage contient un pays entier, avec son ciel, ses saisons et ses bêtes. Les héros sont nés au premier étage. Ils montent en battant le gardien de chaque escalier, et le dernier étage s'ouvre sur le monde extérieur, où se dressent beaucoup d'autres tours comme la leur.</p>
+      <p class="lead">Le jeu se passe dans une tour de sept étages <strong>enterrée</strong> : toute la tour est sous la surface du monde. L'étage 1 est le plus profond, et seul le sommet de l'étage 7 affleure à la surface, où s'ouvre la Porte. Chaque étage contient un pays entier, avec sa voûte de cristal lumineuse (son « ciel »), ses saisons et ses bêtes. Les héros sont nés au premier étage, tout au fond. Ils montent en battant le gardien de chaque escalier, et le dernier étage s'ouvre sur le monde extérieur : une plaine de cendre où pointent les sommets de beaucoup d'autres tours enterrées comme la leur. C'est pour cela qu'on monte pour sortir.</p>
       <div class="not">
         <span class="eyebrow">Ce que ce n'est pas</span>
         <p>Personne n'est dans un jeu vidéo ni dans une simulation. La tour est un vrai bâtiment de pierre et de cristal, dans le même monde que le Dehors. Ce n'est pas non plus une prison. C'est un refuge des anciens, et ses habitants y vivent depuis toujours.</p>
@@ -114,11 +114,16 @@ footer { color: var(--muted); font-size: .88rem; }
     </div>
     <figure class="tower" style="margin:0">
       <svg viewBox="0 0 340 640" role="img" aria-labelledby="tw-t">
-        <title id="tw-t">Coupe de la tour : sept étages, de la Flore en bas à la Faune au sommet, puis la Porte du Dehors</title>
+        <title id="tw-t">Coupe de la tour enterrée : sept étages sous la surface, la Flore tout au fond, la Faune au sommet, et la Porte qui débouche à la surface sur le Dehors</title>
         <!-- Dehors -->
         <rect x="20" y="8" width="300" height="58" rx="6" fill="var(--sky)" stroke="var(--muted)" stroke-dasharray="5 5"/>
         <text x="170" y="34" text-anchor="middle" class="lbl" fill="var(--fg)">Le Dehors</text>
         <text x="170" y="52" text-anchor="middle" class="sub" fill="var(--muted)">grande extension après la sortie</text>
+        <!-- Sous terre : toute la tour est enterrée, seul le sommet touche la surface -->
+        <rect x="4" y="74" width="332" height="530" fill="var(--muted)" opacity="0.1"/>
+        <line x1="4" y1="74" x2="336" y2="74" stroke="var(--muted)" stroke-width="3"/>
+        <text x="8" y="70" class="sub" fill="var(--muted)">surface</text>
+        <text x="332" y="70" text-anchor="end" class="sub" fill="var(--muted)">sous terre ↓</text>
         <path d="M170 66 L170 82" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/>
         <!-- Floors, top to bottom: 7 → 1 -->
         <g>
@@ -151,7 +156,7 @@ footer { color: var(--muted); font-size: .88rem; }
         </g>
         <!-- half marker -->
         <line x1="10" y1="366" x2="330" y2="366" stroke="var(--muted)" stroke-dasharray="2 4"/>
-        <text x="330" y="380" text-anchor="end" class="sub" fill="var(--muted)">↑ moitié du ciel · moitié du sol ↓</text>
+        <text x="330" y="380" text-anchor="end" class="sub" fill="var(--muted)">↑ étages du haut · étages du fond ↓</text>
         <g>
           <rect x="36" y="388" width="268" height="62" rx="4" fill="var(--stone)" stroke="var(--line)"/>
           <rect x="36" y="388" width="8" height="62" fill="var(--terre)"/>
@@ -173,7 +178,7 @@ footer { color: var(--muted); font-size: .88rem; }
           <text x="66" y="558" class="lbl" fill="var(--fg)">Les Racines</text>
           <text x="66" y="576" class="sub" fill="var(--muted)">Flore · hameau natal · démo</text>
         </g>
-        <text x="170" y="624" text-anchor="middle" class="sub" fill="var(--muted)">Chaque escalier entre deux étages est gardé par un gardien</text>
+        <text x="170" y="624" text-anchor="middle" class="sub" fill="var(--muted)">Le plus profond en bas : on monte pour sortir. Chaque escalier est gardé.</text>
       </svg>
     </figure>
   </div>
@@ -184,11 +189,11 @@ footer { color: var(--muted); font-size: .88rem; }
     <div class="story">
       <div>
         <h3>Des refuges contre la fin du monde</h3>
-        <p>L'ancienne civilisation, celle des cristaux et des machines oubliées, a vu venir une catastrophe. Elle a bâti des dizaines de tours à travers le monde. Un cœur de cristal à chaque étage y fabrique un ciel, des saisons et un pays entier. Chaque peuple est entré dans sa tour avec ses bêtes, et les portes se sont fermées.</p>
+        <p>L'ancienne civilisation, celle des cristaux et des machines oubliées, a vu venir une catastrophe. Elle a creusé des dizaines de tours à travers le monde, profond sous la terre, à l'abri de ce qui allait arriver à la surface. Un cœur de cristal à chaque étage y fabrique une voûte lumineuse qui tient lieu de ciel, des saisons et un pays entier. Chaque peuple est entré dans sa tour avec ses bêtes, et les portes se sont fermées.</p>
       </div>
       <div>
         <h3>Nés au premier étage</h3>
-        <p>C'était il y a si longtemps que plus personne ne s'en souvient. Les habitants de l'étage 1 sont nés là, comme leurs parents. Pour eux, le monde a un plafond. Les étages du dessus et « le Dehors » sont des contes, et l'escalier est gardé par une bête que personne n'a jamais vaincue.</p>
+        <p>C'était il y a si longtemps que plus personne ne s'en souvient. Les habitants de l'étage 1 sont nés là, comme leurs parents. Pour eux, le monde a un plafond : la voûte de cristal. Rien, depuis l'étage 1, ne laisse voir la surface. Les étages du dessus et « le Dehors » sont des contes, et l'escalier est gardé par une bête que personne n'a jamais vaincue.</p>
       </div>
       <div>
         <h3>Ceux qui sont restés dehors : l'Empire</h3>

@@ -381,7 +381,7 @@ Accroche
 
 ## Vers l'extension : le Dehors
 
-La Porte s'ouvre. Pour la première fois, les Appelés voient le vrai ciel : gris, déchiré par endroits de bleu. La cendre recouvre encore la plaine. Au loin, des dizaines de tours, la plupart éteintes. Une seule brille encore, et sa lumière pulse au rythme des pierres du Cercle : là-bas aussi, des Appelés viennent d'être appelés.
+La Porte s'ouvre. Derrière, un dernier escalier remonte à travers la roche et débouche à fleur de terre : la tour est enterrée, son sommet touche la surface. Pour la première fois, les Appelés voient le vrai ciel : gris, déchiré par endroits de bleu. La cendre recouvre encore la plaine. Au loin, des dizaines de pointes de cristal percent la cendre : les sommets d'autres tours enterrées, la plupart éteintes. Une seule brille encore, et sa lumière pulse au rythme des pierres du Cercle : là-bas aussi, des Appelés viennent d'être appelés.
 
 Selon la fin, la dernière réplique vient de la Légate, de Sorin ou de l'Aînée. Elle donne le but de l'extension.
 

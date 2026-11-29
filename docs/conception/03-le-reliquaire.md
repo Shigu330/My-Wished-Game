@@ -4,7 +4,9 @@ Pacte de Cendre · conception v0 · sans code
 
 # Le Reliquaire
 
-Le jeu se passe dans une tour de sept étages. Chaque étage contient un pays entier, avec son ciel, ses saisons et ses bêtes. Les héros sont nés au premier étage. Ils montent en battant le gardien de chaque escalier, et le dernier étage s'ouvre sur le monde extérieur, où se dressent beaucoup d'autres tours comme la leur.
+Le jeu se passe dans une tour de sept étages **enterrée** : toute la tour est sous la surface du monde. L'étage 1 est le plus profond, et seul le sommet de l'étage 7 affleure à la surface, où s'ouvre la Porte. Chaque étage contient un pays entier, avec sa voûte de cristal lumineuse (son « ciel »), ses saisons et ses bêtes. Les héros sont nés au premier étage, tout au fond. Ils montent en battant le gardien de chaque escalier, et le dernier étage s'ouvre sur le monde extérieur : une plaine de cendre où pointent les sommets de beaucoup d'autres tours enterrées comme la leur.
+
+C'est pour cela qu'on monte pour sortir : la sortie est en haut, à la surface.
 
 Ce que ce n'est pas
 
@@ -20,11 +22,11 @@ Le lore
 
 ### Des refuges contre la fin du monde
 
-L'ancienne civilisation, celle des cristaux et des machines oubliées, a vu venir une catastrophe. Elle a bâti des dizaines de tours à travers le monde. Un cœur de cristal à chaque étage y fabrique un ciel, des saisons et un pays entier. Chaque peuple est entré dans sa tour avec ses bêtes, et les portes se sont fermées.
+L'ancienne civilisation, celle des cristaux et des machines oubliées, a vu venir une catastrophe. Elle a creusé des dizaines de tours à travers le monde, profond sous la terre, à l'abri de ce qui allait arriver à la surface. Un cœur de cristal à chaque étage y fabrique une voûte lumineuse qui tient lieu de ciel, des saisons et un pays entier. Chaque peuple est entré dans sa tour avec ses bêtes, et les portes se sont fermées.
 
 ### Nés au premier étage
 
-C'était il y a si longtemps que plus personne ne s'en souvient. Les habitants de l'étage 1 sont nés là, comme leurs parents. Pour eux, le monde a un plafond. Les étages du dessus et « le Dehors » sont des contes, et l'escalier est gardé par une bête que personne n'a jamais vaincue.
+C'était il y a si longtemps que plus personne ne s'en souvient. Les habitants de l'étage 1 sont nés là, comme leurs parents. Pour eux, le monde a un plafond : la voûte de cristal. Rien, depuis l'étage 1, ne laisse voir la surface. Les étages du dessus et « le Dehors » sont des contes, et l'escalier est gardé par une bête que personne n'a jamais vaincue.
 
 ### Ceux qui sont restés dehors : l'Empire
 

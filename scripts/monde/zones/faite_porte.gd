@@ -345,6 +345,7 @@ func _ouvrir() -> void:
 	await _dire("La Porte", [
 		"Tu poses les mains sur la pierre. Elle est tiède. Quelque part derrière, le vent siffle.",
 		"La Porte s'ouvre, lentement, pour la première fois depuis la Grande Cendrée.",
+		"Derrière, un dernier escalier taillé dans la roche remonte, droit, vers une lumière grise. Le sommet de la tour touche la surface du monde.",
 	])
 	heros.bloque = true
 	Partie.sauver(chemin_scene(), heros.global_position)

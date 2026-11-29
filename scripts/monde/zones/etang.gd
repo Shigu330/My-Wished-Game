@@ -420,7 +420,7 @@ func _racine_creuse() -> void:
 	l.position = fissure.position + Vector3(-0.6, 0.0, 0.0)
 	add_child(l)
 	_ajouter_lieu("Fissure de lumière", PackedStringArray([
-		"Une fente dans l'écorce, au fond de la racine. La lumière qui en sort n'est pas celle du plafond de cristal : elle est blanche, et elle bouge, comme sous des nuages.",
-		"Tu colles l'œil à la fente. Très loin, une plaine grise. Du vent. Et à l'horizon, d'autres tours, éteintes.",
+		"Une fente dans l'écorce, au fond de la racine. La lumière qui en sort n'est pas celle du plafond de cristal : elle est blanche, et elle bouge, comme si elle venait de très haut.",
+		"Tu colles l'œil à la fente. Un puits étroit monte dans la roche, à perte de vue, à travers tous les étages. Tout en haut, un point blanc. Un air froid en descend, qui sent la cendre.",
 	]), RACINE + Vector3(RAYON_RACINE - 1.8, 0.0, 0.0), "E : regarder", Callable(), 1.8)
 

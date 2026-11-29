@@ -243,7 +243,7 @@ func _estompable(mat: Material) -> Material:
 
 func _creer_ambiance() -> void:
 	var env := Environment.new()
-	# Ciel doux (on voit le haut de la tour, baigné de lumière) ; la lumière ambiante en vient.
+	# Voûte de cristal de l'étage (la tour est enterrée : ce « ciel » est son plafond lumineux) ; la lumière ambiante en vient.
 	# Chaque étage peut avoir sa lumière (etages.json › ambiance).
 	var amb: Dictionary = {}
 	if get("id_etage") != null:
