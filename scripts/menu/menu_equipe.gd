@@ -1278,6 +1278,7 @@ func _onglet_voies() -> void:
 	bx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tete.add_child(bx)
 	tete.add_child(_label("%d / %d" % [int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 13, Charte.couleur("brume"), "chiffres"))
+	tete.add_child(_espace_l(14))
 	_contenu.add_child(tete)
 	var aide := HBoxContainer.new()
 	aide.add_theme_constant_override("separation", 6)
@@ -2058,8 +2059,7 @@ func _onglet_codex() -> void:
 			_codex_filtre = ff
 			_maj_contenu())
 		filtres.add_child(bt)
-	var grille := GridContainer.new()
-	grille.columns = 4
+	var grille := HFlowContainer.new()
 	grille.add_theme_constant_override("h_separation", 6)
 	grille.add_theme_constant_override("v_separation", 6)
 	_contenu.add_child(grille)
@@ -2188,9 +2188,13 @@ func _fiche_animal(id: String) -> void:
 	tete.add_child(nom)
 	tete.add_child(_label("%s · %s" % [Elements.nom(el), ROLES_CODEX.get(str(f.get("role", "")), str(f.get("role", "")))], 14, coul.lightened(0.15), "chiffres"))
 	_contenu.add_child(tete)
-	# Le modèle, qui tourne (ou à la souris).
+	# À gauche le modèle (qui se balance, ou tourne à la souris), à droite les sous-onglets.
+	var corps := HBoxContainer.new()
+	corps.add_theme_constant_override("separation", 14)
+	_contenu.add_child(corps)
 	var cadre := Panel.new()
-	cadre.custom_minimum_size = Vector2(0, 210)
+	cadre.custom_minimum_size = Vector2(340, 330)
+	cadre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	cadre.clip_contents = true
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("1a2430")
@@ -2198,12 +2202,24 @@ func _fiche_animal(id: String) -> void:
 	st.border_width_bottom = 3
 	st.set_corner_radius_all(6)
 	cadre.add_theme_stylebox_override("panel", st)
-	_contenu.add_child(cadre)
+	corps.add_child(cadre)
 	var p3 := Portrait3D.new()
 	p3.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cadre.add_child(p3)
 	p3.montrer_creature(id, 1)
-	# Sous-onglets.
+	# Sous-onglets : tout ce qui suit s'ajoute dans la colonne de droite.
+	var droite := VBoxContainer.new()
+	droite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	droite.add_theme_constant_override("separation", 4)
+	corps.add_child(droite)
+	var principal := _contenu
+	_contenu = droite
+	_fiche_animal_vues(id, f, connu)
+	_contenu = principal
+	retour.grab_focus.call_deferred()
+
+
+func _fiche_animal_vues(id: String, f: Dictionary, connu: bool) -> void:
 	var onglets := HBoxContainer.new()
 	onglets.add_theme_constant_override("separation", 4)
 	_contenu.add_child(onglets)
@@ -2223,7 +2239,6 @@ func _fiche_animal(id: String) -> void:
 		var l := _label("Apprivoise un %s pour en savoir plus : ses stats, ses éveils et ses compétences se notent ici." % str(f.get("court", f.get("nom", id))).to_lower(), 14, Charte.couleur("brume"))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(l)
-		retour.grab_focus.call_deferred()
 		return
 	match _codex_vue:
 		"Résumé":
@@ -2234,7 +2249,6 @@ func _fiche_animal(id: String) -> void:
 			_codex_eveils(id, f)
 		"Compétences":
 			_codex_competences(id, f)
-	retour.grab_focus.call_deferred()
 
 
 func _texte_long(t: String, taille := 14, couleur := Color.WHITE) -> void:
@@ -2464,6 +2478,12 @@ const REGLES_CODEX := [
 	["Améliorations", "Chaque niveau gagné donne 3 points d'amélioration à dépenser dans l'onglet Statistiques. La n-ième amélioration d'une même stat coûte n points, moitié prix (arrondi au-dessus) si une de vos Voies au rang Initié ou plus compte cette stat. On peut tout rendre hors combat."],
 	["Repos", "Les PV perdus restent d'un combat à l'autre. Un feu de camp, le sanctuaire ou un remède les rend. Après une défaite, tout le groupe se relève reposé."],
 ]
+
+
+func _espace_l(l: int) -> Control:
+	var e := Control.new()
+	e.custom_minimum_size = Vector2(l, 0)
+	return e
 
 
 func _espace(h: int) -> Control:

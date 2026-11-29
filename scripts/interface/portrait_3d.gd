@@ -6,14 +6,17 @@ extends SubViewportContainer
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
 
-## Tours par seconde quand on ne le touche pas.
-const ROTATION_AUTO := 0.12
+## Quand on ne le touche pas : il se balance doucement autour de la vue de trois quarts face.
+const ANGLE_REPOS := 0.45
+const BALANCEMENT := 0.4
 
 var _vue: SubViewport
 var _socle: Node3D
 var _camera: Camera3D
 var _tire := false
 var _pause_auto := 0.0
+var _temps := 0.0
+var _angle_main := 0.0
 
 
 func _init() -> void:
@@ -73,7 +76,9 @@ func _poser(m: Node3D, anim: String) -> bool:
 	visible = m != null
 	if m == null:
 		return false
-	_socle.rotation.y = 0.5
+	_temps = 0.0
+	_angle_main = 0.0
+	_socle.rotation.y = ANGLE_REPOS
 	_socle.add_child(m)
 	if anim != "":
 		var lecteur: AnimationPlayer = m.get_meta("animations") if m.has_meta("animations") else Personnages.animations_de(m)
@@ -89,7 +94,7 @@ func _poser(m: Node3D, anim: String) -> bool:
 	m.position -= Vector3(boite.get_center().x, 0.0, boite.get_center().z)
 	var centre := Vector3(0.0, boite.get_center().y, 0.0)
 	var rayon := maxf(boite.size.y * 0.55, maxf(boite.size.x, boite.size.z) * 0.6)
-	var dist := rayon / tan(deg_to_rad(_camera.fov * 0.5)) * 1.1
+	var dist := rayon / tan(deg_to_rad(_camera.fov * 0.5)) * 0.95
 	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon * 0.25, dist)).looking_at(centre)
 	return true
 
@@ -99,7 +104,10 @@ func _process(delta: float) -> void:
 		return
 	_pause_auto = maxf(0.0, _pause_auto - delta)
 	if not _tire and _pause_auto <= 0.0:
-		_socle.rotation.y += TAU * ROTATION_AUTO * delta
+		# Revient doucement de l'angle donné à la main, puis se balance.
+		_angle_main = lerpf(_angle_main, 0.0, 1.0 - exp(-1.5 * delta))
+		_temps += delta
+		_socle.rotation.y = ANGLE_REPOS + _angle_main + sin(_temps * 0.7) * BALANCEMENT
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -108,5 +116,6 @@ func _gui_input(event: InputEvent) -> void:
 		_pause_auto = 2.5
 		accept_event()
 	elif event is InputEventMouseMotion and _tire:
-		_socle.rotation.y += event.relative.x * 0.012
+		_angle_main += event.relative.x * 0.012
+		_socle.rotation.y = ANGLE_REPOS + _angle_main + sin(_temps * 0.7) * BALANCEMENT
 		accept_event()
