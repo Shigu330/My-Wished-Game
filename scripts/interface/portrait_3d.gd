@@ -1,0 +1,112 @@
+extends SubViewportContainer
+## Portrait 3D d'un héros ou d'une créature, pour les menus : le vrai modèle du jeu,
+## éclairé dans son propre petit monde, qui tourne doucement sur lui-même.
+## On peut le faire tourner à la souris (clic gauche maintenu). Sans modèle : rien n'est affiché.
+
+const Modeles := preload("res://scripts/monde/modeles.gd")
+const Personnages := preload("res://scripts/monde/personnages.gd")
+
+## Tours par seconde quand on ne le touche pas.
+const ROTATION_AUTO := 0.12
+
+var _vue: SubViewport
+var _socle: Node3D
+var _camera: Camera3D
+var _tire := false
+var _pause_auto := 0.0
+
+
+func _init() -> void:
+	stretch = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_vue = SubViewport.new()
+	_vue.own_world_3d = true
+	_vue.transparent_bg = true
+	_vue.msaa_3d = Viewport.MSAA_4X
+	_vue.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	add_child(_vue)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.75, 0.78, 0.85)
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = e
+	_vue.add_child(env)
+	var cle := DirectionalLight3D.new()
+	cle.rotation_degrees = Vector3(-35.0, 35.0, 0.0)
+	cle.light_energy = 1.25
+	_vue.add_child(cle)
+	var contre := DirectionalLight3D.new()
+	contre.rotation_degrees = Vector3(-20.0, 200.0, 0.0)
+	contre.light_energy = 0.6
+	contre.light_color = Color(0.70, 0.88, 0.95)
+	_vue.add_child(contre)
+	_socle = Node3D.new()
+	_vue.add_child(_socle)
+	_camera = Camera3D.new()
+	_camera.fov = 30.0
+	_vue.add_child(_camera)
+
+
+## Montre un héros (son apparence et son équipement visible). Rend false s'il n'a pas de modèle.
+func montrer_heros(id_heros: String) -> bool:
+	var ap := Personnages.apparence_combattant(id_heros)
+	var m: Node3D = Personnages.creer(ap, true, id_heros) if ap != "" else null
+	return _poser(m, "Idle")
+
+
+## Montre une créature par son animal (ou son modèle), plus grande à l'Éveil et à la Forme.
+func montrer_creature(animal: String, graine := 0, stade := 1) -> bool:
+	if animal == "" or not Modeles.existe(animal):
+		return _poser(null, "")
+	var reglages := {}
+	if stade >= 2:
+		reglages["hauteur"] = float(Modeles.entree(animal).get("hauteur", 1.0)) * (1.15 if stade == 2 else 1.35)
+	return _poser(Modeles.instancier(animal, graine, reglages), "Idle")
+
+
+func _poser(m: Node3D, anim: String) -> bool:
+	for x in _socle.get_children():
+		x.queue_free()
+	visible = m != null
+	if m == null:
+		return false
+	_socle.rotation.y = 0.5
+	_socle.add_child(m)
+	if anim != "":
+		var lecteur: AnimationPlayer = m.get_meta("animations") if m.has_meta("animations") else Personnages.animations_de(m)
+		if lecteur and lecteur.has_animation(anim):
+			lecteur.play(anim)
+		else:
+			Modeles.jouer(m, anim)
+	# Cadrage : tout le modèle dans l'image, vu un peu de haut et de trois quarts.
+	var boite := Modeles.englobant(m)
+	if boite.size.length() < 0.01:
+		boite = AABB(Vector3(-0.4, 0.0, -0.4), Vector3(0.8, 1.7, 0.8))
+	# Centré sur l'axe de rotation, pour qu'il tourne sur lui-même.
+	m.position -= Vector3(boite.get_center().x, 0.0, boite.get_center().z)
+	var centre := Vector3(0.0, boite.get_center().y, 0.0)
+	var rayon := maxf(boite.size.y * 0.55, maxf(boite.size.x, boite.size.z) * 0.6)
+	var dist := rayon / tan(deg_to_rad(_camera.fov * 0.5)) * 1.1
+	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon * 0.25, dist)).looking_at(centre)
+	return true
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	_pause_auto = maxf(0.0, _pause_auto - delta)
+	if not _tire and _pause_auto <= 0.0:
+		_socle.rotation.y += TAU * ROTATION_AUTO * delta
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_tire = event.pressed
+		_pause_auto = 2.5
+		accept_event()
+	elif event is InputEventMouseMotion and _tire:
+		_socle.rotation.y += event.relative.x * 0.012
+		accept_event()

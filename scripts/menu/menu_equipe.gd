@@ -21,6 +21,7 @@ const Creature := preload("res://scripts/creatures/creature.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
+const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
@@ -210,12 +211,19 @@ func _carte(e: Dictionary) -> Button:
 	b.add_theme_stylebox_override("normal", normal)
 	b.set_meta("style_normal", normal)
 	b.set_meta("style_on", on)
-	b.add_theme_stylebox_override("hover", on)
+	# Survol et focus clavier : un simple liseré. La fiche ne change qu'au clic ou à la validation.
+	var survol := normal.duplicate() as StyleBoxFlat
+	survol.bg_color = normal.bg_color.lightened(0.06)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(1)
+	focus.border_color = Color(Charte.couleur("cristal"), 0.55)
+	focus.set_corner_radius_all(6)
+	b.set_meta("style_survol", survol)
+	b.add_theme_stylebox_override("hover", survol)
 	b.add_theme_stylebox_override("pressed", on)
-	b.add_theme_stylebox_override("focus", on)
+	b.add_theme_stylebox_override("focus", focus)
 	b.pressed.connect(func(): _choisir(e.cle))
-	b.focus_entered.connect(func(): _choisir(e.cle))
-	b.mouse_entered.connect(func(): b.grab_focus())
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 22 if lie else 10
@@ -338,7 +346,9 @@ func _choisir(cle: String) -> void:
 	if _liste:
 		for b in _liste.get_children():
 			if b is Button and b.has_meta("style_on"):
-				b.add_theme_stylebox_override("normal", b.get_meta("style_on") if b.get_meta("cle", "") == cle else b.get_meta("style_normal"))
+				var choisi: bool = b.get_meta("cle", "") == cle
+				b.add_theme_stylebox_override("normal", b.get_meta("style_on") if choisi else b.get_meta("style_normal"))
+				b.add_theme_stylebox_override("hover", b.get_meta("style_on") if choisi else b.get_meta("style_survol"))
 	_maj_portrait()
 	_maj_onglets()
 	if _onglets and not _onglet_visible(ONGLETS[_onglet]):
@@ -441,7 +451,7 @@ func _maj_portrait() -> void:
 	_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
 	var xp := _xp(e)
 	_jauge("EXPÉRIENCE", "%d / %d" % [xp.x, xp.y], float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"))
-	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
+	# Portrait : le modèle 3D du jeu, qui tourne (ou à la souris), liseré à la couleur de l'élément.
 	var silh := Panel.new()
 	silh.custom_minimum_size = Vector2(0, 150)
 	silh.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -451,7 +461,17 @@ func _maj_portrait() -> void:
 	s.border_width_right = 4
 	s.set_corner_radius_all(6)
 	silh.add_theme_stylebox_override("panel", s)
+	silh.clip_contents = true
 	_portrait.add_child(silh)
+	var p3 := Portrait3D.new()
+	p3.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p3.offset_right = -4
+	silh.add_child(p3)
+	if e.creature:
+		var cc = _c[_sel].c
+		p3.montrer_creature(cc.modele if cc.modele != "" else cc.animal, hash(_sel), int(cc.stade))
+	else:
+		p3.montrer_heros(_sel)
 	if not e.creature:
 		_bloc_alignement(e.cle)
 	else:
