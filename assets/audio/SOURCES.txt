@@ -1,0 +1,39 @@
+Musiques et bruitages — téléchargés depuis OpenGameArt.org le 2026-11-29.
+Licences : CC0 (domaine public) ou CC-BY 3.0 (crédit obligatoire, voir donnees/credits.json).
+Les fichiers ont été convertis en .ogg (Vorbis) ; « défaite » est un extrait de 28 s avec fondu.
+
+fichier | titre d'origine | auteur | licence | URL
+musique/titre.ogg | The Fall of Arcana (Epic Game Theme Music) | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/the-fall-of-arcana-epic-game-theme-music
+musique/hameau.ogg | Woodland Fantasy | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/woodland-fantasy
+musique/racines.ogg | forest | syncopika | CC-BY 3.0 | https://opengameart.org/content/forest
+musique/montee.ogg | Mystical Theme | Alexandr Zhelanov | CC-BY 3.0 | https://opengameart.org/content/mystical-theme
+musique/combat.ogg | Battle Theme A | cynicmusic | CC0 | https://opengameart.org/content/battle-theme-a
+musique/gardien.ogg | Boss Battle Music | Juhani Junkala (SubspaceAudio) | CC0 | https://opengameart.org/content/boss-battle-music
+musique/victoire.ogg | Lively Meadow (Victory Fanfare and Song) | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/lively-meadow-victory-fanfare-and-song
+musique/defaite.ogg | Fantasy: Lament for a Warrior's Soul | RandomMind | CC0 | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
+musique/bassins.ogg | Crystal Cave (song18) | cynicmusic | CC0 | https://opengameart.org/content/crystal-cave-song18
+musique/etage_3.ogg | Fantasy: Rising Moon | RandomMind | CC0 | https://opengameart.org/content/fantasy-rising-moon
+musique/etage_4.ogg | Sons of the Storm | Battle/Cinematic Music | Patrick Maney | CC-BY 3.0 | https://opengameart.org/content/sons-of-the-storm-battlecinematic-music
+musique/etage_5.ogg | Theme of Agrual | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/theme-of-agrual
+musique/etage_6.ogg | Dark Theme | JaggedStone | CC0 | https://opengameart.org/content/dark-theme
+musique/etage_7.ogg | Theme of Com-Mecha | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/theme-of-com-mecha
+musique/fin.ogg | Soliloquy | Matthew Pablo | CC-BY 3.0 | https://opengameart.org/content/soliloquy
+effets/ui_deplacer.ogg | Interface Sounds — tick_002.ogg | Kenney | CC0 | https://opengameart.org/content/interface-sounds
+effets/ui_valider.ogg | Interface Sounds — confirmation_001.ogg | Kenney | CC0 | https://opengameart.org/content/interface-sounds
+effets/ui_retour.ogg | Interface Sounds — back_001.ogg | Kenney | CC0 | https://opengameart.org/content/interface-sounds
+effets/ui_refus.ogg | Interface Sounds — error_006.ogg | Kenney | CC0 | https://opengameart.org/content/interface-sounds
+effets/coup.ogg | 80 CC0 RPG SFX — blade_01.ogg | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx
+effets/coup_magique.ogg | Magic Spell SFX — magical_1_0.ogg | JaggedStone | CC0 | https://opengameart.org/content/magic-spell-sfx
+effets/critique.ogg | 20 Sword Sound Effects — sword.5.ogg | StarNinjas | CC0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+effets/rate.ogg | Swishes Sound Pack — swish-1.wav | artisticdude | CC0 | https://opengameart.org/content/swishes-sound-pack
+effets/parade.ogg | 20 Sword Sound Effects — sword_clash.1.ogg | StarNinjas | CC0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+effets/soin.ogg | Cure Magic — Cure1.wav | Someoneman | CC0 | https://opengameart.org/content/cure-magic
+effets/effet.ogg | Magic Spell SFX — magical_4.ogg | JaggedStone | CC0 | https://opengameart.org/content/magic-spell-sfx
+effets/capture.ogg | Magic Words + Healing Sound Effect — magic_words.wav | Spring Spring | CC0 | https://opengameart.org/content/magic-words-healing-sound-effect
+effets/ko.ogg | 80 CC0 RPG SFX — creature_die_01.ogg | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx
+effets/niveau.ogg | 85 Short music jingles — jingles_PIZZA00.ogg | Kenney | CC0 | https://opengameart.org/content/85-short-music-jingles
+effets/coffre.ogg | open chest SFX — open chest_0.wav | Oiboo | CC0 | https://opengameart.org/content/open-chest-sfx
+effets/objet.ogg | RPG Sound Pack — beads.wav | artisticdude | CC0 | https://opengameart.org/content/rpg-sound-pack
+effets/porte.ogg | 50 RPG sound effects — doorOpen_1.ogg | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+effets/eau.ogg | 40 CC0 water / splash / slime SFX — splash_01.ogg | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+effets/fortune.ogg | Bell dings/chimes — bell_ding1.wav | PWL | CC0 | https://opengameart.org/content/bell-dingschimes
