@@ -137,7 +137,7 @@ func _creer_tour() -> void:
 		for t in Etages.troncons(id_etage):
 			zones.append({"centre": Vector2(t.origine.x, t.origine.z), "demi": t.taille / 2.0,
 				"couleur": t.sol, "feuilles": t.feuilles})
-		disque.material = Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25))
+		disque.material = Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25), Etages.etage(id_etage).get("grain", {}))
 		sol.mesh = disque
 		sol.position = centre + Vector3(0.0, -0.052, 0.0)
 		add_child(sol)

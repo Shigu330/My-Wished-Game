@@ -1,5 +1,5 @@
 {
-	"_doc": "Étages de la tour. Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un.",
+	"_doc": "Étages de la tour. « grain » (facultatif) : textures du sol de l'étage, à la place de l'herbe et des feuilles (seule leur luminance compte, la couleur vient des zones). Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un.",
 	"etages": {
 		"etage_1": {
 			"nom": "Étage 1 · Les Racines",
@@ -93,6 +93,7 @@
 		"etage_2": {
 			"nom": "Étage 2 · Les Bassins",
 			"scene": "res://scenes/etages/etage_2.tscn",
+			"grain": {"herbe": "res://assets/textures/sol/vase.jpg", "feuilles": "res://assets/textures/sol/galets.jpg"},
 			"musique": "bassins",
 			"ambiance": {"ciel_haut": "#5b86a8", "ciel_horizon": "#c4d6dc", "brume": "#a9c3cf", "brume_densite": 0.009, "brume_basse": 0.07, "soleil": "#f2f4ec", "soleil_energie": 1.1},
 			"troncons": {
@@ -108,6 +109,7 @@
 		"etage_3": {
 			"nom": "Étage 3 · La Fracture",
 			"scene": "res://scenes/etages/etage_3.tscn",
+			"grain": {"herbe": "res://assets/textures/sol/roche.jpg", "feuilles": "res://assets/textures/sol/eboulis.jpg"},
 			"musique": "etage_3",
 			"ambiance": {"ciel_haut": "#3a3130", "ciel_horizon": "#8a6d55", "brume": "#6e5a4a", "brume_densite": 0.014, "brume_basse": 0.10, "soleil": "#e6dccb", "soleil_energie": 0.8},
 			"troncons": {
@@ -123,6 +125,7 @@
 		"etage_4": {
 			"nom": "Étage 4 · Les Fournaises",
 			"scene": "res://scenes/etages/etage_4.tscn",
+			"grain": {"herbe": "res://assets/textures/sol/scories.jpg", "feuilles": "res://assets/textures/sol/cendre_noire.jpg"},
 			"musique": "etage_4",
 			"ambiance": {"ciel_haut": "#3b2420", "ciel_horizon": "#8a5040", "brume": "#54423e", "brume_densite": 0.010, "brume_basse": 0.06, "soleil": "#f2e4d4", "soleil_energie": 0.95},
 			"troncons": {
@@ -138,6 +141,7 @@
 		"etage_5": {
 			"nom": "Étage 5 · Les Hauts-Vents",
 			"scene": "res://scenes/etages/etage_5.tscn",
+			"grain": {"herbe": "res://assets/textures/sol/roche_claire.jpg", "feuilles": "res://assets/textures/sol/herbe_seche.jpg"},
 			"musique": "etage_5",
 			"ambiance": {"ciel_haut": "#6f93c4", "ciel_horizon": "#e2e8ee", "brume": "#d4dde6", "brume_densite": 0.008, "brume_basse": 0.12, "soleil": "#fbf6ec", "soleil_energie": 1.25},
 			"troncons": {
@@ -153,6 +157,7 @@
 		"etage_6": {
 			"nom": "Étage 6 · Le Ciel captif",
 			"scene": "res://scenes/etages/etage_6.tscn",
+			"grain": {"herbe": "res://assets/textures/sol/metal_rouille.jpg", "feuilles": "res://assets/textures/sol/beton_use.jpg"},
 			"musique": "etage_6",
 			"ambiance": {"ciel_haut": "#3c4266", "ciel_horizon": "#8a8cae", "brume": "#6c6e8a", "brume_densite": 0.010, "brume_basse": 0.05, "soleil": "#dcdff8", "soleil_energie": 1.05},
 			"troncons": {
