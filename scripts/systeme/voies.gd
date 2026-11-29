@@ -162,6 +162,9 @@ static func rang_suivant(id: String, id_voie: String) -> Dictionary:
 ## Compétences actives et passifs ouverts par une Voie jusqu'au rang atteint.
 static func ouvert(id: String, id_voie: String) -> Dictionary:
 	var v := voie(id_voie)
+	# Voie du Pacte d'un autre alignement que celui du héros : en sommeil, rien d'utilisable.
+	if en_sommeil(id, id_voie):
+		return {"actives": [], "passifs": []}
 	var rangs: Array = regles().get("rangs", [])
 	var r := rang(id, id_voie)
 	var actives: Array = []
@@ -172,6 +175,16 @@ static func ouvert(id: String, id_voie: String) -> Dictionary:
 		if bloc.has("passif"):
 			passifs.append(bloc.passif)
 	return {"actives": actives, "passifs": passifs}
+
+
+## Voie du Pacte dont l'alignement n'est plus celui du héros : elle reste acquise (Maîtrise, rang),
+## mais ses compétences et ses passifs dorment jusqu'à ce que le héros retrouve cet alignement.
+static func en_sommeil(id: String, id_voie: String) -> bool:
+	var v := voie(id_voie)
+	if id == "" or not v.get("pacte", false):
+		return false
+	var al := str(v.get("condition", {}).get("alignement", ""))
+	return al != "" and Partie.alignement(id) != al
 
 
 ## Passifs qu'on peut équiper (rangs atteints des autres Voies).
@@ -439,11 +452,29 @@ static func basculer_passif(id: String, id_passif: String) -> bool:
 	return true
 
 
-## Une compétence à faces prend la face de l'alignement du héros.
+## Une compétence à faces prend la face de l'alignement du héros. Une face Bon ou Chaos apprise
+## directement (Écho de légendaire, mod…) n'échappe pas à la règle : elle revient à sa compétence
+## de base, puis prend la face de l'alignement actuel (Sable mouvant devient Argile chez un héros Bon).
 static func face(id_comp: String, id_heros: String) -> String:
-	var comp := Donnees.entree("competences", "competences", id_comp)
+	var base := base_de_face(id_comp)
+	var id_base := base if base != "" else id_comp
+	var comp := Donnees.entree("competences", "competences", id_base)
 	var al := Partie.alignement(id_heros)
-	return str(comp.get("faces", {}).get(al, id_comp))
+	return str(comp.get("faces", {}).get(al, id_base))
+
+
+static var _bases_faces := {}
+
+
+## La compétence neutre dont id_comp est la face Bon ou Chaos ("" si ce n'est pas une face).
+static func base_de_face(id_comp: String) -> String:
+	if _bases_faces.is_empty():
+		for k in Donnees.table("competences", "competences"):
+			var f: Dictionary = Donnees.entree("competences", "competences", str(k)).get("faces", {})
+			for al in f:
+				_bases_faces[str(f[al])] = str(k)
+		_bases_faces["_"] = ""
+	return str(_bases_faces.get(id_comp, ""))
 
 
 # --- Fiche complète ---

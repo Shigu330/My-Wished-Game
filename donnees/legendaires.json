@@ -45,8 +45,8 @@
 					}
 				},
 				{
-					"texte": "Écho 4 : apprend Sable mouvant.",
-					"competence": "sable_mouvant"
+					"texte": "Écho 4 : apprend Glaise, qui change selon l'alignement du héros (Bon : Argile · Chaos : Sable mouvant).",
+					"competence": "soin_terre"
 				},
 				{
 					"texte": "Écho 5 : MAG +10 %.",
