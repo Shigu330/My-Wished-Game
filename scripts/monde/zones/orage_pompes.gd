@@ -234,6 +234,8 @@ func _commande() -> void:
 	var delta: int = {"partager": 15, "couper": 0, "surcharger": -15}[id]
 	_choix_equipe("dilemme_orage", id, delta)
 	Partie.drapeaux["dilemme_orage"] = id
+	var sc_ciel := get_tree().current_scene
+	load("res://scripts/monde/ciel.gd").actualiser(sc_ciel, str(sc_ciel.get("id_etage")) if sc_ciel.get("id_etage") != null else "")
 	match id:
 		"partager":
 			Partie.drapeaux["pompes_partagees"] = true

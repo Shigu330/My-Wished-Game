@@ -248,12 +248,8 @@ func _creer_ambiance() -> void:
 	var amb: Dictionary = {}
 	if get("id_etage") != null:
 		amb = Etages.etage(str(get("id_etage"))).get("ambiance", {})
-	var ciel := ProceduralSkyMaterial.new()
-	ciel.sky_top_color = Color(str(amb.get("ciel_haut", "#668cbd")))
-	ciel.sky_horizon_color = Color(str(amb.get("ciel_horizon", "#c7cccc")))
-	ciel.ground_horizon_color = Color(0.70, 0.72, 0.70)
-	ciel.ground_bottom_color = Color(0.30, 0.33, 0.30)
-	ciel.sun_angle_max = 20.0
+	# Ciel de cristal à facettes, qui pâlit quand la tour souffre (voir ciel.gd).
+	var ciel = load("res://scripts/monde/ciel.gd").materiau(amb, str(get("id_etage")) if get("id_etage") != null else "")
 	var sky := Sky.new()
 	sky.sky_material = ciel
 	env.background_mode = Environment.BG_SKY
