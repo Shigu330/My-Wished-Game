@@ -476,7 +476,7 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 		etiquette.modulate = Color(0.62, 0.92, 0.55)
 		_aura_flore(b, h, haut + (1.15 if volant else 0.0))
 	etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
-	etiquette.visibility_range_end = 15.0
+	etiquette.visibility_range_end = 8.0
 	etiquette.visibility_range_end_margin = 2.0
 	etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	b.add_child(etiquette)

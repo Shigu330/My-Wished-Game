@@ -893,6 +893,9 @@ func _carte_etage() -> void:
 
 
 func _annoncer(nom: String) -> void:
+	# Le HUD d'exploration annonce déjà le lieu en haut à gauche.
+	if get_tree().get_first_node_in_group("hud") != null:
+		return
 	_bandeau.text = nom
 	if _bandeau_anim:
 		_bandeau_anim.kill()

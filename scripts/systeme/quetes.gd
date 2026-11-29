@@ -7,6 +7,7 @@ extends RefCounted
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
+const Hud := preload("res://scripts/interface/hud.gd")
 
 
 static func quete(id: String) -> Dictionary:
@@ -56,7 +57,8 @@ static func parler(zone: Node, id: String, nom_pnj: String) -> void:
 			Partie.drapeaux["quete_" + id] = "en_cours"
 			Partie.drapeaux["quete_ordre_" + id] = Time.get_unix_time_from_system()
 			Journal.info("Quête commencée : %s." % q.get("nom", id))
-			await _dire(boite, nom_pnj, q.get("debut", []), ["(Noté dans ton journal.)"])
+			await _dire(boite, nom_pnj, q.get("debut", []))
+			Hud.notifier(zone.get_tree(), "Noté dans le journal : %s" % q.get("nom", id))
 		"en_cours":
 			var o: Dictionary = q.get("objectif", {})
 			if o.has("question"):
@@ -108,15 +110,20 @@ static func nom_objet(id: String) -> String:
 
 
 ## Un objet à ramasser dans le monde (baie, hache…). Ramassé une seule fois (drapeau).
+## Une notification en bas de l'écran, qui ne bloque pas : on continue de marcher.
 static func ramasser(zone: Node, id_lieu: String, objet: String, nombre := 1, texte := "") -> void:
 	Partie.drapeaux["ramasse_" + id_lieu] = true
 	Partie.ajouter_objet(objet, nombre)
-	var boite = zone.get_tree().get_first_node_in_group("boite_dialogue")
-	if boite:
-		var l := PackedStringArray([texte]) if texte != "" else PackedStringArray()
-		l.append("Reçu : %s × %d." % [nom_objet(objet), nombre])
-		boite.ouvrir(nom_objet(objet), l)
-		await boite.termine
+	if zone.get_tree().get_first_node_in_group("hud") == null:
+		# Pas de HUD (scène à part) : l'ancienne boîte de dialogue.
+		var boite = zone.get_tree().get_first_node_in_group("boite_dialogue")
+		if boite:
+			var l := PackedStringArray([texte]) if texte != "" else PackedStringArray()
+			l.append("Reçu : %s × %d." % [nom_objet(objet), nombre])
+			boite.ouvrir(nom_objet(objet), l)
+			await boite.termine
+		return
+	Hud.notifier(zone.get_tree(), "Reçu : %s × %d" % [nom_objet(objet), nombre], texte)
 
 
 static func ramasse(id_lieu: String) -> bool:

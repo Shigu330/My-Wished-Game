@@ -23,6 +23,9 @@ var source: Node
 
 var grande := false
 var _titre: Label
+## Petite carte : un disque (cadre rond) ; grande carte : le cadre de pierre habituel.
+var _cadre_petit: StyleBoxFlat
+var _cadre_grand: StyleBoxFlat
 var _aide: Label
 var _vue: Control
 var _focus := Vector2.ZERO
@@ -43,7 +46,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_police = Charte.police("texte")
 	_police_titre = Charte.police("titre_sc")
-	add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(Charte.couleur("nuit"), 0.88), 1, 8))
+	_cadre_grand = Charte.cadre(Charte.couleur("or"), Color(Charte.couleur("nuit"), 0.88), 1, 8)
+	_cadre_petit = StyleBoxFlat.new()
+	_cadre_petit.bg_color = Charte.couleur("nuit")
+	_cadre_petit.set_corner_radius_all(int(TAILLE_PETITE))
+	_cadre_petit.corner_detail = 24
+	_cadre_petit.set_content_margin_all(0)
+	_cadre_petit.anti_aliasing = true
 	var boite := VBoxContainer.new()
 	boite.add_theme_constant_override("separation", 4)
 	boite.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,13 +82,18 @@ func _ready() -> void:
 
 func _disposer() -> void:
 	var ecran := get_viewport_rect().size
+	add_theme_stylebox_override("panel", _cadre_grand if grande else _cadre_petit)
+	# Le disque coupe ce qui dépasse (la carte reste carrée dessous).
+	clip_children = CanvasItem.CLIP_CHILDREN_DISABLED if grande else CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_titre.visible = grande
+	_aide.visible = grande
 	if grande:
 		var cote := floorf(minf(ecran.x, ecran.y) * 0.78)
 		_vue.custom_minimum_size = Vector2(cote, cote - 40.0)
 		set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 		_aide.text = "%s : réduire la carte" % Controles.touche("carte")
 	else:
-		_vue.custom_minimum_size = Vector2(TAILLE_PETITE, TAILLE_PETITE)
+		_vue.custom_minimum_size = Vector2(TAILLE_PETITE, TAILLE_PETITE) * 0.86
 		set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 		_aide.text = "%s : carte de l'étage" % Controles.touche("carte")
 	reset_size()
@@ -98,7 +112,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	var ok := source != null and is_instance_valid(source) and source.get("heros") != null
-	visible = ok
+	# Interface épurée ou aucune (Options) : la petite carte disparaît, la grande reste sur Tab.
+	var mode_hud := str(load("res://scripts/systeme/options.gd").valeur("hud", "complet"))
+	visible = ok and (grande or mode_hud == "complet")
 	if ok:
 		var nom: String = source.nom_lieu()
 		_titre.text = nom if nom != "" else " "
@@ -176,6 +192,11 @@ func _dessiner() -> void:
 
 	# Le nord.
 	_vue.draw_string(_police_titre, Vector2(taille.x / 2.0 - 10.0, 16.0), "N", HORIZONTAL_ALIGNMENT_CENTER, 20.0, 14, Charte.couleur("or"))
+	# Petite carte ronde : un anneau d'or et un fondu sombre vers le bord.
+	if not grande:
+		var r := minf(taille.x, taille.y) / 2.0
+		_vue.draw_arc(_centre, r - 6.0, 0.0, TAU, 64, Color(Charte.couleur("nuit"), 0.45), 10.0, true)
+		_vue.draw_arc(_centre, r - 1.5, 0.0, TAU, 64, Charte.couleur("or"), 2.0, true)
 
 
 func _dessiner_element(e: Dictionary, o: Vector3) -> void:

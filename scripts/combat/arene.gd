@@ -74,6 +74,8 @@ var _cartes := {}  # combattant -> {panneau, barre, pv, effets}
 var _anneau_actif: MeshInstance3D
 var _anneau_cible: MeshInstance3D
 var _liste_ennemis: VBoxContainer
+## Hauteur du bandeau de l'équipe, en bas de l'écran.
+const HAUTEUR_BANDEAU := 132.0
 ## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
 var fortune := {}
 signal _fortune_choisie(oui: bool)
@@ -3605,71 +3607,91 @@ func _creer_interface() -> void:
 	colonne_droite.offset_left = -336.0
 	colonne_droite.offset_right = -16.0
 	colonne_droite.offset_top = 86.0
+	# S'arrête au-dessus du bandeau de l'équipe : plus rien ne se recouvre.
+	colonne_droite.anchor_bottom = 1.0
+	colonne_droite.offset_bottom = -(HAUTEUR_BANDEAU + 28.0)
 	colonne_droite.add_theme_constant_override("separation", 6)
 	colonne_droite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	racine.add_child(colonne_droite)
 	_creer_fiche_cible(colonne_droite)
 	var ennemis := PanelContainer.new()
 	ennemis.add_theme_stylebox_override("panel", Charte.cadre(Color(C_ENNEMI, 0.55), C_FOND, 1, 8))
+	ennemis.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	colonne_droite.add_child(ennemis)
+	var defil_ennemis := ScrollContainer.new()
+	defil_ennemis.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil_ennemis.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	defil_ennemis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ennemis.add_child(defil_ennemis)
 	var liste_ennemis := VBoxContainer.new()
 	liste_ennemis.add_theme_constant_override("separation", 4)
-	ennemis.add_child(liste_ennemis)
+	liste_ennemis.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defil_ennemis.add_child(liste_ennemis)
+	# La liste prend sa taille, sans dépasser la place laissée sous la fiche de la cible.
+	liste_ennemis.resized.connect(func():
+		var place := colonne_droite.size.y - _cible_panneau.size.y - 30.0
+		defil_ennemis.custom_minimum_size.y = clampf(liste_ennemis.size.y, 0.0, maxf(place, 60.0)))
 	_liste_ennemis = liste_ennemis
 
-	# Équipe, en bas à droite.
+	# Équipe : un bandeau en bas, une colonne par héros (sa créature dessous), à droite du menu d'actions.
 	var equipe := PanelContainer.new()
-	equipe.add_theme_stylebox_override("panel", Charte.cadre(C_OR, C_FOND, 1, 10))
-	equipe.anchor_left = 1.0
+	equipe.add_theme_stylebox_override("panel", Charte.cadre(C_OR, C_FOND, 1, 8))
 	equipe.anchor_right = 1.0
 	equipe.anchor_top = 1.0
 	equipe.anchor_bottom = 1.0
-	equipe.offset_left = -556.0
+	equipe.offset_left = 372.0
 	equipe.offset_right = -16.0
+	equipe.offset_top = -(HAUTEUR_BANDEAU + 16.0)
 	equipe.offset_bottom = -16.0
-	equipe.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	racine.add_child(equipe)
-	var lignes_equipe := VBoxContainer.new()
-	lignes_equipe.add_theme_constant_override("separation", 0)
-	equipe.add_child(lignes_equipe)
-
-	var premiers := true
+	var colonnes := HBoxContainer.new()
+	colonnes.add_theme_constant_override("separation", 8)
+	equipe.add_child(colonnes)
+	var places := {}
 	for c in combattants:
-		if c.camp == "heros":
-			if not premiers:
-				var sep := HSeparator.new()
-				var ss := StyleBoxLine.new()
-				ss.color = Color("26323e")
-				sep.add_theme_stylebox_override("separator", ss)
-				lignes_equipe.add_child(sep)
-			premiers = false
-			lignes_equipe.add_child(_creer_membre(c))
-		else:
+		if c.camp == "heros" and not c.creature:
+			var col := VBoxContainer.new()
+			col.add_theme_constant_override("separation", 4)
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			colonnes.add_child(col)
+			col.add_child(_creer_membre(c))
+			places[c] = true
+			var cr = _creature_de(c)
+			if cr != null:
+				col.add_child(_creer_membre(cr))
+				places[cr] = true
+	for c in combattants:
+		if c.camp == "heros" and not places.has(c):
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			colonnes.add_child(col)
+			col.add_child(_creer_membre(c))
+		elif c.camp != "heros":
 			liste_ennemis.add_child(_creer_ligne_ennemi(c))
 
-	# Journal, en bas au centre.
+	# Journal : les deux dernières actions, en bandeau sous l'ordre des tours.
 	var jp := PanelContainer.new()
-	jp.add_theme_stylebox_override("panel", Charte.cadre(C_BRONZE, C_FOND, 1, 10))
-	jp.anchor_top = 1.0
-	jp.anchor_bottom = 1.0
-	jp.offset_left = 372.0
-	jp.offset_right = 712.0
-	jp.offset_top = -150.0
-	jp.offset_bottom = -16.0
+	var js := Charte.cadre(Color(0, 0, 0, 0), Color(C_FOND, 0.78), 0, 6)
+	js.content_margin_left = 14
+	js.content_margin_right = 14
+	jp.add_theme_stylebox_override("panel", js)
+	jp.anchor_left = 0.5
+	jp.anchor_right = 0.5
+	jp.offset_left = -300.0
+	jp.offset_right = 300.0
+	jp.offset_top = 76.0
+	jp.offset_bottom = 132.0
+	jp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	racine.add_child(jp)
-	var jc := VBoxContainer.new()
-	jc.add_theme_constant_override("separation", 2)
-	jp.add_child(jc)
-	jc.add_child(_etiquette("Journal"))
 	_journal = RichTextLabel.new()
 	_journal.bbcode_enabled = true
 	_journal.scroll_active = false
-	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal.fit_content = true
 	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_journal.add_theme_color_override("default_color", C_GRIS)
-	_journal.add_theme_font_size_override("normal_font_size", 13)
-	_journal.add_theme_font_size_override("bold_font_size", 13)
-	jc.add_child(_journal)
+	_journal.add_theme_font_size_override("normal_font_size", 14)
+	_journal.add_theme_font_size_override("bold_font_size", 14)
+	jp.add_child(_journal)
 
 	# Liste d'actions, en bas à gauche.
 	var menu := PanelContainer.new()
@@ -3823,6 +3845,9 @@ func _maj_cible(c) -> void:
 				c = x
 				break
 	_cible_actuelle = c
+	for x in combattants:
+		if x.etiquette:
+			x.etiquette.visible = x.vivant() and (x == _actif or x == c)
 	_cible_panneau.visible = c != null
 	if c == null:
 		return
@@ -3897,86 +3922,74 @@ func _creer_ligne_ennemi(c) -> Control:
 	return v
 
 
-## Ligne d'un membre de l'équipe : nom et rangée · élément, PV, Moral, effets.
+## Carte compacte d'un membre de l'équipe (bandeau du bas) : nom, élément, PV, Moral, fusion, effets.
 func _creer_membre(c) -> Control:
 	var p := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(C_ALLIE, 0.0)
-	style.content_margin_left = 6
-	style.content_margin_top = 4
-	style.content_margin_bottom = 4
+	style.content_margin_left = 8
+	style.content_margin_right = 6
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
 	p.add_theme_stylebox_override("panel", style)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var g := HBoxContainer.new()
-	g.add_theme_constant_override("separation", 12)
-	p.add_child(g)
-	var nc := VBoxContainer.new()
-	nc.custom_minimum_size.x = 112
-	nc.add_theme_constant_override("separation", -2)
-	g.add_child(nc)
-	var nom := _label(c.nom, 15 if not c.creature else 14, C_TEXTE)
-	nom.clip_text = true
-	nc.add_child(nom)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 1)
+	p.add_child(v)
 	var el: String = c.element_principal()
-	var info := "%s · %s" % ["Créature" if c.creature else ("Avant" if c.rangee == "avant" else "Arrière"), Elements.nom(el)]
-	if c.creature:
-		info += " · niv %d" % c.niveau
-	nc.add_child(_label(info, 11, Elements.couleur(el).lightened(0.2) if el != "neutre" else C_GRIS))
-	# PV
-	var pc := VBoxContainer.new()
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pc.add_theme_constant_override("separation", 2)
-	g.add_child(pc)
-	var pl := HBoxContainer.new()
-	pc.add_child(pl)
-	var e1 := _label("PV", 12, C_GRIS, "chiffres")
-	e1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pl.add_child(e1)
-	var pv := _label("", 13, C_TEXTE, "chiffres")
-	pl.add_child(pv)
-	var b := _barre(6, Color("e4f0ea"))
+	var haut := HBoxContainer.new()
+	haut.add_theme_constant_override("separation", 5)
+	v.add_child(haut)
+	var ic := TextureRect.new()
+	ic.texture = Icones.element(el, 12 if c.creature else 14, Elements.couleur(el))
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	haut.add_child(ic)
+	var nom := _label(c.nom, 13 if c.creature else 15, C_TEXTE if not c.creature else C_GRIS)
+	nom.clip_text = true
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nom.tooltip_text = "%s · %s" % ["Créature niv %d" % c.niveau if c.creature else ("Rangée avant" if c.rangee == "avant" else "Rangée arrière"), Elements.nom(el)]
+	haut.add_child(nom)
+	var pv := _label("", 13 if not c.creature else 12, C_TEXTE, "chiffres")
+	haut.add_child(pv)
+	var b := _barre(5 if not c.creature else 3, Color("e4f0ea"))
 	b[0].max_value = c.pv_max
-	pc.add_child(b[0])
-	# Moral
-	var mc := VBoxContainer.new()
-	mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mc.add_theme_constant_override("separation", 2)
-	g.add_child(mc)
-	var ml := HBoxContainer.new()
-	mc.add_child(ml)
-	var e2 := _label("Moral", 12, C_GRIS, "chiffres")
-	e2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ml.add_child(e2)
-	var mo := _label("", 13, C_TEXTE, "chiffres")
-	ml.add_child(mo)
-	var bm := _barre(6, C_MORAL)
+	v.add_child(b[0])
+	# Moral (et fusion) : une ligne fine sous les PV.
+	var bas := HBoxContainer.new()
+	bas.add_theme_constant_override("separation", 6)
+	v.add_child(bas)
+	var mo := _label("", 11, C_MORAL, "chiffres")
+	mo.custom_minimum_size.x = 62
+	bas.add_child(mo)
+	var bm := _barre(3, C_MORAL)
 	bm[0].max_value = 100
-	mc.add_child(bm[0])
-	# Jauge de fusion (héros liés à une créature) : cristal vif.
+	bm[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bm[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bas.add_child(bm[0])
 	var bf: Array = []
 	var fo: Label = null
 	if not c.creature and c.camp == "heros" and not c.allie and not c.invocation and _creature_de(c) != null:
 		var fl := HBoxContainer.new()
-		mc.add_child(fl)
-		var e3 := _label("Fusion", 11, C_FUSION, "chiffres")
-		e3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fl.add_child(e3)
+		fl.add_theme_constant_override("separation", 6)
+		v.add_child(fl)
 		fo = _label("", 11, C_FUSION, "chiffres")
+		fo.custom_minimum_size.x = 62
 		fl.add_child(fo)
-		bf = _barre(4, C_FUSION)
+		bf = _barre(3, C_FUSION)
 		bf[0].max_value = float(_cfg_fusion().get("max", 100))
-		mc.add_child(bf[0])
-	# Effets
+		bf[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bf[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fl.add_child(bf[0])
 	var effets := RichTextLabel.new()
 	effets.bbcode_enabled = true
 	effets.fit_content = true
 	effets.scroll_active = false
-	effets.custom_minimum_size.x = 120
+	effets.autowrap_mode = TextServer.AUTOWRAP_OFF
+	effets.clip_contents = true
 	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	effets.add_theme_font_size_override("normal_font_size", 11)
 	effets.add_theme_font_size_override("bold_font_size", 11)
-	effets.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	g.add_child(effets)
+	v.add_child(effets)
 	_cartes[c] = {"panneau": p, "style": style, "barre": b[0], "remplissage": b[1], "pv": pv, "effets": effets,
 		"moral": bm[0], "moral_txt": mo}
 	if fo:
@@ -3995,7 +4008,8 @@ func _maj_interface() -> void:
 			if c.etat_moral() != "normal":
 				tags.append(_texte_moral(c.etat_moral()).to_upper())
 			c.etiquette.text = c.nom + ("\n" + "  ".join(tags) if not tags.is_empty() else "")
-			c.etiquette.visible = c.vivant()
+			# Seulement le combattant qui agit et la cible visée : à huit, les noms se chevauchaient.
+			c.etiquette.visible = c.vivant() and (c == _actif or c == _cible_actuelle)
 		var carte: Dictionary = _cartes.get(c, {})
 		if carte.is_empty():
 			continue
@@ -4006,12 +4020,12 @@ func _maj_interface() -> void:
 		(carte.pv as Label).text = "%d / %d" % [c.pv, c.pv_max]
 		if carte.has("moral"):
 			(carte.moral as ProgressBar).value = c.moral
-			(carte.moral_txt as Label).text = "%d" % int(round(c.moral))
+			(carte.moral_txt as Label).text = ("Moral %d" if not carte.get("ennemi", false) and (carte.moral_txt as Label).custom_minimum_size.x > 40 else "%d") % int(round(c.moral))
 		if carte.has("fusion"):
 			var fu: float = float(_jauge_fusion.get(str(c.id), 0.0))
 			var en_fusion := _fusions.has(str(c.id))
 			(carte.fusion as ProgressBar).value = (carte.fusion as ProgressBar).max_value if en_fusion else fu
-			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("prête" if fu >= (carte.fusion as ProgressBar).max_value else "%d %%" % int(fu))
+			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("Fusion prête" if fu >= (carte.fusion as ProgressBar).max_value else "Fusion %d %%" % int(fu))
 		var morceaux: PackedStringArray = []
 		var etat_m: String = c.etat_moral()
 		if etat_m != "normal" and c.vivant():
@@ -4019,7 +4033,11 @@ func _maj_interface() -> void:
 		for e in c.effets:
 			var coul := (C_FUSION if e.stat == "fusion" else (C_DEBUFF if Combattant.negatif(e) else C_BUFF)).to_html(false)
 			morceaux.append("[color=#%s]%s[/color]" % [coul, _tag_effet(e)])
-		(carte.effets as RichTextLabel).text = "[right]%s[/right]" % " ".join(morceaux)
+		if carte.get("ennemi", false):
+			(carte.effets as RichTextLabel).text = "[right]%s[/right]" % " ".join(morceaux)
+		else:
+			(carte.effets as RichTextLabel).text = " ".join(morceaux)
+			(carte.effets as RichTextLabel).visible = not morceaux.is_empty()
 		var style: StyleBoxFlat = carte.style
 		var actif: bool = c == _actif and not _fini
 		style.bg_color = Color(C_ALLIE, 0.12 if actif else 0.0)
@@ -4190,7 +4208,11 @@ func _ecrire(texte: String) -> void:
 	if _lignes_journal.size() > 5:
 		_lignes_journal = _lignes_journal.slice(_lignes_journal.size() - 5)
 	if _journal:
-		_journal.text = "\n".join(_lignes_journal)
+		# Le bandeau montre les deux dernières lignes, la plus récente en clair.
+		var fin := _lignes_journal.slice(maxi(0, _lignes_journal.size() - 2))
+		if fin.size() == 2:
+			fin[0] = "[color=#%s]%s[/color]" % [Color(C_GRIS, 0.7).to_html(true), fin[0]]
+		_journal.text = "[center]%s[/center]" % "\n".join(fin)
 
 
 # --- Prévision (au-dessus de la liste d'actions) ---

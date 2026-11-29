@@ -31,6 +31,7 @@ func _construire() -> void:
 	_choix("Qualité 3D", "echelle_3d", [[0, "Automatique"], [100, "100 %"], [85, "85 %"], [75, "75 %"], [50, "50 % (appareils modestes)"]])
 	_choix("Ombres", "ombres", [[2, "Nettes"], [1, "Légères"], [0, "Aucune (appareils modestes)"]])
 	_sous_titre("Interface et confort")
+	_choix("Interface en exploration", "hud", [["complet", "Complète"], ["epure", "Épurée (sans boussole, carte ni équipe)"], ["aucun", "Aucune (seulement les invites d'action)"]])
 	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
 	# Une langue est proposée dès qu'une traduction existe (res://traductions ou un mod).
 	var Donnees = load("res://scripts/systeme/donnees.gd")
