@@ -11,6 +11,8 @@ const CHEMINEE := "res://scenes/zones/fournaises_cheminee.tscn"
 const ARENE := Vector3(-6.0, 0.0, -6.0)
 const RAYON := 10.0
 const BRASQUE := Vector3(10.0, 0.0, -9.0)
+const COMPTOIR := Vector3(13.0, 0.0, -3.0)
+const Boutique := preload("res://scripts/systeme/boutique.gd")
 
 
 func _init() -> void:
@@ -37,6 +39,7 @@ func _construire_decor() -> void:
 	_coffre("fosse", Vector3(-26.0, 0.0, -26.0), {"pano_braise_bijou": 1, "grand_baume": 2, "remede": 2, "eclats": 200}, PI * 0.25)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))
 	_brasque()
+	_comptoir()
 	_deroule()
 	_ajouter_passage(Vector3(28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), COULEES, "depuis_fosse", "Coulées ardentes")
 	_ajouter_passage(Vector3(-10.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), CHEMINEE, "depuis_fosse", "Grande Cheminée")
@@ -104,6 +107,30 @@ func _brasque() -> void:
 		_ajouter_lieu("Loge vide", PackedStringArray(["Le fauteuil de Brasque est renversé. La foule l'a chassé de sa propre Fosse."]), BRASQUE, "E : regarder", Callable(), 1.6)
 		return
 	_ajouter_pnj("Brasque, Maître de la Fosse", PackedStringArray(), BRASQUE, Color(0.65, 0.40, 0.30), 0.0, "pnj_brasque", "E : parler", _parler_brasque)
+
+
+## Le comptoir de la Fosse : on y dépense les Jetons gagnés sur le sable (Voies et arsenal ›
+## Boutiques). Le vieux Corne y propose aussi des combats d'exhibition, rejouables, pour en gagner.
+func _comptoir() -> void:
+	if not Partie.drapeaux.get("fosse_inscrit", false):
+		return
+	_ajouter_pnj("Corne, au comptoir", PackedStringArray(), COMPTOIR, Color(0.50, 0.38, 0.30), 0.0, "pnj_forgeron", "E : parler", _parler_corne)
+
+
+func _parler_corne() -> void:
+	if not Partie.drapeaux.get("corne_vu", false):
+		Partie.drapeaux["corne_vu"] = true
+		await _dire("Corne", ["Un vieux lutteur au nez cassé, derrière une planche posée sur deux tonneaux.", "« Chaque victoire sur le sable rapporte des Jetons. Ici, ils valent mieux que des Éclats : des pièces qu'on ne trouve nulle part ailleurs. »"])
+	var options := [{"texte": "Voir le comptoir", "detail": "Accessoires de la Fosse et remèdes, contre des Jetons (tu en as %d)." % int(Partie.inventaire.get("jeton_fosse", 0))}]
+	var exhibition: bool = "fosse_manche_1" in Partie.ennemis_vaincus
+	if exhibition:
+		options.append({"texte": "Combat d'exhibition", "detail": "Un combat pour la foule, rejouable. Rapporte 2 Jetons."})
+	options.append({"texte": "Rien pour l'instant", "detail": ""})
+	var i := await BoiteChoix.demander(self, "Le comptoir de la Fosse", "« Alors, champion ? »", options)
+	if i == 0:
+		await Boutique.ouvrir(self, "fosse")
+	elif exhibition and i == 1:
+		Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, "", "fosse_exhibition")
 
 
 func _parler_brasque() -> void:

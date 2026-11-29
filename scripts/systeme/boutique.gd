@@ -45,8 +45,34 @@ static func prix_revente(id: String) -> int:
 	return int(floor(int(objet(id).get("prix", 0)) * part_revente()))
 
 
+## Monnaie de la boutique : "" pour les Éclats, sinon l'id d'un objet (« jeton_fosse »).
+func monnaie() -> String:
+	return str(Donnees.entree("boutiques", "boutiques", id_boutique).get("monnaie", ""))
+
+
+func solde() -> int:
+	return Partie.argent if monnaie() == "" else int(Partie.inventaire.get(monnaie(), 0))
+
+
+func nom_monnaie(n: int) -> String:
+	if monnaie() == "":
+		return "%d Éclats" % n
+	var nom := str(objet(monnaie()).get("nom", monnaie()))
+	return "%d %s" % [n, nom.replace("Jeton", "Jetons") if n > 1 else nom]
+
+
+func _payer(n: int) -> void:
+	if monnaie() == "":
+		Partie.ajouter_argent(-n)
+	else:
+		Partie.ajouter_objet(monnaie(), -n)
+
+
 ## Prix d'achat : −10 % avec la Confiance du hameau (héros de tête Bon), sauf au Marché noir.
+## Une boutique à monnaie propre (Fosse) donne ses prix dans boutiques.json › prix.
 func prix_achat(id: String) -> int:
+	if monnaie() != "":
+		return int(Donnees.entree("boutiques", "boutiques", id_boutique).get("prix", {}).get(id, 1))
 	var p := int(objet(id).get("prix", 0))
 	if id_boutique != "marche_noir":
 		p = int(round(p * (1.0 - float(Alignement.marchand().get("remise", 0.0)))))
@@ -112,6 +138,7 @@ func _ready() -> void:
 	_onglet_vente.text = "Revendre"
 	_onglet_vente.pressed.connect(func(): _changer(true))
 	onglets.add_child(_onglet_vente)
+	_onglet_vente.visible = monnaie() == ""
 	var corps := HBoxContainer.new()
 	corps.add_theme_constant_override("separation", 18)
 	corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -139,6 +166,8 @@ func _ready() -> void:
 
 
 func _changer(vente: bool) -> void:
+	if vente and monnaie() != "":
+		vente = false  # le comptoir ne rachète rien
 	_vente = vente
 	if vente:
 		Charte.marquer_choisi(_onglet_vente)
@@ -176,7 +205,7 @@ func _ids() -> Array:
 
 
 func _remplir() -> void:
-	_eclats.text = "%d Éclats" % Partie.argent
+	_eclats.text = nom_monnaie(solde())
 	for x in _liste.get_children():
 		_liste.remove_child(x)
 		x.queue_free()
@@ -195,8 +224,8 @@ func _remplir() -> void:
 		var prix := prix_revente(id) if _vente else prix_achat(id)
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%s   ·   %d Éclats   ·   possédé : %d" % [o.get("nom", id), prix, int(Partie.inventaire.get(id, 0))]
-		if not _vente and Partie.argent < prix:
+		b.text = "%s   ·   %s   ·   possédé : %d" % [o.get("nom", id), ("%d Éclats" % prix) if _vente else nom_monnaie(prix), int(Partie.inventaire.get(id, 0))]
+		if not _vente and solde() < prix:
 			b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.7))
 		b.focus_entered.connect(func():
 			_sel = id
@@ -217,11 +246,11 @@ func _montrer(id: String) -> void:
 	if _vente:
 		t += "Revente : [b]%d Éclats[/b] (%d %% du prix de %d)." % [prix_revente(id), int(round(part_revente() * 100.0)), int(o.get("prix", 0))]
 	else:
-		t += "Prix : [b]%d Éclats[/b]" % prix_achat(id)
-		if prix_achat(id) != int(o.get("prix", 0)):
+		t += "Prix : [b]%s[/b]" % nom_monnaie(prix_achat(id))
+		if monnaie() == "" and prix_achat(id) != int(o.get("prix", 0)):
 			t += " (au lieu de %d)" % int(o.get("prix", 0))
-		if Partie.argent < prix_achat(id):
-			t += " · il te manque %d Éclats." % (prix_achat(id) - Partie.argent)
+		if solde() < prix_achat(id):
+			t += " · il te manque %s." % nom_monnaie(prix_achat(id) - solde())
 	if o.get("offrande", false):
 		t += "\n[color=#%s]Offrande : vendue seulement à qui a la confiance du hameau (héros de tête Bon).[/color]" % Charte.couleur("or").to_html(false)
 	if o.get("maudit", false):
@@ -253,12 +282,12 @@ func _valider(id: String) -> void:
 		Journal.info("Revendu : %s (+%d Éclats)." % [o.get("nom", id), prix_revente(id)])
 	else:
 		var prix := prix_achat(id)
-		if Partie.argent < prix:
+		if solde() < prix:
 			return
-		Partie.ajouter_argent(-prix)
+		_payer(prix)
 		Partie.ajouter_objet(id, 1)
 		Butin.retirer_du_stock(id_boutique, Butin.numero_etage(Partie.zone), id)
-		Journal.info("Acheté : %s (−%d Éclats)." % [o.get("nom", id), prix])
+		Journal.info("Acheté : %s (−%s)." % [o.get("nom", id), nom_monnaie(prix)])
 	_remplir()
 
 

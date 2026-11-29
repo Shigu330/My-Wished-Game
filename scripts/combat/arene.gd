@@ -1151,6 +1151,11 @@ func _experience() -> void:
 	if not mats.is_empty():
 		tete += "   " + Icones.bb("butin", 16, C_OR) + "[color=#%s]%s[/color]" % [gris, mats[0]]
 	var lignes: PackedStringArray = [tete]
+	# Jetons de la Fosse (groupes.json › jetons) : la monnaie du comptoir de la Fosse.
+	var jetons := int(groupe.get("jetons", 0))
+	if jetons > 0:
+		Partie.ajouter_objet("jeton_fosse", jetons)
+		lignes.append(Icones.bb("butin", 16, C_OR) + "[color=#%s]+%d Jetons de la Fosse[/color] [color=#%s](%d)[/color]" % [or_h, jetons, gris, int(Partie.inventaire.get("jeton_fosse", 0))])
 	var ligne_relique := _reliques_gardiens()
 	if ligne_relique != "":
 		lignes.append(ligne_relique)

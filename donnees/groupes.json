@@ -653,7 +653,17 @@
 				}
 			]
 		},
+		"fosse_exhibition": {
+			"nom": "Combat d'exhibition",
+			"couleur": "#a33a2a",
+			"menace": "moderee",
+			"max": 3,
+			"xp": 60,
+			"jetons": 2,
+			"ennemis": [{"id": "champion_fosse", "niveau": 15}, {"id": "dresseur_imperial", "niveau": 14}]
+		},
 		"fosse_manche_1": {
+			"jetons": 3,
 			"nom": "Première manche",
 			"couleur": "#a33a2a",
 			"menace": "severe",
@@ -672,6 +682,7 @@
 			]
 		},
 		"fosse_sorin": {
+			"jetons": 4,
 			"nom": "Sorin, dans la Fosse",
 			"couleur": "#7d7d86",
 			"menace": "extreme",
@@ -690,6 +701,7 @@
 			]
 		},
 		"fosse_finale": {
+			"jetons": 6,
 			"nom": "Finale : Brasque et le Molosse",
 			"couleur": "#a33a2a",
 			"menace": "extreme",
@@ -705,6 +717,7 @@
 			]
 		},
 		"fosse_molosse": {
+			"jetons": 6,
 			"nom": "Le Molosse et ses dresseurs",
 			"couleur": "#a33a2a",
 			"menace": "extreme",
