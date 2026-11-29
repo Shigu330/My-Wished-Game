@@ -3677,12 +3677,13 @@ func _creer_interface() -> void:
 	jp.offset_left = -300.0
 	jp.offset_right = 300.0
 	jp.offset_top = 76.0
-	jp.offset_bottom = 124.0
+	jp.offset_bottom = 132.0
 	jp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	racine.add_child(jp)
 	_journal = RichTextLabel.new()
 	_journal.bbcode_enabled = true
 	_journal.scroll_active = false
+	_journal.fit_content = true
 	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_journal.add_theme_color_override("default_color", C_GRIS)
 	_journal.add_theme_font_size_override("normal_font_size", 14)
@@ -3955,7 +3956,7 @@ func _creer_membre(c) -> Control:
 	bas.add_theme_constant_override("separation", 6)
 	v.add_child(bas)
 	var mo := _label("", 11, C_MORAL, "chiffres")
-	mo.custom_minimum_size.x = 26
+	mo.custom_minimum_size.x = 62
 	bas.add_child(mo)
 	var bm := _barre(3, C_MORAL)
 	bm[0].max_value = 100
@@ -3969,7 +3970,7 @@ func _creer_membre(c) -> Control:
 		fl.add_theme_constant_override("separation", 6)
 		v.add_child(fl)
 		fo = _label("", 11, C_FUSION, "chiffres")
-		fo.custom_minimum_size.x = 26
+		fo.custom_minimum_size.x = 62
 		fl.add_child(fo)
 		bf = _barre(3, C_FUSION)
 		bf[0].max_value = float(_cfg_fusion().get("max", 100))
@@ -4016,12 +4017,12 @@ func _maj_interface() -> void:
 		(carte.pv as Label).text = "%d / %d" % [c.pv, c.pv_max]
 		if carte.has("moral"):
 			(carte.moral as ProgressBar).value = c.moral
-			(carte.moral_txt as Label).text = "%d" % int(round(c.moral))
+			(carte.moral_txt as Label).text = ("Moral %d" if not carte.get("ennemi", false) and (carte.moral_txt as Label).custom_minimum_size.x > 40 else "%d") % int(round(c.moral))
 		if carte.has("fusion"):
 			var fu: float = float(_jauge_fusion.get(str(c.id), 0.0))
 			var en_fusion := _fusions.has(str(c.id))
 			(carte.fusion as ProgressBar).value = (carte.fusion as ProgressBar).max_value if en_fusion else fu
-			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("prête" if fu >= (carte.fusion as ProgressBar).max_value else "%d %%" % int(fu))
+			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("Fusion prête" if fu >= (carte.fusion as ProgressBar).max_value else "Fusion %d %%" % int(fu))
 		var morceaux: PackedStringArray = []
 		var etat_m: String = c.etat_moral()
 		if etat_m != "normal" and c.vivant():
