@@ -125,10 +125,16 @@ static func numero_etage(scene: String) -> int:
 ## Stock tournant d'une boutique à cet étage (donnees/boutiques.json, « stock_etage » : {rareté: nombre}).
 ## Tiré au hasard à la première visite de l'étage, gardé dans Partie.drapeaux ; une pièce achetée sort du stock.
 static func stock_etage(id_boutique: String, etage: int) -> Array:
-	var regle: Dictionary = Donnees.entree("boutiques", "boutiques", id_boutique).get("stock_etage", {})
+	var b: Dictionary = Donnees.entree("boutiques", "boutiques", id_boutique)
+	var regle: Dictionary = b.get("stock_etage", {})
+	var cle := "stock_%s_%d" % [id_boutique, etage]
+	# Stock meilleur sous condition (Bastien pardonné : des Rares et une Épique).
+	var si: Dictionary = b.get("stock_si", {})
+	if not si.is_empty() and str(Partie.drapeaux.get(str(si.get("drapeau", "")), "")) == str(si.get("valeur", "")):
+		regle = si.get("stock_etage", regle)
+		cle += "_si"
 	if regle.is_empty():
 		return []
-	var cle := "stock_%s_%d" % [id_boutique, etage]
 	var stocks: Dictionary = Partie.drapeaux.get("stocks_boutiques", {})
 	if not stocks.has(cle):
 		var rng := RandomNumberGenerator.new()
@@ -148,9 +154,9 @@ static func stock_etage(id_boutique: String, etage: int) -> Array:
 ## Une pièce du stock tournant achetée : elle n'y est plus.
 static func retirer_du_stock(id_boutique: String, etage: int, id_objet: String) -> void:
 	var stocks: Dictionary = Partie.drapeaux.get("stocks_boutiques", {})
-	var cle := "stock_%s_%d" % [id_boutique, etage]
-	if stocks.has(cle):
-		(stocks[cle] as Array).erase(id_objet)
+	for cle in ["stock_%s_%d" % [id_boutique, etage], "stock_%s_%d_si" % [id_boutique, etage]]:
+		if stocks.has(cle):
+			(stocks[cle] as Array).erase(id_objet)
 
 
 ## Tire le butin d'un combat gagné. ennemis : [{elite: bool, gardien: bool}, …].

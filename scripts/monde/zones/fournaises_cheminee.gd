@@ -28,8 +28,9 @@ func _init() -> void:
 	points_arrivee["sommet"] = ESCALIER + Vector3(3.0, 1.0, -2.0)
 
 
+## Ouverte après la finale de la Fosse, ou si Bastien, piégé, a envoyé la garnison attendre ailleurs.
 func _porte_ouverte() -> bool:
-	return "fosse_finale" in Partie.ennemis_vaincus
+	return "fosse_finale" in Partie.ennemis_vaincus or str(Partie.drapeaux.get("sort_bastien", "")) == "piege"
 
 
 func _construire_decor() -> void:
@@ -97,7 +98,10 @@ func _porte() -> void:
 			"champion":
 				lignes = PackedStringArray(["Les soldats se mettent au garde-à-vous sur ton passage. « Champion. »"])
 			_:
-				lignes = PackedStringArray(["Tu montres le jeton de fer. Le garde s'écarte sans un mot."])
+				if not "fosse_finale" in Partie.ennemis_vaincus:
+					lignes = PackedStringArray(["Personne. Le poste de garde est vide, la grille levée.", "Sur la table, un ordre froissé : « Appelés attendus à la cheminée demain à l'aube. Toute la garnison au pied de la Fosse. » L'écriture de Bastien."])
+				else:
+					lignes = PackedStringArray(["Tu montres le jeton de fer. Le garde s'écarte sans un mot."])
 		_ajouter_lieu("Porte de la cheminée", lignes, PORTE + Vector3(3.0, 0.0, 1.5), "E : regarder", Callable(), 2.4)
 		return
 	var col := CollisionShape3D.new()

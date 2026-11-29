@@ -187,7 +187,7 @@ func _confronter_bastien() -> void:
 		"Le marchand qui vous a aidés à chaque étage renseigne l'Empire depuis douze ans. Il attend ta décision.",
 		[
 			{"texte": "Lui pardonner", "detail": "Il brûle ses rapports et redevient un marchand fidèle. Il te vendra des objets rares. · Alignement : Bon +10"},
-			{"texte": "S'en servir", "detail": "Il continue d'écrire à l'Empire, mais ce que tu lui dictes : de fausses routes, de faux départs. · Alignement : 0"},
+			{"texte": "S'en servir", "detail": "Il continue d'écrire à l'Empire, mais ce que tu lui dictes : la garnison de la cheminée ira t'attendre ailleurs, et la porte restera sans garde. · Alignement : 0"},
 			{"texte": "Le dénoncer à la foule", "detail": "Les Forgerons le traînent hors des forges. Il disparaît de la tour, avec sa charrette. · Alignement : Chaos −10"},
 		])
 	var sorts := ["pardonne", "piege", "denonce"]
