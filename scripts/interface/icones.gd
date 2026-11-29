@@ -129,3 +129,18 @@ static func case_objet(id: String, taille: int) -> Control:
 		t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	p.add_child(t)
 	return p
+
+
+# --- Icônes de compétences (peintes, res://assets/ui/competences/<id>.webp, ou champ « icone ») ---
+
+static func competence(id: String) -> Texture2D:
+	var cle := "comp_chemin|" + id
+	if not _cache.has(cle):
+		var chemin := ""
+		var propre := str(Donnees.entree("competences", "competences", id).get("icone", ""))
+		if propre != "" and ResourceLoader.exists(propre):
+			chemin = propre
+		elif ResourceLoader.exists("res://assets/ui/competences/%s.webp" % id):
+			chemin = "res://assets/ui/competences/%s.webp" % id
+		_cache[cle] = chemin
+	return load(_cache[cle]) if _cache[cle] != "" else null

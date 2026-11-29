@@ -32,3 +32,4 @@ assets/cartes/*.jpg -filter -diff -merge binary
 # Images d'interface faites par IA (icônes, illustrations) : petites, stockées directement dans git (pas LFS)
 assets/ui/objets/*.webp -filter -diff -merge binary
 assets/ui/illustrations/*.webp -filter -diff -merge binary
+assets/ui/competences/*.webp -filter -diff -merge binary

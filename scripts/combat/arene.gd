@@ -1255,7 +1255,7 @@ func _choisir_competence(id_heros: String) -> void:
 		var comp: Dictionary = COMPETENCES.get(id, {})
 		if comp.is_empty():
 			continue
-		var b := _bouton_competence(comp, func(): _choix_fin.emit(id))
+		var b := _bouton_competence(comp, func(): _choix_fin.emit(id), "", id)
 		b.focus_entered.connect(func(): _montrer_fiche(_fiche_competence(null, comp) + "\n\n" + _texte_points(etat, id)))
 	_bouton("Passer", C_GRIS, func(): _choix_fin.emit(""))
 	_focus_premier()
@@ -2448,7 +2448,7 @@ func _menu_competences(c) -> void:
 	for id in apprivoiser:
 		var comp_a: Dictionary = _comp_de(c, id)
 		var ida: String = id
-		var ba := _bouton_competence(comp_a, func(): _menu_cibles(c, ida))
+		var ba := _bouton_competence(comp_a, func(): _menu_cibles(c, ida), "", ida)
 		ba.focus_entered.connect(func():
 			_anneau_cible.visible = false
 			_apercu_competence(c, comp_a)
@@ -2509,7 +2509,7 @@ func _menu_categorie(c, cat: String, liste: Array) -> void:
 		var touche := ""
 		if id in ACTIONS_COMMUNES:
 			touche = Controles.touche("se_defendre" if id == "defendre" else "passer")
-		var b := _bouton_competence(comp, func(): _menu_cibles(c, idc), touche)
+		var b := _bouton_competence(comp, func(): _menu_cibles(c, idc), touche, idc)
 		if _silence_bloque(c, id):
 			b.disabled = true
 			b.tooltip_text = "Silence : pas de sort, de soin ni de chant."
@@ -2522,7 +2522,7 @@ func _menu_categorie(c, cat: String, liste: Array) -> void:
 		for fid in _faces_equilibre(c, id):
 			var fcomp: Dictionary = _comp_de(c, fid)
 			var fidc: String = fid
-			var bf := _bouton_competence(fcomp, func(): _menu_cibles(c, fidc), "⇄ " + ("Bon" if Alignement.face_de(fid) == "bon" else "Chaos"))
+			var bf := _bouton_competence(fcomp, func(): _menu_cibles(c, fidc), "⇄ " + ("Bon" if Alignement.face_de(fid) == "bon" else "Chaos"), fidc)
 			bf.focus_entered.connect(func():
 				_apercu_competence(c, fcomp)
 				_montrer_fiche(_fiche_competence(c, fcomp) + "\n\n[color=#%s]Équilibre : utilisable une fois par combat.[/color]" % C_OR.to_html(false)))
@@ -2625,7 +2625,7 @@ func _menu_inspecter(c) -> void:
 
 
 ## Ligne de la liste d'actions : symbole (facultatif), texte coloré, valeur à droite (coût, raccourci…).
-func _bouton(texte: String, couleur: Color, action: Callable, droite := "", element := "") -> Button:
+func _bouton(texte: String, couleur: Color, action: Callable, droite := "", element := "", peinte: Texture2D = null) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size.y = 30
 	b.focus_mode = Control.FOCUS_ALL
@@ -2636,7 +2636,20 @@ func _bouton(texte: String, couleur: Color, action: Callable, droite := "", elem
 	h.add_theme_constant_override("separation", 8)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
-	if element != "":
+	if peinte:
+		# Icône peinte de la compétence (assets/ui/competences), dans un filet de la couleur de l'élément.
+		var cadre := PanelContainer.new()
+		cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cadre.add_theme_stylebox_override("panel", Charte.cadre(Color(couleur, 0.8), Charte.couleur("nuit"), 1, 0))
+		var ip := TextureRect.new()
+		ip.texture = peinte
+		ip.custom_minimum_size = Vector2(22, 22)
+		ip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cadre.add_child(ip)
+		h.add_child(cadre)
+	elif element != "":
 		var ic := TextureRect.new()
 		ic.texture = Icones.element(element, 18, couleur)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -2668,10 +2681,10 @@ func _bouton(texte: String, couleur: Color, action: Callable, droite := "", elem
 
 
 ## Ligne de compétence : symbole et nom à la couleur de son élément, liseré de la même couleur au focus.
-func _bouton_competence(comp: Dictionary, action: Callable, droite := "") -> Button:
+func _bouton_competence(comp: Dictionary, action: Callable, droite := "", id := "") -> Button:
 	var coul := _couleur_comp(comp)
 	var e: String = comp.get("element", "neutre")
-	var b := _bouton(comp.nom, coul.lightened(0.1) if e != "neutre" else C_TEXTE, action, droite, e)
+	var b := _bouton(comp.nom, coul.lightened(0.1) if e != "neutre" else C_TEXTE, action, droite, e, Icones.competence(id) if id != "" else null)
 	var on := StyleBoxFlat.new()
 	on.bg_color = Color(coul, 0.22)
 	on.border_width_left = 3
