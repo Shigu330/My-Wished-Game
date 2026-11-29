@@ -110,6 +110,9 @@ static var ennemis_vaincus: Array = []
 static var sauvages_partis: Array = []
 ## Créatures capturées, en réserve (même format que la créature d'un héros).
 static var reserve: Array = []
+## Créatures portées (en plus de celle de chaque héros) : on en garde peu sur soi, le reste part en réserve.
+static var portees: Array = []
+const MAX_PORTEES := 4
 ## Bestiaire : animal -> {vu: bool, captures: n}.
 static var bestiaire := {}
 
@@ -207,6 +210,7 @@ static func reinitialiser() -> void:
 	ennemis_vaincus = []
 	sauvages_partis = []
 	reserve = []
+	portees = []
 	bestiaire = {}
 	argent = 0
 	inventaire = {}
@@ -276,6 +280,7 @@ static func charger(forcer := false) -> void:
 	pv_manquants = d.get("pv_manquants", {})
 	joueurs = d.get("joueurs", joueurs)
 	reserve = d.get("reserve", [])
+	portees = d.get("portees", [])
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
 	if d.has("triche_active"):
@@ -310,6 +315,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"drapeaux": drapeaux,
 		"joueurs": joueurs,
 		"reserve": reserve,
+		"portees": portees,
 		"bestiaire": bestiaire,
 		"heros": heros,
 		"temps_jeu": temps_jeu,
@@ -479,11 +485,18 @@ static func voir_animal(id: String) -> void:
 		bestiaire[id] = {"vu": true, "captures": 0}
 
 
-static func capturer(creature_capturee: Dictionary) -> void:
-	reserve.append(creature_capturee)
+## Une capture va avec les créatures portées s'il reste une place, sinon dans la réserve.
+## Rend « portees » ou « reserve ».
+static func capturer(creature_capturee: Dictionary) -> String:
+	var ou := "portees" if portees.size() < MAX_PORTEES else "reserve"
+	if ou == "portees":
+		portees.append(creature_capturee)
+	else:
+		reserve.append(creature_capturee)
 	voir_animal(creature_capturee.animal)
 	bestiaire[creature_capturee.animal].captures = int(bestiaire[creature_capturee.animal].get("captures", 0)) + 1
 	Plateforme.debloquer_succes("premiere_capture")
+	return ou
 
 
 # --- Scènes ---

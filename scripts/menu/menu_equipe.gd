@@ -20,12 +20,12 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Sac", "Journal", "Codex"]
+const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
 const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte"]
 const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution"]
 ## Onglets communs au groupe : ils prennent toute la largeur.
-const GROUPE := ["Sac", "Journal", "Codex"]
+const GROUPE := ["Réserve", "Sac", "Journal", "Codex"]
 
 ## Ce que veut dire chaque stat, pour la ligne de détail.
 const SENS := {
@@ -166,9 +166,9 @@ func _ready() -> void:
 
 	var entete_reserve := false
 	for e in _ordre:
-		if e.has("reserve") and not entete_reserve:
+		if e.has("portee") and not entete_reserve:
 			entete_reserve = true
-			var sep := _label("RÉSERVE · %d" % Partie.reserve.size(), 12, Charte.couleur("brume"), "chiffres")
+			var sep := _label("CRÉATURES PORTÉES · %d / %d" % [Partie.portees.size(), Partie.MAX_PORTEES], 12, Charte.couleur("brume"), "chiffres")
 			sep.custom_minimum_size.y = 30
 			sep.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			_liste.add_child(sep)
@@ -194,7 +194,7 @@ func _ready() -> void:
 ## La créature d'un héros est collée sous lui, en retrait.
 func _carte(e: Dictionary) -> Button:
 	var b := Button.new()
-	var lie: bool = e.creature and not e.has("reserve")
+	var lie: bool = e.creature and not e.has("portee")
 	b.custom_minimum_size.y = 50 if not e.creature else 44
 	b.set_meta("cle", e.cle)
 	var normal := StyleBoxFlat.new()
@@ -242,7 +242,7 @@ func _carte(e: Dictionary) -> Button:
 	var niv := _label("Niv %d" % e.niveau, 12, Charte.couleur("brume"), "chiffres")
 	niv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(niv)
-	if not e.has("reserve"):
+	if not e.has("portee"):
 		var pv := Partie.pv_actuels(e.cle, c.pv_max)
 		v.add_child(_barre(float(pv) / float(maxi(1, c.pv_max)), _couleur_pv(float(pv) / float(maxi(1, c.pv_max))), 4))
 	var xp := _xp(e)
@@ -311,15 +311,15 @@ func _preparer() -> void:
 			_c[cle] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": cr}
 			_ordre.append({"cle": cle, "nom": Creature.nom(cr), "niveau": int(cr.niveau), "creature": true, "id_heros": id})
 
-	# Les créatures apprivoisées, en réserve : mêmes fiches, sans héros lié.
-	for i in Partie.reserve.size():
-		var rc: Dictionary = Partie.reserve[i]
+	# Les créatures portées (en plus de celle de chaque héros) : mêmes fiches, sans héros lié.
+	for i in Partie.portees.size():
+		var rc: Dictionary = Partie.portees[i]
 		if rc.is_empty() or Creature.animal(str(rc.get("animal", ""))).is_empty():
 			continue
 		var fr := Creature.fiche_combat(rc, "", Creature.animal(rc.animal).get("rangee", "avant"))
-		var cle_r := "reserve_%d" % i
+		var cle_r := "portee_%d" % i
 		_c[cle_r] = {"c": Combattant.creer(fr), "base": fr, "modifs": {}, "etat": rc}
-		_ordre.append({"cle": cle_r, "nom": Creature.nom(rc), "niveau": int(rc.niveau), "creature": true, "id_heros": "", "reserve": i})
+		_ordre.append({"cle": cle_r, "nom": Creature.nom(rc), "niveau": int(rc.niveau), "creature": true, "id_heros": "", "portee": i})
 
 
 func _choisir(cle: String) -> void:
@@ -360,7 +360,7 @@ func _maj_onglets() -> void:
 
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
 const TITRES := {"Statistiques": "Équipe", "Compétences": "Équipe", "Évolution": "Équipe", "Voies": "Équipe", "Équipement": "Équipe",
-	"Pacte": "Équipe", "Sac": "Sac du groupe", "Journal": "Journal", "Codex": "Codex"}
+	"Pacte": "Équipe", "Réserve": "Réserve des créatures", "Sac": "Sac du groupe", "Journal": "Journal", "Codex": "Codex"}
 
 
 func _choisir_onglet(i: int) -> void:
@@ -420,15 +420,15 @@ func _maj_portrait() -> void:
 	t.add_child(_label(Elements.nom(el), 15, coul.lightened(0.15), "chiffres"))
 	var rangee := "avant" if c.rangee == "avant" else "arrière"
 	var sous := ""
-	if e.has("reserve"):
-		sous = "En réserve · niveau %d · rangée %s" % [e.niveau, rangee]
+	if e.has("portee"):
+		sous = "Portée · niveau %d · rangée %s" % [e.niveau, rangee]
 	elif e.creature:
 		sous = "Créature · niveau %d · rangée %s" % [e.niveau, rangee]
 	else:
 		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	# Les mêmes jauges pour tous : PV (les blessures restent entre les combats), puis XP.
-	if not e.has("reserve"):
+	if not e.has("portee"):
 		var pv := Partie.pv_actuels(_sel, c.pv_max)
 		var ratio := float(pv) / float(maxi(1, c.pv_max))
 		_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
@@ -452,22 +452,32 @@ func _maj_portrait() -> void:
 	else:
 		_bloc_stade(_c[_sel].etat)
 	# Le lien héros ↔ créature : un clic pour passer de l'un à l'autre.
-	if e.creature and not e.has("reserve"):
+	if e.creature and not e.has("portee"):
 		var hid: String = e.id_heros
 		_portrait.add_child(_bouton_lien("Liée à %s" % _c[hid].base.get("nom", hid), hid))
 	elif not e.creature and _c.has("creature_" + str(e.id_heros)):
 		var cc: String = "creature_" + str(e.id_heros)
 		_portrait.add_child(_bouton_lien("Créature : %s" % Creature.nom(_c[cc].etat), cc))
-	# Une créature de la réserve peut prendre la place de celle d'un héros.
-	if e.has("reserve"):
+	# Une créature portée peut prendre la place de celle d'un héros, ou partir en réserve.
+	if e.has("portee"):
+		var i_r: int = e.portee
 		for id in Partie.equipe_active():
 			var nom_h := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
 			var bt := Button.new()
 			bt.text = "Confier à %s" % nom_h
-			bt.tooltip_text = "Elle devient la créature de %s ; l'actuelle passe en réserve." % nom_h
-			var i_r: int = e.reserve
+			bt.add_theme_font_size_override("font_size", 15)
+			bt.tooltip_text = "Elle devient la créature de %s ; l'actuelle prend sa place parmi les portées." % nom_h
 			bt.pressed.connect(func(): _echanger(i_r, str(id)))
 			_portrait.add_child(bt)
+		var br := Button.new()
+		br.text = "Envoyer en réserve"
+		br.add_theme_font_size_override("font_size", 15)
+		br.tooltip_text = "Elle reste disponible à tout moment dans l'onglet Réserve."
+		br.pressed.connect(func():
+			Partie.reserve.append(Partie.portees[i_r])
+			Partie.portees.remove_at(i_r)
+			_rouvrir("Réserve"))
+		_portrait.add_child(br)
 
 
 func _bouton_lien(texte: String, cle: String) -> Button:
@@ -558,18 +568,24 @@ func _bloc_stade(etat: Dictionary) -> void:
 
 ## Échange une créature de la réserve avec celle d'un héros, puis rouvre le menu à jour.
 func _echanger(i_reserve: int, id_heros: String) -> void:
-	if i_reserve < 0 or i_reserve >= Partie.reserve.size():
+	if i_reserve < 0 or i_reserve >= Partie.portees.size():
 		return
-	var nouvelle: Dictionary = Partie.reserve[i_reserve]
+	var nouvelle: Dictionary = Partie.portees[i_reserve]
 	var ancienne := Partie.creature(id_heros)
 	Partie.etat_heros(id_heros).creature = nouvelle
 	if ancienne.is_empty():
-		Partie.reserve.remove_at(i_reserve)
+		Partie.portees.remove_at(i_reserve)
 	else:
-		Partie.reserve[i_reserve] = ancienne
+		Partie.portees[i_reserve] = ancienne
 	Journal.info("%s prend %s comme créature." % [id_heros, Creature.nom(nouvelle)])
+	_rouvrir(ONGLETS[_onglet])
+
+
+## Rouvre le menu à jour (la liste a changé), sur l'onglet demandé.
+func _rouvrir(onglet: String) -> void:
 	var parent := get_parent()
 	var neuf = load("res://scripts/menu/menu_equipe.gd").new()
+	neuf.onglet_depart = onglet
 	queue_free()
 	parent.add_child(neuf)
 
@@ -596,6 +612,8 @@ func _maj_contenu() -> void:
 			_onglet_voies()
 		"Équipement":
 			_onglet_equipement()
+		"Réserve":
+			_onglet_reserve()
 		"Sac":
 			_onglet_sac()
 		"Journal":
@@ -979,7 +997,7 @@ func _apercu_evolution(etat: Dictionary) -> void:
 
 func _onglet_pacte() -> void:
 	var e := _entree()
-	if e.has("reserve"):
+	if e.has("portee"):
 		_contenu.add_child(_label("Pas de Pacte : cette créature attend dans la réserve.", 15, Charte.couleur("brume")))
 		return
 	var id: String = e.id_heros
@@ -1288,6 +1306,69 @@ func _journal_gravures() -> void:
 	_contenu.add_child(_label("QUÊTES", 12, Charte.couleur("brume"), "chiffres"))
 
 
+# --- Réserve (toujours accessible) ---
+
+func _onglet_reserve() -> void:
+	var pleines := Partie.portees.size() >= Partie.MAX_PORTEES
+	_contenu.add_child(_label("CRÉATURES PORTÉES · %d / %d   ·   RÉSERVE · %d" % [Partie.portees.size(), Partie.MAX_PORTEES, Partie.reserve.size()],
+		12, Charte.couleur("brume"), "chiffres"))
+	var aide := _label("On ne porte que %d créatures en plus de celle de chaque héros. Les autres attendent ici, disponibles partout et à tout moment. Entrée : emporter. Une créature portée se renvoie ici depuis sa fiche." % Partie.MAX_PORTEES, 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	_contenu.add_child(_espace(4))
+	if Partie.reserve.is_empty():
+		_contenu.add_child(_label("La réserve est vide. Quand les créatures portées sont au complet, les nouvelles captures arrivent ici.", 14, Charte.couleur("brume")))
+		return
+	# Triée par niveau, puis par nom.
+	var ordre: Array = range(Partie.reserve.size())
+	ordre.sort_custom(func(a, b):
+		var ca: Dictionary = Partie.reserve[a]
+		var cb: Dictionary = Partie.reserve[b]
+		return int(ca.niveau) > int(cb.niveau) if int(ca.niveau) != int(cb.niveau) else Creature.nom(ca) < Creature.nom(cb))
+	var premier: Button = null
+	for i in ordre:
+		var rc: Dictionary = Partie.reserve[i]
+		if Creature.animal(str(rc.get("animal", ""))).is_empty():
+			continue
+		var els := Creature.elements(rc)
+		var el := str(els[0])
+		var ii: int = i
+		var b := _bouton_ligne(Creature.nom(rc), "niv %d · stade %d · %s" % [int(rc.niveau), Creature.stade(rc), Elements.nom(el)],
+			Elements.couleur(el).lightened(0.1) if el != "neutre" else Charte.couleur("ivoire"),
+			func():
+				if Partie.portees.size() >= Partie.MAX_PORTEES:
+					_detail.text = "[color=#f29a8f]Les créatures portées sont au complet (%d / %d) : renvoie d'abord l'une d'elles en réserve, depuis sa fiche.[/color]" % [Partie.portees.size(), Partie.MAX_PORTEES]
+					return
+				Partie.portees.append(Partie.reserve[ii])
+				Partie.reserve.remove_at(ii)
+				_rouvrir("Réserve"),
+			func(): _detail.text = _texte_reserve(rc, pleines), Icones.element(el, 16, Elements.couleur(el)))
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+## Fiche résumée d'une créature de la réserve : stats, compétences, évolution.
+func _texte_reserve(rc: Dictionary, pleines: bool) -> String:
+	var f := Creature.fiche_combat(rc, "", Creature.animal(rc.animal).get("rangee", "avant"))
+	var a := Creature.animal(rc.animal)
+	var t := "[b][color=#%s]%s[/color][/b] · %s · niveau %d · rangée %s\n" % [Charte.couleur("ivoire").to_html(false), Creature.nom(rc), a.get("nom", rc.animal),
+		int(rc.niveau), "avant" if str(a.get("rangee", "avant")) == "avant" else "arrière"]
+	var st: PackedStringArray = []
+	for s in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse"]:
+		st.append("%s %d" % [Voies.NOMS_STATS_COURTS.get(s, s), int(f.get(s, 0))])
+	t += " · ".join(st) + "\n"
+	var cs: PackedStringArray = []
+	for c in f.get("competences_toutes", []):
+		cs.append(str(Donnees.entree("competences", "competences", str(c)).get("nom", c)))
+	t += "Compétences : %s\n" % ", ".join(cs)
+	t += Creature.description_evolution(rc)
+	t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), "Portées au complet : renvoie d'abord une créature en réserve." if pleines else "Entrée : l'emporter avec toi."]
+	return t
+
+
 # --- Sac (commun au groupe) ---
 
 func _onglet_sac() -> void:
@@ -1317,7 +1398,7 @@ func _onglet_sac() -> void:
 		var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
 		if soin > 0.0:
 			for e in _ordre:
-				if e.has("reserve"):
+				if e.has("portee"):
 					continue
 				var cle: String = e.cle
 				var pvm: int = _c[cle].c.pv_max

@@ -400,6 +400,70 @@ func _menu_objets(c) -> void:
 	_focus_premier()
 
 
+func _menu_relais(c) -> void:
+	_vider_menu()
+	_titre_menu.text = "%s — qui prend le relais ?" % c.nom
+	for i in Partie.portees.size():
+		var p: Dictionary = Partie.portees[i]
+		var ii: int = i
+		var f := Creature.fiche_combat(p, str(c.maitre), Creature.animal(p.animal).get("rangee", "avant"))
+		var pvm := int(f.get("pv_max", 1))
+		var pv := pvm - int(p.get("pv_manquants", 0))
+		var el := str(Creature.elements(p)[0])
+		var b := _bouton(Creature.nom(p), Elements.couleur(el) if el != "neutre" else C_TEXTE, func():
+			_action_validee.emit({"acteur": combattants.find(c), "competence": "relais_%d" % ii, "cible": combattants.find(c)}),
+			"niv %d · %d / %d PV" % [int(p.niveau), pv, pvm], el if el != "neutre" else "")
+		b.focus_entered.connect(func(): _montrer_fiche("[b]%s[/b] · niveau %d\n%s" % [Creature.nom(p), int(p.niveau), Creature.description_evolution(p)]))
+	_retour = func(): _menu_competences(c)
+	_bouton("← Retour", C_GRIS, func(): _menu_competences(c))
+	_focus_premier()
+
+
+## La créature du héros retourne avec les portées ; la portée choisie entre à sa place, sur sa case.
+func _relais(sortante, i: int) -> void:
+	if i < 0 or i >= Partie.portees.size():
+		return
+	var maitre := str(sortante.maitre)
+	var entrante: Dictionary = Partie.portees[i]
+	var ancienne := Partie.creature(maitre)
+	# Les blessures suivent chaque créature.
+	ancienne["pv_manquants"] = maxi(0, sortante.pv_max - maxi(1, sortante.pv))
+	Partie.portees[i] = ancienne
+	Partie.etat_heros(maitre).creature = entrante
+	var f := Creature.fiche_combat(entrante, maitre, sortante.rangee)
+	f.competences = f.competences.filter(func(x): return COMPETENCES.has(x))
+	var nouv = Combattant.creer(f)
+	nouv.camp = sortante.camp
+	nouv.rangee = sortante.rangee
+	nouv.pv = maxi(1, nouv.pv_max - int(entrante.get("pv_manquants", 0)))
+	entrante.erase("pv_manquants")
+	nouv.couleur = Elements.couleur(nouv.element_principal())
+	nouv.jauge = 0.0
+	var pos: Vector3 = sortante.noeud.position if sortante.noeud else Vector3.ZERO
+	if sortante.noeud:
+		sortante.noeud.queue_free()
+	combattants[combattants.find(sortante)] = nouv
+	_creer_visuel(nouv, pos)
+	# Sa ligne dans le panneau d'équipe prend la place de l'ancienne, et sa miniature rejoint la barre d'ordre.
+	var ancienne_carte: Dictionary = _cartes.get(sortante, {})
+	if not ancienne_carte.is_empty():
+		var vieux: Control = ancienne_carte.panneau
+		var parent := vieux.get_parent()
+		var rang := vieux.get_index()
+		var ligne := _creer_membre(nouv)
+		parent.add_child(ligne)
+		parent.move_child(ligne, rang)
+		vieux.queue_free()
+		_cartes.erase(sortante)
+	_miniatures.erase(sortante)
+	_generer_miniatures([nouv])
+	_ecrire("[color=#%s]%s revient avec les portées. %s prend le relais.[/color]" % [C_ALLIE.to_html(false), sortante.nom, nouv.nom])
+	_bulle(nouv, "Relais", C_ALLIE, 1.0)
+	Sons.jouer("effet")
+	_maj_interface()
+	await get_tree().create_timer(0.6).timeout
+
+
 func _menu_cibles_objet(c, id: String) -> void:
 	_vider_menu()
 	var o := Donnees.entree("objets", "objets", id)
@@ -425,6 +489,9 @@ func _executer_action(action: Dictionary) -> void:
 	var acteur = combattants[action.acteur]
 	if String(action.competence).begins_with("objet_"):
 		await _utiliser_objet(acteur, String(action.competence).trim_prefix("objet_"), combattants[action.cible])
+		return
+	if String(action.competence).begins_with("relais_"):
+		await _relais(acteur, int(String(action.competence).trim_prefix("relais_")))
 		return
 	if String(action.competence).begins_with("appel_"):
 		await _appel_gardien(acteur, String(action.competence).trim_prefix("appel_"))
@@ -842,9 +909,10 @@ func _executer(acteur, id: String, cible) -> void:
 				var etat := Creature.nouvelle(cible.animal)
 				etat.niveau = cible.niveau
 				etat.eveil = cible.eveil
-				Partie.capturer(etat)
+				var ou := Partie.capturer(etat)
 				_bulle(cible, "Apprivoisé !", C_OR)
-				_ecrire("[color=#%s]%s apprivoise %s (%d %%). Il rejoint la réserve.[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche))])
+				_ecrire("[color=#%s]%s apprivoise %s (%d %%). %s[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche)),
+					"Il rejoint les créatures portées." if ou == "portees" else "Les créatures portées sont au complet : il part dans la réserve."])
 				Journal.info("Capture : %s niv. %d." % [cible.animal, cible.niveau])
 				var t := create_tween()
 				t.tween_property(cible.noeud, "scale", Vector3(0.1, 0.1, 0.1), 0.4)
@@ -1095,6 +1163,13 @@ func _menu_competences(c) -> void:
 				_anneau_cible.visible = false
 				_apercu_panneau.visible = false
 				_montrer_fiche("[b]Appeler %s[/b] · gardien Libéré, une fois par combat de boss. Prend le tour.\n%s" % [fiche.get("nom", gid), fiche.get("appel", {}).get("texte", "")]))
+	# Relais : la créature d'un héros laisse sa place à une créature portée (prend le tour).
+	if c.creature and c.camp == "heros" and not c.allie and not Partie.portees.is_empty() and not Partie.simulation:
+		var rb := _bouton("Relais", C_TEXTE, func(): _menu_relais(c), "%d portée%s" % [Partie.portees.size(), "s" if Partie.portees.size() > 1 else ""])
+		rb.focus_entered.connect(func():
+			_anneau_cible.visible = false
+			_apercu_panneau.visible = false
+			_montrer_fiche("[b]Relais[/b]\nUne créature portée prend la place de %s, qui retourne avec les portées. Prend le tour." % c.nom))
 	if not c.creature and not _objets_combat().is_empty():
 		var sac := _bouton("Objets", C_TEXTE, func(): _menu_objets(c))
 		sac.focus_entered.connect(func():
@@ -2435,11 +2510,11 @@ func _shader_rond() -> Shader:
 
 
 ## Une miniature par combattant, prise sur son propre modèle 3D (le visage d'un humain, la bête de trois quarts).
-func _generer_miniatures() -> void:
+func _generer_miniatures(liste: Array = []) -> void:
 	if Partie.simulation or DisplayServer.get_name() == "headless":
 		return
 	var vues: Array = []
-	for c in combattants:
+	for c in (combattants if liste.is_empty() else liste):
 		if c.noeud == null or not c.noeud.has_meta("modele"):
 			continue
 		var source: Node3D = c.noeud.get_meta("modele")
@@ -2502,7 +2577,7 @@ func _generer_miniatures() -> void:
 		var img: Image = v[1].get_texture().get_image()
 		_miniatures[v[0]] = ImageTexture.create_from_image(img)
 		v[1].queue_free()
-	if _actif:
+	if _actif and liste.is_empty():
 		_nb_tours -= 1
 		_maj_ordre(_actif)
 

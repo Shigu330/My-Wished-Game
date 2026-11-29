@@ -12,7 +12,7 @@ const MENU := "res://scenes/menu/menu_principal.tscn"
 
 ## Rubriques du menu pause : [libellé, onglet du menu du groupe].
 const RUBRIQUES := [["Héros", "Statistiques"], ["Créatures", "Évolution"], ["Voies", "Voies"],
-	["Équipement", "Équipement"], ["Sac", "Sac"], ["Journal", "Journal"], ["Codex", "Codex"]]
+	["Équipement", "Équipement"], ["Réserve", "Réserve"], ["Sac", "Sac"], ["Journal", "Journal"], ["Codex", "Codex"]]
 
 var _info: Label
 var _premier: Button
