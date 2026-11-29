@@ -51,7 +51,7 @@ func _process(_d):
 			print("CAPTURE : près de ", pnj_vise.nom)
 	if n == 200:
 		root.get_viewport().get_texture().get_image().save_png(sortie + "hud_pres_pnj.png")
-	if n == 210:
+	if n == 210 and ResourceLoader.exists("res://scripts/interface/hud.gd"):
 		var Hud = load("res://scripts/interface/hud.gd")
 		Hud.notifier(self, "Reçu : Écorce de saule × 1", "Tu détaches une lanière d'écorce, sans blesser l'arbre. Elle sent l'eau et la terre.")
 		Hud.notifier(self, "Noté dans le journal : La fièvre du prisonnier")
