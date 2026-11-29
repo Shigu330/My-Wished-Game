@@ -1179,8 +1179,19 @@ func _rumeur(cle: String) -> void:
 	if lignes.is_empty():
 		return
 	var p: Array = h.get("pos", [0, 0, 0])
-	_ajouter_pnj(str(h.get("nom", "Habitant")), PackedStringArray(lignes), Vector3(float(p[0]), float(p[1]), float(p[2])),
-		Color(0.55, 0.50, 0.42), 1.5, str(h.get("modele", "pnj_cave")))
+	var nom_r := str(h.get("nom", "Habitant"))
+	var lieu_r := nom_lieu() if has_method("nom_lieu") else ""
+	# Ce qu'on a entendu est rangé dans le journal (onglet Rumeurs), sous l'habitant qui l'a dit.
+	var noter := func():
+		var r: Dictionary = Partie.drapeaux.get("rumeurs", {})
+		var cle_r := str(hash(lignes))
+		if r.has(cle_r):
+			return
+		r[cle_r] = {"nom": nom_r, "lieu": lieu_r, "lignes": lignes, "ordre": Time.get_unix_time_from_system()}
+		Partie.drapeaux["rumeurs"] = r
+		load("res://scripts/interface/hud.gd").notifier(get_tree(), "Noté dans le journal : ce qu'a dit %s" % nom_r)
+	_ajouter_pnj(nom_r, PackedStringArray(lignes), Vector3(float(p[0]), float(p[1]), float(p[2])),
+		Color(0.55, 0.50, 0.42), 1.5, str(h.get("modele", "pnj_cave")), "", noter)
 
 
 func _voyager(ici: String) -> void:

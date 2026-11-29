@@ -10,6 +10,11 @@ const VITESSE_ROTATION := 2.0
 
 ## Angle autour du héros, gardé d'une zone à l'autre.
 static var angle := 0.0
+## Inclinaison (degrés au-dessus de l'horizontale), gardée aussi : de 20° (on voit l'horizon
+## et les repères lointains) à 60° (vue de dessus). 45° = la vue d'origine.
+static var inclinaison := 45.0
+const INCLINAISON_MIN := 20.0
+const INCLINAISON_MAX := 60.0
 
 @export var cible: Node3D
 @export var decalage := Vector3(0.0, 5.5, 5.5)
@@ -32,19 +37,32 @@ func _process(delta: float) -> void:
 		return
 	if InputMap.has_action("camera_gauche") and not get_tree().paused:
 		angle += Input.get_axis("camera_gauche", "camera_droite") * VITESSE_ROTATION * Options.sensibilite() * delta
+	if InputMap.has_action("camera_haut") and not get_tree().paused:
+		inclinaison = clampf(inclinaison + Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta, INCLINAISON_MIN, INCLINAISON_MAX)
 	var voulu := cible.global_position + _decalage()
 	global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
-	look_at(cible.global_position + Vector3(0.0, 0.9, 0.0))
+	# Plus la caméra est basse, plus elle vise haut : l'horizon et les repères lointains entrent dans l'image.
+	look_at(cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0))
 	_estomper()
 
 
 func _decalage() -> Vector3:
-	return decalage.rotated(Vector3.UP, angle)
+	# Même distance que la vue d'origine (un peu plus loin quand on regarde l'horizon).
+	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(inclinaison, INCLINAISON_MIN, 45.0)))
+	var a := deg_to_rad(inclinaison)
+	var d := Vector3(0.0, sin(a), cos(a)) * dist
+	return d.rotated(Vector3.UP, angle)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) and not get_tree().paused:
 		angle -= event.relative.x * 0.006 * Options.sensibilite()
+	# Molette : incliner la caméra (vers l'horizon ou vers le dessus).
+	if event is InputEventMouseButton and event.pressed and not get_tree().paused:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			inclinaison = clampf(inclinaison - 3.0, INCLINAISON_MIN, INCLINAISON_MAX)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			inclinaison = clampf(inclinaison + 3.0, INCLINAISON_MIN, INCLINAISON_MAX)
 
 
 ## Estompe les décors du groupe « estompable » qui coupent la ligne caméra → héros.

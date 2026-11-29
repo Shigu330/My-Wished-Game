@@ -1506,7 +1506,6 @@ func _journal_gravures() -> void:
 		_contenu.add_child(t)
 		_contenu.add_child(_espace(6))
 	_contenu.add_child(_espace(8))
-	_contenu.add_child(_label("QUÊTES", 12, Charte.couleur("brume"), "chiffres"))
 
 
 # --- Réserve (toujours accessible) ---
@@ -1753,40 +1752,121 @@ func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
 
 # --- Journal des quêtes ---
 
+## Sous-onglets du journal : chacun range une sorte de notes. Rien n'indique où aller :
+## le journal garde ce que le héros a vu, entendu et accepté.
+const SOUS_JOURNAL := ["Quêtes", "Chasses", "Empire", "Rumeurs", "Gravures", "Dialogues"]
+var _journal_sous := "Quêtes"
+
+
 func _onglet_journal() -> void:
-	_journal_gravures()
-	var empire: Array = load("res://scripts/systeme/empire.gd").journal()
-	if not empire.is_empty():
-		_titre_section("L'EMPIRE DES CENDRES")
-		for ligne in empire:
-			var te := _label("· " + str(ligne), 14, Charte.couleur("ivoire"))
-			te.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_contenu.add_child(te)
-		_contenu.add_child(_espace(10))
-	var chasses: Array = load("res://scripts/systeme/chasses.gd").journal()
-	if not chasses.is_empty():
-		_titre_section("CHASSES")
-		for q in chasses:
-			var finie: bool = q.etat == "finie"
-			_contenu.add_child(_label(str(q.nom) + ("  (chassée)" if finie else ""), 16,
-				Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
-			var tc := _label(str(q.texte), 14, Charte.couleur("brume") if finie else Charte.couleur("ivoire"))
-			tc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_contenu.add_child(tc)
-			_contenu.add_child(_espace(8))
-		_titre_section("QUÊTES")
-	var liste := Quetes.journal()
-	if liste.is_empty():
-		_contenu.add_child(_label("Aucune quête pour l'instant. Parlez aux gens.", 14, Charte.couleur("brume")))
-		return
-	var suivie := str(Partie.drapeaux.get("quete_suivie", ""))
-	for q in liste:
-		var finie: bool = q.etat == "finie"
-		_contenu.add_child(_label(str(q.nom) + ("  (terminée)" if finie else ""), 17,
-			Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
-		var t := _label(str(q.texte), 14, Charte.couleur("brume") if finie else Charte.couleur("ivoire"))
+	var Chasses = load("res://scripts/systeme/chasses.gd")
+	var Empire = load("res://scripts/systeme/empire.gd")
+	var quetes := Quetes.journal()
+	var chasses: Array = Chasses.journal()
+	var empire: Array = Empire.journal()
+	var rumeurs: Dictionary = Partie.drapeaux.get("rumeurs", {})
+	var gravures := Donnees.table("gravures", "gravures").keys().filter(func(k): return Partie.drapeaux.get("gravure_" + str(k), false))
+	var historique: Array = Partie.drapeaux.get("historique_dialogues", [])
+	var nombres := {"Quêtes": quetes.filter(func(q): return q.etat != "finie").size(), "Chasses": chasses.filter(func(q): return q.etat != "finie").size(),
+		"Empire": empire.size(), "Rumeurs": rumeurs.size(), "Gravures": gravures.size(), "Dialogues": historique.size()}
+	var barre := HBoxContainer.new()
+	barre.add_theme_constant_override("separation", 4)
+	_contenu.add_child(barre)
+	for s in SOUS_JOURNAL:
+		var nom_s: String = s
+		var b := Button.new()
+		b.text = "%s  %d" % [nom_s, int(nombres[nom_s])] if int(nombres[nom_s]) > 0 else nom_s
+		b.flat = true
+		b.focus_mode = Control.FOCUS_ALL
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", Charte.couleur("cristal") if nom_s == _journal_sous else Charte.couleur("brume"))
+		b.add_theme_color_override("font_hover_color", Charte.couleur("ivoire"))
+		if nom_s == _journal_sous:
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(Charte.couleur("cristal"), 0.10)
+			st.border_width_bottom = 2
+			st.border_color = Charte.couleur("cristal")
+			st.set_content_margin_all(6)
+			b.add_theme_stylebox_override("normal", st)
+		b.mouse_entered.connect(func(): b.grab_focus())
+		b.pressed.connect(func():
+			_journal_sous = nom_s
+			_maj_contenu())
+		barre.add_child(b)
+	_contenu.add_child(_espace(6))
+	match _journal_sous:
+		"Quêtes":
+			_journal_quetes(quetes)
+		"Chasses":
+			if chasses.is_empty():
+				_journal_vide("Aucune chasse. Les tableaux de chasse des hameaux en proposent.")
+			for q in chasses:
+				_note_journal(str(q.nom) + ("  (chassée)" if q.etat == "finie" else ""), "", [str(q.texte)], q.etat == "finie")
+		"Empire":
+			if empire.is_empty():
+				_journal_vide("Rien de noté sur l'Empire des Cendres pour l'instant.")
+			for ligne in empire:
+				_note_journal("", "", [str(ligne)], false)
+		"Rumeurs":
+			_journal_rumeurs(rumeurs)
+		"Gravures":
+			_journal_gravures()
+		"Dialogues":
+			if historique.is_empty():
+				_journal_vide("Les répliques entendues s'afficheront ici, les plus récentes en haut.")
+			var dernier := ""
+			for i in range(historique.size() - 1, -1, -1):
+				var r: Dictionary = historique[i]
+				var tete := str(r.get("nom", ""))
+				if str(r.get("lieu", "")) != "":
+					tete += "  ·  " + str(r.lieu)
+				var l := _label(str(r.get("texte", "")), 14, Charte.couleur("ivoire"), "histoire")
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				if tete != dernier:
+					_contenu.add_child(_espace(6))
+					_contenu.add_child(_label(tete, 13, load("res://scripts/systeme/boite_dialogue.gd").couleur_nom(str(r.get("nom", ""))), "titre"))
+					dernier = tete
+				_contenu.add_child(l)
+
+
+func _journal_vide(t: String) -> void:
+	var l := _label(t, 14, Charte.couleur("brume"))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(l)
+
+
+## Une entrée : titre, ligne d'infos (donneur, lieu), puis les notes (les anciennes grisées).
+func _note_journal(titre: String, infos: String, notes: Array, finie: bool) -> void:
+	if titre != "":
+		_contenu.add_child(_label(titre, 17, Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
+	if infos != "":
+		_contenu.add_child(_label(infos, 12, Charte.couleur("brume"), "chiffres"))
+	for i in notes.size():
+		var vieille := finie or i < notes.size() - 1
+		var t := _label(str(notes[i]), 14, Charte.couleur("brume") if vieille else Charte.couleur("ivoire"), "histoire")
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(t)
+	_contenu.add_child(_espace(10))
+
+
+func _journal_quetes(liste: Array) -> void:
+	if liste.is_empty():
+		_journal_vide("Aucune quête pour l'instant. Parlez aux gens.")
+		return
+	var suivie := str(Partie.drapeaux.get("quete_suivie", ""))
+	var titre_fait := false
+	for q in liste:
+		var finie: bool = q.etat == "finie"
+		if finie and not titre_fait:
+			_titre_section("TERMINÉES")
+			titre_fait = true
+		var fiche := Quetes.quete(str(q.id))
+		var notes: Array = []
+		var j: Dictionary = fiche.get("journal", {})
+		if finie and j.has("en_cours"):
+			notes.append(str(j.en_cours))
+		notes.append(str(q.texte))
+		_note_journal(str(q.nom), ("Demandé par %s" % fiche.donneur) if fiche.has("donneur") else "", notes, finie)
 		if not finie:
 			# Le joueur choisit lui-même d'afficher une quête à l'écran (texte seul, sans flèche).
 			var id := str(q.id)
@@ -1796,7 +1876,27 @@ func _onglet_journal() -> void:
 					Partie.drapeaux["quete_suivie"] = "" if oui else id
 					_maj_contenu(),
 				func(): _detail.text = "Le texte de cette quête s'affiche en exploration, sous la carte. Aucune flèche, aucune distance : seulement ce que ton héros a noté."))
-		_contenu.add_child(_espace(10))
+			_contenu.add_child(_espace(10))
+
+
+## Rumeurs : ce que les habitants ont raconté, rangé par lieu où on l'a entendu, puis par habitant.
+func _journal_rumeurs(rumeurs: Dictionary) -> void:
+	if rumeurs.is_empty():
+		_journal_vide("Les habitants savent des choses. Ce qu'ils racontent sera noté ici.")
+		return
+	var par_lieu := {}
+	for k in rumeurs:
+		var r: Dictionary = rumeurs[k]
+		var lieu := str(r.get("lieu", "")) if str(r.get("lieu", "")) != "" else "Ailleurs"
+		if not par_lieu.has(lieu):
+			par_lieu[lieu] = []
+		par_lieu[lieu].append(r)
+	for lieu in par_lieu:
+		_titre_section(str(lieu).to_upper())
+		var liste: Array = par_lieu[lieu]
+		liste.sort_custom(func(a, b): return float(a.get("ordre", 0)) > float(b.get("ordre", 0)))
+		for r in liste:
+			_note_journal("", str(r.get("nom", "")), [" ".join(PackedStringArray(r.get("lignes", [])))], false)
 
 
 # --- Codex (facultatif : bestiaire, éléments, règles) ---
