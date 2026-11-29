@@ -1,0 +1,13 @@
+{
+	"_info": "Réactions de l'Empire des Cendres aux choix des héros (scénario › Ce que l'alignement change). Pour chaque étage : le gardien de l'étage d'en dessous, la zone où débouche l'escalier, la relève qui monte si ce gardien est Libéré, et l'endroit où rôdent les chasseurs d'Appelés si un gardien a été Absorbé. Un gardien Honoré bloque la relève et les chasseurs de l'étage au-dessus. « brutal » : par gardien Absorbé, les soldats impériaux ordinaires frappent plus fort mais tiennent moins (borné à max_absorbes). « represailles » : après la révolte de l'étage 3, l'étage 4 est renforcé.",
+	"brutal": {"par_absorbe": {"attaque": 0.07, "magie": 0.07, "pv_max": -0.06}, "max_absorbes": 5},
+	"etages": {
+		"etage_2": {"gardien": "sort_mere_racine", "nom_gardien": "la Mère-Racine", "zone_escalier": "bassins_rives", "releve": "renfort_escalier_2", "chasseurs": {"zone": "bassins_lacs", "pos": [8, -8], "groupe": "chasseurs_appeles_2"}},
+		"etage_3": {"gardien": "sort_ondoire", "nom_gardien": "Ondoire", "zone_escalier": "fracture_carreau", "releve": "renfort_escalier_3", "chasseurs": {"zone": "fracture_galeries", "pos": [8, -8], "groupe": "chasseurs_appeles_3"}},
+		"etage_4": {"gardien": "sort_mur", "nom_gardien": "le Mur", "zone_escalier": "fournaises_forges", "releve": "renfort_escalier_4", "chasseurs": {"zone": "fournaises_coulees", "pos": [-8, 8], "groupe": "chasseurs_appeles_4"}},
+		"etage_5": {"gardien": "sort_molosse", "nom_gardien": "le Molosse", "zone_escalier": "vents_quai", "releve": "renfort_escalier_5", "chasseurs": {"zone": "vents_veilleurs", "pos": [8, -8], "groupe": "chasseurs_appeles_5"}},
+		"etage_6": {"gardien": "sort_haute_aile", "nom_gardien": "Haute-Aile", "zone_escalier": "orage_passerelles", "releve": "renfort_escalier_6", "chasseurs": {"zone": "orage_station", "pos": [8, 8], "groupe": "chasseurs_appeles_6"}},
+		"etage_7": {"gardien": "sort_coeur_orage", "nom_gardien": "le Cœur de l'orage", "zone_escalier": "faite_village", "releve": "renfort_escalier_7", "chasseurs": {"zone": "faite_enclos", "pos": [-8, -8], "groupe": "chasseurs_appeles_7"}}
+	},
+	"represailles": {"drapeau": "represailles_etage_4", "groupe": "represailles_forges", "avis": "fournaises_forges", "zones": {"fournaises_coulees": [-6, -10], "fournaises_cheminee": [8, 6]}}
+}

@@ -9,6 +9,7 @@ const Combattant := preload("res://scripts/combat/combattant.gd")
 const Regles := preload("res://scripts/combat/regles.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Empire := preload("res://scripts/systeme/empire.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
@@ -2233,6 +2234,9 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 				d.role = "%s · %s" % [d.get("role", ""), Rencontres.nom_ajustement(aj)]
 			d.ajustement = aj
 			liste.append(d)
+	# Gardiens absorbés : l'Empire, aux abois, devient brutal (donnees/empire.json › brutal).
+	if Empire.rendre_brutal(groupe, liste):
+		Journal.info("Empire brutal (%d gardien(s) absorbé(s)) : %s." % [Empire.niveau_brutal(), groupe.get("nom", "?")])
 	# Bête de chasse (donnees/chasses.json) : le chef du groupe est un mini-boss, plus coriace, qui porte le nom de la chasse.
 	if groupe.get("trophee", false) and not liste.is_empty():
 		var chef: Dictionary = liste[0]

@@ -1721,6 +1721,59 @@
 				"fleche",
 				"hurlement"
 			]
+		},
+		"chasseur_appeles": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 55.0,
+			"apparence": "soldat",
+			"niveau": 2,
+			"nom": "Chasseur d'Appelés",
+			"role": "traqueur",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 115,
+			"attaque": 17,
+			"defense": 11,
+			"magie": 8,
+			"resistance": 9,
+			"vitesse": 13,
+			"volonte": 16,
+			"competences": [
+				"attaque",
+				"lame_ostrade",
+				"marque_du_chasseur"
+			]
+		},
+		"traqueuse_appeles": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 55.0,
+			"apparence": "soldat",
+			"niveau": 2,
+			"nom": "Traqueuse d'Appelés",
+			"role": "tireuse",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "arriere",
+			"pv_max": 95,
+			"attaque": 16,
+			"defense": 8,
+			"magie": 12,
+			"resistance": 9,
+			"vitesse": 14,
+			"volonte": 15,
+			"competences": [
+				"carreau",
+				"collier_imperial"
+			]
 		}
 	}
 }

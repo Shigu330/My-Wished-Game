@@ -22,6 +22,7 @@ const Vie := preload("res://scripts/monde/vie.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Chasses := preload("res://scripts/systeme/chasses.gd")
+const Empire := preload("res://scripts/systeme/empire.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 
@@ -1297,6 +1298,7 @@ func _lire_tableau(id_etage: String) -> void:
 ## Une bête battue : la récompense arrive au retour du combat.
 func _chasses_zone() -> void:
 	_eclats_voie_zone()
+	_empire_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -1315,6 +1317,99 @@ func _chasses_zone() -> void:
 						(m as Node3D).scale *= 1.45
 				EvolutionVisuel._particules(n, Vector3(0.0, 0.9, 0.0), 14, 1.4, [Color(coul, 0.9), Color(1.0, 0.85, 0.45, 0.6)], 0.09, 0.9, Vector2(0.2, 0.5))
 		_piste(p, coul)
+
+
+## L'Empire réagit aux choix (donnees/empire.json) : relève au haut de l'escalier d'un gardien libéré,
+## escalier des soldats fermé par un gardien honoré, chasseurs d'Appelés après un gardien absorbé,
+## représailles à l'étage 4 après la révolte des Cavés.
+func _empire_zone() -> void:
+	var zone := _nom_zone()
+	var e := Empire.etage_escalier(zone)
+	if e != "":
+		var info: Dictionary = Empire.etages().get(e, {})
+		var nom_g := str(info.get("nom_gardien", "le gardien"))
+		var pt: Vector3 = points_arrivee.get("escalier", points_arrivee.get("depart", Vector3.ZERO))
+		pt.y = 0.0
+		var cote := Vector3(5.0, 0.0, -5.0) if pt.x <= 0.0 else Vector3(-5.0, 0.0, -5.0)
+		match Empire.sort_dessous(e):
+			"libere":
+				_ajouter_ennemi("releve_" + e, _place_libre(pt + cote * 1.4, 3.0), str(info.get("releve", "")))
+				_avis_imperial(_place_libre(pt + cote * 0.6, 1.6), "Marches piétinées", PackedStringArray([
+					"Des traces de bottes toutes fraîches dans les marches. Depuis que %s est libre, plus rien ne garde cet escalier." % nom_g,
+					"L'Empire en a profité : une relève est montée par ici, et elle tient le haut des marches."]))
+			"honore":
+				_avis_imperial(_place_libre(pt + cote * 0.6, 1.6), "Escalier des soldats", PackedStringArray([
+					"Le passage que prenaient les soldats est fermé. En dessous, %s veille toujours à son poste." % nom_g,
+					"Aucune relève impériale n'est montée par ici, et aucun chasseur non plus."]))
+		if Empire.chasseurs_actifs(e):
+			_avis_imperial(_place_libre(pt - cote * 0.6, 1.6), "Avis de prime", PackedStringArray([
+				"« Prime de l'Empire des Cendres pour tout Appelé ramené au Faîte. Vivant de préférence. »",
+				"Le sceau est frais. Ce que tu as absorbé leur fait peur : des chasseurs rôdent à cet étage."]))
+	var ec := Empire.etage_chasseurs(zone)
+	if ec != "" and Empire.chasseurs_actifs(ec):
+		var ch: Dictionary = Empire.etages()[ec].get("chasseurs", {})
+		var p0: Array = ch.get("pos", [0, 0])
+		_ajouter_ennemi("chasseurs_" + ec, _place_libre(Vector3(float(p0[0]), 0.0, float(p0[1])), 3.0), str(ch.get("groupe", "")))
+	if Empire.represailles_actives():
+		var r := Empire.represailles()
+		var zones: Dictionary = r.get("zones", {})
+		if zones.has(zone):
+			var p1: Array = zones[zone]
+			_ajouter_ennemi("represailles_" + zone, _place_libre(Vector3(float(p1[0]), 0.0, float(p1[1])), 3.0), str(r.get("groupe", "")))
+		if str(r.get("avis", "")) == zone:
+			var pt2: Vector3 = points_arrivee.get("escalier", points_arrivee.get("depart", Vector3.ZERO))
+			pt2.y = 0.0
+			_avis_imperial(_place_libre(pt2 + Vector3(0.0, 0.0, -4.0), 1.6), "Avis de représailles", PackedStringArray([
+				"« Les Cavés de la Fracture se sont soulevés. En représailles, la garnison des Fournaises est doublée. »",
+				"Les patrouilles sont plus nombreuses, et elles ont ordre de ne laisser passer personne."]))
+
+
+## Une bannière impériale plantée dans le sol, avec son texte à lire.
+func _avis_imperial(pos: Vector3, titre: String, lignes: PackedStringArray) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	var mat_mat := _materiau(Color(0.22, 0.2, 0.2))
+	var hampe := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.05
+	cy.bottom_radius = 0.06
+	cy.height = 2.4
+	cy.material = mat_mat
+	hampe.mesh = cy
+	hampe.position = Vector3(0.0, 1.2, 0.0)
+	corps.add_child(hampe)
+	var traverse := MeshInstance3D.new()
+	var bt := BoxMesh.new()
+	bt.size = Vector3(0.9, 0.06, 0.06)
+	bt.material = mat_mat
+	traverse.mesh = bt
+	traverse.position = Vector3(0.0, 2.3, 0.0)
+	corps.add_child(traverse)
+	var toile := MeshInstance3D.new()
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.8, 1.2, 0.03)
+	bx.material = _materiau(Color(0.36, 0.07, 0.09))
+	toile.mesh = bx
+	toile.position = Vector3(0.0, 1.66, 0.04)
+	corps.add_child(toile)
+	# L'emblème : un losange de cendre au centre de la bannière.
+	var embleme := MeshInstance3D.new()
+	var be := BoxMesh.new()
+	be.size = Vector3(0.28, 0.28, 0.02)
+	be.material = _materiau(Color(0.12, 0.1, 0.1), false)
+	embleme.mesh = be
+	embleme.rotation.z = PI / 4.0
+	embleme.position = Vector3(0.0, 1.75, 0.065)
+	corps.add_child(embleme)
+	var col := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.25
+	sh.height = 2.4
+	col.shape = sh
+	col.position = Vector3(0.0, 1.2, 0.0)
+	corps.add_child(col)
+	_ajouter_lieu(titre, lignes, pos + Vector3(0.0, 0.0, 0.6), "E : lire", Callable(), 2.6)
 
 
 ## Éclats de Voie (chasses.json › eclats_voie) : un éclat de cristal discret, qui ouvre une Voie avancée.

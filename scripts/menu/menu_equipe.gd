@@ -1450,6 +1450,14 @@ func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
 
 func _onglet_journal() -> void:
 	_journal_gravures()
+	var empire: Array = load("res://scripts/systeme/empire.gd").journal()
+	if not empire.is_empty():
+		_titre_section("L'EMPIRE DES CENDRES")
+		for ligne in empire:
+			var te := _label("· " + str(ligne), 14, Charte.couleur("ivoire"))
+			te.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_contenu.add_child(te)
+		_contenu.add_child(_espace(10))
 	var chasses: Array = load("res://scripts/systeme/chasses.gd").journal()
 	if not chasses.is_empty():
 		_titre_section("CHASSES")

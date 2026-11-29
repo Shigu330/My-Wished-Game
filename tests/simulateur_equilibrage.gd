@@ -28,7 +28,11 @@ var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patroui
 	["gardes_faite", 23, 23], ["dompteurs_faite", 23, 23], ["eveille_faite", 23, 23], ["garnison_qg", 24, 24], ["ainee", 24, 24], ["legate_morne", 25, 25],
 	# Bêtes de chasse (donnees/chasses.json), une par étage, au niveau de la fin de l'étage.
 	["chasse_ecorce_corps", 6, 6], ["chasse_maree_tete", 10, 10], ["chasse_roc_tete", 13, 13], ["chasse_braise_corps", 16, 16],
-	["chasse_plume_tete", 19, 19], ["chasse_orage_tete", 22, 22], ["chasse_fourrure_corps", 25, 25]]
+	["chasse_plume_tete", 19, 19], ["chasse_orage_tete", 22, 22], ["chasse_fourrure_corps", 25, 25],
+	# Réactions de l'Empire (donnees/empire.json) : relève au haut des escaliers, chasseurs d'Appelés, représailles.
+	["renfort_escalier_2", 7, 7], ["renfort_escalier_3", 11, 11], ["renfort_escalier_4", 14, 14], ["renfort_escalier_5", 17, 17], ["renfort_escalier_6", 20, 20], ["renfort_escalier_7", 23, 23],
+	["chasseurs_appeles_2", 8, 8], ["chasseurs_appeles_3", 12, 12], ["chasseurs_appeles_4", 15, 15], ["chasseurs_appeles_5", 18, 18], ["chasseurs_appeles_6", 21, 21], ["chasseurs_appeles_7", 23, 23],
+	["represailles_forges", 14, 14]]
 func _initialize():
 	P = load("res://scripts/systeme/partie.gd"); V = load("res://scripts/systeme/voies.gd"); Cr = load("res://scripts/creatures/creature.gd")
 	R = load("res://scripts/combat/regles.gd")
