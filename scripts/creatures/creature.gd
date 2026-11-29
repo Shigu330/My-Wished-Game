@@ -283,6 +283,14 @@ static func bonus_elements(c: Dictionary) -> Dictionary:
 
 # --- Combat ---
 
+## Compétences à faces (soins d'élément…) : la face Bon ou Chaos selon l'alignement du héros lié.
+static func _faces(comps: Array, id_heros: String) -> Array:
+	if id_heros == "" or Donnees.entree("combattants", "combattants", id_heros).is_empty():
+		return comps
+	var V = load("res://scripts/systeme/voies.gd")
+	return comps.map(func(x): return V.face(str(x), id_heros))
+
+
 ## Données de combattant pour l'arène (même format que combattants.json).
 static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dictionary:
 	var a := animal(c.animal)
@@ -299,7 +307,7 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		comps.push_front(sig)
 	var d := {
 		"id": "creature_" + id_heros, "nom": nom(c), "camp": "heros", "role": "créature · " + str(a.get("role", "")),
-		"elements": elements(c), "rangee": rangee, "competences": load("res://scripts/systeme/voies.gd").filtrer_rangees(comps, c.get("rangees", [])),
+		"elements": elements(c), "rangee": rangee, "competences": _faces(load("res://scripts/systeme/voies.gd").filtrer_rangees(comps, c.get("rangees", [])), id_heros),
 		"competences_toutes": comps,
 		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true, "animal": str(c.animal),
 		"stade": stade(c), "eveil": str(c.get("eveil", "")),

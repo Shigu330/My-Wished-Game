@@ -1508,6 +1508,8 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
 			if comp.has("moral_soin"):
 				cible.gagner_moral(float(comp.moral_soin))
+			if comp.has("jauge_lanceur"):
+				acteur.jauge += float(comp.jauge_lanceur)
 			if comp.get("soin_creature", false):
 				var crs = _creature_de(acteur)
 				if crs and crs.vivant():
@@ -1698,9 +1700,21 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 			_ecrire("Les épines de %s renvoient %d dégâts à %s." % [cible.nom, r, acteur.nom])
 	if comp.has("drain"):
 		var soin := int(round(montant * float(comp.drain) * (1.0 + float(acteur.speciaux.get("drain_bonus", 0.0)))))
-		acteur.pv = mini(acteur.pv_max, acteur.pv + soin)
-		_bulle(acteur, "+%d" % soin, C_BUFF, 0.9)
-		_ecrire("%s draine %d PV." % [acteur.nom, soin])
+		# drain_vers : « allie » = l'allié le plus blessé, « equipe » = partagé entre tous les alliés debout.
+		var vers := str(comp.get("drain_vers", ""))
+		var receveurs: Array = [acteur]
+		var debout := combattants.filter(func(x): return x.camp == acteur.camp and x.vivant())
+		if vers == "allie" and not debout.is_empty():
+			debout.sort_custom(func(a1, b1): return float(a1.pv) / a1.pv_max < float(b1.pv) / b1.pv_max)
+			receveurs = [debout[0]]
+		elif vers == "equipe" and not debout.is_empty():
+			receveurs = debout
+		var part := int(round(float(soin) / receveurs.size()))
+		for rx in receveurs:
+			var gx := _soin_recu(rx, part) if rx != acteur else part
+			rx.pv = mini(rx.pv_max, rx.pv + gx)
+			_bulle(rx, "+%d" % gx, C_BUFF, 0.9)
+		_ecrire("%s draine %d PV%s." % [acteur.nom, soin, "" if receveurs == [acteur] else " pour %s" % ", ".join(receveurs.map(func(x): return x.nom))])
 	# Fusion Soif : une part des dégâts revient en PV. Fusion Communion : soigne toute l'équipe.
 	var vv: float = acteur.modificateur("vol_vie")
 	if vv > 0.0 and acteur.vivant():
