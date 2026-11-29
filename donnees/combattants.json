@@ -899,7 +899,8 @@
 			"vitesse": 10,
 			"competences": [
 				"bourrasque",
-				"eclair"
+				"eclair",
+				"sceau_de_silence"
 			],
 			"volonte": 16,
 			"niveau": 2
@@ -1249,7 +1250,8 @@
 			"niveau": 2,
 			"competences": [
 				"fouet_dompteur",
-				"collier_imperial"
+				"collier_imperial",
+				"berceuse_de_cendre"
 			]
 		},
 		"bete_du_faite": {

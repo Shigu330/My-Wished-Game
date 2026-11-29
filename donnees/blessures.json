@@ -8,5 +8,6 @@
     "bras": {"nom": "Bras touché", "desc": "ATQ et MAG −20 %.", "effets": [{"stat": "attaque", "valeur": -0.2, "tours": 3}, {"stat": "magie", "valeur": -0.2, "tours": 3}]},
     "commotion": {"nom": "Commotion", "desc": "Précision −20 points.", "effets": [{"stat": "precision", "valeur": -20.0, "tours": 3}]},
     "cotes": {"nom": "Côtes fêlées", "desc": "DÉF −20 %, soins reçus −20 %.", "effets": [{"stat": "defense", "valeur": -0.2, "tours": 3}, {"stat": "soins_recus", "valeur": -0.2, "tours": 3}]}
-  }
+  },
+	"statuts": {"_info": "Chances réelles des statuts (Règles du Pacte), affichées en combat.", "paralysie_chance": 50, "confusion_chance": 40}
 }

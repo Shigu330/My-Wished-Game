@@ -37,7 +37,7 @@ const SENS := {
 	"vitesse": "Remplit la jauge de tour : chaque instant, jauge + VIT, on joue à 1 000.",
 	"precision": "Chance de toucher = Précision − Esquive de la cible (5 à 100 %).",
 	"esquive": "Retirée à la Précision de l'attaquant.",
-	"parade": "Chance d'annuler un coup physique au corps à corps.",
+	"parade": "Garde : chance de diviser par deux les dégâts d'un coup, quel qu'il soit (40 % au plus).",
 	"critique": "Chance de coup critique.",
 	"degats_crit": "Dégâts en plus sur un critique.",
 	"volonte": "Protège le Moral : perte réelle = perte × 100 / (100 + VOL).",
@@ -1149,6 +1149,9 @@ func _onglet_voies() -> void:
 	for k in Voies.voies():
 		var v := Voies.voie(k)
 		if not Voies.disponible(k, id):
+			# Voie secrète : invisible tant qu'on ne l'a pas trouvée.
+			if v.get("secrete", false):
+				continue
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
 			var kv: String = k
@@ -1605,10 +1608,12 @@ const REGLES_CODEX := [
 	["Toucher", "Chance de toucher = PRÉ de l'attaquant − ESQ de la cible (+ bonus de la compétence), entre 5 % et 100 %. Le pourcentage affiché est le vrai : aucun dé caché."],
 	["Dégâts", "Puissance × ATQ (ou MAG) × 2 × 30 / (30 + DÉF (ou RÉS)) × élément, puis ±5 % de hasard. Plus la défense monte, moins chaque point compte."],
 	["Critique", "Chance = CRIT de l'attaquant. Un critique multiplie les dégâts par 1 + DÉG. CRIT / 100 et fait perdre 5 de moral à la cible."],
-	["Parade", "Contre une attaque physique au corps à corps seulement : chance = PARADE de la cible (95 % au plus). Une parade annule le coup et coûte 5 de moral à l'attaquant."],
+	["Garde", "Contre tout coup qui touche : chance = GARDE de la cible (40 % au plus) de diviser les dégâts par deux."],
+	["Réactions", "Un coup d'élément laisse sa trace 2 tours (◆Mouillé pour l'Eau, ◆Imprégné sinon). Le second élément d'une paire déclenche la réaction et efface la trace. Vent + Feu, Brasier : 50 % des dégâts du coup à chaque autre ennemi de la rangée. Vent + Eau, Orage : un éclair de Foudre (puissance 0,9). Eau + Feu, Vapeur : Précision −15 pour tous, 2 tours. Eau + Flore, Floraison : l'ennemi perd son prochain tour ; sur un allié soigné, +6 % des PV par tour pendant 3 tours. Foudre + Eau, Électrocution : Foudre (puissance 0,7) sur tous les mouillés, alliés compris. Feu + Flore, Incendie : brûlure de 3 % des PV, +2 % à chaque tour, 4 tours. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments, une fois tous les 3 de ses tours."],
+	["Statuts", "Sommeil : ne joue pas, un coup le réveille. Paralysie : 50 % de chances de perdre chaque tour. Confusion : 40 % de chances qu'une attaque frappe n'importe qui, alliés compris. Silence : ni sort (magique), ni soin, ni chant ou effet ; restent les coups physiques et les actions de base. Aveuglé : Précision −30 %. Le Remède retire tous les statuts."],
 	["Jauge de tour", "Chaque instant, la jauge de chacun monte de sa VIT ; à 1000, il joue. Au départ, la jauge vaut VIT × 10. Passer garde la moitié de la jauge."],
-	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique ou une parade, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],
-	["Fortune", "Chaque héros a 1 point de Fortune par combat, partagé avec sa créature. Il relance un jet raté ou paré, un critique subi, un apprivoisement manqué ou une panique. Le nouveau jet compte, même s'il est pire. Refuser garde le point."],
+	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],
+	["Fortune", "Chaque héros a 1 point de Fortune par combat, partagé avec sa créature. Il relance un jet raté, un critique subi, un apprivoisement manqué ou une panique. Le nouveau jet compte, même s'il est pire. Refuser garde le point."],
 	["Apprivoiser", "Chance = 10 % + 50 % × la part de PV perdus, +10 % si la bête est ébranlée, +30 % si elle panique, entre 5 % et 95 %."],
 	["Améliorations", "Chaque niveau gagné donne 3 points d'amélioration à dépenser dans l'onglet Statistiques. La n-ième amélioration d'une même stat coûte n points, moitié prix (arrondi au-dessus) si une de vos Voies au rang Initié ou plus compte cette stat. On peut tout rendre hors combat."],
 	["Repos", "Les PV perdus restent d'un combat à l'autre. Un feu de camp, le sanctuaire ou un remède les rend. Après une défaite, tout le groupe se relève reposé."],

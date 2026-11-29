@@ -1585,6 +1585,46 @@ func _passage_cache(id: String, voulu: Vector3, element: String, rare: Dictionar
 	var visuel := Modeles.instancier(str(rare.animal), hash(id))
 	_ajouter_ennemi("rare_" + id, pos + Vector3(0.0, 0.0, -2.2), groupe, visuel, 1.2)
 	_coffre("passage_" + id, pos + Vector3(1.6, 0.0, -3.2), {objet_dehors: 1, "grand_baume": 1}, PI)
+	_stele_voie_secrete("passage_" + id, pos + Vector3(-1.8, 0.0, -3.4))
+
+
+## Voie secrète (voies.json › condition.lieu) : une stèle des bâtisseurs, derrière la porte scellée.
+## La lire donne l'objet qui ouvre la Voie à tous les héros.
+func _stele_voie_secrete(lieu: String, pos: Vector3) -> void:
+	for k in Donnees.table("voies", "voies"):
+		var v: Dictionary = Donnees.entree("voies", "voies", str(k))
+		var cond: Dictionary = v.get("condition", {})
+		if str(cond.get("lieu", "")) != lieu:
+			continue
+		var obj := str(cond.get("objet", ""))
+		var corps := StaticBody3D.new()
+		corps.position = pos
+		add_child(corps)
+		var cristal := StandardMaterial3D.new()
+		cristal.albedo_color = Color(0.62, 0.89, 0.88, 0.8)
+		cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cristal.emission_enabled = true
+		cristal.emission = Color(0.62, 0.89, 0.88)
+		cristal.emission_energy_multiplier = 0.9 if int(Partie.inventaire.get(obj, 0)) > 0 else 1.8
+		_piece(corps, BoxMesh, Vector3(1.0, 1.7, 0.25), Vector3(0.0, 0.85, 0.0), cristal)
+		_piece(corps, BoxMesh, Vector3(1.3, 0.2, 0.5), Vector3(0.0, 0.1, 0.0), _materiau(Color(0.30, 0.30, 0.33)))
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(1.3, 1.8, 0.5)
+		col.shape = f
+		col.position = Vector3(0.0, 0.9, 0.0)
+		corps.add_child(col)
+		var nom_v := str(v.get("nom", k))
+		_lieu_discret("Stèle des bâtisseurs", PackedStringArray(), pos + Vector3(0.0, 0.0, 1.0), "E : lire", func():
+			if int(Partie.inventaire.get(obj, 0)) > 0:
+				await _dire("Stèle des bâtisseurs", ["Les gravures sont éteintes. Tu en portes la copie : la Voie du %s est à toi." % nom_v])
+				return
+			Partie.ajouter_objet(obj, 1)
+			Partie.drapeaux["voie_secrete_" + str(k)] = true
+			Sons.jouer("coffre")
+			Journal.info("Voie secrète trouvée : %s." % k)
+			await _dire("Stèle des bâtisseurs", ["Une plaque de cristal gravée de gestes : des mains qui parlent à la pierre, et la pierre qui se lève.",
+				"Les gravures passent dans ta paume. Une Voie oubliée s'ouvre : le %s. N'importe quel héros peut la prendre (Équipe › Voies)." % nom_v]), 1.6)
 
 
 ## Un lieu discret : pas d'icône sur la carte, on ne le trouve qu'en passant tout près (traces, secrets).

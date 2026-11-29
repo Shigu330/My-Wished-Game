@@ -2,6 +2,9 @@ extends RefCounted
 ## Formules de combat. Tout est ici pour que l'écran puisse afficher
 ## exactement ce qui sera calculé (prévision = vrai calcul, sans le hasard).
 
+## Garde (Règles du Pacte) : chance de diviser un coup par deux, 40 % au plus.
+const GARDE_MAX := 40.0
+const GARDE_MULT := 0.5
 const Elements := preload("res://scripts/combat/elements.gd")
 const Combattant := preload("res://scripts/combat/combattant.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
@@ -61,8 +64,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 					r.mult = -1.0
 			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - c.stat("esquive"), 5.0, 100.0)
 			r.crit = clampf(a.stat("critique") + float(comp.get("critique_bonus", 0.0)), 0.0, 100.0)
-			# Parade : seulement contre une attaque physique au corps à corps.
-			r.parade = clampf(c.stat("parade"), 0.0, 95.0) if not magique and comp.get("portee", "") == "melee" else 0.0
+			# Garde : contre tout coup, chance (40 % au plus) de diviser les dégâts par deux.
+			r.parade = clampf(c.stat("parade"), 0.0, GARDE_MAX)
 			r.mult_crit = 1.0 + a.stat("degats_crit") / 100.0
 			if r.mult < 0.0:
 				r.nourrit = true
@@ -109,14 +112,13 @@ static func resoudre(r: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		return res
 	if r.nourrit:
 		return res
-	if float(r.get("parade", 0.0)) > 0.0 and rng.randf() * 100.0 < float(r.parade):
-		res.pare = true
-		res.montant = 0
-		return res
 	var m: float = r.moyenne * rng.randf_range(1.0 - ECART, 1.0 + ECART)
 	if rng.randf() * 100.0 < r.crit:
 		res.critique = true
 		m *= r.mult_crit
+	if float(r.get("parade", 0.0)) > 0.0 and rng.randf() * 100.0 < float(r.parade):
+		res.pare = true
+		m *= GARDE_MULT
 	res.montant = maxi(1, int(round(m)))
 	return res
 
@@ -138,7 +140,7 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 				t += "\n"
 			t += "Touche : [b]%d %%[/b]   Critique : [b]%d %%[/b] (×%.2f)\n" % [int(r.touche), int(r.crit), r.mult_crit]
 			if r.get("parade", 0.0) > 0.0:
-				t += "[color=#e0b060]%s peut parer : [b]%d %%[/b] (dégâts annulés si le coup touche).[/color]\n" % [c.nom, int(r.parade)]
+				t += "[color=#e0b060]Garde de %s : [b]%d %%[/b] de chances de diviser les dégâts par deux.[/color]\n" % [c.nom, int(r.parade)]
 			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f)%s%s = %.1f" % [
 				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def,
 				(" × (1 + %d %% affinité/forme)" % int(round(r.bonus * 100))) if r.bonus != 0.0 else "",

@@ -146,7 +146,10 @@ func _boucle_combat() -> void:
 		_placer_anneau(_anneau_actif, c)
 		if not c.gardien.is_empty():
 			await _repousse(c)
-		if await _sonne(c):
+		var perd_tour: bool = await _sonne(c)
+		if not perd_tour:
+			perd_tour = await _statut_bloque(c)
+		if perd_tour:
 			pass
 		elif await _moral_debut_tour(c):
 			if c.camp == "heros" and not c.allie:
@@ -256,6 +259,7 @@ func _tour_joueur(c) -> void:
 	var proprio: String = c.maitre if c.creature else c.id
 	if Partie.simulation and _fusion_possible(c):
 		_fusionner(c)
+	_cat_menu = ""
 	if Partie.controleur(proprio) == "local":
 		_menu_competences(c)
 	else:
@@ -279,6 +283,8 @@ func soumettre_action(action: Dictionary) -> bool:
 	if id_comp.begins_with("objet_"):
 		return _soumettre_objet(c, id_comp, ic)
 	if not (id_comp in c.competences or id_comp in ACTIONS_COMMUNES) or not COMPETENCES.has(id_comp):
+		return false
+	if _silence_bloque(c, id_comp):
 		return false
 	var comp: Dictionary = COMPETENCES[id_comp]
 	if ic < 0 or ic >= combattants.size():
@@ -566,7 +572,10 @@ func _lourde(acteur, comp: Dictionary) -> void:
 
 func _tour_ennemi(c) -> void:
 	await get_tree().create_timer(0.5).timeout
-	var id: String = c.competences[rng.randi_range(0, c.competences.size() - 1)]
+	var possibles: Array = c.competences.filter(func(x): return not _silence_bloque(c, x))
+	if possibles.is_empty():
+		possibles = ["attaque"] if COMPETENCES.has("attaque") else c.competences
+	var id: String = possibles[rng.randi_range(0, possibles.size() - 1)]
 	var comp: Dictionary = COMPETENCES[id]
 	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
 	var cibles := _cibles_valides(c, comp, camp)
@@ -986,6 +995,15 @@ func _effets_panoplies(c) -> void:
 
 func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 	var comp: Dictionary = _comp_de(acteur, id)
+	# Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris.
+	if comp.type == "degats" and acteur.modificateur("confusion") > 0.0:
+		var chance := float(_regles_statuts().get("confusion_chance", 40))
+		if rng.randf() * 100.0 < chance:
+			var autres := combattants.filter(func(x): return x != acteur and x.vivant() and not x.enfui)
+			if not autres.is_empty():
+				cible = autres[rng.randi_range(0, autres.size() - 1)]
+				_bulle(acteur, "Confus", C_DEBUFF, 0.8)
+				_ecrire("[color=#%s]%s est confus (%d %%) et frappe %s.[/color]" % [C_DEBUFF.to_html(false), acteur.nom, int(chance), cible.nom])
 	if puissance_mult != 1.0:
 		comp = comp.duplicate()
 		comp.puissance = float(comp.get("puissance", 0.0)) * puissance_mult
@@ -1003,8 +1021,8 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 		"degats":
 			await _elan(acteur, cible)
 			var res := Regles.resoudre(r, rng)
-			if (not res.touche or res.get("pare", false)) and not r.nourrit:
-				if await _proposer_fortune(acteur, "%s %s %s avec %s." % [acteur.nom, "rate" if not res.touche else "se fait parer par", cible.nom, comp.nom]):
+			if not res.touche and not r.nourrit:
+				if await _proposer_fortune(acteur, "%s rate %s avec %s." % [acteur.nom, cible.nom, comp.nom]):
 					res = Regles.resoudre(r, rng)
 			elif res.critique and acteur.camp != cible.camp:
 				if await _proposer_fortune(cible, "%s va subir un coup critique de %s (%d dégâts)." % [cible.nom, acteur.nom, res.montant]):
@@ -1013,11 +1031,6 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				Sons.jouer("rate")
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
-			elif res.get("pare", false):
-				Sons.jouer("parade")
-				_bulle(cible, "PARÉ", C_OR)
-				acteur.perdre_moral(5.0)
-				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]paré ![/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_OR.to_html(false)])
 			elif Partie.dieu and cible.camp == "heros" and not r.nourrit:
 				_bulle(cible, "0", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
@@ -1077,6 +1090,10 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					note = " · résisté ×%.1f" % r.mult
 				if res.critique:
 					note += " · critique"
+				if res.get("pare", false):
+					note += " · gardé ×0,5"
+					Sons.jouer("parade")
+					_bulle(cible, "Garde", C_OR, 0.7)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
 				for e in comp.get("effets_soi", []):
 					acteur.ajouter_effet(e, true)
@@ -1388,6 +1405,8 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if comp.has("jauge") and cible.vivant():
 		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
 		_ecrire("La jauge de %s recule de %d." % [cible.nom, -int(comp.jauge)])
+	# Un coup réveille la cible endormie.
+	_reveiller(cible)
 	# Réactions entre éléments : la trace laissée par un élément, puis le second qui la fait réagir.
 	_impregner(acteur, cible, comp, montant)
 	# Effets posés par le coup (brûlure, lenteur…) : seulement s'il a porté.
@@ -1508,6 +1527,7 @@ func _blesser_reaction(x, d: int, coul: Color) -> void:
 		return
 	if Partie.dieu and x.camp == "heros":
 		return
+	_reveiller(x)
 	d = _encaisser(x, d)
 	x.pv = maxi(0, x.pv - d)
 	_bulle(x, "−%d" % d, coul, 1.0)
@@ -1575,6 +1595,49 @@ func _blessure_grave(cible) -> void:
 	_ecrire("[color=#%s]Blessure grave : %s subit %s (%s, %.1f %%).[/color]" % [C_DEBUFF.to_html(false), cible.nom, str(b.get("nom", id)).to_lower(), b.get("desc", ""), pct])
 	_maj_interface()
 	await get_tree().create_timer(0.4).timeout
+
+
+# --- Statuts (Règles du Pacte) : sommeil, paralysie, confusion, silence, aveuglé ---
+
+func _regles_statuts() -> Dictionary:
+	return Donnees.valeur("blessures", "statuts", {})
+
+
+## Sommeil (perd ses tours jusqu'au réveil) ou paralysie (vraie chance de perdre le tour).
+func _statut_bloque(c) -> bool:
+	if c.modificateur("sommeil") > 0.0:
+		_bulle(c, "Endormi", C_DEBUFF, 0.8)
+		_ecrire("%s dort et ne joue pas (un coup le réveille)." % c.nom)
+		_maj_interface()
+		await get_tree().create_timer(0.6).timeout
+		return true
+	if c.modificateur("paralysie") > 0.0:
+		var chance := float(_regles_statuts().get("paralysie_chance", 50))
+		if rng.randf() * 100.0 < chance:
+			_bulle(c, "Paralysé", C_DEBUFF, 0.8)
+			_ecrire("%s est paralysé et perd son tour (%d %%)." % [c.nom, int(chance)])
+			_maj_interface()
+			await get_tree().create_timer(0.6).timeout
+			return true
+	return false
+
+
+func _reveiller(c) -> void:
+	if c.modificateur("sommeil") > 0.0 and c.vivant():
+		c.effets = c.effets.filter(func(e): return e.stat != "sommeil")
+		_bulle(c, "Réveillé", C_TEXTE, 1.2)
+
+
+## Silence : ni sort (magique), ni soin, ni chant ou effet élémentaire. Restent les coups physiques et les actions de base.
+func _silence_bloque(c, id: String) -> bool:
+	if c.modificateur("silence") <= 0.0 or id in ACTIONS_COMMUNES or id == "attaque":
+		return false
+	var comp: Dictionary = COMPETENCES.get(id, {})
+	if comp.is_empty():
+		return false
+	if comp.get("type", "") == "degats":
+		return comp.get("nature", "physique") == "magique"
+	return comp.get("type", "") in ["soin", "effet", "relever"]
 
 
 ## Sonné : le combattant perd ce tour, puis se reprend.
@@ -1880,31 +1943,89 @@ func triche_soigner() -> String:
 
 # --- Menus ---
 
+## Catégories du menu de combat, dans l'ordre (comme les commandes d'un FF : on choisit le genre, puis l'action).
+const CATEGORIES := ["Attaques", "Sorts", "Soins", "Soutien", "Entraves", "Défense"]
+const SENS_CATEGORIES := {
+	"Attaques": "Coups physiques : ATQ contre la DÉF de la cible. La mêlée ne vise que la rangée avant tant qu'elle tient.",
+	"Sorts": "Sorts : MAG contre la RÉS de la cible. Portée à distance.",
+	"Soins": "Soins et relevés : rendent des PV (MAG), relèvent un allié à terre.",
+	"Soutien": "Bonus pour soi ou les alliés : stats, jauge, moral, boucliers.",
+	"Entraves": "Malus et statuts sur l'ennemi : stats, jauge, sommeil, paralysie, confusion, silence, aveuglement.",
+	"Défense": "Se protéger : se défendre, lever sa Garde, provoquer, passer son tour.",
+}
+## Catégorie ouverte dans le menu (« » : la liste des catégories).
+var _cat_menu := ""
+
+
+## Genre d'une action, pour ranger le menu.
+func _categorie(comp: Dictionary, id: String) -> String:
+	if id in ACTIONS_COMMUNES:
+		return "Défense"
+	match str(comp.get("type", "")):
+		"degats":
+			return "Sorts" if comp.get("nature", "physique") == "magique" else "Attaques"
+		"soin", "relever":
+			return "Soins"
+		"capture":
+			return ""
+		"effet":
+			if comp.get("cible", "") == "ennemi":
+				return "Entraves"
+			for e in comp.get("effets", []):
+				if str(e.get("stat", "")) in ["parade", "provoque", "protege", "defense", "resistance", "esquive", "bouclier", "renvoi", "egide"] \
+						and comp.get("cible", "") == "soi":
+					return "Défense"
+			return "Soutien"
+	return "Soutien"
+
+
 func _menu_competences(c) -> void:
 	_vider_menu()
+	var par_cat := {}
+	var apprivoiser: Array = []
+	for id in c.competences + ACTIONS_COMMUNES:
+		if not COMPETENCES.has(id) or (id in ACTIONS_COMMUNES and id in par_cat.get("Défense", [])):
+			continue
+		var cat := _categorie(_comp_de(c, id), id)
+		if cat == "":
+			apprivoiser.append(id)
+			continue
+		if not par_cat.has(cat):
+			par_cat[cat] = []
+		if not id in par_cat[cat]:
+			par_cat[cat].append(id)
+	if _cat_menu != "" and par_cat.has(_cat_menu):
+		_menu_categorie(c, _cat_menu, par_cat[_cat_menu])
+		return
+	_cat_menu = ""
 	_titre_menu.text = "%s — que faire ?" % c.nom
-	for id in c.competences:
-		if id in ACTIONS_COMMUNES:
+	for cat in CATEGORIES:
+		if not par_cat.has(cat):
 			continue
-		var comp: Dictionary = _comp_de(c, id)
-		var b := _bouton_competence(comp, func(): _menu_cibles(c, id))
+		var liste: Array = par_cat[cat]
+		var nom_cat: String = cat
+		var bloques := liste.filter(func(x): return _silence_bloque(c, x)).size()
+		var droite := "%d" % liste.size() + (" · %d muette%s" % [bloques, "s" if bloques > 1 else ""] if bloques > 0 else "")
+		var b := _bouton(cat, C_TEXTE, func():
+			_cat_menu = nom_cat
+			_menu_competences(c), droite)
 		b.focus_entered.connect(func():
 			_anneau_cible.visible = false
-			_apercu_competence(c, comp)
+			_apercu_panneau.visible = false
 			_maj_cible(null)
-			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
-	# Actions de base, avec raccourcis (D / X manette : Se défendre · P / Y manette : Passer).
-	for id in ACTIONS_COMMUNES:
-		if not COMPETENCES.has(id):
-			continue
-		var comp: Dictionary = COMPETENCES[id]
-		var touche: String = Controles.touche("se_defendre" if id == "defendre" else "passer")
-		var b := _bouton_competence(comp, func(): _menu_cibles(c, id), touche)
-		b.focus_entered.connect(func():
+			var noms: PackedStringArray = []
+			for x in liste:
+				noms.append(str(_comp_de(c, x).get("nom", x)))
+			_montrer_fiche("[b]%s[/b]\n%s\n\n%s\n\n%s" % [nom_cat, SENS_CATEGORIES.get(nom_cat, ""), " · ".join(noms), _fiche_combattant(c)]))
+	for id in apprivoiser:
+		var comp_a: Dictionary = _comp_de(c, id)
+		var ida: String = id
+		var ba := _bouton_competence(comp_a, func(): _menu_cibles(c, ida))
+		ba.focus_entered.connect(func():
 			_anneau_cible.visible = false
-			_apercu_competence(c, comp)
-			_maj_cible(c)
-			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
+			_apercu_competence(c, comp_a)
+			_maj_cible(null)
+			_montrer_fiche(_fiche_competence(c, comp_a) + "\n\n" + _fiche_combattant(c)))
 	_c_au_menu = c
 	# Fusion : jauge pleine, la créature debout. Ne prend pas le tour.
 	if _fusion_possible(c):
@@ -1948,6 +2069,34 @@ func _menu_competences(c) -> void:
 		_anneau_cible.visible = false
 		_apercu_panneau.visible = false
 		_montrer_fiche("[b]Inspecter[/b]\nVoir toutes les stats de chaque combattant, effets compris."))
+	_focus_premier()
+
+
+## Les actions d'une catégorie, chacune avec sa prévision complète au survol.
+func _menu_categorie(c, cat: String, liste: Array) -> void:
+	_titre_menu.text = "%s — %s" % [c.nom, cat.to_lower()]
+	for id in liste:
+		var comp: Dictionary = _comp_de(c, id)
+		var idc: String = id
+		var touche := ""
+		if id in ACTIONS_COMMUNES:
+			touche = Controles.touche("se_defendre" if id == "defendre" else "passer")
+		var b := _bouton_competence(comp, func(): _menu_cibles(c, idc), touche)
+		if _silence_bloque(c, id):
+			b.disabled = true
+			b.tooltip_text = "Silence : pas de sort, de soin ni de chant."
+		b.focus_entered.connect(func():
+			_anneau_cible.visible = false
+			_apercu_competence(c, comp)
+			_maj_cible(c if comp.get("cible", "") == "soi" else null)
+			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
+	_c_au_menu = c
+	_retour = func():
+		_cat_menu = ""
+		_menu_competences(c)
+	_bouton("← Retour", C_GRIS, func():
+		_cat_menu = ""
+		_menu_competences(c))
 	_focus_premier()
 
 
@@ -2679,6 +2828,8 @@ func _tag_effet(e: Dictionary) -> String:
 		return "▼Marque %s %d" % [str(e.get("nom_element", "")), e.tours]
 	if e.stat == "trace":
 		return "◆%s %d" % ["Mouillé" if str(e.get("element", "")) == "eau" else str(e.get("nom_element", "")), e.tours]
+	if e.stat in ["sommeil", "paralysie", "confusion", "silence", "aveugle"]:
+		return "▼%s %d" % [Combattant.NOMS_STATS.get(e.stat, e.stat), e.tours]
 	if e.stat == "fusion":
 		return "◆%s %d" % [str(e.get("nom", "Fusion")), e.tours]
 	if e.stat == "invulnerable":
@@ -3514,7 +3665,7 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 				_apercu_ligne("Critique", "%d %%" % int(r.crit), C_TEXTE,
 					"→ %d–%d" % [int(r.min * r.mult_crit), int(r.max * r.mult_crit)])
 				if r.get("parade", 0.0) > 0.0:
-					_apercu_ligne("Parade", "%d %%" % int(r.parade), C_DEBUFF, "corps à corps paré")
+					_apercu_ligne("Garde", "%d %%" % int(r.parade), C_DEBUFF, "dégâts divisés par deux")
 		"soin":
 			_apercu_ligne("Soin", "+%d PV" % r.min, C_BUFF, "%d / %d PV" % [cible.pv, cible.pv_max])
 		"capture":

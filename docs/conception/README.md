@@ -31,3 +31,14 @@
 Les pages en ligne restent la source de vérité pendant la conception. Ce dossier en est une copie datée du 28 novembre 2026 : il faut le régénérer quand une page change.
 
 Le guide technique pour créer des mods est à part : [../MODDING.md](../MODDING.md).
+
+## Décisions du 29 novembre 2026 (après l'audit de la démo)
+
+Ces choix, validés par Jonathan, priment sur le texte des documents ci-dessus. Quand il dit autre chose, c'est le jeu qui fait foi.
+
+- **Pas de PM.** Le jeu n'a pas de points de magie. Les compétences se paient en temps : une compétence « lourde » retarde le prochain tour. Les passifs et objets du dossier qui parlent de PM sont remplacés (par exemple Économe : +5 de Moral à chaque soin ; Fil de cristal : les compétences lourdes retardent moitié moins).
+- **Formule de dégâts.** Dégâts × 30 / (30 + DÉF ou RÉS) : 30 de défense divise les dégâts par deux. Les stats sont réglées en conséquence (12 à 15 d'ATQ au départ, environ 650 PV au niveau 50).
+- **Garde.** Conforme au dossier : de 0 à 40 % de chances de diviser par deux les dégâts de n'importe quel coup.
+- **Équilibrage selon le nombre de héros.** Un « budget de menace » choisit les ennemis selon le nombre de paires héros + créature, et un héros seul reçoit un bonus. Les PV des ennemis ne sont pas réduits.
+- **Voie secrète.** Le Bâtisseur, la Voie oubliée des bâtisseurs, attend derrière la porte scellée de l'Archive (étage 5).
+- **La Montée** (court donjon avant le gardien) n'existe qu'à l'étage 1. Aux autres étages, le gardien est dans sa propre zone.

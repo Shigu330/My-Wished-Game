@@ -89,7 +89,7 @@ static func etat(id: String) -> Dictionary:
 		var v := str(depart.get("voie", ""))
 		if v == "":
 			for k in voies():
-				if str(voies()[k].get("role", "")) == role:
+				if str(voies()[k].get("role", "")) == role and voies()[k].get("condition", {}).is_empty() and v == "":
 					v = k
 		e.voie = v
 		e.secondaires = []

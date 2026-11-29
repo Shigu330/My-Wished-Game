@@ -149,6 +149,7 @@ func _jouer(c):
 	var meilleur = null; var sc := -999.0
 	for id in c.competences:
 		if id == "apprivoiser" or id == "passer": continue
+		if arene._silence_bloque(c, id): continue
 		var comp = arene.COMPETENCES.get(id, {})
 		if comp.is_empty(): continue
 		var camp = c.camp if comp.cible == "allie" else "ennemis"

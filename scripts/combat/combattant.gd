@@ -9,13 +9,13 @@ const STATS_PLATES := ["precision", "esquive", "critique", "degats_crit", "parad
 const NOMS_STATS := {
 	"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
 	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
-	"degats_crit": "Dégâts crit.", "parade": "Parade", "provoque": "Provocation", "volonte": "VOL",
+	"degats_crit": "Dégâts crit.", "parade": "Garde", "provoque": "Provocation", "volonte": "VOL",
 	"protege": "Protégé", "renvoi": "Épines", "bouclier": "Bouclier",
 	"sonne": "Sonné", "soins_recus": "Soins reçus",
 	"marque": "Marque", "vol_vie": "Vol de vie", "communion": "Communion", "encaisse": "Citadelle",
 	"invulnerable": "Intouchable", "fusion": "Fusion", "immunite": "Immunité",
 	"riposte": "Riposte", "lien": "Lien vital", "absorbe": "Absorption", "banniere": "Bannière", "egide": "Égide", "bascule": "Bascule",
-	"trace": "Imprégné",
+	"trace": "Imprégné", "sommeil": "Sommeil", "paralysie": "Paralysie", "confusion": "Confusion", "silence": "Silence", "aveugle": "Aveuglé",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -45,7 +45,7 @@ var vitesse := 10
 var precision := 95.0  # % de base pour toucher
 var esquive := 5.0  # % retranché à la précision de l'attaquant
 var critique := 5.0  # % de chance de coup critique
-var parade := 0.0  # % de chance de parer une attaque physique au corps à corps
+var parade := 0.0  # Garde : % de chance (40 au plus) de diviser un coup par deux
 var degats_crit := 50.0  # % de dégâts en plus sur un critique
 var volonte := 10  # protège le Moral : perte réelle = perte × 100 / (100 + VOL)
 var competences: Array = []  # identifiants de compétences
@@ -146,6 +146,8 @@ func stat(nom_stat: String) -> float:
 	if nom_stat in STATS_PLATES:
 		if ebranle and nom_stat == "precision":
 			m -= MALUS_EBRANLE * 100.0
+		if nom_stat == "precision" and modificateur("aveugle") > 0.0:
+			return (b + m) * 0.7  # Aveuglé : Précision −30 %
 		return b + m
 	if ebranle and nom_stat in ["attaque", "magie"]:
 		m -= MALUS_EBRANLE
@@ -154,7 +156,7 @@ func stat(nom_stat: String) -> float:
 
 ## Un effet est-il négatif ? Brûlure, poison, saignement et Sonné le sont malgré leur valeur.
 static func negatif(e: Dictionary) -> bool:
-	if e.stat in ["brulure", "sonne", "marque", "bascule", "trace"]:
+	if e.stat in ["brulure", "sonne", "marque", "bascule", "trace", "sommeil", "paralysie", "confusion", "silence", "aveugle"]:
 		return true
 	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque", "vol_vie", "communion", "encaisse", "invulnerable", "fusion", "immunite", "riposte", "lien", "absorbe", "banniere", "egide"]:
 		return false
@@ -220,6 +222,16 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Épines %d %% (%s)" % [int(round(e.valeur * 100.0)), duree]
 	if e.stat == "sonne":
 		return "Sonné : perd son prochain tour"
+	if e.stat == "sommeil":
+		return "Sommeil (%s) : ne joue pas, un coup le réveille" % duree
+	if e.stat == "paralysie":
+		return "Paralysie (%s) : 50 %% de chances de perdre son tour" % duree
+	if e.stat == "confusion":
+		return "Confusion (%s) : 40 %% de chances de frapper n'importe qui" % duree
+	if e.stat == "silence":
+		return "Silence (%s) : ni sort, ni soin, ni chant" % duree
+	if e.stat == "aveugle":
+		return "Aveuglé (%s) : Précision −30 %%" % duree
 	if e.stat == "trace":
 		return "%s (%s) : un second élément déclenchera une réaction" % ["Mouillé" if str(e.get("element", "")) == "eau" else "Imprégné de %s" % str(e.get("nom_element", "")), duree]
 	if e.stat == "brulure":
