@@ -1,0 +1,5 @@
+KayKit Dungeon Pack 1.1 (gratuit) — Kay Lousberg (KayKit) — licence CC0 1.0 (domaine public)
+https://kaylousberg.itch.io/kaykit-dungeon-pack
+Copie du dossier glTF du pack (fichiers .gltf + .bin + textures, chemins d'origine gardés), 211 modèles,
+téléchargé sur itch.io le 2026-11-29 (archive gardée hors dépôt dans C:\MyGame\sources\itch\).
+Les modèles utilisés sont listés dans donnees/modeles.json.

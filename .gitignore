@@ -31,3 +31,10 @@ desktop.ini
 # Textures extraites par Godot à l'import des modèles (régénérées sur chaque machine)
 assets/creatures/bear_a_08beartexture.jpg
 assets/creatures/ornements/*_Atlas.png
+
+# Textures d'origine des packs glTF (référencées par les .gltf, à garder)
+!/assets/decors/nature_mk/*.png
+!/assets/decors/props_mk/*.png
+!/assets/decors/village_mk/*.png
+!/assets/decors/donjon_kk/*.png
+!/assets/decors/foret_kk/*.png

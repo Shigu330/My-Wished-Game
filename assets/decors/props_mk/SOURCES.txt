@@ -1,0 +1,5 @@
+Fantasy Props MegaKit [Standard] — Quaternius — licence CC0 1.0 (domaine public)
+https://quaternius.itch.io/fantasy-props-megakit
+Copie du dossier glTF du pack (fichiers .gltf + .bin + textures, chemins d'origine gardés), 94 modèles,
+téléchargé sur itch.io le 2026-11-29 (archive gardée hors dépôt dans C:\MyGame\sources\itch\).
+Les modèles utilisés sont listés dans donnees/modeles.json.
