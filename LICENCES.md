@@ -70,6 +70,7 @@ Toutes sont créditées à l'écran des crédits du jeu.
 | assets/creatures/sanglier_ia.glb | image FLUX.1-schnell (Black Forest Labs) → 3D Stable Fast 3D (Stability AI) → squelette et animations de bull.glb (Quaternius), posés dans Blender | Apache 2.0 · Stability AI Community License · CC0 |
 | assets/creatures/bouc_ia.glb | image FLUX.1-schnell (Black Forest Labs) → 3D Stable Fast 3D (Stability AI) → squelette et animations de deer.glb (Quaternius), posés dans Blender | Apache 2.0 · Stability AI Community License · CC0 |
 | assets/creatures/ecureuil_roux_ia.glb | image FLUX.1-schnell (Black Forest Labs) → 3D Stable Fast 3D (Stability AI) → squelette et animations de raccoon.glb (Quaternius), posés dans Blender | Apache 2.0 · Stability AI Community License · CC0 |
+| assets/creatures/ours_brun_ia.glb | image FLUX.1-schnell (Black Forest Labs) → 3D Stable Fast 3D (Stability AI) → squelette et animations de wolf.glb (Quaternius), posés dans Blender | Apache 2.0 · Stability AI Community License · CC0 |
 
 Notice : « This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved. » Powered by Stability AI. Usage commercial gratuit sous 1 M$ de revenu annuel, après inscription sur stability.ai/community-license.
 
