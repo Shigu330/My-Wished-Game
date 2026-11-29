@@ -25,7 +25,7 @@ var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patroui
 	["patrouille_forges", 14, 14], ["eveille_forges", 14, 14], ["garde_coulees", 14, 14], ["capitaine_coulees", 15, 15], ["eveille_coulees", 15, 15], ["fosse_manche_1", 15, 15], ["fosse_sorin", 15, 15], ["fosse_finale", 16, 16], ["fosse_molosse", 16, 16],
 	["matelots_quai", 17, 17], ["barge_hald", 17, 17], ["eveille_veilleurs", 17, 17], ["archivistes", 18, 18], ["eveille_archive", 18, 18], ["haute_aile", 19, 19],
 	["gardes_passerelles", 20, 20], ["automates", 20, 20], ["eveille_station", 21, 21], ["garnison_pompes", 21, 21], ["coeur_orage", 22, 22],
-	["gardes_faite", 23, 23], ["dompteurs_faite", 23, 23], ["eveille_faite", 23, 23], ["garnison_qg", 24, 24], ["ainee", 24, 24], ["legate_morne", 25, 25],
+	["gardes_faite", 23, 23], ["dompteurs_faite", 23, 23], ["eveille_faite", 23, 23], ["garnison_qg", 24, 24], ["ainee", 24, 24], ["faite_sorin", 24, 24], ["legate_morne", 25, 25],
 	# Bêtes de chasse (donnees/chasses.json), une par étage, au niveau de la fin de l'étage.
 	["chasse_ecorce_corps", 6, 6], ["chasse_maree_tete", 10, 10], ["chasse_roc_tete", 13, 13], ["chasse_braise_corps", 16, 16],
 	["chasse_plume_tete", 19, 19], ["chasse_orage_tete", 22, 22], ["chasse_fourrure_corps", 25, 25],

@@ -140,8 +140,14 @@ func _epilogues() -> String:
 		lignes.append("[b][color=#%s]Joran[/color][/b] · Il mène les Cavés libres. La Fracture a des lampes à chaque galerie, maintenant." % or_pale)
 	if Partie.drapeaux.get("sorin_sauve", false):
 		lignes.append("[b][color=#%s]Sorin[/color][/b] · Il part vers le Reliquaire des Saules, sa tour morte. Il veut voir si quelque chose peut y repousser. Il t'a demandé de venir, un jour." % or_pale)
+	elif str(Partie.drapeaux.get("sorin_destin", "")) == "parti":
+		lignes.append("[b][color=#%s]Sorin[/color][/b] · Il est parti seul vers le Reliquaire des Saules. On dit qu'il creuse la terre morte, à la recherche d'une graine." % or_pale)
+	elif str(Partie.drapeaux.get("sorin_destin", "")) == "mort":
+		lignes.append("[b][color=#%s]Sorin[/color][/b] · Il est mort au Faîte. Sur sa pierre, deux noms : Sorin et Fané." % or_pale)
+	elif str(Partie.drapeaux.get("sorin_destin", "")) == "absorbe":
+		lignes.append("[b][color=#%s]Sorin[/color][/b] · Vidé de ce qui restait de Fané, il a erré dans la plaine de cendre. L'Empire le cherche. Toi aussi, parfois, en rêve." % or_pale)
 	elif str(Partie.drapeaux.get("sorin_pompes", "")) == "laisse":
-		lignes.append("[b][color=#%s]Sorin[/color][/b] · Il est monté seul jusqu'au Faîte, et ne l'a jamais quitté. Sur sa pierre, un seul nom : Fané." % or_pale)
+		lignes.append("[b][color=#%s]Sorin[/color][/b] · Il est monté seul jusqu'au Faîte, et t'y attend encore." % or_pale)
 	match str(Partie.drapeaux.get("dilemme_orage", "")):
 		"partager":
 			lignes.append("[b][color=#%s]Hesk[/color][/b] · Elle règle les pompes elle-même, chaque matin. Sa fille respire. La tour aussi." % or_pale)

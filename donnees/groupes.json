@@ -1108,6 +1108,25 @@
 				"ainee_rage"
 			]
 		},
+		"faite_sorin": {
+			"unique": true,
+			"nom": "Sorin, au bout de la route",
+			"couleur": "#7d7d86",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 300,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "sorin",
+					"niveau": 29
+				},
+				{
+					"id": "fane",
+					"niveau": 27
+				}
+			]
+		},
 		"legate_morne": {
 			"nom": "La Légate et Morne",
 			"couleur": "#5a3a4a",

@@ -287,6 +287,7 @@
 		"parchemin_sceaux": {"nom": "Parchemin des sceaux", "desc": "Tresser un sceau, ou le teinter d'un élément avec un Noyau. Une recette apprise reste dans l'onglet Recettes de la forge.", "prix": 0, "recettes": "sceaux", "unique": true},
 		"parchemin_toniques": {"nom": "Parchemin des toniques", "desc": "Cinq toniques et le Sel de courage, avec des baies de sureau et de la Poussière de cristal. Une recette apprise reste dans l'onglet Recettes de la forge.", "prix": 0, "recettes": "toniques", "unique": true},
 		"parchemin_phenix": {"nom": "Parchemin du phénix", "desc": "Rallumer la cendre : un Noyau de Feu et du Cristal pur. Une recette apprise reste dans l'onglet Recettes de la forge.", "prix": 0, "recettes": "phenix", "unique": true},
-		"parchemin_bijoux": {"nom": "Parchemin des bijoux", "desc": "Sertir la Poussière de cristal : anneau de sève et griffe porte-bonheur. Une recette apprise reste dans l'onglet Recettes de la forge.", "prix": 0, "recettes": "bijoux", "unique": true}
+		"parchemin_bijoux": {"nom": "Parchemin des bijoux", "desc": "Sertir la Poussière de cristal : anneau de sève et griffe porte-bonheur. Une recette apprise reste dans l'onglet Recettes de la forge.", "prix": 0, "recettes": "bijoux", "unique": true},
+		"cendre_de_fane": {"nom": "Cendre de Fané", "desc": "Ce qui restait de la créature de Sorin, bu jusqu'à la dernière goutte. Elle brûle froid contre la peau.", "unique": true, "equipement": {"emplacement": "accessoire", "famille": "accessoire", "niveau": 24, "rarete": "relique", "stats": {"attaque": 8, "magie": 8}, "mods": {"volonte_pct": -0.1}, "combat": {"drain_bonus": 0.1}}, "propriete": "Drains +10 %, VOL −10 %."}
 	}
 }

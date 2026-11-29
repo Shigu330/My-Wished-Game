@@ -343,14 +343,64 @@ func _ouvrir() -> void:
 	get_tree().change_scene_to_file.call_deferred(FIN_TOUR)
 
 
-## Sorin, laissé dans l'orage, a quand même voulu monter. Il n'est pas allé plus loin que la Porte.
+## Sorin, laissé dans l'orage, est monté quand même. Troisième combat (Scénario › Sorin), puis son sort :
+## le laisser partir vers sa tour morte, l'achever, ou boire ce qui reste de Fané.
+const SORIN := Vector3(6.0, 0.0, -18.0)
+
+
 func _sorin_seul() -> void:
 	if str(Partie.drapeaux.get("sorin_pompes", "")) != "laisse":
 		return
-	_ajouter_lieu("Sorin", PackedStringArray([
-		"Sorin est assis contre un rocher, à l'écart du chemin. Il ne bouge plus. L'orage l'a suivi jusqu'ici.",
-		"Il a gravé quelque chose dans la pierre, avec la pointe de son épée : « Fané. »",
-	]), Vector3(6.0, 0.0, -18.0), "E : t'approcher", Callable(), 1.6)
+	match str(Partie.drapeaux.get("sorin_destin", "")):
+		"parti":
+			_ajouter_lieu("Traces de pas", PackedStringArray(["Des traces de pas dans l'herbe, vers le bord du Faîte. Sorin est parti vers sa tour morte."]), SORIN, "E : regarder", Callable(), 1.0)
+			return
+		"mort":
+			_ajouter_lieu("Une pierre", PackedStringArray(["Une pierre plantée dans l'herbe. Deux noms gravés à la pointe d'une épée : « Sorin. Fané. »"]), SORIN, "E : lire", Callable(), 1.2)
+			return
+		"absorbe":
+			_ajouter_lieu("Cendre froide", PackedStringArray(["Un cercle d'herbe grise, là où Sorin était. Il est parti sans un mot, plus léger et plus vide."]), SORIN, "E : regarder", Callable(), 1.0)
+			return
+	if not "porte_sorin" in Partie.ennemis_vaincus:
+		_ajouter_ennemi("porte_sorin", SORIN, "faite_sorin", null, 1.8)
+		_ajouter_lieu("Sorin", PackedStringArray([
+			"Sorin t'attend sur le chemin. Il a survécu à l'orage. Autour de lui, une brume grise colle encore à ses bras : ce que la Légate n'a pas pris de Fané.",
+			"« Tu m'as laissé là-bas. Elle aussi. Alors je vais lui prendre la Porte moi-même, et toi d'abord. »",
+		]), SORIN + Vector3(2.5, 0.0, 2.0), "E : écouter", Callable(), 1.6)
+		return
+	_ajouter_lieu("Sorin, à genoux", PackedStringArray(), SORIN, "E : t'approcher", _sort_sorin, 1.6)
+
+
+func _sort_sorin() -> void:
+	var lignes := [
+		"Sorin est à genoux. La brume grise se défait autour de lui, lentement. Il essaie de la retenir avec ses mains.",
+		"« C'est tout ce qui reste de lui. Ne la prends pas. S'il te plaît. »",
+	]
+	if "kael" in Partie.equipe_active():
+		lignes.append("Kael baisse son arme. « On était pareils, toi et moi. J'ai juste eu plus de chance. »")
+	await _dire("Sorin", lignes)
+	var i := await BoiteChoix.demander(self, "Le sort de Sorin",
+		"Sorin ne se relèvera pas seul. Ce choix est sans retour.",
+		[
+			{"texte": "Le laisser partir", "detail": "Il descend vers le bord du Faîte et part seul vers le Reliquaire des Saules, sa tour morte. · Alignement : 0"},
+			{"texte": "L'achever", "detail": "Il ne servira plus jamais l'Empire. Ni personne. · Alignement : Chaos −10"},
+			{"texte": "Boire ce qui reste de Fané", "detail": "Tu prends la brume grise. Reçu : Cendre de Fané (accessoire, ATQ et MAG +8, drains +10 %, VOL −10 %). Emprise +15 pour chaque héros. · Alignement : Chaos −15"},
+		])
+	var destins := ["parti", "mort", "absorbe"]
+	_choix_equipe("sorin_destin", destins[i], [0, -10, -15][i])
+	Partie.drapeaux["sorin_destin"] = destins[i]
+	match i:
+		0:
+			await _dire("Sorin", ["Il se relève, sans te regarder. « Les Saules sont morts. Mais il y avait des graines, dans le sol. Peut-être. »", "Il s'éloigne vers le bord du Faîte, et ne se retourne pas."])
+		1:
+			await _dire("Sorin", ["Il ferme les yeux avant le coup. La brume grise s'envole, et se perd dans le vent.", "Tu graves son nom sur une pierre, à côté de celui de sa créature."])
+		2:
+			Partie.ajouter_objet("cendre_de_fane")
+			for h in Partie.equipe_active():
+				load("res://scripts/systeme/alignement.gd").ajouter_emprise(str(h), 15.0)
+			await _dire("Sorin", ["Tu tends la main. La brume vient à toi, docile, froide. Sorin crie, puis se tait.", "Quand tu te retournes, il marche déjà vers le bord, vide. Tu ne sais pas s'il ira loin.", "Reçu : Cendre de Fané."])
+	Partie.sauver(chemin_scene(), heros.global_position)
+	recharger()
 
 
 func _renforcer(id: String, bonus: Dictionary) -> void:
