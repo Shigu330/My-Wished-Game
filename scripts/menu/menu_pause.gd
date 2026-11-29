@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Menu pause en exploration (Échap / Start) : Reprendre, Équipe, Réserve, Sac, Journal, Codex (mêmes noms
-## que les onglets du menu du groupe), puis Sauvegarder, Menu principal, Quitter le jeu.
+## que les onglets du menu du groupe), puis Options, Sauvegarder, Menu principal, Quitter le jeu.
 
 signal ferme
 
@@ -8,6 +8,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+const PanneauOptions := preload("res://scripts/menu/panneau_options.gd")
 const MENU := "res://scenes/menu/menu_principal.tscn"
 
 ## Rubriques du menu pause : [libellé, onglet du menu du groupe].
@@ -17,6 +18,10 @@ const RUBRIQUES := [["Équipe", "Statistiques"], ["Réserve", "Réserve"], ["Sac
 
 var _info: Label
 var _premier: Button
+var _racine: Control
+var _panneau: PanelContainer
+var _options: Control = null
+var _bouton_options: Button
 
 
 func _ready() -> void:
@@ -26,6 +31,7 @@ func _ready() -> void:
 	racine.set_anchors_preset(Control.PRESET_FULL_RECT)
 	racine.theme = Charte.theme()
 	add_child(racine)
+	_racine = racine
 	var voile := ColorRect.new()
 	voile.color = Color(Charte.couleur("nuit"), 0.7)
 	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -35,6 +41,7 @@ func _ready() -> void:
 	p.custom_minimum_size = Vector2(380, 0)
 	p.position = Vector2(-190, -345)
 	racine.add_child(p)
+	_panneau = p
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 5)
 	p.add_child(col)
@@ -55,6 +62,7 @@ func _ready() -> void:
 				var m = load("res://scripts/menu/menu_equipe.gd").new()
 				m.onglet_depart = rub[1]
 				sc0.add_child(m))
+	_bouton_options = _bouton(col, "Options", _ouvrir_options)
 	_bouton(col, "Sauvegarder", func():
 		_sauver()
 		_info.text = "Partie sauvegardée (emplacement %d)." % Partie.emplacement)
@@ -90,6 +98,44 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 	return b
 
 
+## Options en plein écran par-dessus la pause (mêmes réglages que le menu principal).
+func _ouvrir_options() -> void:
+	_panneau.visible = false
+	var cadre := PanelContainer.new()
+	cadre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cadre.offset_left = 120
+	cadre.offset_right = -120
+	cadre.offset_top = 40
+	cadre.offset_bottom = -40
+	_racine.add_child(cadre)
+	_options = cadre
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	cadre.add_child(col)
+	var t := Label.new()
+	t.text = "Options"
+	t.add_theme_font_override("font", Charte.police("titre_sc"))
+	t.add_theme_font_size_override("font_size", 28)
+	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	col.add_child(t)
+	var defil := ScrollContainer.new()
+	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(defil)
+	var panneau := PanneauOptions.new()
+	defil.add_child(panneau)
+	var retour := _bouton(col, "Retour", _fermer_options)
+	retour.grab_focus.call_deferred()
+
+
+func _fermer_options() -> void:
+	if _options:
+		_options.queue_free()
+		_options = null
+	_panneau.visible = true
+	_bouton_options.grab_focus.call_deferred()
+
+
 func _sauver() -> void:
 	var sc := get_tree().current_scene
 	if sc and sc.get("heros") is Node3D:
@@ -105,4 +151,7 @@ func fermer() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		fermer()
+		if _options:
+			_fermer_options()
+		else:
+			fermer()

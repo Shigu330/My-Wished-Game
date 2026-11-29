@@ -1,14 +1,14 @@
 {
 	"_info": "Éléments et leurs relations (Boussole des éléments). relations[attaque][cible] = domine, legere, neprendpas ou nourrit. Absent = normal.",
 	"elements": {
-		"neutre": {"nom": "Neutre", "couleur": "#bfbfbf"},
-		"feu":    {"nom": "Feu",    "couleur": "#db5429"},
-		"vent":   {"nom": "Vent",   "couleur": "#73b3c7"},
-		"foudre": {"nom": "Foudre", "couleur": "#d9ad1a"},
-		"eau":    {"nom": "Eau",    "couleur": "#4073d9"},
-		"flore":  {"nom": "Flore",  "couleur": "#409952"},
-		"terre":  {"nom": "Terre",  "couleur": "#8c6640"},
-		"faune":  {"nom": "Faune",  "couleur": "#b34773"}
+		"neutre": {"nom": "Neutre", "couleur": "#b9b4a8"},
+		"feu":    {"nom": "Feu",    "couleur": "#f0764c"},
+		"vent":   {"nom": "Vent",   "couleur": "#7ec3d6"},
+		"foudre": {"nom": "Foudre", "couleur": "#f0c63a"},
+		"eau":    {"nom": "Eau",    "couleur": "#6a9cf2"},
+		"flore":  {"nom": "Flore",  "couleur": "#5fc276"},
+		"terre":  {"nom": "Terre",  "couleur": "#c49a6c"},
+		"faune":  {"nom": "Faune",  "couleur": "#ef7fa6"}
 	},
 	"nourri_elan": {"_info": "Une cible nourrie par l'élément d'un coup est soignée, et sa prochaine action fait ce bonus en plus (dégâts ou soins).", "bonus": 0.15},
 	"specialiste": {"_info": "Un héros fait ce bonus en plus dans chaque élément de sa créature liée (héros spécialiste).", "bonus": 0.1},

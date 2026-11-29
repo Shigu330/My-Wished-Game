@@ -377,7 +377,7 @@ func _appel_gardien(acteur, gid: String) -> void:
 				if Partie.dieu and x.camp == "heros":
 					d = 0
 				x.pv = maxi(0, x.pv - d)
-				_bulle(x, str(d), coul)
+				_bulle(x, str(d), coul, 0.0, str(fiche.get("element", "neutre")))
 				_secouer(x)
 				if a.has("jauge"):
 					x.jauge = maxf(0.0, x.jauge + float(a.jauge))
@@ -1463,7 +1463,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					texte = "%d !" % res.montant
 					col = C_OR
 					_bulle(cible, "CRITIQUE", C_OR, 0.9)
-				_bulle(cible, texte, col)
+				_bulle(cible, texte, col, 0.0, str(comp.get("element", "neutre")))
 				_secouer(cible)
 				if res.critique:
 					cible.perdre_moral(5.0)
@@ -3247,6 +3247,9 @@ func _silhouette(c) -> Node3D:
 func _elan(acteur, cible) -> void:
 	if acteur.noeud == null or cible.noeud == null:
 		return
+	if bool(Options.valeur("animations_reduites")):
+		_animer(acteur, "Attack")
+		return
 	var depart: Vector3 = acteur.noeud.position
 	var vers: Vector3 = depart.lerp(cible.noeud.position, 0.3)
 	_animer(acteur, "Attack")
@@ -3261,15 +3264,28 @@ func _secouer(c) -> void:
 		return
 	var p: Vector3 = c.noeud.position
 	_animer(c, "Hit")
+	if bool(Options.valeur("tremblements_reduits")):
+		return
 	var t := create_tween()
 	for i in 3:
 		t.tween_property(c.noeud, "position", p + Vector3(0.0, 0.0, 0.12 * (1 if i % 2 == 0 else -1)), 0.04)
 	t.tween_property(c.noeud, "position", p, 0.04)
 
 
-func _bulle(c, texte: String, couleur: Color, hauteur := 0.0) -> void:
+func _bulle(c, texte: String, couleur: Color, hauteur := 0.0, element := "") -> void:
 	if c.noeud == null:
 		return
+	var symbole: Sprite3D = null
+	if element != "" and element != "neutre" and bool(Options.valeur("symboles_elements")):
+		# Réglage « symboles d'élément sur les chiffres » : la couleur ne suffit pas à tout le monde.
+		var tex := Icones.symbole(element, 64, Elements.couleur(element))
+		if tex:
+			symbole = Sprite3D.new()
+			symbole.texture = tex
+			symbole.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			symbole.no_depth_test = true
+			symbole.pixel_size = 0.006
+			symbole.position = Vector3(-(texte.length() * 0.2 + 0.3), 0.15, 0.0)
 	var b := Label3D.new()
 	b.text = texte
 	b.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -3280,10 +3296,14 @@ func _bulle(c, texte: String, couleur: Color, hauteur := 0.0) -> void:
 	b.no_depth_test = true
 	b.position = c.noeud.position + Vector3(0.0, 2.6 + hauteur, 0.0)
 	add_child(b)
+	if symbole:
+		b.add_child(symbole)
 	var t := create_tween()
 	t.set_parallel()
 	t.tween_property(b, "position:y", b.position.y + 0.8, 0.9)
 	t.tween_property(b, "modulate:a", 0.0, 0.5).set_delay(0.5)
+	if symbole:
+		t.tween_property(symbole, "modulate:a", 0.0, 0.5).set_delay(0.5)
 	t.chain().tween_callback(b.queue_free)
 
 

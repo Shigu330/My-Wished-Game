@@ -11,6 +11,7 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
+const PanneauOptions := preload("res://scripts/menu/panneau_options.gd")
 
 const SHADER_FOND := """
 shader_type canvas_item;
@@ -37,9 +38,6 @@ var _panneau: PanelContainer
 var _contenu: VBoxContainer
 var _titre_section: Label
 var _bouton_retour_focus: Button = null
-## Action en attente d'une touche (remappage), sinon "".
-var _remap_action := ""
-var _remap_bouton: Button = null
 ## Emplacement à écraser ou effacer : demande de confirmation (deuxième appui).
 var _confirmer := ""
 ## L'intro se joue une fois par lancement du jeu (on peut la revoir depuis les Crédits).
@@ -185,24 +183,10 @@ func _focus_menu() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _remap_action != "":
-		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_afficher_accueil()
 		_focus_menu()
-
-
-func _input(event: InputEvent) -> void:
-	# Remappage : la prochaine touche appuyée devient la touche de l'action.
-	if _remap_action == "" or not (event is InputEventKey and event.pressed and not event.echo):
-		return
-	get_viewport().set_input_as_handled()
-	var k := event as InputEventKey
-	if k.keycode != KEY_ESCAPE:
-		Controles.remapper(_remap_action, k.physical_keycode)
-	_remap_action = ""
-	_afficher_options()
 
 
 # --- Petits éléments ---
@@ -451,98 +435,7 @@ func _afficher_charger() -> void:
 
 func _afficher_options() -> void:
 	_vider("Options")
-	_sous_titre("Graphismes")
-	if not Plateforme.est_mobile():
-		_case("Plein écran", "plein_ecran")
-	_case("Synchronisation verticale (évite les déchirures d'image)", "vsync")
-	_choix("Qualité 3D", "echelle_3d", [[0, "Automatique"], [100, "100 %"], [85, "85 %"], [75, "75 %"], [50, "50 % (appareils modestes)"]])
-	_sous_titre("Interface")
-	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
-	_choix("Langue", "langue", Options.LANGUES.keys().map(func(k): return [k, Options.LANGUES[k]]), ["en"])
-	_sous_titre("Audio")
-	_curseur("Volume général", "volume_general")
-	_curseur("Musique", "volume_musique")
-	_curseur("Effets sonores", "volume_effets")
-	_sous_titre("Contrôles (clavier)")
-	_texte("[color=#%s]Choisis une action, puis appuie sur la nouvelle touche (Échap pour annuler). La manette garde ses boutons.[/color]" % _hex(Charte.couleur("brume")), 15)
-	for nom in Controles.ACTIONS:
-		var l := _ligne()
-		var lab := Label.new()
-		lab.text = Controles.ACTIONS[nom].nom
-		lab.custom_minimum_size.x = 300
-		l.add_child(lab)
-		var b := _bouton(Controles.texte_touches(nom), Callable(), l)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_override("font", Charte.police("chiffres"))
-		b.pressed.connect(func():
-			_remap_action = nom
-			_remap_bouton = b
-			b.text = "Appuie sur une touche…")
-	_bouton("Remettre les touches par défaut", func():
-		Controles.reinitialiser()
-		_afficher_options())
-
-
-func _appliquer_options() -> void:
-	Options.appliquer(get_tree().root)
-
-
-func _case(texte: String, cle: String) -> void:
-	var c := CheckButton.new()
-	c.text = texte
-	c.button_pressed = bool(Options.valeur(cle))
-	c.toggled.connect(func(v):
-		Options.changer(cle, v)
-		_appliquer_options())
-	c.mouse_entered.connect(func(): c.grab_focus())
-	_contenu.add_child(c)
-
-
-func _choix(texte: String, cle: String, valeurs: Array, inactifs: Array = []) -> void:
-	var l := _ligne()
-	var lab := Label.new()
-	lab.text = texte
-	lab.custom_minimum_size.x = 300
-	l.add_child(lab)
-	var o := OptionButton.new()
-	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var actuel = Options.valeur(cle)
-	for i in valeurs.size():
-		o.add_item(str(valeurs[i][1]), i)
-		if valeurs[i][0] in inactifs:
-			o.set_item_disabled(i, true)
-		if str(valeurs[i][0]) == str(actuel):
-			o.select(i)
-	o.item_selected.connect(func(i):
-		Options.changer(cle, valeurs[i][0])
-		_appliquer_options())
-	o.mouse_entered.connect(func(): o.grab_focus())
-	l.add_child(o)
-
-
-func _curseur(texte: String, cle: String) -> void:
-	var l := _ligne()
-	var lab := Label.new()
-	lab.text = texte
-	lab.custom_minimum_size.x = 300
-	l.add_child(lab)
-	var s := HSlider.new()
-	s.min_value = 0
-	s.max_value = 100
-	s.step = 5
-	s.value = float(Options.valeur(cle))
-	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.add_child(s)
-	var val := Label.new()
-	val.text = "%d %%" % int(s.value)
-	val.custom_minimum_size.x = 64
-	val.add_theme_font_override("font", Charte.police("chiffres"))
-	l.add_child(val)
-	s.value_changed.connect(func(v):
-		val.text = "%d %%" % int(v)
-		Options.changer(cle, int(v))
-		_appliquer_options())
+	_contenu.add_child(PanneauOptions.new())
 
 
 # --- Mods ---

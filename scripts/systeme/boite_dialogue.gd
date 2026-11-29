@@ -1,14 +1,24 @@
 extends CanvasLayer
 ## Boîte de dialogue en bas de l'écran. Le texte s'écrit lettre par lettre ;
 ## la touche « interagir » affiche tout, puis passe à la réplique suivante.
+## Charte : cadre biseauté, police Alegreya, nom à la couleur de l'élément du personnage
+## (or s'il n'en a pas), mots d'élément colorés dans le texte.
 
 signal termine
 
 const VITESSE_LETTRES := 45.0  # lettres par seconde
+const Charte := preload("res://scripts/systeme/charte.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Creature := preload("res://scripts/creatures/creature.gd")
+const Options := preload("res://scripts/systeme/options.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 
 var _nom: Label
-var _texte: Label
+var _texte: RichTextLabel
 var _indice: Label
+var _voix := ""
+var _derniere_voix := 0
 var _lignes: PackedStringArray = []
 var _index := 0
 var _lettres := 0.0
@@ -24,13 +34,7 @@ func _ready() -> void:
 	panneau.anchor_bottom = 1.0
 	panneau.offset_top = -170.0
 	panneau.offset_bottom = -24.0
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.07, 0.10, 0.92)
-	style.border_color = Color(0.78, 0.66, 0.42)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(18)
-	panneau.add_theme_stylebox_override("panel", style)
+	panneau.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 18))
 	add_child(panneau)
 
 	var colonne := VBoxContainer.new()
@@ -38,20 +42,26 @@ func _ready() -> void:
 	panneau.add_child(colonne)
 
 	_nom = Label.new()
-	_nom.add_theme_color_override("font_color", Color(0.95, 0.80, 0.50))
-	_nom.add_theme_font_size_override("font_size", 20)
+	_nom.add_theme_color_override("font_color", Charte.couleur("or"))
+	_nom.add_theme_font_override("font", Charte.police("titre"))
+	_nom.add_theme_font_size_override("font_size", 22)
 	colonne.add_child(_nom)
 
-	_texte = Label.new()
+	_texte = RichTextLabel.new()
+	_texte.bbcode_enabled = true
+	_texte.scroll_active = false
+	_texte.fit_content = true
 	_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texte.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_texte.add_theme_font_size_override("font_size", 19)
+	_texte.add_theme_font_override("normal_font", Charte.police("histoire"))
+	_texte.add_theme_color_override("default_color", Charte.couleur("ivoire"))
+	_texte.add_theme_font_size_override("normal_font_size", 22)
 	colonne.add_child(_texte)
 
 	_indice = Label.new()
 	_indice.text = "▼"
 	_indice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_indice.add_theme_color_override("font_color", Color(0.95, 0.80, 0.50))
+	_indice.add_theme_color_override("font_color", Charte.couleur("cristal"))
 	colonne.add_child(_indice)
 
 	visible = false
@@ -65,16 +75,62 @@ func ouvrir(nom: String, lignes: PackedStringArray) -> void:
 	if lignes.is_empty():
 		return
 	_nom.text = nom
+	_nom.add_theme_color_override("font_color", couleur_nom(nom))
+	_voix = voix(nom)
 	_lignes = lignes
 	_index = 0
 	_afficher_ligne()
 	visible = true
 
 
+## Couleur du nom : l'élément du personnage (créature liée d'un Appelé, ou charte.json
+## › noms_elements pour les autres), l'or sinon.
+static func couleur_nom(nom: String) -> Color:
+	var el := ""
+	var table: Dictionary = Donnees.valeur("charte", "noms_elements", {})
+	if table.has(nom):
+		el = str(table[nom])
+	else:
+		for id in ["aren", "kael", "lys", "sena"]:
+			if str(Donnees.entree("combattants", "combattants", id).get("nom", "")) == nom and Partie.a_une_creature(id):
+				var els: Array = Creature.elements(Partie.creature(id))
+				if not els.is_empty():
+					el = str(els[0])
+	if el == "" or el == "neutre":
+		return Charte.couleur("or")
+	return Donnees.couleur(Donnees.entree("elements", "elements", el).get("couleur"), Charte.couleur("or"))
+
+
+## Mots d'élément colorés (« Feu », « Eau »…), et crochets neutralisés pour le BBCode.
+static func colorer(ligne: String) -> String:
+	var t := ligne.replace("[", "[lb]")
+	for id in Donnees.table("elements", "elements"):
+		if id == "neutre":
+			continue
+		var e: Dictionary = Donnees.entree("elements", "elements", id)
+		var mot := str(e.get("nom", ""))
+		if mot == "":
+			continue
+		var re := RegEx.create_from_string("(?<![\\p{L}])(%s)(?![\\p{L}])" % mot)
+		t = re.sub(t, "[color=#%s]$1[/color]" % Donnees.couleur(e.get("couleur"), Color.WHITE).to_html(false), true)
+	return t
+
+
+## Petit son de voix du personnage (sons.json › voix : nom -> id d'effet), « voix » par défaut.
+static func voix(nom: String) -> String:
+	var table: Dictionary = Donnees.valeur("sons", "voix", {})
+	return str(table.get(nom, table.get("_defaut", "")))
+
+
 func _afficher_ligne() -> void:
-	_texte.text = _lignes[_index]
+	_texte.text = colorer(_lignes[_index])
 	_lettres = 0.0
+	_derniere_voix = 0
 	_texte.visible_characters = 0
+	if bool(Options.valeur("animations_reduites")):
+		_texte.visible_characters = -1
+		_indice.visible = true
+		return
 	_indice.visible = false
 
 
@@ -83,6 +139,9 @@ func _process(delta: float) -> void:
 		return
 	_lettres += VITESSE_LETTRES * delta
 	_texte.visible_characters = int(_lettres)
+	if _voix != "" and _texte.visible_characters - _derniere_voix >= 4:
+		_derniere_voix = _texte.visible_characters
+		Sons.jouer(_voix, 0.1, "Interface")
 	if _texte.visible_characters >= _texte.get_total_character_count():
 		_texte.visible_characters = -1
 		_indice.visible = true

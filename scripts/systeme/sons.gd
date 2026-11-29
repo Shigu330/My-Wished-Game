@@ -45,7 +45,7 @@ static func _flux(table: String, id: String) -> Array:
 	var cle := table + "/" + id
 	if _cache.has(cle):
 		return _cache[cle]
-	var res := [null, 0.0, true]
+	var res := [null, 0.0, true, ""]
 	var d := Donnees.entree("sons", table, id)
 	if not d.is_empty():
 		for ext in EXTENSIONS:
@@ -53,7 +53,7 @@ static func _flux(table: String, id: String) -> Array:
 			if ResourceLoader.exists(chemin):
 				var s = load(chemin)
 				if s is AudioStream:
-					res = [s, float(d.get("volume", 0.0)), bool(d.get("boucle", true))]
+					res = [s, float(d.get("volume", 0.0)), bool(d.get("boucle", true)), str(d.get("bus", ""))]
 					break
 	_cache[cle] = res
 	return res
@@ -96,8 +96,20 @@ static func musique_actuelle() -> String:
 	return _musique
 
 
+## Bus par défaut d'un bruitage selon son id (sons.json › effets › bus le remplace) :
+## ui_* → Interface, cri_* → Créatures, amb_* → Ambiance, le reste → Effets.
+static func bus_de(id: String) -> String:
+	if id.begins_with("ui_") or id.begins_with("voix"):
+		return "Interface"
+	if id.begins_with("cri_"):
+		return "Creatures"
+	if id.begins_with("amb_"):
+		return "Ambiance"
+	return "Effets"
+
+
 ## Joue un bruitage (s'il existe). hauteur : légère variation pour éviter la répétition.
-static func jouer(id: String, variation := 0.06) -> void:
+static func jouer(id: String, variation := 0.06, bus := "") -> void:
 	if DisplayServer.get_name() == "headless" or _racine() == null:
 		return
 	var f := _flux("effets", id)
@@ -108,6 +120,41 @@ static func jouer(id: String, variation := 0.06) -> void:
 		if not lecteur.playing:
 			lecteur.stream = f[0]
 			lecteur.volume_db = f[1]
+			lecteur.bus = bus if bus != "" else (f[3] if f[3] != "" else bus_de(id))
 			lecteur.pitch_scale = randf_range(1.0 - variation, 1.0 + variation)
 			lecteur.play.call_deferred()
 			return
+
+
+static var _lecteur_ambiance: AudioStreamPlayer = null
+static var _ambiance := ""
+
+
+## Fond sonore en boucle d'un lieu (vent, eau, forge…), sur le bus Ambiance. "" le coupe.
+## L'id renvoie à sons.json › effets (fichier dans assets/audio/effets/).
+static func ambiance(id: String) -> void:
+	if id == _ambiance or DisplayServer.get_name() == "headless" or _racine() == null:
+		return
+	_ambiance = id
+	if _lecteur_ambiance == null or not is_instance_valid(_lecteur_ambiance):
+		_lecteur_ambiance = AudioStreamPlayer.new()
+		_lecteur_ambiance.bus = "Ambiance"
+		_noeud.add_child(_lecteur_ambiance)
+	var p := _lecteur_ambiance
+	if p.playing:
+		var t := p.create_tween()
+		t.tween_property(p, "volume_db", -40.0, FONDU)
+		t.tween_callback(p.stop)
+		await t.finished
+	if id == "" or _ambiance != id:
+		return
+	var f := _flux("effets", id)
+	if f[0] == null:
+		return
+	var flux: AudioStream = f[0]
+	if "loop" in flux:
+		flux.set("loop", true)
+	p.stream = flux
+	p.volume_db = -40.0
+	p.play.call_deferred()
+	p.create_tween().tween_property(p, "volume_db", f[1], FONDU)

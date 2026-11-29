@@ -1,6 +1,15 @@
 extends Camera3D
 ## Caméra de dessus inclinée qui suit le héros en douceur.
 ## Un décor qui passe entre elle et le héros (arbre, toit…) devient transparent.
+## Elle tourne autour du héros : touches « camera_gauche/droite », stick droit, ou clic droit
+## maintenu + souris. La vitesse suit le réglage « Sensibilité de la caméra ».
+
+const Options := preload("res://scripts/systeme/options.gd")
+## Vitesse de rotation (radians par seconde) à sensibilité 100 %.
+const VITESSE_ROTATION := 2.0
+
+## Angle autour du héros, gardé d'une zone à l'autre.
+static var angle := 0.0
 
 @export var cible: Node3D
 @export var decalage := Vector3(0.0, 5.5, 5.5)
@@ -14,17 +23,28 @@ var _estompes: Array = []
 
 func _ready() -> void:
 	if cible:
-		global_position = cible.global_position + decalage
+		global_position = cible.global_position + _decalage()
 		look_at(cible.global_position + Vector3(0.0, 0.9, 0.0))
 
 
 func _process(delta: float) -> void:
 	if not cible:
 		return
-	var voulu := cible.global_position + decalage
+	if InputMap.has_action("camera_gauche") and not get_tree().paused:
+		angle += Input.get_axis("camera_gauche", "camera_droite") * VITESSE_ROTATION * Options.sensibilite() * delta
+	var voulu := cible.global_position + _decalage()
 	global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
 	look_at(cible.global_position + Vector3(0.0, 0.9, 0.0))
 	_estomper()
+
+
+func _decalage() -> Vector3:
+	return decalage.rotated(Vector3.UP, angle)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) and not get_tree().paused:
+		angle -= event.relative.x * 0.006 * Options.sensibilite()
 
 
 ## Estompe les décors du groupe « estompable » qui coupent la ligne caméra → héros.

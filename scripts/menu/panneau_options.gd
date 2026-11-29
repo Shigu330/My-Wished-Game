@@ -1,0 +1,182 @@
+extends VBoxContainer
+## Contenu de l'écran Options, partagé par le menu principal et le menu pause :
+## graphismes, interface et confort, audio (6 volumes), contrôles (touches remappables).
+## Chaque changement est gardé tout de suite (user://options.json) et appliqué.
+
+const Options := preload("res://scripts/systeme/options.gd")
+const Controles := preload("res://scripts/systeme/controles.gd")
+const Charte := preload("res://scripts/systeme/charte.gd")
+const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
+
+## Action en attente d'une touche (remappage), sinon "".
+var _remap_action := ""
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 8)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_construire()
+
+
+func _construire() -> void:
+	for e in get_children():
+		remove_child(e)
+		e.queue_free()
+	_sous_titre("Graphismes")
+	if not Plateforme.est_mobile():
+		_case("Plein écran", "plein_ecran")
+		_choix("Taille de la fenêtre", "resolution", Options.RESOLUTIONS.map(func(r): return [r, r.replace("x", " × ")]))
+	_case("Synchronisation verticale (évite les déchirures d'image)", "vsync")
+	_choix("Images par seconde (limite)", "images_max", [[30, "30"], [60, "60"], [120, "120"], [144, "144"], [0, "Sans limite"]])
+	_choix("Qualité 3D", "echelle_3d", [[0, "Automatique"], [100, "100 %"], [85, "85 %"], [75, "75 %"], [50, "50 % (appareils modestes)"]])
+	_choix("Ombres", "ombres", [[2, "Nettes"], [1, "Légères"], [0, "Aucune (appareils modestes)"]])
+	_sous_titre("Interface et confort")
+	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
+	_choix("Langue", "langue", Options.LANGUES.keys().map(func(k): return [k, Options.LANGUES[k]]), ["en"])
+	_case("Symboles d'élément à côté des dégâts", "symboles_elements")
+	_case("Animations réduites (pas d'élan en combat, dialogues affichés d'un coup)", "animations_reduites")
+	_case("Tremblements réduits (les coups ne secouent plus les combattants)", "tremblements_reduits")
+	_curseur("Sensibilité de la caméra", "sensibilite_camera", 25, 300)
+	_sous_titre("Audio")
+	_curseur("Volume général", "volume_general")
+	_curseur("Musique", "volume_musique")
+	_curseur("Effets sonores", "volume_effets")
+	_curseur("Ambiance", "volume_ambiance")
+	_curseur("Interface", "volume_interface")
+	_curseur("Créatures", "volume_creatures")
+	_sous_titre("Contrôles (clavier)")
+	_texte("Choisis une action, puis appuie sur la nouvelle touche (Échap pour annuler). La manette garde ses boutons. Clic droit maintenu + souris tourne aussi la caméra.")
+	for nom in Controles.ACTIONS:
+		var l := _ligne()
+		var lab := Label.new()
+		lab.text = Controles.ACTIONS[nom].nom
+		lab.custom_minimum_size.x = 300
+		l.add_child(lab)
+		var b := Button.new()
+		b.text = Controles.texte_touches(nom)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_override("font", Charte.police("chiffres"))
+		b.mouse_entered.connect(func(): b.grab_focus())
+		b.pressed.connect(func():
+			_remap_action = nom
+			b.text = "Appuie sur une touche…")
+		l.add_child(b)
+	var r := Button.new()
+	r.text = "Remettre les touches par défaut"
+	r.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	r.mouse_entered.connect(func(): r.grab_focus())
+	r.pressed.connect(func():
+		Controles.reinitialiser()
+		_construire())
+	add_child(r)
+
+
+## Premier élément qui peut prendre le focus (manette).
+func premier() -> Control:
+	for e in find_children("*", "BaseButton", true, false):
+		return e
+	return null
+
+
+func _input(event: InputEvent) -> void:
+	# Remappage : la prochaine touche appuyée devient la touche de l'action.
+	if _remap_action == "" or not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	get_viewport().set_input_as_handled()
+	var k := event as InputEventKey
+	if k.keycode != KEY_ESCAPE:
+		Controles.remapper(_remap_action, k.physical_keycode)
+	_remap_action = ""
+	_construire()
+
+
+func en_attente_de_touche() -> bool:
+	return _remap_action != ""
+
+
+func _appliquer() -> void:
+	Options.appliquer(get_tree().root)
+
+
+func _sous_titre(t: String) -> void:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", Charte.police("titre"))
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", Charte.couleur("or_pale"))
+	add_child(l)
+
+
+func _texte(t: String) -> void:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.text = "[color=#%s]%s[/color]" % [Charte.couleur("brume").to_html(false), t]
+	r.add_theme_font_size_override("normal_font_size", 15)
+	add_child(r)
+
+
+func _ligne() -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	add_child(h)
+	return h
+
+
+func _case(texte: String, cle: String) -> void:
+	var c := CheckButton.new()
+	c.text = texte
+	c.button_pressed = bool(Options.valeur(cle))
+	c.toggled.connect(func(v):
+		Options.changer(cle, v)
+		_appliquer())
+	c.mouse_entered.connect(func(): c.grab_focus())
+	add_child(c)
+
+
+func _choix(texte: String, cle: String, valeurs: Array, inactifs: Array = []) -> void:
+	var l := _ligne()
+	var lab := Label.new()
+	lab.text = texte
+	lab.custom_minimum_size.x = 300
+	l.add_child(lab)
+	var o := OptionButton.new()
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var actuel = Options.valeur(cle)
+	for i in valeurs.size():
+		o.add_item(str(valeurs[i][1]), i)
+		if valeurs[i][0] in inactifs:
+			o.set_item_disabled(i, true)
+		if str(valeurs[i][0]) == str(actuel):
+			o.select(i)
+	o.item_selected.connect(func(i):
+		Options.changer(cle, valeurs[i][0])
+		_appliquer())
+	o.mouse_entered.connect(func(): o.grab_focus())
+	l.add_child(o)
+
+
+func _curseur(texte: String, cle: String, mini := 0, maxi := 100) -> void:
+	var l := _ligne()
+	var lab := Label.new()
+	lab.text = texte
+	lab.custom_minimum_size.x = 300
+	l.add_child(lab)
+	var s := HSlider.new()
+	s.min_value = mini
+	s.max_value = maxi
+	s.step = 5
+	s.value = float(Options.valeur(cle))
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_child(s)
+	var val := Label.new()
+	val.text = "%d %%" % int(s.value)
+	val.custom_minimum_size.x = 64
+	val.add_theme_font_override("font", Charte.police("chiffres"))
+	l.add_child(val)
+	s.value_changed.connect(func(v):
+		val.text = "%d %%" % int(v)
+		Options.changer(cle, int(v))
+		_appliquer())

@@ -15,6 +15,8 @@ const ACTIONS := {
 	"bas": {"nom": "Reculer", "touches": [KEY_S, KEY_DOWN], "axe": JOY_AXIS_LEFT_Y, "sens": 1.0, "bouton": JOY_BUTTON_DPAD_DOWN},
 	"gauche": {"nom": "Aller à gauche", "touches": [KEY_A, KEY_LEFT], "axe": JOY_AXIS_LEFT_X, "sens": -1.0, "bouton": JOY_BUTTON_DPAD_LEFT},
 	"droite": {"nom": "Aller à droite", "touches": [KEY_D, KEY_RIGHT], "axe": JOY_AXIS_LEFT_X, "sens": 1.0, "bouton": JOY_BUTTON_DPAD_RIGHT},
+	"camera_gauche": {"nom": "Tourner la caméra (gauche)", "touches": [KEY_Q], "axe": JOY_AXIS_RIGHT_X, "sens": -1.0, "bouton": JOY_BUTTON_INVALID},
+	"camera_droite": {"nom": "Tourner la caméra (droite)", "touches": [KEY_R], "axe": JOY_AXIS_RIGHT_X, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
 	"interagir": {"nom": "Parler, examiner", "touches": [KEY_E, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
 	"passer": {"nom": "Combat : passer", "touches": [KEY_P], "bouton": JOY_BUTTON_Y},
@@ -51,9 +53,10 @@ static func installer(forcer := false) -> void:
 			stick.axis = a.axe
 			stick.axis_value = a.sens
 			InputMap.action_add_event(nom, stick)
-		var b := InputEventJoypadButton.new()
-		b.button_index = a.bouton
-		InputMap.action_add_event(nom, b)
+		if a.bouton != JOY_BUTTON_INVALID:
+			var b := InputEventJoypadButton.new()
+			b.button_index = a.bouton
+			InputMap.action_add_event(nom, b)
 
 
 ## Nom d'une touche physique selon la disposition du joueur (Z sur AZERTY, W sur QWERTY).
