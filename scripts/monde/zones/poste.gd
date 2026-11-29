@@ -175,15 +175,14 @@ func _construire_decor() -> void:
 	var prisonnier := _prochain_appele()
 	if not Partie.drapeaux.get("appele_delivre", false) and prisonnier != "":
 		var nom_p := str(Donnees.entree("combattants", "combattants", prisonnier).get("nom", prisonnier))
+		var titre_p := "%s, %s" % [nom_p, "prisonnière" if prisonnier in APPELEES else "prisonnier"]
 		if not dabrel_battu:
-			_ajouter_pnj("%s, prisonnier" % nom_p, PackedStringArray([
-				"Hé ! Par ici ! Tu viens de Souchebrune, toi aussi ?",
-				"Les pierres m'ont appelé cette nuit, mais les éclaireurs m'ont pris sur le chemin du Cercle.",
+			_ajouter_pnj(titre_p, PackedStringArray(_lignes_prisonnier(prisonnier) + [
 				"C'est le sergent Dabrel qui a la clé. Il dort à côté de ses caisses de cristal.",
 				"Les rondes ne regardent que devant elles. Par la brèche, à l'ouest, en passant dans leur dos, tu pourrais le prendre par surprise.",
 			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier))
 		else:
-			_ajouter_pnj("%s, prisonnier" % nom_p, PackedStringArray([
+			_ajouter_pnj(titre_p, PackedStringArray([
 				"La clé du sergent tourne dans la serrure. La cage s'ouvre.",
 			]), CAGE, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier),
 				"E : ouvrir la cage", func(): _delivrer(prisonnier))
@@ -221,6 +220,29 @@ func _construire_decor() -> void:
 			"Une porte taillée dans l'écorce de la racine maîtresse. Des chaînes impériales la ferment, avec un gros cadenas.",
 			"Le sergent du camp doit avoir la clé.",
 		]), PORTE + vers_porte * 1.6, "E : examiner", Callable(), 4.8)
+
+
+## Appelées : le texte s'accorde au féminin.
+const APPELEES := ["kael", "lys"]
+
+
+## Ce que dit l'Appelé en cage, avec sa voix à lui ou à elle.
+func _lignes_prisonnier(id: String) -> Array:
+	match id:
+		"aren":
+			return ["Hé ! Par ici, et doucement : les rondes passent toutes les deux minutes, je les ai comptées.",
+				"Les pierres m'ont appelé cette nuit. J'ai pris le chemin du Cercle par le bois, pour être prudent. Ils m'attendaient dans le bois."]
+		"kael":
+			return ["Enfin quelqu'un ! Sors-moi de là, j'ai une dette à régler avec ces aigles.",
+				"Les pierres m'ont appelée cette nuit. Trois éclaireurs m'ont prise sur le chemin du Cercle. Il leur en a fallu trois, note bien."]
+		"sena":
+			return ["Tu viens de Souchebrune ? Approche, je ne mords pas. Eux non plus, d'ailleurs, ils se contentent de compter.",
+				"Les pierres m'ont appelé cette nuit. Les éclaireurs m'ont pris pendant que je recopiais une inscription sur une borne. Ça valait presque le coup."]
+		"lys":
+			return ["Oh… tu es là. Tu n'as rien ? Pardon, c'est la première chose que je demande à tout le monde.",
+				"Les pierres m'ont appelée cette nuit. Les éclaireurs m'ont prise sur le chemin du Cercle. Il y en a un qui boite : je lui ai dit comment bander sa cheville. Il n'a pas écouté."]
+	return ["Hé ! Par ici ! Tu viens de Souchebrune, toi aussi ?",
+		"Les pierres m'ont appelé cette nuit, mais les éclaireurs m'ont pris sur le chemin du Cercle."]
 
 
 ## Centre de la racine maîtresse, vu du Poste (même hors étage, pour tester la zone seule).
@@ -366,7 +388,7 @@ func _delivrer(id: String) -> void:
 		recharger()
 		return
 	boite.ouvrir(nom_p, PackedStringArray([
-		"Merci ! Je m'appelle %s. Les pierres du Cercle m'ont appelé, moi aussi." % nom_p,
+		"Merci ! Je m'appelle %s. Les pierres du Cercle m'ont %s, moi aussi." % [nom_p, "appelée" if id in APPELEES else "appelé"],
 		"Mon pacte n'est pas scellé… Attends. Tu sens ? Au loin, une pierre du Cercle s'allume pour moi.",
 	]))
 	await boite.termine
