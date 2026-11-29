@@ -36,6 +36,7 @@ func _construire_decor() -> void:
 	Mine.vide(self, VIDE_A, Vector2(9.0, 7.0))
 	Mine.vide(self, VIDE_B, Vector2(3.5, 5.0))
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(-4.0, 0.0, -3.5))
 	_barge()
 	for k in 34:
 		var p := Vector3(h.randf_range(-27.0, 27.0), 0.0, h.randf_range(-27.0, 27.0))

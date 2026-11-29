@@ -40,6 +40,7 @@ func _construire_decor() -> void:
 	Mine.wagonnet(self, Vector3(18.0, 0.0, 6.0), PI / 2.0)
 
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(-4.0, 0.0, -3.5))
 
 	# La faille : on la traverse sur une passerelle de planches.
 	var passage := [{"a": FAILLE + Vector3(-RAYONS_FAILLE.x - 1.0, 0.0, -2.0), "b": FAILLE + Vector3(RAYONS_FAILLE.x + 1.0, 0.0, -2.0), "l": 2.0}]

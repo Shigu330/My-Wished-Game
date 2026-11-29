@@ -1007,6 +1007,77 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 		ref.lieu.queue_free(), 1.2)
 
 
+## Cristal de palier : posé à l'arrivée de chaque étage. Le toucher ouvre ce palier pour toujours,
+## et permet de rejoindre en quelques secondes n'importe quel autre palier déjà ouvert.
+func _cristal_palier(pos: Vector3) -> void:
+	var id_etage := Etages.etage_de_scene(chemin_scene())
+	if id_etage == "":
+		return
+	Partie.drapeaux["palier_" + id_etage] = true
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	var socle := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.7
+	c.bottom_radius = 0.9
+	c.height = 0.4
+	c.material = _materiau(Color(0.62, 0.62, 0.60))
+	socle.mesh = c
+	socle.position.y = 0.2
+	corps.add_child(socle)
+	var cristal := MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	pr.size = Vector3(0.7, 1.8, 0.7)
+	pr.material = Silhouettes.lumineux(Color(0.62, 0.89, 0.88), 1.6)
+	cristal.mesh = pr
+	cristal.position.y = 1.4
+	corps.add_child(cristal)
+	var col := CollisionShape3D.new()
+	var f := CylinderShape3D.new()
+	f.radius = 0.8
+	f.height = 2.4
+	col.shape = f
+	col.position.y = 1.2
+	corps.add_child(col)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.62, 0.89, 0.88)
+	l.light_energy = 1.2
+	l.omni_range = 6.0
+	l.position.y = 1.6
+	corps.add_child(l)
+	var tw := create_tween().set_loops()
+	tw.tween_property(cristal, "rotation:y", TAU, 6.0).from(0.0)
+	carte.append({"type": "passage", "pos": pos, "texte": "Palier", "ouvert": true})
+	_ajouter_lieu("Cristal de palier", PackedStringArray(), pos, "E : voyager", func(): await _voyager(id_etage), 2.6)
+
+
+func _voyager(ici: String) -> void:
+	var options := []
+	var cibles := []
+	for id in Etages.etages():
+		if id == ici or not Partie.drapeaux.get("palier_" + str(id), false):
+			continue
+		var t: Array = Etages.troncons(str(id))
+		if t.is_empty():
+			continue
+		options.append({"texte": str(Etages.etage(str(id)).get("nom", id)), "detail": "Arriver au palier, près de l'escalier."})
+		cibles.append(str(t[0].get("scene", "")))
+	if options.is_empty():
+		await _dire("Cristal de palier", ["Le cristal bourdonne doucement. Il attend d'autres paliers pour leur répondre."])
+		return
+	options.append({"texte": "Rester ici", "detail": ""})
+	var i := await _demander_choix("Cristal de palier", "Le cristal répond aux autres paliers que tu as déjà touchés.", options)
+	if i < 0 or i >= cibles.size():
+		return
+	Partie.sauver(chemin_scene(), heros.global_position)
+	Partie.changer_zone(get_tree(), cibles[i], "depart")
+
+
+func _demander_choix(t: String, txt: String, opts: Array) -> int:
+	return await load("res://scripts/systeme/boite_choix.gd").demander(self, t, txt, opts)
+
+
 ## Feu de camp : on s'y repose (tout le groupe retrouve ses PV) et la partie est sauvegardée.
 ## Les bêtes battues ne reviennent pas (seul le sanctuaire du hameau les rappelle).
 func _feu_de_camp(pos: Vector3) -> void:

@@ -31,6 +31,7 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(8.0, 0.0, 2.0), Vector2(3.0, 40.0), Color(0.62, 0.56, 0.42))
 	_ajouter_bande(PLACE, Vector2(18.0, 12.0), Color(0.62, 0.56, 0.42))
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(-4.0, 0.0, -3.5))
 	# Le village : des maisons basses au toit d'herbe, des enclos vides, du foin partout.
 	for m in [[PLACE + Vector3(-8.0, 0.0, -9.0), 0.0], [PLACE + Vector3(9.0, 0.0, -9.0), -0.3], [PLACE + Vector3(-10.0, 0.0, 6.0), PI / 2.0], [PLACE + Vector3(12.0, 0.0, 7.0), -PI / 2.0]]:
 		_batiment("maison", m[0], m[1], Color(0.62, 0.52, 0.38))

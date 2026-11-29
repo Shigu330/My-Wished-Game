@@ -28,6 +28,7 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(14.0, 0.0, 21.0), Vector2(14.0, 3.0), Color(0.46, 0.44, 0.42))
 	_ajouter_bande(Vector3(8.0, 0.0, 2.0), Vector2(3.0, 40.0), Color(0.46, 0.44, 0.42))
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(-4.0, 0.0, -3.5))
 	# Le grand gouffre de nuages, qu'on traverse sur un pont de fer.
 	var a := GOUFFRE + Vector3(0.0, 0.0, RAYONS.y + 1.0)
 	var b := GOUFFRE + Vector3(0.0, 0.0, -RAYONS.y - 1.0)

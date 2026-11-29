@@ -18,3 +18,7 @@
 
 # Petites textures de sol : stockées directement dans git (pas LFS)
 assets/textures/sol/*.jpg -filter -diff -merge binary
+
+# Icône et écran de démarrage : petits, stockés directement dans git (pas LFS)
+icon.png -filter -diff -merge binary
+assets/ui/marque/*.png -filter -diff -merge binary

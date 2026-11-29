@@ -33,6 +33,7 @@ func _construire_decor() -> void:
 	_ajouter_bande(PLACE, Vector2(16.0, 10.0), Color(0.40, 0.34, 0.30))
 
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(-4.0, 0.0, -3.5))
 
 	# Les forges : bâtiments de pierre, cheminées qui fument, enclumes en plein air.
 	for f in [[Vector3(-2.0, 0.0, -8.0), 0.2], [Vector3(20.0, 0.0, -6.0), -0.2], [Vector3(-4.0, 0.0, 12.0), PI / 2.0]]:

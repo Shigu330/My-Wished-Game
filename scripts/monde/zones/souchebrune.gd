@@ -117,6 +117,7 @@ func _construire_decor() -> void:
 		Partie.sauvages_partis.clear()  # les bêtes battues ou apprivoisées reviennent
 		Partie.reposer()
 		Partie.sauver(chemin_scene(), heros.global_position), 2.1)
+	_cristal_palier(SANCTUAIRE + Vector3(4.5, 0.0, 2.0))
 
 	# Habitants.
 	var nb := Partie.equipe_active().size()

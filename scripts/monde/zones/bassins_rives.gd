@@ -49,6 +49,7 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(8.0, 0.0, -20.0), Vector2(3.0, 18.0), Color(0.55, 0.50, 0.40))
 
 	_escalier_arrivee()
+	_cristal_palier(ESCALIER + Vector3(4.0, 0.0, -3.5))
 
 	# Roseaux autour des mares, saules et rochers ailleurs.
 	for k in 34:
