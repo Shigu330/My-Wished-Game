@@ -1488,6 +1488,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					_bulle(cible, "CRITIQUE", C_OR, 0.9)
 				_bulle(cible, texte, col, 0.0, str(comp.get("element", "neutre")))
 				_secouer(cible)
+				_ressenti_coup(res.critique)
 				if res.critique:
 					cible.perdre_moral(5.0)
 				var note := ""
@@ -2926,40 +2927,130 @@ func _materiau(couleur: Color) -> ShaderMaterial:
 
 
 func _creer_decor() -> void:
+	# L'arène reprend l'étage où le combat commence : sa voûte de cristal, sa brume, sa lumière
+	# et la couleur du sol du tronçon (au lieu d'un fond violet uni).
+	var id_etage := Etages.etage_de_scene(Partie.combat_retour_zone)
+	var amb: Dictionary = Etages.etage(id_etage).get("ambiance", {}) if id_etage != "" else {}
+	var couleur_sol := Color(0.40, 0.37, 0.31)
+	if id_etage != "":
+		var tr := Etages.troncon_a(id_etage, Partie.combat_retour_position)
+		if tr.is_empty() and not Etages.troncons(id_etage).is_empty():
+			tr = Etages.troncons(id_etage)[0]
+		if not tr.is_empty():
+			couleur_sol = tr.sol
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.16, 0.14, 0.19)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.48, 0.58)
-	env.ambient_light_energy = 0.7
+	if id_etage != "":
+		var sky := Sky.new()
+		sky.sky_material = load("res://scripts/monde/ciel.gd").materiau(amb, id_etage)
+		env.background_mode = Environment.BG_SKY
+		env.sky = sky
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		env.ambient_light_sky_contribution = 0.7
+		env.ambient_light_energy = 0.6
+	else:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.16, 0.14, 0.19)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.5, 0.48, 0.58)
+		env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.22, 0.19, 0.25)
-	env.fog_density = 0.02
+	env.fog_light_color = Color(str(amb.get("brume", "#3a3542")))
+	env.fog_density = maxf(float(amb.get("brume_densite", 0.006)) * 2.5, 0.012)
+	env.fog_sky_affect = 0.3
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-55.0, 25.0, 0.0)
-	soleil.light_color = Color(1.0, 0.93, 0.82)
+	soleil.light_color = Color(str(amb.get("soleil", "#ffedd1")))
+	soleil.light_energy = float(amb.get("soleil_energie", 1.0))
 	soleil.shadow_enabled = true
 	add_child(soleil)
+	# Le sol de la zone tout autour, puis l'aire du combat, un peu plus claire et tassée.
+	var autour := MeshInstance3D.new()
+	var grand := PlaneMesh.new()
+	grand.size = Vector2(90.0, 90.0)
+	grand.material = _materiau_sans_contour(couleur_sol.darkened(0.12))
+	autour.mesh = grand
+	autour.position.y = -0.12
+	add_child(autour)
 	var sol := MeshInstance3D.new()
 	var disque := CylinderMesh.new()
 	disque.top_radius = 9.0
-	disque.bottom_radius = 9.0
+	disque.bottom_radius = 9.3
 	disque.height = 0.2
-	disque.material = _materiau(Color(0.40, 0.37, 0.31))
+	disque.radial_segments = 48
+	disque.material = _materiau(couleur_sol.lerp(Color(0.55, 0.48, 0.38), 0.45))
 	sol.mesh = disque
 	sol.position.y = -0.1
 	add_child(sol)
+	# Cercle de rochers et de cristaux : en attente du tri du catalogue de décors gratuits
+	# (voir _bordure_arene, à brancher ou remplacer ensuite).
+	if Partie.drapeaux.get("arene_bordure_essai", false):
+		_bordure_arene(couleur_sol, id_etage)
 	var cam := Camera3D.new()
 	cam.position = Vector3(1.0, 9.0, 15.0)
 	cam.fov = 42.0
 	add_child(cam)
 	cam.look_at(Vector3(1.0, 0.3, 0.0))
 	cam.make_current()
+	_camera = cam
 	_anneau_actif = _creer_anneau(C_OR)
 	_anneau_cible = _creer_anneau(C_ENNEMI)
+
+
+func _materiau_sans_contour(couleur: Color) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_TOON
+	mat.set_shader_parameter("couleur", couleur)
+	return mat
+
+
+## Un cercle de rochers et d'éclats de cristal autour de l'aire : le combat a lieu « quelque part »
+## dans l'étage. Toujours la même disposition pour un même étage (graine fixe).
+func _bordure_arene(couleur_sol: Color, id_etage: String) -> void:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash(id_etage + "arene")
+	var roche := _materiau(couleur_sol.lerp(Color(0.52, 0.50, 0.48), 0.7))
+	var cristal := StandardMaterial3D.new()
+	cristal.albedo_color = Color(0.62, 0.89, 0.88, 0.85)
+	cristal.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cristal.emission_enabled = true
+	cristal.emission = Color(0.62, 0.89, 0.88)
+	cristal.emission_energy_multiplier = 0.6
+	var n := 26
+	for i in n:
+		var a := TAU * i / n + hasard.randf_range(-0.08, 0.08)
+		var r := hasard.randf_range(12.5, 19.0)
+		var pos := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		# Devant la caméra (côté +Z), seulement des pierres basses : rien ne cache le combat.
+		var devant := pos.z > 6.0
+		var m := MeshInstance3D.new()
+		if not devant and hasard.randf() < 0.25:
+			var pr := PrismMesh.new()
+			var h := hasard.randf_range(1.4, 3.2)
+			pr.size = Vector3(0.6, h, 0.6)
+			pr.material = cristal
+			m.mesh = pr
+			m.position = pos + Vector3(0.0, h * 0.45, 0.0)
+			m.rotation = Vector3(hasard.randf_range(-0.25, 0.25), hasard.randf() * TAU, hasard.randf_range(-0.25, 0.25))
+		else:
+			var s := SphereMesh.new()
+			var t := hasard.randf_range(0.5, 0.9) if devant else hasard.randf_range(0.7, 1.8)
+			s.radius = t
+			s.height = t * hasard.randf_range(1.0, 1.5)
+			s.radial_segments = 8
+			s.rings = 4
+			s.material = roche
+			m.mesh = s
+			m.position = pos + Vector3(0.0, t * 0.25, 0.0)
+			m.rotation.y = hasard.randf() * TAU
+			m.scale = Vector3(1.0, hasard.randf_range(0.6, 0.9), hasard.randf_range(0.8, 1.2))
+		add_child(m)
 
 
 func _creer_anneau(couleur: Color) -> MeshInstance3D:
@@ -3317,6 +3408,32 @@ func _elan(acteur, cible) -> void:
 	await t.finished
 
 
+## Ressenti d'un coup : un très court arrêt sur image (plus long sur un critique),
+## et sur un critique une petite secousse de la caméra (coupée par « tremblements réduits »).
+var _camera: Camera3D
+var _arret_en_cours := false
+
+
+func _ressenti_coup(critique: bool) -> void:
+	if not _arret_en_cours and not bool(Options.valeur("animations_reduites")):
+		_arret_en_cours = true
+		Engine.time_scale = 0.05
+		await get_tree().create_timer(0.11 if critique else 0.05, true, false, true).timeout
+		Engine.time_scale = 1.0
+		_arret_en_cours = false
+	if critique and _camera and not bool(Options.valeur("tremblements_reduits")):
+		var base := _camera.position
+		var t := create_tween()
+		for i in 4:
+			var a := 0.16 * (1.0 - i / 4.0)
+			t.tween_property(_camera, "position", base + Vector3(a * (1 if i % 2 == 0 else -1), a * 0.5, 0.0), 0.035)
+		t.tween_property(_camera, "position", base, 0.05)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
 func _secouer(c) -> void:
 	if c.noeud == null:
 		return
@@ -3593,6 +3710,7 @@ func _creer_interface() -> void:
 	ligne.alignment = BoxContainer.ALIGNMENT_CENTER
 	haut.add_child(ligne)
 	var titre := _etiquette("Ordre")
+	_ordre_titre = titre
 	titre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ligne.add_child(titre)
 	_ordre_box = HBoxContainer.new()
@@ -4154,8 +4272,56 @@ func _initiales(c) -> String:
 	return t + suffixe
 
 
+## Ordre des tours au survol d'une compétence qui change le prochain tour du lanceur
+## (compétence lourde, « jauge_lanceur ») : la barre montre l'ordre qu'on aurait APRÈS l'action.
+var _ordre_titre: Label
+var _ordre_apercu := false
+
+
+func _apercu_ordre(c, comp: Dictionary) -> void:
+	var delta := float(comp.get("jauge_lanceur", 0.0))
+	if comp.get("lourde", false):
+		delta -= 300.0 * (1.0 - clampf(float(c.speciaux.get("lourde_reduite", 0.0)), 0.0, 1.0))
+	if is_zero_approx(delta) or c != _actif:
+		_fin_apercu_ordre()
+		return
+	var garde: float = c.jauge
+	c.jauge = delta
+	_dessiner_ordre(_actif)
+	c.jauge = garde
+	_ordre_apercu = true
+	if _ordre_titre:
+		_ordre_titre.text = "SI %s" % str(comp.get("nom", "")).to_upper()
+		_ordre_titre.add_theme_color_override("font_color", C_OR)
+
+
+func _fin_apercu_ordre() -> void:
+	if not _ordre_apercu:
+		return
+	_ordre_apercu = false
+	if _ordre_titre:
+		_ordre_titre.text = "ORDRE"
+		_ordre_titre.remove_theme_color_override("font_color")
+	if _actif:
+		_dessiner_ordre(_actif)
+
+
+func _process(_delta: float) -> void:
+	# Le survol a quitté les compétences : la barre reprend l'ordre réel.
+	if _ordre_apercu and _apercu_panneau and not _apercu_panneau.visible:
+		_fin_apercu_ordre()
+
+
 func _maj_ordre(actif) -> void:
 	_nb_tours += 1
+	_ordre_apercu = false
+	if _ordre_titre:
+		_ordre_titre.text = "ORDRE"
+		_ordre_titre.remove_theme_color_override("font_color")
+	_dessiner_ordre(actif)
+
+
+func _dessiner_ordre(actif) -> void:
 	for enfant in _ordre_box.get_children():
 		enfant.queue_free()
 	var liste: Array = [actif]
@@ -4241,6 +4407,7 @@ func _apercu_debut(comp: Dictionary, titre: String) -> void:
 
 ## Compétence choisie, pas encore de cible : nature, puissance, portée et description.
 func _apercu_competence(c, comp: Dictionary) -> void:
+	_apercu_ordre(c, comp)
 	_apercu_debut(comp, comp.nom)
 	match comp.type:
 		"degats":
