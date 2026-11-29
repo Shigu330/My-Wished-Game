@@ -1,0 +1,10 @@
+Ornements 3D pour les évolutions — téléchargés depuis poly.pizza le 2026-11-29.
+Ces .glb sont stockés directement dans git (pas LFS, voir .gitattributes).
+
+fichier | nom d'origine | URL | auteur | licence
+aureole.glb | Ring | https://poly.pizza/m/Q5aumgYVBE | Zsky | CC-BY 3.0
+cristaux.glb | Mineral | https://poly.pizza/m/STixpWYaTd | Quaternius | CC0 1.0
+epines.glb | Spikes | https://poly.pizza/m/wGAKoYCOVK | Quaternius | CC0 1.0
+flamme.glb | Fireball | https://poly.pizza/m/wMkC4EmH8P | Quaternius | CC0 1.0
+eclair.glb | Pickup Thunder | https://poly.pizza/m/fUfTnyvYdl | Quaternius | CC0 1.0
+vague.glb | Water Element Icon | https://poly.pizza/m/xcLhwyoNvC | Quaternius | CC0 1.0
