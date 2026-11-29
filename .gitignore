@@ -27,3 +27,7 @@ desktop.ini
 /assets/monstres/*.png.import
 /assets/personnages/pnj/*.png
 /assets/personnages/pnj/*.png.import
+
+# Textures extraites par Godot à l'import des modèles (régénérées sur chaque machine)
+assets/creatures/bear_a_08beartexture.jpg
+assets/creatures/ornements/*_Atlas.png
