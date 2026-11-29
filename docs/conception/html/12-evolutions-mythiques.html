@@ -1,0 +1,358 @@
+<title>Évolutions mythiques du Pacte</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+/* Layout : un grimoire sombre aux couleurs de la charte du jeu ; un bloc par animal, une ligne par forme, la ligne légendaire dorée. Thème unique sombre (celui du jeu). */
+:root{
+  color-scheme:dark;
+  --nuit:#0d1218; --pierre:#161f29; --pierre2:#1d2834; --trait:#2a3644;
+  --ivoire:#ece6d6; --brume:#93a0ab; --or:#c9a961; --or-pale:#e6d3a0; --cristal:#9fe3e0; --empire:#d9505e;
+  --feu:#f0764c; --vent:#7ec3d6; --foudre:#f0c63a; --eau:#6a9cf2; --flore:#5fc276; --terre:#c49a6c; --faune:#ef7fa6;
+  --f-titre:"Cinzel","Trajan Pro",Georgia,serif;
+  --f-texte:"Alegreya Sans","Segoe UI",system-ui,sans-serif;
+}
+body{background:var(--nuit);color:var(--ivoire);font-family:var(--f-texte);font-size:16px;line-height:1.5}
+.page{max-width:1180px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2,h3{font-family:var(--f-titre);text-wrap:balance;margin:0;letter-spacing:.02em}
+h1{font-size:clamp(1.8rem,4vw,2.7rem);color:var(--or-pale)}
+h2{font-size:1.35rem;color:var(--or-pale)}
+h3{font-size:1.05rem;color:var(--or)}
+p{margin:0;max-width:72ch}
+.chapeau{display:grid;gap:12px}
+.chapeau .sous{color:var(--brume);font-size:1.05rem}
+.regles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.regle{background:var(--pierre);border:1px solid var(--trait);border-radius:6px;padding:14px 16px;display:grid;gap:6px;min-width:0}
+.regle p{color:var(--ivoire);font-size:.95rem}
+.lab{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--brume)}
+.sommaire{display:flex;flex-wrap:wrap;gap:8px}
+.sommaire a{color:var(--ivoire);text-decoration:none;border:1px solid var(--trait);border-radius:999px;padding:4px 12px 4px 10px;font-size:.9rem;display:inline-flex;align-items:center;gap:7px;background:var(--pierre)}
+.sommaire a:hover,.sommaire a:focus-visible{border-color:var(--or);outline:none}
+.pastille{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.animal{background:var(--pierre);border:1px solid var(--trait);border-radius:8px;overflow:hidden;scroll-margin-top:16px}
+.animal-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:16px 18px;border-bottom:1px solid var(--trait);border-left:4px solid var(--c)}
+.animal-tete .meta{color:var(--brume);font-size:.92rem}
+.animal-tete .note{flex-basis:100%;color:var(--brume);font-size:.9rem;font-style:italic}
+.ligne{display:grid;grid-template-columns:118px minmax(150px,1.05fr) minmax(200px,1.35fr) minmax(220px,1.6fr);gap:14px;padding:11px 18px;border-bottom:1px solid var(--trait);align-items:start}
+.ligne:last-child{border-bottom:0}
+.ligne>*{min-width:0}
+.entete{background:var(--pierre2);padding-block:7px}
+.entete span{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--brume)}
+.el{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:var(--c);font-size:.93rem}
+.forme{font-family:var(--f-titre);font-size:1rem;color:var(--ivoire)}
+.mythe{font-size:.95rem}
+.src{display:block;color:var(--brume);font-size:.84rem;margin-top:2px}
+.pourquoi{font-size:.93rem;color:#d6d0c1}
+.d3{display:block;color:var(--cristal);font-size:.84rem;margin-top:3px}
+.legende{background:linear-gradient(90deg,rgba(201,169,97,.13),rgba(201,169,97,.03))}
+.legende .forme{color:var(--or-pale)}
+.align{padding:11px 18px;background:var(--pierre2);font-size:.92rem;display:grid;gap:3px}
+.align b{color:var(--or)}
+.tag{font-size:.75rem;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.t-auto{color:var(--faune)} .t-faible{color:var(--foudre)} .t-3d{color:var(--cristal)}
+.unique{background:var(--pierre);border:1px solid var(--or);border-radius:8px;padding:20px;display:grid;gap:14px}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.choix>div{border:1px solid var(--trait);border-radius:6px;padding:12px 14px;display:grid;gap:5px;min-width:0}
+.choix .reco{border-color:var(--or)}
+ul{margin:0;padding-left:20px;display:grid;gap:4px}
+@media (max-width:760px){
+  .entete{display:none}
+  .ligne{grid-template-columns:1fr;gap:4px}
+}
+@media (prefers-reduced-motion:no-preference){.sommaire a{transition:border-color .15s}}
+</style>
+
+<div class="page">
+  <header class="chapeau">
+    <span class="lab">Pacte de Cendre · proposition à valider · 29 novembre</span>
+    <h1>Évolutions mythiques des 21 animaux</h1>
+    <p class="sous">Chaque forme évoluée s’appuie maintenant sur un vrai mythe, une légende ou un folklore, de n’importe quel pays. Les mécaniques ne changent pas : seuls les noms, les descriptions et les visuels prévus changent.</p>
+  </header>
+
+  <section class="regles" aria-label="Règles de la proposition">
+    <div class="regle"><span class="lab">Ce qui ne change pas</span><p>Éveil au niveau 15 selon l’élément dominant (7 éveils par animal), Forme au niveau 35, forme légendaire quand la créature reste pure dans son élément d’affinité. Les formes de paire (Brasier, Orage…) restent des formes d’élément. Une forme pure hors affinité garde le nom de son éveil + « ancien ».</p></div>
+    <div class="regle"><span class="lab">Comment j’ai choisi</span><p>Le mythe doit parler de cet animal ou d’un très proche cousin, coller à l’élément, et rester lisible pour le joueur. Je privilégie les mythes liés au sous-sol, aux tombes et aux cendres, qui collent aux tours enterrées et à l’Empire des Cendres.</p></div>
+    <div class="regle"><span class="lab">Règle 3D</span><p>Chaque forme garde le squelette de l’animal de base. On ajoute des accessoires (queues, cornes, flammes, plumes de bronze, algues, gemmes) mais jamais de pattes, de têtes ou de corps humains en plus. Ça reste faisable avec la chaîne FLUX + Stable Fast 3D + squelette Quaternius.</p></div>
+    <div class="regle"><span class="lab">Dans le jeu</span><p>Le joueur ne voit pas « Japon » ou « Grèce ». Ces mythes y sont racontés comme des légendes aubrines, gravées dans la tour, et le codex optionnel les raconte. Les sources ci‑dessous servent pour nous.</p></div>
+    <div class="regle"><span class="lab">Repères</span><p><span class="tag t-auto">◆ peuple vivant</span> mythe encore porté par un peuple autochtone : on s’en inspire avec respect, sans reprendre de symbole sacré, et le nom en jeu peut rester en français.<br><span class="tag t-faible">lien plus faible</span> le mythe colle à l’animal, mais le lien avec l’élément est une interprétation.<br><span class="tag t-3d">3D délicat</span> forme qui demande un accessoire plus travaillé.</p></div>
+  </section>
+
+  <nav class="sommaire" id="sommaire" aria-label="Animaux"></nav>
+
+  <section class="unique" id="legendaires-uniques">
+    <span class="lab">Nouvelle idée de jonathan · rangée dans la démo</span>
+    <h2>Créatures légendaires uniques à capturer</h2>
+    <p>Des créatures qui n’existent qu’en un seul exemplaire dans le monde. Elles sont déjà au sommet de leur force, n’évoluent jamais et ont leur propre système. Il y en aura une seule dans le Reliquaire d’Aube. Comme la démo contient toute la tour et toutes les mécaniques de base, celle‑ci entre dans la démo. Les suivantes viendront avec les autres tours, plus tard.</p>
+    <h3>Système unique proposé</h3>
+    <ul>
+      <li><b>Une seule par partie.</b> Si on la rate ou qu’on la libère, elle retourne à son repaire, et il faut la mériter de nouveau.</li>
+      <li><b>Capture par épreuve.</b> Le sceau et les PV bas ne suffisent pas : la panique ne marche pas sur elle. Il faut remplir une condition propre à sa légende, découverte par les indices du niveau (fidèle au « à la dure »). La chance affichée reste un vrai %.</li>
+      <li><b>Pas d’évolution.</b> Pas d’éveil ni de forme. Elle a déjà ses éléments et ses stats de légende, très au-dessus d’une créature du même niveau.</li>
+      <li><b>Elle grandit par Échos.</b> Au lieu de l’expérience, chaque étage de la tour libéré lui rend un fragment de sa légende : une compétence ou un trait, tous connus d’avance et affichés avec leurs chiffres.</li>
+      <li><b>Elle a un prix.</b> Ce n’est pas un animal du Pacte. Elle prend la place d’une créature dans l’équipe et réagit à l’alignement de son héros : Bon, elle protège ; Chaos, elle exige (perte de PV ou de moral à chaque combat).</li>
+    </ul>
+    <h3>Laquelle pour le Reliquaire d’Aube</h3>
+    <div class="choix">
+      <div class="reco"><span class="lab">Recommandée</span><b>La Vouivre</b><span class="src">France, Franche-Comté et Bourgogne (récits populaires, repris par Marcel Aymé, « La Vouivre », 1943)</span><p>Serpent ailé des grottes et des sources, qui porte une escarboucle sur le front : une pierre de lumière dans le noir. C’est exactement un « reliquaire » qui éclaire une tour enterrée. Épreuve : lui prendre l’escarboucle pendant qu’elle se baigne, comme dans le conte. Feu + Terre.</p><span class="d3">Squelette à part (serpent ailé), c’est la seule à demander un nouveau modèle complet.</span></div>
+      <div><span class="lab">Autre choix</span><b>Le Carbunclo</b><span class="src">Chili et Argentine (folklore minier des Andes)</span><p>Petite bête qui luit d’une gemme sur la tête et guide vers les filons. Plus discrète, plus facile en 3D (petit quadrupède), mais moins impressionnante comme légende.</p></div>
+      <div><span class="lab">Autre choix</span><b>La Tarasque</b><span class="src">Provence (Légende dorée, Tarascon)</span><p>Monstre à carapace hérissée, apprivoisé par une sainte. Très spectaculaire. Si on la prend ici, le pangolin reçoit un autre mythe pour sa forme de Terre.</p></div>
+    </div>
+  </section>
+
+  <main id="animaux" style="display:grid;gap:22px"></main>
+
+  <footer class="regle"><span class="lab">Suite</span><p>Après ton accord : je change les noms, descriptions et visuels prévus dans les données du jeu (animaux.json), puis les modèles se font avec la chaîne 3D locale, en accord avec le fil des modèles 3D pour ne pas occuper ta carte graphique en même temps.</p></footer>
+</div>
+
+<script>
+const EL={feu:["Feu","var(--feu)"],vent:["Vent","var(--vent)"],foudre:["Foudre","var(--foudre)"],eau:["Eau","var(--eau)"],flore:["Flore","var(--flore)"],terre:["Terre","var(--terre)"],faune:["Faune","var(--faune)"],leg:["Légendaire","var(--or)"]};
+const ROLE={degats:"dégâts",tank:"tank",soin:"soin",soutien:"soutien"};
+// [élément, nom en jeu, mythe, source, pourquoi, note 3D, repères]
+const A=[
+{id:"renard",nom:"Renard roux",aff:"feu",role:"degats",f:[
+["feu","Renard aux feux follets","Kitsunebi, les « feux de renard »","Japon, folklore d’Edo (Toriyama Sekien)","Les renards allument des lueurs flottantes la nuit.","Flammes en particules qui tournent autour de lui."],
+["vent","Renard de Teumesse","Le renard de Teumesse, que nul ne peut attraper","Grèce (Ovide, Métamorphoses VII ; Apollodore)","Le renard le plus rapide qui soit, destiné à n’être jamais rattrapé.","Pelage effilé, traînée de vent."],
+["foudre","Renard des aurores","Revontulet, « les feux du renard »","Finlande (folklore finnois et same)","Sa queue fait jaillir des étincelles sur la neige et allume les aurores.","Queue crépitante."],
+["eau","Renard des noces de pluie","Kitsune no yomeiri, la pluie sous le soleil","Japon (folklore)","Quand il pleut au soleil, un renard se marie : une pluie fine l’accompagne.","Pluie fine en particules."],
+["flore","Renard d’Inari","Les messagers de la déesse du riz","Japon (sanctuaire Fushimi Inari, Kyoto)","Gardien des récoltes : épi dans la gueule, cordelette rouge au cou.","Deux petits accessoires."],
+["terre","Renard des tertres","Gumiho et huli jing, renards des vieilles tombes","Corée et Chine (Taiping Guangji, contes coréens)","Ils vivent sous les tertres funéraires, comme une créature des tours enterrées.",""],
+["faune","Maître Renart","Renart le goupil","France (Roman de Renart, XIIe–XIIIe s.)","La ruse animale à l’état pur, et un clin d’œil au Moyen Âge français.","Aucun ajout : posture et regard."],
+["leg","Kyūbi, le renard aux neuf queues","Jiuweihu, puis Tamamo-no-Mae","Chine (Shanhaijing) puis Japon","Le renard mythique le plus célèbre du monde.","Neuf queues en accessoires sur le squelette du renard.","3d"]],
+al:"<b>Bon</b> : zenko, renard céleste doré au service d’Inari. <b>Chaos</b> : yako, la renarde Tamamo-no-Mae qui trompe et dévore."},
+
+{id:"milan",nom:"Milan noir",aff:"feu",role:"degats",f:[
+["feu","Faucon-tison","Les « oiseaux pyromanes »","Australie, savoirs aborigènes du Territoire du Nord (confirmés par Bonta et al., 2017)","Ils portent des braises pour étendre les feux de brousse : le milan noir en fait vraiment partie.","Brindille ardente dans les serres.","auto"],
+["vent","Stratim","Stratim, mère des oiseaux et des tempêtes","Russie (Livre de la colombe, chants spirituels)","Quand elle bat des ailes sur la mer, la tempête se lève.",""],
+["foudre","Anzû","Anzû, l’oiseau-tempête voleur","Mésopotamie (Épopée d’Anzû)","Il vole les Tablettes des destins : un voleur, comme le milan qui chaparde.","Anzû a une tête de lion : on garde la tête du milan avec une crinière de plumes."],
+["eau","Oiseau du Stymphale","Les oiseaux du lac Stymphale","Grèce (Apollodore II, 6e travail d’Héraclès)","Oiseaux des marais aux plumes de bronze tranchantes.","Plumes métalliques."],
+["flore","Simurgh des graines","Le Simurgh, sur l’Arbre de toutes les graines","Perse (Bundahishn ; Shahnameh de Ferdowsi)","Son envol secoue l’arbre et sème toutes les plantes du monde.","Graines et feuilles dans le sillage."],
+["terre","Alicanto","Alicanto, l’oiseau des mines","Chili (mineurs du désert d’Atacama)","Il mange l’or et l’argent des filons et luit dans le noir : un oiseau des profondeurs.","Ailes à reflets métalliques, yeux lumineux."],
+["faune","Bourreau du Caucase","L’aigle qui ronge le foie de Prométhée","Grèce (Hésiode, Théogonie)","Le chasseur envoyé contre le voleur du feu.",""],
+["leg","Garuda","Garuda, roi des oiseaux","Inde (Mahabharata, Adi Parva)","À sa naissance il brille comme le feu, au point que les dieux le prennent pour Agni. En Asie, un cousin du milan passe pour son incarnation.","Plumes d’or et de braise, sans corps humain."]],
+al:"<b>Bon</b> : Garuda protecteur, ennemi des serpents. <b>Chaos</b> : Anzû le voleur, plumes noircies."},
+
+{id:"taureau",nom:"Taureau",aff:"feu",role:"tank",f:[
+["feu","Bœuf du Soleil","Les troupeaux d’Hélios","Grèce (Odyssée, chant XII)","Bêtes sacrées du soleil : y toucher attire la colère du ciel.","Robe rouge doré."],
+["vent","Taureau céleste","Gugalanna, le Taureau du ciel","Mésopotamie (Épopée de Gilgamesh, tablette VI)","Il descend du ciel, et chacun de ses souffles ouvre un gouffre.",""],
+["foudre","Taureau d’Europe","Zeus changé en taureau blanc","Grèce (Ovide, Métamorphoses II)","Le dieu de la foudre lui-même, sous forme de taureau.","Robe blanche, cornes en croissant qui luisent."],
+["eau","Taureau de la mer","Le taureau de Crète sorti des flots","Grèce (Apollodore II, 7e travail d’Héraclès)","Envoyé par Poséidon, il sort de la mer.","Écume et algues."],
+["flore","Apis","Apis","Égypte (Hérodote III, 28)","Taureau de la fertilité, marqué de taches sacrées.","Disque entre les cornes, motifs sur la robe."],
+["terre","Kujata","Kuyūthā, le taureau qui porte la Terre","Monde arabo-persan (al-Qazwini, Merveilles de la création, XIIIe s.)","Il porte le monde sur son dos : le tank parfait.","Rochers et cristaux sur le dos."],
+["faune","Taureau brun de Cooley","Donn Cúailnge","Irlande (Táin Bó Cúailnge)","Le taureau le plus puissant d’Irlande, cause d’une guerre entière.",""],
+["leg","Taureau de Colchide","Les Khalkotauroi","Grèce (Apollonios de Rhodes, Argonautiques III)","Sabots de bronze et souffle de feu : c’est déjà le légendaire actuel, on le garde.","Corps de bronze."]],
+al:"<b>Bon</b> : Apis doré et paisible. <b>Chaos</b> : bronze noirci et fumant."},
+
+{id:"aigle",nom:"Aigle royal",aff:"vent",role:"degats",f:[
+["feu","Aigle-soleil","Cuauhtli, l’aigle qui est le soleil","Mexique aztèque (Codex de Florence, Sahagún)","Pour les Mexicas, le soleil levant est un aigle.","Plumes de braise au bout des ailes."],
+["vent","Hræsvelgr","Hræsvelgr, le géant-aigle","Scandinavie (Edda poétique, Vafþrúðnismál 37)","Chaque battement de ses ailes fait souffler le vent sur le monde.",""],
+["foudre","Aigle porte-foudre","L’aigle de Zeus qui porte ses éclairs","Grèce (Pindare, Pythique I ; Hésiode)","Il tient la foudre dans ses serres.","Éclair en accessoire dans les serres."],
+["eau","Ziz","Ziz","Tradition juive (Talmud, Bava Batra 73b)","Si grand qu’il marche dans la mer avec de l’eau aux chevilles.",""],
+["flore","Aigle d’Yggdrasil","L’aigle perché au sommet de l’arbre-monde","Scandinavie (Edda en prose, Gylfaginning 16)","Il veille sur l’arbre-monde ; lien direct avec l’écureuil Ratatosk.","Feuilles prises dans les plumes."],
+["terre","Aigle des diamants","Les aigles de la vallée des diamants","Monde arabe (Mille et une nuits, 2e voyage de Sindbad)","Il remonte les diamants du fond d’un gouffre.","Éclats de gemmes sur les serres."],
+["faune","Pouākai","Pouākai, l’aigle géant","Nouvelle-Zélande (traditions maories ; l’aigle de Haast, réel)","Un aigle immense qui chassait les moas, et peut-être les hommes.","Même squelette, plus massif.","auto"],
+["leg","Roc","Le Rukh","Monde arabo-persan (Mille et une nuits ; Marco Polo)","Le légendaire actuel, gardé.",""]],
+al:"<b>Bon</b> : plumes blanc et or de l’aigle de Zeus. <b>Chaos</b> : Hræsvelgr, rapace charognard."},
+
+{id:"martinet",nom:"Martinet noir",aff:"vent",role:"soutien",f:[
+["feu","Oiseau de feu","Jar-ptitsa","Russie (contes recueillis par Afanassiev)","Une seule de ses plumes éclaire toute une salle.","Plumes lumineuses."],
+["vent","Merlette","La merlette, oiseau sans pattes","France (héraldique médiévale)","Le martinet ne se pose presque jamais : les blasons en ont fait un oiseau sans pattes.","Pattes repliées, jamais posé."],
+["foudre","Raichō","Raichō, l’oiseau-tonnerre","Japon (monts Tateyama)","Oiseau des montagnes qui protège de la foudre.",""],
+["eau","Alcyon","Alcyone et Céyx changés en oiseaux","Grèce (Ovide, Métamorphoses XI)","Quand il niche, la mer se calme : les « jours alcyoniens ». Un soutien qui apaise.",""],
+["flore","Colibri des guerriers","Les âmes des guerriers revenues en colibris","Mexique aztèque (Codex de Florence)","Martinets et colibris sont de vrais cousins (même ordre d’oiseaux).","Reflets irisés, pollen."],
+["terre","Ababil","Les oiseaux Ababil","Arabie (Coran, sourate 105 « L’Éléphant »)","Une nuée qui lâche des pierres d’argile ; en persan, « abābil » désigne justement le martinet.","Petites pierres en orbite."],
+["faune","Guácharo","Le guácharo, l’oiseau des âmes","Venezuela (grotte du Guácharo, Caripe)","Il vit dans le noir des cavernes et crie comme des esprits.","",""],
+["leg","Huma","Huma, l’oiseau qui ne se pose jamais","Perse (poésie soufie, Hafez)","Il vole toute sa vie et son ombre fait les rois : un pouvoir de soutien.","Ombre au sol qui suit l’allié béni."]],
+al:"<b>Bon</b> : l’ombre du Huma qui bénit. <b>Chaos</b> : la nuée d’Ababil qui écrase."},
+
+{id:"effraie",nom:"Chouette effraie",aff:"vent",role:"soutien",f:[
+["feu","Ulūka des lampes","Ulūka, la chouette de Lakshmi","Inde (fête de Diwali, iconographie de Lakshmi)","La déesse arrive sur une chouette la nuit des lampes.","Petites lampes flottantes."],
+["vent","Strix","La strix, oiseau de nuit qui crie","Rome (Ovide, Fastes VI)","Son nom vient de « stridere », crisser : le cri dans le vent nocturne.",""],
+["foudre","Effraie lumineuse","Les chouettes lumineuses du Norfolk","Angleterre (observations de 1907–1908)","Des effraies qui brillaient la nuit, prises pour des feux follets.","Plumage qui luit."],
+["eau","Kotan-kor-kamuy","Le dieu-hibou pêcheur qui garde le village","Aïnous, Japon (Chants des dieux, Chiri Yukie, 1923)","Un hibou pêcheur, dieu protecteur.","","auto"],
+["flore","Blodeuwedd","Blodeuwedd, faite de fleurs puis changée en chouette","Pays de Galles (Mabinogion, 4e branche)","Une chouette née des fleurs.","Motifs floraux dans le plumage."],
+["terre","Ascalaphe","Ascalaphe, gardien des vergers des Enfers","Grèce (Ovide, Métamorphoses V)","Changé en hibou sous la terre : le gardien des profondeurs.",""],
+["faune","Lechuza","La lechuza, grande chouette-sorcière","Mexique et sud des États-Unis (folklore)","Une effraie géante qui chasse la nuit.","Même squelette, plus grande."],
+["leg","Chouette d’Athéna","La chouette d’Athéna","Grèce (monnaies d’Athènes, culte d’Athéna)","Le légendaire actuel, gardé : elle voit tout.",""]],
+al:"<b>Bon</b> : la chouette d’Athéna. <b>Chaos</b> : la strix qui crie dans la nuit."},
+
+{id:"hermine",nom:"Hermine",aff:"foudre",role:"degats",f:[
+["feu","Belette des colonnes de feu","Itachi no hibashira, colonne de feu des belettes","Japon (folklore)","Des belettes rassemblées font monter une colonne de feu qui annonce un incendie.","Flammes verticales.","faible"],
+["vent","Kamaitachi","Kamaitachi, la belette-faux","Japon (Toriyama Sekien, 1776)","Elle chevauche les tourbillons et entaille sans qu’on la voie.","Lames de vent sur les pattes avant."],
+["foudre","Huang Xian","Huang Xian, l’Immortel belette","Chine du Nord-Est (culte des Cinq Grands Immortels)","Un esprit qui saisit les gens comme une décharge.","","faible"],
+["eau","Hermine de Bretagne","L’hermine qui refuse de se salir","France, Bretagne (devise « Plutôt la mort que la souillure »)","Elle se laisse prendre plutôt que de traverser la boue.","Pelage blanc éclatant, bout de queue noir."],
+["flore","Belette à la rue","La belette qui mange de la rue avant d’affronter les serpents","Rome (Pline, Histoire naturelle VIII et XX)","Une herbe qui la protège du venin, même celui du basilic.","Brins de rue dans le pelage."],
+["terre","Galinthias","Galinthias, changée en belette, compagne d’Hécate","Grèce (Antoninus Liberalis, Métamorphoses 29)","La compagne de la déesse des carrefours et des souterrains.",""],
+["faune","Carcajou","Kuekuatsheu, le carcajou farceur","Innus, Québec et Labrador","Le glouton est un cousin de l’hermine, en bien plus féroce.","Même squelette, plus massif.","auto"],
+["leg","Raijū","Raijū, la bête-tonnerre","Japon (Toriyama Sekien ; folklore d’Edo)","Elle tombe avec la foudre ; on la peint souvent en belette. C’est déjà l’idée du légendaire actuel, avec son vrai nom.","Éclairs autour du corps."]],
+al:"<b>Bon</b> : l’hermine blanche de Bretagne. <b>Chaos</b> : la kamaitachi qui taillade."},
+
+{id:"bouc",nom:"Bouc",aff:"foudre",role:"tank",f:[
+["feu","Bélier d’Agni","Le bélier, monture d’Agni","Inde (iconographie védique et hindoue)","Le dieu du feu chevauche un bélier.","Cornes enroulées, flammes."],
+["vent","Chrysomallos","Le bélier à la toison d’or qui vole","Grèce (Apollodore I, 9)","Il emporte Phrixos à travers le ciel.","Toison dorée, sans ailes."],
+["foudre","Égide d’Amalthée","Amalthée, la chèvre qui nourrit Zeus","Grèce (Callimaque ; Hygin)","Sa peau devient l’égide, le bouclier de la foudre : le tank Foudre parfait.","Peau-bouclier qui crépite."],
+["eau","Chèvre-poisson","Suhurmašu, la chèvre-poisson d’Enki","Mésopotamie (sceaux et bornes kassites ; ancêtre du Capricorne)","La bête des eaux profondes du dieu Enki.","On garde les 4 pattes : nageoires aux pattes et queue de poisson en accessoire.","3d"],
+["flore","Heiðrún","Heiðrún","Scandinavie (Edda, Grímnismál 25)","Elle broute l’arbre Lærad sur le toit du Valhalla et donne l’hydromel.","Feuillage dans les cornes."],
+["terre","Akerbeltz","Akerbeltz, le bouc noir protecteur","Pays basque (mythologie basque)","Esprit des grottes qui protège les bêtes.","Robe noire."],
+["faune","Bouc de Yule","Julbocken","Scandinavie (traditions de Noël)","L’héritier populaire des boucs de Thor.","Tresses de paille."],
+["leg","Tanngrisnir","Les boucs du char de Thor","Scandinavie (Edda en prose, Gylfaginning 44)","Mangés le soir, ressuscités le matin : le légendaire actuel, avec son vrai nom.",""]],
+al:"<b>Bon</b> : Amalthée nourricière. <b>Chaos</b> : bouc noir du sabbat, cornes fendues."},
+
+{id:"anguille",nom:"Anguille électrique",aff:"foudre",role:"degats",f:[
+["feu","Xiuhcoatl","Le serpent de feu","Mexique aztèque (mythe de Huitzilopochtli)","L’arme du dieu soleil : un serpent de braise.","Écailles de braise."],
+["vent","Jaculus","Le jaculus, serpent-javelot","Rome (Lucain, Pharsale IX ; Pline VIII)","Il se lance des arbres comme un javelot.","Petites nageoires en ailerons."],
+["foudre","Narkē","La torpille qui engourdit","Grèce et Rome (Platon, Ménon 80a ; Scribonius Largus)","Les médecins l’utilisaient contre les maux de tête : la foudre qui soigne et qui fige.",""],
+["eau","Taniwha","Taniwha, gardien des eaux","Nouvelle-Zélande (traditions maories)","Souvent une anguille géante qui protège ou dévore.","","auto"],
+["flore","Tuna","Tuna, l’anguille dont la tête devient le cocotier","Polynésie (mythe de Hina et Tuna)","Une plante qui naît d’une anguille.","Fibres et feuilles sur la tête."],
+["terre","Namazu","Ōnamazu, le poisson-chat des séismes","Japon (estampes namazu-e, 1855)","Il dort sous la terre et la fait trembler.","Barbillons, peau de boue."],
+["faune","Oilliphéist","L’Oilliphéist","Irlande (légende de saint Patrick)","Le monstre qui creuse le lit du Shannon en fuyant.","Même corps, plus long."],
+["leg","Avanyu","Avanyu, serpent d’eau à la langue d’éclair","Tewa, Nouveau-Mexique","Gardien des eaux dont la langue est un éclair.","Langue et dos en zigzag lumineux.","auto"]],
+al:"<b>Bon</b> : Avanyu gardien des sources. <b>Chaos</b> : l’Oilliphéist dévoreur."},
+
+{id:"loutre",nom:"Loutre",aff:"eau",role:"soutien",f:[
+["feu","Loutre de saint Cuthbert","Les loutres qui réchauffent le saint","Angleterre (Bède le Vénérable, Vie de saint Cuthbert, VIIIe s.)","Elles sèchent et réchauffent ses pieds glacés : une chaleur qui protège.","Vapeur chaude autour du pelage."],
+["vent","Kawauso","Kawauso, la loutre métamorphe","Japon (folklore d’Ishikawa ; Toriyama Sekien)","Elle imite les voix et trompe les passants dans la brume.","Brume portée par le vent."],
+["foudre","Roi des loutres","Le roi des loutres","Écosse (folklore des Highlands)","Sa peau est un talisman qui détourne les coups : une loutre chargée qui renvoie les attaques.","Tache blanche, pelage qui crépite.","faible"],
+["eau","Udra","Udra, le « chien d’eau » sacré","Perse (Avesta, Vendidad 13–14)","Gardienne des eaux pures : la tuer était un crime grave.",""],
+["flore","Loutre du varech","Les loutres de mer enroulées dans le varech","Aléoutes, Alaska (récits sur l’origine des loutres de mer)","Elles dorment enroulées dans les forêts d’algues.","Rubans d’algues.","auto"],
+["terre","Loutre aux offrandes","La loutre qui aligne ses poissons sur la rive","Chine (Livre des Rites, Yueling)","Elle dépose ses prises sur les pierres comme une offrande : un soutien qui donne.","Galets polis."],
+["faune","Dobhar-chú","Dobhar-chú, le chien des eaux","Irlande (pierre tombale de Glenade, 1722)","Le roi féroce des loutres, gros comme un chien.","Même squelette, plus gros."],
+["leg","Ótr","Ótr, la loutre d’or","Scandinavie (Edda, Reginsmál)","Sa rançon d’or devient un trésor maudit : on garde l’effet actuel (plus de butin).","Pelage doré."]],
+al:"<b>Bon</b> : la loutre de Cuthbert, qui réchauffe. <b>Chaos</b> : Ótr et l’or maudit."},
+
+{id:"rainette",nom:"Rainette",aff:"eau",role:"soin",f:[
+["feu","Grenouille d’or","Huaca, la grenouille dorée","Panama (folklore)","On dit qu’elle se change en or et porte chance.","Peau dorée qui luit."],
+["vent","Pluie de grenouilles","Les pluies de grenouilles","Grèce antique (Athénée, Deipnosophistes) et récits européens","Les tornades les soulèvent : elle tombe du ciel.",""],
+["foudre","Crapaud oncle du Ciel","Le crapaud qui fit procès au Ciel","Vietnam (conte populaire)","Il force l’Empereur de jade à envoyer l’orage et la pluie.",""],
+["eau","Uo","Les grenouilles uo, musiciennes de Chaac","Maya (Yucatán, rite du Cha-Chaac)","Elles annoncent la pluie du dieu Chaac.",""],
+["flore","Heqet","Heqet","Égypte ancienne","Déesse-grenouille des naissances et de la crue fertile.",""],
+["terre","Crapaud à la pierre","La crapaudine, pierre cachée dans la tête du crapaud","Europe (Pline ; Shakespeare, Comme il vous plaira)","Sa pierre guérit les poisons : un soin de terre.","Gemme sur le front."],
+["faune","Ōgama","Le crapaud géant de Jiraiya","Japon (Jiraiya Gōketsu Monogatari, 1839)","La bête géante du héros ninja.","Même squelette, beaucoup plus massif."],
+["leg","Tiddalik","Tiddalik, la grenouille qui but toute l’eau","Australie, Gunai/Kurnai (Victoria)","Quand elle rit, toute l’eau revient : la pluie qui soigne toute l’équipe.","","auto"]],
+al:"<b>Bon</b> : Heqet qui veille. <b>Chaos</b> : Tiddalik assoiffée, qui prend toute l’eau."},
+
+{id:"heron",nom:"Héron cendré",aff:"eau",role:"degats",f:[
+["feu","Phénix","Le phénix","Grèce (Hérodote II, 73)","Né du héron sacré d’Égypte.","Plumes de flamme."],
+["vent","Grue d’Ibycos","Les grues qui vengent le poète Ibycos","Grèce (Plutarque)","Elles passent dans le ciel et dénoncent les meurtriers.","","faible"],
+["foudre","Aosagibi","Aosagibi, le héron qui luit","Japon (Toriyama Sekien)","Un héron dont le plumage brille d’une lumière bleue la nuit.","Lueur bleue."],
+["eau","Grue de Manannán","Le sac en peau de grue du dieu de la mer","Irlande (cycle de Finn)","Le trésor du dieu de la mer gardé dans une peau d’échassier.","Sac en bandoulière, écume."],
+["flore","Héron d’Aztlán","Aztlán, « le pays des hérons blancs »","Mexique aztèque (Codex Boturini)","La terre d’origine des Mexicas, faite de roseaux et de hérons.","Roseaux autour des pattes."],
+["terre","Héron d’Ardée","L’oiseau né des cendres de la ville d’Ardée","Rome (Ovide, Métamorphoses XIV)","Un héron cendré né des ruines d’une ville brûlée : un écho direct à l’Empire des Cendres.","Plumes de cendre, braises éteintes."],
+["faune","Kōtuku","Kōtuku, le héron blanc qu’on ne voit qu’une fois","Nouvelle-Zélande (proverbe maori)","L’oiseau rare par excellence.","Plumage blanc pur.","auto"],
+["leg","Bennu","Le Bennu","Égypte (Héliopolis)","Le légendaire actuel, gardé : il renaît avec la crue.",""]],
+al:"<b>Bon</b> : le Bennu de la crue. <b>Chaos</b> : le héron d’Ardée, fils des cendres."},
+
+{id:"cerf",nom:"Cerf élaphe",aff:"flore",role:"soin",f:[
+["feu","Biche de Cérynie","La biche aux cornes d’or","Grèce (Apollodore II, 3e travail ; Pindare, Olympique III)","Cornes d’or et sabots de bronze.","Bois dorés."],
+["vent","Cerf d’Yggdrasil","Les quatre cerfs de l’arbre-monde","Scandinavie (Edda, Grímnismál 33)","Ils broutent les branches ; on les lit parfois comme les quatre vents.","","faible"],
+["foudre","Cerf de saint Hubert","Le cerf à la croix de lumière","Ardennes, Belgique et France (légende de saint Hubert)","Une lumière éclatante apparaît entre ses bois.","Lumière entre les bois."],
+["eau","Eikþyrnir","Eikþyrnir","Scandinavie (Edda, Grímnismál 26)","De ses bois coule l’eau de tous les fleuves.","Eau qui ruisselle des bois."],
+["flore","Cerf de Kasuga","Les cerfs messagers des dieux","Japon (sanctuaire Kasuga, Nara)","Les messagers sacrés de la forêt.","Mousse et feuilles sur les bois."],
+["terre","Cerf des kourganes","Le cerf d’or des tombes scythes","Scythes (tumulus de Kostromskaïa, VIIe–VIe s. av. J.-C.)","Le gardien d’or des tombes enterrées.","Motifs d’or stylisés."],
+["faune","Cerf merveilleux","Csodaszarvas","Hongrie (Chronique de Simon de Kéza)","Il entraîne les chasseurs Hunor et Magor vers une terre nouvelle.",""],
+["leg","Cerf blanc","Le cerf blanc et le dieu cornu","France (Chrétien de Troyes, Érec et Énide) et Gaule (Cernunnos)","Le légendaire actuel, gardé : ses bois fleurissent.","Bois en fleurs."]],
+al:"<b>Bon</b> : le cerf blanc qui guide. <b>Chaos</b> : bois noircis et ronces du dieu cornu."},
+
+{id:"paresseux",nom:"Paresseux",aff:"flore",role:"tank",note:"Les mythes sur le paresseux lui-même sont rares : on emprunte aux gardiens des forêts d’Amérique du Sud, son pays d’origine.",f:[
+["feu","Curupira","Curupira, gardien des forêts","Brésil (récits tupi ; José de Anchieta, 1560)","Le protecteur des bois aux cheveux de flammes.","Crinière de feu."],
+["vent","Saci","Saci, qui voyage dans les tourbillons","Brésil (folklore)","Il se cache dans les tourbillons de vent.","Tourbillon sous lui."],
+["foudre","Paresseux de Tupã","Tupã, le tonnerre","Guarani (Paraguay, Brésil)","La voix de l’orage.","Pelage chargé d’étincelles.","auto"],
+["eau","Iara","Iara, la dame des eaux","Brésil (Amazonie)","Le vrai paresseux a des algues vertes dans ses poils : la dame des eaux s’y cache.","Algues dans le pelage."],
+["flore","Paresseux du Ceiba","Yaxche, l’arbre du monde","Maya (livres du Chilam Balam)","Le fromager qui relie le ciel et le monde d’en dessous.","Lianes et fleurs de ceiba."],
+["terre","Mylodon","Le mylodon de la grotte","Chili (Cueva del Milodón ; expéditions de 1899)","Un paresseux géant qu’on a cru encore vivant dans une grotte de Patagonie.","Même squelette, plus massif, peau de pierre."],
+["faune","Caipora","Caipora, protectrice du gibier","Brésil (Tupi)","Elle protège les bêtes contre les chasseurs.",""],
+["leg","Mapinguari","Mapinguari","Amazonie (folklore)","Le légendaire actuel, gardé : le géant velu de la forêt.",""]],
+al:"<b>Bon</b> : Caipora, qui protège les bêtes. <b>Chaos</b> : Mapinguari, à la bouche dans le ventre."},
+
+{id:"ecureuil",nom:"Écureuil roux",aff:"flore",role:"soutien",f:[
+["feu","Écureuil de Rama","Les rayures laissées par les doigts de Rama","Inde (versions populaires du Ramayana)","Rama, prince de la dynastie du Soleil, le remercie d’avoir aidé à bâtir le pont.","Trois rayures dorées."],
+["vent","Nobusuma","Nobusuma, l’écureuil volant","Japon (Toriyama Sekien)","Il plane de nuit d’arbre en arbre.","Membrane entre les pattes.","3d"],
+["foudre","Écureuil de Donar","L’écureuil roux, animal du dieu du tonnerre","Allemagne (folkloristes du XIXe s.)","Sa couleur de feu le liait au dieu de l’orage.","","faible"],
+["eau","Écureuil à voile","L’écureuil qui traverse les lacs","Scandinavie (Olaus Magnus, Histoire des peuples du Nord, 1555)","Il traverse l’eau sur une écorce, la queue dressée en voile.","Queue en voile."],
+["flore","Écureuil de Connla","Les noisettes de sagesse du puits de Connla","Irlande (Dindshenchas)","Les noisettes magiques tombent dans le puits : lui seul sait les cueillir.","Noisettes dorées.","faible"],
+["terre","Tamia rayé","Comment le tamia eut ses rayures","Haudenosaunee (Iroquois)","L’ours l’a griffé en le laissant filer dans son terrier.","Rayures de griffes.","auto"],
+["faune","Écureuil du tsar Saltan","L’écureuil qui casse des noix d’or en chantant","Russie (Pouchkine, Conte du tsar Saltan, 1831)","Une bête merveilleuse aux noix d’or et aux amandes d’émeraude.","Noix d’or."],
+["leg","Ratatosk","Ratatosk","Scandinavie (Edda, Grímnismál 32)","Le légendaire actuel, avec son vrai nom : il court le long de l’arbre-monde pour porter les messages.",""]],
+al:"<b>Bon</b> : l’écureuil de Rama, qui aide. <b>Chaos</b> : Ratatosk qui sème la discorde entre l’aigle et le dragon."},
+
+{id:"tortue",nom:"Tortue",aff:"terre",role:"tank",f:[
+["feu","Tortue des oracles","Les carapaces chauffées au feu pour lire l’avenir","Chine (os oraculaires de la dynastie Shang)","Le feu fend la carapace et les fissures parlent.","Fissures rougeoyantes."],
+["vent","Tortue bavarde","La tortue portée dans les airs par deux oies","Inde (Panchatantra ; Jataka)","Elle s’envole accrochée à un bâton, et chute en ouvrant la bouche.",""],
+["foudre","Ao","Ao, dont les pattes soutiennent le ciel","Chine (Huainanzi, mythe de Nüwa)","Quand le ciel s’est brisé, ses pattes sont devenues les piliers du ciel.","","faible"],
+["eau","Minogame","Minogame, la tortue à traîne d’algues","Japon","Si vieille que les algues lui font une longue queue.","Longue traîne d’algues."],
+["flore","Zaratan","Zaratan, la tortue-île","Monde arabe (al-Jahiz) et Physiologus","Si grande qu’une forêt pousse sur sa carapace.","Arbustes sur la carapace."],
+["terre","Bixi","Bixi, la tortue de pierre porte-stèle","Chine","Elle porte les grandes stèles de pierre.","Carapace de pierre gravée."],
+["faune","Genbu","Genbu, la tortue enlacée d’un serpent","Chine et Japon","Le gardien du Nord.","Serpent en accessoire autour de la carapace.","3d"],
+["leg","Akupāra","Akupāra et Kurma, la tortue qui porte le monde","Inde (Mahabharata ; Bhagavata Purana)","Le légendaire actuel, avec son vrai nom.",""]],
+al:"<b>Bon</b> : Akupāra qui porte. <b>Chaos</b> : la carapace fendue des oracles."},
+
+{id:"blaireau",nom:"Blaireau",aff:"terre",role:"degats",note:"Au Japon, les histoires du blaireau (mujina) et du chien viverrin (tanuki) se mélangent depuis toujours : on puise dans les deux.",f:[
+["feu","Bunbuku chagama","Le blaireau changé en bouilloire","Japon (conte du temple Morin-ji)","Posé sur le feu, il ne peut plus se retenir et se brûle.","Carapace de fonte sur le dos."],
+["vent","Tanuki-bayashi","La musique nocturne des blaireaux","Japon (temple Shōjō-ji, Kisarazu)","Ils tambourinent sur leur ventre et la musique flotte dans la nuit.",""],
+["foudre","Tanuki-bi","Les feux follets des blaireaux","Japon (Ehon Hyaku Monogatari, 1841)","Des lueurs crépitantes qui égarent les voyageurs.","Lueurs autour du corps."],
+["eau","Blaireau de Kachi-kachi","Le blaireau de la barque d’argile","Japon (Kachi-kachi Yama)","Sa barque d’argile fond dans le lac.","Boue humide sur le pelage."],
+["flore","Blaireau à la feuille","La feuille posée sur la tête pour se métamorphoser","Japon (folklore, estampes d’Edo)","Une feuille, et il prend n’importe quelle forme.","Feuille sur la tête."],
+["terre","Grimbert","Grimbert le blaireau, cousin de Renart","France (Roman de Renart)","Le sage de son terrier : clin d’œil au renard.",""],
+["faune","Ratel","Le ratel et l’oiseau indicateur","Afrique de l’Est et australe (récits populaires)","L’oiseau le guide au miel ; rien ne lui fait peur.","Même squelette, dos blanc."],
+["leg","Mujina aux cent visages","Mujina","Japon (Lafcadio Hearn, Kwaidan, 1904)","Le légendaire actuel, avec son vrai nom : il prend d’autres visages.",""]],
+al:"<b>Bon</b> : Bunbuku, le blaireau qui rend service. <b>Chaos</b> : la Mujina sans visage."},
+
+{id:"pangolin",nom:"Pangolin",aff:"terre",role:"soin",note:"Rien ici ne reprend les croyances sur ses écailles en médecine : c’est ce qui fait braconner le pangolin.",f:[
+["feu","Peluda","La Peluda","France (La Ferté-Bernard, Sarthe)","La bête qui lançait ses piquants et brûlait les champs de son souffle.","Écailles hérissées, fumée."],
+["vent","Tsuchikorobi","Tsuchikorobi, la bête qui dévale en roulant","Japon (folklore)","Elle roule le long des pentes comme une boule.","Animation de boule déjà prévue.","faible"],
+["foudre","Mušḫuššu","Mušḫuššu, le dragon écailleux de Marduk","Babylone (porte d’Ishtar)","La bête du dieu de l’orage.","Petite corne sur le museau."],
+["eau","Pangolin de pluie","Le pangolin, présage de pluie","Shona, Zimbabwe","Le voir annonce la pluie ; il est offert au chef.","","auto"],
+["flore","Pangolin des Lele","Le pangolin médiateur de la fertilité","Lele, Congo (Mary Douglas, De la souillure, 1966)","Il fait le lien entre les gens et les esprits de la forêt.","","auto"],
+["terre","Tarasque","La Tarasque","Provence (Légende dorée, Tarascon)","Le monstre à carapace hérissée, apprivoisé.","Carapace hérissée."],
+["faune","Ling li","Ling li, la « carpe-dragon » qui piège les fourmis","Chine (Li Shizhen, Bencao gangmu, 1578)","Il ouvre ses écailles pour piéger les fourmis.",""],
+["leg","Chuanshanjia","Chuanshanjia, « l’armure qui perce les montagnes »","Chine","Le légendaire actuel, avec son vrai nom.",""]],
+al:"<b>Bon</b> : la Tarasque apprivoisée. <b>Chaos</b> : la Peluda qui brûle les champs."},
+
+{id:"loup",nom:"Loup gris",aff:"faune",role:"soutien",note:"Le « loup de cendre » du Sergent Dabrel garde son surnom jusqu’à son Éveil.",f:[
+["feu","Sköll","Sköll, le loup qui chasse le soleil","Scandinavie (Edda en prose, Gylfaginning 12)","Il poursuit le soleil à travers le ciel.","Crinière de feu."],
+["vent","Börte Chino","Le loup bleu, ancêtre des Mongols","Mongolie (Histoire secrète des Mongols)","Le loup né du ciel, qui court sur la steppe.","Pelage gris-bleu."],
+["foudre","Lycaon","Lycaon, foudroyé et changé en loup","Grèce (Ovide, Métamorphoses I)","Zeus frappe sa maison de la foudre et en fait un loup.","Cicatrices d’éclair."],
+["eau","Hati","Hati, le loup qui chasse la lune","Scandinavie (Edda en prose, Gylfaginning 12)","La lune qu’il poursuit fait monter les marées.","","faible"],
+["flore","Louve du Ruminal","La louve de Romulus et Rémus, sous le figuier","Rome (Tite-Live I, 4)","La louve nourricière : un vrai soutien.","Feuilles de figuier."],
+["terre","Ōkami de Mitsumine","Le loup gardien de la montagne","Japon (sanctuaire Mitsumine, Chichibu)","Messager sacré des montagnes.",""],
+["faune","Bête du Gévaudan","La Bête du Gévaudan","France (Lozère, 1764–1767)","La bête la plus célèbre de France.","Même squelette, plus massif."],
+["leg","Fenrir","Fenrir","Scandinavie (Edda en prose, Gylfaginning 34)","Le légendaire actuel, avec son vrai nom.","Chaîne brisée."]],
+al:"<b>Bon</b> : la louve du Ruminal, qui nourrit. <b>Chaos</b> : Fenrir, qui dévore."},
+
+{id:"ours",nom:"Ours brun",aff:"faune",role:"tank",f:[
+["feu","Ours qui perdit le feu","L’ours qui possédait le feu et l’abandonna","Alabama-Coushatta (sud-est des États-Unis)","Le feu appartenait à l’ours avant d’être aux hommes.","Braises dans le pelage.","auto"],
+["vent","Otso","Otso, l’ours né près des étoiles","Finlande (Kalevala, chant 46)","Il descend du ciel dans un berceau doré.",""],
+["foudre","Callisto","Callisto, la Grande Ourse","Grèce (Ovide, Métamorphoses II)","Changée en ourse puis placée dans le ciel par Zeus.","Étoiles dans le pelage.","faible"],
+["eau","Nanuq","Nanuq, maître des ours polaires","Inuit (Arctique)","Le maître de la glace et de la mer.","Pelage clair, givre.","auto"],
+["flore","Artio","Artio, la déesse ourse","Gaule (statuette de Muri, près de Berne)","Elle est assise devant une corbeille de fruits.","Fruits et feuillage."],
+["terre","Kim-un kamuy","Kim-un kamuy, dieu des montagnes","Aïnous, Japon","L’ours dieu de la montagne.","","auto"],
+["faune","Ungnyeo","L’ourse qui endura cent jours dans la grotte","Corée (Samguk yusa, mythe de Dangun)","Endurer jusqu’au bout : l’esprit du tank.",""],
+["leg","Bjarki","Bödvar Bjarki, le guerrier-ours","Scandinavie (Saga de Hrólf Kraki)","Le légendaire actuel, avec son vrai nom : un ours géant qui se bat à la place du guerrier.",""]],
+al:"<b>Bon</b> : Artio protectrice. <b>Chaos</b> : la furie de Bjarki."},
+
+{id:"sanglier",nom:"Sanglier",aff:"faune",role:"degats",f:[
+["feu","Gullinbursti","Gullinbursti, le sanglier aux soies d’or","Scandinavie (Edda en prose, Skáldskaparmál)","Ses soies brillent et éclairent la nuit.","Soies dorées lumineuses."],
+["vent","Sanglier d’Érymanthe","Le sanglier du mont enneigé","Grèce (Apollodore II, 4e travail d’Héraclès)","La bête des sommets glacés.","Givre."],
+["foudre","Sanglier de Marishiten","Les sangliers de Marishiten","Japon (bouddhisme japonais)","La déesse de la lumière de l’aube chevauche des sangliers.","Halo de lumière."],
+["eau","Twrch Trwyth","Twrch Trwyth","Pays de Galles (Culhwch ac Olwen, Mabinogion)","Un roi changé en sanglier qui traverse la mer à la nage.","Peigne et ciseaux entre les oreilles."],
+["flore","Sanglier d’Adonis","Le sanglier qui tua Adonis","Grèce (Ovide, Métamorphoses X)","Des anémones naissent du sang versé.","Anémones."],
+["terre","Varaha","Varaha, le sanglier qui soulève la Terre","Inde (Bhagavata Purana)","Il remonte la Terre du fond des eaux sur ses défenses.","Rochers sur les défenses."],
+["faune","Hildisvíni","Hildisvíni, le sanglier de bataille","Scandinavie (Edda, Hyndluljóð)","La monture de guerre de Freyja.",""],
+["leg","Sanglier de Calydon","Le sanglier de Calydon","Grèce (Iliade IX ; Ovide, Métamorphoses VIII)","La bête qui ravagea tout un royaume.",""]],
+al:"<b>Bon</b> : Gullinbursti qui éclaire. <b>Chaos</b> : Calydon qui ravage."}
+];
+
+const TAG={auto:'<span class="tag t-auto">◆ peuple vivant</span>',faible:'<span class="tag t-faible">lien plus faible</span>',"3d":'<span class="tag t-3d">3D délicat</span>'};
+const nav=document.getElementById("sommaire"), main=document.getElementById("animaux");
+for(const a of A){
+  const c=EL[a.aff][1];
+  nav.insertAdjacentHTML("beforeend",`<a href="#${a.id}"><span class="pastille" style="background:${c}"></span>${a.nom}</a>`);
+  let h=`<article class="animal" id="${a.id}" style="--c:${c}"><div class="animal-tete"><h2>${a.nom}</h2><span class="meta">Affinité ${EL[a.aff][0]} · rôle ${ROLE[a.role]} · forme de base : l’animal réel</span>${a.note?`<span class="note">${a.note}</span>`:""}</div>`;
+  h+=`<div class="ligne entete"><span>Élément</span><span>Forme en jeu</span><span>Mythe et source</span><span>Pourquoi, et visuel 3D</span></div>`;
+  for(const [e,nom,my,src,pq,d3,t] of a.f){
+    const [en,ec]=EL[e];
+    h+=`<div class="ligne${e==="leg"?" legende":""}"><span class="el" style="--c:${ec}"><span class="pastille" style="background:${ec}"></span>${e==="leg"?"Légendaire ("+EL[a.aff][0]+" pur)":"Éveil "+en}</span><span class="forme">${nom}${t?TAG[t]:""}</span><span class="mythe">${my}<span class="src">${src}</span></span><span class="pourquoi">${pq}${d3?`<span class="d3">3D : ${d3}</span>`:""}</span></div>`;
+  }
+  h+=`<div class="align"><span class="lab">Alignement (l’aura change déjà, on y ajoute une lecture du mythe)</span><span>${a.al}</span></div></article>`;
+  main.insertAdjacentHTML("beforeend",h);
+}
+</script>

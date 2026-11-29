@@ -1030,6 +1030,14 @@ func _onglet_evolution() -> void:
 	_apercu_evolution(etat)
 
 
+## Le mythe derrière une forme (animaux.json › mythes), en gris sous le détail.
+func _ligne_mythe(a: Dictionary, cle: String) -> String:
+	var m: Dictionary = a.get("mythes", {}).get(cle, {})
+	if m.is_empty():
+		return ""
+	return "\n[color=#93a0ab][i]%s[/i] : %s[/color]" % [m.get("mythe", ""), m.get("recit", "")]
+
+
 ## Où mène l'évolution : les sept éveils de l'animal, et ce qu'elle deviendrait si elle passait le cap maintenant.
 func _apercu_evolution(etat: Dictionary) -> void:
 	var a := Creature.animal(etat.animal)
@@ -1047,7 +1055,7 @@ func _apercu_evolution(etat: Dictionary) -> void:
 		_contenu.add_child(_bouton_ligne(nom_e + ("  · affinité" if el == a.get("affinite", "") else ""), droite,
 			Elements.couleur(el).lightened(0.1) if (actuel or part >= float(r.get("part_eveil", 0.4))) else Color("6b7884"), func(): pass,
 			func(): _detail.text = "[b]%s[/b] · éveil %s\nIl faut qu'au niveau %d, %s pèse au moins %d %% des points d'élément de la créature (aujourd'hui : %d %%)." % [
-				nom_e, Elements.nom(ee), int(r.get("niveau_eveil", 15)), Elements.nom(ee), int(float(r.get("part_eveil", 0.4)) * 100), int(round(part * 100))],
+				nom_e, Elements.nom(ee), int(r.get("niveau_eveil", 15)), Elements.nom(ee), int(float(r.get("part_eveil", 0.4)) * 100), int(round(part * 100))] + _ligne_mythe(a, ee),
 			Icones.element(el, 16, Elements.couleur(el))))
 	_titre_section("STADE 3 · NIVEAU %d" % int(r.get("niveau_forme", 35)))
 	var copie := etat.duplicate(true)

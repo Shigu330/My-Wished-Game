@@ -1,5 +1,7 @@
 <!-- Source : https://claude.ai/artifact/1NtMCd5fic2rUUX42j5dxe (exporté le 28 novembre 2026) -->
 
+> **Mise à jour du 29 novembre 2026 :** les noms des éveils et des formes légendaires ont changé. Chacun s'appuie maintenant sur un vrai mythe : voir [12-evolutions-mythiques.md](12-evolutions-mythiques.md). Les mécaniques ci-dessous restent valables.
+
 Pacte de Cendre · conception v0 · sans code
 
 # Bestiaire du Pacte

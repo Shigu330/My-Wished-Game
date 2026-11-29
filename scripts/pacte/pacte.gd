@@ -170,6 +170,14 @@ func _fiche_heros(id: String) -> String:
 	return t
 
 
+## Le mythe de la forme légendaire (animaux.json › mythes › legendaire).
+func _mythe_legendaire(a: Dictionary) -> String:
+	var m: Dictionary = a.get("mythes", {}).get("legendaire", {})
+	if m.is_empty():
+		return ""
+	return "\n[color=#93a0ab][i]%s[/i] : %s[/color]" % [m.get("mythe", ""), m.get("recit", "")]
+
+
 func _fiche_animal(id: String) -> String:
 	var a := Creature.animal(id)
 	var coul := Elements.couleur(a.affinite).lightened(0.2).to_html(false)
@@ -181,7 +189,7 @@ func _fiche_animal(id: String) -> String:
 	t += "[color=#%s]Dans la nature[/color]\n%s\n\n" % [C_OR.to_html(false), a.get("nature", "")]
 	t += "[color=#%s]Dans les légendes[/color]\n%s\n\n" % [C_OR.to_html(false), a.get("legende", "")]
 	t += "[color=#%s]Forme légendaire[/color] (%s pur) : [b]%s[/b]\n%s\n\n" % [C_OR.to_html(false), Elements.nom(a.affinite),
-		a.get("legendaire", {}).get("nom", ""), a.get("legendaire", {}).get("effet", "")]
+		a.get("legendaire", {}).get("nom", ""), a.get("legendaire", {}).get("effet", "") + _mythe_legendaire(a)]
 	var f := Creature.fiche_combat(Creature.nouvelle(id), "", "avant")
 	t += "[color=#%s]Niveau 1 : PV %d · ATQ %d · DÉF %d · MAG %d · RÉS %d · VIT %d[/color]" % [C_GRIS.to_html(false),
 		f.pv_max, f.attaque, f.defense, f.magie, f.resistance, f.vitesse]
