@@ -307,6 +307,7 @@ static func charger(forcer := false) -> void:
 	heros = d.get("heros", {})
 	# Pièces trouvées en combat : réinscrites dans la table des objets.
 	load("res://scripts/systeme/butin.gd").enregistrer_tous()
+	_migrer_recompenses()
 	if d.has("triche_active"):
 		triche_active = bool(d.triche_active)
 	Journal.info("Sauvegarde chargée (format %d, zone %s)." % [int(d.get("version_format", 1)), zone])
@@ -395,6 +396,33 @@ static func ajouter_objet(objet: String, n := 1) -> void:
 		inventaire.erase(objet)
 	else:
 		inventaire[objet] = q
+
+
+## Récompense permanente d'un héros (gardien, quête) : des points qui s'AJOUTENT à ses stats
+## (etat_heros(id).bonus_stats), au lieu de remplacer la stat comme la console.
+static func renforcer(id_heros: String, bonus: Dictionary) -> void:
+	var e := etat_heros(id_heros)
+	var bs: Dictionary = e.get("bonus_stats", {})
+	for st in bonus:
+		bs[st] = float(bs.get(st, 0.0)) + float(bonus[st])
+	e.bonus_stats = bs
+
+
+## Anciennes sauvegardes : les récompenses étaient écrites comme une stat fixe (base + bonus), ce qui
+## écrasait la croissance du héros. On les convertit en points ajoutés.
+static func _migrer_recompenses() -> void:
+	for id in Donnees.table("voies", "heros"):
+		if not modifs_combattants.has(id):
+			continue
+		var base := Donnees.entree("combattants", "combattants", str(id))
+		var m: Dictionary = modifs_combattants[id]
+		for st in m.keys():
+			var diff := float(m[st]) - float(base.get(st, 0.0))
+			if diff > 0.0 and diff <= 40.0:
+				renforcer(str(id), {st: diff})
+				m.erase(st)
+		if m.is_empty():
+			modifs_combattants.erase(id)
 
 
 static func modifier_stat(id_combattant: String, stat: String, valeur) -> void:

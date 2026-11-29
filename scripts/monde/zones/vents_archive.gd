@@ -202,9 +202,7 @@ func _coeur() -> void:
 		2:
 			Partie.ajouter_objet("methode_pompe")
 			for id in Partie.equipe_active():
-				var base := Donnees.entree("combattants", "combattants", str(id))
-				var modifs: Dictionary = Partie.modifs_combattants.get(str(id), {})
-				Partie.modifier_stat(str(id), "magie", int(modifs.get("magie", base.get("magie", 0))) + 4)
+				Partie.renforcer(str(id), {"magie": 4})
 			await _dire("Cœur de l'Archive", ["Tu fouilles la sphère comme on fouille une poche. Elle se défend, puis cède : des gestes, des chiffres, des schémas de machines.", "La sphère devient grise. Reçu : Méthode des bâtisseurs."])
 	Partie.sauver(chemin_scene(), heros.global_position)
 	recharger()

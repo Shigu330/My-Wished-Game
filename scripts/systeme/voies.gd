@@ -566,6 +566,13 @@ static func fiche(id: String) -> Dictionary:
 		d.bonus_elements = be_h
 	# Arme gravée : ses attaques physiques neutres prennent l'élément du noyau.
 	d.element_arme = Artisanat.gravure(str(e.equipement.get("arme", "")))
+	# Récompenses permanentes (gardiens, quêtes) : des points ajoutés à la base.
+	var bs: Dictionary = Partie.etat_heros(id).get("bonus_stats", {})
+	for s in bs:
+		if origines.has(s):
+			origines[s].equip += float(bs[s])
+			if lignes.has(s):
+				lignes[s].append("%+d pts par les récompenses (gardiens, quêtes)" % int(round(float(bs[s]))))
 	# Total : (base + équipement) × (1 + somme des %), + points pour les stats plates.
 	for s in STATS:
 		var o: Dictionary = origines[s]

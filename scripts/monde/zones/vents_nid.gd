@@ -161,11 +161,7 @@ func _sort() -> void:
 
 
 func _renforcer(id: String, bonus: Dictionary) -> void:
-	var base := Donnees.entree("combattants", "combattants", id)
-	var modifs: Dictionary = Partie.modifs_combattants.get(id, {})
-	for st in bonus:
-		var actuel := float(modifs.get(st, base.get(st, 0)))
-		Partie.modifier_stat(id, st, int(actuel) + int(bonus[st]))
+	Partie.renforcer(id, bonus)
 
 
 ## L'escalier vers l'étage 6 : une rampe de cristal qui monte dans l'orage, fermée par le vent
