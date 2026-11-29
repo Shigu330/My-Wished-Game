@@ -3,7 +3,8 @@
 	"objets": {
 		"baume": {"nom": "Baume", "desc": "Un onguent de sève et de miel. Rend 30 % des PV max.", "prix": 50, "combat": true, "effet": {"soin_pct": 30}},
 		"infusion_sureau": {"nom": "Infusion de sureau", "desc": "La recette de Pernelle. Moral +30 et rend 10 % des PV max.", "prix": 60, "combat": true, "effet": {"moral": 30, "soin_pct": 10}},
-		"remede": {"nom": "Remède", "desc": "Herbes amères. Retire les effets négatifs (poison, lenteur, faiblesse…).", "prix": 40, "combat": true, "effet": {"purge": true}},
+		"remede": {"nom": "Remède", "desc": "Herbes amères. Retire les effets négatifs (poison, lenteur, faiblesse…), mais pas les Blessures graves.", "prix": 40, "combat": true, "effet": {"purge": true}},
+		"bandage": {"nom": "Bandage", "desc": "Lin propre et attelle. Retire la dernière Blessure grave reçue (entaille, côtes fêlées, bras touché…).", "prix": 150, "combat": true, "effet": {"bandage": true}},
 		"baie_sureau": {"nom": "Baie de sureau", "desc": "Petite baie noire et sucrée, cueillie au bord du Bois de Cendre.", "prix": 8},
 		"hache_tobie": {"nom": "Hache de Tobie", "desc": "Une hache de bûcheron au manche gravé d'un T.", "quete": true},
 		"nenuphar_aube": {"nom": "Nénuphar d'aube", "desc": "Une fleur d'eau pâle qui luit faiblement. Elle ne pousse qu'à l'Étang aux rainettes.", "quete": true},

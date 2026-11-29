@@ -132,7 +132,9 @@ func _boucle_combat() -> void:
 		_placer_anneau(_anneau_actif, c)
 		if not c.gardien.is_empty():
 			await _repousse(c)
-		if await _moral_debut_tour(c):
+		if await _sonne(c):
+			pass
+		elif await _moral_debut_tour(c):
 			if c.camp == "heros" and not c.allie:
 				await _tour_joueur(c)
 			else:
@@ -359,7 +361,7 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	Partie.ajouter_objet(id_objet, -1)
 	var textes: PackedStringArray = []
 	if effet.has("soin_pct"):
-		var soin := int(round(cible.pv_max * float(effet.soin_pct) / 100.0))
+		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0)
 		cible.pv = mini(cible.pv_max, cible.pv + soin)
 		_bulle(cible, "+%d" % soin, C_BUFF)
 		textes.append("+%d PV" % soin)
@@ -367,8 +369,17 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 		cible.gagner_moral(float(effet.moral))
 		_bulle(cible, "Moral +%d" % int(effet.moral), C_MORAL, 0.6)
 		textes.append("Moral +%d" % int(effet.moral))
+	if effet.get("bandage", false):
+		var bl: Array = cible.blessures()
+		if bl.is_empty():
+			textes.append("aucune blessure grave à panser")
+		else:
+			var dern: String = str(bl[-1])
+			cible.effets = cible.effets.filter(func(e): return str(e.get("blessure", "")) != dern)
+			_bulle(cible, "Pansé", C_BUFF, 0.95)
+			textes.append("%s pansée" % Donnees.entree("blessures", "blessures", dern).get("nom", dern))
 	if effet.get("purge", false):
-		cible.effets = cible.effets.filter(func(e): return e.valeur > 0.0)
+		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
 		_bulle(cible, "Purgé", C_BUFF, 0.95)
 		textes.append("effets négatifs retirés")
 	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
@@ -887,6 +898,9 @@ func _executer(acteur, id: String, cible) -> void:
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
 				for e in comp.get("effets_soi", []):
 					acteur.ajouter_effet(e, true)
+				if res.critique and cible.vivant() and acteur.camp != cible.camp \
+						and float(res.montant) > cible.pv_max * float(Donnees.valeur("blessures", "seuil_pct", 25)) / 100.0:
+					await _blessure_grave(cible)
 				if not cible.vivant():
 					Sons.jouer("ko")
 					_moral_chute(cible)
@@ -923,8 +937,9 @@ func _executer(acteur, id: String, cible) -> void:
 				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
 			Sons.jouer("soin")
-			cible.pv = mini(cible.pv_max, cible.pv + r.min)
-			_bulle(cible, "+%d" % r.min, C_BUFF)
+			var soigne := _soin_recu(cible, float(r.min))
+			cible.pv = mini(cible.pv_max, cible.pv + soigne)
+			_bulle(cible, "+%d" % soigne, C_BUFF)
 			if comp.has("bouclier_pct"):
 				var pts := int(round(cible.pv_max * float(comp.bouclier_pct) / 100.0))
 				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": float(pts), "tours": 2}, cible == acteur)
@@ -960,7 +975,7 @@ func _executer(acteur, id: String, cible) -> void:
 				textes.append("jauge %+d" % int(comp.jauge))
 			if comp.get("purge", false):
 				var n_avant: int = cible.effets.size()
-				cible.effets = cible.effets.filter(func(x): return x.valeur > 0.0)
+				cible.effets = cible.effets.filter(func(x): return not Combattant.negatif(x) or x.has("blessure"))
 				textes.append("%d effet(s) négatif(s) retiré(s)" % (n_avant - cible.effets.size()))
 				_bulle(cible, "Purifié", C_BUFF, 0.9)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
@@ -1056,6 +1071,50 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 
 
 ## Brûlure, poison et régénération : au début du tour du porteur.
+## Soin reçu, après les Côtes fêlées et autres « soins reçus » (au moins 1).
+func _soin_recu(c, montant: float) -> int:
+	return maxi(1, int(round(montant * maxf(0.0, 1.0 + c.modificateur("soins_recus")))))
+
+
+## Blessure grave (Règles du Pacte) : tirée dans donnees/blessures.json, chacune avec la même chance.
+## La Fortune d'un héros peut relancer le tirage (le nouveau compte, même pire).
+func _blessure_grave(cible) -> void:
+	var table := Donnees.table("blessures", "blessures")
+	if table.is_empty():
+		return
+	var ids: Array = table.keys()
+	var id: String = str(ids[rng.randi() % ids.size()])
+	var pct := 100.0 / ids.size()
+	if await _proposer_fortune(cible, "%s subit une Blessure grave : %s (%.1f %%)." % [cible.nom, table[id].get("nom", id), pct]):
+		id = str(ids[rng.randi() % ids.size()])
+	var b: Dictionary = table[id]
+	var k := 0
+	for e in b.get("effets", []):
+		var eff: Dictionary = (e as Dictionary).duplicate()
+		eff["id"] = "blessure_%s_%d" % [id, k]
+		eff["blessure"] = id
+		cible.ajouter_effet(eff, cible == _actif)
+		k += 1
+	cible.perdre_moral(10.0)
+	Sons.jouer("critique")
+	_bulle(cible, b.get("nom", id), C_DEBUFF, 1.6)
+	_ecrire("[color=#%s]Blessure grave : %s subit %s (%s, %.1f %%).[/color]" % [C_DEBUFF.to_html(false), cible.nom, str(b.get("nom", id)).to_lower(), b.get("desc", ""), pct])
+	_maj_interface()
+	await get_tree().create_timer(0.4).timeout
+
+
+## Sonné : le combattant perd ce tour, puis se reprend.
+func _sonne(c) -> bool:
+	if c.modificateur("sonne") >= 0.0:
+		return false
+	c.effets = c.effets.filter(func(e): return e.stat != "sonne")
+	_bulle(c, "Sonné", C_DEBUFF, 0.8)
+	_ecrire("%s est sonné et perd son tour." % c.nom)
+	_maj_interface()
+	await get_tree().create_timer(0.6).timeout
+	return true
+
+
 func _effets_debut(c) -> void:
 	for e in c.effets.duplicate():
 		if not c.vivant():
@@ -1064,7 +1123,7 @@ func _effets_debut(c) -> void:
 			var d := maxi(1, int(round(c.pv_max * float(e.valeur))))
 			c.pv = maxi(0, c.pv - d)
 			_bulle(c, "−%d" % d, C_DEBUFF, 0.8)
-			_ecrire("%s souffre (%s) : %d dégâts." % [c.nom, "poison" if e.id == "poison" else "brûlure", d])
+			_ecrire("%s souffre (%s) : %d dégâts." % [c.nom, "saignement" if e.get("saignement", false) else ("poison" if e.id == "poison" else "brûlure"), d])
 			if not c.vivant():
 				Sons.jouer("ko")
 				_moral_chute(c)
@@ -1072,7 +1131,7 @@ func _effets_debut(c) -> void:
 				if c.noeud:
 					c.noeud.visible = false
 		elif e.stat == "regen":
-			var g := maxi(1, int(round(c.pv_max * float(e.valeur))))
+			var g := maxi(1, _soin_recu(c, c.pv_max * float(e.valeur)))
 			c.pv = mini(c.pv_max, c.pv + g)
 			_bulle(c, "+%d" % g, C_BUFF, 0.8)
 
@@ -1870,8 +1929,10 @@ func _tag_effet(e: Dictionary) -> String:
 	var nom: String = Combattant.NOMS_STATS.get(e.stat, e.stat)
 	if e.stat == "provoque":
 		return "◆Provoc %d" % e.tours
+	if e.stat == "sonne":
+		return "▼Sonné"
 	if e.stat == "brulure":
-		return "▼%s %d" % ["Poison" if e.get("id", "") == "poison" else "Brûlure", e.tours]
+		return "▼%s %d" % ["Saignement" if e.get("saignement", false) else ("Poison" if e.get("id", "") == "poison" else "Brûlure"), e.tours]
 	if e.stat == "regen":
 		return "▲Régén %d" % e.tours
 	if e.get("jusqu_au_tour", false):

@@ -11,6 +11,7 @@ const NOMS_STATS := {
 	"vitesse": "VIT", "precision": "Précision", "esquive": "Esquive", "critique": "Critique",
 	"degats_crit": "Dégâts crit.", "parade": "Parade", "provoque": "Provocation", "volonte": "VOL",
 	"protege": "Protégé", "renvoi": "Épines", "bouclier": "Bouclier",
+	"sonne": "Sonné", "soins_recus": "Soins reçus",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -137,6 +138,25 @@ func stat(nom_stat: String) -> float:
 	return maxf(b * 0.1, b * (1.0 + m))
 
 
+## Un effet est-il négatif ? Brûlure, poison, saignement et Sonné le sont malgré leur valeur.
+static func negatif(e: Dictionary) -> bool:
+	if e.stat in ["brulure", "sonne"]:
+		return true
+	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque"]:
+		return false
+	return float(e.valeur) < 0.0
+
+
+## Blessures graves en cours (identifiants de donnees/blessures.json), de la plus ancienne à la plus récente.
+func blessures() -> Array:
+	var liste: Array = []
+	for e in effets:
+		var b: String = str(e.get("blessure", ""))
+		if b != "" and not b in liste:
+			liste.append(b)
+	return liste
+
+
 func provoque() -> bool:
 	return modificateur("provoque") > 0.0
 
@@ -181,8 +201,11 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Protégé (%s)" % duree
 	if e.stat == "renvoi":
 		return "Épines %d %% (%s)" % [int(round(e.valeur * 100.0)), duree]
+	if e.stat == "sonne":
+		return "Sonné : perd son prochain tour"
 	if e.stat == "brulure":
-		return "%s %d %% PV/tour (%s)" % ["Poison" if e.get("id", "") == "poison" else "Brûlure", int(round(e.valeur * 100.0)), duree]
+		var quoi := "Saignement" if e.get("saignement", false) else ("Poison" if e.get("id", "") == "poison" else "Brûlure")
+		return "%s %d %% PV/tour (%s)" % [quoi, int(round(e.valeur * 100.0)), duree]
 	if e.stat == "regen":
 		return "Régénération %d %% PV/tour (%s)" % [int(round(e.valeur * 100.0)), duree]
 	if e.stat == "bouclier":

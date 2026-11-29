@@ -1,0 +1,12 @@
+{
+  "_doc": "Blessures graves (Règles du Pacte) : quand un critique enlève plus de « seuil_pct » % des PV max de la cible, elle tire une blessure de la table, chacune avec le même poids. Chaque blessure pose ses effets (stat, valeur, tours) comme une compétence. Le Bandage retire une blessure ; le Remède ne les retire pas.",
+  "seuil_pct": 25,
+  "blessures": {
+    "entaille": {"nom": "Entaille profonde", "desc": "Saignement : 5 % des PV max par tour.", "effets": [{"stat": "brulure", "valeur": 0.05, "tours": 3, "saignement": true}]},
+    "sonne": {"nom": "Sonné", "desc": "Perd son prochain tour.", "effets": [{"stat": "sonne", "valeur": -1.0, "tours": 1}]},
+    "jambe": {"nom": "Jambe touchée", "desc": "VIT −25 %.", "effets": [{"stat": "vitesse", "valeur": -0.25, "tours": 3}]},
+    "bras": {"nom": "Bras touché", "desc": "ATQ et MAG −20 %.", "effets": [{"stat": "attaque", "valeur": -0.2, "tours": 3}, {"stat": "magie", "valeur": -0.2, "tours": 3}]},
+    "commotion": {"nom": "Commotion", "desc": "Précision −20 points.", "effets": [{"stat": "precision", "valeur": -20.0, "tours": 3}]},
+    "cotes": {"nom": "Côtes fêlées", "desc": "DÉF −20 %, soins reçus −20 %.", "effets": [{"stat": "defense", "valeur": -0.2, "tours": 3}, {"stat": "soins_recus", "valeur": -0.2, "tours": 3}]}
+  }
+}
