@@ -1724,6 +1724,60 @@
 				"hurlement"
 			]
 		},
+		"allie_mareux": {
+			"camp": "allies",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_mareux",
+			"nom": "Harponneurs mareux",
+			"role": "les Mareux",
+			"elements": [
+				"eau"
+			],
+			"rangee": "avant",
+			"pv_max": 460,
+			"attaque": 38,
+			"defense": 26,
+			"magie": 16,
+			"resistance": 22,
+			"vitesse": 14,
+			"volonte": 30,
+			"niveau": 24,
+			"competences": [
+				"harpon",
+				"harpon",
+				"attaque"
+			]
+		},
+		"allie_forgerons": {
+			"camp": "allies",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_forgeron",
+			"nom": "Forgerons libres",
+			"role": "les Forgerons",
+			"elements": [
+				"feu"
+			],
+			"rangee": "avant",
+			"pv_max": 520,
+			"attaque": 42,
+			"defense": 30,
+			"magie": 12,
+			"resistance": 18,
+			"vitesse": 12,
+			"volonte": 30,
+			"niveau": 24,
+			"competences": [
+				"coup_de_marteau",
+				"coup_de_marteau",
+				"attaque"
+			]
+		},
 		"chasseur_appeles": {
 			"camp": "ennemis",
 			"precision": 95.0,

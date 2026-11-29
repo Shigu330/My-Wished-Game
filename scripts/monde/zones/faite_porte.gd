@@ -262,6 +262,10 @@ func _scene_legate() -> void:
 		lignes.append("Sorin sort de derrière toi, l'épée à la main. La Légate le regarde à peine. « Toi. Tu aurais dû rester à terre. »")
 	if Quetes_finie("colliers_faitiers"):
 		lignes.append("Sur la colline, des silhouettes se lèvent dans l'herbe, l'arc à la main. Les Faîtiers.")
+	if str(Partie.drapeaux.get("dilemme_bassins", "")) == "dire":
+		lignes.append("Des harpons cognent contre la pierre de l'escalier. Les Mareux sont montés, comme ils l'avaient promis. « On a une dette, Appelé. »")
+	if str(Partie.drapeaux.get("dilemme_fournaises", "")) == "retourner":
+		lignes.append("Derrière eux, des marteaux encore rouges. Les Forgerons libres de la Fosse. « Personne ne viendra plus nous prendre. Pas même elle. »")
 	if Partie.compter_sorts("libere") >= 3:
 		lignes.append("Autour de toi, l'air se met à bouger : les gardiens que tu as libérés sont venus. Tu les sens sans les voir.")
 	lignes.append("« Finissons-en. »")

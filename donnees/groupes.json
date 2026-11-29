@@ -1149,7 +1149,19 @@
 					"au_moins": 3
 				},
 				{
-					"id": "allie_faitiers"
+					"id": "allie_faitiers",
+					"drapeau": "quete_colliers_faitiers",
+					"valeur": "finie"
+				},
+				{
+					"id": "allie_mareux",
+					"drapeau": "dilemme_bassins",
+					"valeur": "dire"
+				},
+				{
+					"id": "allie_forgerons",
+					"drapeau": "dilemme_fournaises",
+					"valeur": "retourner"
 				}
 			]
 		},
@@ -1175,7 +1187,19 @@
 					"au_moins": 3
 				},
 				{
-					"id": "allie_faitiers"
+					"id": "allie_faitiers",
+					"drapeau": "quete_colliers_faitiers",
+					"valeur": "finie"
+				},
+				{
+					"id": "allie_mareux",
+					"drapeau": "dilemme_bassins",
+					"valeur": "dire"
+				},
+				{
+					"id": "allie_forgerons",
+					"drapeau": "dilemme_fournaises",
+					"valeur": "retourner"
 				}
 			]
 		},
