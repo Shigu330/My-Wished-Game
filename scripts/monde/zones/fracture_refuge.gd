@@ -219,10 +219,15 @@ func _apres_dilemme(nom: String, choix: String) -> void:
 			[
 				{"texte": "Le laisser mener les Cavés", "detail": "Aren laisse son frère choisir sa route. Il repart l'esprit léger. · Aren : Bon"},
 				{"texte": "Le ramener à Souchebrune", "detail": "Joran redescend au hameau avec une escorte de Cavés. Aren devient le mur des siens. · Aren : Neutre"},
+				{"texte": "Le ramener de force", "detail": "Aren ne demande pas. Il attache son frère et le ramène au hameau, malgré les Cavés. Joran ne le lui pardonnera pas. · Aren : Chaos −10"},
 			])
-		Partie.drapeaux["joran_aren"] = ["mener", "rentrer"][j]
+		var val: String = ["mener", "rentrer", "forcer"][j]
+		Partie.choix_heros("aren", "joran_aren", val, [10, 0, -10][j])
+		Partie.drapeaux["joran_aren"] = val
 		await _dire("Joran", [
-			"« Tu as grandi, petit frère. Va. Je tiendrai la roche. »" if j == 0 else "« D'accord. Je rentre voir mère. Mais je reviendrai, Aren. Ils ont besoin de moi ici. »",
+			["« Tu as grandi, petit frère. Va. Je tiendrai la roche. »",
+			"« D'accord. Je rentre voir mère. Mais je reviendrai, Aren. Ils ont besoin de moi ici. »",
+			"« Lâche-moi ! … Six ans au cachot, et c'est mon propre frère qui me met une corde au cou. »"][j],
 		])
 
 

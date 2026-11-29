@@ -131,11 +131,16 @@ func _epilogues() -> String:
 		if e.is_empty():
 			continue
 		var nom := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
-		lignes.append("[b][color=#%s]%s[/color][/b] · %s" % [or_pale, nom, e.get(Partie.alignement(str(id)), e.neutre)])
+		var txt: String = e.get(Partie.alignement(str(id)), e.neutre)
+		if str(id) == "aren":
+			txt = epilogue_aren(Partie.alignement("aren"))
+		lignes.append("[b][color=#%s]%s[/color][/b] · %s" % [or_pale, nom, txt])
 	if Partie.drapeaux.get("joran_mort", false):
 		lignes.append("[b][color=#%s]Joran[/color][/b] · Son nom est gravé à l'entrée de la galerie effondrée. Les Cavés y laissent une lampe allumée." % or_pale)
 	elif str(Partie.drapeaux.get("joran_aren", "")) == "rentrer":
 		lignes.append("[b][color=#%s]Joran[/color][/b] · Il est rentré à Souchebrune. Il coupe du bois avec son père, et regarde souvent la Montée." % or_pale)
+	elif str(Partie.drapeaux.get("joran_aren", "")) == "forcer":
+		lignes.append("[b][color=#%s]Joran[/color][/b] · Ramené de force à Souchebrune. Il regarde la Montée tous les soirs, et les Cavés ont gardé sa lampe allumée." % or_pale)
 	elif Partie.drapeaux.get("joran_libre", false):
 		lignes.append("[b][color=#%s]Joran[/color][/b] · Il mène les Cavés libres. La Fracture a des lampes à chaque galerie, maintenant." % or_pale)
 	if Partie.drapeaux.get("sorin_sauve", false):
@@ -154,6 +159,45 @@ func _epilogues() -> String:
 		"couper":
 			lignes.append("[b][color=#%s]Hesk[/color][/b] · Elle est rentrée à Ostrade. On ne sait pas si sa fille respire encore." % or_pale)
 	return "\n\n".join(lignes)
+
+
+## L'épilogue d'Aren dépend aussi de ce qu'est devenu Joran (mort, rentré, ramené de force, libre, jamais retrouvé).
+static func epilogue_aren(al: String) -> String:
+	var etat := "perdu"
+	if Partie.drapeaux.get("joran_mort", false):
+		etat = "mort"
+	elif str(Partie.drapeaux.get("joran_aren", "")) in ["rentrer", "forcer"]:
+		etat = str(Partie.drapeaux.joran_aren)
+	elif Partie.drapeaux.get("joran_libre", false):
+		etat = "libre"
+	var t := {
+		"mort": {
+			"bon": "Aren a gravé le nom de Joran à l'entrée de la galerie. Puis il est parti devant, l'esprit léger pour la première fois. Il dit qu'il marche pour deux.",
+			"neutre": "Aren rentre seul à Souchebrune et devient le mur du hameau : rien ne passe la lisière sans qu'il le sache. Plus personne ne prend la Montée sans lui.",
+			"chaos": "Aren a perdu un frère. Il garde les autres si près que sa protection devient une prison, et le hameau baisse les yeux quand il passe.",
+		},
+		"rentrer": {
+			"bon": "Joran est rentré, et Aren l'a laissé choisir sa vie au hameau. Pour la première fois, il part devant sans se retourner.",
+			"neutre": EPILOGUES.aren.neutre,
+			"chaos": EPILOGUES.aren.chaos,
+		},
+		"forcer": {
+			"bon": "Aren a fini par enlever la garde devant la porte de Joran. Ils ne se parlent pas encore, mais ils fendent le bois ensemble.",
+			"neutre": "Aren a ramené Joran de force. Il devient le mur du hameau, et son frère le premier prisonnier de ce mur.",
+			"chaos": EPILOGUES.aren.chaos,
+		},
+		"libre": {
+			"bon": EPILOGUES.aren.bon,
+			"neutre": "Joran mène les Cavés, Aren tient la lisière de Souchebrune. Une fois par saison, l'un descend ou l'autre monte, et ils parlent jusqu'au matin.",
+			"chaos": "Aren ne lâche plus personne. Il est monté à la Fracture pour ramener Joran de force ; les Cavés lui ont fermé leurs galeries.",
+		},
+		"perdu": {
+			"bon": "Aren n'a pas retrouvé Joran. Il redescend chaque saison fouiller les galeries, sans colère, et revient avec des lampes pour ceux qu'il croise.",
+			"neutre": "Aren devient le mur de Souchebrune. Il n'a pas retrouvé Joran, et il ne laisse plus personne prendre la Montée seul.",
+			"chaos": "Aren n'a pas retrouvé Joran. Il garde les autres si près que sa protection devient une prison.",
+		},
+	}
+	return str(t[etat].get(al, t[etat].neutre))
 
 
 func _dehors_texte(fin: String) -> String:
