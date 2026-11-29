@@ -65,6 +65,9 @@ var _cartes := {}  # combattant -> {panneau, barre, pv, effets}
 var _anneau_actif: MeshInstance3D
 var _anneau_cible: MeshInstance3D
 var _liste_ennemis: VBoxContainer
+## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
+var fortune := {}
+signal _fortune_choisie(oui: bool)
 
 
 func _ready() -> void:
@@ -101,6 +104,9 @@ func _boucle_combat() -> void:
 			else:
 				c.jauge = 0.0
 		_ecrire("[color=#%s]Attaque surprise ! Le groupe frappe le premier.[/color]" % C_OR.to_html(false))
+	for c in combattants:
+		if c.camp == "heros" and not c.creature:
+			fortune[str(c.id)] = 1
 	while not _fini:
 		var c = _prochain()
 		if c == null:
@@ -181,6 +187,11 @@ func _moral_debut_tour(c) -> bool:
 		return true
 	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
 		return true
+	if await _proposer_fortune(c, "%s panique et va perdre son tour (%d %%)." % [c.nom, int(Combattant.CHANCE_PANIQUE)]):
+		if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
+			_ecrire("%s se reprend." % c.nom)
+			return true
+		_ecrire("La relance ne suffit pas.")
 	if c.sauvage:
 		c.enfui = true
 		_bulle(c, "S'enfuit", C_GRIS)
@@ -671,6 +682,12 @@ func _executer(acteur, id: String, cible) -> void:
 		"degats":
 			await _elan(acteur, cible)
 			var res := Regles.resoudre(r, rng)
+			if (not res.touche or res.get("pare", false)) and not r.nourrit:
+				if await _proposer_fortune(acteur, "%s %s %s avec %s." % [acteur.nom, "rate" if not res.touche else "se fait parer par", cible.nom, comp.nom]):
+					res = Regles.resoudre(r, rng)
+			elif res.critique and acteur.camp != cible.camp:
+				if await _proposer_fortune(cible, "%s va subir un coup critique de %s (%d dégâts)." % [cible.nom, acteur.nom, res.montant]):
+					res = Regles.resoudre(r, rng)
 			if not res.touche:
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
@@ -729,7 +746,10 @@ func _executer(acteur, id: String, cible) -> void:
 					t.tween_callback(func(): cible.noeud.visible = false)
 		"capture":
 			await _elan(acteur, cible)
-			if rng.randf() * 100.0 < r.touche:
+			var reussi: bool = rng.randf() * 100.0 < r.touche
+			if not reussi and await _proposer_fortune(acteur, "%s n'arrive pas à apprivoiser %s (%d %%)." % [acteur.nom, cible.nom, int(round(r.touche))]):
+				reussi = rng.randf() * 100.0 < r.touche
+			if reussi:
 				cible.enfui = true
 				var etat := Creature.nouvelle(cible.animal)
 				etat.niveau = cible.niveau
@@ -787,6 +807,43 @@ func _executer(acteur, id: String, cible) -> void:
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
 	_maj_interface()
 	await get_tree().create_timer(0.45).timeout
+
+
+## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi.
+func _proprio_fortune(c) -> String:
+	if c.camp != "heros":
+		return ""
+	return str(c.maitre) if c.creature else str(c.id)
+
+
+## Fortune : propose au joueur de relancer un jet qui tourne mal pour ce combattant.
+## Renvoie true si le point est dépensé (le jet doit être relancé). Refuser garde le point.
+func _proposer_fortune(c, texte: String) -> bool:
+	var h := _proprio_fortune(c)
+	if h == "" or int(fortune.get(h, 0)) <= 0 or _fini:
+		return false
+	if Partie.simulation:
+		fortune[h] = int(fortune[h]) - 1
+		return true
+	if Partie.controleur(h) != "local":
+		return false
+	var menu_avant = _c_au_menu
+	_vider_menu()
+	_titre_menu.text = "Fortune de %s (%d)" % [h.capitalize(), int(fortune[h])]
+	_ecrire("[color=#%s]%s[/color]" % [C_OR.to_html(false), texte])
+	var oui := _bouton("Relancer le jet (Fortune)", C_OR, func(): _fortune_choisie.emit(true), "1 / combat")
+	oui.focus_entered.connect(func(): _montrer_fiche("[b]Fortune[/b]\n%s\nChaque héros a 1 point de Fortune par combat : il relance un jet qui le concerne, lui ou sa créature (toucher, critique subi, apprivoisement, panique). Le nouveau jet compte, même s'il est pire." % texte))
+	_bouton("Garder le résultat", C_GRIS, func(): _fortune_choisie.emit(false))
+	_retour = func(): _fortune_choisie.emit(false)
+	_focus_premier()
+	var choix: bool = await _fortune_choisie
+	_vider_menu()
+	_c_au_menu = menu_avant
+	if choix:
+		fortune[h] = int(fortune[h]) - 1
+		_bulle(c, "Fortune", C_OR, 1.2)
+		_ecrire("[color=#%s]%s use de sa Fortune : on relance.[/color]" % [C_OR.to_html(false), h.capitalize()])
+	return choix
 
 
 ## Qui protège ce combattant (effet « protege » posé par un allié encore debout), sinon null.
@@ -1125,6 +1182,9 @@ func _fiche_combattant(c) -> String:
 	var elems := ", ".join(c.elements.map(func(e): return "[color=#%s]%s[/color]" % [Elements.couleur(e).to_html(false), Elements.nom(e)]))
 	var t := "[color=#%s][b]%s[/b][/color]  %s · %s · rangée %s\n" % [
 		titre_col, c.nom, c.role.capitalize(), elems, "avant" if c.rangee == "avant" else "arrière"]
+	if _proprio_fortune(c) != "":
+		t += "Fortune : %d relance%s pour ce combat (partagée avec %s)\n" % [int(fortune.get(_proprio_fortune(c), 0)),
+			"" if int(fortune.get(_proprio_fortune(c), 0)) <= 1 else "s", "sa créature" if not c.creature else _proprio_fortune(c).capitalize()]
 	if c.creature:
 		t += "Créature de %s · niveau %d" % [c.maitre.capitalize(), c.niveau]
 		if not c.bonus_elements.is_empty():
