@@ -20,7 +20,7 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Voies", "Équipement", "Créature", "Pacte", "Sac", "Journal"]
+const ONGLETS := ["Statistiques", "Compétences", "Voies", "Équipement", "Créature", "Pacte", "Sac", "Journal", "Codex"]
 
 ## Ce que veut dire chaque stat, pour la ligne de détail.
 const SENS := {
@@ -241,7 +241,7 @@ func _choisir(cle: String) -> void:
 
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
 const TITRES := {"Statistiques": "Héros", "Compétences": "Héros", "Voies": "Voies", "Équipement": "Équipement",
-	"Créature": "Créatures", "Pacte": "Pacte", "Sac": "Sac", "Journal": "Journal"}
+	"Créature": "Créatures", "Pacte": "Pacte", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
 
 
 func _choisir_onglet(i: int) -> void:
@@ -404,6 +404,8 @@ func _maj_contenu() -> void:
 			_onglet_sac()
 		"Journal":
 			_onglet_journal()
+		"Codex":
+			_onglet_codex()
 
 
 # --- Statistiques ---
@@ -1027,6 +1029,125 @@ func _onglet_journal() -> void:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(t)
 		_contenu.add_child(_espace(10))
+
+
+# --- Codex (facultatif : bestiaire, éléments, règles) ---
+
+const ROLES_CODEX := {"degats": "dégâts", "tank": "rempart", "soin": "soutien", "soutien": "soutien", "controle": "contrôle"}
+
+
+func _onglet_codex() -> void:
+	var animaux := Donnees.table("animaux", "animaux")
+	var vus := 0
+	for a in animaux:
+		if Partie.bestiaire.has(a):
+			vus += 1
+	_titre_section("BESTIAIRE · %d / %d ANIMAUX VUS" % [vus, animaux.size()])
+	var premier: Control = null
+	for a in animaux:
+		var id: String = a
+		var fiche: Dictionary = animaux[id]
+		var vu := Partie.bestiaire.has(id)
+		var el := str(fiche.get("affinite", "neutre"))
+		var droite := ""
+		if vu:
+			var cap := int(Partie.bestiaire[id].get("captures", 0))
+			droite = Elements.nom(el) + (" · %d apprivoisé%s" % [cap, "s" if cap > 1 else ""] if cap > 0 else "")
+		var b := _bouton_ligne(str(fiche.get("nom", id)) if vu else "???", droite,
+			Elements.couleur(el) if vu else Color("4c5a66"), func(): pass, func(): _detail.text = _codex_animal(id))
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+	var ennemis: Array = Partie.drapeaux.get("codex_ennemis", [])
+	if not ennemis.is_empty():
+		_titre_section("ADVERSAIRES RENCONTRÉS · %d" % ennemis.size())
+		for e in ennemis:
+			var eid := str(e)
+			var d := Donnees.entree("combattants", "combattants", eid)
+			var els: Array = d.get("elements", ["neutre"])
+			var el0 := str(els[0]) if not els.is_empty() else "neutre"
+			_contenu.add_child(_bouton_ligne(str(d.get("nom", eid)), Elements.nom(el0), Elements.couleur(el0), func(): pass,
+				func(): _detail.text = _codex_ennemi(eid)))
+	_titre_section("ÉLÉMENTS")
+	for el in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
+		var e: String = el
+		_contenu.add_child(_bouton_ligne(Elements.nom(e), "", Elements.couleur(e), func(): pass, func(): _detail.text = _codex_element(e)))
+	_titre_section("RÈGLES DU PACTE")
+	for r in REGLES_CODEX:
+		var regle: Array = r
+		_contenu.add_child(_bouton_ligne(regle[0], "", Charte.couleur("ivoire"), func(): pass,
+			func(): _detail.text = "[b]%s[/b]\n%s" % [regle[0], regle[1]]))
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+func _codex_animal(id: String) -> String:
+	if not Partie.bestiaire.has(id):
+		return "[color=#93a0ab]Animal encore jamais croisé. Il vit quelque part dans la Tour.[/color]"
+	var f := Donnees.entree("animaux", "animaux", id)
+	var el := str(f.get("affinite", "neutre"))
+	var t := "[color=#%s]%s[/color] · affinité %s · %s\n" % [Elements.couleur(el).to_html(false), f.get("nom", id), Elements.nom(el),
+		ROLES_CODEX.get(str(f.get("role", "")), str(f.get("role", "")))]
+	var pentes: PackedStringArray = []
+	var p: Dictionary = f.get("pente_stats", {})
+	for st in p:
+		pentes.append("%s %+d %%" % [Combattant.NOMS_STATS.get(st, st), int(round(float(p[st]) * 100.0))])
+	if not pentes.is_empty():
+		t += "Croissance : %s\n" % ", ".join(pentes)
+	t += str(f.get("nature", "")) + "\n[color=#93a0ab]" + str(f.get("legende", "")) + "[/color]"
+	return t
+
+
+func _codex_ennemi(id: String) -> String:
+	var d := Donnees.entree("combattants", "combattants", id)
+	var t := "[b]%s[/b]\n" % d.get("nom", id)
+	var els: PackedStringArray = []
+	for e in d.get("elements", []):
+		els.append(Elements.nom(str(e)))
+	if not els.is_empty():
+		t += "Éléments : %s\n" % ", ".join(els)
+	var faibles: PackedStringArray = []
+	var forts: PackedStringArray = []
+	for att in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
+		var m := Elements.multiplicateur(att, d.get("elements", []))
+		if m > 1.0:
+			faibles.append("%s ×%s" % [Elements.nom(att), str(m)])
+		elif m < 1.0:
+			forts.append("%s %s" % [Elements.nom(att), "le soigne" if m < 0.0 else "×" + str(m)])
+	if not faibles.is_empty():
+		t += "Craint : %s\n" % ", ".join(faibles)
+	if not forts.is_empty():
+		t += "Résiste : %s" % ", ".join(forts)
+	return t
+
+
+func _codex_element(e: String) -> String:
+	var mots := {"domine": [], "legere": [], "neprendpas": [], "nourrit": []}
+	var rel: Dictionary = Donnees.table("elements", "relations").get(e, {})
+	for cible in rel:
+		if mots.has(str(rel[cible])):
+			mots[str(rel[cible])].append(Elements.nom(str(cible)))
+	var t := "[b][color=#%s]%s[/color][/b] en attaque :\n" % [Elements.couleur(e).to_html(false), Elements.nom(e)]
+	var noms := {"domine": "Domine (+1 point)", "legere": "Léger avantage (+0,5)", "neprendpas": "Ne prend pas (−1)", "nourrit": "Nourrit, soigne (−2)"}
+	for k in ["domine", "legere", "neprendpas", "nourrit"]:
+		if not mots[k].is_empty():
+			t += "%s : %s\n" % [noms[k], ", ".join(PackedStringArray(mots[k]))]
+	t += "[color=#93a0ab]Les points de chaque élément de la cible s'additionnent : 2 et plus ×2 · 1 ×1,5 · 0,5 ×1,2 · −0,5 ×0,8 · −1 ×0,5 · −2 la cible est soignée.[/color]"
+	return t
+
+
+const REGLES_CODEX := [
+	["Toucher", "Chance de toucher = PRÉ de l'attaquant − ESQ de la cible (+ bonus de la compétence), entre 5 % et 100 %. Le pourcentage affiché est le vrai : aucun dé caché."],
+	["Dégâts", "Puissance × ATQ (ou MAG) × 2 × 30 / (30 + DÉF (ou RÉS)) × élément, puis ±5 % de hasard. Plus la défense monte, moins chaque point compte."],
+	["Critique", "Chance = CRIT de l'attaquant. Un critique multiplie les dégâts par 1 + DÉG. CRIT / 100 et fait perdre 5 de moral à la cible."],
+	["Parade", "Contre une attaque physique au corps à corps seulement : chance = PARADE de la cible (95 % au plus). Une parade annule le coup et coûte 5 de moral à l'attaquant."],
+	["Jauge de tour", "Chaque instant, la jauge de chacun monte de sa VIT ; à 1000, il joue. Au départ, la jauge vaut VIT × 10. Passer garde la moitié de la jauge."],
+	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique ou une parade, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],
+	["Fortune", "Chaque héros a 1 point de Fortune par combat, partagé avec sa créature. Il relance un jet raté ou paré, un critique subi, un apprivoisement manqué ou une panique. Le nouveau jet compte, même s'il est pire. Refuser garde le point."],
+	["Apprivoiser", "Chance = 10 % + 50 % × la part de PV perdus, +10 % si la bête est ébranlée, +30 % si elle panique, entre 5 % et 95 %."],
+	["Améliorations", "Chaque niveau gagné donne 3 points d'amélioration à dépenser dans l'onglet Statistiques. La n-ième amélioration d'une même stat coûte n points, moitié prix (arrondi au-dessus) si une de vos Voies au rang Initié ou plus compte cette stat. On peut tout rendre hors combat."],
+	["Repos", "Les PV perdus restent d'un combat à l'autre. Un feu de camp, le sanctuaire ou un remède les rend. Après une défaite, tout le groupe se relève reposé."],
+]
 
 
 func _espace(h: int) -> Control:

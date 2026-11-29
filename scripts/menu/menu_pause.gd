@@ -11,7 +11,7 @@ const MENU := "res://scenes/menu/menu_principal.tscn"
 
 ## Rubriques du menu pause : [libellé, onglet du menu du groupe].
 const RUBRIQUES := [["Héros", "Statistiques"], ["Créatures", "Créature"], ["Voies", "Voies"],
-	["Équipement", "Équipement"], ["Sac", "Sac"], ["Journal", "Journal"]]
+	["Équipement", "Équipement"], ["Sac", "Sac"], ["Journal", "Journal"], ["Codex", "Codex"]]
 
 var _info: Label
 var _premier: Button
@@ -31,10 +31,10 @@ func _ready() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_preset(Control.PRESET_CENTER)
 	p.custom_minimum_size = Vector2(380, 0)
-	p.position = Vector2(-190, -300)
+	p.position = Vector2(-190, -345)
 	racine.add_child(p)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 5)
 	p.add_child(col)
 	var t := Label.new()
 	t.text = "Pause"

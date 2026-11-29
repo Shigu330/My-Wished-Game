@@ -107,6 +107,12 @@ func _boucle_combat() -> void:
 	for c in combattants:
 		if c.camp == "heros" and not c.creature:
 			fortune[str(c.id)] = 1
+		elif c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
+			var vus: Array = Partie.drapeaux.get("codex_ennemis", [])
+			var base := str(c.id).get_slice("#", 0)
+			if Donnees.entree("combattants", "combattants", base).size() > 0 and not base in vus:
+				vus.append(base)
+				Partie.drapeaux["codex_ennemis"] = vus
 	while not _fini:
 		var c = _prochain()
 		if c == null:
