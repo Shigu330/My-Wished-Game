@@ -2003,6 +2003,9 @@ func _gagner_fusion(c, part: float, regle: String) -> void:
 	var cfg := _cfg_fusion()
 	var mx := float(cfg.get("max", 100))
 	var mult := 1.0 + float(h.speciaux.get("jauge_fusion", 0.0))
+	# Charme du lien (porté par la créature) : la jauge de fusion monte plus vite.
+	if not Partie.creature(str(h.id)).is_empty():
+		mult += Creature.bonus_charme(Partie.creature(str(h.id)), "jauge_fusion")
 	if _role_fusion(h) != _role_fusion(cr):
 		mult += float(Donnees.valeur("fusion", "roles_differents", 0.15))
 	var avant := float(_jauge_fusion.get(id, 0.0))

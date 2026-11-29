@@ -79,6 +79,8 @@ static func apprendre(c: Dictionary, id_comp: String, remplacer := "") -> bool:
 		var poids := float(comp.get("points", 1.0))
 		if e == animal(c.animal).get("affinite", ""):
 			poids *= float(regles().get("affinite_points", 1.25))
+		# Charme de croissance : plus de points d'évolution.
+		poids *= 1.0 + bonus_charme(c, "points_evolution")
 		c.points[e] = float(c.points.get(e, 0.0)) + poids
 	return true
 
@@ -314,4 +316,61 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 				mult += float(regles().get("voie_neutre_bonus", 0.10))
 		v *= mult
 		d[s] = int(round(v)) if not s in STATS_PLATES else v
+	# Équipement de créature (Harnais, Charme) : stats de base, puis % additifs.
+	var pct := {}
+	for em in EMPLACEMENTS:
+		var o := str(c.get("equipement", {}).get(em, ""))
+		var eq: Dictionary = Donnees.entree("objets", "objets", o).get("equipement", {})
+		if eq.is_empty():
+			continue
+		for s in eq.get("stats", {}):
+			if d.has(s):
+				d[s] = d[s] + (int(eq.stats[s]) if not s in STATS_PLATES else float(eq.stats[s]))
+		for src in [eq.get("mods", {}), eq.get("affixes", {})]:
+			for s in src:
+				if str(s).ends_with("_pct"):
+					pct[str(s).trim_suffix("_pct")] = float(pct.get(str(s).trim_suffix("_pct"), 0.0)) + float(src[s])
+				elif d.has(s):
+					d[s] = d[s] + float(src[s])
+		var cr: Dictionary = eq.get("creature", {})
+		for el in cr.get("degats_element", {}):
+			d.bonus_elements[el] = float(d.bonus_elements.get(el, 0.0)) + float(cr.degats_element[el])
+	for s in pct:
+		if d.has(s) and not s in STATS_PLATES:
+			d[s] = int(round(float(d[s]) * (1.0 + float(pct[s]))))
 	return d
+
+
+# --- Équipement (Harnais et Charme) ---
+
+const EMPLACEMENTS := ["harnais", "charme"]
+const NOMS_EMPLACEMENTS := {"harnais": "Harnais", "charme": "Charme"}
+
+
+static func equipement(c: Dictionary) -> Dictionary:
+	return c.get("equipement", {})
+
+
+## Bonus propre aux créatures d'un charme porté : points_evolution, jauge_fusion…
+static func bonus_charme(c: Dictionary, cle: String) -> float:
+	var o := str(equipement(c).get("charme", ""))
+	return float(Donnees.entree("objets", "objets", o).get("equipement", {}).get("creature", {}).get(cle, 0.0))
+
+
+## Équipe une pièce du sac (ou retire avec ""). L'ancienne retourne dans le sac.
+static func equiper(c: Dictionary, emplacement: String, id_objet: String) -> bool:
+	var Partie := load("res://scripts/systeme/partie.gd")
+	if id_objet != "":
+		var eq: Dictionary = Donnees.entree("objets", "objets", id_objet).get("equipement", {})
+		if int(Partie.inventaire.get(id_objet, 0)) <= 0 or str(eq.get("emplacement", "")) != emplacement:
+			return false
+	var e: Dictionary = c.get("equipement", {})
+	var ancien := str(e.get(emplacement, ""))
+	if ancien != "":
+		Partie.ajouter_objet(ancien, 1)
+		e.erase(emplacement)
+	if id_objet != "":
+		Partie.ajouter_objet(id_objet, -1)
+		e[emplacement] = id_objet
+	c["equipement"] = e
+	return true

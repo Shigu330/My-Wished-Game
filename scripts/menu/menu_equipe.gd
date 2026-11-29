@@ -25,7 +25,7 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
 const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte"]
-const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution"]
+const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution", "Équipement"]
 ## Onglets communs au groupe : ils prennent toute la largeur.
 const GROUPE := ["Réserve", "Sac", "Journal", "Codex"]
 
@@ -1244,7 +1244,7 @@ var _emplacement_choisi := ""
 func _onglet_equipement() -> void:
 	var id := _heros_sel()
 	if id == "":
-		_contenu.add_child(_label("Une créature ne porte pas d'équipement (harnais et charmes : plus tard).", 15, Charte.couleur("brume")))
+		_equipement_creature()
 		return
 	if _emplacement_choisi != "":
 		_liste_pieces(id, _emplacement_choisi)
@@ -1273,6 +1273,82 @@ func _onglet_equipement() -> void:
 			premier = b
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+## Créature : deux emplacements, Harnais et Charme.
+func _equipement_creature() -> void:
+	var etat: Dictionary = _c[_sel].get("etat", {})
+	if etat.is_empty():
+		return
+	var aide := _label("Une créature porte un Harnais (DÉF, RÉS, PV) et un Charme (évolution, fusion, dégâts d'un élément). Entrée : changer.", 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	var premier: Button = null
+	if _emplacement_choisi != "":
+		var em_c := _emplacement_choisi
+		_contenu.add_child(_label("%s — choisir" % Creature.NOMS_EMPLACEMENTS.get(em_c, em_c), 18, Charte.couleur("or_pale"), "titre"))
+		for o in Partie.inventaire.keys():
+			var oo := str(o)
+			if str(Voies.objet(oo).get("equipement", {}).get("emplacement", "")) != em_c or int(Partie.inventaire[o]) <= 0:
+				continue
+			var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], "", Charte.couleur("ivoire"),
+				func():
+					Creature.equiper(etat, em_c, oo)
+					_emplacement_choisi = ""
+					_recalculer_creature()
+					_maj_contenu(),
+				func(): _detail.text = "[b]%s[/b]\n%s\n%s" % [Voies.objet(oo).get("nom", oo), Voies.resume_piece(oo) + _texte_charme(oo), Voies.objet(oo).get("desc", "")])
+			_contenu.add_child(b)
+			if premier == null:
+				premier = b
+		if str(Creature.equipement(etat).get(em_c, "")) != "":
+			_contenu.add_child(_bouton_ligne("Retirer", "", Charte.couleur("brume"), func():
+				Creature.equiper(etat, em_c, "")
+				_emplacement_choisi = ""
+				_recalculer_creature()
+				_maj_contenu(), func(): pass))
+		_contenu.add_child(_bouton_ligne("← Retour", "", Charte.couleur("brume"), func():
+			_emplacement_choisi = ""
+			_maj_contenu(), func(): pass))
+		if premier == null:
+			_detail.text = "Rien dans le sac pour cet emplacement. Les boutiques en ont."
+	else:
+		for em in Creature.EMPLACEMENTS:
+			var o := str(Creature.equipement(etat).get(em, ""))
+			var emm: String = em
+			var b := _bouton_ligne("%s : %s" % [Creature.NOMS_EMPLACEMENTS[em], Voies.nom_piece(o) if o != "" else "—"], "",
+				Charte.couleur("ivoire") if o != "" else Charte.couleur("brume"),
+				func():
+					_emplacement_choisi = emm
+					_maj_contenu(),
+				func(): _detail.text = ("[b]%s[/b]\n%s" % [Voies.objet(o).get("nom", o), Voies.resume_piece(o) + _texte_charme(o)]) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.")
+			_contenu.add_child(b)
+			if premier == null:
+				premier = b
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+## Effets propres aux créatures d'un charme, en clair.
+func _texte_charme(o: String) -> String:
+	var cr: Dictionary = Voies.objet(o).get("equipement", {}).get("creature", {})
+	var t: PackedStringArray = []
+	if cr.has("points_evolution"):
+		t.append("points d'évolution +%d %%" % int(round(float(cr.points_evolution) * 100.0)))
+	if cr.has("jauge_fusion"):
+		t.append("jauge de fusion +%d %%" % int(round(float(cr.jauge_fusion) * 100.0)))
+	for el in cr.get("degats_element", {}):
+		t.append("dégâts %s +%d %%" % [Elements.nom(str(el)), int(round(float(cr.degats_element[el]) * 100.0))])
+	return (" · " + ", ".join(t)) if not t.is_empty() else ""
+
+
+## Recalcule la fiche de la créature choisie après un changement d'équipement.
+func _recalculer_creature() -> void:
+	var entree := _entree()
+	var etat: Dictionary = _c[_sel].etat
+	var fc := Creature.fiche_combat(etat, str(entree.get("id_heros", "")), Creature.animal(etat.animal).get("rangee", "avant"))
+	_c[_sel] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": etat}
+	_maj_portrait()
 
 
 func _texte_piece(id: String, o: String) -> String:

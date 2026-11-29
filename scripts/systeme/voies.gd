@@ -610,7 +610,13 @@ static func resume_piece(id_objet: String) -> String:
 	var genre := str(NOMS_FAMILLES.get(str(eq.get("famille", eq.get("poids", ""))), ""))
 	if int(eq.get("mains", 1)) == 2:
 		genre += " · 2 mains"
-	var t := "%s · %s · %s" % [genre, RARETES.get(str(eq.get("rarete", "commun")), ""), ", ".join(parts)]
+	if genre == "" and str(eq.get("emplacement", "")) in ["harnais", "charme"]:
+		genre = "Harnais" if eq.emplacement == "harnais" else "Charme"
+	var morceaux_t: PackedStringArray = []
+	for x in [genre, RARETES.get(str(eq.get("rarete", "commun")), ""), ", ".join(parts)]:
+		if str(x) != "":
+			morceaux_t.append(str(x))
+	var t := " · ".join(morceaux_t)
 	var nf := Artisanat.niveau_forge(id_objet)
 	if nf > 0:
 		t += " · forgée +%d" % nf
