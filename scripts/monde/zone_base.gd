@@ -1167,6 +1167,19 @@ func _replique_palier(variantes: Array) -> Array:
 	return []
 
 
+## Habitant d'un hameau dont la réplique suit les choix (donnees/rumeurs.json › hameaux › cle).
+func _rumeur(cle: String) -> void:
+	var h: Dictionary = Donnees.valeur("rumeurs", "hameaux", {}).get(cle, {})
+	if h.is_empty():
+		return
+	var lignes := _replique_palier(h.get("variantes", []))
+	if lignes.is_empty():
+		return
+	var p: Array = h.get("pos", [0, 0, 0])
+	_ajouter_pnj(str(h.get("nom", "Habitant")), PackedStringArray(lignes), Vector3(float(p[0]), float(p[1]), float(p[2])),
+		Color(0.55, 0.50, 0.42), 1.5, str(h.get("modele", "pnj_cave")))
+
+
 func _voyager(ici: String) -> void:
 	var options := []
 	var cibles := []

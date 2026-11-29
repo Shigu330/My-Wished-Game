@@ -1,0 +1,365 @@
+{
+	"_doc": "Rumeurs des hameaux : un habitant par hameau dont la réplique change selon les choix (la vérité dite à toute la tour, le sort du gardien de l'étage d'en dessous). Première variante dont la condition est remplie (si, si_non, si_valeur, alignement, au_moins_sorts). Un mod peut tout changer ici.",
+	"hameaux": {
+		"souchebrune": {
+			"nom": "Vieux Fernand, du hameau",
+			"pos": [
+				-2.5,
+				0,
+				5.5
+			],
+			"modele": "pnj_tobie",
+			"variantes": [
+				{
+					"si_valeur": [
+						"dilemme_vents",
+						"dire"
+					],
+					"lignes": [
+						"Le cristal du sanctuaire a parlé, cette nuit. Une voix de femme, très loin, qui disait que les bâtisseurs nous ont laissés dehors.",
+						"Mère Hulotte n'a rien dit. Elle a juste éteint sa lampe et elle est restée assise dans le noir.",
+						"Les petits ne dorment plus. Moi non plus."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mere_racine",
+						"libere"
+					],
+					"lignes": [
+						"Les racines bougent toutes seules, depuis ton retour de la Montée. Ce matin, il y en avait une en travers du chemin, comme un chat qui s'étire.",
+						"La Mère-Racine est libre, dit Ysolde. Moi je dis qu'elle s'ennuie."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mere_racine",
+						"absorbe"
+					],
+					"lignes": [
+						"Le bois grince, la nuit. Les feuilles tombent en plein été.",
+						"On dit au hameau que tu as bu la Mère-Racine. Je ne veux pas le croire. Mais je ne te tourne plus le dos."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mere_racine",
+						"honore"
+					],
+					"lignes": [
+						"Ysolde a porté une couronne de feuilles au sanctuaire, en ton nom. La Mère-Racine dort tranquille, dit-elle.",
+						"Depuis, mes rhumatismes vont mieux. Ce n'est sûrement pas lié. Sûrement."
+					]
+				},
+				{
+					"lignes": [
+						"Tu as l'air de quelqu'un qui va monter. Ils montent tous, à la fin.",
+						"Moi, je suis resté. Quelqu'un doit bien fendre le bois."
+					]
+				}
+			]
+		},
+		"mareuil": {
+			"nom": "Pêcheuse de Mareuil",
+			"pos": [
+				-5.0,
+				0,
+				2.0
+			],
+			"modele": "pnj_mareux",
+			"variantes": [
+				{
+					"si_valeur": [
+						"dilemme_vents",
+						"dire"
+					],
+					"lignes": [
+						"Le cristal de l'écluse s'est mis à parler. On croyait être seuls au monde. On ne l'était pas. On ne l'a jamais été.",
+						"La Doyenne a fait taire tout le monde, puis elle a pleuré. Les vieux disent que les Restés, dehors, sont nos cousins."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mere_racine",
+						"absorbe"
+					],
+					"lignes": [
+						"Une barque est montée d'en bas avec des feuilles mortes. Des feuilles d'été, grises comme de la cendre.",
+						"Celui qui a bu la Mère-Racine, il est passé par ici. On garde les filets à l'abri, au cas où il aurait encore soif."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mere_racine",
+						"libere"
+					],
+					"lignes": [
+						"L'eau d'en bas a un goût de sève, depuis peu. Les poissons remontent la cascade pour la boire.",
+						"Quelque chose a été libéré sous nos pieds. Les vieux sont contents. Les jeunes ne comprennent pas pourquoi."
+					]
+				},
+				{
+					"lignes": [
+						"Les nasses sont vides un jour sur deux, maintenant. L'eau est fatiguée.",
+						"Ondoire dort mal. On l'entend se retourner au fond du lac."
+					]
+				}
+			]
+		},
+		"refuge": {
+			"nom": "Mineuse du refuge",
+			"pos": [
+				-2.0,
+				0,
+				-7.0
+			],
+			"modele": "pnj_cave",
+			"variantes": [
+				{
+					"si_valeur": [
+						"dilemme_vents",
+						"dire"
+					],
+					"lignes": [
+						"Le cristal du refuge a parlé. On creuse pour les bâtisseurs depuis toujours, et eux nous avaient déjà laissés tomber.",
+						"Joran dit qu'il fallait le savoir. Il a raison. Mais j'ai cassé mon pic contre la roche, après."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_ondoire",
+						"absorbe"
+					],
+					"lignes": [
+						"L'eau des galeries basses a baissé de deux mains en une nuit. Les puits sont à sec.",
+						"Là-haut, aux Bassins, on dit qu'un Appelé a bu Ondoire. Si c'est toi, rends-nous au moins notre eau."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_ondoire",
+						"libere"
+					],
+					"lignes": [
+						"Une source est sortie de la roche, au fond de la galerie trois. Une eau claire, qui chante.",
+						"Ondoire, libre ? Elle a pensé à nous, alors. Personne ne pense jamais à nous."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_ondoire",
+						"honore"
+					],
+					"lignes": [
+						"Les gouttes qui tombent du plafond sont plus douces, depuis quelque temps.",
+						"Les Mareux disent qu'Ondoire dort honorée. On a gravé une vague au-dessus du refuge."
+					]
+				},
+				{
+					"lignes": [
+						"Chut. Pas trop fort.",
+						"Ici, on parle bas, même quand il n'y a plus de gardes."
+					]
+				}
+			]
+		},
+		"forges": {
+			"nom": "Apprenti des forges",
+			"pos": [
+				5.0,
+				0,
+				7.0
+			],
+			"modele": "pnj_forgeron",
+			"variantes": [
+				{
+					"si_valeur": [
+						"dilemme_vents",
+						"dire"
+					],
+					"lignes": [
+						"Le cristal de la forge a parlé, au milieu d'une coulée. On a failli tout rater.",
+						"Les bâtisseurs brûlaient du cristal comme nous. Pour eux, pas pour la tour. Maître Brasque a ri. Personne d'autre."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mur",
+						"absorbe"
+					],
+					"lignes": [
+						"La roche des cheminées se fend toute seule. Le Mur ne tient plus rien.",
+						"On dit que tu as pris sa force. Tu peux soulever une enclume, toi, maintenant ?"
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mur",
+						"libere"
+					],
+					"lignes": [
+						"Les galeries de la Fracture se sont refermées toutes seules, sauf celles des Cavés libres. Le Mur a choisi son camp.",
+						"Ça fait du bien, une montagne qui choisit son camp."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_mur",
+						"honore"
+					],
+					"lignes": [
+						"La pierre de la forge chauffe mieux, plus égal. Les anciens disent que le Mur dort content.",
+						"Je ne sais pas ce que ça veut dire, une montagne contente. Mais l'acier sort plus beau."
+					]
+				},
+				{
+					"lignes": [
+						"Trois coulées par jour, et le cristal brûle plus vite qu'on ne l'extrait.",
+						"Un jour, il n'y en aura plus. Et après ?"
+					]
+				}
+			]
+		},
+		"veilleurs": {
+			"nom": "Novice des Veilleurs",
+			"pos": [
+				13.5,
+				0,
+				-4.0
+			],
+			"modele": "pnj_veilleur",
+			"variantes": [
+				{
+					"si_valeur": [
+						"sort_molosse",
+						"absorbe"
+					],
+					"lignes": [
+						"Les vents chauds montent des Fournaises et brûlent nos plumes. Le Molosse ne garde plus le feu d'en bas.",
+						"Aïla dit qu'un Appelé l'a bu. Elle le dit en te regardant."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_molosse",
+						"libere"
+					],
+					"lignes": [
+						"Une fumée a dansé sur le cyclone hier, en forme de chien qui court. Le Molosse est libre, dit Aïla.",
+						"Les oiseaux migrateurs ont fait un détour pour le saluer."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_molosse",
+						"honore"
+					],
+					"lignes": [
+						"Les braises de notre feu ne s'éteignent plus, même sous la pluie. Un cadeau du Molosse, paraît-il.",
+						"Je n'ai jamais vu un feu aussi poli."
+					]
+				},
+				{
+					"lignes": [
+						"Je n'ai pas encore appris à lire les voix de l'Archive.",
+						"Aïla dit que certaines voix ne devraient pas être lues. Je crois qu'elle a peur de quelque chose."
+					]
+				}
+			]
+		},
+		"station": {
+			"nom": "Ouvrière de la station",
+			"pos": [
+				16.0,
+				0,
+				-3.0
+			],
+			"modele": "pnj_cave",
+			"variantes": [
+				{
+					"si_valeur": [
+						"sort_haute_aile",
+						"absorbe"
+					],
+					"lignes": [
+						"Le ciel est tombé plus bas, depuis quelques jours. Les nuages frôlent les pompes.",
+						"On dit que la Haute-Aile ne volera plus jamais. Les contremaîtres sont contents. Moi, j'ai peur du silence."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_haute_aile",
+						"libere"
+					],
+					"lignes": [
+						"Une grande ombre est passée au-dessus de la station. Les soldats ont tiré. Elle n'a même pas ralenti.",
+						"La Haute-Aile est libre. Elle reviendra, je crois. Elle n'aime pas les pompes."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_haute_aile",
+						"honore"
+					],
+					"lignes": [
+						"Les vents sont plus calmes, depuis que la Haute-Aile dort honorée. On travaille mieux.",
+						"Mieux pour qui, je ne sais pas."
+					]
+				},
+				{
+					"lignes": [
+						"Les pompes tirent jour et nuit. On sent le cœur de la tour battre plus lentement.",
+						"Hesk dit que c'est pour les enfants d'Ostrade. Hesk dit beaucoup de choses."
+					]
+				}
+			]
+		},
+		"faite": {
+			"nom": "Faîtier au long arc",
+			"pos": [
+				3.0,
+				0,
+				2.0
+			],
+			"modele": "pnj_veilleur",
+			"variantes": [
+				{
+					"si_valeur": [
+						"sort_coeur_orage",
+						"absorbe"
+					],
+					"lignes": [
+						"Le Cœur de l'Orage s'est tu. Plus d'éclairs, plus de pluie. L'herbe du Faîte jaunit.",
+						"Tu as bu l'orage, Appelé. Je le vois dans tes yeux : ils crépitent."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_coeur_orage",
+						"libere"
+					],
+					"lignes": [
+						"L'orage est monté jusqu'au Faîte et a tourné trois fois autour de la Porte. Puis il est parti vers le Dehors.",
+						"Libre, et parti. On se sent un peu abandonnés, mais c'était juste."
+					]
+				},
+				{
+					"si_valeur": [
+						"sort_coeur_orage",
+						"honore"
+					],
+					"lignes": [
+						"Il pleut doucement chaque soir sur le Faîte, depuis que le Cœur de l'Orage dort honoré.",
+						"L'Aînée dit qu'elle n'avait pas senti la pluie depuis cent ans."
+					]
+				},
+				{
+					"lignes": [
+						"L'Aînée nous regarde, du haut de la colline. Elle regarde tout le monde.",
+						"On dit qu'elle a vu les bâtisseurs. On dit qu'elle se souvient de leurs noms."
+					]
+				}
+			]
+		}
+	}
+}

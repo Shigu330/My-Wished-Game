@@ -26,6 +26,7 @@ func _choix() -> String:
 
 
 func _construire_decor() -> void:
+	_rumeur("station")
 	var fer := _materiau(Color(0.30, 0.30, 0.33))
 	var h := RandomNumberGenerator.new()
 	h.seed = 6602

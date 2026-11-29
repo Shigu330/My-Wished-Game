@@ -26,6 +26,7 @@ func _banni() -> bool:
 
 
 func _construire_decor() -> void:
+	_rumeur("veilleurs")
 	var roche_mat := _materiau(Color(0.68, 0.68, 0.66))
 	var tronc_mat := _materiau(Color(0.42, 0.34, 0.26))
 	var feuille_mat := _materiau(Color(0.44, 0.58, 0.40))

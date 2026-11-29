@@ -31,6 +31,7 @@ func _confiance() -> bool:
 
 
 func _construire_decor() -> void:
+	_rumeur("refuge")
 	var roche_mat := _materiau(Color(0.34, 0.30, 0.27))
 	var h := RandomNumberGenerator.new()
 	h.seed = 3303

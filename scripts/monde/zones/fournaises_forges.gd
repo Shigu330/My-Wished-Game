@@ -23,6 +23,7 @@ func _init() -> void:
 
 
 func _construire_decor() -> void:
+	_rumeur("forges")
 	var roche_mat := _materiau(Color(0.24, 0.21, 0.20))
 	var h := RandomNumberGenerator.new()
 	h.seed = 4401

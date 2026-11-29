@@ -22,6 +22,7 @@ func _init() -> void:
 
 
 func _construire_decor() -> void:
+	_rumeur("faite")
 	var roche_mat := _materiau(Color(0.66, 0.64, 0.58))
 	var tronc_mat := _materiau(Color(0.42, 0.34, 0.24))
 	var feuille_mat := _materiau(Color(0.46, 0.60, 0.30))
