@@ -503,15 +503,16 @@
   },
   "bouc": {
    "fichiers": [
-    "res://assets/creatures/sheep.glb"
+    "res://assets/creatures/bouc_ia.glb"
    ],
    "hauteur": 1.0,
    "centrer": true,
    "teinte": [
     0.85,
-    0.75,
-    0.6
-   ]
+    0.92,
+    0.95
+   ],
+   "gris": 0.0
   },
   "ours_brun": {
    "fichiers": [
