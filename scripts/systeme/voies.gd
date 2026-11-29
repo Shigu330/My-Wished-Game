@@ -605,6 +605,9 @@ static func fiche(id: String) -> Dictionary:
 	for c in d.get("competences", []):
 		if c != "defendre":
 			ajouter_comp.call(c)
+	# Compétences apprises en route (Méthode des bâtisseurs…).
+	for c in Partie.etat_heros(id).get("competences_apprises", []):
+		ajouter_comp.call(c)
 	if not v.is_empty():
 		for c in ouvert(id, str(e.voie)).actives:
 			ajouter_comp.call(c)

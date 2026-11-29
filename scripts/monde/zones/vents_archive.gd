@@ -188,7 +188,7 @@ func _coeur() -> void:
 		[
 			{"texte": "La dire à toute la tour", "detail": "Les voix passent par les cristaux de chaque palier. Les étages se révoltent à moitié : la honte, la colère, la pitié pour les Restés. · Alignement : Bon +10"},
 			{"texte": "La garder", "detail": "Les Veilleurs gardent le secret, et toi aussi. La tour reste calme. Le sanctuaire des Veilleurs devient ton refuge. · Alignement : 0"},
-			{"texte": "Apprendre à pomper", "detail": "Voler la méthode des bâtisseurs pour tirer le cristal : +4 MAG pour chaque héros. Les Veilleurs te bannissent. · Alignement : Chaos −10"},
+			{"texte": "Apprendre à pomper", "detail": "Voler la méthode des bâtisseurs pour tirer le cristal : chaque héros apprend Pompe de cristal (un drain) et gagne +4 MAG. Les Veilleurs te bannissent. · Alignement : Chaos −10"},
 		])
 	var choix_ids := ["dire", "garder", "pomper"]
 	var deltas := [10, 0, -10]
@@ -203,6 +203,11 @@ func _coeur() -> void:
 			Partie.ajouter_objet("methode_pompe")
 			for id in Partie.equipe_active():
 				Partie.renforcer(str(id), {"magie": 4})
-			await _dire("Cœur de l'Archive", ["Tu fouilles la sphère comme on fouille une poche. Elle se défend, puis cède : des gestes, des chiffres, des schémas de machines.", "La sphère devient grise. Reçu : Méthode des bâtisseurs."])
+				var e_h := Partie.etat_heros(str(id))
+				var ap: Array = e_h.get("competences_apprises", [])
+				if not "pompe_de_cristal" in ap:
+					ap.append("pompe_de_cristal")
+				e_h.competences_apprises = ap
+			await _dire("Cœur de l'Archive", ["Tu fouilles la sphère comme on fouille une poche. Elle se défend, puis cède : des gestes, des chiffres, des schémas de machines.", "La sphère devient grise. Reçu : Méthode des bâtisseurs. Chaque héros apprend Pompe de cristal."])
 	Partie.sauver(chemin_scene(), heros.global_position)
 	recharger()
