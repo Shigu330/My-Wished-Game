@@ -1,6 +1,7 @@
 extends Camera3D
 ## Caméra de dessus inclinée qui suit le héros en douceur.
 ## Un décor qui passe entre elle et le héros (arbre, toit…) devient transparent.
+## Un mur ou une maison qui la gênerait (surtout caméra basse) la fait avancer devant lui.
 ## Elle tourne autour du héros : touches « camera_gauche/droite », stick droit, ou clic droit
 ## maintenu + souris. La vitesse suit le réglage « Sensibilité de la caméra ».
 
@@ -39,10 +40,20 @@ func _process(delta: float) -> void:
 		angle += Input.get_axis("camera_gauche", "camera_droite") * VITESSE_ROTATION * Options.sensibilite() * delta
 	if InputMap.has_action("camera_haut") and not get_tree().paused:
 		inclinaison = clampf(inclinaison + Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta, INCLINAISON_MIN, INCLINAISON_MAX)
+	var vise := cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0)
 	var voulu := cible.global_position + _decalage()
-	global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
+	var libre := _sans_obstacle(cible.global_position + Vector3(0.0, 1.2, 0.0), voulu)
+	if libre.is_equal_approx(voulu):
+		global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
+	else:
+		# Un obstacle : on avance tout de suite devant lui (jamais d'image prise dans un mur).
+		var depuis := cible.global_position + Vector3(0.0, 1.2, 0.0)
+		if depuis.distance_to(global_position) > depuis.distance_to(libre):
+			global_position = libre
+		else:
+			global_position = global_position.lerp(libre, 1.0 - exp(-reactivite * delta))
 	# Plus la caméra est basse, plus elle vise haut : l'horizon et les repères lointains entrent dans l'image.
-	look_at(cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0))
+	look_at(vise)
 	_estomper()
 
 
@@ -52,6 +63,48 @@ func _decalage() -> Vector3:
 	var a := deg_to_rad(inclinaison)
 	var d := Vector3(0.0, sin(a), cos(a)) * dist
 	return d.rotated(Vector3.UP, angle)
+
+
+## Position la plus proche de « voulu » que rien de solide ne sépare du héros.
+## Ignorés : les décors estompables (arbres : ils deviennent transparents), les murs invisibles
+## (bord de zone, paroi) et les personnages.
+func _sans_obstacle(depuis: Vector3, voulu: Vector3) -> Vector3:
+	if not is_inside_tree() or get_world_3d() == null:
+		return voulu
+	var espace := get_world_3d().direct_space_state
+	var exclus: Array[RID] = []
+	if cible is CollisionObject3D:
+		exclus.append((cible as CollisionObject3D).get_rid())
+	for _i in 6:
+		var q := PhysicsRayQueryParameters3D.create(depuis, voulu)
+		q.exclude = exclus
+		q.hit_back_faces = false
+		var r := espace.intersect_ray(q)
+		if r.is_empty():
+			return voulu
+		var corps = r.collider
+		if corps is CollisionObject3D and _traversable(corps):
+			exclus.append((corps as CollisionObject3D).get_rid())
+			continue
+		var dir := (voulu - depuis)
+		var l := dir.length()
+		if l < 0.01:
+			return voulu
+		var d := maxf(depuis.distance_to(r.position) - 0.35, minf(1.2, l))
+		return depuis + dir / l * d
+	return voulu
+
+
+func _traversable(corps: Node) -> bool:
+	if corps is CharacterBody3D or corps is RigidBody3D or corps is Area3D:
+		return true
+	var n := corps
+	while n and n is Node3D:
+		if n.is_in_group("estompable"):
+			return true
+		n = n.get_parent()
+	# Mur invisible : aucun maillage dedans.
+	return corps.find_children("*", "GeometryInstance3D", true, false).is_empty()
 
 
 func _unhandled_input(event: InputEvent) -> void:
