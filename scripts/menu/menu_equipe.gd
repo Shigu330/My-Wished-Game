@@ -1132,6 +1132,11 @@ func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callab
 		var ic := TextureRect.new()
 		ic.texture = icone
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		if icone.get_width() > 32:
+			# Icône peinte (objet) : réduite à la hauteur de la ligne.
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.custom_minimum_size = Vector2(28, 28)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(ic)
 	var g := _label(texte, 16, couleur)
@@ -1311,7 +1316,8 @@ func _onglet_equipement() -> void:
 			func():
 				_emplacement_choisi = emm
 				_maj_contenu(),
-			func(): _detail.text = _texte_piece(id, o) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.")
+			func(): _detail.text = _texte_piece(id, o) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.",
+			Icones.objet(o) if o != "" else null)
 		b.set_meta("cle", "em_" + em)
 		_contenu.add_child(b)
 		if premier == null:
@@ -1398,7 +1404,8 @@ func _recalculer_creature() -> void:
 
 func _texte_piece(id: String, o: String) -> String:
 	var ob := Voies.objet(o)
-	var t := "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Charte.couleur("ivoire").to_html(false), ob.get("nom", o), Voies.resume_piece(o), ob.get("desc", "")]
+	var t := Icones.bb_objet(o, 72)
+	t += "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Charte.couleur("ivoire").to_html(false), ob.get("nom", o), Voies.resume_piece(o), ob.get("desc", "")]
 	if not Voies.manie(id, o):
 		t += "\n[color=#f29a8f]Hors de la Voie principale : −15 % des stats de base.[/color]"
 	var pano := str(ob.get("panoplie", ""))
@@ -1434,7 +1441,8 @@ func _liste_pieces(id: String, em: String) -> void:
 				Voies.equiper(id, em, oo)
 				_recalculer(id)
 				_retour_emplacements(em),
-			func(): _detail.text = _texte_piece(id, oo) + "\nSi tu la portes : " + Voies.texte_deltas(deltas))
+			func(): _detail.text = _texte_piece(id, oo) + "\nSi tu la portes : " + Voies.texte_deltas(deltas),
+			Icones.objet(oo))
 		_contenu.add_child(b)
 		if premier == null:
 			premier = b
@@ -1573,10 +1581,19 @@ func _onglet_sac() -> void:
 		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else "divers")
 		var titre := _label("%s ×%d  · %s" % [o.get("nom", id), int(Partie.inventaire[id]), genre], 16,
 			Charte.couleur("or_pale") if o.get("quete", false) else Charte.couleur("ivoire"))
-		_contenu.add_child(titre)
 		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_contenu.add_child(d)
+		# L'icône peinte de l'objet, à gauche du nom et de la description.
+		var rang := HBoxContainer.new()
+		rang.add_theme_constant_override("separation", 10)
+		rang.add_child(Icones.case_objet(str(id), 48))
+		var textes := VBoxContainer.new()
+		textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		textes.add_theme_constant_override("separation", 2)
+		textes.add_child(titre)
+		textes.add_child(d)
+		rang.add_child(textes)
+		_contenu.add_child(rang)
 		# Objet de combat : dans la besace du héros choisi, ou non.
 		if o.get("combat", false) and hb != "":
 			var dedans := str(id) in Voies.besace(hb)

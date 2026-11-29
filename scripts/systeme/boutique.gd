@@ -12,6 +12,7 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 const PART_REVENTE := 0.25
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
+const Icones := preload("res://scripts/interface/icones.gd")
 const Butin := preload("res://scripts/systeme/butin.gd")
 
 var id_boutique := ""
@@ -225,6 +226,9 @@ func _remplir() -> void:
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.text = "%s   ·   %s   ·   possédé : %d" % [o.get("nom", id), ("%d Éclats" % prix) if _vente else nom_monnaie(prix), int(Partie.inventaire.get(id, 0))]
+		b.icon = Icones.objet(str(id))
+		b.add_theme_constant_override("icon_max_width", 40)
+		b.custom_minimum_size.y = 46
 		if not _vente and solde() < prix:
 			b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.7))
 		b.focus_entered.connect(func():
@@ -242,7 +246,9 @@ func _remplir() -> void:
 
 func _montrer(id: String) -> void:
 	var o := objet(id)
-	var t := "[b]%s[/b]\n\n%s\n\n" % [o.get("nom", id), o.get("desc", "")]
+	var t: String = Icones.bb_objet(id, 112)
+	t = ("[center]%s[/center]\n" % t) if t != "" else ""
+	t += "[b]%s[/b]\n\n%s\n\n" % [o.get("nom", id), o.get("desc", "")]
 	if _vente:
 		t += "Revente : [b]%d Éclats[/b] (%d %% du prix de %d)." % [prix_revente(id), int(round(part_revente() * 100.0)), int(o.get("prix", 0))]
 	else:

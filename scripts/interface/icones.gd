@@ -2,6 +2,9 @@ extends RefCounted
 ## Symboles des éléments (Charte du Reliquaire), dessinés depuis leur tracé SVG
 ## à la taille et à la couleur voulues, puis gardés en mémoire.
 
+const Charte := preload("res://scripts/systeme/charte.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+
 const SVG := {
 	"feu": '<path fill="C" d="M12.5 2c.6 3.4 3 5 4.6 7.3A7.2 7.2 0 0 1 12 21.5 7 7 0 0 1 5 14.6c0-2.6 1.2-4.4 2.6-5.9.2 1.7.9 3 2.2 3.6-.4-3.9.8-7.6 2.7-10.3z"/>',
 	"eau": '<path fill="C" d="M12 2.2c-3.4 4.8-6.6 8.4-6.6 12.4a6.6 6.6 0 0 0 13.2 0c0-4-3.2-7.6-6.6-12.4z"/>',
@@ -72,3 +75,57 @@ static func bb(nom: String, taille: int, couleur: Color) -> String:
 	if not ResourceLoader.has_cached(chemin):
 		tex.take_over_path(chemin)
 	return "[img=%dx%d]%s[/img] " % [taille, taille, chemin]
+
+
+# --- Icônes d'objets (peintes, res://assets/ui/objets/<id>.webp) ---
+# Un objet de mod peut donner la sienne : champ « icone » (chemin res:// ou mod://) dans objets.json.
+
+const DOSSIER_OBJETS := "res://assets/ui/objets/"
+
+
+## Chemin de l'icône peinte d'un objet, ou "" s'il n'en a pas.
+static func chemin_objet(id: String) -> String:
+	var cle := "objet_chemin|" + id
+	if _cache.has(cle):
+		return _cache[cle]
+	var chemin := ""
+	var propre := str(Donnees.entree("objets", "objets", id).get("icone", ""))
+	if propre != "" and ResourceLoader.exists(propre):
+		chemin = propre
+	else:
+		# Une pièce de butin (« base~rarete~n ») prend l'icône de sa pièce de base.
+		var base := id.get_slice("~", 0)
+		if ResourceLoader.exists(DOSSIER_OBJETS + base + ".webp"):
+			chemin = DOSSIER_OBJETS + base + ".webp"
+	_cache[cle] = chemin
+	return chemin
+
+
+## L'icône peinte d'un objet, ou null.
+static func objet(id: String) -> Texture2D:
+	var c := chemin_objet(id)
+	return load(c) if c != "" else null
+
+
+## L'icône d'un objet en BBCode (« [img]…[/img] »), ou "" s'il n'en a pas.
+static func bb_objet(id: String, taille: int) -> String:
+	var c := chemin_objet(id)
+	return ("[img=%dx%d]%s[/img] " % [taille, taille, c]) if c != "" else ""
+
+
+## Une case d'objet : l'icône dans un petit cadre de pierre (vide et discrète s'il n'y en a pas).
+static func case_objet(id: String, taille: int) -> Control:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.55), Charte.couleur("pierre"), 1, 2))
+	var t := TextureRect.new()
+	t.custom_minimum_size = Vector2(taille, taille)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.texture = objet(id)
+	if t.texture == null:
+		t.texture = symbole("butin", taille / 2, Color(Charte.couleur("brume"), 0.35))
+		t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	p.add_child(t)
+	return p
