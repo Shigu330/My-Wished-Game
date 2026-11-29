@@ -1129,8 +1129,8 @@ func _materiau_paroi(teinte := 1.0) -> Material:
 	tex.seamless = true
 	tex.noise = bruit
 	var rampe := Gradient.new()
-	rampe.set_color(0, Color(0.35, 0.32, 0.30))
-	rampe.set_color(1, Color(1.25, 1.2, 1.12))
+	rampe.set_color(0, Color(0.22, 0.20, 0.19))
+	rampe.set_color(1, Color(1.35, 1.28, 1.2))
 	tex.color_ramp = rampe
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.40, 0.36, 0.32) * teinte

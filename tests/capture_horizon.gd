@@ -8,7 +8,7 @@ var P
 var Cam
 var sortie := "user://"
 var etage := "etage_1"
-const POINTS := [Vector3(30, 0, 18), Vector3(-30, 0, 70), Vector3(40, 0, -40)]
+const POINTS := [Vector3(30, 0, 18), Vector3(-30, 0, 70), Vector3(12, 0, -48)]  # Poste impérial, hors de la cage du milan
 
 
 func _initialize():
