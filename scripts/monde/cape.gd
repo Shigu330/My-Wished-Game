@@ -11,6 +11,11 @@ extends MeshInstance3D
 ## (écart du bas par rapport au dos), « arrondi » (rayon autour du dos), « epaisseur »,
 ## « couleur », « doublure » (couleur intérieure), « lisere » (couleur d'un liseré près du bas).
 ## L'origine est au milieu du col ; la cape pend vers -Y, l'arrière est vers -Z.
+##
+## Collisions : le tissu ne traverse pas le porteur. À chaque image, des capsules suivent ses
+## os (torse, épaules, bras, cuisses, tibias) et le shader en repousse l'étoffe, toujours par
+## l'arrière. Réglages : « corps » (multiplie tous les rayons, 1 par défaut) et « marge »
+## (mètres ajoutés à chaque rayon, 0.015 par défaut).
 
 const SHADER_CAPE := preload("res://shaders/cape.gdshader")
 const SHADER_CONTOUR_CAPE := preload("res://shaders/cape_contour.gdshader")
@@ -25,6 +30,22 @@ var _base_locale := Basis()
 var _inclinaison := 8.0
 var _roulis := 0.0
 var _porteur: Node3D
+var _squelette: Skeleton3D
+var _corps := 1.0
+var _marge := 0.015
+# [os de départ, os d'arrivée, rayon en mètres] ; un os absent du modèle est sauté.
+const CAPSULES := [
+	["Hips", "Spine", 0.15], ["Spine", "Chest", 0.15], ["Chest", "UpperChest", 0.15],
+	["UpperChest", "Neck", 0.14], ["Chest", "Neck", 0.14],
+	["LeftUpperArm", "RightUpperArm", 0.075],
+	["LeftUpperArm", "LeftLowerArm", 0.07], ["RightUpperArm", "RightLowerArm", 0.07],
+	["LeftLowerArm", "LeftHand", 0.09], ["RightLowerArm", "RightHand", 0.09],
+	["LeftUpperLeg", "LeftLowerLeg", 0.085], ["RightUpperLeg", "RightLowerLeg", 0.085],
+	["LeftLowerLeg", "LeftFoot", 0.065], ["RightLowerLeg", "RightFoot", 0.065],
+]
+const CAPSULES_MAX := 16
+# Paires d'os retenues pour ce squelette : [idx a, idx b, rayon].
+var _paires: Array = []
 
 
 static func creer(acc: Dictionary) -> MeshInstance3D:
@@ -49,6 +70,13 @@ static func creer(acc: Dictionary) -> MeshInstance3D:
 	# Inclinaison vers l'arrière de la cape qui pend (degrés) : réglage « inclinaison ».
 	cape.set("_inclinaison", float(acc.get("inclinaison", 8.0)))
 	cape.set("_roulis", float(acc.get("rotation", [0, 0, 0])[2]))
+	cape.set("_corps", float(acc.get("corps", 1.0)))
+	cape.set("_marge", float(acc.get("marge", 0.015)))
+	var ep := float(acc.get("epaisseur", 0.012))
+	m.set_shader_parameter("epaisseur_tissu", ep)
+	contour.set_shader_parameter("epaisseur_tissu", ep)
+	# Les collisions suivent l'animation : on les calcule après elle.
+	cape.process_priority = 100
 	return cape
 
 
@@ -84,6 +112,7 @@ func _process(delta: float) -> void:
 		while n != null and not n.has_meta("animations"):
 			n = n.get_parent()
 		_porteur = n as Node3D
+		_preparer_collisions()
 		_derniere = p
 		_pret = true
 		return
@@ -94,6 +123,57 @@ func _process(delta: float) -> void:
 	var cible := clampf((v - 0.3) / 5.0, 0.0, 1.0)
 	_elan = lerpf(_elan, cible, clampf(delta * (4.0 if cible > _elan else 1.6), 0.0, 1.0))
 	set_instance_shader_parameter("elan", _elan)
+	_collisions()
+
+
+func _preparer_collisions() -> void:
+	var n := get_parent()
+	while n != null and not n is Skeleton3D:
+		n = n.get_parent()
+	_squelette = n as Skeleton3D
+	_paires.clear()
+	if _squelette == null:
+		return
+	var chest_seul := _squelette.find_bone("UpperChest") == -1
+	for c in CAPSULES:
+		# Le segment Chest→Neck ne sert que si UpperChest manque (sinon doublon).
+		if c[0] == "Chest" and c[1] == "Neck" and not chest_seul:
+			continue
+		var a := _squelette.find_bone(c[0])
+		var b := _squelette.find_bone(c[1])
+		if a == -1 or b == -1:
+			continue
+		if _paires.size() >= CAPSULES_MAX:
+			push_warning("Cape : trop de capsules, %s→%s ignorée." % [c[0], c[1]])
+			continue
+		_paires.append([a, b, float(c[2])])
+
+
+func _collisions() -> void:
+	var m := material_override as ShaderMaterial
+	if m == null or _squelette == null or _paires.is_empty():
+		return
+	# Des os vers l'espace de la cape (celui des sommets dans le shader).
+	var vers_cape := global_transform.affine_inverse() * _squelette.global_transform
+	var echelle := global_transform.basis.get_scale().x
+	var pa := PackedVector3Array()
+	var pb := PackedVector3Array()
+	var pr := PackedFloat32Array()
+	pa.resize(CAPSULES_MAX)
+	pb.resize(CAPSULES_MAX)
+	pr.resize(CAPSULES_MAX)
+	for k in _paires.size():
+		var q: Array = _paires[k]
+		pa[k] = vers_cape * _squelette.get_bone_global_pose(q[0]).origin
+		pb[k] = vers_cape * _squelette.get_bone_global_pose(q[1]).origin
+		pr[k] = (float(q[2]) * _corps + _marge) / maxf(echelle, 0.0001)
+	for mat: ShaderMaterial in [m, m.next_pass as ShaderMaterial]:
+		if mat == null:
+			continue
+		mat.set_shader_parameter("nb_capsules", _paires.size())
+		mat.set_shader_parameter("capsule_a", pa)
+		mat.set_shader_parameter("capsule_b", pb)
+		mat.set_shader_parameter("capsule_r", pr)
 
 
 ## Position d'un point du tissu (u de gauche à droite, v du col à l'ourlet), face extérieure.
@@ -158,20 +238,23 @@ static func _construire(haut: float, bas: float, longueur: float, acc: Dictionar
 			ligne_b.append(p + Vector3(0.0, 0.0, epaisseur))
 		dehors.append(ligne_a)
 		dedans.append(ligne_b)
-	var ajouter := func(a: Vector3, ua: Vector2, b: Vector3, ub: Vector2, c: Vector3, uc: Vector2, interieur: float) -> void:
-		var sommets := [[a, ua], [c, uc], [b, ub]] if inverser else [[a, ua], [b, ub], [c, uc]]
+	# COLOR.r = 1 sur la doublure (sa couleur) ; COLOR.g = 1 sur tout sommet posé côté corps,
+	# tranches comprises : le shader de collision le repousse moins loin que la face extérieure.
+	var ajouter := func(a: Vector3, ua: Vector2, b: Vector3, ub: Vector2, c: Vector3, uc: Vector2, interieur: float, cotes: Vector3) -> void:
+		var g := Vector3.ONE if interieur > 0.5 else cotes
+		var sommets := [[a, ua, g.x], [c, uc, g.z], [b, ub, g.y]] if inverser else [[a, ua, g.x], [b, ub, g.y], [c, uc, g.z]]
 		for s in sommets:
-			st.set_color(Color(interieur, 0.0, 0.0))
+			st.set_color(Color(interieur, s[2], 0.0))
 			st.set_uv(s[1])
 			st.add_vertex(s[0])
 	var uvp := func(i: int, j: int) -> Vector2: return Vector2(float(i) / nu, float(j) / nv)
 	for j in nv:
 		for i in nu:
 			# Face extérieure puis doublure : ordres inverses, pour des normales opposées.
-			ajouter.call(dehors[j][i], uvp.call(i, j), dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i], uvp.call(i, j + 1), 0.0)
-			ajouter.call(dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i + 1], uvp.call(i + 1, j + 1), dehors[j + 1][i], uvp.call(i, j + 1), 0.0)
-			ajouter.call(dedans[j][i], uvp.call(i, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j][i + 1], uvp.call(i + 1, j), 1.0)
-			ajouter.call(dedans[j][i + 1], uvp.call(i + 1, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j + 1][i + 1], uvp.call(i + 1, j + 1), 1.0)
+			ajouter.call(dehors[j][i], uvp.call(i, j), dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i], uvp.call(i, j + 1), 0.0, Vector3.ZERO)
+			ajouter.call(dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i + 1], uvp.call(i + 1, j + 1), dehors[j + 1][i], uvp.call(i, j + 1), 0.0, Vector3.ZERO)
+			ajouter.call(dedans[j][i], uvp.call(i, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j][i + 1], uvp.call(i + 1, j), 1.0, Vector3.ZERO)
+			ajouter.call(dedans[j][i + 1], uvp.call(i + 1, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j + 1][i + 1], uvp.call(i + 1, j + 1), 1.0, Vector3.ZERO)
 	# Tranches : bords gauche et droit (gauche et droit dans des sens opposés), col et ourlet.
 	for j in nv:
 		for i in [0, nu]:
@@ -180,11 +263,11 @@ static func _construire(haut: float, bas: float, longueur: float, acc: Dictionar
 			var c: Vector3 = dedans[j][i]
 			var d: Vector3 = dedans[j + 1][i]
 			if i == 0:
-				ajouter.call(a, uvp.call(i, j), b, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0)
-				ajouter.call(b, uvp.call(i, j + 1), d, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0)
+				ajouter.call(a, uvp.call(i, j), b, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0, Vector3(0, 0, 1))
+				ajouter.call(b, uvp.call(i, j + 1), d, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0, Vector3(0, 1, 1))
 			else:
-				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i, j + 1), 0.0)
-				ajouter.call(b, uvp.call(i, j + 1), c, uvp.call(i, j), d, uvp.call(i, j + 1), 0.0)
+				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i, j + 1), 0.0, Vector3(0, 1, 0))
+				ajouter.call(b, uvp.call(i, j + 1), c, uvp.call(i, j), d, uvp.call(i, j + 1), 0.0, Vector3(0, 1, 1))
 	for i in nu:
 		for j in [0, nv]:
 			var a: Vector3 = dehors[j][i]
@@ -192,11 +275,11 @@ static func _construire(haut: float, bas: float, longueur: float, acc: Dictionar
 			var c: Vector3 = dedans[j][i]
 			var d: Vector3 = dedans[j][i + 1]
 			if j == nv:
-				ajouter.call(a, uvp.call(i, j), b, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0)
-				ajouter.call(b, uvp.call(i + 1, j), d, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0)
+				ajouter.call(a, uvp.call(i, j), b, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0, Vector3(0, 0, 1))
+				ajouter.call(b, uvp.call(i + 1, j), d, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0, Vector3(0, 1, 1))
 			else:
-				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i + 1, j), 0.0)
-				ajouter.call(b, uvp.call(i + 1, j), c, uvp.call(i, j), d, uvp.call(i + 1, j), 0.0)
+				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i + 1, j), 0.0, Vector3(0, 1, 0))
+				ajouter.call(b, uvp.call(i + 1, j), c, uvp.call(i, j), d, uvp.call(i + 1, j), 0.0, Vector3(0, 1, 1))
 	st.index()
 	st.generate_normals()
 	return st.commit()
