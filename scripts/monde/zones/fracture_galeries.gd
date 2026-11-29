@@ -59,6 +59,10 @@ func _construire_decor() -> void:
 	_batiment("tente", LOGE + Vector3(3.0, 0.0, -4.0), PI, Color(0.45, 0.25, 0.22))
 	_poser("caisse", LOGE + Vector3(-4.0, 0.0, -3.0), 0.3)
 	_poser("tonneau", LOGE + Vector3(-5.0, 0.0, 1.0), 0.0)
+	_poser("tonnelet", LOGE + Vector3(-5.8, 0.0, -0.4), 0.4)
+	_poser("caisse", LOGE + Vector3(-3.0, 0.0, -4.2), 0.2)
+	_poser("gravats", Vector3(13.2, 0.0, -21.0), 0.4)
+	_poser("gravats", Vector3(-26.0, 0.0, -9.0), 1.7)
 	_poser("torche", LOGE + Vector3(-2.0, 0.0, 6.0), 0.0)
 	_poser("torche", LOGE + Vector3(2.5, 0.0, 6.0), 0.0)
 	if effondre:

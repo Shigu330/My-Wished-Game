@@ -48,6 +48,11 @@ func _construire_decor() -> void:
 	_poser("banc", PLACE + Vector3(-2.5, 0.0, 2.5), 0.4)
 	_poser("banc", PLACE + Vector3(2.5, 0.0, 3.5), -0.4)
 	_poser("forge", Vector3(12.0, 0.0, 4.0), PI, {}, true)
+	_poser("enclume", Vector3(9.0, 0.0, 6.5), 0.3, {}, true)
+	_poser("seau", Vector3(10.2, 0.0, 7.4), 0.0)
+	_poser("ratelier", Vector3(15.5, 0.0, 6.8), PI, {}, true)
+	_poser("tonnelet", Vector3(-3.0, 0.0, -12.0), 0.2)
+	_poser("gravats", Vector3(-17.0, 0.0, -10.0), 0.6)
 	# Les lampes : éteintes, ou rallumées si Mère Brune a reçu ses cristaux.
 	var lampes := [Vector3(-14.0, 0.0, -8.0), Vector3(2.0, 0.0, -10.0), Vector3(-12.0, 0.0, 4.0), Vector3(2.0, 0.0, 2.0), Vector3(14.0, 0.0, -10.0)]
 	for i in lampes.size():
