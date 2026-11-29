@@ -25,7 +25,7 @@ const DEFAUTS := {
 	"controles": {},
 }
 ## Langues prévues : seul le français est écrit pour l'instant.
-const LANGUES := {"fr": "Français", "en": "English (plus tard)"}
+const LANGUES := {"fr": "Français", "en": "English (partiel)"}
 const RESOLUTIONS := ["1280x720", "1600x900", "1920x1080", "2560x1440"]
 ## Taille de la carte des ombres selon le réglage « ombres ».
 const TAILLE_OMBRES := {1: 2048, 2: 4096}

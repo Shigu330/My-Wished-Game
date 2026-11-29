@@ -18,6 +18,10 @@ const DOSSIER_BASE := "res://donnees"
 ## fichier (sans .json) -> contenu fusionné.
 static var _tables := {}
 static var mods_charges: Array = []  # [{id, nom, version, auteur, dossier}]
+## Deux mods qui changent la même valeur : [{fichier, chemin, mods: [a, b]}]. Le dernier gagne.
+static var conflits: Array = []
+## chemin d'une valeur (« competences/competences/taille_ardente/puissance ») -> id du mod qui l'a posée.
+static var _origine := {}
 static var _pret := false
 
 
@@ -29,12 +33,17 @@ static func assurer() -> void:
 static func recharger() -> void:
 	_tables = {}
 	mods_charges = []
+	conflits = []
+	_origine = {}
 	_lire_dossier(DOSSIER_BASE)
 	for mod in _trouver_mods():
-		_lire_dossier(mod.dossier.path_join("donnees"))
+		_lire_dossier(mod.dossier.path_join("donnees"), mod)
 		mods_charges.append(mod)
 		print("Mod chargé : %s %s" % [mod.nom, mod.version])
+	for c in conflits:
+		push_warning("Mods en conflit sur %s : %s (le dernier gagne)." % [c.chemin, " puis ".join(c.mods)])
 	_pret = true
+	_charger_traductions()
 
 
 ## Une section d'un fichier, ex. table("competences", "competences").
@@ -73,7 +82,7 @@ static func couleur(texte, defaut := Color.WHITE) -> Color:
 
 # --- Lecture ---
 
-static func _lire_dossier(dossier: String) -> void:
+static func _lire_dossier(dossier: String, mod := {}) -> void:
 	var d := DirAccess.open(dossier)
 	if d == null:
 		return
@@ -87,6 +96,8 @@ static func _lire_dossier(dossier: String) -> void:
 		var contenu = _lire_json(dossier.path_join(nom))
 		if contenu is Dictionary:
 			var cle := nom.get_basename()
+			if not mod.is_empty():
+				_noter_origines(cle, contenu, str(mod.get("nom", mod.get("id", "?"))), str(mod.get("dossier", "")))
 			_tables[cle] = _fusionner(_tables.get(cle, {}), contenu)
 
 
@@ -100,6 +111,71 @@ static func _lire_json(chemin: String):
 		push_error("Données : erreur dans %s, ligne %d : %s" % [chemin, json.get_error_line(), json.get_error_message()])
 		return null
 	return json.data
+
+
+## Note quel mod pose chaque valeur, et relève les conflits entre deux mods différents.
+## Les chemins « mod://… » des modèles sont résolus vers le dossier du mod.
+static func _noter_origines(chemin: String, contenu: Dictionary, nom_mod: String, dossier_mod: String) -> void:
+	for k in contenu.keys():
+		if str(k).begins_with("_"):
+			continue
+		var v = contenu[k]
+		var c := "%s/%s" % [chemin, k]
+		if v is Dictionary:
+			_noter_origines(c, v, nom_mod, dossier_mod)
+			continue
+		if v is String and str(v).begins_with("mod://"):
+			contenu[k] = dossier_mod.path_join(str(v).trim_prefix("mod://"))
+		elif v is Array:
+			for i in (v as Array).size():
+				if v[i] is String and str(v[i]).begins_with("mod://"):
+					v[i] = dossier_mod.path_join(str(v[i]).trim_prefix("mod://"))
+		var avant := str(_origine.get(c, ""))
+		if avant != "" and avant != nom_mod:
+			conflits.append({"fichier": chemin.get_slice("/", 0), "chemin": c, "mods": [avant, nom_mod]})
+		_origine[c] = nom_mod
+
+
+# --- Traductions ---
+
+## Langues disponibles : res://traductions/<langue>.json et <mod>/traductions/<langue>.json.
+## Chaque fichier : {"Texte français exact": "traduction", …}. Les textes des écrans
+## (Label, Button…) sont traduits tout seuls ; le français reste la langue source.
+static var langues_traduites: Array = []
+
+
+static func _charger_traductions() -> void:
+	var dossiers := ["res://traductions"]
+	for mod in mods_charges:
+		dossiers.append(str(mod.dossier).path_join("traductions"))
+	var par_langue := {}
+	for dossier in dossiers:
+		var d := DirAccess.open(dossier)
+		if d == null:
+			continue
+		for f in d.get_files():
+			var nom: String = f.trim_suffix(".remap")
+			if not nom.ends_with(".json"):
+				continue
+			var contenu = _lire_json(dossier.path_join(nom))
+			if not contenu is Dictionary:
+				continue
+			var langue := nom.get_basename()
+			if not par_langue.has(langue):
+				par_langue[langue] = {}
+			for k in contenu:
+				if not str(k).begins_with("_") and str(contenu[k]) != "":
+					par_langue[langue][k] = contenu[k]
+	langues_traduites = []
+	for langue in par_langue:
+		if (par_langue[langue] as Dictionary).is_empty():
+			continue
+		var t := Translation.new()
+		t.locale = langue
+		for k in par_langue[langue]:
+			t.add_message(str(k), str(par_langue[langue][k]))
+		TranslationServer.add_translation(t)
+		langues_traduites.append(langue)
 
 
 ## Fusion profonde : les dictionnaires se combinent, le reste est remplacé.

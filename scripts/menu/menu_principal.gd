@@ -452,6 +452,14 @@ func _afficher_mods() -> void:
 	if mods.is_empty():
 		_texte("[color=#%s]Aucun mod installé.[/color]" % _hex(Charte.couleur("brume")))
 		return
+	if not Donnees.conflits.is_empty():
+		_sous_titre("Conflits (%d)" % Donnees.conflits.size())
+		var lignes: PackedStringArray = []
+		for c in Donnees.conflits.slice(0, 12):
+			lignes.append("%s : %s" % [c.chemin, " puis ".join(c.mods)])
+		if Donnees.conflits.size() > 12:
+			lignes.append("… et %d autres." % (Donnees.conflits.size() - 12))
+		_texte("[color=#%s]Ces valeurs sont changées par deux mods. C'est le dernier (priorité la plus haute, puis ordre alphabétique) qui gagne.[/color]\n%s" % [_hex(Charte.couleur("empire")), "\n".join(lignes)], 15)
 	_sous_titre("Installés (%d)" % mods.size())
 	for m in mods:
 		var c := CheckButton.new()

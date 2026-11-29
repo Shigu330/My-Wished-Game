@@ -99,6 +99,44 @@ Le champ `silhouette` d'un combattant (`arbre_gardien`, `racine`) dessine une fo
 
 Le dossier `exemples_mods/exemple_equilibrage` du dépôt est un mod complet : il renforce Taille ardente, ajoute la compétence Racines à Sena et remplace le loup de la patrouille par un Sanglier ronce. Copie-le dans un dossier `mods/` pour l'essayer.
 
+## Conflits entre mods
+
+Quand deux mods changent la même valeur (par exemple la puissance de la même compétence), le jeu le note. Le menu **Mods** affiche la liste des conflits, et le journal du jeu aussi. C'est le mod appliqué en dernier qui gagne (priorité la plus haute, puis ordre alphabétique). Pour trancher, change la `priorite` d'un des deux mods.
+
+## Traductions
+
+Les textes des écrans sont écrits en français, et c'est la langue source. Une traduction est un fichier `traductions/<langue>.json` (`en.json`, `es.json`…), dans le jeu ou dans un mod :
+
+```json
+{"Nouvelle partie": "New game", "Pause": "Pause"}
+```
+
+La clé est le texte français exact, la valeur sa traduction. Une valeur vide ou absente laisse le français. Dès qu'un fichier de langue contient au moins une ligne, la langue apparaît dans Options › Langue. Le jeu a déjà `traductions/en.json`, commencé : un mod peut le compléter.
+
+## Modèles 3D
+
+Un mod peut apporter ses propres modèles `.glb` ou `.gltf`. Mets-les dans le dossier du mod et écris leur chemin avec `mod://` dans `modeles.json` :
+
+```json
+{"modeles": {"renard": {"fichiers": ["mod://modeles/mon_renard.glb"], "hauteur": 0.7}}}
+```
+
+`mod://` désigne le dossier du mod. Le modèle est lu au lancement du combat ou de la zone, puis gardé en mémoire. Les réglages habituels marchent (`hauteur`, `rotation_y`, `teinte`, `animations`…).
+
+## Sons et musiques
+
+Un son est trouvé par son nom (`sons.json` peut régler son volume). Il suffit de déposer un fichier `.ogg`, `.mp3` ou `.wav` portant le bon nom dans `assets/audio/musique/` ou `assets/audio/effets/` :
+
+- musiques : `gardien_<id du gardien>`, `boss_final`, `pacte`, `lieu_<tronçon>` (ex. `lieu_poste`) ;
+- effets : `el_<élément>` (sorts), `arme_<famille>` (coups), `cri_<animal>`, `fusion`, `pas`, `voix` (bips des dialogues) ;
+- ambiances en boucle : `amb_<tronçon>` ou `amb_etage_<n>`.
+
+Un fichier absent ne fait rien : on entend le son générique à la place.
+
+## Apparence des formes
+
+Chaque forme de niveau 35 a son apparence dans `formes.json` › `formes` › `<paire>` › `visuel` (et `pures` pour les formes Pures et la Voie neutre) : particules, arcs électriques, cristaux sur le dos, orbites, voile, anneau au sol, lumière. Le détail des champs est dans `_info_visuel` en haut du fichier.
+
 ## Prévu ensuite
 
-Les dialogues, les créatures, les jobs et les zones passeront aussi par des fichiers de données, avec le même système de fusion.
+Les dialogues et les zones passeront aussi par des fichiers de données, avec le même système de fusion.

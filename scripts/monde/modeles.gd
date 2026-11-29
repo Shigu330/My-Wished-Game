@@ -62,9 +62,34 @@ static func entree(nom: String) -> Dictionary:
 
 static func existe(nom: String) -> bool:
 	for f in _fichiers(entree(nom)):
-		if ResourceLoader.exists(f):
+		if _present(str(f)):
 			return true
 	return false
+
+
+## Un fichier du jeu (res://), ou un .glb/.gltf apporté par un mod (dossier hors du jeu).
+static func _present(chemin: String) -> bool:
+	if chemin.begins_with("res://"):
+		return ResourceLoader.exists(chemin)
+	return FileAccess.file_exists(chemin) and chemin.get_extension().to_lower() in ["glb", "gltf"]
+
+
+## Modèle d'un mod, lu à l'exécution (GLTFDocument) puis gardé en cache comme une scène.
+static func _charger_externe(chemin: String) -> PackedScene:
+	var doc := GLTFDocument.new()
+	var etat := GLTFState.new()
+	if doc.append_from_file(chemin, etat) != OK:
+		push_warning("Modèle de mod illisible : " + chemin)
+		return null
+	var n := doc.generate_scene(etat)
+	if n == null:
+		return null
+	var ps := PackedScene.new()
+	for x in n.find_children("*", "", true, false):
+		x.owner = n
+	ps.pack(n)
+	n.free()
+	return ps
 
 
 static func _fichiers(e: Dictionary) -> Array:
@@ -78,7 +103,7 @@ static func _fichiers(e: Dictionary) -> Array:
 static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	var e := entree(nom).duplicate()
 	e.merge(reglages, true)
-	var fichiers := _fichiers(e).filter(func(f): return ResourceLoader.exists(str(f)))
+	var fichiers := _fichiers(e).filter(func(f): return _present(str(f)))
 	if fichiers.is_empty():
 		return null
 	var chemin := str(fichiers[absi(variante) % fichiers.size()])
@@ -90,7 +115,7 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		if scene:
 			_cache[chemin] = scene
 	if scene == null:
-		scene = load(chemin) as PackedScene
+		scene = (load(chemin) if chemin.begins_with("res://") else _charger_externe(chemin)) as PackedScene
 		if scene == null:
 			return null
 		_cache[chemin] = scene
@@ -156,7 +181,7 @@ static func maillages(nom: String, variante := 0, reglages := {}) -> Array:
 
 ## Nombre de variantes (fichiers présents) d'un modèle.
 static func nb_variantes(nom: String) -> int:
-	return _fichiers(entree(nom)).filter(func(f): return ResourceLoader.exists(str(f))).size()
+	return _fichiers(entree(nom)).filter(func(f): return _present(str(f))).size()
 
 
 ## Joue une animation par son rôle (Idle, Walk, Run, Attack, Hit, Death). Rend vrai si elle existe.

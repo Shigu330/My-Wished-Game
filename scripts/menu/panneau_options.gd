@@ -32,7 +32,13 @@ func _construire() -> void:
 	_choix("Ombres", "ombres", [[2, "Nettes"], [1, "Légères"], [0, "Aucune (appareils modestes)"]])
 	_sous_titre("Interface et confort")
 	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
-	_choix("Langue", "langue", Options.LANGUES.keys().map(func(k): return [k, Options.LANGUES[k]]), ["en"])
+	# Une langue est proposée dès qu'une traduction existe (res://traductions ou un mod).
+	var Donnees = load("res://scripts/systeme/donnees.gd")
+	var langues := Options.LANGUES.duplicate()
+	for l in Donnees.langues_traduites:
+		if not langues.has(l):
+			langues[l] = str(l)
+	_choix("Langue", "langue", langues.keys().map(func(k): return [k, langues[k]]), langues.keys().filter(func(k): return k != "fr" and not k in Donnees.langues_traduites))
 	_case("Symboles d'élément à côté des dégâts", "symboles_elements")
 	_case("Animations réduites (pas d'élan en combat, dialogues affichés d'un coup)", "animations_reduites")
 	_case("Tremblements réduits (les coups ne secouent plus les combattants)", "tremblements_reduits")
