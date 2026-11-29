@@ -9,6 +9,7 @@ extends CanvasLayer
 
 signal ferme
 
+const FicheCompetence := preload("res://scripts/systeme/fiche_competence.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
@@ -885,26 +886,9 @@ func _genre_competence(comp: Dictionary) -> String:
 func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false) -> String:
 	var el: String = comp.get("element", "neutre")
 	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
-	var t := "[b][color=#%s]%s[/color][/b] · %s · %s\n" % [coul.to_html(false), comp.get("nom", "?"), Elements.nom(el), _genre_competence(comp)]
-	var cible: String = {"ennemi": "un ennemi", "allie": "un allié", "soi": "soi-même"}.get(str(comp.get("cible", "")), str(comp.get("cible", "")))
-	if comp.get("zone", false):
-		cible = {"ennemi": "tous les ennemis", "allie": "tous les alliés"}.get(str(comp.get("cible", "")), cible)
-	var morceaux: PackedStringArray = ["Cible : " + cible]
-	if comp.has("portee"):
-		morceaux.append("portée : %s" % ("corps à corps (rangée avant)" if comp.portee == "melee" else "distance (toute rangée)"))
-	if comp.has("precision_bonus"):
-		morceaux.append("PRÉ %+d" % int(comp.precision_bonus))
-	if comp.has("jauge"):
-		morceaux.append("jauge de la cible %+d" % int(comp.jauge))
-	if comp.has("drain"):
-		morceaux.append("rend %d %% des dégâts" % int(float(comp.drain) * 100))
-	t += " · ".join(morceaux) + "\n"
-	for ef in comp.get("effets", []):
-		var st := str(ef.get("stat", ""))
-		var val := float(ef.get("valeur", 0.0))
-		var nom_st: String = Combattant.NOMS_STATS.get(st, st)
-		var v: String = ("%+d" % int(val)) if st in Combattant.STATS_PLATES or absf(val) >= 2.0 else ("%+d %%" % int(round(val * 100.0)))
-		t += "%s %s pendant %d tour%s · " % [nom_st, v, int(ef.get("tours", 1)), "s" if int(ef.get("tours", 1)) > 1 else ""]
+	var t := "[b][color=#%s]%s[/color][/b] · %s · %s\n" % [coul.to_html(false), comp.get("nom", "?"), Elements.nom(el), FicheCompetence.genre(comp)]
+	for regle in FicheCompetence.regles(comp):
+		t += "[color=#%s]· %s[/color]\n" % [Charte.couleur("ivoire").to_html(false), regle]
 	t += str(comp.get("desc", ""))
 	if plus_forte != "":
 		t += "\n[color=#e0b45a]Tu connais déjà %s, qui fait la même chose en plus fort : tu peux ranger celle-ci.[/color]" % Donnees.entree("competences", "competences", plus_forte).get("nom", plus_forte)

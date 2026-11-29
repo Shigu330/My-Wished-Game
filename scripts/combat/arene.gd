@@ -4,6 +4,7 @@ extends Node3D
 ## avant / arrière, éléments d'après la « Boussole des éléments ».
 ## Toutes les stats, les effets et les prévisions de dégâts sont affichés.
 
+const FicheCompetence := preload("res://scripts/systeme/fiche_competence.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Combattant := preload("res://scripts/combat/combattant.gd")
 const Regles := preload("res://scripts/combat/regles.gd")
@@ -3639,13 +3640,8 @@ func _apercu_competence(c, comp: Dictionary) -> void:
 			_apercu_ligne("Soin", "×%s" % _virgule(float(comp.puissance)), C_TEXTE, "MAG %d" % int(c.stat("magie")) if c else "")
 		"capture":
 			_apercu_ligne("Apprivoiser", "Bête sauvage", C_TEXTE, "plus elle est blessée, mieux c'est")
-	if comp.has("portee"):
-		_apercu_ligne("Portée", "Corps à corps" if comp.portee == "melee" else "Distance", C_TEXTE,
-			"rangée avant d'abord" if comp.portee == "melee" else "toute rangée")
-	if comp.type == "effet":
-		for e in comp.get("effets", []):
-			_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)
-	_apercu_desc.text = str(comp.get("desc", ""))
+	# Toutes les règles chiffrées de la compétence (portée, effets, bonus…), rien à deviner.
+	_apercu_desc.text = "\n".join(FicheCompetence.regles(comp)) + "\n" + str(comp.get("desc", ""))
 
 
 ## Compétence et cible : toucher, dégâts, critique, parade, avec d'où vient chaque chiffre.
