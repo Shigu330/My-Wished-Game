@@ -42,6 +42,8 @@ var _remap_action := ""
 var _remap_bouton: Button = null
 ## Emplacement à écraser ou effacer : demande de confirmation (deuxième appui).
 var _confirmer := ""
+## L'intro se joue une fois par lancement du jeu (on peut la revoir depuis les Crédits).
+static var _intro_vue := false
 
 
 func _ready() -> void:
@@ -59,6 +61,16 @@ func _ready() -> void:
 	theme = Charte.theme()
 	_construire()
 	_afficher_accueil()
+	if not _intro_vue:
+		_intro_vue = true
+		_jouer_intro()
+
+
+func _jouer_intro() -> void:
+	var intro = load("res://scripts/menu/intro.gd").new()
+	add_child(intro)
+	await intro.fini
+	_focus_menu()
 
 
 func _construire() -> void:
@@ -567,6 +579,7 @@ func _afficher_mods() -> void:
 
 func _afficher_credits() -> void:
 	_vider("Crédits")
+	_bouton("Revoir l'intro", _jouer_intro)
 	for s in Donnees.valeur("credits", "sections", []):
 		_sous_titre(str(s.get("titre", "")))
 		_texte("\n".join(s.get("lignes", [])), 17)
