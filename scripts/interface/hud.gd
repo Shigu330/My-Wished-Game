@@ -78,6 +78,8 @@ func _ready() -> void:
 	_police_chiffres = Charte.police("chiffres")
 	_police_titre = Charte.police("titre")
 	_police_texte = Charte.police("texte")
+	if Elements.COULEURS.is_empty():
+		Elements.charger()
 	_creer_lieu()
 	_creer_boussole()
 	_creer_suivi()
@@ -119,7 +121,8 @@ func _creer_lieu() -> void:
 	_lieu_titre = _label(30, Charte.couleur("or_pale"), _police_titre)
 	_lieu_titre.add_theme_constant_override("outline_size", 9)
 	_lieu.add_child(_lieu_titre)
-	_lieu_sous = _label(15, Charte.couleur("ivoire"), _police_texte)
+	_lieu_sous = _label(17, Charte.couleur("ivoire"), _police_texte)
+	_lieu_sous.add_theme_constant_override("outline_size", 7)
 	_lieu.add_child(_lieu_sous)
 
 
@@ -146,7 +149,7 @@ func _annoncer_lieu(nom: String) -> void:
 
 func _creer_boussole() -> void:
 	_boussole = Control.new()
-	_boussole.custom_minimum_size = Vector2(LARGEUR_BOUSSOLE, 44)
+	_boussole.custom_minimum_size = Vector2(LARGEUR_BOUSSOLE, 58)
 	_boussole.size = _boussole.custom_minimum_size
 	_boussole.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boussole.draw.connect(_dessiner_boussole)
@@ -163,17 +166,19 @@ func _cap_camera() -> float:
 
 func _dessiner_boussole() -> void:
 	var l := _boussole.size.x
-	var y := 15.0
+	var y := 12.0  # ligne des lettres ; les repères sont dessous
+	var y_rep := 28.0
 	var nuit := Charte.couleur("nuit")
-	# Bande sombre qui s'efface sur les bords.
-	var n := 24
-	for i in n:
-		var x0 := l * i / n
-		var a := 1.0 - absf((i + 0.5) / n * 2.0 - 1.0)
-		a = clampf(a * 2.2, 0.0, 1.0) * 0.82
-		_boussole.draw_rect(Rect2(x0, 2, l / n + 1, 26), Color(nuit, a))
-	_boussole.draw_line(Vector2(l * 0.12, 2), Vector2(l * 0.88, 2), Color(Charte.couleur("or"), 0.35), 1.0)
-	_boussole.draw_line(Vector2(l * 0.12, 28), Vector2(l * 0.88, 28), Color(Charte.couleur("or"), 0.35), 1.0)
+	# Bande sombre qui s'efface sur les bords (un seul dégradé, sans coutures).
+	var c0 := Color(nuit, 0.0)
+	var c1 := Color(nuit, 0.82)
+	var xs := [0.0, l * 0.18, l * 0.82, l]
+	var cs := [c0, c1, c1, c0]
+	for i in 3:
+		_boussole.draw_polygon(PackedVector2Array([Vector2(xs[i], 2), Vector2(xs[i + 1], 2), Vector2(xs[i + 1], 38), Vector2(xs[i], 38)]),
+			PackedColorArray([cs[i], cs[i + 1], cs[i + 1], cs[i]]))
+	_boussole.draw_line(Vector2(l * 0.14, 2), Vector2(l * 0.86, 2), Color(Charte.couleur("or"), 0.35), 1.0)
+	_boussole.draw_line(Vector2(l * 0.14, 38), Vector2(l * 0.86, 38), Color(Charte.couleur("or"), 0.35), 1.0)
 	var cap := _cap_camera()
 	# Points cardinaux et graduations tous les 45°.
 	var noms := {0: "N", 1: "NE", 2: "E", 3: "SE", 4: "S", 5: "SO", 6: "O", 7: "NO"}
@@ -205,7 +210,7 @@ func _dessiner_boussole() -> void:
 			continue
 		var x := l / 2.0 + rel / DEMI_CHAMP * l / 2.0
 		var a := _fondu(rel)
-		var c := Vector2(x, y)
+		var c := Vector2(x, y_rep)
 		if r.type == "passage":
 			var p := PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0)])
 			_boussole.draw_colored_polygon(p, Color(Charte.couleur("or"), a))
@@ -217,7 +222,7 @@ func _dessiner_boussole() -> void:
 			proche_x = x
 	# Le nom du repère droit devant (à moins de 7°).
 	if proche_rel < deg_to_rad(7.0) and proche_txt != "":
-		_boussole.draw_string(_police_texte, Vector2(proche_x - 120, 42), proche_txt, HORIZONTAL_ALIGNMENT_CENTER, 240, 13, Color(Charte.couleur("ivoire"), 0.9))
+		_boussole.draw_string(_police_texte, Vector2(proche_x - 120, 54), proche_txt, HORIZONTAL_ALIGNMENT_CENTER, 240, 13, Color(Charte.couleur("ivoire"), 0.9))
 	# Repère du regard.
 	_boussole.draw_line(Vector2(l / 2.0, 0), Vector2(l / 2.0, 5), Charte.couleur("cristal"), 2.0)
 
