@@ -1296,6 +1296,7 @@ func _lire_tableau(id_etage: String) -> void:
 ## Les bêtes de chasse en cours dans cette zone : la bête, plus grande que nature, et sa piste.
 ## Une bête battue : la récompense arrive au retour du combat.
 func _chasses_zone() -> void:
+	_eclats_voie_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -1314,6 +1315,44 @@ func _chasses_zone() -> void:
 						(m as Node3D).scale *= 1.45
 				EvolutionVisuel._particules(n, Vector3(0.0, 0.9, 0.0), 14, 1.4, [Color(coul, 0.9), Color(1.0, 0.85, 0.45, 0.6)], 0.09, 0.9, Vector2(0.2, 0.5))
 		_piste(p, coul)
+
+
+## Éclats de Voie (chasses.json › eclats_voie) : un éclat de cristal discret, qui ouvre une Voie avancée.
+func _eclats_voie_zone() -> void:
+	var table: Dictionary = Donnees.valeur("chasses", "eclats_voie", {})
+	for id in table:
+		var ec: Dictionary = table[id]
+		if str(ec.get("zone", "")) != _nom_zone() or Partie.drapeaux.get("eclat_voie_" + str(id), false):
+			continue
+		var p0: Array = ec.get("pos", [0, 0])
+		var pos := _place_libre(Vector3(float(p0[0]), 0.0, float(p0[1])), 2.0)
+		var cristal := MeshInstance3D.new()
+		var pr := PrismMesh.new()
+		pr.size = Vector3(0.22, 0.55, 0.22)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.62, 0.89, 0.88, 0.85)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(0.62, 0.89, 0.88)
+		m.emission_energy_multiplier = 1.4
+		pr.material = m
+		cristal.mesh = pr
+		cristal.position = pos + Vector3(0.0, 0.45, 0.0)
+		add_child(cristal)
+		var tw := cristal.create_tween().set_loops()
+		tw.tween_property(cristal, "rotation:y", TAU, 4.0).as_relative()
+		var idv := str(id)
+		var ref := {}
+		ref.lieu = _lieu_discret("Éclat de cristal", PackedStringArray(), pos, "E : ramasser", func():
+			Partie.drapeaux["eclat_voie_" + idv] = true
+			Partie.ajouter_objet("eclat_voie_" + idv, 1)
+			Sons.jouer("coffre")
+			cristal.queue_free()
+			var o := Donnees.entree("objets", "objets", "eclat_voie_" + idv)
+			Journal.info("Éclat de Voie trouvé : %s." % idv)
+			await _dire("Éclat de cristal", ["Reçu : %s." % o.get("nom", idv), str(o.get("desc", ""))])
+			if ref.lieu:
+				ref.lieu.queue_free(), 1.4)
 
 
 ## Traces de pas qui partent vers le centre de la zone et mènent à la bête.

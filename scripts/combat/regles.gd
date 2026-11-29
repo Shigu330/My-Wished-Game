@@ -25,7 +25,7 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.s_att = "magie" if magique else "attaque"
 			r.s_def = "resistance" if magique else "defense"
 			r.att = a.stat(r.s_att)
-			r.def = c.stat(r.s_def) * (1.0 - clampf(float(comp.get("ignore_res", 0.0)), 0.0, 1.0))
+			r.def = c.stat(r.s_def) * (1.0 - clampf(float(comp.get("ignore_res", 0.0)) + float(a.speciaux.get("perforation", 0.0)), 0.0, 1.0))
 			r.reduction = K_DEFENSE / (K_DEFENSE + r.def)
 			r.bonus = float(a.bonus_elements.get(comp.element, 0.0))
 			# Marque élémentaire (Évocateur) : les coups de l'élément marqué font plus ; Cataclysme frappe plus fort les cibles marquées.
@@ -39,10 +39,28 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			if marquee:
 				r.marque += float(comp.get("bonus_marque", 0.0))
 			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus) * (1.0 + r.marque)
+			# Peau runique : dégâts magiques reçus réduits.
+			if magique:
+				r.brut *= 1.0 - float(c.speciaux.get("reduc_magique", 0.0))
+			# Fléau de la balance : plus la cible a de PV que le lanceur, plus le coup est fort (jusqu'à ×2).
+			if comp.get("balance", false):
+				r.brut *= clampf(float(c.pv) / maxf(1.0, float(a.pv)), 1.0, 2.0)
+			# Coup de grâce : plus fort sur une cible affaiblie.
+			var ex: Dictionary = comp.get("execution", {})
+			r.execution = not ex.is_empty() and float(c.pv) < c.pv_max * float(ex.get("seuil", 0.3))
+			if r.execution:
+				r.brut *= float(ex.get("mult", 1.5))
 			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
 			r.mult = Elements.multiplicateur(comp.element, c.elements)
+			# Bascule (Arpenteur) : faiblesses et résistances s'inversent.
+			if c.modificateur("bascule") > 0.0 and r.mult > 0.0 and r.mult != 1.0:
+				r.mult = 1.0 / r.mult
+			# Rune d'absorption : l'élément absorbé soigne au lieu de blesser.
+			for e in c.effets:
+				if e.stat == "absorbe" and str(e.get("element", "")) == str(comp.element) and str(comp.element) != "neutre":
+					r.mult = -1.0
 			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - c.stat("esquive"), 5.0, 100.0)
-			r.crit = clampf(a.stat("critique"), 0.0, 100.0)
+			r.crit = clampf(a.stat("critique") + float(comp.get("critique_bonus", 0.0)), 0.0, 100.0)
 			# Parade : seulement contre une attaque physique au corps à corps.
 			r.parade = clampf(c.stat("parade"), 0.0, 95.0) if not magique and comp.get("portee", "") == "melee" else 0.0
 			r.mult_crit = 1.0 + a.stat("degats_crit") / 100.0
@@ -73,7 +91,7 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 		"soin":
 			r.att = a.stat("magie")
 			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0))
-			r.min = int(round((comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE) * (1.0 + r.bonus)))
+			r.min = int(round((comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE) * (1.0 + r.bonus) * (1.0 + float(a.speciaux.get("soins_donnes", 0.0)))))
 			r.max = r.min
 	return r
 
@@ -125,6 +143,8 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def,
 				(" × (1 + %d %% affinité/forme)" % int(round(r.bonus * 100))) if r.bonus != 0.0 else "",
 				(" × (1 + %d %% marque)" % int(round(float(r.get("marque", 0.0)) * 100))) if float(r.get("marque", 0.0)) != 0.0 else "", r.brut]
+			if r.get("execution", false):
+				t += "\nCible sous %d %% de ses PV : ×%.1f." % [int(float(comp.execution.get("seuil", 0.3)) * 100), float(comp.execution.get("mult", 1.5))]
 			if float(comp.get("ignore_res", 0.0)) > 0.0:
 				t += "\n%s ignore %d %% de la %s." % [comp.nom, int(round(float(comp.ignore_res) * 100)), n_def]
 			if comp.element != "neutre":

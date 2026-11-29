@@ -99,7 +99,16 @@ func _boucle_combat() -> void:
 	await get_tree().create_timer(0.8).timeout
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
-		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0))
+		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
+		# Veille (passif du Guérisseur) : régénération pour tout le combat.
+		if float(c.speciaux.get("regen_permanent", 0.0)) > 0.0:
+			c.ajouter_effet({"id": "veille", "stat": "regen", "valeur": float(c.speciaux.regen_permanent), "tours": 999}, false)
+		# Présence (passif du Héraut) : toute l'équipe perd moins de Moral.
+		var pr := float(c.speciaux.get("presence", 0.0))
+		if pr > 0.0:
+			for x in combattants:
+				if x.camp == c.camp:
+					x.reduction_moral = maxf(x.reduction_moral, pr)
 	if Partie.combat_surprise:
 		# Infiltration réussie : tout le groupe agit avant l'ennemi.
 		Partie.combat_surprise = false
@@ -278,7 +287,7 @@ func soumettre_action(action: Dictionary) -> bool:
 		if cible != c:
 			return false
 	else:
-		var camp: String = c.camp if comp.cible == "allie" else ("ennemis" if c.camp == "heros" else "heros")
+		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
 		if not cible in _cibles_valides(c, comp, camp):
 			return false
 	_action_validee.emit({"acteur": ia, "competence": id_comp, "cible": ic})
@@ -368,7 +377,7 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	Partie.ajouter_objet(id_objet, -1)
 	var textes: PackedStringArray = []
 	if effet.has("soin_pct"):
-		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0)
+		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0))))
 		cible.pv = mini(cible.pv_max, cible.pv + soin)
 		_bulle(cible, "+%d" % soin, C_BUFF)
 		textes.append("+%d PV" % soin)
@@ -520,6 +529,11 @@ func _executer_action(action: Dictionary) -> void:
 		# Compétence de zone : touche tout le camp visé (la cible choisie d'abord).
 		var cible0 = combattants[action.cible]
 		var toutes := combattants.filter(func(x): return x.camp == cible0.camp and x.vivant())
+		# Zone d'une rangée (Muraille, Tourbillon) : seulement la rangée visée, s'il y a quelqu'un.
+		if comp.has("zone_rangee"):
+			var rang := toutes.filter(func(x): return x.rangee == str(comp.zone_rangee))
+			if not rang.is_empty():
+				toutes = rang
 		toutes.erase(cible0)
 		toutes.push_front(cible0)
 		for x in toutes:
@@ -529,6 +543,11 @@ func _executer_action(action: Dictionary) -> void:
 		return
 	var cible = combattants[action.cible]
 	await _executer(acteur, action.competence, cible)
+	# Double frappe (passif de la Lame) : l'attaque de base frappe parfois deux fois.
+	var df := float(acteur.speciaux.get("double_frappe", 0.0))
+	if df > 0.0 and action.competence == "attaque" and cible.vivant() and acteur.vivant() and rng.randf() < df:
+		_bulle(acteur, "Double frappe", C_OR, 1.0)
+		await _executer(acteur, "attaque", cible)
 	# Écho (passif de l'Évocateur) : un sort à cible unique se relance parfois, à 50 % de puissance.
 	var echo := float(acteur.speciaux.get("echo", 0.0))
 	if echo > 0.0 and comp.get("type", "") == "degats" and comp.get("nature", "") == "magique" and cible.vivant() and acteur.vivant() \
@@ -548,7 +567,7 @@ func _tour_ennemi(c) -> void:
 	await get_tree().create_timer(0.5).timeout
 	var id: String = c.competences[rng.randi_range(0, c.competences.size() - 1)]
 	var comp: Dictionary = COMPETENCES[id]
-	var camp: String = c.camp if comp.cible == "allie" else ("ennemis" if c.camp == "heros" else "heros")
+	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
 	var cibles := _cibles_valides(c, comp, camp)
 	if comp.cible == "soi":
 		cibles = [c]
@@ -909,6 +928,9 @@ func _texte_points(etat: Dictionary, id_comp: String) -> String:
 # --- Règles ---
 
 func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
+	if comp.get("cible", "") == "allie_ko":
+		# Relever : un allié à terre (pas une créature fondue dans une fusion, pas un renfort).
+		return combattants.filter(func(c): return c.camp == acteur.camp and c.pv <= 0 and not c.enfui and not c.invocation)
 	var cibles := combattants.filter(func(c): return c.camp == camp_cible and c.vivant())
 	if comp.type == "capture":
 		return cibles.filter(func(c): return c.sauvage)
@@ -933,10 +955,14 @@ func _comp_de(acteur, id: String) -> Dictionary:
 		var el: String = acteur.element_principal()
 		comp = comp.duplicate(true)
 		comp.element = el
-		for e in comp.get("effets", []):
+		for e in comp.get("effets", []) + comp.get("effets_cible", []):
 			if str(e.get("element", "")) == "heros":
 				e.element = el
 				e.nom_element = Elements.nom(el)
+	# Lame vive (Lame-sort) : l'attaque de base prend l'élément du héros.
+	if id == "attaque" and float(acteur.speciaux.get("attaque_elementaire", 0.0)) > 0.0 and acteur.element_principal() != "neutre":
+		comp = comp.duplicate()
+		comp.element = acteur.element_principal()
 	if acteur.element_arme != "" and comp.get("type", "") == "degats" and comp.get("nature", "physique") == "physique" \
 			and str(comp.get("element", "neutre")) == "neutre":
 		comp = comp.duplicate()
@@ -1012,6 +1038,19 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				if absorbe > 0:
 					_bulle(cible, "Bouclier −%d" % absorbe, C_ALLIE, 1.2)
 				cible.pv = maxi(0, cible.pv - res.montant)
+				# Tenir bon (passif du Rempart) : une fois par combat, il reste à 1 PV.
+				if cible.pv <= 0 and cible.modificateur("egide") > 0.0:
+					cible.pv = 1
+					_bulle(cible, "Égide", C_OR, 1.3)
+				elif cible.pv <= 0 and _serment_tenu(cible):
+					cible.pv = 1
+					_bulle(cible, "Serment tenu", C_OR, 1.3)
+					_ecrire("[color=#%s]Le serment tient %s debout, à 1 PV.[/color]" % [C_OR.to_html(false), cible.nom])
+				elif cible.pv <= 0 and float(cible.speciaux.get("tenir_bon", 0.0)) > 0.0 and not cible.has_meta("tenir_bon_pris"):
+					cible.pv = 1
+					cible.set_meta("tenir_bon_pris", true)
+					_bulle(cible, "Tient bon", C_OR, 1.3)
+					_ecrire("[color=#%s]%s tient bon, à 1 PV ![/color]" % [C_OR.to_html(false), cible.nom])
 				_apres_coup(acteur, cible, comp, int(res.montant))
 				_gagner_fusion(acteur, float(res.montant) / maxf(1.0, cible.pv_max), "inflige")
 				_gagner_fusion(cible, float(res.montant) / maxf(1.0, cible.pv_max), "subi")
@@ -1047,6 +1086,15 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					Sons.jouer("ko")
 					_moral_chute(cible)
 					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
+					var faim := float(acteur.speciaux.get("faim", 0.0))
+					if faim > 0.0 and acteur.camp != cible.camp and acteur.vivant():
+						var gf := int(round(acteur.pv_max * faim))
+						acteur.pv = mini(acteur.pv_max, acteur.pv + gf)
+						_bulle(acteur, "Faim +%d" % gf, C_DEBUFF, 1.2)
+					var souffle := float(acteur.speciaux.get("second_souffle", 0.0))
+					if souffle > 0.0 and acteur.camp != cible.camp:
+						acteur.jauge += souffle
+						_bulle(acteur, "Second souffle", C_BUFF, 1.2)
 					var t := create_tween()
 					if _animer(cible, "Death", false):
 						# La bête s'effondre, puis s'efface.
@@ -1083,12 +1131,44 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
 			_bulle(cible, "+%d" % soigne, C_BUFF)
+			if comp.get("purge_soin", false):
+				cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
+			if comp.has("moral_soin"):
+				cible.gagner_moral(float(comp.moral_soin))
+			if comp.get("soin_creature", false):
+				var crs = _creature_de(acteur)
+				if crs and crs.vivant():
+					var gs := _soin_recu(crs, float(r.min))
+					crs.pv = mini(crs.pv_max, crs.pv + gs)
+					_bulle(crs, "+%d" % gs, C_BUFF)
+			var sm := float(acteur.speciaux.get("soin_moral", 0.0))
+			if sm > 0.0:
+				cible.gagner_moral(sm)
+			for e in comp.get("effets_soin", []):
+				cible.ajouter_effet(e, cible == acteur)
+				_bulle(cible, _tag_effet(e), C_BUFF, 1.1)
 			if comp.has("bouclier_pct"):
 				var pts := int(round(cible.pv_max * float(comp.bouclier_pct) / 100.0))
 				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": float(pts), "tours": 2}, cible == acteur)
 				_bulle(cible, "Bouclier %d" % pts, C_ALLIE, 0.9)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]+%d PV[/color]." % [
 				acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), r.min])
+		"relever":
+			Sons.jouer("soin")
+			cible.pv = maxi(1, int(round(cible.pv_max * float(comp.get("pv_pct", 30)) / 100.0)))
+			cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
+			cible.moral = maxf(cible.moral, 50.0)
+			cible.jauge = 0.0
+			for e in comp.get("effets", []):
+				cible.ajouter_effet(e, false)
+			if comp.has("bouclier_pct"):
+				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(cible.pv_max * float(comp.bouclier_pct) / 100.0), "tours": 2}, false)
+			if cible.noeud:
+				cible.noeud.visible = true
+				cible.noeud.scale = Vector3.ONE
+				_animer(cible, "Idle", false)
+			_bulle(cible, "Relevé", C_BUFF, 1.2)
+			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]se relève avec %d PV.[/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), cible.pv])
 		"passer":
 			acteur.jauge = JAUGE_TOUR * float(comp.get("garde_jauge", 0.5))
 			_bulle(acteur, "Passe", C_GRIS)
@@ -1096,9 +1176,54 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 		"effet":
 			Sons.jouer("effet")
 			var textes: PackedStringArray = []
+			if comp.has("absorption"):
+				# Rune d'absorption : l'équipe boit l'élément de cette cible.
+				var el_abs: String = cible.element_principal()
+				for x in combattants:
+					if x.camp == acteur.camp and x.vivant():
+						x.ajouter_effet({"id": "absorbe", "stat": "absorbe", "valeur": 1.0, "tours": int(comp.absorption), "element": el_abs, "nom_element": Elements.nom(el_abs)}, x == acteur)
+				textes.append("l'équipe absorbe l'élément %s" % Elements.nom(el_abs))
+			if comp.get("inversion", false):
+				var allies := combattants.filter(func(x): return x.camp == acteur.camp and x.vivant() and x != acteur)
+				if not allies.is_empty():
+					allies.sort_custom(func(a, b): return a.jauge < b.jauge)
+					var lent = allies[0]
+					var j: float = lent.jauge
+					lent.jauge = cible.jauge
+					cible.jauge = j
+					textes.append("jauge échangée avec %s" % lent.nom)
+			if comp.has("ordre_creature"):
+				var cro = _creature_de(acteur)
+				if cro and cro.vivant():
+					cro.jauge = JAUGE_TOUR
+					cro.ajouter_effet({"id": "ordre_atq", "stat": "attaque", "valeur": float(comp.ordre_creature), "tours": 1}, false)
+					cro.ajouter_effet({"id": "ordre_mag", "stat": "magie", "valeur": float(comp.ordre_creature), "tours": 1}, false)
+					textes.append("%s joue tout de suite" % cro.nom)
+			if comp.get("avec_creature", false):
+				var crw = _creature_de(acteur)
+				if crw and crw.vivant():
+					for e in comp.effets:
+						crw.ajouter_effet(e, false)
+			if comp.get("remplit_fusion", false) and _creature_de(acteur) != null:
+				_jauge_fusion[str(acteur.id)] = float(_cfg_fusion().get("max", 100))
+				textes.append("jauge de fusion pleine")
+			if comp.has("amplifie"):
+				# Ultime refrain : les bonus en cours valent double (ils gardent leur durée).
+				var n_amp := 0
+				for e in cible.effets:
+					if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not e.get("amplifie", false) \
+							and not e.stat in ["fusion", "provoque", "protege", "invulnerable", "immunite"]:
+						e.valeur = float(e.valeur) * float(comp.amplifie)
+						e.amplifie = true
+						n_amp += 1
+				textes.append("%d bonus doublé(s)" % n_amp)
 			for e0 in comp.effets:
 				var e: Dictionary = e0
-				if e.stat == "protege":
+				var bp := int(acteur.speciaux.get("buffs_plus", 0))
+				if bp > 0 and cible.camp == acteur.camp and not Combattant.negatif(e) and not e.get("jusqu_au_tour", false):
+					e = e.duplicate()
+					e.tours = int(e.tours) + bp
+				if e.stat in ["protege", "lien"]:
 					e = e.duplicate()
 					e.par = acteur.id
 				cible.ajouter_effet(e, cible == acteur)
@@ -1218,6 +1343,37 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 				x.pv = mini(x.pv_max, x.pv + gx)
 				_bulle(x, "+%d" % gx, C_BUFF, 1.0)
 		_ecrire("Communion : %d PV pour chaque allié." % g2)
+	# Riposte (Briseur) : rend un coup de mêlée.
+	var rip: float = cible.modificateur("riposte")
+	if rip > 0.0 and comp.get("portee", "") == "melee" and cible.vivant() and acteur.vivant() and acteur.camp != cible.camp:
+		var rr := Regles.prevoir(cible, acteur, {"type": "degats", "nature": "physique", "element": "neutre", "puissance": rip, "portee": "distance"})
+		var dr := int(rr.min)
+		acteur.pv = maxi(0, acteur.pv - dr)
+		_bulle(acteur, "Riposte −%d" % dr, C_DEBUFF, 1.0)
+		_ecrire("%s riposte : %d dégâts à %s." % [cible.nom, dr, acteur.nom])
+		if not acteur.vivant():
+			_moral_chute(acteur)
+			if acteur.noeud:
+				acteur.noeud.visible = false
+	# Dérober (Rôdeur) : un objet ou des Éclats passent dans le sac.
+	if comp.get("vol", false) and acteur.camp == "heros" and not Partie.simulation:
+		var butins := ["baume", "baume", "remede", "grand_baume", "poussiere_cristal"]
+		if rng.randf() < 0.35:
+			var ec := 10 + int(cible.niveau) * 3
+			Partie.ajouter_argent(ec)
+			_bulle(acteur, "+%d Éclats" % ec, C_OR, 1.1)
+			_ecrire("%s dérobe %d Éclats à %s." % [acteur.nom, ec, cible.nom])
+		else:
+			var ob: String = butins[rng.randi() % butins.size()]
+			Partie.ajouter_objet(ob, 1)
+			_bulle(acteur, "Dérobé", C_OR, 1.1)
+			_ecrire("%s dérobe %s à %s." % [acteur.nom, Donnees.entree("objets", "objets", ob).get("nom", ob), cible.nom])
+	# Taillade vaillante : un coup qui porte redonne du cœur à toute l'équipe.
+	if comp.has("moral_allies"):
+		for x in combattants:
+			if x.camp == acteur.camp and x.vivant():
+				x.gagner_moral(float(comp.moral_allies))
+		_ecrire("L'équipe de %s reprend courage (Moral +%d)." % [acteur.nom, int(comp.moral_allies)])
 	# Dissipation (Sort, face Bon) : retire le bonus le plus récent de la cible.
 	if comp.get("dissipe", 0) and cible.vivant():
 		for i in range(cible.effets.size() - 1, -1, -1):
@@ -1241,7 +1397,16 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 ## Brûlure, poison et régénération : au début du tour du porteur.
 ## Soin reçu, après les Côtes fêlées et autres « soins reçus » (au moins 1).
 func _soin_recu(c, montant: float) -> int:
-	return maxi(1, int(round(montant * maxf(0.0, 1.0 + c.modificateur("soins_recus")))))
+	return maxi(1, int(round(montant * maxf(0.0, 1.0 + c.modificateur("soins_recus") + float(c.speciaux.get("soins_recus", 0.0))))))
+
+
+## Serment tenu (Porte-Serment) : une fois par combat, un allié qui devrait tomber reste à 1 PV.
+func _serment_tenu(cible) -> bool:
+	for x in combattants:
+		if x.camp == cible.camp and x.vivant() and float(x.speciaux.get("serment_tenu", 0.0)) > 0.0 and not x.has_meta("serment_pris"):
+			x.set_meta("serment_pris", true)
+			return true
+	return false
 
 
 ## Blessure grave (Règles du Pacte) : tirée dans donnees/blessures.json, chacune avec la même chance.
@@ -1298,6 +1463,8 @@ func _effets_debut(c) -> void:
 				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
 				if c.noeud:
 					c.noeud.visible = false
+		elif e.stat == "banniere":
+			c.gagner_moral(float(e.valeur))
 		elif e.stat == "regen":
 			var g := maxi(1, _soin_recu(c, c.pv_max * float(e.valeur)))
 			c.pv = mini(c.pv_max, c.pv + g)
@@ -1492,10 +1659,23 @@ func _verifier_fusions() -> void:
 
 ## Citadelle : un allié fusionné encaisse une part des dégâts visant un autre allié. Renvoie ce qui reste à la cible.
 func _encaisser(cible, montant: int) -> int:
+	# Lien vital (Sentinelle) : le lanceur prend une part des dégâts de l'allié lié.
+	for e in cible.effets:
+		if e.stat == "lien":
+			for x in combattants:
+				if str(x.id) == str(e.get("par", "")) and x != cible and x.vivant():
+					var pris_l := int(round(montant * clampf(float(e.valeur), 0.0, 1.0)))
+					x.pv = maxi(1, x.pv - pris_l)
+					_bulle(x, "Lien −%d" % pris_l, C_ALLIE, 1.1)
+					_ecrire("%s prend %d dégâts à la place de %s (Lien vital)." % [x.nom, pris_l, cible.nom])
+					return montant - pris_l
 	for x in combattants:
 		if x == cible or x.camp != cible.camp or not x.vivant():
 			continue
 		var part: float = x.modificateur("encaisse")
+		# Couverture (passif du Rempart) : seulement pour un allié sous 30 % de ses PV.
+		if part <= 0.0 and float(cible.pv) < cible.pv_max * 0.3:
+			part = float(x.speciaux.get("couverture", 0.0))
 		if part > 0.0:
 			var pris := int(round(montant * clampf(part, 0.0, 1.0)))
 			if pris > 0:
@@ -1633,7 +1813,7 @@ func _menu_cibles(c, id: String) -> void:
 		return
 	_vider_menu()
 	_titre_menu.text = "%s — sur qui ?" % comp.nom
-	var camp := "heros" if comp.cible == "allie" else "ennemis"
+	var camp := "heros" if comp.cible in ["allie", "allie_ko"] else "ennemis"
 	for cible in _cibles_valides(c, comp, camp):
 		var r := Regles.prevoir(c, cible, comp)
 		var resume := ""
@@ -1651,6 +1831,9 @@ func _menu_cibles(c, id: String) -> void:
 						col = C_GRIS
 			"soin":
 				resume = "+%d PV" % r.min
+				col = C_BUFF
+			"relever":
+				resume = "ranimer · %d %% PV" % int(comp.get("pv_pct", 30))
 				col = C_BUFF
 			"capture":
 				resume = "%d %%" % int(round(r.touche))
@@ -2325,7 +2508,7 @@ func _tag_effet(e: Dictionary) -> String:
 		# Effet de panoplie : tout le combat, sans compteur.
 		var nom_p: String = {"regen": "Régén", "renvoi": "Épines"}.get(e.stat, Combattant.NOMS_STATS.get(e.stat, e.stat))
 		return "◆%s" % nom_p
-	var fleche := "▲" if e.valeur > 0.0 else "▼"
+	var fleche := "▼" if Combattant.negatif(e) else "▲"
 	var nom: String = Combattant.NOMS_STATS.get(e.stat, e.stat)
 	if e.stat == "provoque":
 		return "◆Provoc %d" % e.tours
@@ -3057,7 +3240,11 @@ func _maj_ordre(actif) -> void:
 	for enfant in _ordre_box.get_children():
 		enfant.queue_free()
 	var liste: Array = [actif]
-	liste.append_array(_prevision_tours(7))
+	var vision := 7
+	for x in combattants:
+		if x.camp == "heros" and x.vivant():
+			vision = maxi(vision, int(x.speciaux.get("vision", 0)) - 1)
+	liste.append_array(_prevision_tours(vision))
 	for i in liste.size():
 		var c = liste[i]
 		var est_actif := i == 0

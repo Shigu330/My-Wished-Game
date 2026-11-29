@@ -1145,7 +1145,7 @@ func _onglet_voies() -> void:
 	var premier: Button = null
 	for k in Voies.voies():
 		var v := Voies.voie(k)
-		if not Voies.disponible(k):
+		if not Voies.disponible(k, id):
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
 			var kv: String = k

@@ -31,10 +31,35 @@ static func voie(id: String) -> Dictionary:
 	return Donnees.entree("voies", "voies", id)
 
 
-## Une Voie est-elle ouverte à l'équipe ? (condition : drapeau de partie, ex. palier de l'étage 2 atteint).
-static func disponible(id_voie: String) -> bool:
-	var cond: Dictionary = voie(id_voie).get("condition", {})
+## Une Voie est-elle ouverte à ce héros ? Conditions (voies.json › condition) :
+## drapeau (ex. palier de l'étage 2 atteint), parents au rang « rang_parents » et « objet » au sac (Voies avancées),
+## alignement + une Voie avancée au rang Maître (Voies du Pacte, une seule par héros).
+static func disponible(id_voie: String, id_heros := "") -> bool:
+	var v := voie(id_voie)
+	var cond: Dictionary = v.get("condition", {})
+	# Déjà essayée par ce héros (de la Maîtrise dedans) : elle reste ouverte.
+	if id_heros != "" and (maitrise(id_heros, id_voie) > 0.0 or str(etat(id_heros).get("voie", "")) == id_voie):
+		return true
 	if cond.has("drapeau") and not Partie.drapeaux.get(str(cond.drapeau), false):
+		return false
+	if id_heros == "":
+		return cond.is_empty() or (cond.keys() == ["drapeau", "texte"] or cond.keys() == ["texte", "drapeau"])
+	var e := etat(id_heros)
+	for p in cond.get("parents", []):
+		if rang(id_heros, str(p)) < int(cond.get("rang_parents", 1)):
+			return false
+	if cond.has("objet") and int(Partie.inventaire.get(str(cond.objet), 0)) <= 0:
+		return false
+	if cond.has("alignement") and Partie.alignement(id_heros) != str(cond.alignement):
+		return false
+	if cond.get("avancee_maitre", false):
+		var ok := false
+		for k in voies():
+			if voies()[k].get("condition", {}).has("parents") and rang(id_heros, str(k)) >= 2:
+				ok = true
+		if not ok:
+			return false
+	if v.get("pacte", false) and str(e.get("voie_pacte", "")) not in ["", id_voie]:
 		return false
 	return true
 
@@ -364,8 +389,10 @@ static func equiper(id: String, emplacement: String, id_objet: String) -> bool:
 
 static func choisir_voie(id: String, id_voie: String) -> void:
 	var e := etat(id)
-	if voie(id_voie).is_empty() or not disponible(id_voie):
+	if voie(id_voie).is_empty() or not disponible(id_voie, id):
 		return
+	if voie(id_voie).get("pacte", false):
+		e["voie_pacte"] = id_voie
 	var ancienne := str(e.voie)
 	e.voie = id_voie
 	e.secondaires.erase(id_voie)
@@ -378,7 +405,7 @@ static func choisir_voie(id: String, id_voie: String) -> void:
 
 static func basculer_secondaire(id: String, id_voie: String) -> bool:
 	var e := etat(id)
-	if id_voie == e.voie or (not disponible(id_voie) and not id_voie in e.secondaires):
+	if id_voie == e.voie or (not disponible(id_voie, id) and not id_voie in e.secondaires):
 		return false
 	if id_voie in e.secondaires:
 		e.secondaires.erase(id_voie)
@@ -482,6 +509,9 @@ static func fiche(id: String) -> Dictionary:
 	for p in Artisanat.panoplies_portees(e.equipement):
 		for s in p.fiche.get("deux", {}):
 			_ajouter(str(s).trim_suffix("_pct"), float(p.fiche.deux[s]), "panoplie %s (%d pièces)" % [p.fiche.get("nom", p.id), p.nb], pct, plates_bonus, lignes)
+	# Poings nus (Ascète) : sans arme, Critique en plus.
+	if str(e.equipement.get("arme", "")) == "" and speciaux.has("poings_nus"):
+		_ajouter("critique", float(speciaux.poings_nus), "Poings nus (sans arme)", pct, plates_bonus, lignes)
 	# Arme gravée : ses attaques physiques neutres prennent l'élément du noyau.
 	d.element_arme = Artisanat.gravure(str(e.equipement.get("arme", "")))
 	# Total : (base + équipement) × (1 + somme des %), + points pour les stats plates.

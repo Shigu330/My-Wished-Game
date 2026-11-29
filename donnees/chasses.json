@@ -486,5 +486,78 @@
 				"eclats": 540
 			}
 		}
-	}
+	},
+	"eclats_voie": {
+		"briseur": {
+			"zone": "bassins_rives",
+			"pos": [
+				24,
+				-24
+			]
+		},
+		"sentinelle": {
+			"zone": "gouffre",
+			"pos": [
+				-20,
+				-20
+			]
+		},
+		"runiste": {
+			"zone": "fracture_carreau",
+			"pos": [
+				24,
+				-22
+			]
+		},
+		"porte_etendard": {
+			"zone": "fracture_antre",
+			"pos": [
+				-22,
+				-20
+			]
+		},
+		"lame_sort": {
+			"zone": "fournaises_coulees",
+			"pos": [
+				-24,
+				-22
+			]
+		},
+		"rodeur": {
+			"zone": "fournaises_cheminee",
+			"pos": [
+				-22,
+				20
+			]
+		},
+		"ascete": {
+			"zone": "vents_quai",
+			"pos": [
+				-24,
+				-24
+			]
+		},
+		"alchimiste": {
+			"zone": "vents_nid",
+			"pos": [
+				22,
+				-22
+			]
+		},
+		"oracle": {
+			"zone": "orage_passerelles",
+			"pos": [
+				-24,
+				-24
+			]
+		},
+		"lieur": {
+			"zone": "orage_pompes",
+			"pos": [
+				22,
+				-22
+			]
+		}
+	},
+	"_info_eclats": "Éclats de Voie : un par Voie avancée, deux par étage du 2e au 6e, posés dans un coin de zone (la place libre la plus proche). Le ramasser met l'objet eclat_voie_<id> dans le sac."
 }

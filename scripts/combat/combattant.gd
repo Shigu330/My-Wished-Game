@@ -13,7 +13,8 @@ const NOMS_STATS := {
 	"protege": "Protégé", "renvoi": "Épines", "bouclier": "Bouclier",
 	"sonne": "Sonné", "soins_recus": "Soins reçus",
 	"marque": "Marque", "vol_vie": "Vol de vie", "communion": "Communion", "encaisse": "Citadelle",
-	"invulnerable": "Intouchable", "fusion": "Fusion",
+	"invulnerable": "Intouchable", "fusion": "Fusion", "immunite": "Immunité",
+	"riposte": "Riposte", "lien": "Lien vital", "absorbe": "Absorption", "banniere": "Bannière", "egide": "Égide", "bascule": "Bascule",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -69,6 +70,8 @@ var element_arme := ""
 ## Voie principale du héros, et effets de combat de ses passifs (donnees/voies.json › passifs › combat).
 var voie := ""
 var speciaux := {}
+## Pertes de Moral réduites (Présence du Héraut dans l'équipe) : 0,15 = −15 %.
+var reduction_moral := 0.0
 ## Gardien (boss) : phases, repousse, invocations (voir combattants.json › mere_racine).
 var gardien := {}
 ## Phase actuelle du gardien (index dans gardien.phases).
@@ -103,7 +106,10 @@ func etat_moral() -> String:
 
 ## Applique une perte de moral, réduite par la Volonté. Renvoie la perte réelle.
 func perdre_moral(perte: float) -> float:
-	var reelle := perte * 100.0 / (100.0 + stat("volonte"))
+	# Cœur d'acier (Porte-Étendard) et Bannière : le Moral ne baisse pas.
+	if float(speciaux.get("immunite_moral", 0.0)) > 0.0 or modificateur("banniere") > 0.0:
+		return 0.0
+	var reelle := perte * 100.0 / (100.0 + stat("volonte")) * (1.0 - reduction_moral)
 	moral = clampf(moral - reelle, 0.0, 100.0)
 	return reelle
 
@@ -147,9 +153,9 @@ func stat(nom_stat: String) -> float:
 
 ## Un effet est-il négatif ? Brûlure, poison, saignement et Sonné le sont malgré leur valeur.
 static func negatif(e: Dictionary) -> bool:
-	if e.stat in ["brulure", "sonne", "marque"]:
+	if e.stat in ["brulure", "sonne", "marque", "bascule"]:
 		return true
-	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque", "vol_vie", "communion", "encaisse", "invulnerable", "fusion"]:
+	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque", "vol_vie", "communion", "encaisse", "invulnerable", "fusion", "immunite", "riposte", "lien", "absorbe", "banniere", "egide"]:
 		return false
 	return float(e.valeur) < 0.0
 
@@ -170,6 +176,9 @@ func provoque() -> bool:
 
 ## Pose un effet. Le même effet (même id) est rafraîchi au lieu de se cumuler.
 func ajouter_effet(effet: Dictionary, pendant_son_tour: bool) -> void:
+	# Immunité (Sanctuaire) : les effets négatifs ne prennent pas, sauf les blessures graves.
+	if negatif(effet) and not effet.has("blessure") and modificateur("immunite") > 0.0:
+		return
 	var id: String = effet.get("id", effet.get("stat", ""))
 	for e in effets:
 		if e.id == id:
@@ -221,6 +230,18 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Marque %s : +%d %% de dégâts de cet élément (%s)" % [str(e.get("nom_element", e.get("element", ""))), int(round(e.valeur * 100.0)), duree]
 	if e.stat == "invulnerable":
 		return "Intouchable : aucun dégât (%s)" % duree
+	if e.stat == "immunite":
+		return "Immunité aux effets négatifs (%s)" % duree
+	if e.stat == "absorbe":
+		return "Absorbe l'élément %s en soin (%s)" % [str(e.get("nom_element", e.get("element", ""))), duree]
+	if e.stat == "banniere":
+		return "Bannière : Moral +%d par tour, pas de perte de Moral (%s)" % [int(e.valeur), duree]
+	if e.stat == "egide":
+		return "Égide : ne tombe pas sous 1 PV (%s)" % duree
+	if e.stat == "bascule":
+		return "Bascule : faiblesses et résistances inversées (%s)" % duree
+	if e.stat == "riposte":
+		return "Riposte P %d sur chaque coup de mêlée reçu (%s)" % [int(round(e.valeur * 10)), duree]
 	if e.stat == "fusion":
 		return "Fusion %s (%s)" % [str(e.get("nom", "")), duree]
 	if e.stat in ["vol_vie", "communion", "encaisse"]:
