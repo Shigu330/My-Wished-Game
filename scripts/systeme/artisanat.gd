@@ -244,7 +244,7 @@ static func panoplies_portees(equipement_heros: Dictionary) -> Array:
 
 ## Effets de combat des panoplies à 4 pièces, posés au début du combat (durée : tout le combat).
 static func effets_combat(equipement_heros: Dictionary) -> Dictionary:
-	var r := {"effets": [], "element": "", "bouclier_pct": 0.0, "jauge": 0.0}
+	var r := {"effets": [], "element": "", "bouclier_pct": 0.0, "jauge": 0.0, "speciaux": {}}
 	for p in panoplies_portees(equipement_heros):
 		if int(p.nb) < 4:
 			continue
@@ -261,6 +261,9 @@ static func effets_combat(equipement_heros: Dictionary) -> Dictionary:
 			r.element = str(q.element)
 		r.bouclier_pct += float(q.get("bouclier_pct", 0.0))
 		r.jauge += float(q.get("jauge", 0.0))
+		# Effets spéciaux lus par l'arène (drains, faces Bon/Chaos…), comme ceux des passifs.
+		for k2 in q.get("speciaux", {}):
+			r.speciaux[k2] = float(r.speciaux.get(k2, 0.0)) + float(q.speciaux[k2])
 	return r
 
 

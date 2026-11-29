@@ -330,7 +330,10 @@
 					}
 				]
 			}
-		}
+		},
+		"pano_serment": {"nom": "Parole d'Aube", "pacte": "porte_serment", "alignement": "bon", "pieces": ["pano_serment_tete", "pano_serment_corps", "pano_serment_bouclier", "pano_serment_bijou"], "deux": {"volonte_pct": 0.1}, "quatre": {"texte": "Bouclier de 20 % des PV max au début du combat, soins reçus +20 %, DÉF +10 %.", "effets": [{"stat": "soins_recus", "valeur": 0.2}, {"stat": "defense", "valeur": 0.1}], "bouclier_pct": 20}},
+		"pano_balance": {"nom": "Fléau de la Balance", "pacte": "arpenteur", "alignement": "neutre", "pieces": ["pano_balance_tete", "pano_balance_corps", "pano_balance_bouclier", "pano_balance_bijou"], "deux": {"vitesse_pct": 0.08}, "quatre": {"texte": "Une face Bon ou Chaos de plus par combat, ATQ, MAG, DÉF et RÉS +8 %, jauge de départ +200.", "effets": [{"stat": "attaque", "valeur": 0.08}, {"stat": "magie", "valeur": 0.08}, {"stat": "defense", "valeur": 0.08}, {"stat": "resistance", "valeur": 0.08}], "jauge": 200, "speciaux": {"equilibre_faces": 1}}},
+		"pano_neant": {"nom": "Gueule du Néant", "pacte": "devoreur", "alignement": "chaos", "pieces": ["pano_neant_tete", "pano_neant_corps", "pano_neant_bouclier", "pano_neant_bijou"], "deux": {"attaque_pct": 0.1}, "quatre": {"texte": "Drains +30 %, et chaque ennemi vaincu lui rend 10 % de ses PV max. ATQ et MAG +8 %.", "effets": [{"stat": "attaque", "valeur": 0.08}, {"stat": "magie", "valeur": 0.08}], "speciaux": {"drain_bonus": 0.3, "faim": 0.1}}}
 	},
 	"recettes_regles": {"_info": "Une recette se fait à la forge (onglet Recettes) dès que son parchemin est au sac ; « base » est connue de tous. L'Alchimiste (Voie principale d'un héros de l'équipe) en double le résultat.", "voie_double": "alchimiste", "mult": 2},
 	"recettes": {

@@ -158,6 +158,10 @@ func _ids() -> Array:
 			for o in Alignement.marchand().get("offrandes", []):
 				if not o in l_a:
 					l_a.append(o)
+		# Panoplie de la Voie du Pacte qui répond à l'alignement du héros de tête (au Faîte).
+		for o2 in Donnees.entree("boutiques", "boutiques", id_boutique).get("pacte", {}).get(Alignement.alignement_chef(), []):
+			if not o2 in l_a:
+				l_a.append(o2)
 		# Stock tournant de l'étage (pièces Soignées ou Rares tirées une fois par étage), en tête de liste.
 		var tournant := Butin.stock_etage(id_boutique, Butin.numero_etage(Partie.zone))
 		l_a = tournant + l_a

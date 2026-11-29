@@ -1331,6 +1331,8 @@ func _effets_panoplies(c) -> void:
 		c.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(c.pv_max * float(pe.bouclier_pct) / 100.0), "tours": 999}, false)
 	if float(pe.jauge) > 0.0:
 		c.set_meta("jauge_panoplie", float(pe.jauge))
+	for k in pe.speciaux:
+		c.speciaux[k] = float(c.speciaux.get(k, 0.0)) + float(pe.speciaux[k])
 
 
 func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
