@@ -813,7 +813,7 @@ func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
 		Partie.ajouter_objet(id, int(gains[id]))
 		textes.append("%s ×%d" % [Donnees.entree("objets", "objets", id).get("nom", id), int(gains[id])])
 	if not textes.is_empty():
-		lignes.append(Icones.bb("butin", 18, C_OR) + "[color=#%s]Matériaux : %s[/color]" % [C_GRIS.to_html(false), ", ".join(textes)])
+		lignes.append(", ".join(textes))
 	return lignes
 
 
@@ -826,58 +826,81 @@ func _experience() -> void:
 		if c.camp == "ennemis" and not c.enfui:
 			eclats += 3 * int(c.niveau)
 	Partie.ajouter_argent(eclats)
-	var lignes: PackedStringArray = [Icones.bb("xp", 18, C_OR_PALE) + "[b]Expérience : +%d pour chaque héros et chaque créature[/b]" % xp,
-		Icones.bb("eclats", 18, Charte.couleur("cristal")) + "[color=#%s]Éclats : +%d (bourse : %d)[/color]" % [C_OR.to_html(false), eclats, Partie.argent]]
-	# Héros : niveaux et Maîtrise de leurs Voies.
+	# Récapitulatif condensé : une ligne pour le butin, une par héros, une par créature.
+	var gris := C_GRIS.to_html(false)
+	var or_h := C_OR.to_html(false)
 	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
 	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
-	lignes.append_array(_butin_artisanat(elite, gardien))
+	var tete := Icones.bb("xp", 16, C_OR_PALE) + "[b]+%d XP[/b]   " % xp + Icones.bb("eclats", 16, Charte.couleur("cristal")) + "[color=#%s]+%d Éclats[/color] [color=#%s](%d)[/color]" % [or_h, eclats, gris, Partie.argent]
+	var mats := _butin_artisanat(elite, gardien)
+	if not mats.is_empty():
+		tete += "   " + Icones.bb("butin", 16, C_OR) + "[color=#%s]%s[/color]" % [gris, mats[0]]
+	var lignes: PackedStringArray = [tete]
 	var pts := Voies.points_maitrise(_numero_etage(), elite, gardien)
 	for c in combattants:
 		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
 			continue
 		var e := Voies.etat(c.id)
+		var niv_avant := int(e.niveau)
+		var cumul := {}
+		var nb_niv := 0
 		for niv in Voies.gagner_xp(c.id, xp):
-			var gains: PackedStringArray = []
-			for s in niv.gains:
-				gains.append("%s %+d" % [Combattant.NOMS_STATS.get(s, s), niv.gains[s]])
-			gains.append("+%d points d'amélioration" % int(Voies.regles_amelio().get("par_niveau", 3)))
-			lignes.append(Icones.bb("niveau", 18, C_OR) + "[color=#%s][b]%s passe au niveau %d ![/b][/color] %s" % [C_OR.to_html(false), c.nom, niv.niveau, ", ".join(gains)])
-		lignes.append(Icones.bb(c.element_principal(), 18, Elements.couleur(c.element_principal())) + "[color=#%s]%s : niveau %d · XP %d / %d[/color]" % [C_GRIS.to_html(false), c.nom, int(e.niveau), int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))])
+			nb_niv += 1
+			for st in niv.gains:
+				cumul[st] = int(cumul.get(st, 0)) + int(niv.gains[st])
+		var el: String = c.element_principal()
+		var t := Icones.bb(el, 16, Elements.couleur(el)) + "[b]%s[/b] " % c.nom
+		if nb_niv > 0:
+			t += Icones.bb("niveau", 16, C_OR) + "[color=#%s][b]niv %d → %d[/b][/color]" % [or_h, niv_avant, int(e.niveau)]
+		else:
+			t += "niv %d" % int(e.niveau)
+		t += " [color=#%s]· XP %d/%d[/color]" % [gris, int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))]
 		for m in Voies.gagner_maitrise(c.id, pts):
 			var v := Voies.voie(m.voie)
 			var suiv := Voies.rang_suivant(c.id, m.voie)
-			var t := "%s · %s : Maîtrise +%s (%d)" % [c.nom, v.get("nom", m.voie), str(snappedf(m.apres - m.avant, 0.01)).replace(".", ","), int(m.apres)]
-			if not suiv.is_empty():
-				t += " · %s à %d Maîtrise et niveau %d" % [suiv.nom, int(suiv.maitrise), int(suiv.niveau)]
-			lignes.append(Icones.bb("maitrise", 18, Charte.couleur("cristal")) + "[color=#%s]%s[/color]" % [C_GRIS.to_html(false), t])
+			t += "  " + Icones.bb("maitrise", 16, Charte.couleur("cristal")) + "[color=#%s]%s +%s (%d%s)[/color]" % [gris, v.get("nom", m.voie),
+				str(snappedf(m.apres - m.avant, 0.01)).replace(".", ","), int(m.apres), "/%d" % int(suiv.maitrise) if not suiv.is_empty() else ""]
 			if m.rang_monte:
 				var ouv := Voies.ouvert(c.id, m.voie)
 				var noms: PackedStringArray = []
 				for a in ouv.actives:
 					noms.append(str(COMPETENCES.get(Voies.face(a, c.id), {}).get("nom", a)))
-				lignes.append(Icones.bb("rang", 18, C_OR) + "[color=#%s][b]%s devient %s %s ![/b] Compétences : %s.[/color]" % [C_OR.to_html(false), c.nom,
-					v.get("nom", m.voie), Voies.nom_rang(Voies.rang(c.id, m.voie)), ", ".join(noms)])
+				t += "\n    " + Icones.bb("rang", 16, C_OR) + "[color=#%s][b]%s %s ![/b] %s[/color]" % [or_h, v.get("nom", m.voie), Voies.nom_rang(Voies.rang(c.id, m.voie)), ", ".join(noms)]
+		if nb_niv > 0:
+			var g: PackedStringArray = []
+			for st in Combattant.ORDRE_STATS:
+				if cumul.has(st):
+					g.append("%s %+d" % [Combattant.NOMS_STATS.get(st, st), cumul[st]])
+			t += "\n    [color=#%s]%s · +%d points d'amélioration[/color]" % [gris, ", ".join(g), nb_niv * int(Voies.regles_amelio().get("par_niveau", 3))]
+		lignes.append(t)
 	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
 	for c in combattants:
 		if not c.creature:
 			continue
 		var etat := Partie.creature(c.maitre)
 		var avant := Creature.nom(etat)
+		var niv_avant := int(etat.niveau)
+		var extra: PackedStringArray = []
 		for ev in Creature.gagner_xp(etat, xp):
 			match ev.type:
-				"niveau":
-					lignes.append(Icones.bb("niveau", 18, C_OR) + "%s passe au niveau [b]%d[/b]." % [Creature.nom(etat), ev.niveau])
 				"eveil", "forme":
-					lignes.append(Icones.bb("evolution", 18, C_OR) + "[color=#%s][b]Évolution ![/b] %s devient %s.[/color]" % [C_OR.to_html(false), avant, ev.nom])
-					avant = ev.nom
+					extra.append(Icones.bb("evolution", 16, C_OR) + "[color=#%s][b]devient %s ![/b][/color]" % [or_h, ev.nom])
 					Partie.Plateforme.debloquer_succes("premiere_evolution")
 				"apprendre":
 					a_apprendre.append(c.maitre)
-					lignes.append(Icones.bb("apprendre", 18, Charte.couleur("cristal")) + "%s peut apprendre une compétence." % Creature.nom(etat))
-		lignes.append(Icones.bb("faune", 18, Elements.couleur("faune")) + "[color=#%s]%s : niveau %d · XP %d / %d[/color]" % [C_GRIS.to_html(false), Creature.nom(etat), int(etat.niveau), int(etat.xp),
-			Creature.xp_pour_niveau_suivant(int(etat.niveau))])
-	if lignes.size() == 2 and eclats == 0:
+		var t := Icones.bb("faune", 16, Elements.couleur("faune")) + "[b]%s[/b] " % avant
+		if int(etat.niveau) > niv_avant:
+			t += Icones.bb("niveau", 16, C_OR) + "[color=#%s][b]niv %d → %d[/b][/color]" % [or_h, niv_avant, int(etat.niveau)]
+		else:
+			t += "niv %d" % int(etat.niveau)
+		t += " [color=#%s]· XP %d/%d[/color]" % [gris, int(etat.xp), Creature.xp_pour_niveau_suivant(int(etat.niveau))]
+		for x in extra:
+			t += "  " + x
+		var n_app := a_apprendre.count(c.maitre)
+		if n_app > 0:
+			t += "  " + Icones.bb("apprendre", 16, Charte.couleur("cristal")) + "[color=#%s]%d compétence%s à choisir[/color]" % [Charte.couleur("cristal").to_html(false), n_app, "s" if n_app > 1 else ""]
+		lignes.append(t)
+	if lignes.size() == 1 and eclats == 0:
 		return  # rien à montrer
 	# La bannière « Victoire » s'efface pour laisser lire le récapitulatif.
 	create_tween().tween_property(_banniere, "modulate:a", 0.0, 0.4)
