@@ -201,6 +201,80 @@ static func gagner_xp(id: String, xp: int) -> Array:
 	return res
 
 
+# --- Améliorations (Règles du Pacte) ---
+# 3 points par niveau gagné. La n-ième amélioration d'une même stat coûte n points,
+# moitié prix (arrondi au-dessus) si une Voie du héros au rang Initié ou plus compte cette stat.
+
+static func regles_amelio() -> Dictionary:
+	return regles().get("ameliorations", {})
+
+
+static func ameliorations(id: String) -> Dictionary:
+	var e := etat(id)
+	if not e.has("ameliorations"):
+		e.ameliorations = {}
+	return e.ameliorations
+
+
+static func points_gagnes(id: String) -> int:
+	return (niveau(id) - 1) * int(regles_amelio().get("par_niveau", 3))
+
+
+static func points_depenses(id: String) -> int:
+	var t := 0
+	var a := ameliorations(id)
+	for s in a:
+		for k in int(a[s]):
+			t += _cout_n(id, str(s), k + 1)
+	return t
+
+
+static func points_libres(id: String) -> int:
+	return points_gagnes(id) - points_depenses(id)
+
+
+## Une stat est-elle à moitié prix ? (Voie principale ou secondaire au rang Initié ou plus qui la compte)
+static func moitie_prix(id: String, stat: String) -> bool:
+	var e := etat(id)
+	var seuil := int(regles_amelio().get("rang_moitie_prix", 1))
+	for v in [str(e.voie)] + e.get("secondaires", []):
+		if stat in voie(str(v)).get("stats_voie", []) and rang(id, str(v)) >= seuil:
+			return true
+	return false
+
+
+static func _cout_n(id: String, stat: String, n: int) -> int:
+	return int(ceil(n / 2.0)) if moitie_prix(id, stat) else n
+
+
+## Coût de la prochaine amélioration de cette stat.
+static func cout_amelio(id: String, stat: String) -> int:
+	return _cout_n(id, stat, int(ameliorations(id).get(stat, 0)) + 1)
+
+
+static func ameliorable(stat: String) -> bool:
+	return regles_amelio().get("taille", {}).has(stat)
+
+
+static func ameliorer(id: String, stat: String) -> bool:
+	if not ameliorable(stat) or cout_amelio(id, stat) > points_libres(id):
+		return false
+	var a := ameliorations(id)
+	a[stat] = int(a.get(stat, 0)) + 1
+	return true
+
+
+## Annule la dernière amélioration de cette stat (hors combat, à volonté : on peut tout revoir).
+static func annuler_amelio(id: String, stat: String) -> bool:
+	var a := ameliorations(id)
+	if int(a.get(stat, 0)) <= 0:
+		return false
+	a[stat] = int(a[stat]) - 1
+	if int(a[stat]) == 0:
+		a.erase(stat)
+	return true
+
+
 # --- Équipement ---
 
 ## Le héros manie-t-il cette pièce sans perte ? (Voie principale ou passif Maniement)
@@ -348,6 +422,11 @@ static func fiche(id: String) -> Dictionary:
 		lignes[s] = ["%s de départ" % _fmt(s, b)]
 		if lv != 0.0:
 			lignes[s].append("%s par les niveaux (%d × %s)" % [_fmt(s, lv, true), n - 1, str(croissance[s]).replace(".", ",")])
+		var nb_am := int(e.get("ameliorations", {}).get(s, 0))
+		if nb_am > 0:
+			var am := float(regles_amelio().get("taille", {}).get(s, 0.0)) * nb_am
+			origines[s].base += am
+			lignes[s].append("%s par les améliorations (%d)" % [_fmt(s, am, true), nb_am])
 	# Voie principale.
 	var v := voie(str(e.voie))
 	if not v.is_empty():

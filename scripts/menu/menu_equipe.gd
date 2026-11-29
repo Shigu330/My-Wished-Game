@@ -474,24 +474,65 @@ func _txt(s: String, v: float, signe := false) -> String:
 
 func _onglet_stats() -> void:
 	var gris := Charte.couleur("brume")
-	_contenu.add_child(_ligne_stats([["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris]], true))
+	var hid := _heros_sel()
+	if hid != "":
+		var libres := Voies.points_libres(hid)
+		_contenu.add_child(_label("POINTS D'AMÉLIORATION · %d LIBRE%s SUR %d" % [libres, "S" if libres > 1 else "", Voies.points_gagnes(hid)], 12,
+			Charte.couleur("cristal") if libres > 0 else gris, "chiffres"))
+	var entete := [["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris]]
+	if hid != "":
+		entete.append(["AMÉL.", gris])
+	_contenu.add_child(_ligne_stats(entete, true))
 	var premier: Control = null
 	for s in Combattant.ORDRE_STATS:
 		var o := _origine(s)
 		var vert := Color("9ee6b0")
 		var eteint := Color("4c5a66")
 		var rouge := Color("f29a8f")
-		var l := _ligne_stats([
+		var cells := [
 			[Combattant.NOMS_STATS[s], Charte.couleur("ivoire")],
 			[_txt(s, o.base), Charte.couleur("ivoire")],
 			[_txt(s, o.equip, true) if o.equip != 0.0 else "0", vert if o.equip > 0.0 else eteint],
 			[_txt(s, o.bonus, true) if o.bonus != 0.0 else "0", (vert if o.bonus > 0.0 else rouge) if o.bonus != 0.0 else eteint],
 			[_txt(s, o.total), Charte.couleur("ivoire")],
-		], false, s)
+		]
+		if hid != "":
+			cells.append(_cellule_amelio(hid, s))
+		var l := _ligne_stats(cells, false, s)
+		if hid != "" and Voies.ameliorable(s):
+			_brancher_amelio(l as Button, hid, s)
 		_contenu.add_child(l)
 		if premier == null:
 			premier = l
 	_detail_stat(_stat_sel)
+
+
+## Case « AMÉL. » : nombre d'améliorations achetées et coût de la suivante.
+func _cellule_amelio(hid: String, s: String) -> Array:
+	if not Voies.ameliorable(s):
+		return ["—", Color("4c5a66")]
+	var nb := int(Voies.ameliorations(hid).get(s, 0))
+	var cout := Voies.cout_amelio(hid, s)
+	var peut := cout <= Voies.points_libres(hid)
+	var t := ("%d · " % nb if nb > 0 else "") + "%d pt" % cout
+	return [t, Charte.couleur("cristal") if peut else Color("4c5a66")]
+
+
+## Valider (clic, Entrée) achète une amélioration ; clic droit ou Retour arrière la rend.
+func _brancher_amelio(b: Button, hid: String, s: String) -> void:
+	b.set_meta("cle", "stat_" + s)
+	b.pressed.connect(func():
+		if Voies.ameliorer(hid, s):
+			_rafraichir(_sel, "stat_" + s)
+		else:
+			_detail.text += "\n[color=#f29a8f]Pas assez de points libres (il en faut %d).[/color]" % Voies.cout_amelio(hid, s))
+	b.gui_input.connect(func(ev):
+		var rendre: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
+			ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_BACKSPACE)
+		if rendre:
+			b.accept_event()
+			if Voies.annuler_amelio(hid, s):
+				_rafraichir(_sel, "stat_" + s))
 
 
 func _detail_stat(s: String) -> void:
@@ -511,6 +552,14 @@ func _detail_stat(s: String) -> void:
 		t += " Ici : chaque perte réduite de %d %%." % int(round(100.0 - 10000.0 / (100.0 + o.total)))
 	elif s == "defense" or s == "resistance":
 		t += " Ici : dégâts reçus ×%.2f." % (30.0 / (30.0 + o.total))
+	var hid := _heros_sel()
+	if hid != "" and Voies.ameliorable(s):
+		var taille := float(Voies.regles_amelio().get("taille", {}).get(s, 0.0))
+		var nb := int(Voies.ameliorations(hid).get(s, 0))
+		t += "\n[color=#%s]Amélioration : %s par achat (%d acheté%s). Prochaine : %d point%s%s. Valider pour acheter, clic droit ou Retour arrière pour rendre.[/color]" % [
+			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "",
+			Voies.cout_amelio(hid, s), "s" if Voies.cout_amelio(hid, s) > 1 else "",
+			" (moitié prix grâce à une Voie au rang Initié)" if Voies.moitie_prix(hid, s) else ""]
 	_detail.text = t
 
 
