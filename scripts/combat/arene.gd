@@ -1132,6 +1132,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
 			_bulle(cible, "+%d" % soigne, C_BUFF)
+			_floraison_alliee(acteur, cible, comp)
 			if comp.get("purge_soin", false):
 				cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
 			if comp.has("moral_soin"):
@@ -1213,7 +1214,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				var n_amp := 0
 				for e in cible.effets:
 					if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not e.get("amplifie", false) \
-							and not e.stat in ["fusion", "provoque", "protege", "invulnerable", "immunite"]:
+							and not e.stat in ["fusion", "provoque", "protege", "invulnerable", "immunite", "trace"]:
 						e.valeur = float(e.valeur) * float(comp.amplifie)
 						e.amplifie = true
 						n_amp += 1
@@ -1387,12 +1388,151 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if comp.has("jauge") and cible.vivant():
 		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
 		_ecrire("La jauge de %s recule de %d." % [cible.nom, -int(comp.jauge)])
+	# Réactions entre éléments : la trace laissée par un élément, puis le second qui la fait réagir.
+	_impregner(acteur, cible, comp, montant)
 	# Effets posés par le coup (brûlure, lenteur…) : seulement s'il a porté.
 	if cible.vivant():
 		for e in comp.get("effets_cible", []):
 			cible.ajouter_effet(e, false)
 			_bulle(cible, _tag_effet(e), C_DEBUFF if float(e.valeur) < 0.0 or e.stat == "brulure" else C_BUFF, 1.1)
 			_ecrire("%s : %s." % [cible.nom, Combattant.texte_effet(e)])
+
+
+# --- Réactions entre éléments (donnees/elements.json › reactions) ---
+
+func _regles_reactions() -> Dictionary:
+	return Donnees.valeur("elements", "reactions", {})
+
+
+func _reaction_de(a: String, b: String) -> Dictionary:
+	var l := [a, b]
+	l.sort()
+	var r = _regles_reactions().get("+".join(l), {})
+	return r if r is Dictionary else {}
+
+
+## L'élément dont la cible garde la trace (« » si aucune).
+func _trace_de(c) -> String:
+	for e in c.effets:
+		if e.stat == "trace":
+			return str(e.get("element", ""))
+	return ""
+
+
+func _effacer_trace(c) -> void:
+	c.effets = c.effets.filter(func(e): return e.stat != "trace")
+
+
+## Un coup d'élément porte : soit il réagit avec la trace d'un autre élément, soit il laisse la sienne.
+## Une créature de forme Alliée déclenche seule la réaction de ses deux éléments.
+func _impregner(acteur, cible, comp: Dictionary, montant: int) -> void:
+	var el := str(comp.get("element", "neutre"))
+	if el in ["", "neutre", "heros", "faune"] or not cible.vivant() or acteur.camp == cible.camp:
+		return
+	var reac := {}
+	var trace := _trace_de(cible)
+	if trace != "" and trace != el:
+		reac = _reaction_de(el, trace)
+	if reac.is_empty() and acteur.creature and acteur.elements.size() >= 2 and el in acteur.elements \
+			and int(acteur.get_meta("reaction_recharge", 0)) <= 0:
+		var autre: String = str(acteur.elements[1] if acteur.elements[0] == el else acteur.elements[0])
+		if Creature.type_paire(el, autre) == "alliee":
+			reac = _reaction_de(el, autre)
+			if not reac.is_empty():
+				acteur.set_meta("reaction_recharge", int(_regles_reactions().get("recharge_alliee", 3)))
+	if reac.is_empty():
+		if el in ["feu", "vent", "foudre", "eau", "flore", "terre"]:
+			cible.ajouter_effet({"id": "trace", "stat": "trace", "valeur": 0.0, "tours": int(_regles_reactions().get("duree_trace", 2)),
+				"element": el, "nom_element": Elements.nom(el)}, false)
+		return
+	_effacer_trace(cible)
+	_declencher_reaction(reac, acteur, cible, montant)
+
+
+func _declencher_reaction(reac: Dictionary, acteur, cible, montant: int) -> void:
+	var nom := str(reac.get("nom", "Réaction"))
+	var coul := Color(1.0, 0.85, 0.45)
+	_bulle(cible, nom + " !", coul, 1.5)
+	Sons.jouer("critique")
+	match str(reac.get("id", "")):
+		"brasier":
+			var part := int(round(montant * float(reac.get("propagation", 0.5))))
+			var touches: PackedStringArray = []
+			for x in combattants:
+				if x != cible and x.camp == cible.camp and x.vivant() and x.rangee == cible.rangee:
+					_blesser_reaction(x, maxi(1, part), coul)
+					touches.append(x.nom)
+			_ecrire("[color=#%s]Brasier : le feu se propage à la rangée%s.[/color]" % [coul.to_html(false), (" (%s, %d chacun)" % [", ".join(touches), part]) if not touches.is_empty() else ", personne d'autre n'y est"])
+		"orage":
+			var d := _degats_reaction(acteur, cible, "foudre", float(reac.get("eclair", 0.9)))
+			_blesser_reaction(cible, d, coul)
+			_ecrire("[color=#%s]Orage : un éclair tombe sur %s, %d dégâts.[/color]" % [coul.to_html(false), cible.nom, d])
+		"vapeur":
+			for x in combattants:
+				if x.vivant():
+					x.ajouter_effet({"id": "vapeur", "stat": "precision", "valeur": float(reac.get("precision", -15)), "tours": int(reac.get("tours", 2))}, x == _actif)
+			_ecrire("[color=#%s]Vapeur : un brouillard couvre le terrain, Précision %d pour tous pendant %d tours.[/color]" % [coul.to_html(false), int(reac.get("precision", -15)), int(reac.get("tours", 2))])
+		"floraison":
+			cible.ajouter_effet({"id": "lianes", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
+			_ecrire("[color=#%s]Floraison : des lianes immobilisent %s, qui perd son prochain tour.[/color]" % [coul.to_html(false), cible.nom])
+		"electrocution":
+			var noms: PackedStringArray = []
+			var cibles := [cible]
+			for x in combattants:
+				if x != cible and x.vivant() and _trace_de(x) == "eau":
+					cibles.append(x)
+			for x in cibles:
+				var d2 := _degats_reaction(acteur, x, "foudre", float(reac.get("puissance", 0.7)))
+				if x != cible:
+					_effacer_trace(x)
+				_blesser_reaction(x, d2, coul)
+				noms.append("%s %d" % [x.nom, d2])
+			_ecrire("[color=#%s]Électrocution : la décharge court dans l'eau (%s).[/color]" % [coul.to_html(false), ", ".join(noms)])
+		"incendie":
+			cible.ajouter_effet({"id": "incendie", "stat": "brulure", "valeur": float(reac.get("brulure", 0.03)), "tours": int(reac.get("tours", 4)),
+				"croissance": float(reac.get("croissance", 0.02))}, false)
+			_ecrire("[color=#%s]Incendie : %s brûle, et le feu grossit à chaque tour.[/color]" % [coul.to_html(false), cible.nom])
+	Journal.info("Réaction %s sur %s." % [nom, cible.nom])
+
+
+## Dégâts d'une réaction : magiques, de l'élément, comparés à la RÉS de la cible (au moins 1, 0 si l'élément la nourrit).
+func _degats_reaction(acteur, cible, element: String, puissance: float) -> int:
+	var r := Regles.prevoir(acteur, cible, {"type": "degats", "nature": "magique", "element": element, "puissance": puissance, "portee": "distance"})
+	if r.nourrit:
+		return 0
+	return maxi(1, int(r.min))
+
+
+func _blesser_reaction(x, d: int, coul: Color) -> void:
+	if d <= 0 or not x.vivant():
+		return
+	if Partie.dieu and x.camp == "heros":
+		return
+	d = _encaisser(x, d)
+	x.pv = maxi(0, x.pv - d)
+	_bulle(x, "−%d" % d, coul, 1.0)
+	_secouer(x)
+	if not x.vivant():
+		Sons.jouer("ko")
+		_moral_chute(x)
+		_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), x.nom])
+		if x.noeud:
+			x.noeud.visible = false
+
+
+## Floraison sur un allié : un soin d'Eau ou de Flore sur un allié qui porte la trace de l'autre élément.
+func _floraison_alliee(acteur, cible, comp: Dictionary) -> void:
+	var el := str(comp.get("element", "neutre"))
+	var trace := _trace_de(cible)
+	if trace == "" or trace == el:
+		return
+	var reac := _reaction_de(el, trace)
+	if str(reac.get("id", "")) != "floraison":
+		return
+	_effacer_trace(cible)
+	cible.ajouter_effet({"id": "floraison", "stat": "regen", "valeur": float(reac.get("regen", 0.06)), "tours": int(reac.get("tours", 3))}, cible == acteur)
+	_bulle(cible, "Floraison !", C_BUFF, 1.4)
+	_ecrire("[color=#%s]Floraison : %s se couvre de fleurs, %d %% des PV par tour pendant %d tours.[/color]" % [C_BUFF.to_html(false), cible.nom, int(round(float(reac.get("regen", 0.06)) * 100.0)), int(reac.get("tours", 3))])
 
 
 ## Brûlure, poison et régénération : au début du tour du porteur.
@@ -1450,11 +1590,15 @@ func _sonne(c) -> bool:
 
 
 func _effets_debut(c) -> void:
+	if int(c.get_meta("reaction_recharge", 0)) > 0:
+		c.set_meta("reaction_recharge", int(c.get_meta("reaction_recharge", 0)) - 1)
 	for e in c.effets.duplicate():
 		if not c.vivant():
 			return
 		if e.stat == "brulure":
 			var d := maxi(1, int(round(c.pv_max * float(e.valeur))))
+			if e.has("croissance"):
+				e.valeur = float(e.valeur) + float(e.croissance)  # Incendie : le feu grossit
 			c.pv = maxi(0, c.pv - d)
 			_bulle(c, "−%d" % d, C_DEBUFF, 0.8)
 			_ecrire("%s souffre (%s) : %d dégâts." % [c.nom, "saignement" if e.get("saignement", false) else ("poison" if e.id == "poison" else "brûlure"), d])
@@ -2533,6 +2677,8 @@ func _tag_effet(e: Dictionary) -> String:
 		return "▲Régén %d" % e.tours
 	if e.stat == "marque":
 		return "▼Marque %s %d" % [str(e.get("nom_element", "")), e.tours]
+	if e.stat == "trace":
+		return "◆%s %d" % ["Mouillé" if str(e.get("element", "")) == "eau" else str(e.get("nom_element", "")), e.tours]
 	if e.stat == "fusion":
 		return "◆%s %d" % [str(e.get("nom", "Fusion")), e.tours]
 	if e.stat == "invulnerable":

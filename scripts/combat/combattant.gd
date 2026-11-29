@@ -15,6 +15,7 @@ const NOMS_STATS := {
 	"marque": "Marque", "vol_vie": "Vol de vie", "communion": "Communion", "encaisse": "Citadelle",
 	"invulnerable": "Intouchable", "fusion": "Fusion", "immunite": "Immunité",
 	"riposte": "Riposte", "lien": "Lien vital", "absorbe": "Absorption", "banniere": "Bannière", "egide": "Égide", "bascule": "Bascule",
+	"trace": "Imprégné",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -153,7 +154,7 @@ func stat(nom_stat: String) -> float:
 
 ## Un effet est-il négatif ? Brûlure, poison, saignement et Sonné le sont malgré leur valeur.
 static func negatif(e: Dictionary) -> bool:
-	if e.stat in ["brulure", "sonne", "marque", "bascule"]:
+	if e.stat in ["brulure", "sonne", "marque", "bascule", "trace"]:
 		return true
 	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque", "vol_vie", "communion", "encaisse", "invulnerable", "fusion", "immunite", "riposte", "lien", "absorbe", "banniere", "egide"]:
 		return false
@@ -219,6 +220,8 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Épines %d %% (%s)" % [int(round(e.valeur * 100.0)), duree]
 	if e.stat == "sonne":
 		return "Sonné : perd son prochain tour"
+	if e.stat == "trace":
+		return "%s (%s) : un second élément déclenchera une réaction" % ["Mouillé" if str(e.get("element", "")) == "eau" else "Imprégné de %s" % str(e.get("nom_element", "")), duree]
 	if e.stat == "brulure":
 		var quoi := "Saignement" if e.get("saignement", false) else ("Poison" if e.get("id", "") == "poison" else "Brûlure")
 		return "%s %d %% PV/tour (%s)" % [quoi, int(round(e.valeur * 100.0)), duree]

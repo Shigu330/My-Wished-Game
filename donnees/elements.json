@@ -19,5 +19,53 @@
 		"flore":  {"faune": "nourrit", "feu": "nourrit", "eau": "domine", "flore": "neprendpas", "terre": "domine"},
 		"faune":  {"flore": "domine", "faune": "neprendpas"},
 		"terre":  {"feu": "domine", "vent": "neprendpas", "foudre": "domine", "flore": "nourrit", "terre": "neprendpas"}
+	},
+	"reactions": {
+		"_info": "Réactions (Boussole des éléments › Les combinaisons). Une cible touchée par un élément en garde la trace 2 tours (« imprégnée », « mouillée » pour l'Eau). Le second élément d'une paire déclenche la réaction et efface la trace. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments (une fois tous les « recharge_alliee » de ses tours).",
+		"duree_trace": 2,
+		"recharge_alliee": 3,
+		"feu+vent": {
+			"id": "brasier",
+			"nom": "Brasier",
+			"desc": "Le feu se propage à toute la rangée : chaque autre ennemi de la rangée subit 50 % des dégâts du coup, en Feu.",
+			"propagation": 0.5,
+			"element": "feu"
+		},
+		"eau+vent": {
+			"id": "orage",
+			"nom": "Orage",
+			"desc": "Un éclair tombe gratuitement : dégâts Foudre (puissance 0,9) sur la cible.",
+			"eclair": 0.9,
+			"element": "foudre"
+		},
+		"eau+feu": {
+			"id": "vapeur",
+			"nom": "Vapeur",
+			"desc": "Un brouillard : Précision −15 pour tous les combattants, des deux camps, pendant 2 tours.",
+			"precision": -15,
+			"tours": 2
+		},
+		"eau+flore": {
+			"id": "floraison",
+			"nom": "Floraison",
+			"desc": "Sur un ennemi, des lianes l'immobilisent : il perd son prochain tour. Sur un allié, soin de 6 % des PV par tour pendant 3 tours.",
+			"regen": 0.06,
+			"tours": 3
+		},
+		"eau+foudre": {
+			"id": "electrocution",
+			"nom": "Électrocution",
+			"desc": "Tous les combattants mouillés prennent des dégâts Foudre (puissance 0,7), alliés compris.",
+			"puissance": 0.7,
+			"element": "foudre"
+		},
+		"feu+flore": {
+			"id": "incendie",
+			"nom": "Incendie",
+			"desc": "Une brûlure qui grossit : 3 % des PV au premier tour, +2 % à chaque tour, pendant 4 tours.",
+			"brulure": 0.03,
+			"croissance": 0.02,
+			"tours": 4
+		}
 	}
 }
