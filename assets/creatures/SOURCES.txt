@@ -34,3 +34,6 @@ bear_b.glb | Bear | (modèle isolé) | https://poly.pizza/m/0ZURWxUqIx | antoine
 owl.glb | Flying Owl | (modèle isolé) | https://poly.pizza/m/LxDvGVarJ2 | Google Data Arts Team | CC-BY 3.0 — créditer « Flying Owl » par Google Data Arts Team (poly.pizza) | owl_flyA (vol, morph targets)
 turtle.glb | Turtle | (modèle isolé) | https://poly.pizza/m/RvTg4XTOUH | marioba | CC-BY 3.0 — créditer « Turtle » par marioba (poly.pizza) |
 turtle_b.glb | Long-Necked Turtle | (modèle isolé) | https://poly.pizza/m/4kQR07PFTq | Crispy_Prawn | CC-BY 3.0 — créditer « Long-Necked Turtle » par Crispy_Prawn (poly.pizza) |
+
+# Ajouts du 2026-11-29 (modèle fait par IA, en local sur le PC de jonathan)
+blaireau_ia.glb | Blaireau | (généré) | — | Claude, avec FLUX.1-schnell (Apache 2.0) puis Stable Fast 3D (Stability AI Community License, « Powered by Stability AI »), allégé à ~19 500 triangles, squelette et animations de raccoon.glb (Quaternius, CC0) posés par script Blender | voir LICENCES.md | Idle, Idle_Eating, Walk, Run, Jump_Start, Jump_Loop, Headbutt, Death

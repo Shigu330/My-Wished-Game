@@ -440,15 +440,15 @@
   },
   "blaireau": {
    "fichiers": [
-    "res://assets/creatures/raccoon.glb"
+    "res://assets/creatures/blaireau_ia.glb"
    ],
    "hauteur": 0.45,
    "centrer": true,
-   "gris": 0.55,
+   "gris": 0.0,
    "teinte": [
-    0.8,
-    0.8,
-    0.82
+    0.75,
+    0.75,
+    0.77
    ]
   },
   "ecureuil_roux": {

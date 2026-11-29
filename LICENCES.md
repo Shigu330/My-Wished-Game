@@ -57,4 +57,12 @@ Toutes sont créditées à l'écran des crédits du jeu.
 | assets/creatures/turtle_b.glb | Crispy_Prawn | CC-BY 3.0 |
 | assets/creatures/ornements/aureole.glb | Zsky | CC-BY 3.0 |
 
+## Modèles faits par IA
+
+| fichier | outils | licences |
+|---|---|---|
+| assets/creatures/blaireau_ia.glb | image FLUX.1-schnell (Black Forest Labs) → 3D Stable Fast 3D (Stability AI) → squelette et animations du raton laveur Quaternius, posés dans Blender | Apache 2.0 · Stability AI Community License · CC0 |
+
+Notice : « This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved. » Powered by Stability AI. Usage commercial gratuit sous 1 M$ de revenu annuel, après inscription sur stability.ai/community-license.
+
 Ce fichier est généré à partir des SOURCES.txt : après un ajout, mets à jour la ligne du dossier et la liste CC-BY.
