@@ -21,6 +21,7 @@ const DEFAUTS := {
 	"vsync": true,
 	"echelle_3d": 0,  # 0 = automatique (selon l'appareil, voir plateforme.json)
 	"taille_texte": 100,
+	"hud": "complet",  # interface en exploration : complet, epure, aucun
 	"langue": "fr",
 	"controles": {},
 }

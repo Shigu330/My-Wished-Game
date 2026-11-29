@@ -123,6 +123,9 @@ func _creer_minimap() -> void:
 	calque.layer = 4
 	calque.name = "Interface"
 	add_child(calque)
+	var hud := preload("res://scripts/interface/hud.gd").new()
+	hud.source = self
+	calque.add_child(hud)
 	var mm := preload("res://scripts/interface/minimap.gd").new()
 	mm.source = self
 	calque.add_child(mm)
@@ -1031,10 +1034,14 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 					Partie.drapeaux["panoplie_recues"] = r
 				gains.append("%s × %d" % [Donnees.entree("objets", "objets", str(o)).get("nom", o), int(contenu[o])])
 		Journal.info("Coffre %s : %s." % [id, ", ".join(gains)])
-		var boite = get_tree().get_first_node_in_group("boite_dialogue")
-		if boite:
-			boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
-			await boite.termine
+		var Hud = load("res://scripts/interface/hud.gd")
+		if get_tree().get_first_node_in_group("hud") != null:
+			Hud.notifier(get_tree(), "Coffre : %s" % ", ".join(gains))
+		else:
+			var boite = get_tree().get_first_node_in_group("boite_dialogue")
+			if boite:
+				boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
+				await boite.termine
 		ref.lieu.queue_free(), 1.2)
 
 

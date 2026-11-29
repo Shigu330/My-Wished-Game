@@ -16,6 +16,9 @@ var errance := 0.0
 var visuel: Node3D = null
 var _marche := false
 
+## Le HUD d'exploration affiche l'invite en bas de l'écran : plus de texte au-dessus de la tête.
+static var invites_hud := false
+
 var _heros: Node3D = null
 var _invite: Label3D
 var _origine := Vector3.ZERO
@@ -55,9 +58,9 @@ func _ready() -> void:
 		etiquette.pixel_size = 0.006
 		etiquette.modulate = Color(0.96, 0.93, 0.84)
 		etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
-		# Lisible de près, discret de loin : le nom s'efface au-delà de 16 m.
-		etiquette.visibility_range_end = 16.0
-		etiquette.visibility_range_end_margin = 3.0
+		# Seulement de près (moins de 7 m) : de loin, les noms faisaient un fouillis à l'écran.
+		etiquette.visibility_range_end = 7.0
+		etiquette.visibility_range_end_margin = 2.0
 		etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		etiquette.no_depth_test = false
 		add_child(etiquette)
@@ -124,7 +127,7 @@ func _distance_heros() -> float:
 func _process(delta: float) -> void:
 	_temps += delta
 	if _invite:
-		_invite.visible = _heros != null and not _parle and not _heros.bloque and est_actif()
+		_invite.visible = not invites_hud and _heros != null and not _parle and not _heros.bloque and est_actif()
 	# Respiration : le corps se gonfle à peine.
 	for c in get_children():
 		if c is MeshInstance3D:
@@ -153,7 +156,7 @@ func _process(delta: float) -> void:
 func _on_entree(corps: Node3D) -> void:
 	if corps.is_in_group("heros"):
 		_heros = corps
-		_invite.visible = true
+		_invite.visible = not invites_hud
 
 
 func _on_sortie(corps: Node3D) -> void:

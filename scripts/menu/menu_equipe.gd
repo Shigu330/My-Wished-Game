@@ -1779,6 +1779,7 @@ func _onglet_journal() -> void:
 	if liste.is_empty():
 		_contenu.add_child(_label("Aucune quête pour l'instant. Parlez aux gens.", 14, Charte.couleur("brume")))
 		return
+	var suivie := str(Partie.drapeaux.get("quete_suivie", ""))
 	for q in liste:
 		var finie: bool = q.etat == "finie"
 		_contenu.add_child(_label(str(q.nom) + ("  (terminée)" if finie else ""), 17,
@@ -1786,6 +1787,15 @@ func _onglet_journal() -> void:
 		var t := _label(str(q.texte), 14, Charte.couleur("brume") if finie else Charte.couleur("ivoire"))
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(t)
+		if not finie:
+			# Le joueur choisit lui-même d'afficher une quête à l'écran (texte seul, sans flèche).
+			var id := str(q.id)
+			var oui := id == suivie
+			_contenu.add_child(_bouton_ligne("Ne plus afficher à l'écran" if oui else "Afficher à l'écran",
+				"affichée" if oui else "", Charte.couleur("cristal") if oui else Charte.couleur("brume"), func():
+					Partie.drapeaux["quete_suivie"] = "" if oui else id
+					_maj_contenu(),
+				func(): _detail.text = "Le texte de cette quête s'affiche en exploration, sous la carte. Aucune flèche, aucune distance : seulement ce que ton héros a noté."))
 		_contenu.add_child(_espace(10))
 
 
