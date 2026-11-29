@@ -734,13 +734,12 @@ func _txt(s: String, v: float, signe := false) -> String:
 func _onglet_stats() -> void:
 	var gris := Charte.couleur("brume")
 	var hid := _heros_sel()
-	if hid != "":
-		var libres := Voies.points_libres(hid)
-		_contenu.add_child(_label("POINTS D'AMÉLIORATION · %d LIBRE%s SUR %d" % [libres, "S" if libres > 1 else "", Voies.points_gagnes(hid)], 12,
+	var am := _am_possible()
+	if am:
+		var libres := _am_libres()
+		_contenu.add_child(_label("POINTS D'AMÉLIORATION · %d LIBRE%s SUR %d" % [libres, "S" if libres > 1 else "", _am_gagnes()], 12,
 			Charte.couleur("cristal") if libres > 0 else gris, "chiffres"))
-	else:
-		_contenu.add_child(_label("CROISSANCE · PAR LE NIVEAU, L'ÉLÉMENT ET L'ÉVOLUTION", 12, gris, "chiffres"))
-	# Même tableau pour un héros et une créature (la créature n'achète pas d'améliorations).
+	# Même tableau pour un héros et une créature (mêmes règles d'amélioration).
 	var entete := [["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris], ["AMÉL.", gris]]
 	_contenu.add_child(_ligne_stats(entete, true))
 	var premier: Control = null
@@ -756,9 +755,9 @@ func _onglet_stats() -> void:
 			[_txt(s, o.bonus, true) if o.bonus != 0.0 else "0", (vert if o.bonus > 0.0 else rouge) if o.bonus != 0.0 else eteint],
 			[_txt(s, o.total), Charte.couleur("ivoire")],
 		]
-		cells.append(_cellule_amelio(hid, s) if hid != "" else ["—", Color("4c5a66")])
+		cells.append(_cellule_amelio(hid, s) if am else ["—", Color("4c5a66")])
 		var l := _ligne_stats(cells, false, s)
-		if hid != "" and Voies.ameliorable(s):
+		if am and Voies.ameliorable(s):
 			_brancher_amelio(l as Button, hid, s)
 		_contenu.add_child(l)
 		if premier == null:
@@ -770,9 +769,9 @@ func _onglet_stats() -> void:
 func _cellule_amelio(hid: String, s: String) -> Array:
 	if not Voies.ameliorable(s):
 		return ["—", Color("4c5a66")]
-	var nb := int(Voies.ameliorations(hid).get(s, 0))
-	var cout := Voies.cout_amelio(hid, s)
-	var peut := cout <= Voies.points_libres(hid)
+	var nb := _am_nb(s)
+	var cout := _am_cout(s)
+	var peut := cout <= _am_libres()
 	var t := ("%d · " % nb if nb > 0 else "") + "%d pt" % cout
 	return [t, Charte.couleur("cristal") if peut else Color("4c5a66")]
 
@@ -781,17 +780,17 @@ func _cellule_amelio(hid: String, s: String) -> Array:
 func _brancher_amelio(b: Button, hid: String, s: String) -> void:
 	b.set_meta("cle", "stat_" + s)
 	b.pressed.connect(func():
-		if Voies.ameliorer(hid, s):
-			_rafraichir(_sel, "stat_" + s)
+		if _am_ameliorer(s):
+			_am_rafraichir("stat_" + s)
 		else:
-			_detail.text += "\n[color=#f29a8f]Pas assez de points libres (il en faut %d).[/color]" % Voies.cout_amelio(hid, s))
+			_detail.text += "\n[color=#f29a8f]Pas assez de points libres (il en faut %d).[/color]" % _am_cout(s))
 	b.gui_input.connect(func(ev):
 		var rendre: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
 			ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_BACKSPACE)
 		if rendre:
 			b.accept_event()
-			if Voies.annuler_amelio(hid, s):
-				_rafraichir(_sel, "stat_" + s))
+			if _am_annuler(s):
+				_am_rafraichir("stat_" + s))
 
 
 func _detail_stat(s: String) -> void:
@@ -812,14 +811,60 @@ func _detail_stat(s: String) -> void:
 	elif s == "defense" or s == "resistance":
 		t += " Ici : dégâts reçus ×%.2f." % (30.0 / (30.0 + o.total))
 	var hid := _heros_sel()
-	if hid != "" and Voies.ameliorable(s):
+	if _am_possible() and Voies.ameliorable(s):
 		var taille := float(Voies.regles_amelio().get("taille", {}).get(s, 0.0))
-		var nb := int(Voies.ameliorations(hid).get(s, 0))
+		var nb := _am_nb(s)
+		var moitie := ""
+		if hid != "" and Voies.moitie_prix(hid, s):
+			moitie = " (moitié prix grâce à une Voie au rang Initié)"
+		elif hid == "" and Creature.moitie_prix(_c[_sel].etat, s):
+			moitie = " (moitié prix : une stat forte de son espèce)"
 		t += "\n[color=#%s]Amélioration : %s par achat (%d acheté%s). Prochaine : %d point%s%s. Valider pour acheter, clic droit ou Retour arrière pour rendre.[/color]" % [
 			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "",
-			Voies.cout_amelio(hid, s), "s" if Voies.cout_amelio(hid, s) > 1 else "",
-			" (moitié prix grâce à une Voie au rang Initié)" if Voies.moitie_prix(hid, s) else ""]
+			_am_cout(s), "s" if _am_cout(s) > 1 else "", moitie]
 	_detail.text = t
+
+
+# --- Améliorations : un héros (voies.gd) ou une créature (creature.gd), mêmes règles ---
+
+func _am_possible() -> bool:
+	return _heros_sel() != "" or (_c.has(_sel) and _c[_sel].has("etat"))
+
+
+func _am_libres() -> int:
+	return Voies.points_libres(_heros_sel()) if _heros_sel() != "" else Creature.points_libres(_c[_sel].etat)
+
+
+func _am_gagnes() -> int:
+	return Voies.points_gagnes(_heros_sel()) if _heros_sel() != "" else Creature.points_gagnes(_c[_sel].etat)
+
+
+func _am_nb(s: String) -> int:
+	return int(Voies.ameliorations(_heros_sel()).get(s, 0)) if _heros_sel() != "" else int(_c[_sel].etat.get("ameliorations", {}).get(s, 0))
+
+
+func _am_cout(s: String) -> int:
+	return Voies.cout_amelio(_heros_sel(), s) if _heros_sel() != "" else Creature.cout_amelio(_c[_sel].etat, s)
+
+
+func _am_ameliorer(s: String) -> bool:
+	return Voies.ameliorer(_heros_sel(), s) if _heros_sel() != "" else Creature.ameliorer(_c[_sel].etat, s)
+
+
+func _am_annuler(s: String) -> bool:
+	return Voies.annuler_amelio(_heros_sel(), s) if _heros_sel() != "" else Creature.annuler_amelio(_c[_sel].etat, s)
+
+
+func _am_rafraichir(garder: String) -> void:
+	if _heros_sel() != "":
+		_rafraichir(_sel, garder)
+		return
+	_recalculer_creature()
+	_maj_contenu()
+	for b in _contenu.get_children():
+		if b is Button and b.get_meta("cle", "") == garder:
+			b.grab_focus.call_deferred()
+			return
 
 
 # --- Compétences ---

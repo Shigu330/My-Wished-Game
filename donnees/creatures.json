@@ -42,6 +42,8 @@
 	},
 	"xp_base": 30,
 	"xp_par_niveau": 10,
+	"stade_bonus": {"_info": "Gain de stats à l'évolution : toutes les stats (sauf les stats plates) en % au stade 2 (Éveil) et 3 (Forme).", "2": 0.1, "3": 0.2},
+	"ameliorations": {"_info": "Les créatures achètent des améliorations comme les héros (mêmes points par niveau, même taille, voies.json › regles.ameliorations). Moitié prix pour les stats fortes de leur espèce (pente_stats positive).", "moitie_prix_pente": true},
 	"apprendre_tous": 3,
 	"max_competences": 6,
 	"niveau_max": 60,

@@ -10,6 +10,8 @@
 		"terre":  {"nom": "Terre",  "couleur": "#8c6640"},
 		"faune":  {"nom": "Faune",  "couleur": "#b34773"}
 	},
+	"nourri_elan": {"_info": "Une cible nourrie par l'élément d'un coup est soignée, et sa prochaine action fait ce bonus en plus (dégâts ou soins).", "bonus": 0.15},
+	"specialiste": {"_info": "Un héros fait ce bonus en plus dans chaque élément de sa créature liée (héros spécialiste).", "bonus": 0.1},
 	"points": {"domine": 1.0, "legere": 0.5, "neprendpas": -1.0, "nourrit": -2.0},
 	"relations": {
 		"feu":    {"faune": "domine", "feu": "neprendpas", "eau": "neprendpas", "flore": "domine", "terre": "neprendpas"},

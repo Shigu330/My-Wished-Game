@@ -540,6 +540,15 @@ static func fiche(id: String) -> Dictionary:
 	# Poings nus (Ascète) : sans arme, Critique en plus.
 	if str(e.equipement.get("arme", "")) == "" and speciaux.has("poings_nus"):
 		_ajouter("critique", float(speciaux.poings_nus), "Poings nus (sans arme)", pct, plates_bonus, lignes)
+	# Héros spécialiste : +10 % dans chaque élément de sa créature liée.
+	var cr_h := Partie.creature(id)
+	if not cr_h.is_empty():
+		var sp_b := float(Donnees.valeur("elements", "specialiste", {}).get("bonus", 0.1))
+		var be_h: Dictionary = d.get("bonus_elements", {})
+		for el in load("res://scripts/creatures/creature.gd").elements(cr_h):
+			if str(el) != "neutre":
+				be_h[str(el)] = float(be_h.get(str(el), 0.0)) + sp_b
+		d.bonus_elements = be_h
 	# Arme gravée : ses attaques physiques neutres prennent l'élément du noyau.
 	d.element_arme = Artisanat.gravure(str(e.equipement.get("arme", "")))
 	# Total : (base + équipement) × (1 + somme des %), + points pour les stats plates.

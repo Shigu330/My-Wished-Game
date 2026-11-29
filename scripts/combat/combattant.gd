@@ -217,6 +217,8 @@ static func texte_effet(e: Dictionary) -> String:
 	var duree := "jusqu'à son tour" if e.get("jusqu_au_tour", false) else ("tout le combat" if int(e.tours) >= 99 else "%d t." % e.tours)
 	if e.stat == "provoque":
 		return "Provoque (%s)" % duree
+	if e.stat == "nourri":
+		return "Nourri : prochaine action +%d %%" % int(round(e.valeur * 100.0))
 	if e.stat == "protege":
 		return "Protégé (%s)" % duree
 	if e.stat == "renvoi":

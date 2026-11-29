@@ -305,9 +305,16 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		"stade": stade(c), "eveil": str(c.get("eveil", "")),
 	}
 	var n := int(c.niveau) - 1
+	var taille_am: Dictionary = _regles_amelio().get("taille", {})
+	var bonus_stade := float(r.get("stade_bonus", {}).get(str(stade(c)), 0.0))
 	for s in STATS:
 		var v := float(base.get(s, 10)) + float(croissance.get(s, 0.0)) * n
+		# Améliorations achetées (comme les héros).
+		v += float(taille_am.get(s, 0.0)) * int(c.get("ameliorations", {}).get(s, 0))
 		var mult := 1.0 + float(pente.get(s, 0.0))
+		# Évolution : Éveil et Forme donnent des stats en plus.
+		if not s in STATS_PLATES:
+			mult += bonus_stade
 		if s in STATS_PLATES:
 			v += float(role_bonus.get(s, 0.0))
 		else:
@@ -374,3 +381,59 @@ static func equiper(c: Dictionary, emplacement: String, id_objet: String) -> boo
 		e[emplacement] = id_objet
 	c["equipement"] = e
 	return true
+
+
+# --- Améliorations (Règles du Pacte : mêmes règles que les héros) ---
+
+static func _regles_amelio() -> Dictionary:
+	return Donnees.valeur("voies", "regles", {}).get("ameliorations", {})
+
+
+static func points_gagnes(c: Dictionary) -> int:
+	return (int(c.niveau) - 1) * int(_regles_amelio().get("par_niveau", 3))
+
+
+## Moitié prix (arrondi au-dessus) pour les stats fortes de l'espèce.
+static func moitie_prix(c: Dictionary, stat: String) -> bool:
+	return bool(reglages().get("ameliorations", {}).get("moitie_prix_pente", true)) and float(animal(c.animal).get("pente_stats", {}).get(stat, 0.0)) > 0.0
+
+
+static func _cout_n(c: Dictionary, stat: String, k: int) -> int:
+	return int(ceil(k / 2.0)) if moitie_prix(c, stat) else k
+
+
+static func points_depenses(c: Dictionary) -> int:
+	var t := 0
+	var a: Dictionary = c.get("ameliorations", {})
+	for st in a:
+		for k in int(a[st]):
+			t += _cout_n(c, str(st), k + 1)
+	return t
+
+
+static func points_libres(c: Dictionary) -> int:
+	return points_gagnes(c) - points_depenses(c)
+
+
+static func cout_amelio(c: Dictionary, stat: String) -> int:
+	return _cout_n(c, stat, int(c.get("ameliorations", {}).get(stat, 0)) + 1)
+
+
+static func ameliorer(c: Dictionary, stat: String) -> bool:
+	if not _regles_amelio().get("taille", {}).has(stat) or cout_amelio(c, stat) > points_libres(c):
+		return false
+	if not c.has("ameliorations"):
+		c.ameliorations = {}
+	c.ameliorations[stat] = int(c.ameliorations.get(stat, 0)) + 1
+	return true
+
+
+static func annuler_amelio(c: Dictionary, stat: String) -> bool:
+	var a: Dictionary = c.get("ameliorations", {})
+	if int(a.get(stat, 0)) <= 0:
+		return false
+	a[stat] = int(a[stat]) - 1
+	if int(a[stat]) == 0:
+		a.erase(stat)
+	return true
+

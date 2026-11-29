@@ -15,6 +15,7 @@ const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
+const Options := preload("res://scripts/systeme/options.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
@@ -80,6 +81,10 @@ signal _fortune_choisie(oui: bool)
 
 func _ready() -> void:
 	add_to_group("arene")
+	if not Partie.simulation:
+		_auto = bool(Options.valeur("combat_auto", false))
+		Engine.time_scale = 2.0 if bool(Options.valeur("combat_x2", false)) else 1.0
+	tree_exiting.connect(func(): if not Partie.simulation: Engine.time_scale = 1.0)
 	graine = Partie.combat_graine if Partie.combat_graine != 0 else randi()
 	Partie.combat_graine = 0
 	rng.seed = graine
@@ -275,6 +280,11 @@ func _tour_joueur(c) -> void:
 	var proprio: String = c.maitre if c.creature else c.id
 	if Partie.simulation and _fusion_possible(c):
 		_fusionner(c)
+	# Combat automatique : le héros et sa créature jouent seuls (meilleure action prévue).
+	if _auto and not Partie.simulation and Partie.controleur(proprio) == "local":
+		await get_tree().create_timer(0.3).timeout
+		await _executer_action(_action_auto(c))
+		return
 	_cat_menu = ""
 	if Partie.controleur(proprio) == "local":
 		_menu_competences(c)
@@ -1360,6 +1370,8 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				Sons.jouer("soin")
 				cible.pv = mini(cible.pv_max, cible.pv + res.montant)
 				_bulle(cible, "+%d" % res.montant, C_BUFF)
+				# Nourri : sa prochaine action est renforcée.
+				cible.ajouter_effet({"id": "nourri", "stat": "nourri", "valeur": float(Donnees.valeur("elements", "nourri_elan", {}).get("bonus", 0.15)), "tours": 1}, false)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
 					acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), res.montant])
 			elif cible.modificateur("invulnerable") > 0.0:
@@ -2601,7 +2613,75 @@ var _retour := Callable()
 var _c_au_menu = null
 
 
+## Vitesse ×2 et combat automatique (gardés dans les options).
+var _auto := false
+
+
+func _basculer_vitesse() -> void:
+	var x2 := not bool(Options.valeur("combat_x2", false))
+	Options.changer("combat_x2", x2)
+	Engine.time_scale = 2.0 if x2 else 1.0
+	_ecrire("[color=#%s]Vitesse du combat : ×%d.[/color]" % [C_GRIS.to_html(false), 2 if x2 else 1])
+	_maj_aide()
+
+
+func _basculer_auto() -> void:
+	_auto = not _auto
+	Options.changer("combat_auto", _auto)
+	_ecrire("[color=#%s]Combat automatique : %s.[/color]" % [C_GRIS.to_html(false), "oui" if _auto else "non"])
+	_maj_aide()
+	# Si un héros attend une décision, il joue tout de suite.
+	if _auto and _c_au_menu != null:
+		var c = _c_au_menu
+		soumettre_action(_action_auto(c))
+
+
+## La meilleure action prévue : soigner un allié sous 50 % s'il le peut, sinon les dégâts moyens les plus hauts
+## (chance de toucher comprise), sinon un effet. Mêmes règles que le joueur : rien n'est triché.
+func _action_auto(c) -> Dictionary:
+	var meilleur := {}
+	var score_max := -1.0
+	for id in c.competences:
+		if not COMPETENCES.has(id) or _silence_bloque(c, id) or id == "passer":
+			continue
+		var comp: Dictionary = _comp_de(c, str(id))
+		if comp.get("type", "") in ["capture", "relever"]:
+			continue
+		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+		var cibles := [c] if comp.cible == "soi" else _cibles_valides(c, comp, camp)
+		for x in cibles:
+			var score := 0.0
+			match str(comp.type):
+				"degats":
+					var r := Regles.prevoir(c, x, comp)
+					if r.nourrit:
+						continue
+					score = float(r.get("moyenne", r.min)) * float(r.touche) / 100.0 * (float(cibles.size()) if comp.get("zone", false) else 1.0)
+				"soin":
+					if float(x.pv) < x.pv_max * 0.5:
+						score = float(Regles.prevoir(c, x, comp).min) * 2.0
+				"effet":
+					score = 1.0
+				_:
+					score = 0.5 if id == "defendre" else 0.0
+			if score > score_max:
+				score_max = score
+				meilleur = _action(c, str(id), x)
+	if meilleur.is_empty():
+		meilleur = _action(c, "defendre" if "defendre" in c.competences else "passer", c)
+	return meilleur
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_pressed() and not event.is_echo() and not _fini:
+		if InputMap.has_action("vitesse_combat") and event.is_action_pressed("vitesse_combat"):
+			get_viewport().set_input_as_handled()
+			_basculer_vitesse()
+			return
+		if InputMap.has_action("combat_auto") and event.is_action_pressed("combat_auto"):
+			get_viewport().set_input_as_handled()
+			_basculer_auto()
+			return
 	if _c_au_menu != null and event.is_pressed() and not event.is_echo():
 		var raccourci := ""
 		if InputMap.has_action("se_defendre") and event.is_action_pressed("se_defendre"):
@@ -3546,8 +3626,9 @@ func _creer_interface() -> void:
 
 func _maj_aide() -> void:
 	if _aide:
-		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet" % [
-			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte")]
+		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet · %s : vitesse ×%d · %s : auto %s" % [
+			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte"),
+			Controles.touche("vitesse_combat"), 2 if bool(Options.valeur("combat_x2", false)) else 1, Controles.touche("combat_auto"), "oui" if _auto else "non"]
 
 
 func _creer_fiche_cible(parent: Control) -> void:
