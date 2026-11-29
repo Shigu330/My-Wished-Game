@@ -8,3 +8,15 @@ terre.jpg | Forest Ground 04 | https://polyhaven.com/a/forest_ground_04
 feuilles.jpg | Forest Leaves 03 | https://polyhaven.com/a/forest_leaves_03
 
 Utilisées comme détail (luminance) sous les couleurs de la charte : voir shaders/sol.gdshader.
+
+Ajouts du 2026-11-29 — téléchargés sur polyhaven.com (API officielle), cartes « diff » 1k, réenregistrées en JPG qualité 85 ; raccords vérifiés (répétables).
+vase.jpg | Mud Forest | https://polyhaven.com/a/mud_forest
+galets.jpg | River Small Rocks | https://polyhaven.com/a/river_small_rocks
+roche.jpg | Rock Ground | https://polyhaven.com/a/rock_ground
+eboulis.jpg | Rocks Ground 01 | https://polyhaven.com/a/rocks_ground_01
+scories.jpg | Burned Ground 01 | https://polyhaven.com/a/burned_ground_01
+cendre_noire.jpg | Damp Sand | https://polyhaven.com/a/damp_sand
+roche_claire.jpg | Dry Ground Rocks | https://polyhaven.com/a/dry_ground_rocks
+herbe_seche.jpg | Withered Grass | https://polyhaven.com/a/withered_grass
+metal_rouille.jpg | Rust Coarse 01 | https://polyhaven.com/a/rust_coarse_01
+beton_use.jpg | Concrete Floor Worn 001 | https://polyhaven.com/a/concrete_floor_worn_001
