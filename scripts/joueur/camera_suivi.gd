@@ -66,7 +66,7 @@ func _decalage() -> Vector3:
 
 
 ## Position la plus proche de « voulu » que rien de solide ne sépare du héros.
-## Ignorés : les décors estompables (arbres : ils deviennent transparents), les murs invisibles
+## Ignorés : les décors estompables (arbres : ils deviennent transparents ; pas les bâtiments), les murs invisibles
 ## (bord de zone, paroi) et les personnages.
 func _sans_obstacle(depuis: Vector3, voulu: Vector3) -> Vector3:
 	if not is_inside_tree() or get_world_3d() == null:
@@ -98,6 +98,8 @@ func _sans_obstacle(depuis: Vector3, voulu: Vector3) -> Vector3:
 func _traversable(corps: Node) -> bool:
 	if corps is CharacterBody3D or corps is RigidBody3D or corps is Area3D:
 		return true
+	if corps.get_meta("bloque_camera", false):
+		return false
 	var n := corps
 	while n and n is Node3D:
 		if n.is_in_group("estompable"):
