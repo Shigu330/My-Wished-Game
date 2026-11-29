@@ -77,7 +77,7 @@ static func apparence_combattant(id_combattant: String) -> String:
 ## Le modèle d'une apparence, avec animations et accessoires, ou null s'il n'y a pas de fichier
 ## (l'appelant garde alors sa capsule). « animations » reçoit l'AnimationPlayer s'il y en a un.
 ## au_repos : hors combat, les armes qui ont une position « repos » sont rangées (dos, ceinture).
-static func creer(id_apparence: String, au_repos := false) -> Node3D:
+static func creer(id_apparence: String, au_repos := false, id_heros := "") -> Node3D:
 	var a := apparence(id_apparence)
 	if a.is_empty():
 		return null
@@ -99,11 +99,36 @@ static func creer(id_apparence: String, au_repos := false) -> Node3D:
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
-	ajouter_accessoires(racine, a.get("accessoires", []), au_repos)
+	ajouter_accessoires(racine, accessoires_equipes(a.get("accessoires", []), id_heros), au_repos)
 	var t4 := Time.get_ticks_usec()
 	if t4 - t0 > 15000:
 		Journal.info("Mesure personnage %s : fichier %.0f ms, instance %.0f ms, animations %.0f ms, accessoires %.0f ms." % [id_apparence, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
 	return racine
+
+
+## Équipement visible (apparences.json › equipement_visible) : l'arme, la main gauche et le casque
+## portés par l'Appelé remplacent les accessoires « role » de son apparence. Sans id, rien ne change.
+static func accessoires_equipes(liste: Array, id_heros: String) -> Array:
+	if id_heros == "":
+		return liste
+	var Voies = load("res://scripts/systeme/voies.gd")
+	var eq: Dictionary = Voies.etat(id_heros).get("equipement", {})
+	if eq.is_empty():
+		return liste
+	var gabarits: Dictionary = Donnees.valeur("apparences", "equipement_visible", {})
+	var r: Array = liste.filter(func(x): return not str(x.get("role", "")) in ["arme", "main_gauche"])
+	var arme := str(eq.get("arme", ""))
+	if arme != "":
+		var fam := str(Voies.objet(arme).get("equipement", {}).get("famille", ""))
+		r.append_array(gabarits.get("arme_" + fam, liste.filter(func(x): return str(x.get("role", "")) == "arme")))
+	var gauche := str(eq.get("main_gauche", ""))
+	if gauche != "":
+		var fam_g := str(Voies.objet(gauche).get("equipement", {}).get("famille", ""))
+		r.append_array(gabarits.get("main_gauche_" + fam_g, []))
+	var tete := str(eq.get("tete", ""))
+	if tete != "":
+		r.append_array(gabarits.get("tete_" + str(Voies.objet(tete).get("equipement", {}).get("poids", "")), []))
+	return r
 
 
 static func animations_de(modele: Node) -> AnimationPlayer:

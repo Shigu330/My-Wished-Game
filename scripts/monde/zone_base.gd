@@ -340,7 +340,7 @@ func _creer_heros() -> CharacterBody3D:
 	# Le modèle VRoid de l'Appelé joué (donnees/apparences.json) ; il regarde vers +Z,
 	# comme le déplacement du héros. Sans fichier, une capsule provisoire le remplace.
 	var eq := Partie.equipe_active()
-	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true) if not eq.is_empty() else null
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true, str(eq[0])) if not eq.is_empty() else null
 	if perso:
 		modele.add_child(perso)
 		nouveau.animations = Personnages.animations_de(perso)

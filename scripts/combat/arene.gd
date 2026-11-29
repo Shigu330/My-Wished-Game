@@ -3175,7 +3175,7 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	if not c.creature and not c.sauvage:
 		var ap := Personnages.apparence_combattant(c.id)
 		if ap != "":
-			perso = Personnages.creer(ap)
+			perso = Personnages.creer(ap, false, str(c.id) if c.camp == "heros" and Partie.equipe.has(c.id) else "")
 			if perso and c.camp == "heros" and not Partie.simulation:
 				EvolutionVisuel.marque_chaos(perso, str(c.id))
 	# Bêtes et monstres : modèle animé du catalogue (donnees/modeles.json), par « modele » ou par l'animal.
