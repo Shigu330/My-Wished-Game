@@ -1380,6 +1380,8 @@ func _texte_reserve(rc: Dictionary, pleines: bool) -> String:
 
 func _onglet_sac() -> void:
 	_contenu.add_child(_label("Éclats : %d" % Partie.argent, 20, Charte.couleur("or_pale"), "titre"))
+	if Partie.exigeant:
+		_contenu.add_child(_label("Mode Exigeant · Destin : %d / %d" % [Partie.destin, Partie.DESTIN_MAX], 16, Charte.couleur("empire"), "chiffres"))
 	var table := Donnees.table("objets", "objets")
 	var ids: Array = Partie.inventaire.keys()
 	if ids.is_empty():

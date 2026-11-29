@@ -574,7 +574,54 @@ func _fin_combat(victoire: bool) -> void:
 		await _experience()
 	else:
 		await get_tree().create_timer(1.0).timeout
+	if Partie.exigeant and not await _exigeant_fin(victoire):
+		Partie.rompre_pacte(get_tree())
+		return
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+## Mode Exigeant : un héros à terre meurt pour de bon, sauf si un point de Destin le retient.
+## Une défaite coûte un point de Destin ; sans Destin, le Pacte est rompu (renvoie false).
+func _exigeant_fin(victoire: bool) -> bool:
+	var lignes: PackedStringArray = []
+	var gardien := combattants.any(func(x): return not x.gardien.is_empty())
+	if victoire and gardien and Partie.destin < Partie.DESTIN_MAX:
+		Partie.destin += 1
+		lignes.append("[color=#%s]Un gardien de moins : +1 point de Destin (%d).[/color]" % [C_OR.to_html(false), Partie.destin])
+	if victoire:
+		for c in combattants:
+			if c.camp != "heros" or c.creature or c.allie or c.invocation or c.vivant():
+				continue
+			if Partie.destin > 0:
+				Partie.destin -= 1
+				Partie.pv_manquants[c.id] = c.pv_max - 1
+				lignes.append("[color=#%s]Le Destin retient %s au bord du gouffre (Destin restant : %d).[/color]" % [C_OR.to_html(false), c.nom, Partie.destin])
+			else:
+				Partie.mourir(str(c.id))
+				lignes.append("[color=#%s][b]%s est mort.[/b] Il n'y a plus de Destin pour le retenir.[/color]" % [C_ENNEMI.to_html(false), c.nom])
+		if Partie.equipe.is_empty():
+			victoire = false
+		else:
+			if not lignes.is_empty():
+				await _annonce_exigeant(lignes)
+			return true
+	if Partie.destin > 0 and not Partie.equipe.is_empty():
+		Partie.destin -= 1
+		lignes.append("[color=#%s]Le Destin vous ramène au refuge (Destin restant : %d).[/color]" % [C_OR.to_html(false), Partie.destin])
+		await _annonce_exigeant(lignes)
+		return true
+	lignes.append("[color=#%s][b]Le Pacte est rompu.[/b] Sans Destin, personne ne revient de cette défaite.[/color]" % C_ENNEMI.to_html(false))
+	_banniere.text = "Le Pacte est rompu"
+	_banniere.add_theme_color_override("font_color", C_ENNEMI)
+	await _annonce_exigeant(lignes)
+	await get_tree().create_timer(2.0).timeout
+	return false
+
+
+func _annonce_exigeant(lignes: PackedStringArray) -> void:
+	for l in lignes:
+		_ecrire(l)
+	await get_tree().create_timer(1.2 + 0.6 * lignes.size()).timeout
 
 
 ## Après une victoire, le groupe garde ses blessures. Un héros à terre se relève à 1 PV.
@@ -1827,6 +1874,9 @@ func _creer_visuel(c, pos: Vector3) -> void:
 			bete.name = "Bete"
 			if c.stade >= 2:
 				_aura_stade(bete, c)
+			elif c.creature and c.maitre != "" and not Partie.simulation:
+				# La Marque du Chaos se voit aussi sur la créature du héros (son aura de Forme la montre déjà).
+				EvolutionVisuel.marque_chaos(bete, str(c.maitre))
 			if bool(Modeles.entree(nom_modele).get("vole", false)):
 				bete.position.y = 0.8
 			bete.rotation.y = atan2(-signf(pos.x), 0.0)

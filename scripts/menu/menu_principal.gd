@@ -104,6 +104,9 @@ func _construire() -> void:
 	if dernier == 0:
 		b_cont.disabled = true
 		b_cont.tooltip_text = "Aucune sauvegarde pour l'instant."
+	elif Partie.resume(dernier).get("pacte_rompu", false):
+		b_cont.disabled = true
+		b_cont.tooltip_text = "Le Pacte est rompu (mode Exigeant) : cette partie est finie."
 	else:
 		b_cont.tooltip_text = _texte_emplacement(dernier, Partie.resume(dernier))
 	_bouton_menu("Nouvelle partie", _afficher_nouvelle_partie)
@@ -266,9 +269,13 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 	var equipe: Array = r.get("equipe", [])
 	var noms := ", ".join(equipe.map(func(id): return str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))))
 	var date := str(r.get("date", "")).replace("T", " ").left(16)
+	var mode := "Solitaire" if str(r.get("mode_solo", "recrutement")) == "seul" else "Compagnie"
+	if r.get("exigeant", false):
+		mode += " · Exigeant, Destin %d" % int(r.get("destin", 0))
+	if r.get("pacte_rompu", false):
+		return "Emplacement %d · Pacte rompu (Exigeant) · %s · %dh%02d · %s" % [n, noms, t / 3600, (t / 60) % 60, date]
 	return "Emplacement %d · %s · %s · %dh%02d · %s · %s" % [n, str(r.get("lieu", Partie.NOMS_ZONES.get(str(r.get("zone", "")), "?"))),
-		noms if noms != "" else "héros pas encore choisi", t / 3600, (t / 60) % 60,
-		"Solitaire" if str(r.get("mode_solo", "recrutement")) == "seul" else "Compagnie", date]
+		noms if noms != "" else "héros pas encore choisi", t / 3600, (t / 60) % 60, mode, date]
 
 
 # --- Nouvelle partie ---
@@ -276,6 +283,7 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 var _np_emplacement := 0
 var _np_mode := "recrutement"
 var _np_heros := ""
+var _np_exigeant := false
 
 
 func _afficher_nouvelle_partie(focus := "") -> void:
@@ -305,6 +313,23 @@ func _afficher_nouvelle_partie(focus := "") -> void:
 			Charte.marquer_choisi(b)
 		else:
 			Charte.marquer_autre(b)
+	_sous_titre("Difficulté")
+	var difs := [
+		[false, "Normal", "Une défaite ramène au dernier refuge, soigné. On peut toujours réessayer."],
+		[true, "Exigeant", "Mort définitive : un héros à terre en fin de combat meurt pour de bon, sauf si un point de Destin le retient. Une défaite coûte un point de Destin ; sans Destin, le Pacte est rompu et la partie s'arrête. 3 points au départ, +1 par gardien (5 au plus). Se choisit maintenant, et seulement maintenant."],
+	]
+	for dv in difs:
+		var choisi_d: bool = _np_exigeant == dv[0]
+		var cle_d: String = "dif_" + ("exigeant" if dv[0] else "normal")
+		var bd := _bouton("%s %s%s\n%s" % ["◆" if choisi_d else "◇", dv[1], "   · choisi" if choisi_d else "", dv[2]], func():
+			_np_exigeant = dv[0]
+			_afficher_nouvelle_partie(cle_d))
+		bd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bd.set_meta("cle", cle_d)
+		if choisi_d:
+			Charte.marquer_choisi(bd)
+		else:
+			Charte.marquer_autre(bd)
 	_sous_titre("Ton Appelé")
 	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
 	if _np_heros == "" and not depart.is_empty():
@@ -371,7 +396,7 @@ func _afficher_nouvelle_partie(focus := "") -> void:
 			go.text = "Sûr ? L'emplacement %d sera effacé. Appuie encore pour confirmer." % _np_emplacement
 			go.add_theme_color_override("font_color", Charte.couleur("empire"))
 			return
-		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros))
+		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros, _np_exigeant))
 	# Le curseur reste sur l'option qu'on vient de choisir (sinon il saute au bouton du bas).
 	var cible: Control = go
 	if focus != "":
@@ -392,7 +417,7 @@ func _afficher_charger() -> void:
 		var b := _bouton(_texte_emplacement(n, r), func(): Partie.continuer(get_tree(), n), l)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = r.is_empty() or r.has("illisible")
+		b.disabled = r.is_empty() or r.has("illisible") or r.get("pacte_rompu", false)
 		if not b.disabled and premier == null:
 			premier = b
 		if not r.is_empty():

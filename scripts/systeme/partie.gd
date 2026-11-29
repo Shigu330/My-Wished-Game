@@ -114,6 +114,12 @@ static var reserve: Array = []
 static var portees: Array = []
 ## Travail d'artisanat sur les pièces (forge, gravure, remodelage) : voir scripts/systeme/artisanat.gd.
 static var artisanat: Dictionary = {}
+## Mode Exigeant (Règles du Pacte) : choisi au début seulement. Un héros à terre en fin de combat meurt
+## pour de bon, sauf si un point de Destin le retient ; une défaite sans Destin rompt le Pacte (fin de la partie).
+static var exigeant := false
+static var destin := 0
+const DESTIN_DEPART := 3
+const DESTIN_MAX := 5
 const MAX_PORTEES := 4
 ## Bestiaire : animal -> {vu: bool, captures: n}.
 static var bestiaire := {}
@@ -214,6 +220,8 @@ static func reinitialiser() -> void:
 	reserve = []
 	portees = []
 	artisanat = {}
+	exigeant = false
+	destin = 0
 	bestiaire = {}
 	argent = 0
 	inventaire = {}
@@ -232,10 +240,12 @@ static func reinitialiser() -> void:
 
 
 ## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
-static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "") -> void:
+static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "", mode_exigeant := false) -> void:
 	reinitialiser()
 	emplacement = n
 	mode_solo = mode
+	exigeant = mode_exigeant
+	destin = DESTIN_DEPART if mode_exigeant else 0
 	if id_heros != "":
 		equipe = [id_heros]
 	_charge = true
@@ -247,6 +257,8 @@ static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := 
 static func continuer(arbre: SceneTree, n: int) -> void:
 	emplacement = n
 	charger(true)
+	if drapeaux.get("pacte_rompu", false):
+		return  # Exigeant : cette partie est finie (le menu le dit).
 	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
 	aller(arbre, cible, "" if a_une_position else "depart")
 
@@ -285,6 +297,8 @@ static func charger(forcer := false) -> void:
 	reserve = d.get("reserve", [])
 	portees = d.get("portees", [])
 	artisanat = d.get("artisanat", {})
+	exigeant = bool(d.get("exigeant", false))
+	destin = int(d.get("destin", 0))
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
 	if d.has("triche_active"):
@@ -321,6 +335,9 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"reserve": reserve,
 		"portees": portees,
 		"artisanat": artisanat,
+		"exigeant": exigeant,
+		"destin": destin,
+		"pacte_rompu": bool(drapeaux.get("pacte_rompu", false)),
 		"bestiaire": bestiaire,
 		"heros": heros,
 		"temps_jeu": temps_jeu,
@@ -600,6 +617,31 @@ static func _reprendre_monde(arbre: SceneTree, cible: String) -> bool:
 	arbre.current_scene = monde
 	monde.reprendre_apres_combat()
 	return true
+
+
+## Exigeant : un héros meurt pour de bon. Il quitte l'équipe ; sa créature part avec les portées.
+static func mourir(id_heros: String) -> void:
+	equipe.erase(id_heros)
+	drapeaux["mort_" + id_heros] = true
+	var c := creature(id_heros)
+	if not c.is_empty():
+		c.erase("pv_manquants")
+		if portees.size() < MAX_PORTEES:
+			portees.append(c)
+		else:
+			reserve.append(c)
+		etat_heros(id_heros).creature = {}
+	pv_manquants.erase(id_heros)
+	Journal.info("Exigeant : %s est mort." % id_heros)
+
+
+## Exigeant : le Pacte est rompu. La partie est sauvegardée comme finie, puis retour au menu.
+static func rompre_pacte(arbre: SceneTree) -> void:
+	drapeaux["pacte_rompu"] = true
+	sauver(REFUGE, Vector3.ZERO)
+	Journal.info("Exigeant : le Pacte est rompu.")
+	arbre.paused = false
+	arbre.change_scene_to_file("res://scenes/menu/menu_principal.tscn")
 
 
 static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
