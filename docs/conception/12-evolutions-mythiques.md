@@ -320,3 +320,21 @@ Page en ligne avec les notes 3D et les repères : [lien](https://claude.ai/artif
 | **Légendaire (Faune pur)** | **Sanglier de Calydon** | Le sanglier de Calydon : La bête qui ravagea tout un royaume. | Grèce (Iliade IX ; Ovide, Métamorphoses VIII) |
 
 *Alignement :* Bon : Gullinbursti qui éclaire. Chaos : Calydon qui ravage.
+
+## Légendaires uniques à capturer
+
+Idée de jonathan (29 novembre 2026), rangée dans la démo. Une légendaire unique n'existe qu'en un exemplaire dans le monde. Données : `donnees/legendaires.json` (un mod peut en ajouter).
+
+- **Une seule par partie.** Une fois liée, elle ne réapparaît plus.
+- **Capture par épreuve.** Sans l'objet de son épreuve, la chance est de 0 %. Avec, la chance suit sa propre règle (5 % + 55 % × PV perdus, 80 % au plus), et ni la panique ni l'ébranlement n'aident.
+- **Pas d'évolution, pas d'expérience.** Son niveau suit la plus haute créature du groupe (au moins son niveau de départ). Ses stats ont +25 % (et le bonus du stade 3).
+- **Échos.** Chaque gardien de la tour dont le sort est réglé (libéré, honoré ou absorbé) lui donne un Écho : +4 % à toutes ses stats, plus un don (stat ou compétence), tous affichés d'avance dans le menu Équipe.
+- **Pouvoir selon l'alignement de son héros.** Bon : elle protège l'équipe. Neutre : elle se renforce. Chaos : elle se renforce beaucoup, mais affaiblit le reste de l'équipe.
+
+### La Vouivre (Reliquaire d'Aube, étage 3, Galeries de cristal)
+
+Serpent ailé des grottes et des sources, qui porte une escarboucle sur le front (France, Franche-Comté et Bourgogne ; Marcel Aymé, *La Vouivre*, 1943). Feu + Terre, niveau 18 au départ.
+
+Sa source est au sud-est des Galeries. Elle se baigne : à la surface, elle guette (cône de vue de 10 m) ; sous l'eau, elle ne voit rien. Son escarboucle attend sur la rive. Si on la prend pendant qu'elle plonge, on reçoit l'Escarboucle et le combat commence : on peut l'apprivoiser. Si elle voit le héros, elle attaque et ne peut pas être liée ; elle reprend sa place après le combat. L'indice est une gravure de mineur près de la source (« Quand l'eau lui couvre les yeux, elle ne voit plus rien »).
+
+Modèle provisoire : le dragon évolué de Quaternius (CC0), teinté. Un vrai modèle de Vouivre est à faire avec la chaîne 3D locale.

@@ -1,0 +1,124 @@
+{
+	"_info": "Légendaires uniques : une seule de chaque dans le monde. Elles ne gagnent pas d'expérience et n'évoluent pas (ni Éveil ni Forme). Leur niveau suit la plus haute créature du groupe (au moins « niveau »). Leurs stats ont « bonus_stats » en plus (toutes sauf les stats plates), et chaque Écho ajoute « par_echo ». Un Écho = un gardien de la tour dont le sort est réglé (libéré, honoré ou absorbé) : l'Écho n donne ses « stats » (en %) ou sa « competence ». capture : on ne l'apprivoise qu'avec l'objet de son épreuve (« epreuve.objet ») ; ni la panique ni l'ébranlement n'aident. pouvoir : effets posés au début du combat selon l'alignement de son héros (même format que la forme légendaire des animaux). Un mod peut en ajouter.",
+	"regles": {
+		"bonus_stats": 0.25,
+		"par_echo": 0.04
+	},
+	"legendaires": {
+		"vouivre": {
+			"nom": "La Vouivre",
+			"court": "Vouivre",
+			"unique": true,
+			"elements": [
+				"feu",
+				"terre"
+			],
+			"role": "degats",
+			"rangee": "arriere",
+			"niveau": 18,
+			"pente_stats": {
+				"magie": 0.15,
+				"vitesse": 0.05,
+				"defense": -0.05
+			},
+			"competences_depart": [
+				"sig_escarboucle",
+				"souffle_de_forge",
+				"poing_de_roche",
+				"rempart_de_pierre"
+			],
+			"echos": [
+				{
+					"texte": "Écho 1 : PV max +10 %.",
+					"stats": {
+						"pv_max": 0.1
+					}
+				},
+				{
+					"texte": "Écho 2 : apprend Gerbe de braise.",
+					"competence": "gerbe_de_braise"
+				},
+				{
+					"texte": "Écho 3 : RÉS +10 %.",
+					"stats": {
+						"resistance": 0.1
+					}
+				},
+				{
+					"texte": "Écho 4 : apprend Sable mouvant.",
+					"competence": "sable_mouvant"
+				},
+				{
+					"texte": "Écho 5 : MAG +10 %.",
+					"stats": {
+						"magie": 0.1
+					}
+				},
+				{
+					"texte": "Écho 6 : VIT +10 %.",
+					"stats": {
+						"vitesse": 0.1
+					}
+				},
+				{
+					"texte": "Écho 7 : apprend Fournaise.",
+					"competence": "sig_pure_feu"
+				}
+			],
+			"epreuve": {
+				"objet": "escarboucle",
+				"texte": "Sans son escarboucle, la Vouivre ne se lie à personne. Il faut la lui prendre pendant qu'elle se baigne."
+			},
+			"capture": {
+				"base": 5,
+				"par_pv_perdu": 55,
+				"min": 5,
+				"max": 80
+			},
+			"pouvoir": {
+				"bon": {
+					"texte": "L'escarboucle éclaire l'équipe : RÉS +10 % pour tous.",
+					"effets_equipe": [
+						[
+							"resistance",
+							0.1
+						]
+					]
+				},
+				"neutre": {
+					"texte": "L'escarboucle brûle pour elle seule : MAG +15 %.",
+					"effets_soi": [
+						[
+							"magie",
+							0.15
+						]
+					]
+				},
+				"chaos": {
+					"texte": "Elle exige son dû : MAG +25 % pour elle, RÉS −10 % pour le reste de l'équipe.",
+					"effets_soi": [
+						[
+							"magie",
+							0.25
+						]
+					],
+					"effets_equipe": [
+						[
+							"resistance",
+							-0.1
+						]
+					]
+				}
+			},
+			"nature": "Un grand serpent ailé des sources souterraines. Sur son front brille une escarboucle, une pierre rouge qui éclaire le noir comme une braise.",
+			"legende": "Dans les montagnes du Jura et de Bourgogne, on raconte que la Vouivre pose son escarboucle sur la rive pour se baigner, car l'eau l'aveugle. Qui la lui prend sans être vu devient riche, ou maître de la bête. Qui se fait voir ne revient pas.",
+			"mythes": {
+				"legendaire": {
+					"mythe": "La Vouivre",
+					"recit": "Serpent ailé des grottes et des sources, qui porte une escarboucle sur le front.",
+					"source": "France, Franche-Comté et Bourgogne (récits populaires ; Marcel Aymé, La Vouivre, 1943)"
+				}
+			}
+		}
+	}
+}

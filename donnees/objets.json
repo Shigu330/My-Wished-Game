@@ -59,6 +59,7 @@
 		"voile_brume": {"nom": "Voile de brume", "desc": "Un manteau gris perle, si fin qu'on le croirait mouillé.", "equipement": {"emplacement": "corps", "poids": "legere", "niveau": 9, "rarete": "rare", "stats": {"defense": 8, "resistance": 15, "pv_max": 44, "esquive": 3}, "affixes": {"magie_pct": 0.05, "pv_max_pct": 0.05}}},
 		"harpon_ancien": {"nom": "Harpon des bâtisseurs", "desc": "Trois pointes de cristal sur une hampe qui ne rouille pas.", "equipement": {"emplacement": "arme", "famille": "lance", "niveau": 9, "rarete": "rare", "stats": {"attaque": 19, "precision": 8}, "affixes": {"pv_max_pct": 0.04, "degats_crit": 8}}},
 		"cristal_lampe": {"nom": "Cristal de lampe", "desc": "Un éclat de cristal pâle qui luit encore. Les Cavés en font leurs lampes.", "quete": true},
+		"escarboucle": {"nom": "Escarboucle", "desc": "La pierre du front de la Vouivre. Elle brille comme une braise et ne refroidit jamais. Tant que tu la portes, la bête peut se lier à toi.", "quete": true},
 		"cle_cachot": {"nom": "Clé du cachot", "desc": "Une grosse clé de fer, prise au contremaître des galeries.", "quete": true},
 		"carte_du_dehors": {"nom": "Carte du Dehors", "desc": "Dessinée par un soldat prisonnier : des côtes, des villes, et des tours. Beaucoup de tours.", "quete": true},
 		"pierre_du_mur": {"nom": "Pierre du Mur", "desc": "Le Mur s'est endormi dans ce caillou tiède, lourd comme une enclume.", "quete": true},

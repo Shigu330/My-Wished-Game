@@ -1042,6 +1042,26 @@ func _ligne_mythe(a: Dictionary, cle: String) -> String:
 func _apercu_evolution(etat: Dictionary) -> void:
 	var a := Creature.animal(etat.animal)
 	var r := Creature.regles()
+	if Creature.est_unique(etat):
+		# Légendaire unique : pas d'évolution, ses Échos à venir et son pouvoir selon l'alignement.
+		_titre_section("ÉCHOS · UN PAR GARDIEN DONT LE SORT EST RÉGLÉ")
+		var n := Creature.echos()
+		var i := 0
+		for e in a.get("echos", []):
+			i += 1
+			var acquis := i <= n
+			var l := _label(("✓ " if acquis else "○ ") + str(e.get("texte", "")), 14, Charte.couleur("or_pale") if acquis else Charte.couleur("brume"))
+			_contenu.add_child(l)
+		_titre_section("POUVOIR SELON L'ALIGNEMENT DE SON HÉROS")
+		for al in ["bon", "neutre", "chaos"]:
+			var pw: Dictionary = a.get("pouvoir", {}).get(al, {})
+			var lp := _label("%s : %s" % [{"bon": "Bon", "neutre": "Neutre", "chaos": "Chaos"}[al], pw.get("texte", "")], 14, Charte.couleur("ivoire"))
+			lp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_contenu.add_child(lp)
+		var lg := _label(str(a.get("legende", "")), 13, Charte.couleur("brume"))
+		lg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(lg)
+		return
 	_titre_section("LES SEPT ÉVEILS · STADE 2, NIVEAU %d" % int(r.get("niveau_eveil", 15)))
 	var parts := {}
 	for p in Creature.parts(etat):

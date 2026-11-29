@@ -170,7 +170,7 @@
 				27,
 				26
 			],
-			"nom": "Le Pangolin de fer",
+			"nom": "La Tarasque",
 			"animal": "pangolin",
 			"element": "terre",
 			"groupe": "chasse_roc_corps",
@@ -255,7 +255,7 @@
 				-20,
 				24
 			],
-			"nom": "Le Sanglier de braise",
+			"nom": "Gullinbursti",
 			"animal": "sanglier",
 			"element": "feu",
 			"groupe": "chasse_braise_bouclier",
@@ -408,7 +408,7 @@
 				-26,
 				26
 			],
-			"nom": "Le Paresseux chargé",
+			"nom": "Le Paresseux de Tupã",
 			"animal": "paresseux",
 			"element": "foudre",
 			"groupe": "chasse_orage_bijou",

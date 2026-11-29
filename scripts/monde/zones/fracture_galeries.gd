@@ -7,12 +7,17 @@ extends "res://scripts/monde/zone_base.gd"
 const Mine := preload("res://scripts/monde/mine.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Ronde := preload("res://scripts/monde/ronde.gd")
+const Eau := preload("res://scripts/monde/eau.gd")
+const Vouivre := preload("res://scripts/monde/vouivre.gd")
 const PACTE := "res://scenes/pacte/pacte.tscn"
 const CARREAU := "res://scenes/zones/fracture_carreau.tscn"
 const REFUGE := "res://scenes/zones/fracture_refuge.tscn"
 const LOGE := Vector3(21.0, 0.0, -21.0)
 const CACHOT := Vector3(-14.0, 0.0, -21.0)
 const CHAINES := Vector3(2.0, 0.0, -14.0)
+## La source de la Vouivre (légendaire unique), au sud-est, et la rive où elle pose son escarboucle.
+const SOURCE := Vector3(21.0, 0.0, 13.0)
+const RIVE := Vector3(15.6, 0.0, 15.2)
 ## Les cristaux de lampe pour Mère Brune : [id de ramassage, position].
 const LAMPES := [["galeries_lampe_1", Vector3(-22.0, 0.0, 6.0)], ["galeries_lampe_2", Vector3(26.5, 0.0, 4.0)], ["galeries_lampe_3", Vector3(-4.0, 0.0, -27.0)],
 	["galeries_lampe_4", Vector3(14.0, 0.0, 22.0)], ["galeries_lampe_5", Vector3(-12.0, 0.0, -6.0)]]
@@ -78,7 +83,7 @@ func _construire_decor() -> void:
 	# Piliers de roche et veines de cristal, partout où on ne passe pas.
 	for k in 46:
 		var p := Vector3(h.randf_range(-28.0, 28.0), 0.0, h.randf_range(-28.0, 28.0))
-		if sur_chemin(p, 2.5) or pres_du_coeur(p, 3.0) or (p.x > 10.0 and p.z < -10.0) or p.distance_to(CACHOT) < 8.0 or p.distance_to(CHAINES) < 5.0:
+		if sur_chemin(p, 2.5) or pres_du_coeur(p, 3.0) or (p.x > 10.0 and p.z < -10.0) or p.distance_to(CACHOT) < 8.0 or p.distance_to(CHAINES) < 5.0 or p.distance_to(SOURCE) < 9.0:
 			continue
 		if k % 4 == 0:
 			Mine.cristaux(self, p, h, Color(0.86, 0.72, 0.50) if k % 8 == 0 else Color(0.62, 0.89, 0.88), 4, 1.0, true)
@@ -107,6 +112,8 @@ func _construire_decor() -> void:
 
 	# Au sud-ouest, un pangolin éveillé dort sur une veine de cristal.
 	_elite("galeries_eveille", Vector3(-8.0, 0.0, 14.0), "eveille_galeries", {"pano_roc_bouclier": 1, "pelisse_pangolin": 1, "grand_baume": 1, "eclats": 160})
+
+	_source_vouivre()
 
 	_gravure("galeries", Vector3(-26.0, 0.0, -14.0), PI / 2.0)
 	_coffre("galeries", Vector3(27.0, 0.0, 26.0), {"pano_roc_corps": 1, "rite_purification": 1, "marteau_batisseurs": 1, "grand_baume": 1}, -PI * 0.75)
@@ -347,3 +354,85 @@ func _delivrer(id: String) -> void:
 	Partie.retour_pacte = chemin_scene()
 	Partie.sauver(chemin_scene(), heros.global_position)
 	get_tree().change_scene_to_file.call_deferred(PACTE)
+
+
+# --- La Vouivre, légendaire unique (legendaires.json › vouivre) ---
+
+func _source_vouivre() -> void:
+	var liee := str(Partie.drapeaux.get("legendaire_vouivre", "")) == "liee"
+	Eau.mare(self, SOURCE, Vector2(4.2, 3.4), [], Color(0.12, 0.22, 0.26, 0.9))
+	var h := RandomNumberGenerator.new()
+	h.seed = 1943
+	Mine.cristaux(self, SOURCE + Vector3(4.6, 0.0, -2.8), h, Color(0.95, 0.45, 0.30), 3, 0.8, true)
+	Mine.cristaux(self, SOURCE + Vector3(-1.5, 0.0, -4.4), h, Color(0.86, 0.72, 0.50), 3, 0.9, true)
+	var pierre := _materiau(Color(0.36, 0.33, 0.31))
+	_piece(self, BoxMesh, Vector3(1.1, 0.5, 0.9), RIVE + Vector3(0.0, 0.25, 0.0), pierre)
+	# L'indice, à la dure : une gravure de mineur sur la paroi, près de la source.
+	_lieu_discret("Gravure de mineur", PackedStringArray([
+		"Un serpent ailé gratté dans la roche, une pierre ronde sur le front. Dessous, une main malhabile a écrit :",
+		"« Quand l'eau lui couvre les yeux, elle ne voit plus rien. Sa pierre, elle la laisse sur la rive. »",
+		"Et plus bas, d'une autre main : « Bertil l'a regardée en face. On n'a retrouvé que ses bottes. »",
+	]), SOURCE + Vector3(2.5, 0.0, 6.2), "E : lire", Callable(), 1.6)
+	if liee:
+		_ajouter_lieu("Source calme", PackedStringArray(["L'eau est immobile. Sur la rive, la pierre plate garde une trace ronde, comme brûlée."]),
+			RIVE, "E : regarder", Callable(), 1.4)
+		return
+	# Une escarboucle prise et pas encore liée : la Vouivre l'a reprise pendant l'absence du héros.
+	if int(Partie.inventaire.get("escarboucle", 0)) > 0:
+		Partie.ajouter_objet("escarboucle", -int(Partie.inventaire.get("escarboucle", 0)))
+	var gemme := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.16
+	s.height = 0.26
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.9, 0.15, 0.1)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.3, 0.15)
+	m.emission_energy_multiplier = 3.0
+	s.material = m
+	gemme.mesh = s
+	gemme.position = RIVE + Vector3(0.0, 0.62, 0.0)
+	add_child(gemme)
+	var lueur := OmniLight3D.new()
+	lueur.light_color = Color(1.0, 0.35, 0.2)
+	lueur.light_energy = 1.8
+	lueur.omni_range = 4.0
+	lueur.position = RIVE + Vector3(0.0, 1.0, 0.0)
+	add_child(lueur)
+	var bete := Vouivre.new()
+	bete.zone = self
+	bete.position = SOURCE
+	add_child(bete)
+	carte.append({"type": "ennemi", "noeud": bete, "texte": "???", "sauvage": true})
+	_lieu_discret("Pierre rouge", PackedStringArray(), RIVE, "E : prendre", func():
+		if bete.plonge():
+			Partie.ajouter_objet("escarboucle", 1)
+			gemme.queue_free()
+			lueur.queue_free()
+			Sons.jouer("objet")
+			await _vouivre_combat(bete, [
+				"Tu refermes la main sur la pierre. Elle est chaude comme une braise, et elle bat comme un cœur.",
+				"L'eau de la source se met à bouillir. Une tête de serpent en jaillit, aveugle, ailes déployées : la Vouivre.",
+				"Elle a senti que sa pierre est partie. Sans elle, elle ne voit rien. Mais elle se battra.",
+				"Reçu : Escarboucle. Tant que tu la portes, elle peut se lier à toi.",
+			])
+		else:
+			vouivre_voit(bete), 1.4, 0.9)
+
+
+## Elle a vu le héros : elle surgit, et le combat commence sans espoir de la lier.
+func vouivre_voit(bete: Node3D) -> void:
+	await _vouivre_combat(bete, [
+		"La tête du serpent se tourne vers toi. Sur son front, il n'y a qu'un creux rouge : sa pierre est sur la rive.",
+		"Elle t'a vu. Elle siffle, et l'eau se met à fumer.",
+	])
+
+
+func _vouivre_combat(bete: Node3D, lignes: Array) -> void:
+	heros.bloque = true
+	bete.surgir()
+	Partie.voir_animal("vouivre")
+	await _dire("La Vouivre", lignes)
+	heros.bloque = false
+	if not lancer_rencontre("legendaire_vouivre", "legendaire_vouivre"):
+		heros.bloque = false

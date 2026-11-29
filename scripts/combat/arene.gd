@@ -1448,7 +1448,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					_bulle(cible, "Serment tenu", C_OR, 1.3)
 					_ecrire("[color=#%s]Le serment tient %s debout, à 1 PV.[/color]" % [C_OR.to_html(false), cible.nom])
 				elif cible.pv <= 0 and float(cible.speciaux.get("renaissance", 0.0)) > 0.0 and not cible.has_meta("renaissance_prise"):
-					# Forme légendaire (Bouc du char, Bennu) : une fois par combat, revient avec une part de ses PV.
+					# Forme légendaire (Tanngrisnir, Bennu) : une fois par combat, revient avec une part de ses PV.
 					cible.set_meta("renaissance_prise", true)
 					cible.pv = maxi(1, int(round(cible.pv_max * float(cible.speciaux.renaissance))))
 					_bulle(cible, "Renaît", C_OR, 1.3)
@@ -1458,7 +1458,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					cible.set_meta("tenir_bon_pris", true)
 					_bulle(cible, "Tient bon", C_OR, 1.3)
 					_ecrire("[color=#%s]%s tient bon, à 1 PV ![/color]" % [C_OR.to_html(false), cible.nom])
-				# Ours-guerrier : la première fois sous 50 % de ses PV, il entre en furie.
+				# Bjarki (ours) : la première fois sous 50 % de ses PV, il entre en furie.
 				if cible.vivant() and float(cible.speciaux.get("furie", 0.0)) > 0.0 and not cible.has_meta("furie_prise") and cible.pv < cible.pv_max * 0.5:
 					cible.set_meta("furie_prise", true)
 					cible.ajouter_effet({"id": "furie", "stat": "attaque", "valeur": 0.3, "tours": 3}, false)
@@ -1538,6 +1538,12 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 				etat.niveau = cible.niveau
 				etat.eveil = cible.eveil
 				var ou := Partie.capturer(etat)
+				# Légendaire unique : elle est liée pour toute la partie, et reprend sa pierre.
+				if Creature.est_unique(etat):
+					Partie.drapeaux["legendaire_" + str(cible.animal)] = "liee"
+					var obj_ep := str(Creature.animal(cible.animal).get("epreuve", {}).get("objet", ""))
+					if obj_ep != "" and not Partie.simulation:
+						Partie.ajouter_objet(obj_ep, -int(Partie.inventaire.get(obj_ep, 0)))
 				_bulle(cible, "Apprivoisé !", C_OR)
 				_ecrire("[color=#%s]%s apprivoise %s (%d %%). %s[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche)),
 					"Il rejoint les créatures portées." if ou == "portees" else "Les créatures portées sont au complet : il part dans la réserve."])

@@ -24,7 +24,62 @@ static func reglages() -> Dictionary:
 
 
 static func animal(id: String) -> Dictionary:
-	return Donnees.entree("animaux", "animaux", id)
+	var a := Donnees.entree("animaux", "animaux", id)
+	if a.is_empty():
+		a = Donnees.entree("legendaires", "legendaires", id)
+	return a
+
+
+# --- Légendaires uniques (legendaires.json) ---
+
+## Une légendaire unique : une seule au monde, sans expérience ni évolution.
+static func est_unique(c: Dictionary) -> bool:
+	return bool(animal(str(c.get("animal", ""))).get("unique", false))
+
+
+static func regles_uniques() -> Dictionary:
+	return Donnees.table("legendaires", "regles")
+
+
+## Échos : un par gardien de la tour dont le sort est réglé (libéré, honoré ou absorbé).
+static func echos() -> int:
+	var Partie := load("res://scripts/systeme/partie.gd")
+	var n := 0
+	for d in Partie.SORTS_GARDIENS:
+		if str(Partie.drapeaux.get(d, "")) != "":
+			n += 1
+	return n
+
+
+## Niveau d'une légendaire unique : le sien, ou celui de la plus haute créature du groupe.
+static func niveau_unique(c: Dictionary) -> int:
+	var Partie := load("res://scripts/systeme/partie.gd")
+	var n := int(animal(str(c.animal)).get("niveau", int(c.get("niveau", 1))))
+	n = maxi(n, int(c.get("niveau", 1)))
+	for id in Partie.heros:
+		var cr: Dictionary = Partie.heros[id].get("creature", {})
+		if not cr.is_empty() and not est_unique(cr):
+			n = maxi(n, int(cr.get("niveau", 1)))
+	for cr in Partie.portees + Partie.reserve:
+		if cr is Dictionary and not est_unique(cr):
+			n = maxi(n, int(cr.get("niveau", 1)))
+	return n
+
+
+## Compétences gagnées par les Échos, et bonus de stats (en %) cumulés.
+static func dons_echos(c: Dictionary) -> Dictionary:
+	var a := animal(str(c.animal))
+	var n := echos()
+	var res := {"competences": [], "stats": {}, "textes": []}
+	var liste: Array = a.get("echos", [])
+	for i in mini(n, liste.size()):
+		var e: Dictionary = liste[i]
+		res.textes.append(str(e.get("texte", "")))
+		if e.has("competence"):
+			res.competences.append(str(e.competence))
+		for s in e.get("stats", {}):
+			res.stats[s] = float(res.stats.get(s, 0.0)) + float(e.stats[s])
+	return res
 
 
 ## Nouvelle créature au niveau 1.
@@ -46,6 +101,8 @@ static func xp_pour_niveau_suivant(niveau: int) -> int:
 ## Ajoute de l'expérience. Renvoie la liste des événements : {type: "niveau"|"eveil"|"forme"|"apprendre", …}.
 static func gagner_xp(c: Dictionary, xp: int) -> Array:
 	var evenements: Array = []
+	if est_unique(c):
+		return evenements  # une légendaire unique grandit par ses Échos, pas par l'expérience
 	var niveau_max := int(reglages().get("niveau_max", 60))
 	c.xp = int(c.get("xp", 0)) + xp
 	while int(c.niveau) < niveau_max and c.xp >= xp_pour_niveau_suivant(int(c.niveau)):
@@ -128,6 +185,8 @@ static func parts(c: Dictionary) -> Array:
 static func verifier_evolution(c: Dictionary) -> Array:
 	var r := regles()
 	var ev: Array = []
+	if est_unique(c):
+		return ev
 	var p := parts(c)
 	if c.eveil == "" and int(c.niveau) >= int(r.get("niveau_eveil", 15)):
 		if not p.is_empty() and p[0][1] >= float(r.get("part_eveil", 0.40)):
@@ -191,6 +250,8 @@ static func cle_forme(a: String, b: String) -> String:
 
 ## Éléments de la créature en combat.
 static func elements(c: Dictionary) -> Array:
+	if est_unique(c):
+		return animal(str(c.animal)).get("elements", ["neutre"])
 	if not c.forme.is_empty() and c.forme.has("elements"):
 		return c.forme.elements
 	if c.eveil != "" and c.eveil != "neutre":
@@ -200,12 +261,16 @@ static func elements(c: Dictionary) -> Array:
 
 ## Stade : 1 Spécimen, 2 Éveil, 3 Forme.
 static func stade(c: Dictionary) -> int:
+	if est_unique(c):
+		return 3
 	return 3 if not c.forme.is_empty() else (2 if c.eveil != "" else 1)
 
 
 static func nom(c: Dictionary) -> String:
 	var a := animal(c.animal)
 	var court: String = a.get("court", a.get("nom", c.animal))
+	if bool(a.get("unique", false)):
+		return str(a.get("nom", court))
 	# Un surnom (le loup de cendre de Dabrel) tient jusqu'à l'Éveil.
 	if c.forme.is_empty() and str(c.get("eveil", "")) == "" and str(c.get("surnom", "")) != "":
 		return str(c.surnom)
@@ -233,6 +298,13 @@ static func nom(c: Dictionary) -> String:
 
 ## Texte court du type d'évolution, pour l'interface.
 static func description_evolution(c: Dictionary) -> String:
+	if est_unique(c):
+		var dons := dons_echos(c)
+		var lu := "Légendaire unique : elle n'évolue pas et ne gagne pas d'expérience. Niveau %d (celui de ta plus haute créature). Échos : %d / %d." % [
+			niveau_unique(c), echos(), (animal(str(c.animal)).get("echos", []) as Array).size()]
+		if not dons.textes.is_empty():
+			lu += "\n" + "\n".join(dons.textes)
+		return lu
 	var r := regles()
 	if not c.forme.is_empty():
 		match c.forme.type:
@@ -274,6 +346,11 @@ static func bonus_elements(c: Dictionary) -> Dictionary:
 	var r := regles()
 	var b := {}
 	var aff: String = animal(c.animal).get("affinite", "")
+	if est_unique(c):
+		var bu := float(regles().get("bonus_type", {}).get("pure", 0.25)) + float(regles().get("legendaire_bonus", 0.10))
+		for e in elements(c):
+			b[e] = float(b.get(e, 0.0)) + bu
+		return b
 	if aff != "":
 		b[aff] = float(b.get(aff, 0.0)) + float(r.get("affinite_bonus", 0.10))
 	if not c.forme.is_empty() and c.forme.has("elements"):
@@ -307,6 +384,12 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 	var neutre: bool = not c.forme.is_empty() and c.forme.type == "voie_neutre"
 	# La signature de la Forme s'ajoute aux compétences apprises (elle ne prend pas de place).
 	var comps: Array = c.competences.duplicate()
+	var unique := est_unique(c)
+	var dons := dons_echos(c) if unique else {}
+	if unique:
+		for x in dons.competences:
+			if not x in comps:
+				comps.append(x)
 	var sig := signature(c)
 	if sig != "" and not sig in comps and not Donnees.entree("competences", "competences", sig).is_empty():
 		comps.push_front(sig)
@@ -322,7 +405,17 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		var pw: Dictionary = a.get("legendaire", {}).get("pouvoir", {})
 		d.pouvoir = pw
 		d.speciaux = (pw.get("speciaux", {}) as Dictionary).duplicate()
-	var n := int(c.niveau) - 1
+	# Légendaire unique : son pouvoir dépend de l'alignement de son héros.
+	if unique:
+		var Partie := load("res://scripts/systeme/partie.gd")
+		var al := "neutre"
+		if id_heros != "" and not Donnees.entree("combattants", "combattants", id_heros).is_empty():
+			al = str(Partie.alignement(id_heros))
+		var pws: Dictionary = a.get("pouvoir", {})
+		d.pouvoir = pws.get(al, pws.get("neutre", {}))
+		d.speciaux = (d.pouvoir.get("speciaux", {}) as Dictionary).duplicate()
+		d.niveau = niveau_unique(c)
+	var n := (int(d.niveau) if unique else int(c.niveau)) - 1
 	var taille_am: Dictionary = _regles_amelio().get("taille", {})
 	var bonus_stade := float(r.get("stade_bonus", {}).get(str(stade(c)), 0.0))
 	for s in STATS:
@@ -333,6 +426,9 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		# Évolution : Éveil et Forme donnent des stats en plus.
 		if not s in STATS_PLATES:
 			mult += bonus_stade
+			if unique:
+				mult += float(regles_uniques().get("bonus_stats", 0.25)) + float(regles_uniques().get("par_echo", 0.04)) * echos()
+				mult += float(dons.stats.get(s, 0.0))
 		if s in STATS_PLATES:
 			v += float(role_bonus.get(s, 0.0))
 		else:
