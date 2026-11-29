@@ -611,6 +611,8 @@ func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := f
 func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages := {}) -> Node3D:
 	var n := _poser(nom, pos, angle, reglages, true)
 	if n:
+		# La caméra ne passe pas dedans : elle avance devant (on verrait l'intérieur des murs).
+		n.set_meta("bloque_camera", true)
 		var t: Vector3 = (n.get_child(0) as Node3D).get_meta("taille")
 		var r := Basis(Vector3.UP, angle)
 		var dx := absf((r * Vector3(t.x, 0, 0)).x) + absf((r * Vector3(0, 0, t.z)).x)
