@@ -453,15 +453,16 @@
   },
   "ecureuil_roux": {
    "fichiers": [
-    "res://assets/creatures/raccoon.glb"
+    "res://assets/creatures/ecureuil_roux_ia.glb"
    ],
    "hauteur": 0.38,
    "centrer": true,
    "teinte": [
-    1.3,
-    0.72,
-    0.42
-   ]
+    0.95,
+    0.95,
+    0.95
+   ],
+   "gris": 0.0
   },
   "chouette_effraie": {
    "fichiers": [
