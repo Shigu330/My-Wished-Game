@@ -49,7 +49,7 @@
 		"base": 10,
 		"par_pv_perdu": 50,
 		"bonus_ebranle": 10,
-		"bonus_panique": 30,
+		"bonus_panique": 30, "sans_sceau": -10,
 		"min": 5,
 		"max": 95
 	}

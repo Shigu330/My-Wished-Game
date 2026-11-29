@@ -91,7 +91,10 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 					bonus_moral = float(cap.get("bonus_ebranle", 10))
 			r.part_pv = perdu
 			r.bonus_moral = bonus_moral
-			r.touche = clampf(float(cap.get("base", 10)) + float(cap.get("par_pv_perdu", 50)) * perdu + bonus_moral,
+			# Sceau de Pacte : points en plus (sans sceau, un malus).
+			r.sceau = str(comp.get("sceau", ""))
+			r.bonus_sceau = points_sceau(r.sceau, c.elements)
+			r.touche = clampf(float(cap.get("base", 10)) + float(cap.get("par_pv_perdu", 50)) * perdu + bonus_moral + r.bonus_sceau,
 				float(cap.get("min", 5)), float(cap.get("max", 95)))
 		"soin":
 			r.att = a.stat("magie")
@@ -102,6 +105,17 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.min = int(round((comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE) * (1.0 + r.bonus) * (1.0 + float(a.speciaux.get("soins_donnes", 0.0)))))
 			r.max = r.min
 	return r
+
+
+## Points de capture d'un sceau (Voies et arsenal › Sceaux de Pacte) ; "" = à mains nues.
+static func points_sceau(id_sceau: String, elements_cible: Array) -> float:
+	if id_sceau == "":
+		return float(Donnees.valeur("creatures", "capture", {}).get("sans_sceau", -10))
+	var sc: Dictionary = Donnees.entree("objets", "objets", id_sceau).get("sceau", {})
+	var p := float(sc.get("points", 0))
+	if sc.has("element") and str(sc.element) in elements_cible:
+		p += float(sc.get("points_element", 0))
+	return p
 
 
 ## Tire le résultat réel à partir d'une prévision.
@@ -165,9 +179,11 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 		"capture":
 			var cap: Dictionary = Donnees.valeur("creatures", "capture", {})
 			t += "[b]Apprivoiser %s : %d %% de réussite[/b]\n" % [c.nom, int(round(r.touche))]
-			t += "[color=#a9a3b5]Calcul : base %d %% + %d %% × PV perdus (%d %%) + moral %+d %% (%s), entre %d et %d %%.[/color]" % [
+			var nom_sc := "sans sceau" if str(r.get("sceau", "")) == "" else str(Donnees.entree("objets", "objets", str(r.sceau)).get("nom", r.sceau))
+			t += "[color=#a9a3b5]Calcul : base %d %% + %d %% × PV perdus (%d %%) + moral %+d %% (%s) %+d (%s), entre %d et %d %%.[/color]" % [
 				int(cap.get("base", 10)), int(cap.get("par_pv_perdu", 50)), int(round(r.part_pv * 100)), int(r.bonus_moral),
-				{"normal": "normal", "ebranle": "Ébranlé", "panique": "Panique"}[c.etat_moral()], int(cap.get("min", 5)), int(cap.get("max", 95))]
+				{"normal": "normal", "ebranle": "Ébranlé", "panique": "Panique"}[c.etat_moral()], int(r.get("bonus_sceau", 0)), nom_sc,
+				int(cap.get("min", 5)), int(cap.get("max", 95))]
 		"effet":
 			t += "[b]Effets sur %s[/b]\n" % c.nom
 			for e in comp.effets:

@@ -298,7 +298,11 @@ func soumettre_action(action: Dictionary) -> bool:
 	var c = combattants[ia]
 	if id_comp.begins_with("objet_"):
 		return _soumettre_objet(c, id_comp, ic)
-	if not (id_comp in c.competences or id_comp in ACTIONS_COMMUNES) or not COMPETENCES.has(id_comp):
+	var face_equilibre: bool = c.competences.any(func(x): return id_comp in _faces_equilibre(c, str(x)))
+	if not (id_comp in c.competences or id_comp in ACTIONS_COMMUNES or face_equilibre) or not COMPETENCES.has(id_comp):
+		return false
+	var sceau := str(action.get("sceau", ""))
+	if sceau != "" and int(Partie.inventaire.get(sceau, 0)) <= 0:
 		return false
 	if _silence_bloque(c, id_comp):
 		return false
@@ -313,7 +317,10 @@ func soumettre_action(action: Dictionary) -> bool:
 		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
 		if not cible in _cibles_valides(c, comp, camp):
 			return false
-	_action_validee.emit({"acteur": ia, "competence": id_comp, "cible": ic})
+	var validee := {"acteur": ia, "competence": id_comp, "cible": ic}
+	if sceau != "":
+		validee["sceau"] = sceau
+	_action_validee.emit(validee)
 	return true
 
 
@@ -547,6 +554,10 @@ func _executer_action(action: Dictionary) -> void:
 	if String(action.competence).begins_with("appel_"):
 		await _appel_gardien(acteur, String(action.competence).trim_prefix("appel_"))
 		return
+	if str(action.get("sceau", "")) != "":
+		acteur.set_meta("sceau", str(action.sceau))
+	elif acteur.has_meta("sceau"):
+		acteur.remove_meta("sceau")
 	var comp: Dictionary = COMPETENCES.get(action.competence, {})
 	if comp.get("zone", false):
 		# Compétence de zone : touche tout le camp visé (la cible choisie d'abord).
@@ -1227,6 +1238,11 @@ func _effets_panoplies(c) -> void:
 func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 	var comp: Dictionary = _comp_de(acteur, id)
 	_alignement_action(acteur, id, comp, cible)
+	if comp.get("type", "") == "capture":
+		comp = comp.duplicate()
+		comp.sceau = str(acteur.get_meta("sceau", ""))
+		if comp.sceau != "" and not Partie.simulation:
+			Partie.ajouter_objet(comp.sceau, -1)
 	# Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris.
 	if comp.type == "degats" and acteur.modificateur("confusion") > 0.0:
 		var chance := float(_regles_statuts().get("confusion_chance", 40))
@@ -2375,8 +2391,25 @@ func _menu_cibles(c, id: String) -> void:
 				resume = "ranimer · %d %% PV" % int(comp.get("pv_pct", 30))
 				col = C_BUFF
 			"capture":
-				resume = "%d %%" % int(round(r.touche))
-				col = C_BUFF if r.touche >= 50.0 else C_TEXTE
+				# Un bouton par sceau possédé (et à mains nues), chacun avec sa vraie chance.
+				for sc in _sceaux_possedes():
+					var comp_s := comp.duplicate()
+					comp_s.sceau = sc
+					var rs := Regles.prevoir(c, cible, comp_s)
+					var nom_s := "à mains nues" if sc == "" else "%s ×%d" % [Donnees.entree("objets", "objets", sc).get("nom", sc), int(Partie.inventaire.get(sc, 0))]
+					var sc_c: String = sc
+					var bs := _bouton("%s · %s" % [cible.nom, nom_s], C_BUFF if rs.touche >= 50.0 else C_TEXTE, func():
+						var act := _action(c, id, cible)
+						if sc_c != "":
+							act["sceau"] = sc_c
+						soumettre_action(act), "%d %%" % int(round(rs.touche)))
+					var cible_s = cible
+					bs.focus_entered.connect(func():
+						_placer_anneau(_anneau_cible, cible_s)
+						_maj_cible(cible_s)
+						_apercu_cible(c, cible_s, comp_s, rs)
+						_montrer_fiche(Regles.detail(c, cible_s, comp_s, rs) + "\n\n" + _fiche_combattant(cible_s)))
+				continue
 		var b := _bouton(cible.nom, col, func(): soumettre_action(_action(c, id, cible)), resume)
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
@@ -2387,6 +2420,16 @@ func _menu_cibles(c, id: String) -> void:
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
 	_focus_premier()
+
+
+## Sceaux de Pacte dans le sac (et "" pour à mains nues).
+func _sceaux_possedes() -> Array:
+	var l: Array = [""]
+	var table := Donnees.table("objets", "objets")
+	for id in Partie.inventaire:
+		if table.get(id, {}).has("sceau") and int(Partie.inventaire[id]) > 0:
+			l.append(str(id))
+	return l
 
 
 func _menu_inspecter(c) -> void:
@@ -3911,6 +3954,8 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 		"capture":
 			_apercu_ligne("Réussite", "%d %%" % int(round(r.touche)), C_BUFF if r.touche >= 50.0 else C_TEXTE,
 				"PV perdus %d %%" % int(round(r.get("part_pv", 0.0) * 100.0)))
+			_apercu_ligne("Sceau", "%+d" % int(r.get("bonus_sceau", 0)), C_TEXTE,
+				"à mains nues" if str(r.get("sceau", "")) == "" else str(Donnees.entree("objets", "objets", str(r.sceau)).get("nom", "")))
 		"effet":
 			for e in comp.get("effets", []):
 				_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)
