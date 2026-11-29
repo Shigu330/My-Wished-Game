@@ -28,3 +28,7 @@ assets/creatures/ornements/*.glb -filter -diff -merge binary
 
 # Images des cartes d'étage (tests/generer_cartes.gd) : petites, stockées directement dans git (pas LFS)
 assets/cartes/*.jpg -filter -diff -merge binary
+
+# Images d'interface faites par IA (icônes, illustrations) : petites, stockées directement dans git (pas LFS)
+assets/ui/objets/*.webp -filter -diff -merge binary
+assets/ui/illustrations/*.webp -filter -diff -merge binary

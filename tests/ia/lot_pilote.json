@@ -1,0 +1,35 @@
+{
+	"_doc": "Lot pilote d'images IA (FLUX.1-schnell, local). « style » est ajouté à chaque prompt du groupe. Sortie : chemin res:// en .webp (taille finale en px).",
+	"groupes": {
+		"objets": {
+			"taille": [256, 256],
+			"generation": [768, 768],
+			"dossier": "res://assets/ui/objets/",
+			"style": "fantasy RPG inventory icon, single object centered and fully visible, slight three-quarter view, hand-painted anime JRPG style, clean crisp shapes, soft warm rim light, muted natural colors with small gold accents, plain dark slate blue background (#161f29) with a soft vignette, no text, no border, no hands, no character",
+			"images": {
+				"baume": "a small round clay pot of golden honey-and-sap ointment with a cork lid tied with twine, a green leaf on the side",
+				"epee_bucheronne": "a sturdy rustic arming sword with a slightly heavy blade, wooden grip wrapped in leather, simple iron crossguard, village-forged",
+				"capuche_cuir": "a soft brown leather hood with stitched seams, folded neatly",
+				"baton_flotte": "a wizard staff made of pale driftwood polished by water, twisted top, a little dried river weed tied to it",
+				"voile_brume": "a pearl-grey hooded cloak so thin it looks damp, floating folds, faint mist around it",
+				"anneau_braise": "a copper ring with a tiny glowing ember spark set in it like a gem, warm orange glow",
+				"lance_vent": "a light hollow spear with a slender pale steel head and pale blue cloth ribbons fluttering, airy design",
+				"pavois_cuivre": "a tall copper tower shield with a lightning rod motif, riveted, verdigris edges",
+				"focus_ambre": "a polished sphere of amber held in a small wooden cradle, a tiny sprig of moss trapped inside, warm glow",
+				"tonique_force": "a stout glass flask of thick dark red tonic with a wax seal, a bull horn charm tied to the neck",
+				"sceau_foudre": "a round crystal seal disc tinted bright yellow with a carved lightning bolt glyph, crackling sparks",
+				"remige_haute_aile": "a huge flight feather longer than an arm, storm grey and white with a faint pale blue glow at its tip"
+			}
+		},
+		"illustrations": {
+			"taille": [1280, 720],
+			"generation": [1344, 768],
+			"dossier": "res://assets/ui/illustrations/",
+			"style": "anime JRPG background painting, hand-painted, soft painterly light, rich detail, muted teal and warm gold palette, cinematic wide shot, no text, no logo, no frame",
+			"images": {
+				"titre": "inside a colossal buried tower: an underground world with a cozy hamlet of timber and stone houses nestled at the roots of a gigantic ancient tree, under a glowing faceted crystal vault that replaces the sky, soft dawn-blue light falling from the vault, grey ash motes drifting, four small young adventurer silhouettes with small animal companions on a grassy hill in the foreground right, the left third of the image calm and darker for a menu",
+				"etage_1": "an underground forest floor called the Roots: huge gnarled roots arching overhead, a misty pond with reeds, a dirt path to a small hamlet with smoke from chimneys, mossy stones, fireflies, a glowing faceted crystal ceiling high above instead of sky"
+			}
+		}
+	}
+}
