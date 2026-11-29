@@ -551,6 +551,19 @@ static func a_une_creature(id_heros: String) -> bool:
 static func voir_animal(id: String) -> void:
 	if not bestiaire.has(id):
 		bestiaire[id] = {"vu": true, "captures": 0}
+	# Le Codex note où on l'a vu (les lieux du monde, pas l'arène).
+	var arbre := Engine.get_main_loop() as SceneTree
+	var sc: Node = arbre.current_scene if arbre else null
+	var lieu := ""
+	if sc and sc.has_method("nom_lieu"):
+		lieu = str(sc.nom_lieu())
+	elif combat_retour_zone != "":
+		lieu = str(load("res://scripts/monde/etages.gd").nom_lieu(combat_retour_zone, combat_retour_position))
+	if lieu != "":
+		var l: Array = bestiaire[id].get("lieux", [])
+		if not lieu in l:
+			l.append(lieu)
+			bestiaire[id]["lieux"] = l
 
 
 ## Une capture va avec les créatures portées s'il reste une place, sinon dans la réserve.

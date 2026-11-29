@@ -1,7 +1,8 @@
 extends SceneTree
-## Captures du menu Équipe : portrait 3D d'un héros, puis de sa créature.
+## Captures du menu Équipe : portrait 3D d'un héros, de sa créature, l'onglet Voies,
+## le bestiaire du Codex et la fiche d'un animal (Stats, Compétences).
 ## Lancer : godot --path . -s res://tests/capture_menu_equipe.gd -- <dossier de sortie>
-## Prend equipe_heros.png et equipe_creature.png. Ne touche pas à la sauvegarde.
+## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -26,6 +27,8 @@ func _initialize():
 		var cr: Dictionary = Creature.nouvelle(betes[h])
 		if not cr.is_empty():
 			P.etat_heros(h).creature = cr
+	for a in ["renard_roux", "ours_brun", "rainette", "chouette_effraie", "heron_cendre"]:
+		P.bestiaire[a] = {"vu": true, "captures": 1 if a != "heron_cendre" else 0, "lieux": ["Souchebrune"]}
 	P.aller(self, "res://scenes/etages/etage_1.tscn", "")
 
 
@@ -43,13 +46,43 @@ func _process(_d):
 		if m:
 			m._choisir("kael")
 	if n == 200:
-		root.get_viewport().get_texture().get_image().save_png(sortie + "equipe_heros.png")
+		_photo("equipe_heros")
 		if m:
 			for cle in m._c:
 				if str(cle).begins_with("creature_kael") or str(cle) == "creature_kael":
 					m._choisir(cle)
 	if n == 280:
-		root.get_viewport().get_texture().get_image().save_png(sortie + "equipe_creature.png")
+		_photo("equipe_creature")
+		if m:
+			m._choisir("kael")
+			m._choisir_onglet(m.ONGLETS.find("Voies"))
+	if n == 320:
+		_photo("voies")
+		if m:
+			m._choisir_onglet(m.ONGLETS.find("Codex"))
+	if n == 360:
+		_photo("codex")
+		if m:
+			m._codex_fiche = "renard_roux"
+			m._codex_vue = "Stats"
+			m._maj_contenu()
+	if n == 420:
+		_photo("codex_stats")
+		if m:
+			m._codex_vue = "Compétences"
+			m._maj_contenu()
+	if n == 460:
+		_photo("codex_competences")
+		if m:
+			for v in ["Résumé", "Éveils"]:
+				m._codex_vue = v
+				m._maj_contenu()
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false
+
+
+func _photo(nom: String) -> void:
+	var t := root.get_viewport().get_texture()
+	if t and t.get_image():
+		t.get_image().save_png(sortie + nom + ".png")
