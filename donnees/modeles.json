@@ -522,15 +522,16 @@
   },
   "loutre": {
    "fichiers": [
-    "res://assets/creatures/raccoon.glb"
+    "res://assets/creatures/loutre_ia.glb"
    ],
    "hauteur": 0.4,
    "centrer": true,
    "teinte": [
-    0.55,
-    0.42,
-    0.32
-   ]
+    0.68,
+    0.68,
+    0.62
+   ],
+   "gris": 0.0
   },
   "pangolin": {
    "fichiers": [
