@@ -70,6 +70,8 @@ var silhouette := ""
 var modele := ""
 ## Combattant appelé en renfort pendant le combat (par un gardien).
 var invocation := false
+## Allié invité (Sorin, les gardiens libérés…) : il se bat dans le camp des héros, joué par le jeu.
+var allie := false
 
 ## Effets actifs. Chaque effet : {id, nom, stat, valeur, tours, neuf, jusqu_au_tour}.
 ## « tours » = nombre d'actions du porteur pendant lesquelles l'effet reste actif.

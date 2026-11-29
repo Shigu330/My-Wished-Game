@@ -1026,6 +1026,701 @@
 					"renforts_max": 1
 				}
 			}
+		},
+		"garde_pompes": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Garde des pompes",
+			"role": "soldat",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 110,
+			"attaque": 16,
+			"defense": 12,
+			"magie": 9,
+			"resistance": 9,
+			"vitesse": 10,
+			"competences": [
+				"attaque",
+				"decharge_bobine"
+			],
+			"volonte": 15,
+			"niveau": 2
+		},
+		"technicien_imperial": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 4.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Technicien impérial",
+			"role": "ingénieur",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "arriere",
+			"pv_max": 80,
+			"attaque": 9,
+			"defense": 6,
+			"magie": 18,
+			"resistance": 10,
+			"vitesse": 10,
+			"competences": [
+				"arc_electrique",
+				"decharge_bobine"
+			],
+			"volonte": 14,
+			"niveau": 2
+		},
+		"automate": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 0.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"modele": "automate",
+			"nom": "Automate des bâtisseurs",
+			"role": "machine",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 130,
+			"attaque": 17,
+			"defense": 16,
+			"magie": 10,
+			"resistance": 6,
+			"vitesse": 7,
+			"competences": [
+				"marteau_piston"
+			],
+			"volonte": 40,
+			"niveau": 2
+		},
+		"etincelle_vivante": {
+			"camp": "ennemis",
+			"precision": 93.0,
+			"esquive": 12.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"modele": "etincelle_vivante",
+			"nom": "Étincelle vivante",
+			"role": "renfort",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 110,
+			"attaque": 10,
+			"defense": 6,
+			"magie": 24,
+			"resistance": 12,
+			"vitesse": 18,
+			"competences": [
+				"decharge_bobine"
+			],
+			"volonte": 20,
+			"niveau": 20
+		},
+		"coeur_orage": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 4.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "coeur_orage",
+			"nom": "Cœur-d'Orage",
+			"role": "gardien du Ciel captif",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"niveau": 23,
+			"pv_max": 2600,
+			"attaque": 36,
+			"defense": 20,
+			"magie": 44,
+			"resistance": 20,
+			"vitesse": 14,
+			"volonte": 60,
+			"competences": [
+				"decharge_bobine",
+				"marteau_piston"
+			],
+			"gardien": {
+				"hauteur_nom": 4.0,
+				"phases": [
+					{
+						"nom": "Pompé",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"decharge_bobine",
+							"marteau_piston"
+						],
+						"texte": "Des tuyaux de l'Empire lui sortent du dos. Il se débat contre eux autant que contre toi."
+					},
+					{
+						"nom": "Surcharge",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"arc_electrique",
+							"surtension"
+						],
+						"renforts": [
+							"etincelle_vivante",
+							"etincelle_vivante"
+						],
+						"texte": "Les pompes s'emballent. Des étincelles se détachent de lui et prennent vie."
+					},
+					{
+						"nom": "Cœur nu",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"arc_electrique",
+							"decharge_bobine",
+							"marteau_piston"
+						],
+						"texte": "Les tuyaux ont cédé. Il n'y a plus que l'orage, à vif."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"garde_legate": {
+			"camp": "ennemis",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Garde de la Légate",
+			"role": "soldat d'élite",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 120,
+			"attaque": 17,
+			"defense": 13,
+			"magie": 9,
+			"resistance": 10,
+			"vitesse": 11,
+			"volonte": 18,
+			"niveau": 2,
+			"competences": [
+				"attaque",
+				"lame_ostrade"
+			]
+		},
+		"dompteur_imperial": {
+			"camp": "ennemis",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"apparence": "soldat",
+			"nom": "Dompteur impérial",
+			"role": "dompteur",
+			"elements": [
+				"faune"
+			],
+			"rangee": "arriere",
+			"pv_max": 100,
+			"attaque": 15,
+			"defense": 9,
+			"magie": 12,
+			"resistance": 9,
+			"vitesse": 12,
+			"volonte": 15,
+			"niveau": 2,
+			"competences": [
+				"fouet_dompteur",
+				"collier_imperial"
+			]
+		},
+		"bete_du_faite": {
+			"camp": "ennemis",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "loup_gris",
+			"nom": "Bête au collier",
+			"role": "renfort",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 260,
+			"attaque": 30,
+			"defense": 12,
+			"magie": 14,
+			"resistance": 10,
+			"vitesse": 16,
+			"volonte": 20,
+			"niveau": 22,
+			"competences": [
+				"morsure",
+				"griffes"
+			]
+		},
+		"ombre_gardienne": {
+			"camp": "ennemis",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "ombre_gardienne",
+			"nom": "Ombre de gardien",
+			"role": "renfort",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 300,
+			"attaque": 26,
+			"defense": 10,
+			"magie": 34,
+			"resistance": 14,
+			"vitesse": 15,
+			"volonte": 25,
+			"niveau": 24,
+			"competences": [
+				"eclat_fane",
+				"griffes"
+			]
+		},
+		"ainee": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "ainee",
+			"nom": "L'Aînée",
+			"role": "gardienne du Faîte",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 3000,
+			"attaque": 44,
+			"defense": 20,
+			"magie": 40,
+			"resistance": 22,
+			"vitesse": 15,
+			"volonte": 60,
+			"niveau": 24,
+			"competences": [
+				"ramure_aube",
+				"souffle_premier"
+			],
+			"gardien": {
+				"hauteur_nom": 4.4,
+				"phases": [
+					{
+						"nom": "Enchaînée",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier"
+						],
+						"texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."
+					},
+					{
+						"nom": "L'appel des bêtes",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier"
+						],
+						"renforts": [
+							"bete_du_faite",
+							"bete_du_faite"
+						],
+						"texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."
+					},
+					{
+						"nom": "La première bête",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier",
+							"chant_des_betes"
+						],
+						"texte": "Ses bois s'allument d'une lumière très ancienne. Tu te bats contre la mère de toutes les bêtes de la tour."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"ainee_rage": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 6.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "ainee",
+			"nom": "L'Aînée enragée",
+			"role": "gardienne du Faîte, rendue folle",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 3450,
+			"attaque": 50,
+			"defense": 20,
+			"magie": 46,
+			"resistance": 22,
+			"vitesse": 16,
+			"volonte": 60,
+			"niveau": 24,
+			"competences": [
+				"ramure_aube",
+				"souffle_premier"
+			],
+			"gardien": {
+				"hauteur_nom": 4.4,
+				"phases": [
+					{
+						"nom": "Enchaînée",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier"
+						],
+						"texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."
+					},
+					{
+						"nom": "Colère",
+						"seuil": 0.8,
+						"repousse": 0.01,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier",
+							"chant_des_betes"
+						],
+						"texte": "Elle sent sur toi l'odeur des gardiens que tu as bus. Elle ne se bat plus pour la Légate : elle se bat contre toi."
+					},
+					{
+						"nom": "L'appel des bêtes",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier"
+						],
+						"renforts": [
+							"bete_du_faite",
+							"bete_du_faite"
+						],
+						"texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."
+					},
+					{
+						"nom": "La première bête",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier",
+							"chant_des_betes"
+						],
+						"texte": "Ses bois s'allument d'une lumière très ancienne. Tu te bats contre la mère de toutes les bêtes de la tour."
+					},
+					{
+						"nom": "Rage",
+						"seuil": 0.15,
+						"repousse": 0.02,
+						"competences": [
+							"ramure_aube",
+							"souffle_premier",
+							"chant_des_betes"
+						],
+						"renforts": [
+							"bete_du_faite"
+						],
+						"texte": "Elle n'a plus de voix. Ses bois se fendent, et elle charge encore."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"legate": {
+			"camp": "ennemis",
+			"precision": 96.0,
+			"esquive": 5.0,
+			"critique": 10.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_legate",
+			"nom": "Ismara Vorn, la Légate",
+			"role": "légate de l'Empire",
+			"elements": [
+				"foudre"
+			],
+			"rangee": "avant",
+			"pv_max": 1100,
+			"attaque": 46,
+			"defense": 24,
+			"magie": 40,
+			"resistance": 24,
+			"vitesse": 16,
+			"volonte": 70,
+			"niveau": 25,
+			"competences": [
+				"lame_ostrade",
+				"ordre_legate",
+				"cendre_morne"
+			]
+		},
+		"morne": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 4.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "morne",
+			"nom": "Morne",
+			"role": "chimère des trois tours",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 3400,
+			"attaque": 50,
+			"defense": 22,
+			"magie": 48,
+			"resistance": 22,
+			"vitesse": 15,
+			"volonte": 70,
+			"niveau": 26,
+			"competences": [
+				"gueule_trois_tours",
+				"cendre_morne"
+			],
+			"gardien": {
+				"hauteur_nom": 4.6,
+				"phases": [
+					{
+						"nom": "Trois tours",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"gueule_trois_tours",
+							"cendre_morne"
+						],
+						"texte": "La chimère se dresse derrière la Légate. Trois têtes, trois tours mortes, et pas un seul cri."
+					},
+					{
+						"nom": "Les gardiens volés",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"cendre_morne",
+							"gueule_trois_tours",
+							"souffle_premier"
+						],
+						"renforts": [
+							"ombre_gardienne",
+							"ombre_gardienne"
+						],
+						"texte": "Morne se déchire. Des ombres de gardiens en sortent, ceux qu'elle a bus dans les autres tours."
+					},
+					{
+						"nom": "Morne nu",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"gueule_trois_tours",
+							"cendre_morne",
+							"chant_des_betes"
+						],
+						"texte": "Il ne reste qu'une bête grise, affamée, qui ne sait plus de quelle tour elle vient."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"morne_scelle": {
+			"camp": "ennemis",
+			"precision": 95.0,
+			"esquive": 4.0,
+			"critique": 10.0,
+			"degats_crit": 60.0,
+			"modele": "morne",
+			"nom": "Morne",
+			"role": "chimère, affaiblie par les sceaux",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 2700,
+			"attaque": 43,
+			"defense": 22,
+			"magie": 41,
+			"resistance": 22,
+			"vitesse": 15,
+			"volonte": 70,
+			"niveau": 26,
+			"competences": [
+				"gueule_trois_tours",
+				"cendre_morne"
+			],
+			"gardien": {
+				"hauteur_nom": 4.6,
+				"phases": [
+					{
+						"nom": "Trois tours",
+						"seuil": 1.0,
+						"repousse": 0.0,
+						"competences": [
+							"gueule_trois_tours",
+							"cendre_morne"
+						],
+						"texte": "La chimère se dresse derrière la Légate. Trois têtes, trois tours mortes, et pas un seul cri."
+					},
+					{
+						"nom": "Les gardiens volés",
+						"seuil": 0.6,
+						"repousse": 0.01,
+						"repousse_renforts": 0.03,
+						"competences": [
+							"cendre_morne",
+							"gueule_trois_tours",
+							"souffle_premier"
+						],
+						"renforts": [
+							"ombre_gardienne"
+						],
+						"texte": "Morne se déchire, mais les fragments de sceau brillent dans ton sac : une seule ombre parvient à sortir."
+					},
+					{
+						"nom": "Morne nu",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"gueule_trois_tours",
+							"cendre_morne",
+							"chant_des_betes"
+						],
+						"texte": "Il ne reste qu'une bête grise, affamée, qui ne sait plus de quelle tour elle vient."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
+		},
+		"allie_sorin": {
+			"camp": "allies",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_sorin",
+			"nom": "Sorin",
+			"role": "allié, sans créature",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"pv_max": 520,
+			"attaque": 48,
+			"defense": 28,
+			"magie": 24,
+			"resistance": 22,
+			"vitesse": 18,
+			"volonte": 40,
+			"niveau": 25,
+			"competences": [
+				"lame_de_sorin",
+				"jet_pierre",
+				"parade"
+			]
+		},
+		"allie_choeur": {
+			"camp": "allies",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "ombre_gardienne",
+			"nom": "Chœur des gardiens",
+			"role": "les gardiens libérés",
+			"elements": [
+				"faune"
+			],
+			"rangee": "arriere",
+			"pv_max": 420,
+			"attaque": 20,
+			"defense": 20,
+			"magie": 44,
+			"resistance": 30,
+			"vitesse": 15,
+			"volonte": 60,
+			"niveau": 25,
+			"competences": [
+				"soin",
+				"souffle_premier",
+				"hurlement"
+			]
+		},
+		"allie_faitiers": {
+			"camp": "allies",
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 7.0,
+			"degats_crit": 50.0,
+			"modele": "pnj_veilleur",
+			"nom": "Archers faîtiers",
+			"role": "les Faîtiers",
+			"elements": [
+				"faune"
+			],
+			"rangee": "arriere",
+			"pv_max": 380,
+			"attaque": 40,
+			"defense": 18,
+			"magie": 20,
+			"resistance": 18,
+			"vitesse": 17,
+			"volonte": 30,
+			"niveau": 24,
+			"competences": [
+				"fleche",
+				"fleche",
+				"hurlement"
+			]
 		}
 	}
 }

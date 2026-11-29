@@ -1021,6 +1021,116 @@
     0.75,
     0.82
    ]
+  },
+  "coeur_orage": {
+   "fichiers": [
+    "res://assets/monstres/enemy_large.glb"
+   ],
+   "hauteur": 4.0,
+   "centrer": true,
+   "teinte": [
+    0.65,
+    0.65,
+    1.2
+   ]
+  },
+  "automate": {
+   "fichiers": [
+    "res://assets/monstres/enemy_small.glb"
+   ],
+   "hauteur": 1.7,
+   "centrer": true,
+   "teinte": [
+    1.0,
+    0.82,
+    0.5
+   ]
+  },
+  "etincelle_vivante": {
+   "fichiers": [
+    "res://assets/monstres/pink_slime.glb"
+   ],
+   "hauteur": 1.0,
+   "centrer": true,
+   "teinte": [
+    1.3,
+    1.25,
+    0.5
+   ]
+  },
+  "pnj_hesk": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman.glb"
+   ],
+   "hauteur": 1.68,
+   "centrer": true,
+   "teinte": [
+    0.72,
+    0.68,
+    0.62
+   ]
+  },
+  "pnj_legate": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_in_dress.glb"
+   ],
+   "hauteur": 1.82,
+   "centrer": true,
+   "teinte": [
+    0.75,
+    0.35,
+    0.35
+   ]
+  },
+  "ainee": {
+   "fichiers": [
+    "res://assets/creatures/stag.glb"
+   ],
+   "hauteur": 4.6,
+   "centrer": true,
+   "teinte": [
+    1.15,
+    1.08,
+    0.88
+   ]
+  },
+  "morne": {
+   "fichiers": [
+    "res://assets/monstres/dragon_evolved.glb"
+   ],
+   "hauteur": 4.8,
+   "centrer": true,
+   "gris": 0.6,
+   "teinte": [
+    0.72,
+    0.6,
+    0.78
+   ]
+  },
+  "ombre_gardienne": {
+   "fichiers": [
+    "res://assets/monstres/ghost.glb"
+   ],
+   "hauteur": 1.8,
+   "centrer": true,
+   "gris": 0.7,
+   "teinte": [
+    0.8,
+    0.85,
+    1.0
+   ]
+  },
+  "pnj_orane": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman_in_dress.glb"
+   ],
+   "hauteur": 1.6,
+   "centrer": true,
+   "teinte": [
+    0.9,
+    0.78,
+    0.6
+   ]
   }
  }
 }

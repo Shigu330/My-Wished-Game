@@ -149,6 +149,37 @@
 			"_doc_coeur": "Au cœur des Hauts-Vents, un puits de nuages où tourne un cyclone qui monte jusqu'au plafond (type « tourbillon »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "tourbillon"},
 			"paroi": 128
+		},
+		"etage_6": {
+			"nom": "Étage 6 · Le Ciel captif",
+			"scene": "res://scenes/etages/etage_6.tscn",
+			"musique": "etage_6",
+			"ambiance": {"ciel_haut": "#3c4266", "ciel_horizon": "#8a8cae", "brume": "#6c6e8a", "brume_densite": 0.010, "brume_basse": 0.05, "soleil": "#dcdff8", "soleil_energie": 1.05},
+			"troncons": {
+				"passerelles": {"nom": "Passerelles de l'orage", "scene": "res://scenes/zones/orage_passerelles.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#64646c", "feuilles": 0.0},
+				"station": {"nom": "Station de Hesk", "scene": "res://scenes/zones/orage_station.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#606068", "feuilles": 0.0},
+				"pompes": {"nom": "Les Pompes", "scene": "res://scenes/zones/orage_pompes.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#5c5c64", "feuilles": 0.0},
+				"coeur": {"nom": "Cœur de l'orage", "scene": "res://scenes/zones/orage_coeur.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#585864", "feuilles": 0.0}
+			},
+			"_doc_coeur": "Au cœur du Ciel captif, le cœur de la tour lui-même : une sphère d'orage prise dans un pylône de cuivre, que les pompes de l'Empire saignent (type « orage »).",
+			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "orage"},
+			"paroi": 128
+		},
+		"etage_7": {
+			"nom": "Étage 7 · Le Faîte",
+			"scene": "res://scenes/etages/etage_7.tscn",
+			"musique": "etage_7",
+			"ambiance": {"ciel_haut": "#4f86c0", "ciel_horizon": "#d8d2a8", "brume": "#c9c4a0", "brume_densite": 0.006, "brume_basse": 0.03, "soleil": "#fff0c8", "soleil_energie": 1.15},
+			"troncons": {
+				"village": {"nom": "Village du Faîte", "scene": "res://scenes/zones/faite_village.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#7c8a52", "feuilles": 0.4},
+				"enclos": {"nom": "Les Enclos", "scene": "res://scenes/zones/faite_enclos.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#76824e", "feuilles": 0.3},
+				"qg": {"nom": "Quartier de la Légate", "scene": "res://scenes/zones/faite_qg.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#6e7450", "feuilles": 0.2},
+				"porte": {"nom": "La Porte", "scene": "res://scenes/zones/faite_porte.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#7a8456", "feuilles": 0.3}
+			},
+			"_doc_coeur": "Au cœur du Faîte, le sommet vivant : une colline d'herbe haute et de pierres levées où dorment les troupeaux (type « faite »).",
+			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "faite"},
+			"paroi": 128
 		}
+
 	}
 }

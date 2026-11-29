@@ -880,6 +880,282 @@
 			"ennemis": [
 				"haute_aile"
 			]
+		},
+		"gardes_passerelles": {
+			"nom": "Gardes des passerelles",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 130,
+			"ennemis": [
+				{
+					"id": "garde_pompes",
+					"niveau": 20
+				},
+				{
+					"id": "technicien_imperial",
+					"niveau": 20
+				},
+				{
+					"id": "garde_pompes",
+					"niveau": 20
+				}
+			]
+		},
+		"automates": {
+			"nom": "Automates éveillés",
+			"couleur": "#8c7a40",
+			"menace": "severe",
+			"max": 3,
+			"xp": 135,
+			"ennemis": [
+				{
+					"id": "automate",
+					"niveau": 21
+				},
+				{
+					"id": "automate",
+					"niveau": 21
+				}
+			]
+		},
+		"garnison_pompes": {
+			"nom": "Garnison des pompes",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 4,
+			"xp": 190,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "garde_pompes",
+					"niveau": 22
+				},
+				{
+					"id": "technicien_imperial",
+					"niveau": 22
+				},
+				{
+					"id": "automate",
+					"niveau": 22
+				},
+				{
+					"id": "garde_pompes",
+					"niveau": 22
+				}
+			]
+		},
+		"eveille_station": {
+			"nom": "Anguille de l'orage",
+			"couleur": "#4d6fa3",
+			"menace": "severe",
+			"max": 3,
+			"xp": 180,
+			"ennemis": [
+				{
+					"animal": "anguille_electrique",
+					"niveau": 23,
+					"eveil": "foudre"
+				},
+				{
+					"animal": "anguille_electrique",
+					"niveau": 20
+				},
+				{
+					"animal": "milan_noir",
+					"niveau": 20
+				}
+			]
+		},
+		"coeur_orage": {
+			"nom": "Le Cœur-d'Orage",
+			"couleur": "#5a4fb0",
+			"menace": "extreme",
+			"max": 1,
+			"xp": 340,
+			"boss": true,
+			"ennemis": [
+				"coeur_orage"
+			]
+		},
+		"gardes_faite": {
+			"nom": "Garde de la Légate",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 150,
+			"ennemis": [
+				{
+					"id": "garde_legate",
+					"niveau": 23
+				},
+				{
+					"id": "dompteur_imperial",
+					"niveau": 23
+				},
+				{
+					"id": "garde_legate",
+					"niveau": 23
+				}
+			]
+		},
+		"dompteurs_faite": {
+			"nom": "Dompteurs et bêtes",
+			"couleur": "#8c5a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 155,
+			"ennemis": [
+				{
+					"id": "dompteur_imperial",
+					"niveau": 23
+				},
+				{
+					"animal": "loup_gris",
+					"niveau": 23,
+					"eveil": "faune"
+				},
+				{
+					"animal": "ours_brun",
+					"niveau": 22
+				}
+			]
+		},
+		"eveille_faite": {
+			"nom": "Mégacéros du sommet",
+			"couleur": "#6b8a4a",
+			"menace": "severe",
+			"max": 2,
+			"xp": 200,
+			"ennemis": [
+				{
+					"animal": "cerf_elaphe",
+					"niveau": 25,
+					"eveil": "faune"
+				},
+				{
+					"animal": "loup_gris",
+					"niveau": 22
+				}
+			]
+		},
+		"garnison_qg": {
+			"nom": "Garnison du Faîte",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 4,
+			"xp": 230,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "garde_legate",
+					"niveau": 24
+				},
+				{
+					"id": "dompteur_imperial",
+					"niveau": 24
+				},
+				{
+					"id": "automate",
+					"niveau": 23
+				},
+				{
+					"id": "garde_legate",
+					"niveau": 24
+				}
+			]
+		},
+		"garnison_qg_reduite": {
+			"nom": "Garnison du Faîte (sans la flotte)",
+			"couleur": "#a33a3a",
+			"menace": "severe",
+			"max": 3,
+			"xp": 230,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "garde_legate",
+					"niveau": 24
+				},
+				{
+					"id": "dompteur_imperial",
+					"niveau": 24
+				}
+			]
+		},
+		"ainee": {
+			"nom": "L'Aînée",
+			"couleur": "#c9b46a",
+			"menace": "extreme",
+			"max": 1,
+			"xp": 380,
+			"boss": true,
+			"ennemis": [
+				"ainee"
+			]
+		},
+		"ainee_rage": {
+			"nom": "L'Aînée enragée",
+			"couleur": "#b04a3a",
+			"menace": "extreme",
+			"max": 1,
+			"xp": 420,
+			"boss": true,
+			"ennemis": [
+				"ainee_rage"
+			]
+		},
+		"legate_morne": {
+			"nom": "La Légate et Morne",
+			"couleur": "#5a3a4a",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 500,
+			"boss": true,
+			"ennemis": [
+				"morne",
+				"legate"
+			],
+			"allies": [
+				{
+					"id": "allie_sorin",
+					"drapeau": "sorin_sauve"
+				},
+				{
+					"id": "allie_choeur",
+					"sort": "libere",
+					"au_moins": 3
+				},
+				{
+					"id": "allie_faitiers"
+				}
+			]
+		},
+		"legate_morne_scellee": {
+			"nom": "La Légate et Morne",
+			"couleur": "#5a3a4a",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 500,
+			"boss": true,
+			"ennemis": [
+				"morne_scelle",
+				"legate"
+			],
+			"allies": [
+				{
+					"id": "allie_sorin",
+					"drapeau": "sorin_sauve"
+				},
+				{
+					"id": "allie_choeur",
+					"sort": "libere",
+					"au_moins": 3
+				},
+				{
+					"id": "allie_faitiers"
+				}
+			]
 		}
 	}
 }

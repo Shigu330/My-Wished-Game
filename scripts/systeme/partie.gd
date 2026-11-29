@@ -50,6 +50,16 @@ const NOMS_ZONES := {
 	"res://scenes/zones/vents_veilleurs.tscn": "Sanctuaire des Veilleurs",
 	"res://scenes/zones/vents_archive.tscn": "Archive des bâtisseurs",
 	"res://scenes/zones/vents_nid.tscn": "Nid de Haute-Aile",
+	"res://scenes/etages/etage_6.tscn": "Étage 6 · Le Ciel captif",
+	"res://scenes/zones/orage_passerelles.tscn": "Passerelles de l'orage",
+	"res://scenes/zones/orage_station.tscn": "Station de Hesk",
+	"res://scenes/zones/orage_pompes.tscn": "Les Pompes",
+	"res://scenes/zones/orage_coeur.tscn": "Cœur de l'orage",
+	"res://scenes/etages/etage_7.tscn": "Étage 7 · Le Faîte",
+	"res://scenes/zones/faite_village.tscn": "Village du Faîte",
+	"res://scenes/zones/faite_enclos.tscn": "Les Enclos",
+	"res://scenes/zones/faite_qg.tscn": "Quartier de la Légate",
+	"res://scenes/zones/faite_porte.tscn": "La Porte",
 }
 ## Zones connues, pour la console (« zone route »).
 const ZONES := {
@@ -76,6 +86,14 @@ const ZONES := {
 	"veilleurs": "res://scenes/zones/vents_veilleurs.tscn",
 	"archive": "res://scenes/zones/vents_archive.tscn",
 	"nid": "res://scenes/zones/vents_nid.tscn",
+	"passerelles": "res://scenes/zones/orage_passerelles.tscn",
+	"station": "res://scenes/zones/orage_station.tscn",
+	"pompes": "res://scenes/zones/orage_pompes.tscn",
+	"coeur_orage": "res://scenes/zones/orage_coeur.tscn",
+	"village_faite": "res://scenes/zones/faite_village.tscn",
+	"enclos": "res://scenes/zones/faite_enclos.tscn",
+	"qg": "res://scenes/zones/faite_qg.tscn",
+	"porte": "res://scenes/zones/faite_porte.tscn",
 }
 
 # --- Monde ---
@@ -399,6 +417,35 @@ static func choix_heros(id_heros: String, nom: String, valeur, delta := 0) -> vo
 
 static func jauge_alignement(id_heros: String) -> int:
 	return int(etat_heros(id_heros).alignement)
+
+
+## Les sept gardiens de la tour, dans l'ordre des étages : le drapeau qui garde leur sort.
+const SORTS_GARDIENS := ["sort_mere_racine", "sort_ondoire", "sort_mur", "sort_molosse", "sort_haute_aile", "sort_coeur_orage", "sort_ainee"]
+
+
+## Combien de gardiens ont reçu ce sort (« libere », « honore » ou « absorbe »).
+static func compter_sorts(sort: String) -> int:
+	var n := 0
+	for d in SORTS_GARDIENS:
+		if str(drapeaux.get(d, "")) == sort:
+			n += 1
+	return n
+
+
+## Alliés invités d'un groupe (groupes.json › allies) dont la condition est remplie :
+## {id, niveau, drapeau (vrai ou égal à « valeur »), ou sort + au_moins (gardiens ayant ce sort)}.
+static func allies_du_combat(groupe: Dictionary) -> Array:
+	var liste: Array = []
+	for a in groupe.get("allies", []):
+		var ok := true
+		if a.has("drapeau"):
+			var v = drapeaux.get(str(a.drapeau), false)
+			ok = str(v) == str(a.valeur) if a.has("valeur") else bool(v)
+		if a.has("sort"):
+			ok = ok and compter_sorts(str(a.sort)) >= int(a.get("au_moins", 1))
+		if ok:
+			liste.append({"id": str(a.id), "niveau": int(a.get("niveau", 0))})
+	return liste
 
 
 ## Alignement d'un héros : « bon », « neutre » ou « chaos ».

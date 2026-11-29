@@ -23,11 +23,17 @@ var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patroui
 	["eclaireurs_bassins", 7, 7], ["camp_ecluse", 8, 8], ["eveille_rives", 8, 8], ["assaut_mareuil", 9, 9], ["ondoire", 10, 10],
 	["garnison_carreau", 11, 11], ["eveille_carreau", 11, 11], ["ronde_galeries", 11, 11], ["contremaitre_varn", 12, 12], ["eveille_galeries", 12, 12], ["revolte_caves", 12, 12], ["sorin", 13, 13], ["le_mur", 13, 13],
 	["patrouille_forges", 14, 14], ["eveille_forges", 14, 14], ["garde_coulees", 14, 14], ["capitaine_coulees", 15, 15], ["eveille_coulees", 15, 15], ["fosse_manche_1", 15, 15], ["fosse_sorin", 15, 15], ["fosse_finale", 16, 16], ["fosse_molosse", 16, 16],
-	["matelots_quai", 17, 17], ["barge_hald", 17, 17], ["eveille_veilleurs", 17, 17], ["archivistes", 18, 18], ["eveille_archive", 18, 18], ["haute_aile", 19, 19]]
+	["matelots_quai", 17, 17], ["barge_hald", 17, 17], ["eveille_veilleurs", 17, 17], ["archivistes", 18, 18], ["eveille_archive", 18, 18], ["haute_aile", 19, 19],
+	["gardes_passerelles", 20, 20], ["automates", 20, 20], ["eveille_station", 21, 21], ["garnison_pompes", 21, 21], ["coeur_orage", 22, 22],
+	["gardes_faite", 23, 23], ["dompteurs_faite", 23, 23], ["eveille_faite", 23, 23], ["garnison_qg", 24, 24], ["ainee", 24, 24], ["legate_morne", 25, 25]]
 func _initialize():
 	P = load("res://scripts/systeme/partie.gd"); V = load("res://scripts/systeme/voies.gd"); Cr = load("res://scripts/creatures/creature.gd")
 	R = load("res://scripts/combat/regles.gd")
 	P._charge = true; P.sans_sauvegarde = true; P.mode_solo = "seul"; P.simulation = true
+	# SIM_DRAPEAUX=sorin_sauve=true,sort_mur=libere : choix de l'histoire (alliés du combat final…).
+	for kv in OS.get_environment("SIM_DRAPEAUX").split(",", false):
+		var k = kv.get_slice("=", 0); var v = kv.get_slice("=", 1)
+		P.drapeaux[k] = true if v == "true" else v
 	var filtre = OS.get_environment("SIM_GROUPE")
 	chaine = OS.get_environment("SIM_CHAINE") != ""
 	if OS.get_environment("SIM_BAUMES") != "": baumes = int(OS.get_environment("SIM_BAUMES"))
@@ -75,6 +81,12 @@ func _lancer():
 	if c[2] >= 17:
 		e.equipement["corps"] = "veste_marin"
 		e.equipement["accessoire_1"] = "anneau_plume"
+	if c[2] >= 20:
+		e.equipement["corps"] = "combinaison_isolee"
+		e.equipement["accessoire_1"] = "anneau_bobine"
+	if c[2] >= 23:
+		e.equipement["corps"] = "veste_faitiere"
+		e.equipement["accessoire_1"] = "anneau_aube"
 	var cr = Cr.nouvelle(HEROS[c[0]])
 	for k in c[3] - 1: Cr.monter_niveau(cr)
 	P.etat_heros(c[0]).creature = cr

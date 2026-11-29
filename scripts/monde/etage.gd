@@ -205,6 +205,10 @@ func _creer_tour() -> void:
 				_fournaise_maitresse(c.pos, c.rayon)
 			"tourbillon":
 				_tourbillon_maitre(c.pos, c.rayon)
+			"orage":
+				_orage_maitre(c.pos, c.rayon)
+			"faite":
+				_faite_maitre(c.pos, c.rayon)
 			"aucun":
 				pass
 			_:
@@ -559,6 +563,83 @@ func _tourbillon_maitre(pos: Vector3, rayon: float) -> void:
 	corps.add_child(cs)
 
 
+## Le cœur du Ciel captif : la sphère d'orage du cœur de la tour, prise dans un pylône de cuivre,
+## saignée par les tuyaux des pompes impériales. Sa lumière tremble comme un pouls.
+func _orage_maitre(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "OrageMaitre"
+	corps.position = pos
+	add_child(corps)
+	var cuivre := _materiau(Color(0.62, 0.40, 0.24), false)
+	var fer := _materiau(Color(0.24, 0.24, 0.28), false)
+	for i in 28:
+		var a := TAU * i / 28.0
+		var bloc := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.8, 0.7, 1.2)
+		b.material = fer
+		bloc.mesh = b
+		bloc.position = Vector3(cos(a), 0.0, sin(a)) * rayon + Vector3(0.0, 0.35, 0.0)
+		bloc.rotation.y = -a + PI / 2.0
+		corps.add_child(bloc)
+	for i in 4:
+		var a := TAU * i / 4.0 + PI / 4.0
+		var pied := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.35
+		c.bottom_radius = 0.6
+		c.height = 22.0
+		c.material = cuivre
+		pied.mesh = c
+		pied.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.55 + Vector3(0.0, 11.0, 0.0)
+		pied.rotation = Vector3(sin(a) * 0.22, 0.0, -cos(a) * 0.22)
+		corps.add_child(pied)
+	var sphere := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = rayon * 0.32
+	s.height = rayon * 0.64
+	var ms := StandardMaterial3D.new()
+	ms.albedo_color = Color(0.70, 0.62, 1.0)
+	ms.emission_enabled = true
+	ms.emission = Color(0.62, 0.55, 1.0)
+	ms.emission_energy_multiplier = 2.2
+	s.material = ms
+	sphere.mesh = s
+	sphere.position.y = 16.0
+	sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corps.add_child(sphere)
+	# Les tuyaux de l'Empire, qui partent de la sphère vers les quatre coins.
+	for i in 6:
+		var a := TAU * i / 6.0
+		var tuyau := MeshInstance3D.new()
+		var t := CylinderMesh.new()
+		t.top_radius = 0.4
+		t.bottom_radius = 0.4
+		t.height = rayon * 1.3
+		t.material = fer
+		tuyau.mesh = t
+		tuyau.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.55 + Vector3(0.0, 9.0, 0.0)
+		tuyau.rotation = Vector3(0.0, -a, PI / 2.0 - 0.6)
+		corps.add_child(tuyau)
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = Color(0.70, 0.65, 1.0)
+	lumiere.light_energy = 2.5
+	lumiere.omni_range = rayon * 2.6
+	lumiere.position.y = 14.0
+	corps.add_child(lumiere)
+	var tw := create_tween().set_loops()
+	tw.tween_property(lumiere, "light_energy", 0.6, 0.12)
+	tw.tween_property(lumiere, "light_energy", 3.2, 0.08)
+	tw.tween_property(lumiere, "light_energy", 2.0, 1.6)
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 6.0
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = 3.0
+	corps.add_child(cs)
+
+
 ## Emmène le héros à un point d'un autre tronçon du même étage (barque, passage secret), en fondu.
 func teleporter(id_t: String, point: String) -> void:
 	if heros == null:
@@ -751,3 +832,82 @@ func _annoncer(nom: String) -> void:
 	_bandeau_anim.tween_property(_bandeau, "modulate:a", 1.0, 0.6)
 	_bandeau_anim.tween_interval(2.2)
 	_bandeau_anim.tween_property(_bandeau, "modulate:a", 0.0, 1.0)
+
+
+## Le sommet vivant : une colline ronde d'herbe haute, couronnée de pierres levées gravées de bêtes,
+## avec au milieu un grand cerf de pierre dorée, les bois tournés vers le ciel.
+func _faite_maitre(pos: Vector3, rayon: float) -> void:
+	var corps := StaticBody3D.new()
+	corps.name = "FaiteMaitre"
+	corps.position = pos
+	add_child(corps)
+	var herbe := _materiau(Color(0.46, 0.56, 0.30), false)
+	var pierre := _materiau(Color(0.70, 0.68, 0.60), false)
+	var colline := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = rayon
+	sp.height = rayon * 0.7
+	sp.material = herbe
+	colline.mesh = sp
+	colline.position.y = 0.0
+	corps.add_child(colline)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var menhir := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(1.2, 4.5 + float(i % 3), 0.8)
+		b.material = pierre
+		menhir.mesh = b
+		menhir.position = Vector3(cos(a), 0.0, sin(a)) * (rayon + 1.0) + Vector3(0.0, b.size.y / 2.0, 0.0)
+		menhir.rotation.y = -a
+		menhir.rotation.z = (i % 4 - 1.5) * 0.05
+		corps.add_child(menhir)
+	var or_mat := StandardMaterial3D.new()
+	or_mat.albedo_color = Color(0.92, 0.78, 0.42)
+	or_mat.metallic = 0.6
+	or_mat.roughness = 0.35
+	or_mat.emission_enabled = true
+	or_mat.emission = Color(0.95, 0.80, 0.40)
+	or_mat.emission_energy_multiplier = 0.35
+	# Le cerf : un corps, un cou, une tête, quatre pattes et deux grands bois.
+	var morceaux := [
+		[Vector3(0.0, 6.4, 0.0), Vector3(2.2, 1.8, 4.6)],
+		[Vector3(0.0, 8.2, 2.2), Vector3(1.0, 2.6, 1.0)],
+		[Vector3(0.0, 9.4, 3.0), Vector3(0.9, 0.9, 1.6)],
+	]
+	for px in [-0.7, 0.7]:
+		for pz in [-1.7, 1.7]:
+			morceaux.append([Vector3(px, 4.2, pz), Vector3(0.45, 3.0, 0.45)])
+	for m in morceaux:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = m[1]
+		bm.material = or_mat
+		mi.mesh = bm
+		mi.position = m[0]
+		corps.add_child(mi)
+	for cote in [-1.0, 1.0]:
+		for k in 3:
+			var bois := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.08
+			c.bottom_radius = 0.16
+			c.height = 2.4 - k * 0.5
+			c.material = or_mat
+			bois.mesh = c
+			bois.position = Vector3(cote * (0.6 + k * 0.5), 10.6 + k * 0.6, 2.8 - k * 0.3)
+			bois.rotation.z = -cote * (0.5 + k * 0.2)
+			corps.add_child(bois)
+	var lumiere := OmniLight3D.new()
+	lumiere.light_color = Color(1.0, 0.86, 0.55)
+	lumiere.light_energy = 1.4
+	lumiere.omni_range = rayon * 2.2
+	lumiere.position.y = 9.0
+	corps.add_child(lumiere)
+	var forme := CylinderShape3D.new()
+	forme.radius = rayon + 0.6
+	forme.height = 6.0
+	var cs := CollisionShape3D.new()
+	cs.shape = forme
+	cs.position.y = 3.0
+	corps.add_child(cs)

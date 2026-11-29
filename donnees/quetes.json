@@ -257,6 +257,74 @@
 					"cape_veilleur": 1
 				}
 			}
+		},
+		"releves_hesk": {
+			"nom": "Les relevés de Hesk",
+			"donneur": "Hesk, ingénieure des pompes",
+			"debut": [
+				"Tu n'es pas un soldat. Bien. Je n'ai pas le droit d'envoyer un soldat chercher ce que je cherche.",
+				"Il y a trois capteurs dans l'étage. Un sur les passerelles, un près des pompes, un au bord du cœur. Ils enregistrent ce que les pompes prennent.",
+				"Rapporte-moi leurs relevés. Je veux savoir si je me trompe. Je l'espère."
+			],
+			"rappel": [
+				"Trois relevés : les passerelles, les pompes, le bord du cœur. Les capteurs ressemblent à des boîtes de cuivre sur un pied."
+			],
+			"fin": [
+				"… Je ne me trompais pas.",
+				"Regarde cette courbe. C'est la cendre autour d'Ostrade. Elle revient, au rythme exact où nous pompons. Nous refaisons ce qu'ils ont fait.",
+				"Prends ce masque. Si tu sors un jour, tu en auras besoin. Moi, il faut que je réfléchisse."
+			],
+			"apres": [
+				"Ma fille respire grâce à ce cristal. Et ce cristal tue la terre autour d'elle. Dis-moi quoi faire, Appelé. Moi, je ne sais plus."
+			],
+			"journal": {
+				"en_cours": "Hesk, l'ingénieure des pompes, veut les relevés des trois capteurs de l'étage : passerelles, pompes, bord du cœur.",
+				"finie": "J'ai rapporté les trois relevés à Hesk. La cendre revient autour d'Ostrade au rythme des pompes : l'Empire refait l'erreur des bâtisseurs."
+			},
+			"objectif": {
+				"objet": "releve_cendre",
+				"nombre": 3
+			},
+			"recompense": {
+				"eclats": 400,
+				"objets": {
+					"masque_hesk": 1
+				}
+			}
+		},
+		"colliers_faitiers": {
+			"nom": "Les colliers du sommet",
+			"donneur": "Orane, doyenne des Faîtiers",
+			"debut": [
+				"Tu veux nous aider ? Alors ne nous parle pas de liberté. Nous avons appris à vivre sans.",
+				"Mais les bêtes, elles, n'ont rien appris. Les dompteurs leur ont mis des colliers de fer, et elles se laissent mourir dans les enclos, au nord.",
+				"Ouvre trois colliers. Rapporte-les-moi. Si les bêtes reviennent au village, les miens se souviendront peut-être de qui ils sont."
+			],
+			"rappel": [
+				"Trois colliers, dans les enclos des dompteurs, au nord. Les bêtes ne te mordront pas. Elles sont trop fatiguées pour ça."
+			],
+			"fin": [
+				"Trois colliers… et trois bêtes qui sont redescendues au village ce matin. Les enfants leur courent après.",
+				"Les miens ont vu ça. Ils ont décroché les vieux arcs. Quand tu iras à la Porte, tu ne seras pas seul.",
+				"Prends ce cor. Il appelait nos troupeaux, avant l'Empire."
+			],
+			"apres": [
+				"Les arcs sont prêts. Quand la Légate sortira son monstre, mes archers seront là."
+			],
+			"journal": {
+				"en_cours": "Orane, la doyenne des Faîtiers, veut que j'ouvre trois colliers de bêtes dans les enclos des dompteurs, au nord du village.",
+				"finie": "J'ai rapporté trois colliers à Orane. Les Faîtiers ont repris leurs arcs : ils viendront à la Porte."
+			},
+			"objectif": {
+				"objet": "collier_brise",
+				"nombre": 3
+			},
+			"recompense": {
+				"eclats": 450,
+				"objets": {
+					"cor_des_betes": 1
+				}
+			}
 		}
 	}
 }

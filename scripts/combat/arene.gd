@@ -127,7 +127,7 @@ func _boucle_combat() -> void:
 		if not c.gardien.is_empty():
 			await _repousse(c)
 		if await _moral_debut_tour(c):
-			if c.camp == "heros":
+			if c.camp == "heros" and not c.allie:
 				await _tour_joueur(c)
 			else:
 				await _tour_ennemi(c)
@@ -377,7 +377,7 @@ func _tour_ennemi(c) -> void:
 	await get_tree().create_timer(0.5).timeout
 	var id: String = c.competences[rng.randi_range(0, c.competences.size() - 1)]
 	var comp: Dictionary = COMPETENCES[id]
-	var camp := "ennemis" if comp.cible == "allie" else "heros"
+	var camp: String = c.camp if comp.cible == "allie" else ("ennemis" if c.camp == "heros" else "heros")
 	var cibles := _cibles_valides(c, comp, camp)
 	if comp.cible == "soi":
 		cibles = [c]
@@ -430,7 +430,7 @@ func _fin_combat(victoire: bool) -> void:
 ## Après une victoire, le groupe garde ses blessures. Un héros à terre se relève à 1 PV.
 func _garder_pv() -> void:
 	for c in combattants:
-		if c.camp == "heros" and not c.invocation:
+		if c.camp == "heros" and not c.invocation and not c.allie:
 			var manque: int = c.pv_max - maxi(1, c.pv)
 			if manque > 0:
 				Partie.pv_manquants[c.id] = manque
@@ -556,7 +556,7 @@ func _experience() -> void:
 	var elite := str(groupe.get("menace", "")) in ["severe", "extreme"]
 	var pts := Voies.points_maitrise(1, elite, gardien)
 	for c in combattants:
-		if c.creature or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
+		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
 			continue
 		var e := Voies.etat(c.id)
 		for niv in Voies.gagner_xp(c.id, xp):
@@ -1347,10 +1347,14 @@ func _creer_equipes() -> void:
 		for d in camp_heros:
 			if not d.get("creature", false):
 				d.competences.append("apprivoiser")
-	_placer_camp(camp_heros, "heros", 1.0)
 	# Équilibrage façon JDR : budget de menace selon le nombre de héros (voir rencontres.gd).
 	# Une paire héros + créature = un personnage de JDR ; un héros seul compte pour une demi-paire.
+	# Les alliés invités ne comptent pas : ils sont la récompense des choix d'avant.
 	var nb_heros := camp_heros.size() / 2.0
+	for d in _fiches(Partie.allies_du_combat(groupe)):
+		d.allie = true
+		camp_heros.append(d)
+	_placer_camp(camp_heros, "heros", 1.0)
 	var ennemis := _composer_ennemis(groupe, nb_heros)
 	# Deux ennemis du même nom : on les distingue par une lettre (Sanglier A, Sanglier B).
 	var compte := {}
