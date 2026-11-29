@@ -154,6 +154,7 @@ func _creer_tour() -> void:
 		# Pierre plus sombre que la voûte : en caméra basse, la paroi se détache de l'horizon clair.
 		cyl.material = _materiau_paroi()
 		paroi.mesh = cyl
+		paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
 		add_child(paroi)
 		# On ne passe pas la paroi : un anneau de blocs invisibles, juste derrière.
@@ -187,6 +188,8 @@ func _creer_tour() -> void:
 			contrefort.mesh = b
 			contrefort.position = centre + dir * (rayon_paroi - 1.2) + Vector3(0.0, 45.0, 0.0)
 			contrefort.rotation.y = -a + PI / 2.0
+			# Pas d'ombre : la lumière vient de la voûte, et leurs ombres de 90 m barraient le sol en grands rectangles.
+			contrefort.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(contrefort)
 			var v := MeshInstance3D.new()
 			var bv := BoxMesh.new()
