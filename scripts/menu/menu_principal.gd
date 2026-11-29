@@ -77,6 +77,7 @@ func _construire() -> void:
 	fond.material = mat
 	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fond)
+	_illustration()
 
 	var gauche := VBoxContainer.new()
 	gauche.position = Vector2(64, 56)
@@ -188,6 +189,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _vider(titre: String) -> void:
 	_confirmer = ""
+	if _panneau:
+		_disposer_panneau(false)
 	_titre_section.text = titre
 	for e in _contenu.get_children():
 		_contenu.remove_child(e)
@@ -241,14 +244,62 @@ func _hex(c: Color) -> String:
 
 # --- Accueil ---
 
+## L'illustration de l'écran titre (peinte, assets/ui/illustrations/titre.webp), sous un voile
+## sombre à gauche pour que le menu reste lisible. Sans elle, le fond à facettes suffit.
+const ILLUSTRATION := "res://assets/ui/illustrations/titre.webp"
+var _a_illustration := false
+
+
+func _illustration() -> void:
+	if not ResourceLoader.exists(ILLUSTRATION):
+		return
+	_a_illustration = true
+	var image := TextureRect.new()
+	image.texture = load(ILLUSTRATION)
+	image.set_anchors_preset(PRESET_FULL_RECT)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(image)
+	var nuit := Charte.couleur("nuit")
+	var g := Gradient.new()
+	g.set_color(0, Color(nuit, 0.93))
+	g.set_color(1, Color(nuit, 0.0))
+	g.add_point(0.36, Color(nuit, 0.7))
+	var tg := GradientTexture2D.new()
+	tg.gradient = g
+	tg.width = 256
+	tg.height = 4
+	tg.fill_to = Vector2(0.75, 0.0)
+	var voile := TextureRect.new()
+	voile.texture = tg
+	voile.set_anchors_preset(PRESET_FULL_RECT)
+	voile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	voile.stretch_mode = TextureRect.STRETCH_SCALE
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(voile)
+
+
+## Le panneau de droite : en grand pour un écran (options, sauvegardes…), en petit encart
+## à l'accueil pour laisser voir l'illustration.
+func _disposer_panneau(encart: bool) -> void:
+	if encart and _a_illustration:
+		_panneau.position = Vector2(740, 452)
+		_panneau.size = Vector2(476, 212)
+	else:
+		_panneau.position = Vector2(470, 56)
+		_panneau.size = Vector2(746, 608)
+
+
 func _afficher_accueil() -> void:
 	_vider("Le Reliquaire t'attend")
+	_disposer_panneau(true)
 	var dernier := Partie.dernier_emplacement()
 	if dernier > 0:
 		_texte("[b]Dernière partie[/b]\n" + _texte_emplacement(dernier, Partie.resume(dernier)))
 	else:
 		_texte("Aucune partie sauvegardée. Choisis [b]Nouvelle partie[/b] pour commencer.")
-	_texte("\n[color=#%s]Démo : le premier étage, en solo. La coop à quatre et le PvP arriveront plus tard.[/color]" % _hex(Charte.couleur("brume")), 16)
+	_texte("[color=#%s]Démo : toute la première tour, en solo. La coop à quatre et le PvP arriveront plus tard.[/color]" % _hex(Charte.couleur("brume")), 15)
 
 
 func _texte_emplacement(n: int, r: Dictionary) -> String:
