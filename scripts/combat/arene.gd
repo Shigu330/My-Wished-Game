@@ -109,6 +109,7 @@ func _boucle_combat() -> void:
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
 		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
+		_pouvoir_legendaire(c)
 		# Veille (passif du Guérisseur) : régénération pour tout le combat.
 		if float(c.speciaux.get("regen_permanent", 0.0)) > 0.0:
 			c.ajouter_effet({"id": "veille", "stat": "regen", "valeur": float(c.speciaux.regen_permanent), "tours": 999}, false)
@@ -1320,6 +1321,26 @@ func _comp_de(acteur, id: String) -> Dictionary:
 	return comp
 
 
+## Forme légendaire : effets de son pouvoir posés au début du combat (lui, l'équipe, sa rangée, la rangée avant).
+func _pouvoir_legendaire(c) -> void:
+	var pw: Dictionary = c.pouvoir
+	if pw.is_empty():
+		return
+	var allies := combattants.filter(func(x): return x.camp == c.camp and x.vivant())
+	var groupes := {"effets_soi": [c], "effets_equipe": allies, "effets_rangee": allies.filter(func(x): return x.rangee == c.rangee),
+		"effets_avant": allies.filter(func(x): return x.rangee == "avant")}
+	for cle in groupes:
+		var k := 0
+		for e in pw.get(cle, []):
+			for x in groupes[cle]:
+				x.ajouter_effet({"id": "legendaire_%s_%s_%d" % [c.id, cle, k], "stat": str(e[0]), "valeur": float(e[1]), "tours": 999}, false)
+			k += 1
+	if float(pw.get("bouclier_equipe_pct", 0.0)) > 0.0:
+		for x in allies:
+			x.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(x.pv_max * float(pw.bouclier_equipe_pct) / 100.0), "tours": 999}, false)
+	_ecrire("[color=#%s]%s : %s[/color]" % [C_OR.to_html(false), c.nom, str(pw.get("texte", ""))])
+
+
 ## Panoplies à 4 pièces : leurs effets durent tout le combat.
 func _effets_panoplies(c) -> void:
 	var pe := Artisanat.effets_combat(Voies.etat(str(c.id)).get("equipement", {}))
@@ -1410,11 +1431,24 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 					cible.pv = 1
 					_bulle(cible, "Serment tenu", C_OR, 1.3)
 					_ecrire("[color=#%s]Le serment tient %s debout, à 1 PV.[/color]" % [C_OR.to_html(false), cible.nom])
+				elif cible.pv <= 0 and float(cible.speciaux.get("renaissance", 0.0)) > 0.0 and not cible.has_meta("renaissance_prise"):
+					# Forme légendaire (Bouc du char, Bennu) : une fois par combat, revient avec une part de ses PV.
+					cible.set_meta("renaissance_prise", true)
+					cible.pv = maxi(1, int(round(cible.pv_max * float(cible.speciaux.renaissance))))
+					_bulle(cible, "Renaît", C_OR, 1.3)
+					_ecrire("[color=#%s]%s renaît avec %d PV ![/color]" % [C_OR.to_html(false), cible.nom, cible.pv])
 				elif cible.pv <= 0 and float(cible.speciaux.get("tenir_bon", 0.0)) > 0.0 and not cible.has_meta("tenir_bon_pris"):
 					cible.pv = 1
 					cible.set_meta("tenir_bon_pris", true)
 					_bulle(cible, "Tient bon", C_OR, 1.3)
 					_ecrire("[color=#%s]%s tient bon, à 1 PV ![/color]" % [C_OR.to_html(false), cible.nom])
+				# Ours-guerrier : la première fois sous 50 % de ses PV, il entre en furie.
+				if cible.vivant() and float(cible.speciaux.get("furie", 0.0)) > 0.0 and not cible.has_meta("furie_prise") and cible.pv < cible.pv_max * 0.5:
+					cible.set_meta("furie_prise", true)
+					cible.ajouter_effet({"id": "furie", "stat": "attaque", "valeur": 0.3, "tours": 3}, false)
+					cible.ajouter_effet({"id": "furie_egide", "stat": "egide", "valeur": 1, "tours": 2}, false)
+					_bulle(cible, "Furie", C_DEBUFF, 1.3)
+					_ecrire("[color=#%s]%s entre en furie : ATQ +30 %%, et il ne peut plus tomber pendant 2 tours ![/color]" % [C_OR.to_html(false), cible.nom])
 				_apres_coup(acteur, cible, comp, int(res.montant))
 				_gagner_fusion(acteur, float(res.montant) / maxf(1.0, cible.pv_max), "inflige")
 				_gagner_fusion(cible, float(res.montant) / maxf(1.0, cible.pv_max), "subi")

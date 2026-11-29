@@ -72,6 +72,8 @@ var element_arme := ""
 ## Voie principale du héros, et effets de combat de ses passifs (donnees/voies.json › passifs › combat).
 var voie := ""
 var speciaux := {}
+## Pouvoir de forme légendaire (donnees/animaux.json › legendaire › pouvoir), appliqué au début du combat.
+var pouvoir := {}
 ## Pertes de Moral réduites (Présence du Héraut dans l'équipe) : 0,15 = −15 %.
 var reduction_moral := 0.0
 ## Gardien (boss) : phases, repousse, invocations (voir combattants.json › mere_racine).

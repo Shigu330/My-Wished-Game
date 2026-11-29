@@ -236,7 +236,9 @@ static func description_evolution(c: Dictionary) -> String:
 			"voie_neutre":
 				return "Voie neutre : +%d %% à toutes les stats, aucune faiblesse." % int(float(r.get("voie_neutre_bonus", 0.1)) * 100)
 			"legendaire":
-				return "Légendaire : %s" % animal(c.animal).get("legendaire", {}).get("effet", "")
+				var lg: Dictionary = animal(c.animal).get("legendaire", {})
+				var pw_t := str(lg.get("pouvoir", {}).get("texte", ""))
+				return "Légendaire : %s%s" % [lg.get("effet", ""), ("\nEn combat : " + pw_t) if pw_t != "" else ""]
 			"pure":
 				return "Forme Pure : +%d %% sur %s." % [int(float(r.bonus_type.pure) * 100), Elements.nom(c.forme.elements[0])]
 			_:
@@ -312,6 +314,11 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		"bonus_elements": bonus_elements(c), "niveau": int(c.niveau), "maitre": id_heros, "creature": true, "animal": str(c.animal),
 		"stade": stade(c), "eveil": str(c.get("eveil", "")),
 	}
+	# Forme légendaire : son pouvoir (effets au début du combat, effets spéciaux lus par l'arène).
+	if not c.forme.is_empty() and str(c.forme.get("type", "")) == "legendaire":
+		var pw: Dictionary = a.get("legendaire", {}).get("pouvoir", {})
+		d.pouvoir = pw
+		d.speciaux = (pw.get("speciaux", {}) as Dictionary).duplicate()
 	var n := int(c.niveau) - 1
 	var taille_am: Dictionary = _regles_amelio().get("taille", {})
 	var bonus_stade := float(r.get("stade_bonus", {}).get(str(stade(c)), 0.0))

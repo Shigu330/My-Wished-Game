@@ -46,6 +46,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			if marquee:
 				r.marque += float(comp.get("bonus_marque", 0.0))
 			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus) * (1.0 + r.marque)
+			# Tortue-Monde et autres protections : dégâts reçus réduits.
+			r.brut *= 1.0 - clampf(c.modificateur("degats_recus_moins"), 0.0, 0.9)
 			# Peau runique : dégâts magiques reçus réduits.
 			if magique:
 				r.brut *= 1.0 - float(c.speciaux.get("reduc_magique", 0.0))
