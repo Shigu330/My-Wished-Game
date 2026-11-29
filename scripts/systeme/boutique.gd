@@ -157,11 +157,12 @@ func _ids() -> Array:
 			for o in Alignement.marchand().get("offrandes", []):
 				if not o in l_a:
 					l_a.append(o)
-		return l_a
+		# Un parchemin de recettes déjà au sac ne se rachète pas.
+		return l_a.filter(func(o): return not (objet(str(o)).has("recettes") and int(Partie.inventaire.get(str(o), 0)) > 0))
 	var l: Array = []
 	for id in Partie.inventaire:
 		var o := objet(str(id))
-		if not o.is_empty() and not o.get("quete", false) and int(o.get("prix", 0)) > 0:
+		if not o.is_empty() and not o.get("quete", false) and not o.has("recettes") and int(o.get("prix", 0)) > 0:
 			l.append(str(id))
 	return l
 

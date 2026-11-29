@@ -1535,6 +1535,20 @@ func _onglet_sac() -> void:
 					func(): _soigner_hors_combat(objet, cle, gain), func(): pass)
 				bt.set_meta("cle", objet + ":" + cle)
 				_contenu.add_child(bt)
+		# Essence d'élément : sur une créature, hors combat.
+		var es: Dictionary = o.get("essence", {})
+		if not es.is_empty():
+			for e in _ordre:
+				if not e.creature or not _c.has(e.cle) or not _c[e.cle].has("etat"):
+					continue
+				var cr_e: Dictionary = _c[e.cle].etat
+				var objet_e: String = id
+				var cle_e: String = e.cle
+				var be := _bouton_ligne("    Donner à %s" % e.nom, "%s %s → %s" % [Elements.nom(str(es.element)), Voies._fmt("", float(cr_e.get("points", {}).get(es.element, 0.0))),
+					Voies._fmt("", float(cr_e.get("points", {}).get(es.element, 0.0)) + float(es.get("points", 5)))], Charte.couleur("ivoire"),
+					func(): _essence(objet_e, cle_e), func(): pass)
+				be.set_meta("cle", objet_e + ":" + cle_e)
+				_contenu.add_child(be)
 		# Rite de purification, Cierge de serment : sur un héros, hors combat.
 		var ef: Dictionary = o.get("effet", {})
 		if ef.has("emprise") or ef.get("serments_repares", false):
@@ -1557,6 +1571,19 @@ func _onglet_sac() -> void:
 				bh.set_meta("cle", objet_h + ":" + hid)
 				_contenu.add_child(bh)
 		_contenu.add_child(_espace(8))
+
+
+func _essence(objet: String, cle: String) -> void:
+	if int(Partie.inventaire.get(objet, 0)) <= 0 or not _c.has(cle):
+		return
+	var es: Dictionary = Donnees.entree("objets", "objets", objet).get("essence", {})
+	var cr: Dictionary = _c[cle].etat
+	Partie.ajouter_objet(objet, -1)
+	if not cr.has("points"):
+		cr.points = {}
+	cr.points[str(es.element)] = float(cr.points.get(str(es.element), 0.0)) + float(es.get("points", 5))
+	_maj_portrait()
+	_maj_contenu()
 
 
 func _objet_sur_heros(objet: String, hid: String) -> void:
@@ -1751,6 +1778,7 @@ const REGLES_CODEX := [
 	["Alignement", "Jauge de −100 (Chaos) à +100 (Bon), Neutre entre −39 et +39. Chaos : chaque compétence de face Chaos donne de l'Emprise (1 × 100 / (100 + VOL)) ; à 25, 50 et 75, une Marque au choix parmi deux (bonus fort et défaut) ; à 100, Possédé (ATQ et MAG +20 %, 10 % de chances par tour d'agir seul). Un Rite de purification (un caché par étage) retire 25 d'Emprise. Bon : un Serment à +40, +70 et +100, bonus tant que sa règle est tenue, perdu 3 combats s'il est rompu. Neutre : pertes de Moral −10 %, une face Bon ou Chaos par combat, toutes les stats +5 % entre −20 et +20. Marchands : Bon −10 % et Offrandes, Neutre revente 40 %, Chaos Marché noir au poste de l'Empire."],
 	["Butin", "Après une victoire, chaque ennemi a une vraie chance de laisser une pièce d'équipement : 12 % pour un ennemi normal (Commune 70 %, Soignée 25 %, Rare 5 %), 100 % pour l'élite d'un groupe sévère (Soignée 55 %, Rare 35 %, Épique 10 %), une Épique garantie pour un gardien. Persévérance : chaque combat sans pièce ajoute +2 points à la chance d'un ennemi normal, jusqu'à ce qu'une pièce tombe. Le niveau des pièces suit l'étage. Soignée : stats ×1,1 et 1 affixe ; Rare : ×1,2 et 2 affixes ; Épique : ×1,3 et 3 affixes, tirés entre 50 et 100 % du plafond."],
 	["Familles d'armes", "Épée : PRÉ +5. Hache (2 mains) : Perforation 15 %, PRÉ −5. Masse : Garde de la cible −30 % contre ses coups. Lance (2 mains) : ses coups au corps à corps atteignent la rangée arrière, à ×0,75. Dague : CRIT +8. Arc (2 mains) : atteint la rangée arrière sans malus. Bâton (2 mains) : soins +10 %. Focus (main gauche) : dégâts de son élément +10 %. Instrument : bonus lancés +1 tour. Armures : Légère DÉF ×0,7, RÉS ×1,1, ESQ +2 ; Lourde DÉF ×1,4, RÉS ×0,8, VIT −5 % par pièce. Hors de sa Voie, une pièce perd 15 % de ses stats ; le passif Maniement l'annule."],
+	["Objets et recettes", "Utiliser un objet en combat prend le tour. Baume 30 % des PV, Grand baume 50 %, Élixir 100 % et Moral +20, Remède retire les effets négatifs, Bandage panse une Blessure grave, Sel de courage Moral +30 et sort de la Panique, Tonique une stat +20 % pendant 3 tours, Phénix de cendre ranime à 25 % des PV, Bombe d'élément : 12 × niveau d'objet de dégâts fixes sur une rangée, sans DÉF ni RÉS, avec la Boussole. Essence d'élément (butin : 2 % par ennemi, 15 % pour l'élite, sûre sur un gardien) : +5 points d'évolution à une créature. Recettes à la forge : Baume et Sceau simple pour tous, les autres par parchemin ; un Alchimiste double le résultat."],
 	["Repousse", "Une créature ou un ennemi Flore regagne 5 % de ses PV max au début de chacun de ses tours. Les gardiens ont leur propre repousse, affichée à chaque tour."],
 	["Jauge de tour", "Chaque instant, la jauge de chacun monte de sa VIT ; à 1000, il joue. Au départ, la jauge vaut VIT × 10. Passer garde la moitié de la jauge."],
 	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],

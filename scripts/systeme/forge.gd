@@ -12,7 +12,7 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const Artisanat := preload("res://scripts/systeme/artisanat.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 
-const ONGLETS := ["Forger", "Remodeler", "Graver", "Démonter"]
+const ONGLETS := ["Forger", "Remodeler", "Graver", "Démonter", "Recettes"]
 const RARETES_ORDRE := {"commun": 0, "soigne": 1, "rare": 2, "epique": 3, "relique": 4}
 
 var nom_forgeron := "Forge"
@@ -196,6 +196,9 @@ func _remplir() -> void:
 		"noyaux":
 			_remplir_noyaux()
 			return
+	if _onglet == 4:
+		_remplir_recettes()
+		return
 	var pieces := _pieces()
 	if pieces.is_empty():
 		var vide := Label.new()
@@ -228,6 +231,7 @@ func _aide_onglet() -> String:
 		"[b]Remodeler[/b]\nOn choisit un affixe d'une pièce ; ce sera toujours le même pour elle. Le jeu tire 3 nouvelles valeurs ou affixes : on en garde un, ou l'ancien. Coût : 20 % du prix de base, puis ×1,5 à chaque fois.",
 		"[b]Graver[/b]\nUn Noyau d'élément (8 % sur les ennemis de cet élément) grave une arme : ses attaques physiques neutres prennent cet élément, avec les multiplicateurs de la Boussole. Une arme porte un seul élément ; regraver coûte un nouveau noyau.",
 		"[b]Démonter[/b]\nUne pièce du sac disparaît et rend de la Poussière de cristal : 1 (Commun), 3 (Soigné), 9 (Rare), 27 (Épique, Relique). Le travail de forge est perdu.",
+		"[b]Recettes[/b]\nBaume et Sceau simple se font sans rien apprendre. Les autres recettes viennent de parchemins trouvés dans la tour. Un Alchimiste dans l'équipe (Voie principale) double le résultat.",
 	][_onglet]
 
 
@@ -340,6 +344,44 @@ func _valider(id: String) -> void:
 			if n > 0:
 				Journal.info("Démonté : %s (+%d Poussière de cristal)." % [Artisanat.objet(id).get("nom", id), n])
 	_remplir()
+
+
+func _remplir_recettes() -> void:
+	var premier: Button = null
+	for r in Artisanat.recettes_connues():
+		var id: String = r
+		var rec := Artisanat.recette(id)
+		var res := str(rec.get("resultat", id))
+		var manque := Artisanat.manque(Artisanat.cout_recette(id))
+		var b := _ligne("%s ×%d   ·   %s" % [Artisanat.objet(res).get("nom", res), Artisanat.quantite_recette(id),
+			"possible" if manque.is_empty() else "il manque des ingrédients"], func():
+			_sel = id
+			_montrer_recette(id), func():
+			var q := Artisanat.fabriquer(id)
+			if q > 0:
+				Journal.info("Fabriqué : %s ×%d." % [Artisanat.objet(res).get("nom", res), q])
+				_remplir(), manque.size() > 0)
+		if premier == null or id == _sel:
+			premier = b
+	if premier:
+		premier.grab_focus.call_deferred()
+	else:
+		_detail.text = _aide_onglet()
+
+
+func _montrer_recette(id: String) -> void:
+	var rec := Artisanat.recette(id)
+	var res := str(rec.get("resultat", id))
+	var o := Artisanat.objet(res)
+	var t := "[b]%s ×%d[/b]\n%s\n\nIngrédients : %s" % [o.get("nom", res), Artisanat.quantite_recette(id), o.get("desc", ""), _cout_texte(Artisanat.cout_recette(id))]
+	if Artisanat.quantite_recette(id) > int(rec.get("quantite", 1)):
+		t += "\n[color=#%s]L'Alchimiste double le résultat.[/color]" % Charte.couleur("or").to_html(false)
+	var g := str(rec.get("parchemin", "base"))
+	if g != "base":
+		t += "\n[color=#%s]Appris par : %s.[/color]" % [Charte.couleur("brume").to_html(false), Artisanat.objet("parchemin_" + g).get("nom", g)]
+	var m := Artisanat.manque(Artisanat.cout_recette(id))
+	t += "\n" + ("[color=#f29a8f]Il manque : %s.[/color]" % ", ".join(m) if not m.is_empty() else "[color=#9ee6b0]Entrée : fabriquer.[/color]")
+	_detail.text = t
 
 
 func _remplir_affixes() -> void:

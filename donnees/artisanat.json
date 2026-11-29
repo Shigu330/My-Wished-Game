@@ -319,5 +319,36 @@
 				]
 			}
 		}
+	},
+	"recettes_regles": {"_info": "Une recette se fait à la forge (onglet Recettes) dès que son parchemin est au sac ; « base » est connue de tous. L'Alchimiste (Voie principale d'un héros de l'équipe) en double le résultat.", "voie_double": "alchimiste", "mult": 2},
+	"recettes": {
+		"baume": {"parchemin": "base", "resultat": "baume", "quantite": 1, "ingredients": {"baie_sureau": 3}},
+		"sceau_simple": {"parchemin": "base", "resultat": "sceau_simple", "quantite": 1, "ingredients": {"poussiere_cristal": 2}},
+		"bombe_flore": {"parchemin": "bombes", "resultat": "bombe_flore", "quantite": 3, "ingredients": {"noyau_flore": 1, "poussiere_cristal": 2}},
+		"bombe_faune": {"parchemin": "bombes", "resultat": "bombe_faune", "quantite": 3, "ingredients": {"noyau_faune": 1, "poussiere_cristal": 2}},
+		"bombe_eau": {"parchemin": "bombes", "resultat": "bombe_eau", "quantite": 3, "ingredients": {"noyau_eau": 1, "poussiere_cristal": 2}},
+		"bombe_terre": {"parchemin": "bombes", "resultat": "bombe_terre", "quantite": 3, "ingredients": {"noyau_terre": 1, "poussiere_cristal": 2}},
+		"bombe_feu": {"parchemin": "bombes", "resultat": "bombe_feu", "quantite": 3, "ingredients": {"noyau_feu": 1, "poussiere_cristal": 2}},
+		"bombe_vent": {"parchemin": "bombes", "resultat": "bombe_vent", "quantite": 3, "ingredients": {"noyau_vent": 1, "poussiere_cristal": 2}},
+		"bombe_foudre": {"parchemin": "bombes", "resultat": "bombe_foudre", "quantite": 3, "ingredients": {"noyau_foudre": 1, "poussiere_cristal": 2}},
+		"grand_baume": {"parchemin": "soins", "resultat": "grand_baume", "quantite": 1, "ingredients": {"baume": 2, "poussiere_cristal": 2}},
+		"elixir": {"parchemin": "soins", "resultat": "elixir", "quantite": 1, "ingredients": {"grand_baume": 2, "cristal_pur": 2}},
+		"sceau_tresse": {"parchemin": "sceaux", "resultat": "sceau_tresse", "quantite": 1, "ingredients": {"sceau_simple": 1, "poussiere_cristal": 4}},
+		"sceau_flore": {"parchemin": "sceaux", "resultat": "sceau_flore", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_flore": 1}},
+		"sceau_faune": {"parchemin": "sceaux", "resultat": "sceau_faune", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_faune": 1}},
+		"sceau_eau": {"parchemin": "sceaux", "resultat": "sceau_eau", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_eau": 1}},
+		"sceau_terre": {"parchemin": "sceaux", "resultat": "sceau_terre", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_terre": 1}},
+		"sceau_feu": {"parchemin": "sceaux", "resultat": "sceau_feu", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_feu": 1}},
+		"sceau_vent": {"parchemin": "sceaux", "resultat": "sceau_vent", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_vent": 1}},
+		"sceau_foudre": {"parchemin": "sceaux", "resultat": "sceau_foudre", "quantite": 1, "ingredients": {"sceau_simple": 1, "noyau_foudre": 1}},
+		"tonique_force": {"parchemin": "toniques", "resultat": "tonique_force", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 3}},
+		"tonique_esprit": {"parchemin": "toniques", "resultat": "tonique_esprit", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 3}},
+		"tonique_roc": {"parchemin": "toniques", "resultat": "tonique_roc", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 3}},
+		"tonique_ecorce": {"parchemin": "toniques", "resultat": "tonique_ecorce", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 3}},
+		"tonique_vif": {"parchemin": "toniques", "resultat": "tonique_vif", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 3}},
+		"sel_courage": {"parchemin": "toniques", "resultat": "sel_courage", "quantite": 1, "ingredients": {"baie_sureau": 2, "poussiere_cristal": 2}},
+		"phenix_cendre": {"parchemin": "phenix", "resultat": "phenix_cendre", "quantite": 1, "ingredients": {"noyau_feu": 1, "cristal_pur": 2, "poussiere_cristal": 5}},
+		"anneau_seve": {"parchemin": "bijoux", "resultat": "anneau_seve", "quantite": 1, "ingredients": {"poussiere_cristal": 8, "cristal_pur": 1}},
+		"griffe_porte_bonheur": {"parchemin": "bijoux", "resultat": "griffe_porte_bonheur", "quantite": 1, "ingredients": {"poussiere_cristal": 8, "cristal_pur": 1}}
 	}
 }

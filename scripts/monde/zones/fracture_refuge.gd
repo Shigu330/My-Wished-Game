@@ -66,7 +66,7 @@ func _construire_decor() -> void:
 
 	_feu_de_camp(PLACE + Vector3(4.0, 0.0, 6.0))
 	_gravure("refuge", Vector3(-26.0, 0.0, -4.0), PI / 2.0)
-	_coffre("refuge", Vector3(-26.0, 0.0, -26.0), {"remede": 2, "grand_baume": 1, "eclats": 100}, PI * 0.25)
+	_coffre("refuge", Vector3(-26.0, 0.0, -26.0), {"parchemin_sceaux": 1, "remede": 2, "grand_baume": 1, "eclats": 100}, PI * 0.25)
 
 	_brune()
 	_atelier()

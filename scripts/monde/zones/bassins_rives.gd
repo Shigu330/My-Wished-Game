@@ -94,7 +94,7 @@ func _construire_decor() -> void:
 
 	# Secrets : une pierre gravée près de la flaque, un coffre dans le coin sud-est.
 	_gravure("rives", Vector3(-24.0, 0.0, -9.0), 0.4)
-	_coffre("rives", Vector3(25.0, 0.0, 25.0), {"harpon_ancien": 1, "grand_baume": 1}, -PI * 0.75)
+	_coffre("rives", Vector3(25.0, 0.0, 25.0), {"harpon_ancien": 1, "parchemin_soins": 1, "grand_baume": 1}, -PI * 0.75)
 
 	_ajouter_passage(Vector3(10.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), MAREUIL, "depuis_rives", "Mareuil")
 

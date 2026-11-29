@@ -49,7 +49,7 @@ func _construire_decor() -> void:
 	_plume("archive_plume", Vector3(-26.0, 0.0, -26.0))
 	_elite("archive_eveille", Vector3(-24.0, 0.0, 4.0), "eveille_archive", {"pano_plume_tete": 1, "grand_baume": 2, "eclats": 240, "arc_nuages": 1})
 	_gravure("archive", CERCLE + Vector3(10.0, 0.0, 0.5), -PI / 2.0)
-	_coffre("archive", Vector3(-26.0, 0.0, -12.0), {"grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
+	_coffre("archive", Vector3(-26.0, 0.0, -12.0), {"parchemin_phenix": 1, "grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))
 	_ajouter_passage(Vector3(28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), VEILLEURS, "depuis_archive", "Sanctuaire des Veilleurs")
 	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).

@@ -64,7 +64,7 @@ func _construire_decor() -> void:
 		"La stèle, là-bas ? Elle parle des soupapes de la Grande Cheminée. Les vieux savaient la faire respirer.",
 	]), Vector3(14.0, 0.0, 14.0), Color(0.55, 0.42, 0.32), 0.0, "pnj_forgeron")
 	_gravure("coulees", Vector3(-20.0, 0.0, 14.0), 0.5)
-	_coffre("coulees", Vector3(-24.0, 0.0, -25.0), {"grand_baume": 2, "eclats": 180}, PI * 0.25)
+	_coffre("coulees", Vector3(-24.0, 0.0, -25.0), {"parchemin_toniques": 1, "grand_baume": 2, "eclats": 180}, PI * 0.25)
 	_feu_de_camp(Vector3(14.0, 0.0, 22.0))
 
 	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), FORGES, "depuis_coulees", "Forges des Braisiers")

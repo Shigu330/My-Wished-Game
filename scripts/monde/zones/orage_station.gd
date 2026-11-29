@@ -63,7 +63,7 @@ func _construire_decor() -> void:
 		]), STATION + Vector3(3.0, 0.0, -3.0), Color(0.45, 0.45, 0.42), 1.2, Personnages.apparence_combattant("technicien_imperial"))
 	_elite("station_eveille", Vector3(-20.0, 0.0, -26.0), "eveille_station", {"pano_orage_tete": 1, "anneau_bobine": 1, "grand_baume": 1, "eclats": 260})
 	_gravure("station", STATION + Vector3(0.0, 0.0, -4.5), 0.0)
-	_coffre("station", Vector3(26.0, 0.0, -26.0), {"grand_baume": 2, "remede": 2, "eclats": 260}, PI)
+	_coffre("station", Vector3(26.0, 0.0, -26.0), {"parchemin_bijoux": 1, "grand_baume": 2, "remede": 2, "eclats": 260}, PI)
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), POMPES, "depuis_station", "Les Pompes")
 	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
 	_passage_cache("etage_6", Vector3(-20.0, 0.0, 20.0), "foudre", {"animal": "anguille_electrique", "niveau": 23}, "dehors_6_journal")

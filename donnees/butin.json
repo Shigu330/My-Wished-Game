@@ -5,6 +5,7 @@
 		"elite": {"chance": 100, "raretes": {"soigne": 55, "rare": 35, "epique": 10}},
 		"gardien": {"chance": 100, "raretes": {"epique": 100}}
 	},
+	"essences": {"_info": "Essence d'élément (+5 points d'évolution vers cet élément pour une créature) : chance en % par ennemi vaincu, selon son élément principal. Le gardien en laisse une à coup sûr.", "ennemi": 2, "elite": 15, "gardien": 100},
 	"perseverance": 2,
 	"reliques": {"_info": "Une Relique par gardien, donnée à sa première défaite, quel que soit son sort.", "mere_racine": "seve_mere", "ondoire": "diademe_ondoire", "le_mur": "egide_du_mur", "molosse_de_braise": "croc_du_molosse", "haute_aile": "remige_haute_aile", "coeur_orage": "aiguille_orage", "ainee": "bois_de_l_ainee", "ainee_rage": "bois_de_l_ainee"},
 	"raretes": {

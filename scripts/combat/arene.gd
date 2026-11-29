@@ -395,10 +395,20 @@ func _soumettre_objet(c, id_comp: String, ic: int) -> bool:
 	if ic < 0 or ic >= combattants.size():
 		return false
 	var cible = combattants[ic]
-	if cible.camp != c.camp or not cible.vivant():
+	if not cible in _cibles_objet(c, objet):
 		return false
 	_action_validee.emit({"acteur": combattants.find(c), "competence": id_comp, "cible": ic})
 	return true
+
+
+## Cibles permises d'un objet : un allié debout (défaut), un allié à terre (Phénix), un ennemi (Bombe).
+func _cibles_objet(c, objet: Dictionary) -> Array:
+	match str(objet.get("cible", "allie")):
+		"allie_ko":
+			return combattants.filter(func(x): return x.camp == c.camp and x.pv <= 0 and not x.enfui and not x.invocation)
+		"ennemi":
+			return combattants.filter(func(x): return x.camp != c.camp and x.vivant())
+	return combattants.filter(func(x): return x.camp == c.camp and x.vivant())
 
 
 func _utiliser_objet(acteur, id_objet: String, cible) -> void:
@@ -428,6 +438,50 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
 		_bulle(cible, "Purgé", C_BUFF, 0.95)
 		textes.append("effets négatifs retirés")
+	# Sel de courage : sort de la Panique (Moral remonté au seuil d'Ébranlé au moins).
+	if effet.get("calme", false) and cible.etat_moral() == "panique":
+		cible.moral = maxf(cible.moral, 25.0)
+		textes.append("sort de la Panique")
+	# Toniques : bonus de stat pendant quelques tours.
+	for e in effet.get("effets", []):
+		cible.ajouter_effet(e, cible == acteur)
+		_bulle(cible, _tag_effet(e), C_BUFF, 1.1)
+		textes.append(Combattant.texte_effet(e))
+	# Phénix de cendre : ranime un allié à terre.
+	if effet.has("ranime_pct"):
+		cible.pv = maxi(1, int(round(cible.pv_max * float(effet.ranime_pct) / 100.0)))
+		cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
+		cible.moral = maxf(cible.moral, 50.0)
+		cible.jauge = 0.0
+		if cible.noeud:
+			cible.noeud.visible = true
+			cible.noeud.scale = Vector3.ONE
+			_animer(cible, "Idle", false)
+		_bulle(cible, "Ranimé", C_BUFF, 0.95)
+		textes.append("ranimé à %d PV" % cible.pv)
+	# Bombe d'élément : dégâts fixes sur la rangée de la cible, sans DÉF ni RÉS, multiplicateur de la Boussole.
+	if effet.has("bombe"):
+		var bo: Dictionary = effet.bombe
+		var el := str(bo.get("element", "neutre"))
+		Sons.jouer("impact")
+		for x in combattants.filter(func(y): return y.camp == cible.camp and y.vivant() and y.rangee == cible.rangee):
+			var m := Elements.multiplicateur(el, x.elements)
+			var d := int(round(float(bo.get("degats", 0)) * absf(m) * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0)))))
+			if m < 0.0:
+				var g := _soin_recu(x, float(d) * Regles.PART_NOURRIT)
+				x.pv = mini(x.pv_max, x.pv + g)
+				_bulle(x, "+%d" % g, C_BUFF)
+				textes.append("%s nourri +%d" % [x.nom, g])
+				continue
+			x.pv = maxi(0, x.pv - d)
+			_bulle(x, str(d), C_DEBUFF)
+			_secouer(x)
+			textes.append("%s −%d (×%s)" % [x.nom, d, _virgule(m)])
+			if not x.vivant():
+				Sons.jouer("ko")
+				_moral_chute(x)
+				if x.noeud:
+					x.noeud.visible = false
 	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
 		C_BUFF.to_html(false), ", ".join(textes), int(Partie.inventaire.get(id_objet, 0))])
 	_maj_interface()
@@ -526,7 +580,7 @@ func _menu_cibles_objet(c, id: String) -> void:
 	_vider_menu()
 	var o := Donnees.entree("objets", "objets", id)
 	_titre_menu.text = "%s — sur qui ?" % o.get("nom", id)
-	for cible in combattants.filter(func(x): return x.camp == c.camp and x.vivant()):
+	for cible in _cibles_objet(c, o):
 		var b := _bouton(cible.nom, C_TEXTE, func(): soumettre_action(_action(c, "objet_" + id, cible)), "%d / %d PV" % [cible.pv, cible.pv_max])
 		b.focus_entered.connect(func():
 			_placer_anneau(_anneau_cible, cible)
@@ -1016,6 +1070,23 @@ func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
 		if el != "neutre" and rng.randf() * 100.0 < chance:
 			var n := Artisanat.noyau(el)
 			gains[n] = int(gains.get(n, 0)) + 1
+	# Essences d'élément : butin rare, sûr sur un gardien.
+	var ess: Dictionary = Donnees.valeur("butin", "essences", {})
+	var elite_vu := false
+	for c in combattants:
+		if c.camp != "ennemis" or c.enfui or c.invocation:
+			continue
+		var el_e: String = c.element_principal()
+		if el_e == "neutre" or Donnees.entree("objets", "objets", "essence_" + el_e).is_empty():
+			continue
+		var ch_e := float(ess.get("ennemi", 2))
+		if not c.gardien.is_empty():
+			ch_e = float(ess.get("gardien", 100))
+		elif elite and not elite_vu:
+			elite_vu = true
+			ch_e = float(ess.get("elite", 15))
+		if rng.randf() * 100.0 < ch_e:
+			gains["essence_" + el_e] = int(gains.get("essence_" + el_e, 0)) + 1
 	if elite or gardien:
 		gains["cristal_pur"] = 2 if gardien else 1
 	var textes: PackedStringArray = []

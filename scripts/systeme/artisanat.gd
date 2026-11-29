@@ -262,3 +262,45 @@ static func effets_combat(equipement_heros: Dictionary) -> Dictionary:
 		r.bouclier_pct += float(q.get("bouclier_pct", 0.0))
 		r.jauge += float(q.get("jauge", 0.0))
 	return r
+
+
+# --- Recettes (consommables, sceaux, bijoux) ---
+
+## Recettes connues : celles « base », et celles dont le parchemin est au sac.
+static func recettes_connues() -> Array:
+	var l: Array = []
+	var table: Dictionary = regles("recettes")
+	for k in table:
+		var g := str(table[k].get("parchemin", "base"))
+		if g == "base" or int(Partie.inventaire.get("parchemin_" + g, 0)) > 0:
+			l.append(str(k))
+	return l
+
+
+static func recette(id: String) -> Dictionary:
+	return (regles("recettes") as Dictionary).get(id, {})
+
+
+## Quantité produite : doublée si un héros de l'équipe a l'Alchimiste en Voie principale.
+static func quantite_recette(id: String) -> int:
+	var q := int(recette(id).get("quantite", 1))
+	var rr: Dictionary = regles("recettes_regles")
+	var voie := str(rr.get("voie_double", "alchimiste"))
+	for h in Partie.equipe:
+		if str(Partie.etat_heros(str(h)).get("voie", "")) == voie:
+			return q * int(rr.get("mult", 2))
+	return q
+
+
+static func cout_recette(id: String) -> Dictionary:
+	return {"eclats": 0, "materiaux": recette(id).get("ingredients", {})}
+
+
+static func fabriquer(id: String) -> int:
+	var c := cout_recette(id)
+	if recette(id).is_empty() or not manque(c).is_empty():
+		return 0
+	_payer(c)
+	var q := quantite_recette(id)
+	Partie.ajouter_objet(str(recette(id).resultat), q)
+	return q
