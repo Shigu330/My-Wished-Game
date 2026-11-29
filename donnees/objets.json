@@ -157,6 +157,14 @@
 		"veste_faitiere": {"nom": "Veste faîtière", "desc": "Du cuir de bouc, doublé de laine du sommet.", "prix": 1500, "equipement": {"emplacement": "corps", "poids": "moyenne", "niveau": 22, "rarete": "commun", "stats": {"defense": 32, "resistance": 30, "pv_max": 108}}},
 		"cuirasse_aube": {"nom": "Cuirasse d'aube", "desc": "Des plaques claires, gravées de bêtes qui courent.", "prix": 1680, "equipement": {"emplacement": "corps", "poids": "lourde", "niveau": 22, "rarete": "commun", "stats": {"defense": 43, "resistance": 23, "pv_max": 115}}},
 		"robe_ramure": {"nom": "Robe-ramure", "desc": "Brodée de bois de cerf dorés.", "prix": 1450, "equipement": {"emplacement": "corps", "poids": "legere", "niveau": 22, "rarete": "commun", "stats": {"defense": 17, "resistance": 39, "pv_max": 94, "esquive": 4}}},
-		"anneau_aube": {"nom": "Anneau d'aube", "desc": "Un anneau d'os poli, chaud comme une bête endormie.", "prix": 1130, "equipement": {"emplacement": "accessoire", "famille": "accessoire", "niveau": 21, "rarete": "commun", "stats": {"magie": 7, "attaque": 7, "precision": 3}}}
+		"anneau_aube": {"nom": "Anneau d'aube", "desc": "Un anneau d'os poli, chaud comme une bête endormie.", "prix": 1130, "equipement": {"emplacement": "accessoire", "famille": "accessoire", "niveau": 21, "rarete": "commun", "stats": {"magie": 7, "attaque": 7, "precision": 3}}},
+		"fragment_de_sceau": {"nom": "Fragment de sceau", "desc": "Un éclat de cristal gravé, laissé par un gardien honoré. Il ouvre les portes scellées des bâtisseurs.", "quete": true},
+		"dehors_1_carte_marchand": {"nom": "Carte de marchand", "desc": "Une carte de cuir. La tour y est un petit point parmi des dizaines d'autres, reliées par des routes. Une note en marge : « Reliquaire d'Aube, sept étages, éviter en hiver ».", "quete": true},
+		"dehors_2_bouteille": {"nom": "Bouteille scellée", "desc": "Un message roulé dedans, dans une langue qui ressemble à la vôtre : « Si quelqu'un lit ceci de l'intérieur : la mer existe. Elle est salée. »", "quete": true},
+		"dehors_3_lampe": {"nom": "Lampe de mineur étrangère", "desc": "Elle ne brûle ni huile ni cristal, mais un caillou noir qui chauffe tout seul. Gravé dessous : « Mines de Varrone, troisième puits ».", "quete": true},
+		"dehors_4_piece": {"nom": "Pièce à l'effigie inconnue", "desc": "Une pièce de bronze. D'un côté, une couronne ; de l'autre, une tour en ruine et le mot « Cendre ». L'Empire frappe ses victoires.", "quete": true},
+		"dehors_5_plume": {"nom": "Plume d'un oiseau du large", "desc": "Longue comme un bras, blanche et grise. Aucun oiseau de la tour n'a des ailes pareilles. Elle sent le sel.", "quete": true},
+		"dehors_6_journal": {"nom": "Journal d'un ingénieur", "desc": "« Jour 40. Hesk dit que la tour est vivante. Je dis qu'une pile l'est aussi, à sa façon. Les autres tours se sont vidées en trois ans. Celle-ci tiendra peut-être cinq. »", "quete": true},
+		"dehors_7_graine": {"nom": "Graine d'arbre du Dehors", "desc": "Grosse comme un poing, dure comme une pierre. Orane dit qu'elle vient d'un arbre qui pousse sous un vrai ciel. On pourrait la planter, un jour, dehors.", "quete": true}
 	}
 }

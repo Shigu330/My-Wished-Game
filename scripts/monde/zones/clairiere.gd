@@ -77,6 +77,8 @@ func _construire_decor() -> void:
 
 	_ajouter_passage(Vector3(0.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), BOIS, "depuis_clairiere", "Bois de Cendre")
 	_ajouter_passage(Vector3(28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), ETANG, "depuis_clairiere", "Étang aux rainettes")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_1", Vector3(-20.0, 0.0, -20.0), "flore", {"animal": "hermine", "niveau": 7}, "dehors_1_carte_marchand")
 
 
 ## Le héros a touché le cerf blanc sans être vu.

@@ -432,6 +432,18 @@ static func compter_sorts(sort: String) -> int:
 	return n
 
 
+## Qui peut ouvrir une porte scellée des bâtisseurs : "fragment" (un gardien honoré a laissé
+## un fragment de sceau), le nom d'une créature éveillée à l'élément de l'étage, ou "".
+static func ouvre_sceau(element: String) -> String:
+	if compter_sorts("honore") > 0 or int(inventaire.get("fragment_de_sceau", 0)) > 0:
+		return "fragment"
+	for id in equipe_active():
+		var c := creature(str(id))
+		if not c.is_empty() and str(c.get("eveil", "")) == element:
+			return load("res://scripts/creatures/creature.gd").nom(c)
+	return ""
+
+
 ## Alliés invités d'un groupe (groupes.json › allies) dont la condition est remplie :
 ## {id, niveau, drapeau (vrai ou égal à « valeur »), ou sort + au_moins (gardiens ayant ce sort)}.
 static func allies_du_combat(groupe: Dictionary) -> Array:

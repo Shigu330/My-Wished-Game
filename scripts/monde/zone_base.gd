@@ -19,6 +19,7 @@ const Sons := preload("res://scripts/systeme/sons.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Vie := preload("res://scripts/monde/vie.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
+const Elements := preload("res://scripts/combat/elements.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 
@@ -1152,6 +1153,94 @@ func executer_action(action: Callable, h: Node, lieu: Node) -> void:
 		h.bloque = false
 	if is_instance_valid(lieu) and lieu.is_inside_tree():
 		lieu.fin_action()
+
+
+## Un endroit libre près de « voulu » : hors des chemins, loin du cœur et des objets déjà posés.
+func _place_libre(voulu: Vector3, rayon := 3.0) -> Vector3:
+	var demi: float = taille_terrain / 2.0 - 3.0
+	for anneau in 8:
+		for k in maxi(1, anneau * 6):
+			var a := TAU * k / maxf(1.0, anneau * 6.0)
+			var p := voulu + Vector3(cos(a), 0.0, sin(a)) * anneau * 2.0
+			if absf(p.x) > demi or absf(p.z) > demi or sur_chemin(p, 1.5) or pres_du_coeur(p, 3.0):
+				continue
+			var libre := true
+			for n in get_children():
+				if n is Node3D and not n is MultiMeshInstance3D and not n is Light3D and n.name != "Sol" \
+						and Vector2(n.position.x - p.x, n.position.z - p.z).length() < rayon:
+					libre = false
+					break
+			if libre:
+				return p
+	return voulu
+
+
+## Le passage caché de l'étage (gardiens.json) : une porte scellée des bâtisseurs, qui s'ouvre avec
+## un fragment de sceau (un gardien honoré) ou une créature éveillée à l'élément de l'étage.
+## Derrière : une bête rare, éveillée, qu'on peut apprivoiser, et un objet venu du Dehors.
+func _passage_cache(id: String, voulu: Vector3, element: String, rare: Dictionary, objet_dehors: String) -> void:
+	var pos := _place_libre(voulu, 3.2)
+	var ouvert: bool = Partie.drapeaux.get("passage_" + id, false)
+	var pierre := _materiau(Color(0.30, 0.30, 0.33))
+	var runes := StandardMaterial3D.new()
+	runes.albedo_color = Elements.couleur(element)
+	runes.emission_enabled = true
+	runes.emission = Elements.couleur(element)
+	runes.emission_energy_multiplier = 1.5
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	# Deux piliers et un linteau ; la dalle de cristal bouche l'arche tant qu'elle est scellée.
+	for x in [-1.3, 1.3]:
+		_piece(corps, BoxMesh, Vector3(0.5, 2.6, 0.6), Vector3(x, 1.3, 0.0), pierre)
+	_piece(corps, BoxMesh, Vector3(3.1, 0.45, 0.7), Vector3(0.0, 2.8, 0.0), pierre)
+	_piece(corps, BoxMesh, Vector3(0.9, 0.08, 0.02), Vector3(0.0, 2.8, 0.36), runes)
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = Vector3(3.1, 3.0, 0.7) if not ouvert else Vector3(0.5, 3.0, 0.6)
+	col.shape = f
+	col.position = Vector3(0.0, 1.5, 0.0) if not ouvert else Vector3(-1.3, 1.5, 0.0)
+	corps.add_child(col)
+	if not ouvert:
+		var dalle := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.1, 2.55, 0.2)
+		var verre := StandardMaterial3D.new()
+		verre.albedo_color = Color(Elements.couleur(element), 0.55)
+		verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		verre.emission_enabled = true
+		verre.emission = Elements.couleur(element) * 0.5
+		b.material = verre
+		dalle.mesh = b
+		dalle.position = Vector3(0.0, 1.28, 0.0)
+		corps.add_child(dalle)
+		_marquer_bati(pos, Vector2(3.0, 1.0), Color(0.5, 0.5, 0.54))
+		_lieu_discret("Porte scellée", PackedStringArray(), pos + Vector3(0.0, 0.0, 1.4), "E : examiner", func():
+			var cle := Partie.ouvre_sceau(element)
+			if cle == "":
+				await _dire("Porte scellée", ["Une arche des bâtisseurs, bouchée par une dalle de cristal. Le même sceau que celui des gardiens.",
+					"Rien ne bouge quand tu la pousses. Il faudrait la clé d'un gardien… ou une bête qui parle la langue de cet étage."])
+				return
+			Partie.drapeaux["passage_" + id] = true
+			if cle == "fragment":
+				await _dire("Porte scellée", ["Le fragment de sceau s'allume dans ta main. La dalle répond, se fend, et tombe en poussière de cristal."])
+			else:
+				await _dire("Porte scellée", ["%s pose le museau contre le cristal. La dalle reconnaît l'élément de l'étage, et s'efface." % cle])
+			recharger(), 1.8, 1.4)
+		return
+	# Ouvert : la bête rare garde ce qu'il y a derrière.
+	var groupe := "rare_" + id
+	if Donnees.entree("groupes", "groupes", groupe).is_empty():
+		var fiche := Donnees.entree("animaux", "animaux", str(rare.animal))
+		var nom := str(fiche.get("eveils", {}).get(element, fiche.get("nom", rare.animal)))
+		Donnees.ajouter("groupes", "groupes", groupe, {
+			"nom": "%s, bête rare" % nom, "couleur": "#%s" % Elements.couleur(element).to_html(false), "sauvage": true, "niveau_fixe": true,
+			"xp": int((10 + 6 * int(rare.niveau)) * 1.5), "menace": "moderee", "max": 1,
+			"ennemis": [{"animal": rare.animal, "niveau": int(rare.niveau), "eveil": element}],
+		})
+	var visuel := Modeles.instancier(str(rare.animal), hash(id))
+	_ajouter_ennemi("rare_" + id, pos + Vector3(0.0, 0.0, -2.2), groupe, visuel, 1.2)
+	_coffre("passage_" + id, pos + Vector3(1.6, 0.0, -3.2), {objet_dehors: 1, "grand_baume": 1}, PI)
 
 
 ## Un lieu discret : pas d'icône sur la carte, on ne le trouve qu'en passant tout près (traces, secrets).

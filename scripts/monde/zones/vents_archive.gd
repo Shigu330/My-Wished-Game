@@ -52,6 +52,8 @@ func _construire_decor() -> void:
 	_coffre("archive", Vector3(-26.0, 0.0, -12.0), {"grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))
 	_ajouter_passage(Vector3(28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), VEILLEURS, "depuis_archive", "Sanctuaire des Veilleurs")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_5", Vector3(20.0, 0.0, 20.0), "vent", {"animal": "chouette_effraie", "niveau": 21}, "dehors_5_plume")
 
 
 ## Les ruines : une salle ronde sans toit, des colonnes brisées, cinq cristaux de voix en couronne

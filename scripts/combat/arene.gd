@@ -276,6 +276,68 @@ func soumettre_action(action: Dictionary) -> bool:
 
 
 ## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
+var _gardiens_appeles: Array = []
+
+
+## Gardiens Libérés qu'on peut encore appeler dans ce combat (seulement contre un boss).
+func gardiens_appelables() -> Array:
+	if not Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false):
+		return []
+	var l: Array = []
+	for g in Partie.SORTS_GARDIENS:
+		if str(Partie.drapeaux.get(g, "")) == "libere" and not g in _gardiens_appeles \
+				and not Donnees.entree("gardiens", "gardiens", g).is_empty():
+			l.append(g)
+	return l
+
+
+func _appel_gardien(acteur, gid: String) -> void:
+	var fiche := Donnees.entree("gardiens", "gardiens", gid)
+	var a: Dictionary = fiche.get("appel", {})
+	_gardiens_appeles.append(gid)
+	var coul := Elements.couleur(str(fiche.get("element", "neutre")))
+	Sons.jouer("effet")
+	_ecrire("[color=#%s]%s appelle %s ![/color] %s" % [coul.to_html(false), acteur.nom, fiche.get("nom", gid), a.get("texte", "")])
+	_bulle(acteur, fiche.get("nom", gid), coul, 1.2)
+	var allies := combattants.filter(func(x): return x.camp == acteur.camp and x.vivant())
+	var ennemis := combattants.filter(func(x): return x.camp != acteur.camp and x.vivant())
+	match str(a.get("effet", "")):
+		"soin":
+			for x in allies:
+				var g := int(round(x.pv_max * float(a.get("valeur", 0.0))))
+				x.pv = mini(x.pv_max, x.pv + g)
+				_bulle(x, "+%d" % g, C_BUFF)
+		"degats":
+			for x in ennemis:
+				var boss: bool = not x.gardien.is_empty() or Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false) and x == ennemis[0]
+				var d := maxi(1, int(round(x.pv_max * float(a.get("valeur", 0.0)) * (0.5 if boss else 1.0))))
+				if Partie.dieu and x.camp == "heros":
+					d = 0
+				x.pv = maxi(0, x.pv - d)
+				_bulle(x, str(d), coul)
+				_secouer(x)
+				if a.has("jauge"):
+					x.jauge = maxf(0.0, x.jauge + float(a.jauge))
+				if x.vivant():
+					for e in a.get("effets_cible", []):
+						x.ajouter_effet(e, false)
+				else:
+					Sons.jouer("ko")
+					_moral_chute(x)
+					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), x.nom])
+					if x.noeud:
+						x.noeud.visible = false
+		"elan":
+			for x in allies:
+				x.jauge = x.jauge + float(a.get("valeur", 0.0))
+	if str(a.get("effet", "")) != "degats":
+		for x in allies:
+			for e in a.get("effets", []):
+				x.ajouter_effet(e, x == acteur)
+	_maj_interface()
+	await get_tree().create_timer(0.8).timeout
+
+
 func _soumettre_objet(c, id_comp: String, ic: int) -> bool:
 	var id_objet := id_comp.trim_prefix("objet_")
 	var objet := Donnees.entree("objets", "objets", id_objet)
@@ -363,6 +425,9 @@ func _executer_action(action: Dictionary) -> void:
 	var acteur = combattants[action.acteur]
 	if String(action.competence).begins_with("objet_"):
 		await _utiliser_objet(acteur, String(action.competence).trim_prefix("objet_"), combattants[action.cible])
+		return
+	if String(action.competence).begins_with("appel_"):
+		await _appel_gardien(acteur, String(action.competence).trim_prefix("appel_"))
 		return
 	var comp: Dictionary = COMPETENCES.get(action.competence, {})
 	if comp.get("zone", false):
@@ -1018,6 +1083,18 @@ func _menu_competences(c) -> void:
 			_maj_cible(c)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
 	_c_au_menu = c
+	# Combat de boss : un gardien Libéré répond à l'appel, une fois par combat.
+	if not c.creature:
+		for g in gardiens_appelables():
+			var gid: String = g
+			var fiche := Donnees.entree("gardiens", "gardiens", gid)
+			var bg := _bouton("Appeler %s" % fiche.get("nom", gid), Elements.couleur(str(fiche.get("element", "neutre"))),
+				func(): _action_validee.emit({"acteur": combattants.find(c), "competence": "appel_" + gid, "cible": combattants.find(c)}),
+				"gardien", str(fiche.get("element", "")))
+			bg.focus_entered.connect(func():
+				_anneau_cible.visible = false
+				_apercu_panneau.visible = false
+				_montrer_fiche("[b]Appeler %s[/b] · gardien Libéré, une fois par combat de boss. Prend le tour.\n%s" % [fiche.get("nom", gid), fiche.get("appel", {}).get("texte", "")]))
 	if not c.creature and not _objets_combat().is_empty():
 		var sac := _bouton("Objets", C_TEXTE, func(): _menu_objets(c))
 		sac.focus_entered.connect(func():

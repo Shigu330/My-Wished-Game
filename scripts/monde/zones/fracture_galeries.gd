@@ -113,6 +113,8 @@ func _construire_decor() -> void:
 
 	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), CARREAU, "depuis_galeries", "Carreau de la mine")
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), REFUGE, "depuis_galeries", "Refuge des Cavés")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_3", Vector3(20.0, 0.0, -20.0), "terre", {"animal": "pangolin", "niveau": 14}, "dehors_3_lampe")
 
 
 ## Un pilier de roche qui monte vers le plafond, solide.

@@ -65,6 +65,8 @@ func _construire_decor() -> void:
 	_gravure("station", STATION + Vector3(0.0, 0.0, -4.5), 0.0)
 	_coffre("station", Vector3(26.0, 0.0, -26.0), {"grand_baume": 2, "remede": 2, "eclats": 260}, PI)
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), POMPES, "depuis_station", "Les Pompes")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_6", Vector3(-20.0, 0.0, 20.0), "foudre", {"animal": "anguille_electrique", "niveau": 23}, "dehors_6_journal")
 
 
 # --- Hesk ---

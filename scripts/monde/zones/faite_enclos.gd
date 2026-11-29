@@ -53,6 +53,8 @@ func _construire_decor() -> void:
 	_gravure("enclos", Vector3(10.5, 0.0, -9.0), -PI / 2.0)
 	_coffre("enclos", Vector3(26.0, 0.0, 26.0), {"grand_baume": 3, "remede": 2, "eclats": 300}, -PI * 0.75)
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), QG, "depuis_enclos", "Quartier de la Légate")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_7", Vector3(20.0, 0.0, 20.0), "faune", {"animal": "loup_gris", "niveau": 25}, "dehors_7_graine")
 
 
 ## Un enclos : quatre barrières, une auge, et une bête au collier (tant que le collier n'est pas ouvert).

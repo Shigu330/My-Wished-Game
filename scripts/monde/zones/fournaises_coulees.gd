@@ -69,6 +69,8 @@ func _construire_decor() -> void:
 
 	_ajouter_passage(Vector3(8.0, 1.0, 28.5), Vector3(4.0, 2.0, 2.0), FORGES, "depuis_coulees", "Forges des Braisiers")
 	_ajouter_passage(Vector3(-28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), FOSSE, "depuis_coulees", "La Fosse")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_4", Vector3(-20.0, 0.0, -20.0), "feu", {"animal": "taureau", "niveau": 18}, "dehors_4_piece")
 
 
 func _dans_coulee(p: Vector3, marge := 0.0) -> bool:

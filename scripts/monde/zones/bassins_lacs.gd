@@ -70,6 +70,8 @@ func _construire_decor() -> void:
 	_coffre("lacs", Vector3(-26.0, 0.0, -6.0), {"lame_des_marees": 1, "grand_baume": 1}, PI * 0.5)
 
 	_ajouter_passage(Vector3(28.5, 1.0, 8.0), Vector3(2.0, 2.0, 4.0), MAREUIL, "depuis_lacs", "Mareuil")
+	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).
+	_passage_cache("etage_2", Vector3(-20.0, 0.0, 20.0), "eau", {"animal": "loutre", "niveau": 11}, "dehors_2_bouteille")
 
 
 func _occupe(p: Vector3, ouverte: bool) -> bool:
