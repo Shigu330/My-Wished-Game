@@ -1,0 +1,163 @@
+extends MeshInstance3D
+## Cape en tissu d'un personnage (forme « cape » de donnees/apparences.json).
+##
+## Le maillage est fabriqué ici : une étoffe épaisse, arrondie autour du dos, qui s'évase
+## vers le bas, avec des plis réguliers et un ourlet un peu irrégulier. Elle bouge au vent
+## (shaders/cape.gdshader) et se soulève derrière le porteur quand il court : ce script mesure
+## sa vitesse et la passe au shader (« elan »).
+##
+## forme.cape = [largeur au col, largeur à l'ourlet, longueur], en mètres.
+## Réglages facultatifs de l'accessoire : « plis » (nombre), « profondeur_plis », « evasement »
+## (écart du bas par rapport au dos), « arrondi » (rayon autour du dos), « epaisseur »,
+## « couleur », « doublure » (couleur intérieure), « lisere » (couleur d'un liseré près du bas).
+## L'origine est au milieu du col ; la cape pend vers -Y, l'arrière est vers -Z.
+
+const SHADER_CAPE := preload("res://shaders/cape.gdshader")
+const SHADER_CONTOUR_CAPE := preload("res://shaders/cape_contour.gdshader")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+
+var _derniere := Vector3.ZERO
+var _elan := 0.0
+var _pret := false
+
+
+static func creer(acc: Dictionary) -> MeshInstance3D:
+	var f: Array = acc.get("forme", {}).get("cape", [0.34, 0.46, 0.6])
+	var cape: MeshInstance3D = (load("res://scripts/monde/cape.gd") as GDScript).new()
+	cape.name = str(acc.get("nom", "Cape"))
+	cape.mesh = _maillage(float(f[0]), float(f[1]), float(f[2]), acc)
+	var couleur := Donnees.couleur(acc.get("couleur"), Color(0.71, 0.28, 0.17))
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_CAPE
+	m.set_shader_parameter("couleur", couleur)
+	m.set_shader_parameter("couleur_doublure", Donnees.couleur(acc.get("doublure"), couleur.darkened(0.45)))
+	if acc.has("lisere"):
+		m.set_shader_parameter("couleur_lisere", Donnees.couleur(acc.get("lisere"), Color(0.79, 0.66, 0.38)))
+		m.set_shader_parameter("lisere", 1.0)
+	var contour := ShaderMaterial.new()
+	contour.shader = SHADER_CONTOUR_CAPE
+	m.next_pass = contour
+	cape.material_override = m
+	# Le mouvement sort un peu de la boîte d'origine : on l'élargit pour ne pas la voir disparaître.
+	cape.extra_cull_margin = 0.4
+	return cape
+
+
+func _process(delta: float) -> void:
+	var p := global_position
+	if not _pret:
+		_derniere = p
+		_pret = true
+		return
+	var v := Vector2(p.x - _derniere.x, p.z - _derniere.z).length() / maxf(delta, 0.0001)
+	_derniere = p
+	# Marche ~2 m/s : la cape se décolle un peu ; course ~5 m/s : elle vole derrière.
+	var cible := clampf((v - 0.3) / 5.0, 0.0, 1.0)
+	_elan = lerpf(_elan, cible, clampf(delta * (4.0 if cible > _elan else 1.6), 0.0, 1.0))
+	set_instance_shader_parameter("elan", _elan)
+
+
+## Position d'un point du tissu (u de gauche à droite, v du col à l'ourlet), face extérieure.
+static func _point(u: float, v: float, haut: float, bas: float, longueur: float, r: Dictionary) -> Vector3:
+	var largeur := lerpf(haut, bas, v)
+	var x := (u - 0.5) * largeur
+	# Arrondi autour du dos : les bords reviennent vers l'avant (+Z), le milieu reste derrière.
+	var rayon: float = r.arrondi
+	var angle := x / rayon
+	var pos := Vector3(rayon * sin(angle), 0.0, rayon * (1.0 - cos(angle)))
+	# L'étoffe s'écarte du dos en descendant, et se creuse en plis de plus en plus marqués.
+	var pli := 0.5 - 0.5 * cos(u * TAU * r.plis)
+	pos.z -= r.evasement * v * v + r.profondeur_plis * pli * (0.25 + 0.75 * v)
+	# Ourlet un peu irrégulier, plus long au milieu du dos.
+	var ourlet := (0.025 * sin(u * 23.0) + 0.04 * (1.0 - absf(u - 0.5) * 2.0)) * pow(v, 6.0)
+	pos.y = -v * longueur - ourlet
+	return pos
+
+
+static func _maillage(haut: float, bas: float, longueur: float, acc: Dictionary) -> ArrayMesh:
+	var mesh := _construire(haut, bas, longueur, acc, false)
+	# Le sens des triangles décide de celui des normales : on vérifie au milieu du dos que la
+	# face extérieure regarde bien vers l'arrière (-Z) ; sinon on refait le maillage à l'envers.
+	var arrays := mesh.surface_get_arrays(0)
+	var sommets: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normales: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var couleurs: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var cible := _point(0.5, 0.5, haut, bas, longueur, {"plis": float(acc.get("plis", 5)), "profondeur_plis": float(acc.get("profondeur_plis", 0.035)), "evasement": float(acc.get("evasement", 0.12)), "arrondi": float(acc.get("arrondi", 0.2))})
+	var meilleur := -1
+	var dist := INF
+	for k in sommets.size():
+		if couleurs[k].r < 0.5 and sommets[k].distance_to(cible) < dist:
+			dist = sommets[k].distance_to(cible)
+			meilleur = k
+	if meilleur >= 0 and normales[meilleur].z > 0.0:
+		mesh = _construire(haut, bas, longueur, acc, true)
+	return mesh
+
+
+static func _construire(haut: float, bas: float, longueur: float, acc: Dictionary, inverser: bool) -> ArrayMesh:
+	var r := {
+		"plis": float(acc.get("plis", 5)),
+		"profondeur_plis": float(acc.get("profondeur_plis", 0.035)),
+		"evasement": float(acc.get("evasement", 0.12)),
+		"arrondi": float(acc.get("arrondi", 0.2)),
+	}
+	var epaisseur := float(acc.get("epaisseur", 0.012))
+	var nu := 28
+	var nv := 18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Deux faces (dehors, puis doublure décalée vers le corps) et les tranches qui les relient :
+	# une étoffe fermée, pour que le contour noir l'entoure proprement.
+	var dehors := []
+	var dedans := []
+	for j in nv + 1:
+		var ligne_a := []
+		var ligne_b := []
+		for i in nu + 1:
+			var p := _point(float(i) / nu, float(j) / nv, haut, bas, longueur, r)
+			ligne_a.append(p)
+			ligne_b.append(p + Vector3(0.0, 0.0, epaisseur))
+		dehors.append(ligne_a)
+		dedans.append(ligne_b)
+	var ajouter := func(a: Vector3, ua: Vector2, b: Vector3, ub: Vector2, c: Vector3, uc: Vector2, interieur: float) -> void:
+		var sommets := [[a, ua], [c, uc], [b, ub]] if inverser else [[a, ua], [b, ub], [c, uc]]
+		for s in sommets:
+			st.set_color(Color(interieur, 0.0, 0.0))
+			st.set_uv(s[1])
+			st.add_vertex(s[0])
+	var uvp := func(i: int, j: int) -> Vector2: return Vector2(float(i) / nu, float(j) / nv)
+	for j in nv:
+		for i in nu:
+			# Face extérieure puis doublure : ordres inverses, pour des normales opposées.
+			ajouter.call(dehors[j][i], uvp.call(i, j), dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i], uvp.call(i, j + 1), 0.0)
+			ajouter.call(dehors[j][i + 1], uvp.call(i + 1, j), dehors[j + 1][i + 1], uvp.call(i + 1, j + 1), dehors[j + 1][i], uvp.call(i, j + 1), 0.0)
+			ajouter.call(dedans[j][i], uvp.call(i, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j][i + 1], uvp.call(i + 1, j), 1.0)
+			ajouter.call(dedans[j][i + 1], uvp.call(i + 1, j), dedans[j + 1][i], uvp.call(i, j + 1), dedans[j + 1][i + 1], uvp.call(i + 1, j + 1), 1.0)
+	# Tranches : bords gauche et droit (gauche et droit dans des sens opposés), col et ourlet.
+	for j in nv:
+		for i in [0, nu]:
+			var a: Vector3 = dehors[j][i]
+			var b: Vector3 = dehors[j + 1][i]
+			var c: Vector3 = dedans[j][i]
+			var d: Vector3 = dedans[j + 1][i]
+			if i == 0:
+				ajouter.call(a, uvp.call(i, j), b, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0)
+				ajouter.call(b, uvp.call(i, j + 1), d, uvp.call(i, j + 1), c, uvp.call(i, j), 0.0)
+			else:
+				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i, j + 1), 0.0)
+				ajouter.call(b, uvp.call(i, j + 1), c, uvp.call(i, j), d, uvp.call(i, j + 1), 0.0)
+	for i in nu:
+		for j in [0, nv]:
+			var a: Vector3 = dehors[j][i]
+			var b: Vector3 = dehors[j][i + 1]
+			var c: Vector3 = dedans[j][i]
+			var d: Vector3 = dedans[j][i + 1]
+			if j == nv:
+				ajouter.call(a, uvp.call(i, j), b, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0)
+				ajouter.call(b, uvp.call(i + 1, j), d, uvp.call(i + 1, j), c, uvp.call(i, j), 0.0)
+			else:
+				ajouter.call(a, uvp.call(i, j), c, uvp.call(i, j), b, uvp.call(i + 1, j), 0.0)
+				ajouter.call(b, uvp.call(i + 1, j), c, uvp.call(i, j), d, uvp.call(i + 1, j), 0.0)
+	st.index()
+	st.generate_normals()
+	return st.commit()

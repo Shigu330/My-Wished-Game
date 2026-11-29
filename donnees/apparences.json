@@ -16,8 +16,8 @@
 			"modele": "res://assets/personnages/kael.vrm",
 			"couleur": "#7B3A26",
 			"accessoires": [
-				{"nom": "Capeline", "os": "UpperChest", "forme": {"boite": [0.26, 0.42, 0.03]}, "couleur": "#B5482C", "position": [-0.12, -0.12, -0.12], "rotation": [-8, 0, -14]},
-				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"boite": [0.2, 0.03, 0.22]}, "couleur": "#B5482C", "position": [-0.13, 0.1, -0.01], "rotation": [0, 0, -18]},
+				{"nom": "Capeline", "os": "UpperChest", "forme": {"cape": [0.3, 0.42, 0.56]}, "couleur": "#9E3B24", "doublure": "#4A2418", "lisere": "#C9A961", "plis": 5, "profondeur_plis": 0.03, "evasement": 0.1, "arrondi": 0.17, "position": [-0.05, 0.13, -0.13], "rotation": [-6, 0, -10]},
+				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"sphere": [0.1]}, "echelle": [1.2, 0.45, 1.15], "couleur": "#9E3B24", "position": [-0.14, 0.13, -0.02], "rotation": [0, 0, -18]},
 				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},

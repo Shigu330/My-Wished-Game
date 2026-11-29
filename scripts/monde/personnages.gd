@@ -7,6 +7,7 @@ extends RefCounted
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
+const Cape := preload("res://scripts/monde/cape.gd")
 
 ## Animations humanoïdes (Quaternius, CC0), déjà converties au squelette standard de Godot.
 const ANIMATIONS := "res://assets/animations/UAL1_Standard.glb"
@@ -235,6 +236,8 @@ static func _objet(acc: Dictionary) -> Node3D:
 				return _ajuster_objet(o, _gabarit(forme), acc)
 	if forme.is_empty():
 		return null
+	if forme.has("cape"):
+		return Cape.creer(acc)
 	var mesh: Mesh
 	if forme.has("boite"):
 		var b := BoxMesh.new()
@@ -288,6 +291,8 @@ static func _objet(acc: Dictionary) -> Node3D:
 
 ## Encombrement [x, y, z] de la forme simple : l'objet .glb vient prendre sa place et sa taille.
 static func _gabarit(forme: Dictionary) -> Vector3:
+	if forme.has("cape"):
+		return Vector3(maxf(forme.cape[0], forme.cape[1]), forme.cape[2], 0.15)
 	if forme.has("boite"):
 		return Vector3(forme.boite[0], forme.boite[1], forme.boite[2])
 	if forme.has("cylindre"):
