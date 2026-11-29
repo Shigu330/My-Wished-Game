@@ -1134,7 +1134,7 @@ func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
 
 func _experience() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
-	var xp := int(groupe.get("xp", 40))
+	var xp := int(round(int(groupe.get("xp", 40)) * Partie.multiplicateur_xp))
 	# Éclats : 3 × niveau par ennemi vaincu (pas pour une bête apprivoisée, qui a rejoint l'équipe).
 	var eclats := 0
 	for c in combattants:

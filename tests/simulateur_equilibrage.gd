@@ -1,5 +1,5 @@
 ## Simulateur d'équilibrage (outil, pas une partie du jeu) : un héros seul + sa créature affrontent
-## les groupes du chemin principal, avec une IA simple, 5 graines par cas. Ne touche pas à la sauvegarde.
+## les groupes du chemin principal, avec une IA simple, 5 graines par cas (SIM_GRAINES=1000 pour 1 000 combats par cas). Ne touche pas à la sauvegarde.
 ## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
 ## SIM_CHAINE=1 : les PV restent d'un combat à l'autre, par tronçon entre deux repos (sanctuaire → Poste,
 ## feu de camp → Mère-Racine), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
@@ -59,7 +59,7 @@ func _initialize():
 	for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
 		for c in CHEMIN:
 			if filtre != "" and not c[0] in filtre.split(","): continue
-			for g in [1, 2, 3, 4, 5]:
+			for g in range(1, int(OS.get_environment("SIM_GRAINES")) + 1 if OS.get_environment("SIM_GRAINES") != "" else 6):
 				cas.append([h, c[0], c[1], c[2], g])
 	Engine.time_scale = 30.0
 	_lancer()

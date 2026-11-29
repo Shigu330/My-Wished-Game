@@ -335,6 +335,8 @@ func _enregistrer_commandes() -> void:
 	ajouter_commande("succes", _cmd_succes, "succes", "Succès débloqués.")
 	ajouter_commande("reserve", _cmd_reserve, "reserve", "Créatures capturées en réserve.")
 	ajouter_commande("bestiaire", _cmd_bestiaire, "bestiaire", "Animaux vus et capturés.")
+	ajouter_commande("combat", _cmd_combat, "combat <groupe>", "Lance un combat précis (ids : « liste groupes »), puis revient ici.", true)
+	ajouter_commande("xp_x", _cmd_xp_x, "xp_x <facteur>", "Multiplie l'expérience des combats (1 = normal, 10 pour tester vite). Pas gardé dans la sauvegarde.", true)
 	ajouter_commande("liste", _cmd_liste, "liste <elements|competences|combattants|groupes>", "Liste les identifiants d'un fichier de données.")
 	ajouter_commande("mods", _cmd_mods, "mods", "Mods chargés.")
 	ajouter_commande("recharger", _cmd_recharger, "recharger", "Relit les données et les mods (pris en compte au prochain combat).")
@@ -523,6 +525,24 @@ func _cmd_zone(a: Array) -> String:
 		return "Zones : " + ", ".join(Partie.ZONES.keys())
 	Partie.changer_zone(get_tree(), Partie.ZONES[a[0]], a[1] if a.size() > 1 else "depart")
 	return "Direction %s." % a[0]
+
+
+func _cmd_combat(a: Array) -> String:
+	if a.is_empty() or Donnees.entree("groupes", "groupes", a[0]).is_empty():
+		return "Usage : combat <groupe> (ids : « liste groupes »)"
+	var sc := get_tree().current_scene
+	if sc == null or sc.scene_file_path.ends_with("arene.tscn"):
+		return "Impossible pendant un combat."
+	var heros := get_tree().get_first_node_in_group("heros") as Node3D
+	basculer_console()
+	Partie.lancer_combat(get_tree(), sc.scene_file_path, heros.global_position if heros else Vector3.ZERO, "", a[0])
+	return "Combat : %s." % a[0]
+
+
+func _cmd_xp_x(a: Array) -> String:
+	if not a.is_empty():
+		Partie.multiplicateur_xp = maxf(0.0, float(a[0]))
+	return "Expérience des combats × %s." % str(Partie.multiplicateur_xp)
 
 
 func _cmd_pos(a: Array) -> String:

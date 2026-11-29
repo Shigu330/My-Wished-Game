@@ -168,6 +168,8 @@ static var sans_sauvegarde := false  # outils de mesure et tests : ne jamais éc
 static var combat_retour_zone := ""
 static var combat_retour_position := Vector3.ZERO
 static var combat_ennemi := ""
+## Outil de test (console « xp_x ») : multiplie l'expérience des combats. Jamais sauvegardé.
+static var multiplicateur_xp := 1.0
 ## Groupe d'ennemis à affronter (identifiant de donnees/groupes.json).
 static var combat_groupe := ""
 ## Graine du hasard du prochain combat (0 = au hasard). En ligne, l'hôte la choisit.

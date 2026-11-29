@@ -63,6 +63,7 @@ func _ready() -> void:
 				m.onglet_depart = rub[1]
 				sc0.add_child(m))
 	_bouton_options = _bouton(col, "Options", _ouvrir_options)
+	_bouton(col, "Donner mon avis", func(): add_child(load("res://scripts/menu/ecran_retours.gd").new()))
 	_bouton(col, "Sauvegarder", func():
 		_sauver()
 		_info.text = "Partie sauvegardée (emplacement %d)." % Partie.emplacement)

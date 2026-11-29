@@ -237,6 +237,10 @@ func _interface() -> void:
 	continuer.text = "Continuer à explorer l'étage 1"
 	continuer.pressed.connect(_continuer)
 	_boutons.add_child(continuer)
+	var avis := Button.new()
+	avis.text = "Donner mon avis"
+	avis.pressed.connect(func(): add_child(load("res://scripts/menu/ecran_retours.gd").new()))
+	_boutons.add_child(avis)
 	var menu := Button.new()
 	menu.text = "Menu principal"
 	menu.pressed.connect(func(): get_tree().change_scene_to_file.call_deferred(MENU))

@@ -448,6 +448,10 @@ func _montrer(i: int) -> void:
 		retour.text = "Retourner dans la tour"
 		retour.pressed.connect(func(): Partie.changer_zone(get_tree(), PORTE, "depuis_qg"))
 		_boutons.add_child(retour)
+		var avis := Button.new()
+		avis.text = "Donner mon avis"
+		avis.pressed.connect(func(): add_child(load("res://scripts/menu/ecran_retours.gd").new()))
+		_boutons.add_child(avis)
 		var menu := Button.new()
 		menu.text = "Menu principal"
 		menu.pressed.connect(func(): get_tree().change_scene_to_file.call_deferred(MENU))

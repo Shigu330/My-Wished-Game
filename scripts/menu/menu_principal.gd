@@ -473,6 +473,7 @@ func _afficher_mods() -> void:
 func _afficher_credits() -> void:
 	_vider("Crédits")
 	_bouton("Revoir l'intro", _jouer_intro)
+	_bouton("Donner mon avis", func(): add_child(load("res://scripts/menu/ecran_retours.gd").new()))
 	for s in Donnees.valeur("credits", "sections", []):
 		_sous_titre(str(s.get("titre", "")))
 		_texte("\n".join(s.get("lignes", [])), 17)
