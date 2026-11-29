@@ -1135,6 +1135,18 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 			return
 
 
+## Alignement moyen de l'équipe : bon, neutre ou chaos.
+func _alignement_equipe() -> String:
+	var eq := Partie.equipe_active()
+	if eq.is_empty():
+		return "neutre"
+	var t := 0
+	for h in eq:
+		t += Partie.jauge_alignement(str(h))
+	var m := float(t) / eq.size()
+	return "bon" if m >= Partie.SEUIL_ALIGNEMENT else ("chaos" if m <= -Partie.SEUIL_ALIGNEMENT else "neutre")
+
+
 ## Première variante dont la condition tient : si (drapeau vrai), si_non (drapeau faux), si_valeur [drapeau, valeur].
 func _replique_palier(variantes: Array) -> Array:
 	for v in variantes:
@@ -1143,6 +1155,10 @@ func _replique_palier(variantes: Array) -> Array:
 		if v.has("si_non") and Partie.drapeaux.get(str(v.si_non), false):
 			continue
 		if v.has("si_valeur") and str(Partie.drapeaux.get(str(v.si_valeur[0]), "")) != str(v.si_valeur[1]):
+			continue
+		if v.has("alignement") and _alignement_equipe() != str(v.alignement):
+			continue
+		if v.has("au_moins_sorts") and Partie.compter_sorts(str(v.au_moins_sorts[0])) < int(v.au_moins_sorts[1]):
 			continue
 		return v.get("lignes", [])
 	return []

@@ -1,0 +1,14 @@
+{
+	"_doc": "Réactions des personnages qui restent en place et changent avec nos choix (Scénario › Ysolde). Chaque liste est un ensemble de variantes : la première dont toutes les conditions tiennent est dite. Conditions : si (drapeau vrai), si_non (drapeau faux ou absent), si_valeur [drapeau, valeur], alignement (bon, neutre, chaos : moyenne de l'équipe), au_moins_sorts [sort, n] (gardiens libérés, honorés ou absorbés). Un mod peut ajouter des variantes.",
+	"ysolde": [
+		{"si_valeur": ["sort_mere_racine", "absorbe"], "lignes": ["Ysolde recule d'un pas quand tu approches. Sa main est sur son arc, même si elle ne le lève pas.", "« Le bois s'est tu, le jour où tu as bu la Mère-Racine. Les oiseaux aussi. »", "« Je t'ai appris à marcher sans casser une branche. Je ne sais plus qui tu es. »"]},
+		{"alignement": "chaos", "au_moins_sorts": ["absorbe", 3], "lignes": ["Ysolde ne te regarde pas en face. Elle regarde ta créature, longtemps.", "« On raconte des choses, en bas. Que les gardiens tombent et ne se relèvent pas. Que tu en sors plus grand, à chaque fois. »", "« Je t'ai vu grandir. J'ai peur de ce que tu deviens. »"]},
+		{"alignement": "chaos", "lignes": ["« Tu as le regard dur, maintenant. Comme les éclaireurs de l'Empire. »", "« Je ne te fais pas la leçon. Mais souviens-toi d'où tu viens, petit. Le bois, lui, s'en souvient. »"]},
+		{"alignement": "bon", "au_moins_sorts": ["libere", 3], "lignes": ["Ysolde sourit, et c'est rare. « Les gardiens libres passent parfois au-dessus du bois. On les entend, la nuit. »", "« Le gris recule autour du Cercle. Trois arbres ont refait des feuilles. C'est toi, ça. »", "« Je suis fière de toi. Ne le répète à personne, j'ai une réputation. »"]},
+		{"alignement": "bon", "lignes": ["« On parle de toi au hameau. En bien, pour une fois. »", "« Continue comme ça. Et mange quelque chose, tu as maigri. »"]},
+		{"si_valeur": ["sort_mere_racine", "libere"], "lignes": ["« La Mère-Racine est partie. Le bois a soupiré quand elle est partie, comme un vieux qui pose son sac. »", "« C'est vide, sans elle. Mais c'est un vide propre. »"]},
+		{"si_valeur": ["sort_mere_racine", "honore"], "lignes": ["« La Mère-Racine est toujours là, au bout de la Montée. Elle garde l'escalier, mais elle te laisse passer. »", "« Tu as su la respecter sans la briser. Beaucoup n'auraient pas su. »"]},
+		{"si": "palier_etage_2", "lignes": ["« Alors c'est vrai, il y a un monde au-dessus. Et de l'eau qui ne finit pas, d'après Bastien. »", "« Reviens me raconter. Et reviens entier. »"]},
+		{"lignes": ["« Le bois est calme, aujourd'hui. Trop calme. »", "« Va. Et fais attention aux sangliers de l'ouest. »"]}
+	]
+}

@@ -88,6 +88,10 @@ func _construire_decor() -> void:
 			"E : parler", func():
 				if Quetes.etat("arbres_ysolde") == "":
 					await Quetes._dire(get_tree().get_first_node_in_group("boite_dialogue"), "Ysolde", Array(lignes_ysolde))
+				elif Quetes.finie("arbres_ysolde"):
+					# Ensuite, elle change avec nos choix : fière, inquiète ou effrayée (donnees/reactions.json).
+					await _dire("Ysolde", _replique_palier(Donnees.valeur("reactions", "ysolde", [])))
+					return
 				await Quetes.parler(self, "arbres_ysolde", "Ysolde"))
 
 	# Les cinq arbres morts autour du Cercle : le gris qui gagne (la quête d'Ysolde les fait compter).
