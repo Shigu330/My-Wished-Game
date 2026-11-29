@@ -29,6 +29,15 @@ static func enregistrer_tous() -> void:
 	var t: Dictionary = Partie.drapeaux.get("butin_objets", {})
 	for id in t:
 		Donnees.ajouter("objets", "objets", str(id), t[id])
+	# Sauvegarde d'avant les Reliques : un gardien déjà vaincu donne la sienne au chargement.
+	var par_sort := {"sort_mere_racine": "mere_racine", "sort_ondoire": "ondoire", "sort_mur": "le_mur", "sort_molosse": "molosse_de_braise",
+		"sort_haute_aile": "haute_aile", "sort_coeur_orage": "coeur_orage", "sort_ainee": "ainee"}
+	var rel: Dictionary = Donnees.valeur("butin", "reliques", {})
+	for drap in par_sort:
+		var id_r := str(rel.get(par_sort[drap], ""))
+		if Partie.drapeaux.has(drap) and id_r != "" and not Partie.drapeaux.get("relique_" + id_r, false):
+			Partie.drapeaux["relique_" + id_r] = true
+			Partie.ajouter_objet(id_r, 1)
 
 
 static func _tirer_cle(table: Dictionary, rng: RandomNumberGenerator) -> String:
