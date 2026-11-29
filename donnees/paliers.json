@@ -1,0 +1,82 @@
+{
+	"_doc": "Scénario › Écrits pour marcher seuls ou ensemble. « solitaire » : en Solitaire, les Appelés déjà délivrés attendent au palier de chaque étage et racontent leur route ; chaque entrée est une liste de variantes, la première dont la condition tient est dite (si : drapeau vrai, si_non : drapeau faux ou absent, si_valeur : [drapeau, valeur]). « compagnie » : en Compagnie, une petite scène entre deux Appelés de l'équipe, une fois par palier (la première dont la paire est dans l'équipe). Un mod peut ajouter des répliques.",
+	"solitaire": {
+		"aren": {
+			"etage_2": [{"lignes": ["Tu es monté aussi. Bien.", "Les Mareux m'ont pris pour un noyé revenu des Abysses. J'ai porté leurs nasses deux jours pour qu'ils changent d'avis.", "Joran est passé par cet escalier, il y a six ans. Je le sens. Je continue."]}],
+			"etage_3": [{"lignes": ["La roche est creusée partout. Des gens travaillent là-dessous, enchaînés.", "Si Joran est vivant, il est ici. Je ne remonterai pas sans savoir."]}],
+			"etage_4": [
+				{"si": "joran_mort", "lignes": ["Joran est mort. Je l'ai vu tomber.", "J'ai passé six ans à me dire qu'il était quelque part. Maintenant je sais où.", "Je vais monter quand même. Il aurait voulu voir le haut de la tour."]},
+				{"si": "joran_libre", "lignes": ["Joran est libre. Il mène les Cavés, maintenant. Il ne veut pas rentrer.", "J'ai voulu le ramener de force. Il m'a regardé comme notre père le regardait.", "Alors je l'ai laissé choisir. C'est la chose la plus dure que j'aie faite."]},
+				{"lignes": ["Je n'ai pas trouvé Joran. Les galeries sont trop gardées pour un seul homme.", "Si tu repasses par la Fracture… regarde dans les cachots. Pour moi."]}
+			],
+			"etage_5": [{"lignes": ["Il fait chaud à crever, ici. Je tiens la porte des forges pour ceux qui fuient la Fosse.", "Toi, tu avances vite. Ne laisse personne derrière, d'accord ?"]}],
+			"etage_6": [{"lignes": ["Le vent m'a presque jeté des passerelles. J'ai attaché tout le monde avec une corde.", "On me dit trop prudent. Ceux que j'ai attachés sont encore là."]}],
+			"etage_7": [{"lignes": ["Le Faîte. Après, il n'y a plus que le ciel et l'Empire.", "Je reste au palier. Si tu redescends blessé, il faudra quelqu'un pour te porter."]}]
+		},
+		"kael": {
+			"etage_2": [{"lignes": ["Tiens, tiens. Tu traînais encore en bas ?", "J'ai battu trois brochets plus gros que moi. Les Mareux m'ont donné un surnom que je ne répéterai pas.", "L'aigle sur les pièces des noyés… c'est eux qui ont tué ma mère. Je le sais."]}],
+			"etage_3": [{"lignes": ["Il y a un garçon dans les mines. Sorin. Sa créature est collée à lui, grise, morte à moitié.", "Il se bat comme moi. Avec colère. Ça m'a fait peur, et je déteste avoir peur."]}],
+			"etage_4": [{"lignes": ["Plus haut, il y a une arène : la Fosse. Les gens paient pour voir des Appelés se battre.", "Je vais m'inscrire. Ne fais pas cette tête. Il faut bien que quelqu'un leur montre."]}],
+			"etage_5": [
+				{"si_valeur": ["dilemme_fournaises", "retourner"], "lignes": ["Tu as retourné la Fosse. La foule s'est levée contre Brasque. J'ai pleuré, ne le dis à personne.", "Je reste avec les Forgerons. Je leur apprends à tenir une lame. Personne ne viendra plus les prendre."]},
+				{"si_valeur": ["dilemme_fournaises", "champion"], "lignes": ["Champion de l'Empire, hein. La lame grise te va bien.", "J'ai failli dire oui aussi. La foule, les soldats qui s'écartent… c'est doux, la force.", "Fais attention. On devient vite ce qu'on haïssait."]},
+				{"si_valeur": ["dilemme_fournaises", "titre"], "lignes": ["Tu as gagné le titre. Moi, j'ai perdu en demi-finale contre un dresseur et son molosse.", "Je m'entraîne. La prochaine fois, c'est moi qu'ils acclameront."]},
+				{"lignes": ["La Fosse m'attend encore. Je m'entraîne avant d'y descendre.", "Tu viendras me regarder ? Juste pour huer les autres."]}
+			],
+			"etage_6": [{"lignes": ["Les Hauts-Vents, c'est trop calme. Des vieux qui gardent des livres.", "Il paraît que les bâtisseurs n'étaient pas des héros. Ça ne m'étonne pas. Personne ne l'est."]}],
+			"etage_7": [{"lignes": ["C'est la dernière marche. Après, l'Empire.", "Si tu tombes là-haut, je viendrai te chercher. Et je te le reprocherai toute ta vie."]}]
+		},
+		"sena": {
+			"etage_2": [{"lignes": ["Regarde ces marques sur les écluses : c'est l'écriture des bâtisseurs. Elle dit « niveau d'eau du troisième âge ».", "Les Mareux croient qu'ils sont seuls au monde. Je n'ai pas eu le cœur de leur dire le contraire."]}],
+			"etage_3": [{"lignes": ["Les mines suivent des veines de cristal tracées à l'avance. Quelqu'un a construit la tour pour qu'on la vide.", "Mère Hulotte disait que les bâtisseurs étaient des sages. Je commence à douter."]}],
+			"etage_4": [{"lignes": ["Les forges brûlent du cristal, comme les lampes impériales. J'ai copié trois inscriptions.", "Plus haut, il y a une archive. Si la vérité existe quelque part, elle est là."]}],
+			"etage_5": [{"lignes": ["Les Veilleurs m'ont laissé entrer dans le premier cercle de l'Archive. J'ai lu jusqu'à ne plus voir clair.", "Ce que les bâtisseurs ont fait… je ne suis pas prêt à te le dire. Lis-le toi-même."]}],
+			"etage_6": [
+				{"si_valeur": ["dilemme_vents", "dire"], "lignes": ["Tu as fait parler les cristaux. Toute la tour a entendu.", "Je vais l'écrire, maintenant. La vraie histoire. Et je l'enseignerai, même à ceux qui ne veulent pas l'entendre."]},
+				{"si_valeur": ["dilemme_vents", "garder"], "lignes": ["Tu as gardé le secret. Les Veilleurs m'ont proposé de rester avec eux.", "Je crois que je vais accepter. Quelqu'un doit garder le savoir, même s'il pèse."]},
+				{"si_valeur": ["dilemme_vents", "pomper"], "lignes": ["Tu as pris la méthode des bâtisseurs. Je l'ai lue aussi.", "Ils ont échoué parce qu'ils étaient trop peu. Nous, on pourrait finir leur œuvre. En mieux.", "…Pourquoi tu me regardes comme ça ?"]},
+				{"lignes": ["L'Archive est encore fermée pour moi. J'attends que les Veilleurs me fassent confiance.", "Si tu y entres avant moi, dis-moi ce que tu as lu. Tout."]}
+			],
+			"etage_7": [{"lignes": ["Les bâtisseurs ont écrit leur nom sur la dernière porte. Je l'ai lu.", "Je ne te le dirai pas. Certaines vérités se lisent seul."]}]
+		},
+		"lys": {
+			"etage_2": [{"lignes": ["J'ai soigné un pêcheur qui s'était pris un hameçon dans la main. Il m'a donné une écaille d'argent.", "Le bois fanait en bas. Ici, c'est l'eau qui est fatiguée. Je le sens."]}],
+			"etage_3": [{"lignes": ["Les Cavés ont des mains en sang. Je soigne, je soigne, et le lendemain tout recommence.", "À quoi sert un soin, si on renvoie les gens à la mine ?"]}],
+			"etage_4": [{"lignes": ["J'ai trouvé un coin calme près des forges et j'y ai mis des lits.", "Personne ne m'a demandé de le faire. Personne ne me demande jamais."]}],
+			"etage_5": [{"lignes": ["Le vent ici emporte les cendres. On respire mieux.", "J'ai rencontré une femme du Ciel captif. Hesk. Sa fille est malade, et elle pompe le cristal pour la soigner."]}],
+			"etage_6": [{"lignes": ["Les pompes tirent sur le cœur de la tour. Mon soin aussi, je crois.", "Chaque fois que je soigne, quelque part, quelque chose s'éteint un peu. Je ne sais pas encore quoi en faire."]}],
+			"etage_7": [
+				{"si": "pompes_partagees", "lignes": ["Tu as partagé les pompes. Hesk a pleuré dans mes bras.", "J'ai appris à soigner en rendant autant que je prends. C'est plus lent. C'est juste."]},
+				{"si_valeur": ["dilemme_orage", "surcharger"], "lignes": ["Les pompes ont sauté. Le ciel a tremblé pendant une heure.", "Hesk a perdu son travail, sa fille a encore besoin de cristal. Je la soigne quand même. Je prends où je peux.", "Ne me demande pas où."]},
+				{"lignes": ["Je reste au palier. Il y a toujours des blessés, et j'ai encore les mains.", "Monte. Je serai là si tu redescends."]}
+			]
+		}
+	},
+	"compagnie": {
+		"etage_2": [
+			{"paire": ["aren", "kael"], "lignes": [["Kael", "On aurait pu passer l'étang à la nage au lieu de faire tout ce détour."], ["Aren", "Et laisser les créatures en arrière ? Non."], ["Kael", "Tu vas nous faire mourir de vieillesse, Aren."], ["Aren", "Au moins, on mourra tous ensemble."]]},
+			{"paire": ["sena", "lys"], "lignes": [["Sena", "Les Mareux croient que les Abysses sont sous l'eau. On devrait leur dire la vérité."], ["Lys", "Laquelle ? Que leur monde est un étage d'une tour ? Ça les guérirait de quoi ?"], ["Sena", "De l'ignorance."], ["Lys", "Ce n'est pas une maladie, Sena. Pas toujours."]]}
+		],
+		"etage_3": [
+			{"paire": ["sena", "lys"], "lignes": [["Lys", "Tu as recopié les inscriptions des mines toute la nuit."], ["Sena", "Il faut savoir qui a creusé ces veines, et pourquoi."], ["Lys", "Les Cavés ont faim, et toi tu lis les murs."], ["Sena", "Si personne ne lit les murs, ils auront faim pour toujours."]]},
+			{"paire": ["aren", "kael"], "lignes": [["Kael", "Ton frère est peut-être là-dessous."], ["Aren", "Je sais."], ["Kael", "Alors on fonce. Pas de détour cette fois."], ["Aren", "…Cette fois, oui. On fonce."]]}
+		],
+		"etage_4": [
+			{"paire": ["kael", "lys"], "lignes": [["Lys", "Tu as encore le poing en sang. Montre."], ["Kael", "C'est rien. Le mur m'a regardée de travers."], ["Lys", "Tu frappes les murs parce que tu ne peux pas frapper l'Empire."], ["Kael", "…Soigne et tais-toi, d'accord ?"]]},
+			{"paire": ["aren", "sena"], "lignes": [["Sena", "Les forges brûlent du cristal pur. Ça devrait être interdit."], ["Aren", "Par qui ?"], ["Sena", "…Je ne sais pas. Par quelqu'un de sage."], ["Aren", "On n'en a pas croisé beaucoup."]]}
+		],
+		"etage_5": [
+			{"paire": ["aren", "sena"], "lignes": [["Aren", "Tu marches devant depuis ce matin. D'habitude, tu traînes."], ["Sena", "L'Archive est ici. Toute la vérité sur les bâtisseurs."], ["Aren", "Et si elle ne te plaît pas ?"], ["Sena", "Alors elle sera vraie quand même."]]},
+			{"paire": ["kael", "sena"], "lignes": [["Kael", "Tu as l'air malade. C'est le vent ?"], ["Sena", "C'est ce que j'ai lu."], ["Kael", "Raconte. Je promets de ne pas rire."], ["Sena", "Tu ne riras pas."]]}
+		],
+		"etage_6": [
+			{"paire": ["kael", "sena"], "lignes": [["Kael", "Les bâtisseurs ont laissé les autres dehors. Et l'Empire, c'est leurs enfants."], ["Sena", "Oui."], ["Kael", "Alors ma mère est morte pour une vieille rancune."], ["Sena", "Ta mère est morte à cause de gens qui ont choisi de tuer. Pas à cause d'un livre."]]},
+			{"paire": ["aren", "lys"], "lignes": [["Lys", "Les pompes tirent sur le cœur de la tour. Mon soin aussi."], ["Aren", "Alors arrête de nous soigner."], ["Lys", "Tu dis ça parce que tu as peur pour moi."], ["Aren", "Je dis ça parce que je ne veux plus perdre personne. Toi comprise."]]}
+		],
+		"etage_7": [
+			{"paire": ["aren", "lys"], "lignes": [["Aren", "Quoi qu'il y ait derrière la Porte, on rentre ensemble."], ["Lys", "Et si certains ne veulent pas rentrer ?"], ["Aren", "Alors je les laisserai partir. J'ai appris ça à la Fracture."]]},
+			{"paire": ["aren", "kael"], "lignes": [["Kael", "Dernier étage. Tu vas encore me dire d'être prudente ?"], ["Aren", "Non. Cette fois, frappe fort."], ["Kael", "Qui es-tu et qu'as-tu fait d'Aren ?"]]},
+			{"paire": ["sena", "lys"], "lignes": [["Sena", "Quand tout sera fini, j'écrirai ce qui s'est passé. Toi comprise."], ["Lys", "Écris aussi ce que ça a coûté. Pas seulement ce qu'on a gagné."]]}
+		]
+	}
+}

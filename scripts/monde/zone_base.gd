@@ -1082,6 +1082,70 @@ func _cristal_palier(pos: Vector3) -> void:
 	tw.tween_property(cristal, "rotation:y", TAU, 6.0).from(0.0)
 	carte.append({"type": "passage", "pos": pos, "texte": "Palier", "ouvert": true})
 	_ajouter_lieu("Cristal de palier", PackedStringArray(), pos, "E : voyager", func(): await _voyager(id_etage), 2.6)
+	_appeles_palier(id_etage, pos)
+
+
+## Les autres Appelés au palier (donnees/paliers.json). En Solitaire, ceux qu'on a délivrés attendent là
+## et racontent leur route ; en Compagnie, une petite scène entre deux Appelés de l'équipe, une fois.
+func _appeles_palier(id_etage: String, pos: Vector3) -> void:
+	if Partie.mode_solo == "seul":
+		var eq := Partie.equipe_active()
+		var absents: Array = []
+		for id in Donnees.valeur("groupes", "equipe_depart", []):
+			if not str(id) in eq:
+				absents.append(str(id))
+		var rencontres := ["appele_delivre", "appele_bassins", "appele_fracture"]
+		var k := 0
+		for i in mini(absents.size(), rencontres.size()):
+			if not Partie.drapeaux.get(rencontres[i], false):
+				continue
+			var id: String = absents[i]
+			var lignes := _replique_palier(Donnees.valeur("paliers", "solitaire", {}).get(id, {}).get(id_etage, []))
+			if lignes.is_empty():
+				continue
+			var nom := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+			var p := _place_libre(pos + Vector3(-2.4 + 2.4 * k, 0.0, 2.6), 1.2)
+			_ajouter_pnj(nom, PackedStringArray(lignes), p, Color(0.62, 0.89, 0.88), 0.0, Personnages.apparence_combattant(id))
+			k += 1
+		return
+	var cle := "scene_palier_" + id_etage
+	if Partie.drapeaux.get(cle, false):
+		return
+	var eq2 := Partie.equipe_active()
+	for sc in Donnees.valeur("paliers", "compagnie", {}).get(id_etage, []):
+		var paire: Array = sc.get("paire", [])
+		if paire.all(func(x): return str(x) in eq2):
+			var noms := paire.map(func(x): return str(Donnees.entree("combattants", "combattants", str(x)).get("nom", x)))
+			var scene: Dictionary = sc
+			_ajouter_lieu("%s et %s" % noms, PackedStringArray(), _place_libre(pos + Vector3(0.0, 0.0, 2.8), 1.2), "E : écouter", func():
+				if Partie.drapeaux.get(cle, false):
+					await _dire("Palier", ["Ils se taisent. Tout a été dit pour cette fois."])
+					return
+				Partie.drapeaux[cle] = true
+				var bloc: Array = []
+				var qui := ""
+				for l in scene.get("lignes", []):
+					if str(l[0]) != qui and not bloc.is_empty():
+						await _dire(qui, bloc)
+						bloc = []
+					qui = str(l[0])
+					bloc.append(str(l[1]))
+				if not bloc.is_empty():
+					await _dire(qui, bloc), 2.0)
+			return
+
+
+## Première variante dont la condition tient : si (drapeau vrai), si_non (drapeau faux), si_valeur [drapeau, valeur].
+func _replique_palier(variantes: Array) -> Array:
+	for v in variantes:
+		if v.has("si") and not Partie.drapeaux.get(str(v.si), false):
+			continue
+		if v.has("si_non") and Partie.drapeaux.get(str(v.si_non), false):
+			continue
+		if v.has("si_valeur") and str(Partie.drapeaux.get(str(v.si_valeur[0]), "")) != str(v.si_valeur[1]):
+			continue
+		return v.get("lignes", [])
+	return []
 
 
 func _voyager(ici: String) -> void:
