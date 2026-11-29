@@ -180,7 +180,11 @@ static func bonus(id: String) -> Dictionary:
 		for s in pm:
 			mods.append([str(s), float(pm[s]), "Possédé (Emprise 100)"])
 		speciaux["possede"] = float(regles("emprise").get("possede_chance", 10))
-	var voie := str(load("res://scripts/systeme/voies.gd").etat(id).get("voie", ""))
+	var V = load("res://scripts/systeme/voies.gd")
+	var voie := str(V.etat(id).get("voie", ""))
+	# Voie du Pacte en sommeil (l'alignement du héros a changé) : ses bonus aussi.
+	if V.en_sommeil(id, voie):
+		voie = ""
 	var pacte: Dictionary = regles("voies_pacte")
 	# Porte-Serment : les Serments donnent 50 % de plus.
 	var mult_serment := 1.0 + (float(pacte.get("porte_serment", {}).get("serments_bonus", 0.5)) if voie == "porte_serment" else 0.0)
