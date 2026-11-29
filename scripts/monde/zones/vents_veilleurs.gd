@@ -115,6 +115,9 @@ func _parler_aila() -> void:
 	if _banni():
 		await _dire("Aïla", ["Tu as volé la méthode. Tu as fait ce qu'ils ont fait.", "Quitte mon île."])
 		return
+	if str(Partie.drapeaux.get("champion_service", "")) == "rendu" and not Partie.drapeaux.get("aila_service", false):
+		Partie.drapeaux["aila_service"] = true
+		await _dire("Aïla", ["Des soldats ont été vus sur le sentier de l'Archive. Ils connaissaient le chemin. Ils connaissaient le mot.", "Quelqu'un leur a donné. Je ne te demande pas qui. Je te regarde, c'est tout."])
 	await Quetes.parler(self, "plumes_migrateurs", "Aïla")
 	match str(Partie.drapeaux.get("dilemme_vents", "")):
 		"garder":

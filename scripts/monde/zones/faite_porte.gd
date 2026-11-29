@@ -258,6 +258,11 @@ func _scene_legate() -> void:
 	]
 	if Partie.compter_sorts("absorbe") >= 4:
 		lignes.append("« … Mais tu as bu tes gardiens, toi aussi. Je le sens d'ici. Nous ne sommes pas si différents. »")
+	match str(Partie.drapeaux.get("champion_service", "")):
+		"rendu":
+			lignes.append("« Le champion de la Fosse. Tu m'as donné l'Archive, et tu viens quand même me barrer la route ? Tu joues sur deux tables, Appelé. »")
+		"rompu":
+			lignes.append("« Brasque t'avait fait champion. Et tu as tiré l'épée sur mes officiers. Je n'aime pas les dettes impayées. »")
 	if Partie.drapeaux.get("sorin_sauve", false):
 		lignes.append("Sorin sort de derrière toi, l'épée à la main. La Légate le regarde à peine. « Toi. Tu aurais dû rester à terre. »")
 	if Quetes_finie("colliers_faitiers"):

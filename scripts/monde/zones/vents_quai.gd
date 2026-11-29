@@ -5,6 +5,7 @@ extends "res://scripts/monde/zone_base.gd"
 
 const Mine := preload("res://scripts/monde/mine.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
+const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const VEILLEURS := "res://scenes/zones/vents_veilleurs.tscn"
 const ESCALIER := Vector3(20.0, 0.0, 21.0)
 const BARGE := Vector3(22.0, 0.0, -12.0)
@@ -53,10 +54,62 @@ func _construire_decor() -> void:
 		"Sans la barge, personne ne va au nid. Le vent jette tout le monde dans le vide.",
 	]), BARGE + Vector3(-7.0, 0.0, 5.0), Color(0.55, 0.30, 0.28), 1.5, Personnages.apparence_combattant("matelot_imperial"))
 	_ajouter_ennemi("quai_matelots", Vector3(8.0, 0.0, -2.0), "matelots_quai")
+	_champion_service()
 	_plume("quai_plume", Vector3(-22.0, 0.0, 4.0))
 	_gravure("quai", BARGE + Vector3(-4.0, 0.0, -5.0), 0.0)
 	_coffre("quai", Vector3(26.0, 0.0, 26.0), {"pano_plume_corps": 1, "grand_baume": 2, "remede": 1, "eclats": 220}, -PI * 0.75)
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), VEILLEURS, "depuis_quai", "Sanctuaire des Veilleurs")
+
+
+## Champion de l'Empire (choix de la Fosse) : l'Empire réclame le service promis.
+const OFFICIER := Vector3(14.0, 0.0, 15.0)
+
+
+func _champion_service() -> void:
+	if str(Partie.drapeaux.get("dilemme_fournaises", "")) != "champion":
+		return
+	var service := str(Partie.drapeaux.get("champion_service", ""))
+	if service == "rompu":
+		if not "quai_officier" in Partie.ennemis_vaincus:
+			_ajouter_ennemi("quai_officier", OFFICIER, "matelots_quai")
+		return
+	if service == "rendu":
+		_ajouter_pnj("Officier de la Légate", PackedStringArray([
+			"« Le chemin de l'Archive. La Légate n'oubliera pas, champion. »",
+			"Les matelots s'écartent sur ton passage, et te saluent du poing sur la poitrine.",
+		]), OFFICIER, Color(0.65, 0.18, 0.22), 0.0, Personnages.apparence_combattant("matelot_imperial"))
+		return
+	_ajouter_pnj("Officier de la Légate", PackedStringArray(), OFFICIER, Color(0.65, 0.18, 0.22), 0.0, Personnages.apparence_combattant("matelot_imperial"),
+		"E : écouter", _service_demande)
+
+
+func _service_demande() -> void:
+	heros.bloque = true
+	await _dire("Officier de la Légate", [
+		"« Champion. Brasque disait que tu tiens parole. Voici le service. »",
+		"« Les Veilleurs cachent une Archive au-dessus du sanctuaire. La Légate veut le chemin, et le mot qui ouvre la porte. »",
+		"« Donne-les, et ces matelots te saluent jusqu'au sommet. Refuse… et tu n'es plus champion de rien. »",
+	])
+	var i := await BoiteChoix.demander(self, "Le service promis à l'Empire",
+		"Le double jeu de la Fosse arrive à son terme : l'Empire réclame sa dette.",
+		[
+			{"texte": "Rendre le service", "detail": "Donner le chemin de l'Archive. L'Empire paie bien, les matelots du quai te laissent passer, mais les Veilleurs le sauront. · Alignement : Chaos −5"},
+			{"texte": "Rompre le marché", "detail": "Tu n'as jamais été leur champion. L'officier et ses matelots t'attaquent sur-le-champ. · Alignement : Bon +5"},
+		])
+	var v: String = ["rendu", "rompu"][i]
+	_choix_equipe("champion_service", v, [-5, 5][i])
+	Partie.drapeaux["champion_service"] = v
+	if i == 0:
+		if not "quai_matelots" in Partie.ennemis_vaincus:
+			Partie.ennemis_vaincus.append("quai_matelots")
+		Partie.argent += 300
+		Partie.ajouter_objet("grand_baume", 2)
+		await _dire("Officier de la Légate", ["Il note tout, sans un mot de trop. Puis il compte trois cents Éclats dans ta main.", "Reçu : 300 Éclats, Grand baume × 2."])
+	else:
+		await _dire("Officier de la Légate", ["« Alors c'était ça, depuis la Fosse. » Il tire son sabre. « À moi, le quai ! »"])
+	Partie.sauver(chemin_scene(), heros.global_position)
+	heros.bloque = false
+	recharger()
 
 
 func _plume(id: String, pos: Vector3) -> void:
