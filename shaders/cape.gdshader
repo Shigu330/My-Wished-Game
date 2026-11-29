@@ -20,7 +20,7 @@ const float TRAME[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0
 varying float cote_interieur;
 
 void vertex() {
-	VERTEX = cape_flotte(VERTEX, UV, TIME);
+	VERTEX = cape_repousser(cape_flotte(VERTEX, UV, TIME), 1.0 - COLOR.g);
 	// COLOR.r = 1 sur la doublure (face contre le corps), 0 dehors.
 	cote_interieur = COLOR.r;
 }
