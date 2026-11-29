@@ -347,8 +347,9 @@ static func stats_piece(id: String, id_objet: String) -> Dictionary:
 		plates[s] = float(eq.stats[s]) * f
 	# Affixes et propriétés : jamais réduits par la perte (seules les stats de base le sont).
 	var affixes := Artisanat.affixes(id_objet)
-	for k in AFFIXES_SPECIAUX:
-		affixes.erase(k)
+	for k in affixes.keys():
+		if k in AFFIXES_SPECIAUX or element_affixe(str(k)) != "":
+			affixes.erase(k)
 	for s in affixes:
 		if not str(s).ends_with("_pct"):
 			plates[s] = float(plates.get(s, 0.0)) + float(affixes[s])
@@ -528,6 +529,13 @@ static func fiche(id: String) -> Dictionary:
 				cb_o[AFFIXES_SPECIAUX[k]] = float(cb_o.get(AFFIXES_SPECIAUX[k], 0.0)) + float(af_o[k])
 		for k in cb_o:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb_o[k])
+		# Affixe « Dégâts de <élément> » : bonus dans cet élément.
+		for k in af_o:
+			var el_af := element_affixe(str(k))
+			if el_af != "":
+				var be_af: Dictionary = d.get("bonus_elements", {})
+				be_af[el_af] = float(be_af.get(el_af, 0.0)) + float(af_o[k])
+				d.bonus_elements = be_af
 		# Famille de l'arme ou de la main gauche (donnees/familles.json) : Perforation de la hache, Allonge de la lance…
 		if em in ["arme", "main_gauche"]:
 			var fam := famille(str(objet(o).get("equipement", {}).get("famille", "")))
@@ -691,6 +699,13 @@ static func texte_panoplie(id_pano: String, portees: int) -> String:
 ## Affixes qui ne sont pas des stats : effets de combat (clé d'affixe → clé lue par l'arène).
 const AFFIXES_SPECIAUX := {"perforation_pct": "perforation", "soins_donnes_pct": "soins_donnes", "maitrise_pct": "maitrise_bonus",
 	"moral_pct": "moral_affixe", "jauge_depart": "jauge_depart"}
+
+
+## « degats_feu_pct » → « feu » ; « » si ce n'est pas un affixe d'élément.
+static func element_affixe(cle: String) -> String:
+	if cle.begins_with("degats_") and cle.ends_with("_pct") and cle != "degats_crit":
+		return cle.trim_prefix("degats_").trim_suffix("_pct")
+	return ""
 
 
 ## Somme d'un affixe spécial sur tout ce que porte le héros.

@@ -129,7 +129,14 @@
 		"soins_donnes_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Soins donnés"},
 		"maitrise_pct": {"plafond": 0.2, "emplacements": ["accessoire"], "nom": "Maîtrise gagnée"},
 		"moral_pct": {"plafond": 0.15, "emplacements": ["tete", "accessoire"], "nom": "Pertes de Moral réduites"},
-		"jauge_depart": {"plafond": 200, "emplacements": ["accessoire"], "nom": "Jauge de départ"}
+		"jauge_depart": {"plafond": 200, "emplacements": ["accessoire"], "nom": "Jauge de départ"},
+		"degats_feu_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Feu"},
+		"degats_vent_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Vent"},
+		"degats_foudre_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Foudre"},
+		"degats_eau_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts d'Eau"},
+		"degats_flore_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Flore"},
+		"degats_terre_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Terre"},
+		"degats_faune_pct": {"plafond": 0.12, "emplacements": ["arme", "accessoire"], "nom": "Dégâts de Faune"}
 	},
 	"panoplies": {
 		"pano_ecorce": {
