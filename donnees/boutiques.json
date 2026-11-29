@@ -3,6 +3,7 @@
 	"boutiques": {
 		"pernelle": {"nom": "L'étal de Pernelle", "objets": ["baume", "infusion_sureau", "remede", "epee_fer", "baton_frene", "flute_roseau", "bouclier_bois", "tunique_lin", "capuche_cuir", "anneau_seve", "pendentif_cendre"], "drapeau": "quete_baies_pernelle"},
 		"bastien": {"nom": "La charrette de Bastien", "objets": ["baume", "remede", "hache_bucheron", "masse_cloutee", "dague_os", "broigne", "casque_fer", "cotte_mailles", "griffe_porte_bonheur"], "drapeau": "quete_eclat_bastien"},
-		"mareuil": {"nom": "L'étal des Mareux", "objets": ["baume", "grand_baume", "remede", "harpon_mareux", "sabre_corail", "hache_flottee", "baton_flotte", "conque_mareuse", "arc_roseau", "bouclier_carapace", "capuche_huilee", "veste_ecailles", "cotte_ecailles", "anneau_maree"], "drapeau": "quete_nasses_yse"}
+		"mareuil": {"nom": "L'étal des Mareux", "objets": ["baume", "grand_baume", "remede", "harpon_mareux", "sabre_corail", "hache_flottee", "baton_flotte", "conque_mareuse", "arc_roseau", "bouclier_carapace", "capuche_huilee", "veste_ecailles", "cotte_ecailles", "anneau_maree"], "drapeau": "quete_nasses_yse"},
+		"caves": {"nom": "L'atelier des Cavés", "objets": ["baume", "grand_baume", "remede", "pic_cave", "masse_mineur", "epee_cristal", "lance_etai", "dague_eclat", "baton_geode", "cloche_mine", "arc_frene_noir", "pavois_roche", "casque_mineur", "capuche_poussiere", "cuir_cave", "cuirasse_roche", "robe_poussiere", "anneau_geode"], "drapeau": ""}
 	}
 }

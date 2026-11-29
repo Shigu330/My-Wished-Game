@@ -823,6 +823,82 @@
     0.45,
     0.30
    ]
+  },
+  "le_mur": {
+   "fichiers": [
+    "res://assets/monstres/goleling_evolved.glb"
+   ],
+   "hauteur": 4.2,
+   "centrer": true,
+   "teinte": [
+    0.85,
+    0.75,
+    0.62
+   ],
+   "gris": 0.4
+  },
+  "eboulis_vivant": {
+   "fichiers": [
+    "res://assets/monstres/goleling.glb"
+   ],
+   "hauteur": 1.5,
+   "centrer": true,
+   "teinte": [
+    0.8,
+    0.7,
+    0.6
+   ],
+   "gris": 0.5
+  },
+  "fane": {
+   "fichiers": [
+    "res://assets/monstres/demon_2.glb"
+   ],
+   "hauteur": 1.5,
+   "centrer": true,
+   "gris": 1.0,
+   "teinte": [
+    0.8,
+    0.8,
+    0.85
+   ]
+  },
+  "pnj_sorin": {
+   "fichiers": [
+    "res://assets/personnages/pnj/hooded_adventurer.glb"
+   ],
+   "hauteur": 1.76,
+   "centrer": true,
+   "teinte": [
+    0.7,
+    0.7,
+    0.75
+   ]
+  },
+  "pnj_cave": {
+   "fichiers": [
+    "res://assets/personnages/pnj/man.glb",
+    "res://assets/personnages/pnj/farmer.glb"
+   ],
+   "hauteur": 1.72,
+   "centrer": true,
+   "gris": 0.5
+  },
+  "pnj_brune": {
+   "fichiers": [
+    "res://assets/personnages/pnj/woman.glb"
+   ],
+   "hauteur": 1.6,
+   "centrer": true,
+   "gris": 0.4
+  },
+  "pnj_joran": {
+   "fichiers": [
+    "res://assets/personnages/pnj/man_in_long_sleeves.glb"
+   ],
+   "hauteur": 1.84,
+   "centrer": true,
+   "gris": 0.3
   }
  }
 }

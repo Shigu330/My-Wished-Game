@@ -10,6 +10,10 @@
 		"rives": {"nom": "Pierre des eaux basses", "zone": "Rives du Bas", "lignes": ["Une vague gravée, qui retombe sur elle-même. Dessous :", "« Ce que l'eau emporte en bas, elle le rend en haut. Rien ne se perd dans la tour : tout monte, ou tout redescend. »"]},
 		"mareuil": {"nom": "Pilier des Mareux", "zone": "Mareuil", "lignes": ["Un pilier de pierre noyé jusqu'à mi-hauteur, couvert d'algues. On devine des silhouettes qui montent un escalier.", "« Sept marches. Sept peuples. Une seule porte. » Les Mareux disent que c'est l'escalier des morts."]},
 		"lacs": {"nom": "Stèle de l'écluse", "zone": "Lacs en escalier", "lignes": ["Gravé sur la vanne, d'une main sûre :", "« L'eau du haut nourrit les champs du bas. Celui qui la lâche d'un coup noie ce qu'il voulait sauver. »"]},
-		"gouffre": {"nom": "Sceau d'Ondoire", "zone": "Gouffre d'Ondoire", "lignes": ["Un cercle de cristal fendu, posé sur la pierre. Un serpent s'y mord la queue.", "« Nous l'avons lié ici pour qu'il garde l'eau propre. Qu'on le libère quand la tour n'aura plus peur. »"]}
+		"gouffre": {"nom": "Sceau d'Ondoire", "zone": "Gouffre d'Ondoire", "lignes": ["Un cercle de cristal fendu, posé sur la pierre. Un serpent s'y mord la queue.", "« Nous l'avons lié ici pour qu'il garde l'eau propre. Qu'on le libère quand la tour n'aura plus peur. »"]},
+		"carreau": {"nom": "Borne des bâtisseurs", "zone": "Carreau de la mine", "lignes": ["Une borne de pierre, à demi enterrée sous les déblais.", "« Ici, nous avons pris au cœur ce qu'il fallait pour tenir. Pas plus. » Quelqu'un a gratté le « pas plus »."]},
+		"galeries": {"nom": "Paroi gravée", "zone": "Galeries de cristal", "lignes": ["Des silhouettes qui portent des paniers de cristal vers le haut. En bas, d'autres silhouettes, plus petites, restent dehors.", "Pas de mot. Juste une porte fermée entre les deux groupes."]},
+		"refuge": {"nom": "Mur des enfants", "zone": "Refuge des Cavés", "lignes": ["Des dessins à la craie : le soleil, que personne ici n'a vu. Une barque. Un serpent.", "Et, plus haut, maladroit : une tour avec sept étages et une porte en haut."]},
+		"antre": {"nom": "Sceau du Mur", "zone": "Antre du Mur", "lignes": ["Un cercle de cristal fendu, scellé dans la roche. Un colosse y tient la voûte sur ses épaules.", "« Qu'il porte le poids pour nous. Qu'on le libère quand la tour saura porter le sien. »"]}
 	}
 }

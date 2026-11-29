@@ -158,6 +158,39 @@
 					"grand_baume": 2
 				}
 			}
+		},
+		"lampes_caves": {
+			"nom": "Les lampes éteintes",
+			"donneur": "Mère Brune",
+			"debut": [
+				"Les lampes du refuge s'éteignent une à une. Sans lumière, on ne peut plus soigner, ni lire les cartes des galeries.",
+				"Dans les galeries, il reste des cristaux qui luisent, au ras des parois. Les gardes ne les voient même pas.",
+				"Rapporte-m'en quatre, et le refuge te devra une lumière."
+			],
+			"rappel": [
+				"Quatre cristaux de lampe. Ils luisent au pied des parois, dans les galeries."
+			],
+			"fin": [
+				"Quatre ! Regarde comme ça brille.",
+				"Tiens. C'était à mon mari. Il ne s'en servira plus."
+			],
+			"apres": [
+				"Le refuge a de la lumière. Les enfants ont recommencé à dessiner sur les murs."
+			],
+			"journal": {
+				"en_cours": "Mère Brune, au refuge des Cavés, veut quatre cristaux de lampe, qui luisent au pied des parois des galeries.",
+				"finie": "J'ai rapporté quatre cristaux de lampe à Mère Brune. Le refuge a de la lumière."
+			},
+			"objectif": {
+				"objet": "cristal_lampe",
+				"nombre": 4
+			},
+			"recompense": {
+				"eclats": 150,
+				"objets": {
+					"chant_des_profondeurs": 1
+				}
+			}
 		}
 	}
 }

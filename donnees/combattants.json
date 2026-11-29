@@ -421,6 +421,208 @@
 					"renforts_max": 1
 				}
 			}
+		},
+		"garde_mine": {
+			"apparence": "soldat",
+			"nom": "Garde des mines",
+			"role": "soldat",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"pv_max": 100,
+			"attaque": 14,
+			"defense": 11,
+			"magie": 7,
+			"resistance": 8,
+			"vitesse": 9,
+			"precision": 92.0,
+			"esquive": 3.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"attaque",
+				"jet_pierre"
+			],
+			"camp": "ennemis",
+			"volonte": 14,
+			"niveau": 2
+		},
+		"contremaitre": {
+			"apparence": "dabrel",
+			"nom": "Contremaître Varn",
+			"role": "contremaître",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"pv_max": 180,
+			"attaque": 17,
+			"defense": 12,
+			"magie": 9,
+			"resistance": 9,
+			"vitesse": 10,
+			"precision": 94.0,
+			"esquive": 4.0,
+			"critique": 8.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"pioche",
+				"provocation",
+				"attaque"
+			],
+			"camp": "ennemis",
+			"volonte": 18,
+			"niveau": 4
+		},
+		"sorin": {
+			"modele": "pnj_sorin",
+			"nom": "Sorin",
+			"role": "Appelé d'une tour morte",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"pv_max": 210,
+			"attaque": 19,
+			"defense": 11,
+			"magie": 13,
+			"resistance": 10,
+			"vitesse": 14,
+			"precision": 96.0,
+			"esquive": 8.0,
+			"critique": 12.0,
+			"degats_crit": 60.0,
+			"competences": [
+				"lame_de_sorin",
+				"jet_pierre",
+				"parade"
+			],
+			"camp": "ennemis",
+			"volonte": 25,
+			"niveau": 4
+		},
+		"fane": {
+			"modele": "fane",
+			"nom": "Le Fané",
+			"role": "créature de Sorin",
+			"elements": [
+				"faune"
+			],
+			"rangee": "avant",
+			"pv_max": 160,
+			"attaque": 16,
+			"defense": 9,
+			"magie": 16,
+			"resistance": 9,
+			"vitesse": 12,
+			"precision": 94.0,
+			"esquive": 5.0,
+			"critique": 6.0,
+			"degats_crit": 50.0,
+			"competences": [
+				"eclat_fane",
+				"morsure"
+			],
+			"camp": "ennemis",
+			"volonte": 20,
+			"niveau": 4
+		},
+		"eboulis_vivant": {
+			"nom": "Éboulis vivant",
+			"role": "renfort",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"modele": "eboulis_vivant",
+			"niveau": 12,
+			"pv_max": 140,
+			"attaque": 22,
+			"defense": 15,
+			"magie": 8,
+			"resistance": 9,
+			"vitesse": 8,
+			"precision": 95.0,
+			"esquive": 0.0,
+			"critique": 5.0,
+			"degats_crit": 50.0,
+			"volonte": 30,
+			"competences": [
+				"jet_pierre",
+				"pioche"
+			],
+			"camp": "ennemis"
+		},
+		"le_mur": {
+			"nom": "Le Mur",
+			"role": "gardien de la Fracture",
+			"elements": [
+				"terre"
+			],
+			"rangee": "avant",
+			"modele": "le_mur",
+			"niveau": 14,
+			"pv_max": 2000,
+			"attaque": 36,
+			"defense": 22,
+			"magie": 18,
+			"resistance": 15,
+			"vitesse": 7,
+			"precision": 92.0,
+			"esquive": 0.0,
+			"critique": 6.0,
+			"degats_crit": 60.0,
+			"volonte": 55,
+			"competences": [
+				"poing_de_roche",
+				"jet_pierre"
+			],
+			"camp": "ennemis",
+			"gardien": {
+				"hauteur_nom": 4.6,
+				"phases": [
+					{
+						"nom": "Rempart",
+						"seuil": 1.0,
+						"repousse": 0.03,
+						"competences": [
+							"poing_de_roche",
+							"rempart_de_pierre"
+						],
+						"texte": "Le colosse frappe lentement et se couvre de roche. La magie passe mieux que l'acier."
+					},
+					{
+						"nom": "Éboulis",
+						"seuil": 0.6,
+						"repousse": 0.03,
+						"repousse_renforts": 0.08,
+						"competences": [
+							"poing_de_roche",
+							"jet_pierre"
+						],
+						"renforts": [
+							"eboulis_vivant",
+							"eboulis_vivant"
+						],
+						"texte": "Deux éboulis se détachent de la paroi. Tant qu'ils roulent, il se répare plus vite."
+					},
+					{
+						"nom": "Fracture",
+						"seuil": 0.3,
+						"repousse": 0.0,
+						"competences": [
+							"seisme",
+							"poing_de_roche"
+						],
+						"texte": "Fendu de part en part, il ne se répare plus : il fait trembler toute la caverne."
+					}
+				],
+				"solo": {
+					"repousse_facteur": 0.6,
+					"renforts_max": 1
+				}
+			}
 		}
 	}
 }

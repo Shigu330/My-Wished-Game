@@ -415,6 +415,12 @@
 		"morsure_abyssale": {"nom": "Morsure des abysses", "type": "degats", "nature": "physique", "element": "eau", "puissance": 1.5, "cible": "ennemi", "portee": "melee", "desc": "Le serpent jaillit de l'eau et referme ses mâchoires."},
 		"raz_de_maree": {"nom": "Raz-de-marée", "type": "degats", "nature": "magique", "element": "eau", "puissance": 0.7, "cible": "ennemi", "portee": "distance", "zone": true, "desc": "Une vague balaie toute l'équipe adverse."},
 		"harpon": {"nom": "Harpon", "type": "degats", "nature": "physique", "element": "eau", "puissance": 1.1, "cible": "ennemi", "portee": "distance", "desc": "Un harpon lancé à bout de corde, puis ramené."},
-		"voile_d_ecume": {"nom": "Voile d'écume", "type": "effet", "element": "eau", "cible": "soi", "effets": [{"id": "voile_ecume", "stat": "esquive", "valeur": 20.0, "tours": 2}], "desc": "Une gerbe d'écume brouille sa silhouette : +20 d'Esquive pendant 2 tours."}
+		"voile_d_ecume": {"nom": "Voile d'écume", "type": "effet", "element": "eau", "cible": "soi", "effets": [{"id": "voile_ecume", "stat": "esquive", "valeur": 20.0, "tours": 2}], "desc": "Une gerbe d'écume brouille sa silhouette : +20 d'Esquive pendant 2 tours."},
+		"seisme": {"nom": "Séisme", "type": "degats", "nature": "physique", "element": "terre", "puissance": 0.7, "cible": "ennemi", "portee": "distance", "zone": true, "desc": "Le sol se soulève sous toute l'équipe adverse."},
+		"poing_de_roche": {"nom": "Poing de roche", "type": "degats", "nature": "physique", "element": "terre", "puissance": 1.6, "cible": "ennemi", "portee": "melee", "desc": "Un bras de pierre s'abat, lent et terrible."},
+		"pioche": {"nom": "Coup de pioche", "type": "degats", "nature": "physique", "element": "terre", "puissance": 1.15, "cible": "ennemi", "portee": "melee", "desc": "Un outil de mineur devient une arme."},
+		"eclat_fane": {"nom": "Éclat fané", "type": "degats", "nature": "magique", "element": "faune", "puissance": 1.25, "cible": "ennemi", "portee": "distance", "desc": "Un rayon gris, sans couleur ni chaleur : ce qu'il reste d'une créature vidée de son élément."},
+		"lame_de_sorin": {"nom": "Lame de Sorin", "type": "degats", "nature": "physique", "element": "neutre", "puissance": 1.35, "cible": "ennemi", "portee": "melee", "desc": "Une épée impériale, tenue par quelqu'un qui a appris à se battre trop tôt."},
+		"rempart_de_pierre": {"nom": "Rempart de pierre", "type": "effet", "element": "terre", "cible": "soi", "effets": [{"id": "rempart_pierre_def", "stat": "defense", "valeur": 0.4, "tours": 2}, {"id": "rempart_pierre_res", "stat": "resistance", "valeur": 0.4, "tours": 2}], "desc": "Il se couvre de roche : DÉF et RÉS +40 % pendant 2 tours."}
 	}
 }

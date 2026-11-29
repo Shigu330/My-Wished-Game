@@ -246,7 +246,7 @@
 		"assaut_mareuil": {
 			"nom": "Assaut sur Mareuil",
 			"couleur": "#a32a36",
-			"menace": "extreme",
+			"menace": "severe",
 			"max": 4,
 			"xp": 100,
 			"boss": true,
@@ -394,6 +394,173 @@
 			"boss": true,
 			"ennemis": [
 				"ondoire"
+			]
+		},
+		"garnison_carreau": {
+			"nom": "Garnison du carreau",
+			"couleur": "#8c2e33",
+			"menace": "severe",
+			"max": 3,
+			"xp": 80,
+			"ennemis": [
+				{
+					"id": "garde_mine",
+					"niveau": 11
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 11
+				},
+				{
+					"id": "garde_mine",
+					"niveau": 11
+				}
+			]
+		},
+		"ronde_galeries": {
+			"nom": "Ronde des galeries",
+			"couleur": "#8c2e33",
+			"menace": "severe",
+			"max": 4,
+			"xp": 85,
+			"ennemis": [
+				{
+					"id": "garde_mine",
+					"niveau": 12
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 12
+				},
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 12
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 12
+				}
+			]
+		},
+		"contremaitre_varn": {
+			"nom": "Contremaître Varn",
+			"couleur": "#a32a36",
+			"menace": "extreme",
+			"max": 3,
+			"xp": 110,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "contremaitre",
+					"niveau": 12
+				},
+				{
+					"id": "garde_mine",
+					"niveau": 11
+				},
+				{
+					"id": "garde_mine",
+					"niveau": 11
+				}
+			]
+		},
+		"sorin": {
+			"nom": "Sorin",
+			"couleur": "#7d7d86",
+			"menace": "extreme",
+			"max": 2,
+			"xp": 140,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "sorin",
+					"niveau": 13
+				},
+				{
+					"id": "fane",
+					"niveau": 13
+				}
+			]
+		},
+		"revolte_caves": {
+			"nom": "La garnison contre-attaque",
+			"couleur": "#a32a36",
+			"menace": "extreme",
+			"max": 4,
+			"xp": 120,
+			"boss": true,
+			"ennemis": [
+				{
+					"id": "garde_mine",
+					"niveau": 13
+				},
+				{
+					"id": "arbaletrier_imperial",
+					"niveau": 13
+				},
+				{
+					"id": "loup_de_cendre",
+					"niveau": 13
+				},
+				{
+					"id": "eclaireur_imperial",
+					"niveau": 13
+				}
+			]
+		},
+		"eveille_galeries": {
+			"nom": "Pangolin d'ocre",
+			"couleur": "#8c6640",
+			"xp": 120,
+			"menace": "severe",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "pangolin",
+					"niveau": 14,
+					"eveil": "terre"
+				},
+				{
+					"animal": "blaireau",
+					"niveau": 11
+				},
+				{
+					"animal": "blaireau",
+					"niveau": 11
+				}
+			]
+		},
+		"eveille_carreau": {
+			"nom": "Tortue des failles",
+			"couleur": "#8c6640",
+			"xp": 115,
+			"menace": "severe",
+			"max": 3,
+			"ennemis": [
+				{
+					"animal": "tortue",
+					"niveau": 14,
+					"eveil": "terre"
+				},
+				{
+					"animal": "pangolin",
+					"niveau": 11
+				},
+				{
+					"animal": "tortue",
+					"niveau": 11
+				}
+			]
+		},
+		"le_mur": {
+			"nom": "Le Mur",
+			"couleur": "#8c6640",
+			"xp": 220,
+			"menace": "extreme",
+			"max": 1,
+			"boss": true,
+			"ennemis": [
+				"le_mur"
 			]
 		}
 	}
