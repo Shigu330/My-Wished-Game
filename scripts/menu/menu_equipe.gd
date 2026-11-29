@@ -22,6 +22,7 @@ const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
+const Infobulle := preload("res://scripts/interface/infobulle.gd")
 
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
@@ -917,12 +918,12 @@ func _onglet_competences() -> void:
 			func():
 				_basculer_rangee(e, cid)
 				_rafraichir_competences(cid),
-			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee), Icones.element(el, 16, Color("4c5a66") if rangee else coul))
+			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros)), Infobulle.texture_competence(cid))
 		b.set_meta("cle", "comp_" + cid)
 		_contenu.add_child(b)
 		if premier == null:
 			premier = b
-			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee)
+			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros))
 
 
 ## Compétences rangées du personnage choisi (héros : son état ; créature : sa fiche).
@@ -987,7 +988,7 @@ func _genre_competence(comp: Dictionary) -> String:
 
 
 ## Fiche complète d'une compétence : tout ce qui compte pour choisir, en clair.
-func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false) -> String:
+func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false, cid := "", id_heros := "") -> String:
 	var el: String = comp.get("element", "neutre")
 	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
 	var t := "[b][color=#%s]%s[/color][/b] · %s · %s\n" % [coul.to_html(false), comp.get("nom", "?"), Elements.nom(el), FicheCompetence.genre(comp)]
@@ -999,6 +1000,8 @@ func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", 
 	t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), "Rangée : absente du menu de combat. Entrée pour la remettre." if rangee else "Dans le menu de combat. Entrée pour la ranger."]
 	if pour_creature and comp.get("creature", false) and el != "neutre":
 		t += "\n[color=#%s]Apprise : +%d point %s pour l'évolution.[/color]" % [Charte.couleur("cristal").to_html(false), int(comp.get("points", 1)), Elements.nom(el)]
+	if cid != "":
+		t += "\n" + Infobulle._faces(cid, id_heros)
 	return t
 
 
@@ -1233,6 +1236,8 @@ func _texte_voie(id: String, k: String) -> String:
 		else:
 			mods.append("%s %+d %%" % [Voies.NOMS_STATS_COURTS.get(st, st), int(round(val * 100.0))])
 	var t := "[b][color=#%s]%s[/color][/b] · %s\n%s\n" % [Charte.couleur("ivoire").to_html(false), v.get("nom", k), v.get("role", ""), v.get("desc", "")]
+	if Voies.en_sommeil(id, k):
+		t += "[color=#f29a8f]En sommeil : cette Voie du Pacte demande l'alignement %s. Sa Maîtrise et son rang restent acquis, mais ses compétences et passifs dorment.[/color]\n" % str(v.get("condition", {}).get("alignement", "")).capitalize()
 	t += "Stats (Voie principale) : %s\n" % ", ".join(mods)
 	var fam: PackedStringArray = []
 	for f in v.get("armes", []) + v.get("armures", []):
@@ -1246,7 +1251,9 @@ func _texte_voie(id: String, k: String) -> String:
 			continue
 		var cs: PackedStringArray = []
 		for a in bloc.get("actives", []):
-			cs.append(str(Donnees.entree("competences", "competences", Voies.face(a, id)).get("nom", a)))
+			var ca := Donnees.entree("competences", "competences", Voies.face(a, id))
+			var ela := str(ca.get("element", "neutre"))
+			cs.append(Icones.bb(ela, 14, Elements.couleur(ela) if ela != "neutre" else Charte.couleur("ivoire")) + str(ca.get("nom", a)))
 		if bloc.has("passif"):
 			cs.append("passif " + str(Voies.passif(bloc.passif).get("nom", bloc.passif)))
 		var col := Charte.couleur("ivoire") if i <= r else Color("4c5a66")
@@ -1261,37 +1268,58 @@ func _onglet_voies() -> void:
 		return
 	var e := Voies.etat(id)
 	var nb := Voies.nb_secondaires()
-	_contenu.add_child(_label("Niveau %d · XP %d / %d" % [int(e.niveau), int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 18, Charte.couleur("or_pale"), "titre"))
-	var aide := _label("Entrée : Voie principale (ses stats, ses passifs, toute la Maîtrise). Clic droit ou S : Voie secondaire (ses compétences seulement, 25 %% de la Maîtrise). Secondaires possibles : %d." % nb, 13, Charte.couleur("brume"))
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# En-tête : niveau et XP en jauge, aide en une ligne d'icônes.
+	var tete := HBoxContainer.new()
+	tete.add_theme_constant_override("separation", 8)
+	tete.add_child(Infobulle.icone(Icones.symbole("niveau", 22, Charte.couleur("or_pale")), "[b]Niveau du héros[/b]\nXP %d / %d pour le niveau suivant." % [int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 22))
+	tete.add_child(_label("Niveau %d" % int(e.niveau), 18, Charte.couleur("or_pale"), "titre"))
+	var bx := _barre(float(e.xp) / float(maxi(1, Voies.xp_pour_niveau_suivant(int(e.niveau)))), Color("6fd0cb"), 6)
+	bx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tete.add_child(bx)
+	tete.add_child(_label("%d / %d" % [int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 13, Charte.couleur("brume"), "chiffres"))
+	_contenu.add_child(tete)
+	var aide := HBoxContainer.new()
+	aide.add_theme_constant_override("separation", 6)
+	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("or_pale")), "[b]Voie principale[/b] (Entrée ou clic)\nSes stats, ses passifs gratuits et toute la Maîtrise gagnée.", 16))
+	aide.add_child(_label("principale", 12, Charte.couleur("brume")))
+	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("cristal")), "[b]Voie secondaire[/b] (clic droit ou S)\nSes compétences seulement, et 25 %% de la Maîtrise. Places : %d." % nb, 16))
+	aide.add_child(_label("secondaire · %d / %d" % [(e.secondaires as Array).size(), nb], 12, Charte.couleur("brume")))
+	aide.add_child(Infobulle.icone(Icones.symbole("maitrise", 16, Charte.couleur("ivoire")), "[b]Passif[/b]\nEffet permanent. Ceux de la Voie principale sont gratuits ; ceux des autres Voies coûtent des points de passif.", 16))
+	aide.add_child(_label("passif", 12, Charte.couleur("brume")))
 	_contenu.add_child(aide)
 	_titre_section("VOIES")
 	var premier: Button = null
 	for k in Voies.voies():
 		var v := Voies.voie(k)
+		var kv: String = k
 		if not Voies.disponible(k, id):
 			# Voie secrète : invisible tant qu'on ne l'a pas trouvée.
 			if v.get("secrete", false):
 				continue
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
-			var kv: String = k
 			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), str(cond.get("texte", "Pas encore ouverte.")), Charte.couleur("brume"),
 				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [str(cond.get("texte", "Pas encore ouverte.")), _texte_voie(id, kv)],
-				func(): _detail.text = _texte_voie(id, kv))
+				func(): _detail.text = _texte_voie(id, kv), Icones.symbole("rang", 18, Color("4c5a66")))
 			bv.set_meta("cle", "voie_" + kv)
 			_contenu.add_child(bv)
+			_contenu.add_child(_chemin_voie(id, kv, true))
 			continue
 		var role := "principale" if k == e.voie else ("secondaire" if k in e.secondaires else "")
 		var suiv := Voies.rang_suivant(id, k)
-		var droite := "%s · Maîtrise %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		var sommeil := Voies.en_sommeil(id, k)
+		var droite := "%s · %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		if sommeil:
+			droite = "en sommeil · " + droite
 		var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))
 		var kk: String = k
-		var b := _bouton_ligne("%s%s" % [v.get("nom", k), ("  · " + role) if role != "" else ""], droite, col,
+		var b := _bouton_ligne(str(v.get("nom", k)), droite, Color("8a96a1") if sommeil else col,
 			func():
 				Voies.choisir_voie(id, kk)
 				_rafraichir(id, "voie_" + kk),
-			func(): _detail.text = _texte_voie(id, kk))
+			func(): _detail.text = _texte_voie(id, kk),
+			Icones.symbole("rang", 18, col if role != "" else Color("4c5a66")))
 		b.set_meta("cle", "voie_" + kk)
 		b.gui_input.connect(func(ev):
 			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
@@ -1303,6 +1331,12 @@ func _onglet_voies() -> void:
 				else:
 					_rafraichir(id, "voie_" + kk))
 		_contenu.add_child(b)
+		# Maîtrise vers le rang suivant, en jauge.
+		if not suiv.is_empty():
+			var prec := float(Voies.regles().get("rangs", [])[Voies.rang(id, k)].maitrise)
+			var bm := _barre((Voies.maitrise(id, k) - prec) / maxf(1.0, float(suiv.maitrise) - prec), col.darkened(0.25), 3)
+			_contenu.add_child(bm)
+		_contenu.add_child(_chemin_voie(id, kk, false))
 		if premier == null:
 			premier = b
 	# Passifs.
@@ -1311,7 +1345,7 @@ func _onglet_voies() -> void:
 		var ps := Voies.passif(str(p))
 		var pp := str(p)
 		var b := _bouton_ligne(str(ps.get("nom", p)), "de la Voie · gratuit", Charte.couleur("or_pale"), func(): pass,
-			func(): _detail.text = "[b]%s[/b] (passif de la Voie principale, gratuit)\n%s" % [ps.get("nom", pp), ps.get("desc", "")])
+			func(): _detail.text = _texte_passif(pp, "Passif de la Voie principale : gratuit, toujours actif."), Icones.symbole("maitrise", 18, Charte.couleur("or_pale")))
 		_contenu.add_child(b)
 	var dispo := Voies.passifs_disponibles(id)
 	if dispo.is_empty():
@@ -1320,18 +1354,75 @@ func _onglet_voies() -> void:
 		var ps := Voies.passif(str(p))
 		var pp := str(p)
 		var porte: bool = pp in e.passifs
-		var b := _bouton_ligne(("Équipé : " if porte else "") + str(ps.get("nom", p)), "%s · %d pt" % [Voies.voie(str(ps.get("voie", ""))).get("nom", ""), int(ps.get("cout", 1))],
+		var cout := int(ps.get("cout", 1))
+		var b := _bouton_ligne(str(ps.get("nom", p)), "%s · %s" % [Voies.voie(str(ps.get("voie", ""))).get("nom", ""), "●".repeat(cout)],
 			Charte.couleur("cristal") if porte else Charte.couleur("ivoire"),
 			func():
 				if not Voies.basculer_passif(id, pp):
 					_detail.text = "[color=#f29a8f]Pas assez de points de passif (%d / %d).[/color]" % [Voies.cout_passifs(id), Voies.budget_passifs(id)]
 				else:
 					_rafraichir(id, "passif_" + pp),
-			func(): _detail.text = "[b]%s[/b] · coûte %d point(s)\n%s\nEntrée : %s." % [ps.get("nom", pp), int(ps.get("cout", 1)), ps.get("desc", ""), "retirer" if porte else "équiper"])
+			func(): _detail.text = _texte_passif(pp, "Coûte %d point%s de passif (%d / %d utilisés). Entrée : %s." % [cout, "s" if cout > 1 else "", Voies.cout_passifs(id), Voies.budget_passifs(id), "retirer" if porte else "équiper"]),
+			Icones.symbole("maitrise", 18, Charte.couleur("cristal") if porte else Color("4c5a66")))
 		b.set_meta("cle", "passif_" + pp)
 		_contenu.add_child(b)
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+## Le chemin d'une Voie, en icônes : pour chaque rang, ses compétences et son passif.
+## Ce qui n'est pas encore atteint (ou dort) est grisé ; chaque icône a sa fiche complète au survol.
+func _chemin_voie(id: String, k: String, fermee: bool) -> Control:
+	var v := Voies.voie(k)
+	var rangs: Array = Voies.regles().get("rangs", [])
+	var r := -1 if fermee else Voies.rang(id, k)
+	var sommeil := Voies.en_sommeil(id, k)
+	var marge := MarginContainer.new()
+	marge.add_theme_constant_override("margin_left", 30)
+	marge.add_theme_constant_override("margin_bottom", 6)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	marge.add_child(h)
+	for i in rangs.size():
+		var bloc: Dictionary = v.get("rangs", {}).get(str(rangs[i].id), {})
+		if bloc.is_empty():
+			continue
+		var atteint := i <= r and not sommeil
+		if i > 0:
+			var sep := _label("›", 14, Color("4c5a66"))
+			h.add_child(sep)
+		var col_rang := Charte.couleur("or_pale") if atteint else Color("4c5a66")
+		var t_rang := "[b]%s[/b]\nMaîtrise %d et niveau %d du héros.\n%s" % [rangs[i].nom, int(rangs[i].maitrise), int(rangs[i].niveau),
+			"[color=#8fd18a]Atteint.[/color]" if i <= r else "[color=#93a0ab]Pas encore atteint.[/color]"]
+		h.add_child(Infobulle.icone(Icones.symbole("rang", 14, col_rang), t_rang, 14))
+		for a in bloc.get("actives", []):
+			var cid: String = Voies.face(str(a), id)
+			var t := Infobulle.competence(cid, id)
+			if not atteint:
+				t += "\n[color=#f29a8f]%s[/color]" % ("En sommeil : cette Voie du Pacte demande l'alignement %s." % str(v.get("condition", {}).get("alignement", "")).capitalize() if sommeil else "Au rang %s de la Voie." % rangs[i].nom)
+			h.add_child(Infobulle.icone(Infobulle.texture_competence(cid), t, 26, not atteint))
+		if bloc.has("passif"):
+			h.add_child(Infobulle.icone(Icones.symbole("maitrise", 22, Charte.couleur("ivoire")), _texte_passif(str(bloc.passif), "Passif du rang %s." % rangs[i].nom), 22, not atteint))
+	if sommeil:
+		var al := str(v.get("condition", {}).get("alignement", ""))
+		var seuil := int(Partie.SEUIL_ALIGNEMENT)
+		var quoi: String = {"bon": "redevenir Bon (+%d) pour la réveiller" % seuil, "chaos": "redevenir Chaos (−%d) pour la réveiller" % seuil,
+			"neutre": "revenir Neutre (entre −%d et +%d) pour la réveiller" % [seuil - 1, seuil - 1]}.get(al, "retrouver son alignement")
+		h.add_child(_label("  en sommeil : " + quoi, 12, Color("f29a8f")))
+	return marge
+
+
+## Fiche d'un passif : nom, effet, et une ligne de contexte (coût, origine).
+func _texte_passif(id_passif: String, contexte: String) -> String:
+	var ps := Voies.passif(id_passif)
+	var t := "[b]%s[/b]" % ps.get("nom", id_passif)
+	var vv := str(ps.get("voie", ""))
+	if vv != "":
+		t += " · [color=#93a0ab]%s[/color]" % Voies.voie(vv).get("nom", vv)
+	t += "\n%s" % ps.get("desc", "")
+	if contexte != "":
+		t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), contexte]
+	return t
 
 
 # --- Équipement ---
