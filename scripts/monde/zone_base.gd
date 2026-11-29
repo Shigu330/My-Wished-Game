@@ -21,6 +21,7 @@ const Personnages := preload("res://scripts/monde/personnages.gd")
 const Vie := preload("res://scripts/monde/vie.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
+const Chasses := preload("res://scripts/systeme/chasses.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 
 
@@ -65,6 +66,7 @@ func _ready() -> void:
 		_creer_sol()
 		var t1 := Time.get_ticks_usec()
 		_construire_decor()
+		_chasses_zone()
 		var t2 := Time.get_ticks_usec()
 		_ajouter_bordures()
 		var t3 := Time.get_ticks_usec()
@@ -91,6 +93,7 @@ func _ready() -> void:
 	_ajouter_bordures()
 	add_child(BoiteDialogue.new())
 	_construire_decor()
+	_chasses_zone()
 	Vie.peupler(self, hash(scene_file_path))
 	heros = _creer_heros()
 	heros.global_position = _position_depart()
@@ -941,16 +944,12 @@ func _gravure(id: String, pos: Vector3, tourne := 0.0) -> void:
 ## Un coffre : s'ouvre une fois (drapeau coffre_<id>). contenu : {objet: quantité, "eclats": n}.
 func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> void:
 	var ouvert: bool = Partie.drapeaux.get("coffre_" + id, false)
-	# Une pièce de panoplie ajoutée après qu'on a ouvert ce coffre : il se referme, avec elle seule dedans.
-	var recues: Array = Partie.drapeaux.get("panoplie_recues", [])
-	var manquantes := {}
+	# Les pièces de panoplie ne sont plus dans les coffres : chacune est gardée par une bête de chasse (Chasses).
+	var sans_pano := {}
 	for o in contenu:
-		if str(o).begins_with("pano_") and not str(o) in recues:
-			manquantes[o] = contenu[o]
-	if ouvert and not manquantes.is_empty():
-		id += "_panoplie"
-		contenu = manquantes
-		ouvert = Partie.drapeaux.get("coffre_" + id, false)
+		if not str(o).begins_with("pano_"):
+			sans_pano[o] = contenu[o]
+	contenu = sans_pano
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	corps.rotation.y = angle
@@ -1097,7 +1096,7 @@ func _demander_choix(t: String, txt: String, opts: Array) -> int:
 
 
 ## Feu de camp : on s'y repose (tout le groupe retrouve ses PV) et la partie est sauvegardée.
-## Les bêtes battues ne reviennent pas (seul le sanctuaire du hameau les rappelle).
+## Les bêtes et patrouilles battues reviennent d'elles-mêmes après un moment (Partie.reapparitions).
 func _feu_de_camp(pos: Vector3) -> void:
 	var feu := StaticBody3D.new()
 	feu.position = pos
@@ -1208,6 +1207,157 @@ func _enclume_forge(forgeron: String, voulu: Vector3, limite: int, condition := 
 				await _dire(forgeron.get_slice(",", 0), [refus])
 				return
 		await load("res://scripts/systeme/forge.gd").ouvrir(self, forgeron, limite), 1.2)
+	# Le tableau de chasse de l'étage se tient près de l'enclume.
+	_tableau_chasse(_place_libre(pos + Vector3(2.6, 0.0, 0.8), 1.6))
+
+
+# --- Chasses (donnees/chasses.json) : bêtes de chasse qui gardent les pièces de panoplie ---
+
+func _nom_zone() -> String:
+	var sc: Script = get_script()
+	return sc.resource_path.get_file().get_basename() if sc else ""
+
+
+## Tableau de chasse : les 4 bêtes de l'étage, avec l'indice de chacune. Lire une chasse l'accepte.
+func _tableau_chasse(pos: Vector3) -> void:
+	var id_etage := Etages.etage_de_scene(chemin_scene())
+	if id_etage == "":
+		var t := Etages.troncon_de_scene(scene_file_path)
+		if not t.is_empty():
+			id_etage = Etages.etage_de_scene(str(t.scene_etage))
+	if id_etage == "" or Chasses.de_l_etage(id_etage).is_empty():
+		return
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	corps.rotation.y = randf_range(-0.3, 0.3)
+	add_child(corps)
+	var bois := _materiau(Color(0.42, 0.29, 0.17))
+	for x in [-0.7, 0.7]:
+		var poteau := MeshInstance3D.new()
+		var bp := BoxMesh.new()
+		bp.size = Vector3(0.12, 1.8, 0.12)
+		bp.material = bois
+		poteau.mesh = bp
+		poteau.position = Vector3(x, 0.9, 0.0)
+		corps.add_child(poteau)
+	var planche := MeshInstance3D.new()
+	var bpl := BoxMesh.new()
+	bpl.size = Vector3(1.6, 0.9, 0.06)
+	bpl.material = bois
+	planche.mesh = bpl
+	planche.position = Vector3(0.0, 1.35, 0.0)
+	corps.add_child(planche)
+	var papier := _materiau(Color(0.86, 0.80, 0.64))
+	var k := 0
+	for id in Chasses.de_l_etage(id_etage):
+		var feuille := MeshInstance3D.new()
+		var bf := BoxMesh.new()
+		bf.size = Vector3(0.3, 0.36, 0.02)
+		bf.material = papier if Chasses.etat(str(id)) != "finie" else _materiau(Color(0.45, 0.20, 0.18))
+		feuille.mesh = bf
+		feuille.position = Vector3(-0.54 + k * 0.36, 1.35 + (0.06 if k % 2 == 0 else -0.06), 0.045)
+		feuille.rotation.z = (k % 3 - 1) * 0.08
+		corps.add_child(feuille)
+		k += 1
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = Vector3(1.6, 1.8, 0.3)
+	col.shape = f
+	col.position.y = 0.9
+	corps.add_child(col)
+	_ajouter_lieu("Tableau de chasse", PackedStringArray(), pos, "E : lire", func(): await _lire_tableau(id_etage), 1.9)
+
+
+func _lire_tableau(id_etage: String) -> void:
+	while true:
+		var ids := Chasses.de_l_etage(id_etage)
+		var opts: Array = []
+		for id in ids:
+			var c := Chasses.chasse(str(id))
+			var e := Chasses.etat(str(id))
+			opts.append("%s%s" % [c.get("nom", id), {"en_cours": "  · en cours", "finie": "  · chassée"}.get(e, "")])
+		opts.append("Partir")
+		var i := await _demander_choix("Tableau de chasse", "Des avis cloués à la hâte. Chaque bête garde une pièce d'équipement qu'on ne trouve nulle part ailleurs.", opts)
+		if i < 0 or i >= ids.size():
+			return
+		var id := str(ids[i])
+		var c := Chasses.chasse(id)
+		match Chasses.etat(id):
+			"finie":
+				await _dire("Tableau de chasse", ["%s : l'avis est barré d'une croix rouge. Elle est tombée." % c.get("nom", id)])
+			"en_cours":
+				await _dire("Tableau de chasse", [str(c.get("indice", ""))])
+			_:
+				Chasses.accepter(id)
+				Journal.info("Chasse acceptée : %s." % id)
+				await _dire("Tableau de chasse", [str(c.get("indice", "")), "Tu arraches l'avis. La bête t'attend désormais là-bas : suis ses traces."])
+
+
+## Les bêtes de chasse en cours dans cette zone : la bête, plus grande que nature, et sa piste.
+## Une bête battue : la récompense arrive au retour du combat.
+func _chasses_zone() -> void:
+	for id in Chasses.de_la_zone(_nom_zone()):
+		if Chasses.etat(id) != "en_cours":
+			continue
+		var c := Chasses.chasse(id)
+		if ("chasse_" + id) in Partie.ennemis_vaincus:
+			_recompense_chasse.call_deferred(id)
+			continue
+		var p0: Array = c.get("pos", [0, 0])
+		var p := _place_libre(Vector3(float(p0[0]), 0.0, float(p0[1])), 2.6)
+		_ajouter_ennemi("chasse_" + id, p, str(c.get("groupe", "")), null, 1.4)
+		var coul := Elements.couleur(str(c.get("element", "neutre")))
+		for n in get_children():
+			if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "chasse_" + id:
+				for m in n.get_children():
+					if m is Node3D and not m is Area3D:
+						(m as Node3D).scale *= 1.45
+				EvolutionVisuel._particules(n, Vector3(0.0, 0.9, 0.0), 14, 1.4, [Color(coul, 0.9), Color(1.0, 0.85, 0.45, 0.6)], 0.09, 0.9, Vector2(0.2, 0.5))
+		_piste(p, coul)
+
+
+## Traces de pas qui partent vers le centre de la zone et mènent à la bête.
+func _piste(lieu: Vector3, coul: Color) -> void:
+	var dir := (-lieu).normalized() if lieu.length() > 1.0 else Vector3(1.0, 0.0, 0.0)
+	var cote := Vector3(-dir.z, 0.0, dir.x)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(coul.darkened(0.55), 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.emission_enabled = true
+	mat.emission = coul
+	mat.emission_energy_multiplier = 0.9
+	var demi: float = taille_terrain / 2.0 - 1.0
+	for k in 12:
+		var d := 3.0 + k * 1.8
+		var p := lieu + dir * d + cote * (0.35 if k % 2 == 0 else -0.35) + cote * sin(k * 0.7) * 0.9
+		if absf(p.x) > demi or absf(p.z) > demi:
+			break
+		# Une empreinte fendue (deux onglons), tournée vers la bête.
+		for doigt: float in [-1.0, 1.0]:
+			var trace := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.07
+			cyl.bottom_radius = 0.07
+			cyl.height = 0.02
+			cyl.radial_segments = 8
+			cyl.material = mat
+			trace.mesh = cyl
+			trace.scale = Vector3(1.0, 1.0, 2.0)
+			trace.position = p + cote * doigt * 0.08 + Vector3(0.0, 0.025, 0.0)
+			trace.rotation.y = atan2(dir.x, dir.z) + doigt * 0.12
+			trace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(trace)
+
+
+func _recompense_chasse(id: String) -> void:
+	if Chasses.etat(id) != "en_cours":
+		return
+	var gains := Chasses.recompenser(id)
+	Journal.info("Chasse %s finie : %s." % [id, ", ".join(gains)])
+	await get_tree().create_timer(0.8).timeout
+	Sons.jouer("coffre")
+	await _dire("Chasse", ["%s ne rôdera plus. Le trophée est à toi." % Chasses.chasse(id).get("nom", id), "Reçu : %s." % ", ".join(gains)])
 
 
 func _place_libre(voulu: Vector3, rayon := 3.0) -> Vector3:

@@ -108,6 +108,8 @@ static var retour_pacte := ""
 static var ennemis_vaincus: Array = []
 ## Bêtes sauvages battues ou capturées : elles reviennent au prochain lancement (non sauvegardé).
 static var sauvages_partis: Array = []
+## Monstres ordinaires battus qui reviendront : id -> temps de jeu de leur défaite (donnees/chasses.json › reapparition_s).
+static var retours: Dictionary = {}
 ## Créatures capturées, en réserve (même format que la créature d'un héros).
 static var reserve: Array = []
 ## Créatures portées (en plus de celle de chaque héros) : on en garde peu sur soi, le reste part en réserve.
@@ -217,6 +219,7 @@ static func reinitialiser() -> void:
 	arrivee = ""
 	ennemis_vaincus = []
 	sauvages_partis = []
+	retours = {}
 	reserve = []
 	portees = []
 	artisanat = {}
@@ -283,6 +286,7 @@ static func charger(forcer := false) -> void:
 		position = Vector3(p[0], p[1], p[2])
 	_vers_etage()
 	ennemis_vaincus = d.get("ennemis_vaincus", [])
+	retours = d.get("retours", {})
 	argent = int(d.get("argent", 0))
 	inventaire = d.get("inventaire", {})
 	equipe = d.get("equipe", [])
@@ -324,6 +328,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"lieu": Etages.nom_lieu(zone, pos, NOMS_ZONES),
 		"position": [pos.x, pos.y, pos.z],
 		"ennemis_vaincus": ennemis_vaincus,
+		"retours": retours,
 		"argent": argent,
 		"inventaire": inventaire,
 		"equipe": equipe,
@@ -532,7 +537,29 @@ static func changer_zone(arbre: SceneTree, zone_cible: String, point: String) ->
 
 ## Va dans une scène. Une zone qui est un tronçon d'étage ouvre l'étage entier (carte d'un
 ## seul tenant), au point d'arrivée demandé (« point ») ou à la position gardée.
+## Un monstre battu reviendra-t-il ? Oui pour la patrouille ordinaire et la faune ; jamais pour un boss,
+## une élite (groupe eveille_…), une bête de chasse, une bête rare ou un groupe marqué « unique » (histoire).
+static func revient(id_ennemi: String, groupe: String) -> bool:
+	var g := Donnees.entree("groupes", "groupes", groupe)
+	if g.get("boss", false) or g.get("unique", false) or g.get("trophee", false):
+		return false
+	if groupe.begins_with("eveille_") or id_ennemi.begins_with("rare_") or id_ennemi.begins_with("chasse_"):
+		return false
+	return true
+
+
+## Les monstres battus depuis assez longtemps (temps de jeu) reviennent sur la carte.
+static func reapparitions() -> void:
+	var delai := float(Donnees.valeur("chasses", "reapparition_s", 600))
+	for id in retours.keys():
+		if temps_jeu - float(retours[id]) >= delai:
+			retours.erase(id)
+			ennemis_vaincus.erase(id)
+			sauvages_partis.erase(id)
+
+
 static func aller(arbre: SceneTree, cible: String, point := "") -> void:
+	reapparitions()
 	var t := Etages.troncon_de_scene(cible)
 	if not t.is_empty() and ResourceLoader.exists(t.scene_etage):
 		if point != "":
@@ -654,6 +681,8 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 			sauvages_partis.append(combat_ennemi)
 		elif combat_ennemi != "" and not combat_ennemi in ennemis_vaincus:
 			ennemis_vaincus.append(combat_ennemi)
+		if combat_ennemi != "" and revient(combat_ennemi, combat_groupe):
+			retours[combat_ennemi] = temps_jeu
 		zone = combat_retour_zone
 		position = combat_retour_position
 		a_une_position = true

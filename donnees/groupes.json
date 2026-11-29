@@ -219,6 +219,7 @@
 			]
 		},
 		"camp_ecluse": {
+			"unique": true,
 			"nom": "Camp de l'écluse",
 			"couleur": "#8c2e33",
 			"menace": "severe",
@@ -806,6 +807,7 @@
 			]
 		},
 		"archivistes": {
+			"unique": true,
 			"nom": "Archivistes impériaux",
 			"couleur": "#a33a3a",
 			"menace": "severe",
@@ -979,6 +981,7 @@
 			]
 		},
 		"gardes_faite": {
+			"unique": true,
 			"nom": "Garde de la Légate",
 			"couleur": "#a33a3a",
 			"menace": "severe",
@@ -1156,6 +1159,34 @@
 					"id": "allie_faitiers"
 				}
 			]
-		}
+		},
+		"chasse_ecorce_tete": {"nom": "Grand-Groin des mousses", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 84, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "sanglier", "niveau": 7, "eveil": "flore"}, {"animal": "sanglier", "niveau": 4}, {"animal": "sanglier", "niveau": 4}]},
+		"chasse_ecorce_corps": {"nom": "Le Cerf aux lichens", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 84, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "cerf_elaphe", "niveau": 7, "eveil": "flore"}, {"animal": "ecureuil_roux", "niveau": 4}, {"animal": "ecureuil_roux", "niveau": 4}]},
+		"chasse_ecorce_bouclier": {"nom": "La Mère des joncs", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 84, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "rainette", "niveau": 7, "eveil": "flore"}, {"animal": "rainette", "niveau": 4}, {"animal": "rainette", "niveau": 4}]},
+		"chasse_ecorce_bijou": {"nom": "L'Hermine de ronce", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 84, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "hermine", "niveau": 7, "eveil": "flore"}, {"animal": "blaireau", "niveau": 4}, {"animal": "blaireau", "niveau": 4}]},
+		"chasse_maree_tete": {"nom": "Le Héron des écluses", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 144, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "heron_cendre", "niveau": 12, "eveil": "eau"}, {"animal": "anguille_electrique", "niveau": 9}, {"animal": "anguille_electrique", "niveau": 9}]},
+		"chasse_maree_corps": {"nom": "L'Anguille-lanterne", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 144, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "anguille_electrique", "niveau": 12, "eveil": "eau"}, {"animal": "rainette", "niveau": 9}, {"animal": "rainette", "niveau": 9}]},
+		"chasse_maree_bouclier": {"nom": "La Loutre aux trois cicatrices", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 144, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "loutre", "niveau": 12, "eveil": "eau"}, {"animal": "loutre", "niveau": 9}, {"animal": "loutre", "niveau": 9}]},
+		"chasse_maree_bijou": {"nom": "La Tortue de la jetée", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 144, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "tortue", "niveau": 12, "eveil": "eau"}, {"animal": "rainette", "niveau": 9}, {"animal": "rainette", "niveau": 9}]},
+		"chasse_roc_tete": {"nom": "La Tortue-Géode", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 180, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "tortue", "niveau": 15, "eveil": "terre"}, {"animal": "pangolin", "niveau": 12}, {"animal": "pangolin", "niveau": 12}]},
+		"chasse_roc_corps": {"nom": "Le Pangolin de fer", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 180, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "pangolin", "niveau": 15, "eveil": "terre"}, {"animal": "pangolin", "niveau": 12}, {"animal": "pangolin", "niveau": 12}]},
+		"chasse_roc_bouclier": {"nom": "Le Bouc des éboulis", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 180, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "bouc", "niveau": 15, "eveil": "terre"}, {"animal": "blaireau", "niveau": 12}, {"animal": "blaireau", "niveau": 12}]},
+		"chasse_roc_bijou": {"nom": "Le Fouisseur aveugle", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 180, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "blaireau", "niveau": 15, "eveil": "terre"}, {"animal": "blaireau", "niveau": 12}, {"animal": "blaireau", "niveau": 12}]},
+		"chasse_braise_tete": {"nom": "Le Renard-Tison", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 216, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "renard_roux", "niveau": 18, "eveil": "feu"}, {"animal": "renard_roux", "niveau": 15}, {"animal": "renard_roux", "niveau": 15}]},
+		"chasse_braise_corps": {"nom": "Le Taureau de scories", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 216, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "taureau", "niveau": 18, "eveil": "feu"}, {"animal": "bouc", "niveau": 15}, {"animal": "bouc", "niveau": 15}]},
+		"chasse_braise_bouclier": {"nom": "Le Sanglier de braise", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 216, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "sanglier", "niveau": 18, "eveil": "feu"}, {"animal": "sanglier", "niveau": 15}, {"animal": "sanglier", "niveau": 15}]},
+		"chasse_braise_bijou": {"nom": "L'Hermine-Étincelle", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 216, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "hermine", "niveau": 18, "eveil": "feu"}, {"animal": "renard_roux", "niveau": 15}, {"animal": "renard_roux", "niveau": 15}]},
+		"chasse_plume_tete": {"nom": "L'Aigle des archives", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 252, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "aigle_royal", "niveau": 21, "eveil": "vent"}, {"animal": "milan_noir", "niveau": 18}, {"animal": "milan_noir", "niveau": 18}]},
+		"chasse_plume_corps": {"nom": "Le Milan des amarres", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 252, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "milan_noir", "niveau": 21, "eveil": "vent"}, {"animal": "milan_noir", "niveau": 18}, {"animal": "milan_noir", "niveau": 18}]},
+		"chasse_plume_bouclier": {"nom": "La Chouette-Sentinelle", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 252, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "chouette_effraie", "niveau": 21, "eveil": "vent"}, {"animal": "chouette_effraie", "niveau": 18}, {"animal": "chouette_effraie", "niveau": 18}]},
+		"chasse_plume_bijou": {"nom": "Le Martinet-Tempête", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 252, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "martinet_noir", "niveau": 21, "eveil": "vent"}, {"animal": "martinet_noir", "niveau": 18}, {"animal": "martinet_noir", "niveau": 18}]},
+		"chasse_orage_tete": {"nom": "L'Anguille-Bobine", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 288, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "anguille_electrique", "niveau": 24, "eveil": "foudre"}, {"animal": "anguille_electrique", "niveau": 21}, {"animal": "anguille_electrique", "niveau": 21}]},
+		"chasse_orage_corps": {"nom": "Le Milan fulgurant", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 288, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "milan_noir", "niveau": 24, "eveil": "foudre"}, {"animal": "milan_noir", "niveau": 21}, {"animal": "milan_noir", "niveau": 21}]},
+		"chasse_orage_bouclier": {"nom": "Le Bouc-Paratonnerre", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 288, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "bouc", "niveau": 24, "eveil": "foudre"}, {"animal": "bouc", "niveau": 21}, {"animal": "bouc", "niveau": 21}]},
+		"chasse_orage_bijou": {"nom": "Le Paresseux chargé", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 288, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "paresseux", "niveau": 24, "eveil": "foudre"}, {"animal": "anguille_electrique", "niveau": 21}, {"animal": "anguille_electrique", "niveau": 21}]},
+		"chasse_fourrure_tete": {"nom": "Le Loup gris des remparts", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 324, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "loup_gris", "niveau": 27, "eveil": "faune"}, {"animal": "loup_gris", "niveau": 24}, {"animal": "loup_gris", "niveau": 24}]},
+		"chasse_fourrure_corps": {"nom": "L'Ours de l'enclos", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 324, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "ours_brun", "niveau": 27, "eveil": "faune"}, {"animal": "loup_gris", "niveau": 24}, {"animal": "loup_gris", "niveau": 24}]},
+		"chasse_fourrure_bouclier": {"nom": "Le Taureau de guerre", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 324, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "taureau", "niveau": 27, "eveil": "faune"}, {"animal": "sanglier", "niveau": 24}, {"animal": "sanglier", "niveau": 24}]},
+		"chasse_fourrure_bijou": {"nom": "Le Cerf couronné", "couleur": "#c9a961", "menace": "extreme", "max": 3, "xp": 324, "trophee": true, "niveau_fixe": true, "ennemis": [{"animal": "cerf_elaphe", "niveau": 27, "eveil": "faune"}, {"animal": "loup_gris", "niveau": 24}, {"animal": "loup_gris", "niveau": 24}]}
 	}
 }

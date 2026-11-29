@@ -2050,7 +2050,16 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 				d.role = "%s · %s" % [d.get("role", ""), Rencontres.nom_ajustement(aj)]
 			d.ajustement = aj
 			liste.append(d)
-	Journal.info("Rencontre « %s » : %.1f paires héros + créature, niveau %d, menace %s, budget %d, dépensé %d → %s" % [
+	# Bête de chasse (donnees/chasses.json) : le chef du groupe est un mini-boss, plus coriace, qui porte le nom de la chasse.
+	if groupe.get("trophee", false) and not liste.is_empty():
+		var chef: Dictionary = liste[0]
+		var bonus: Dictionary = Donnees.valeur("chasses", "bonus_trophee", {})
+		for st in bonus:
+			if chef.has(st):
+				chef[st] = maxi(1, int(round(float(chef[st]) * float(bonus[st]))))
+		chef.nom = str(groupe.get("nom", chef.nom))
+		chef.role = "bête de chasse"
+		Journal.info("Rencontre « %s » : %.1f paires héros + créature, niveau %d, menace %s, budget %d, dépensé %d → %s" % [
 		groupe.get("nom", "?"), nb_heros, niv_eq, groupe.get("menace", "moderee"), compo.budget, compo.depense,
 		", ".join(liste.map(func(d): return "%s%s" % [d.nom, (" (%s)" % Rencontres.nom_ajustement(d.ajustement)) if d.ajustement != 0 else ""]))])
 	return liste

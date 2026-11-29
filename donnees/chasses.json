@@ -1,0 +1,490 @@
+{
+	"_info": "Chasses : chaque pièce des panoplies d'étage est gardée par une bête de chasse (mini-boss de zone). On accepte une chasse au tableau de chasse de l'étage (à côté de l'enclume) ; la bête n'apparaît dans sa zone que tant que la chasse est en cours, avec une piste de traces qui mène à elle. zone : nom du script de la zone ; pos : là où elle se tient (la place libre la plus proche est prise). reapparition_s : temps de jeu (secondes) après lequel un monstre ordinaire battu revient (pas les boss, élites, chasses, ni les groupes « unique »). bonus_trophee : multiplicateurs de la bête de chasse elle-même (pas de son escorte).",
+	"reapparition_s": 600,
+	"bonus_trophee": {
+		"pv_max": 3.5,
+		"attaque": 1.45,
+		"magie": 1.45,
+		"defense": 1.25,
+		"resistance": 1.25,
+		"vitesse": 1.1
+	},
+	"chasses": {
+		"ecorce_tete": {
+			"etage": "etage_1",
+			"zone": "clairiere",
+			"pos": [
+				-15,
+				-13
+			],
+			"nom": "Grand-Groin des mousses",
+			"animal": "sanglier",
+			"element": "flore",
+			"groupe": "chasse_ecorce_tete",
+			"indice": "Un sanglier couvert de mousse retourne la terre de la Clairière, côté nord-ouest. Les champignons poussent dans ses traces.",
+			"recompense": {
+				"pano_ecorce_tete": 1,
+				"eclats": 140
+			}
+		},
+		"ecorce_corps": {
+			"etage": "etage_1",
+			"zone": "clairiere",
+			"pos": [
+				-24.5,
+				24
+			],
+			"nom": "Le Cerf aux lichens",
+			"animal": "cerf_elaphe",
+			"element": "flore",
+			"groupe": "chasse_ecorce_corps",
+			"indice": "Ses bois sont couverts de lichen. On l'entend bramer au fond de la Clairière, vers le sud-ouest.",
+			"recompense": {
+				"pano_ecorce_corps": 1,
+				"eclats": 140
+			}
+		},
+		"ecorce_bouclier": {
+			"etage": "etage_1",
+			"zone": "etang",
+			"pos": [
+				17.5,
+				13.5
+			],
+			"nom": "La Mère des joncs",
+			"animal": "rainette",
+			"element": "flore",
+			"groupe": "chasse_ecorce_bouclier",
+			"indice": "Les pêcheurs de l'Étang ne vont plus dans les joncs de l'est : une rainette grosse comme un chien y chante la nuit.",
+			"recompense": {
+				"pano_ecorce_bouclier": 1,
+				"eclats": 140
+			}
+		},
+		"ecorce_bijou": {
+			"etage": "etage_1",
+			"zone": "route",
+			"pos": [
+				-17,
+				-15
+			],
+			"nom": "L'Hermine de ronce",
+			"animal": "hermine",
+			"element": "flore",
+			"groupe": "chasse_ecorce_bijou",
+			"indice": "Le long de la Route, des poules disparaissent. On a trouvé des épines de ronce dans les poulaillers du nord.",
+			"recompense": {
+				"pano_ecorce_bijou": 1,
+				"eclats": 140
+			}
+		},
+		"maree_tete": {
+			"etage": "etage_2",
+			"zone": "bassins_lacs",
+			"pos": [
+				-20,
+				22
+			],
+			"nom": "Le Héron des écluses",
+			"animal": "heron_cendre",
+			"element": "eau",
+			"groupe": "chasse_maree_tete",
+			"indice": "Un héron immense se tient immobile près des écluses du sud-ouest des Lacs. Il ne dort jamais.",
+			"recompense": {
+				"pano_maree_tete": 1,
+				"eclats": 240
+			}
+		},
+		"maree_corps": {
+			"etage": "etage_2",
+			"zone": "bassins_lacs",
+			"pos": [
+				-26,
+				-6
+			],
+			"nom": "L'Anguille-lanterne",
+			"animal": "anguille_electrique",
+			"element": "eau",
+			"groupe": "chasse_maree_corps",
+			"indice": "La nuit, une lueur bleue passe sous l'eau, à l'ouest des Lacs. Les barques la fuient.",
+			"recompense": {
+				"pano_maree_corps": 1,
+				"eclats": 240
+			}
+		},
+		"maree_bouclier": {
+			"etage": "etage_2",
+			"zone": "bassins_rives",
+			"pos": [
+				-20,
+				22
+			],
+			"nom": "La Loutre aux trois cicatrices",
+			"animal": "loutre",
+			"element": "eau",
+			"groupe": "chasse_maree_bouclier",
+			"indice": "Les Mareux parlent d'une vieille loutre balafrée qui vole les nasses sur les Rives, côté sud-ouest.",
+			"recompense": {
+				"pano_maree_bouclier": 1,
+				"eclats": 240
+			}
+		},
+		"maree_bijou": {
+			"etage": "etage_2",
+			"zone": "gouffre",
+			"pos": [
+				17,
+				17
+			],
+			"nom": "La Tortue de la jetée",
+			"animal": "tortue",
+			"element": "eau",
+			"groupe": "chasse_maree_bijou",
+			"indice": "Près de la jetée du Gouffre, une carapace qu'on prenait pour un rocher s'est mise à marcher.",
+			"recompense": {
+				"pano_maree_bijou": 1,
+				"eclats": 240
+			}
+		},
+		"roc_tete": {
+			"etage": "etage_3",
+			"zone": "fracture_carreau",
+			"pos": [
+				-18,
+				18
+			],
+			"nom": "La Tortue-Géode",
+			"animal": "tortue",
+			"element": "terre",
+			"groupe": "chasse_roc_tete",
+			"indice": "Sur le Carreau, les mineurs ont vu une géode bouger, au sud-ouest. Elle avait des pattes.",
+			"recompense": {
+				"pano_roc_tete": 1,
+				"eclats": 300
+			}
+		},
+		"roc_corps": {
+			"etage": "etage_3",
+			"zone": "fracture_galeries",
+			"pos": [
+				27,
+				26
+			],
+			"nom": "Le Pangolin de fer",
+			"animal": "pangolin",
+			"element": "terre",
+			"groupe": "chasse_roc_corps",
+			"indice": "Au fond des Galeries, à l'est, une bête cuirassée mange les étais. Les pioches rebondissent sur ses écailles.",
+			"recompense": {
+				"pano_roc_corps": 1,
+				"eclats": 300
+			}
+		},
+		"roc_bouclier": {
+			"etage": "etage_3",
+			"zone": "fracture_galeries",
+			"pos": [
+				-8,
+				14
+			],
+			"nom": "Le Bouc des éboulis",
+			"animal": "bouc",
+			"element": "terre",
+			"groupe": "chasse_roc_bouclier",
+			"indice": "Chaque éboulement dans les Galeries du sud commence par un coup de cornes, disent les Appelés.",
+			"recompense": {
+				"pano_roc_bouclier": 1,
+				"eclats": 300
+			}
+		},
+		"roc_bijou": {
+			"etage": "etage_3",
+			"zone": "fracture_antre",
+			"pos": [
+				16,
+				24
+			],
+			"nom": "Le Fouisseur aveugle",
+			"animal": "blaireau",
+			"element": "terre",
+			"groupe": "chasse_roc_bijou",
+			"indice": "Près de l'Antre, la terre se soulève toute seule. Quelque chose creuse là-dessous, côté sud-est.",
+			"recompense": {
+				"pano_roc_bijou": 1,
+				"eclats": 300
+			}
+		},
+		"braise_tete": {
+			"etage": "etage_4",
+			"zone": "fournaises_coulees",
+			"pos": [
+				20,
+				22
+			],
+			"nom": "Le Renard-Tison",
+			"animal": "renard_roux",
+			"element": "feu",
+			"groupe": "chasse_braise_tete",
+			"indice": "Sur les Coulées, des petits feux s'allument dans la roche, au sud-est. Un renard rit dans la fumée.",
+			"recompense": {
+				"pano_braise_tete": 1,
+				"eclats": 360
+			}
+		},
+		"braise_corps": {
+			"etage": "etage_4",
+			"zone": "fournaises_cheminee",
+			"pos": [
+				20,
+				24
+			],
+			"nom": "Le Taureau de scories",
+			"animal": "taureau",
+			"element": "feu",
+			"groupe": "chasse_braise_corps",
+			"indice": "Dans la Cheminée, au sud-est, un taureau de pierre noire charge les porteurs de charbon.",
+			"recompense": {
+				"pano_braise_corps": 1,
+				"eclats": 360
+			}
+		},
+		"braise_bouclier": {
+			"etage": "etage_4",
+			"zone": "fournaises_forges",
+			"pos": [
+				-20,
+				24
+			],
+			"nom": "Le Sanglier de braise",
+			"animal": "sanglier",
+			"element": "feu",
+			"groupe": "chasse_braise_bouclier",
+			"indice": "Les Braisiers ont perdu un soufflet : un sanglier aux soies rougeoyantes le traîne dans le sud-ouest des Forges.",
+			"recompense": {
+				"pano_braise_bouclier": 1,
+				"eclats": 360
+			}
+		},
+		"braise_bijou": {
+			"etage": "etage_4",
+			"zone": "fournaises_fosse",
+			"pos": [
+				-26,
+				-26
+			],
+			"nom": "L'Hermine-Étincelle",
+			"animal": "hermine",
+			"element": "feu",
+			"groupe": "chasse_braise_bijou",
+			"indice": "Autour de la Fosse, au nord-ouest, une étincelle blanche file entre les jambes des parieurs.",
+			"recompense": {
+				"pano_braise_bijou": 1,
+				"eclats": 360
+			}
+		},
+		"plume_tete": {
+			"etage": "etage_5",
+			"zone": "vents_archive",
+			"pos": [
+				-24,
+				4
+			],
+			"nom": "L'Aigle des archives",
+			"animal": "aigle_royal",
+			"element": "vent",
+			"groupe": "chasse_plume_tete",
+			"indice": "Un aigle déchire les rouleaux de l'Archive, côté ouest. Les archivistes n'osent plus sortir.",
+			"recompense": {
+				"pano_plume_tete": 1,
+				"eclats": 420
+			}
+		},
+		"plume_corps": {
+			"etage": "etage_5",
+			"zone": "vents_quai",
+			"pos": [
+				26,
+				26
+			],
+			"nom": "Le Milan des amarres",
+			"animal": "milan_noir",
+			"element": "vent",
+			"groupe": "chasse_plume_corps",
+			"indice": "Sur le Quai, un milan tranche les amarres des barges au sud-est. Les marins le maudissent.",
+			"recompense": {
+				"pano_plume_corps": 1,
+				"eclats": 420
+			}
+		},
+		"plume_bouclier": {
+			"etage": "etage_5",
+			"zone": "vents_veilleurs",
+			"pos": [
+				-20,
+				18
+			],
+			"nom": "La Chouette-Sentinelle",
+			"animal": "chouette_effraie",
+			"element": "vent",
+			"groupe": "chasse_plume_bouclier",
+			"indice": "Les Veilleurs entendent une chouette qui crie leur nom, la nuit, au sud-ouest du poste.",
+			"recompense": {
+				"pano_plume_bouclier": 1,
+				"eclats": 420
+			}
+		},
+		"plume_bijou": {
+			"etage": "etage_5",
+			"zone": "vents_nid",
+			"pos": [
+				-26,
+				4
+			],
+			"nom": "Le Martinet-Tempête",
+			"animal": "martinet_noir",
+			"element": "vent",
+			"groupe": "chasse_plume_bijou",
+			"indice": "Près du Nid, à l'ouest, un martinet tourne si vite qu'il lève des tourbillons de plumes.",
+			"recompense": {
+				"pano_plume_bijou": 1,
+				"eclats": 420
+			}
+		},
+		"orage_tete": {
+			"etage": "etage_6",
+			"zone": "orage_station",
+			"pos": [
+				-20,
+				-26
+			],
+			"nom": "L'Anguille-Bobine",
+			"animal": "anguille_electrique",
+			"element": "foudre",
+			"groupe": "chasse_orage_tete",
+			"indice": "Les bobines de la Station claquent toutes seules, au nord-ouest. Les techniciens parlent d'une anguille dans les câbles.",
+			"recompense": {
+				"pano_orage_tete": 1,
+				"eclats": 480
+			}
+		},
+		"orage_corps": {
+			"etage": "etage_6",
+			"zone": "orage_passerelles",
+			"pos": [
+				26,
+				26
+			],
+			"nom": "Le Milan fulgurant",
+			"animal": "milan_noir",
+			"element": "foudre",
+			"groupe": "chasse_orage_corps",
+			"indice": "Sur les Passerelles du sud-est, un oiseau traverse le ciel en éclair. Les rambardes en sont noircies.",
+			"recompense": {
+				"pano_orage_corps": 1,
+				"eclats": 480
+			}
+		},
+		"orage_bouclier": {
+			"etage": "etage_6",
+			"zone": "orage_pompes",
+			"pos": [
+				-26,
+				26
+			],
+			"nom": "Le Bouc-Paratonnerre",
+			"animal": "bouc",
+			"element": "foudre",
+			"groupe": "chasse_orage_bouclier",
+			"indice": "Aux Pompes, au sud-ouest, un bouc attire la foudre sur ses cornes, et il aime ça.",
+			"recompense": {
+				"pano_orage_bouclier": 1,
+				"eclats": 480
+			}
+		},
+		"orage_bijou": {
+			"etage": "etage_6",
+			"zone": "orage_coeur",
+			"pos": [
+				-26,
+				26
+			],
+			"nom": "Le Paresseux chargé",
+			"animal": "paresseux",
+			"element": "foudre",
+			"groupe": "chasse_orage_bijou",
+			"indice": "Près du Cœur, au sud-ouest, une bête pendue aux câbles ne bouge pas. Elle bourdonne.",
+			"recompense": {
+				"pano_orage_bijou": 1,
+				"eclats": 480
+			}
+		},
+		"fourrure_tete": {
+			"etage": "etage_7",
+			"zone": "faite_village",
+			"pos": [
+				-20,
+				22
+			],
+			"nom": "Le Loup gris des remparts",
+			"animal": "loup_gris",
+			"element": "faune",
+			"groupe": "chasse_fourrure_tete",
+			"indice": "Au Faîte, un loup sans maître rôde le long des remparts du sud-ouest. Les gardes le nourrissent pour qu'il les laisse tranquilles.",
+			"recompense": {
+				"pano_fourrure_tete": 1,
+				"eclats": 540
+			}
+		},
+		"fourrure_corps": {
+			"etage": "etage_7",
+			"zone": "faite_enclos",
+			"pos": [
+				26,
+				26
+			],
+			"nom": "L'Ours de l'enclos",
+			"animal": "ours_brun",
+			"element": "faune",
+			"groupe": "chasse_fourrure_corps",
+			"indice": "Dans l'Enclos, au sud-est, l'ours que les dompteurs n'ont jamais brisé a cassé sa chaîne.",
+			"recompense": {
+				"pano_fourrure_corps": 1,
+				"eclats": 540
+			}
+		},
+		"fourrure_bouclier": {
+			"etage": "etage_7",
+			"zone": "faite_qg",
+			"pos": [
+				-24,
+				-24
+			],
+			"nom": "Le Taureau de guerre",
+			"animal": "taureau",
+			"element": "faune",
+			"groupe": "chasse_fourrure_bouclier",
+			"indice": "Derrière le QG, au nord-ouest, un taureau caparaçonné par l'Empire s'est libéré. Il ne reconnaît plus personne.",
+			"recompense": {
+				"pano_fourrure_bouclier": 1,
+				"eclats": 540
+			}
+		},
+		"fourrure_bijou": {
+			"etage": "etage_7",
+			"zone": "faite_porte",
+			"pos": [
+				18,
+				22
+			],
+			"nom": "Le Cerf couronné",
+			"animal": "cerf_elaphe",
+			"element": "faune",
+			"groupe": "chasse_fourrure_bijou",
+			"indice": "Devant la Porte, au sud-est, un cerf aux bois dorés regarde la tour. On dit qu'il était là avant elle.",
+			"recompense": {
+				"pano_fourrure_bijou": 1,
+				"eclats": 540
+			}
+		}
+	}
+}

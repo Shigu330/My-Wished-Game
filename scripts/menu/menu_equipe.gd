@@ -1450,6 +1450,18 @@ func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
 
 func _onglet_journal() -> void:
 	_journal_gravures()
+	var chasses: Array = load("res://scripts/systeme/chasses.gd").journal()
+	if not chasses.is_empty():
+		_titre_section("CHASSES")
+		for q in chasses:
+			var finie: bool = q.etat == "finie"
+			_contenu.add_child(_label(str(q.nom) + ("  (chassée)" if finie else ""), 16,
+				Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
+			var tc := _label(str(q.texte), 14, Charte.couleur("brume") if finie else Charte.couleur("ivoire"))
+			tc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_contenu.add_child(tc)
+			_contenu.add_child(_espace(8))
+		_titre_section("QUÊTES")
 	var liste := Quetes.journal()
 	if liste.is_empty():
 		_contenu.add_child(_label("Aucune quête pour l'instant. Parlez aux gens.", 14, Charte.couleur("brume")))
