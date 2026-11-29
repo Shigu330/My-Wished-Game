@@ -4,6 +4,7 @@ extends Node3D
 ## avec le bilan des choix de la partie. On peut ensuite continuer à explorer l'étage 1.
 
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
@@ -20,6 +21,7 @@ var _boutons: VBoxContainer
 
 
 func _ready() -> void:
+	Sons.musique("fin")
 	get_tree().paused = false
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND

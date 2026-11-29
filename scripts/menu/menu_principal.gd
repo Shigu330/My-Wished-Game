@@ -3,6 +3,7 @@ extends Control
 ## Visuel : Charte du Reliquaire (pierre et cristal), voir donnees/charte.json.
 
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Options := preload("res://scripts/systeme/options.gd")
@@ -53,6 +54,7 @@ func _ready() -> void:
 	load("res://scripts/monde/personnages.gd").prechauffer()
 	Outils.installer(get_tree())
 	Elements.charger()
+	Sons.musique("titre")
 	set_anchors_preset(PRESET_FULL_RECT)
 	theme = Charte.theme()
 	_construire()

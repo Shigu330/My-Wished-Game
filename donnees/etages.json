@@ -4,10 +4,12 @@
 		"etage_1": {
 			"nom": "Étage 1 · Les Racines",
 			"scene": "res://scenes/etages/etage_1.tscn",
+			"musique": "racines",
 			"troncons": {
 				"hameau": {
 					"nom": "Hameau de Souchebrune",
 					"scene": "res://scenes/zones/souchebrune.tscn",
+					"musique": "hameau",
 					"origine": [
 						30,
 						0,

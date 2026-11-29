@@ -5,6 +5,7 @@ extends CanvasLayer
 signal ferme
 
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const MENU := "res://scenes/menu/menu_principal.tscn"
@@ -81,7 +82,9 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 	b.text = texte
 	b.add_theme_font_override("font", Charte.police("titre"))
 	b.add_theme_font_size_override("font_size", 20)
+	b.pressed.connect(func(): Sons.jouer("ui_valider", 0.0))
 	b.pressed.connect(action)
+	b.focus_entered.connect(func(): Sons.jouer("ui_deplacer", 0.0))
 	b.mouse_entered.connect(func(): b.grab_focus())
 	parent.add_child(b)
 	return b

@@ -14,6 +14,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Vie := preload("res://scripts/monde/vie.gd")
@@ -73,6 +74,9 @@ func _ready() -> void:
 		return
 	Outils.installer(get_tree())
 	Partie.charger()
+	var lieux := Donnees.table("sons", "lieux")
+	if lieux.has(scene_file_path):
+		Sons.musique(str(lieux[scene_file_path]))
 	# Au tout premier lancement, reprendre dans la zone sauvegardée.
 	if not _demarre:
 		_demarre = true
@@ -981,6 +985,7 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 	var ref := {}
 	ref.lieu = _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
 		Partie.drapeaux["coffre_" + id] = true
+		Sons.jouer("coffre")
 		create_tween().tween_property(charniere, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
 		var gains: PackedStringArray = []
 		for o in contenu:

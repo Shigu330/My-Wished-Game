@@ -1,0 +1,45 @@
+{
+	"_info": "Musiques et bruitages. Chaque id renvoie à un fichier de assets/audio/musique/ ou assets/audio/effets/ (extension .ogg, .mp3 ou .wav, essayées dans cet ordre). Fichier absent = silence, sans erreur. Les mods peuvent remplacer un fichier ou changer l'id joué par un lieu. volume en dB.",
+	"_lieux": "Musique des zones à part (hors carte d'étage) : chemin de la scène -> id de musique. Les tronçons d'un étage prennent la leur dans etages.json (« musique »).",
+	"lieux": {
+		"res://scenes/zones/montee.tscn": "montee"
+	},
+	"musiques": {
+		"titre":      {"fichier": "titre",       "volume": -4},
+		"hameau":     {"fichier": "hameau",      "volume": -6},
+		"racines":    {"fichier": "racines",     "volume": -6},
+		"montee":     {"fichier": "montee",      "volume": -6},
+		"combat":     {"fichier": "combat",      "volume": -5},
+		"gardien":    {"fichier": "gardien",     "volume": -4},
+		"victoire":   {"fichier": "victoire",    "volume": -4, "boucle": false},
+		"defaite":    {"fichier": "defaite",     "volume": -4, "boucle": false},
+		"bassins":    {"fichier": "bassins",     "volume": -6},
+		"etage_3":    {"fichier": "etage_3",     "volume": -6},
+		"etage_4":    {"fichier": "etage_4",     "volume": -6},
+		"etage_5":    {"fichier": "etage_5",     "volume": -6},
+		"etage_6":    {"fichier": "etage_6",     "volume": -6},
+		"etage_7":    {"fichier": "etage_7",     "volume": -6},
+		"fin":        {"fichier": "fin",         "volume": -4}
+	},
+	"effets": {
+		"ui_deplacer":  {"fichier": "ui_deplacer",  "volume": -14},
+		"ui_valider":   {"fichier": "ui_valider",   "volume": -10},
+		"ui_retour":    {"fichier": "ui_retour",    "volume": -10},
+		"ui_refus":     {"fichier": "ui_refus",     "volume": -10},
+		"coup":         {"fichier": "coup",         "volume": -6},
+		"coup_magique": {"fichier": "coup_magique", "volume": -6},
+		"critique":     {"fichier": "critique",     "volume": -4},
+		"rate":         {"fichier": "rate",         "volume": -8},
+		"parade":       {"fichier": "parade",       "volume": -6},
+		"soin":         {"fichier": "soin",         "volume": -8},
+		"effet":        {"fichier": "effet",        "volume": -8},
+		"capture":      {"fichier": "capture",      "volume": -6},
+		"ko":           {"fichier": "ko",           "volume": -6},
+		"niveau":       {"fichier": "niveau",       "volume": -6},
+		"coffre":       {"fichier": "coffre",       "volume": -6},
+		"objet":        {"fichier": "objet",        "volume": -8},
+		"porte":        {"fichier": "porte",        "volume": -6},
+		"eau":          {"fichier": "eau",          "volume": -8},
+		"fortune":      {"fichier": "fortune",      "volume": -6}
+	}
+}

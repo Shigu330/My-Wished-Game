@@ -26,6 +26,7 @@ const Icones := preload("res://scripts/interface/icones.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 const C_FOND := Color("161f29eb")       # pierre
 const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
 const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
@@ -90,6 +91,7 @@ func _ready() -> void:
 # --- Déroulement ---
 
 func _boucle_combat() -> void:
+	Sons.musique("gardien" if combattants.any(func(x): return not x.gardien.is_empty()) else "combat")
 	_ecrire("[color=#%s]Des ennemis surgissent ![/color]" % C_ENNEMI.to_html(false))
 	await get_tree().create_timer(0.8).timeout
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
@@ -406,6 +408,7 @@ func _fin_combat(victoire: bool) -> void:
 		_garder_pv()
 	if Partie.simulation:
 		return
+	Sons.musique("victoire" if victoire else "defaite")
 	_vider_menu()
 	_anneau_actif.visible = false
 	if victoire and combattants.any(func(x): return not x.gardien.is_empty()):
@@ -560,6 +563,7 @@ func _experience() -> void:
 			var gains: PackedStringArray = []
 			for s in niv.gains:
 				gains.append("%s %+d" % [Combattant.NOMS_STATS.get(s, s), niv.gains[s]])
+			gains.append("+%d points d'amélioration" % int(Voies.regles_amelio().get("par_niveau", 3)))
 			lignes.append("[color=#%s][b]%s passe au niveau %d ![/b][/color] %s" % [C_OR.to_html(false), c.nom, niv.niveau, ", ".join(gains)])
 		lignes.append("[color=#%s]%s : XP %d / %d[/color]" % [C_GRIS.to_html(false), c.nom, int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))])
 		for m in Voies.gagner_maitrise(c.id, pts):
@@ -695,9 +699,11 @@ func _executer(acteur, id: String, cible) -> void:
 				if await _proposer_fortune(cible, "%s va subir un coup critique de %s (%d dégâts)." % [cible.nom, acteur.nom, res.montant]):
 					res = Regles.resoudre(r, rng)
 			if not res.touche:
+				Sons.jouer("rate")
 				_bulle(cible, "Raté", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
 			elif res.get("pare", false):
+				Sons.jouer("parade")
 				_bulle(cible, "PARÉ", C_OR)
 				acteur.perdre_moral(5.0)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]paré ![/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_OR.to_html(false)])
@@ -705,6 +711,7 @@ func _executer(acteur, id: String, cible) -> void:
 				_bulle(cible, "0", C_GRIS)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
 			elif r.nourrit:
+				Sons.jouer("soin")
 				cible.pv = mini(cible.pv_max, cible.pv + res.montant)
 				_bulle(cible, "+%d" % res.montant, C_BUFF)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
@@ -723,6 +730,7 @@ func _executer(acteur, id: String, cible) -> void:
 					col = Color(1.0, 0.62, 0.30)
 				elif r.mult < 1.0:
 					col = C_GRIS
+				Sons.jouer("critique" if res.critique else ("coup_magique" if comp.get("nature", "physique") == "magique" else "coup"))
 				if res.critique:
 					texte = "%d !" % res.montant
 					col = C_OR
@@ -740,6 +748,7 @@ func _executer(acteur, id: String, cible) -> void:
 					note += " · critique"
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
 				if not cible.vivant():
+					Sons.jouer("ko")
 					_moral_chute(cible)
 					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
 					var t := create_tween()
@@ -755,6 +764,7 @@ func _executer(acteur, id: String, cible) -> void:
 			var reussi: bool = rng.randf() * 100.0 < r.touche
 			if not reussi and await _proposer_fortune(acteur, "%s n'arrive pas à apprivoiser %s (%d %%)." % [acteur.nom, cible.nom, int(round(r.touche))]):
 				reussi = rng.randf() * 100.0 < r.touche
+			Sons.jouer("capture" if reussi else "rate")
 			if reussi:
 				cible.enfui = true
 				var etat := Creature.nouvelle(cible.animal)
@@ -771,6 +781,7 @@ func _executer(acteur, id: String, cible) -> void:
 				_bulle(cible, "Se dérobe", C_GRIS)
 				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
+			Sons.jouer("soin")
 			cible.pv = mini(cible.pv_max, cible.pv + r.min)
 			_bulle(cible, "+%d" % r.min, C_BUFF)
 			if comp.has("bouclier_pct"):
@@ -784,6 +795,7 @@ func _executer(acteur, id: String, cible) -> void:
 			_bulle(acteur, "Passe", C_GRIS)
 			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
 		"effet":
+			Sons.jouer("effet")
 			var textes: PackedStringArray = []
 			for e0 in comp.effets:
 				var e: Dictionary = e0
@@ -847,6 +859,7 @@ func _proposer_fortune(c, texte: String) -> bool:
 	_c_au_menu = menu_avant
 	if choix:
 		fortune[h] = int(fortune[h]) - 1
+		Sons.jouer("fortune")
 		_bulle(c, "Fortune", C_OR, 1.2)
 		_ecrire("[color=#%s]%s use de sa Fortune : on relance.[/color]" % [C_OR.to_html(false), h.capitalize()])
 	return choix
@@ -1074,7 +1087,9 @@ func _bouton(texte: String, couleur: Color, action: Callable, droite := "", elem
 	b.clip_text = true
 	for etat in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(etat, Color(0, 0, 0, 0))
+	b.pressed.connect(func(): Sons.jouer("ui_valider", 0.0))
 	b.pressed.connect(action)
+	b.focus_entered.connect(func(): Sons.jouer("ui_deplacer", 0.0))
 	# La souris donne aussi le focus : la prévision suit le survol comme au clavier.
 	b.mouse_entered.connect(func(): b.grab_focus())
 	b.focus_entered.connect(func(): l.add_theme_color_override("font_color", couleur.lightened(0.2)))
@@ -1136,6 +1151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT)
 	if annuler and _retour.is_valid():
 		get_viewport().set_input_as_handled()
+		Sons.jouer("ui_retour", 0.0)
 		_retour.call()
 
 

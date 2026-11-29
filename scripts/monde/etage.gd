@@ -88,6 +88,7 @@ func reprendre_apres_combat() -> void:
 		else:
 			z.retirer_vaincus()
 	_actualiser()
+	_musique_lieu()
 
 
 func chemin_scene() -> String:
@@ -284,8 +285,15 @@ func _actualiser() -> void:
 			var premier := troncon_actuel == ""
 			troncon_actuel = ici.id
 			troncon_change.emit(ici.id, ici.nom)
+			_musique_lieu()
 			if not premier:
 				_annoncer(ici.nom)
+
+
+## Musique du tronçon (« musique » dans etages.json), sinon celle de l'étage.
+func _musique_lieu() -> void:
+	var t := _troncon(troncon_actuel)
+	Sons.musique(str(t.get("musique", Etages.etage(id_etage).get("musique", ""))))
 
 
 func _troncon(id: String) -> Dictionary:
