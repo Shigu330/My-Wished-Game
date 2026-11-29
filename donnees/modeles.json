@@ -427,16 +427,16 @@
   },
   "sanglier": {
    "fichiers": [
-    "res://assets/creatures/pig.glb"
+    "res://assets/creatures/sanglier_ia.glb"
    ],
    "hauteur": 0.85,
    "centrer": true,
    "teinte": [
-    0.45,
-    0.32,
-    0.24
+    0.5,
+    0.5,
+    0.48
    ],
-   "gris": 0.15
+   "gris": 0.0
   },
   "blaireau": {
    "fichiers": [
