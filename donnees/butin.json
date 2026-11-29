@@ -1,0 +1,16 @@
+{
+	"_doc": "Voies et arsenal › Butin. Chance d'objet en vrais pourcentages (affichés), Persévérance contre la malchance. Les pièces trouvées sont tirées d'une base Commune du niveau de l'étage, puis montées à la rareté tirée (stats de base × mult, affixes tirés entre 50 et 100 % du plafond). Un mod peut tout changer ici.",
+	"sources": {
+		"ennemi": {"chance": 12, "raretes": {"commun": 70, "soigne": 25, "rare": 5}},
+		"elite": {"chance": 100, "raretes": {"soigne": 55, "rare": 35, "epique": 10}},
+		"gardien": {"chance": 100, "raretes": {"epique": 100}}
+	},
+	"perseverance": 2,
+	"raretes": {
+		"commun": {"nom": "Commun", "metal": "fer", "losanges": 1, "mult": 1.0, "affixes": 0, "prix": 1.0},
+		"soigne": {"nom": "Soigné", "metal": "bronze", "losanges": 2, "mult": 1.1, "affixes": 1, "prix": 1.6},
+		"rare": {"nom": "Rare", "metal": "argent", "losanges": 3, "mult": 1.2, "affixes": 2, "prix": 2.5},
+		"epique": {"nom": "Épique", "metal": "or", "losanges": 4, "mult": 1.3, "affixes": 3, "prix": 4.0}
+	},
+	"niveau_etage": {"_info": "Niveau d'objet des bases tirées à l'étage n : de 3n−2 à 3n+1 (étage 1 : 1 à 4).", "par_etage": 3, "ecart_bas": 2, "ecart_haut": 1}
+}

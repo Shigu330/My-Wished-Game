@@ -305,6 +305,8 @@ static func charger(forcer := false) -> void:
 	destin = int(d.get("destin", 0))
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
+	# Pièces trouvées en combat : réinscrites dans la table des objets.
+	load("res://scripts/systeme/butin.gd").enregistrer_tous()
 	if d.has("triche_active"):
 		triche_active = bool(d.triche_active)
 	Journal.info("Sauvegarde chargée (format %d, zone %s)." % [int(d.get("version_format", 1)), zone])

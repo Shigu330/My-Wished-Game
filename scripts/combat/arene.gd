@@ -930,6 +930,40 @@ signal _choix_fin(valeur: String)
 
 ## Matériaux d'artisanat : Poussière de cristal (1 par ennemi vaincu), Cristal pur (élite ou gardien),
 ## et 8 % de chances de Noyau d'élément sur chaque ennemi d'un élément (Voies et arsenal, Gravure).
+## Butin d'équipement (vrais %, Persévérance) : une ligne du récapitulatif.
+func _butin_equipement(elite: bool) -> String:
+	if Partie.simulation:
+		return ""
+	var Butin := load("res://scripts/systeme/butin.gd")
+	var ennemis: Array = []
+	var elite_compte := false
+	for c in combattants:
+		if c.camp != "ennemis" or c.enfui or c.invocation:
+			continue
+		var est_elite: bool = elite and not elite_compte and c.gardien.is_empty()
+		if est_elite:
+			elite_compte = true
+		ennemis.append({"gardien": not c.gardien.is_empty(), "elite": est_elite})
+	if ennemis.is_empty():
+		return ""
+	var r: Dictionary = Butin.tirer(ennemis, _numero_etage(), rng)
+	var jets: PackedStringArray = []
+	for j in r.jets:
+		jets.append("%d %%" % int(j[1]))
+	var t := Icones.bb("butin", 16, C_OR_PALE)
+	if r.objets.is_empty():
+		t += "[color=#%s]Aucune pièce (chances : %s) · Persévérance +%d : prochaine chance par ennemi %d %%[/color]" % [C_GRIS.to_html(false),
+			", ".join(jets), r.perseverance_apres - r.perseverance_avant, int(Butin.chance("ennemi"))]
+	else:
+		var noms: PackedStringArray = []
+		for id in r.objets:
+			var o := Donnees.entree("objets", "objets", str(id))
+			noms.append("[b]%s[/b] (%s)" % [o.get("nom", id), Butin.nom_rarete(str(o.get("equipement", {}).get("rarete", "commun")))])
+		t += "[color=#%s]%s[/color] [color=#%s]· chances : %s%s[/color]" % [C_OR.to_html(false), ", ".join(noms), C_GRIS.to_html(false), ", ".join(jets),
+			(" (dont Persévérance +%d)" % r.perseverance_avant) if r.perseverance_avant > 0 else ""]
+	return t
+
+
 func _butin_artisanat(elite: bool, gardien: bool) -> PackedStringArray:
 	var lignes: PackedStringArray = []
 	if Partie.simulation:
@@ -974,6 +1008,9 @@ func _experience() -> void:
 	if not mats.is_empty():
 		tete += "   " + Icones.bb("butin", 16, C_OR) + "[color=#%s]%s[/color]" % [gris, mats[0]]
 	var lignes: PackedStringArray = [tete]
+	var ligne_butin := _butin_equipement(elite)
+	if ligne_butin != "":
+		lignes.append(ligne_butin)
 	var pts := Voies.points_maitrise(_numero_etage(), elite, gardien)
 	for c in combattants:
 		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
