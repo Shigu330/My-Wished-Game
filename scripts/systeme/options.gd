@@ -108,6 +108,7 @@ static func appliquer(fenetre: Window) -> void:
 		fenetre.scaling_3d_scale = clampf(float(valeur("echelle_3d")) / 100.0, 0.5, 1.0)
 	fenetre.content_scale_factor = clampf(float(valeur("taille_texte")) / 100.0, 1.0, 1.3)
 	TranslationServer.set_locale(str(valeur("langue")))
+	load("res://scripts/systeme/donnees.gd").activer_langue(str(valeur("langue")))
 
 
 static var _suivi := false

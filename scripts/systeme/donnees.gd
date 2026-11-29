@@ -142,6 +142,7 @@ static func _noter_origines(chemin: String, contenu: Dictionary, nom_mod: String
 ## Chaque fichier : {"Texte français exact": "traduction", …}. Les textes des écrans
 ## (Label, Button…) sont traduits tout seuls ; le français reste la langue source.
 static var langues_traduites: Array = []
+static var _traductions := {}
 
 
 static func _charger_traductions() -> void:
@@ -167,6 +168,9 @@ static func _charger_traductions() -> void:
 				if not str(k).begins_with("_") and str(contenu[k]) != "":
 					par_langue[langue][k] = contenu[k]
 	langues_traduites = []
+	for t_ancienne in _traductions.values():
+		TranslationServer.remove_translation(t_ancienne)
+	_traductions = {}
 	for langue in par_langue:
 		if (par_langue[langue] as Dictionary).is_empty():
 			continue
@@ -174,8 +178,19 @@ static func _charger_traductions() -> void:
 		t.locale = langue
 		for k in par_langue[langue]:
 			t.add_message(str(k), str(par_langue[langue][k]))
-		TranslationServer.add_translation(t)
+		_traductions[langue] = t
 		langues_traduites.append(langue)
+	activer_langue(TranslationServer.get_locale())
+
+
+## Seule la traduction de la langue choisie est branchée. Sinon Godot, qui n'a pas de
+## traduction « fr » (le français est la langue source), prendrait l'anglais en secours.
+static func activer_langue(langue: String) -> void:
+	for l in _traductions:
+		TranslationServer.remove_translation(_traductions[l])
+	var code := langue.get_slice("_", 0)
+	if _traductions.has(code) and code != "fr":
+		TranslationServer.add_translation(_traductions[code])
 
 
 ## Fusion profonde : les dictionnaires se combinent, le reste est remplacé.
