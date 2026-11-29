@@ -21,6 +21,8 @@ const Creature := preload("res://scripts/creatures/creature.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
+const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
+const Infobulle := preload("res://scripts/interface/infobulle.gd")
 
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
@@ -210,12 +212,19 @@ func _carte(e: Dictionary) -> Button:
 	b.add_theme_stylebox_override("normal", normal)
 	b.set_meta("style_normal", normal)
 	b.set_meta("style_on", on)
-	b.add_theme_stylebox_override("hover", on)
+	# Survol et focus clavier : un simple liseré. La fiche ne change qu'au clic ou à la validation.
+	var survol := normal.duplicate() as StyleBoxFlat
+	survol.bg_color = normal.bg_color.lightened(0.06)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(1)
+	focus.border_color = Color(Charte.couleur("cristal"), 0.55)
+	focus.set_corner_radius_all(6)
+	b.set_meta("style_survol", survol)
+	b.add_theme_stylebox_override("hover", survol)
 	b.add_theme_stylebox_override("pressed", on)
-	b.add_theme_stylebox_override("focus", on)
+	b.add_theme_stylebox_override("focus", focus)
 	b.pressed.connect(func(): _choisir(e.cle))
-	b.focus_entered.connect(func(): _choisir(e.cle))
-	b.mouse_entered.connect(func(): b.grab_focus())
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 22 if lie else 10
@@ -338,7 +347,9 @@ func _choisir(cle: String) -> void:
 	if _liste:
 		for b in _liste.get_children():
 			if b is Button and b.has_meta("style_on"):
-				b.add_theme_stylebox_override("normal", b.get_meta("style_on") if b.get_meta("cle", "") == cle else b.get_meta("style_normal"))
+				var choisi: bool = b.get_meta("cle", "") == cle
+				b.add_theme_stylebox_override("normal", b.get_meta("style_on") if choisi else b.get_meta("style_normal"))
+				b.add_theme_stylebox_override("hover", b.get_meta("style_on") if choisi else b.get_meta("style_survol"))
 	_maj_portrait()
 	_maj_onglets()
 	if _onglets and not _onglet_visible(ONGLETS[_onglet]):
@@ -441,7 +452,7 @@ func _maj_portrait() -> void:
 	_jauge("PV", "%d / %d" % [pv, c.pv_max], ratio, _couleur_pv(ratio))
 	var xp := _xp(e)
 	_jauge("EXPÉRIENCE", "%d / %d" % [xp.x, xp.y], float(xp.x) / float(maxi(1, xp.y)), Color("6fd0cb"))
-	# Silhouette provisoire (en attendant les portraits), liseré à la couleur de l'élément.
+	# Portrait : le modèle 3D du jeu, qui tourne (ou à la souris), liseré à la couleur de l'élément.
 	var silh := Panel.new()
 	silh.custom_minimum_size = Vector2(0, 150)
 	silh.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -451,7 +462,17 @@ func _maj_portrait() -> void:
 	s.border_width_right = 4
 	s.set_corner_radius_all(6)
 	silh.add_theme_stylebox_override("panel", s)
+	silh.clip_contents = true
 	_portrait.add_child(silh)
+	var p3 := Portrait3D.new()
+	p3.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p3.offset_right = -4
+	silh.add_child(p3)
+	if e.creature:
+		var cc = _c[_sel].c
+		p3.montrer_creature(cc.modele if cc.modele != "" else cc.animal, hash(_sel), int(cc.stade))
+	else:
+		p3.montrer_heros(_sel)
 	if not e.creature:
 		_bloc_alignement(e.cle)
 	else:
@@ -897,12 +918,12 @@ func _onglet_competences() -> void:
 			func():
 				_basculer_rangee(e, cid)
 				_rafraichir_competences(cid),
-			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee), Icones.element(el, 16, Color("4c5a66") if rangee else coul))
+			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros)), Infobulle.texture_competence(cid))
 		b.set_meta("cle", "comp_" + cid)
 		_contenu.add_child(b)
 		if premier == null:
 			premier = b
-			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee)
+			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros))
 
 
 ## Compétences rangées du personnage choisi (héros : son état ; créature : sa fiche).
@@ -967,7 +988,7 @@ func _genre_competence(comp: Dictionary) -> String:
 
 
 ## Fiche complète d'une compétence : tout ce qui compte pour choisir, en clair.
-func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false) -> String:
+func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", rangee := false, cid := "", id_heros := "") -> String:
 	var el: String = comp.get("element", "neutre")
 	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
 	var t := "[b][color=#%s]%s[/color][/b] · %s · %s\n" % [coul.to_html(false), comp.get("nom", "?"), Elements.nom(el), FicheCompetence.genre(comp)]
@@ -979,6 +1000,8 @@ func _texte_competence(comp: Dictionary, pour_creature: bool, plus_forte := "", 
 	t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), "Rangée : absente du menu de combat. Entrée pour la remettre." if rangee else "Dans le menu de combat. Entrée pour la ranger."]
 	if pour_creature and comp.get("creature", false) and el != "neutre":
 		t += "\n[color=#%s]Apprise : +%d point %s pour l'évolution.[/color]" % [Charte.couleur("cristal").to_html(false), int(comp.get("points", 1)), Elements.nom(el)]
+	if cid != "":
+		t += "\n" + Infobulle._faces(cid, id_heros)
 	return t
 
 
@@ -1213,6 +1236,8 @@ func _texte_voie(id: String, k: String) -> String:
 		else:
 			mods.append("%s %+d %%" % [Voies.NOMS_STATS_COURTS.get(st, st), int(round(val * 100.0))])
 	var t := "[b][color=#%s]%s[/color][/b] · %s\n%s\n" % [Charte.couleur("ivoire").to_html(false), v.get("nom", k), v.get("role", ""), v.get("desc", "")]
+	if Voies.en_sommeil(id, k):
+		t += "[color=#f29a8f]En sommeil : cette Voie du Pacte demande l'alignement %s. Sa Maîtrise et son rang restent acquis, mais ses compétences et passifs dorment.[/color]\n" % str(v.get("condition", {}).get("alignement", "")).capitalize()
 	t += "Stats (Voie principale) : %s\n" % ", ".join(mods)
 	var fam: PackedStringArray = []
 	for f in v.get("armes", []) + v.get("armures", []):
@@ -1226,7 +1251,9 @@ func _texte_voie(id: String, k: String) -> String:
 			continue
 		var cs: PackedStringArray = []
 		for a in bloc.get("actives", []):
-			cs.append(str(Donnees.entree("competences", "competences", Voies.face(a, id)).get("nom", a)))
+			var ca := Donnees.entree("competences", "competences", Voies.face(a, id))
+			var ela := str(ca.get("element", "neutre"))
+			cs.append(Icones.bb(ela, 14, Elements.couleur(ela) if ela != "neutre" else Charte.couleur("ivoire")) + str(ca.get("nom", a)))
 		if bloc.has("passif"):
 			cs.append("passif " + str(Voies.passif(bloc.passif).get("nom", bloc.passif)))
 		var col := Charte.couleur("ivoire") if i <= r else Color("4c5a66")
@@ -1241,37 +1268,59 @@ func _onglet_voies() -> void:
 		return
 	var e := Voies.etat(id)
 	var nb := Voies.nb_secondaires()
-	_contenu.add_child(_label("Niveau %d · XP %d / %d" % [int(e.niveau), int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 18, Charte.couleur("or_pale"), "titre"))
-	var aide := _label("Entrée : Voie principale (ses stats, ses passifs, toute la Maîtrise). Clic droit ou S : Voie secondaire (ses compétences seulement, 25 %% de la Maîtrise). Secondaires possibles : %d." % nb, 13, Charte.couleur("brume"))
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# En-tête : niveau et XP en jauge, aide en une ligne d'icônes.
+	var tete := HBoxContainer.new()
+	tete.add_theme_constant_override("separation", 8)
+	tete.add_child(Infobulle.icone(Icones.symbole("niveau", 22, Charte.couleur("or_pale")), "[b]Niveau du héros[/b]\nXP %d / %d pour le niveau suivant." % [int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 22))
+	tete.add_child(_label("Niveau %d" % int(e.niveau), 18, Charte.couleur("or_pale"), "titre"))
+	var bx := _barre(float(e.xp) / float(maxi(1, Voies.xp_pour_niveau_suivant(int(e.niveau)))), Color("6fd0cb"), 6)
+	bx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tete.add_child(bx)
+	tete.add_child(_label("%d / %d" % [int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))], 13, Charte.couleur("brume"), "chiffres"))
+	tete.add_child(_espace_l(14))
+	_contenu.add_child(tete)
+	var aide := HBoxContainer.new()
+	aide.add_theme_constant_override("separation", 6)
+	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("or_pale")), "[b]Voie principale[/b] (Entrée ou clic)\nSes stats, ses passifs gratuits et toute la Maîtrise gagnée.", 16))
+	aide.add_child(_label("principale", 12, Charte.couleur("brume")))
+	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("cristal")), "[b]Voie secondaire[/b] (clic droit ou S)\nSes compétences seulement, et 25 %% de la Maîtrise. Places : %d." % nb, 16))
+	aide.add_child(_label("secondaire · %d / %d" % [(e.secondaires as Array).size(), nb], 12, Charte.couleur("brume")))
+	aide.add_child(Infobulle.icone(Icones.symbole("maitrise", 16, Charte.couleur("ivoire")), "[b]Passif[/b]\nEffet permanent. Ceux de la Voie principale sont gratuits ; ceux des autres Voies coûtent des points de passif.", 16))
+	aide.add_child(_label("passif", 12, Charte.couleur("brume")))
 	_contenu.add_child(aide)
 	_titre_section("VOIES")
 	var premier: Button = null
 	for k in Voies.voies():
 		var v := Voies.voie(k)
+		var kv: String = k
 		if not Voies.disponible(k, id):
 			# Voie secrète : invisible tant qu'on ne l'a pas trouvée.
 			if v.get("secrete", false):
 				continue
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
-			var kv: String = k
 			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), str(cond.get("texte", "Pas encore ouverte.")), Charte.couleur("brume"),
 				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [str(cond.get("texte", "Pas encore ouverte.")), _texte_voie(id, kv)],
-				func(): _detail.text = _texte_voie(id, kv))
+				func(): _detail.text = _texte_voie(id, kv), Icones.symbole("rang", 18, Color("4c5a66")))
 			bv.set_meta("cle", "voie_" + kv)
 			_contenu.add_child(bv)
+			_contenu.add_child(_chemin_voie(id, kv, true))
 			continue
 		var role := "principale" if k == e.voie else ("secondaire" if k in e.secondaires else "")
 		var suiv := Voies.rang_suivant(id, k)
-		var droite := "%s · Maîtrise %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		var sommeil := Voies.en_sommeil(id, k)
+		var droite := "%s · %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		if sommeil:
+			droite = "en sommeil · " + droite
 		var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))
 		var kk: String = k
-		var b := _bouton_ligne("%s%s" % [v.get("nom", k), ("  · " + role) if role != "" else ""], droite, col,
+		var b := _bouton_ligne(str(v.get("nom", k)), droite, Color("8a96a1") if sommeil else col,
 			func():
 				Voies.choisir_voie(id, kk)
 				_rafraichir(id, "voie_" + kk),
-			func(): _detail.text = _texte_voie(id, kk))
+			func(): _detail.text = _texte_voie(id, kk),
+			Icones.symbole("rang", 18, col if role != "" else Color("4c5a66")))
 		b.set_meta("cle", "voie_" + kk)
 		b.gui_input.connect(func(ev):
 			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
@@ -1283,6 +1332,12 @@ func _onglet_voies() -> void:
 				else:
 					_rafraichir(id, "voie_" + kk))
 		_contenu.add_child(b)
+		# Maîtrise vers le rang suivant, en jauge.
+		if not suiv.is_empty():
+			var prec := float(Voies.regles().get("rangs", [])[Voies.rang(id, k)].maitrise)
+			var bm := _barre((Voies.maitrise(id, k) - prec) / maxf(1.0, float(suiv.maitrise) - prec), col.darkened(0.25), 3)
+			_contenu.add_child(bm)
+		_contenu.add_child(_chemin_voie(id, kk, false))
 		if premier == null:
 			premier = b
 	# Passifs.
@@ -1291,7 +1346,7 @@ func _onglet_voies() -> void:
 		var ps := Voies.passif(str(p))
 		var pp := str(p)
 		var b := _bouton_ligne(str(ps.get("nom", p)), "de la Voie · gratuit", Charte.couleur("or_pale"), func(): pass,
-			func(): _detail.text = "[b]%s[/b] (passif de la Voie principale, gratuit)\n%s" % [ps.get("nom", pp), ps.get("desc", "")])
+			func(): _detail.text = _texte_passif(pp, "Passif de la Voie principale : gratuit, toujours actif."), Icones.symbole("maitrise", 18, Charte.couleur("or_pale")))
 		_contenu.add_child(b)
 	var dispo := Voies.passifs_disponibles(id)
 	if dispo.is_empty():
@@ -1300,18 +1355,75 @@ func _onglet_voies() -> void:
 		var ps := Voies.passif(str(p))
 		var pp := str(p)
 		var porte: bool = pp in e.passifs
-		var b := _bouton_ligne(("Équipé : " if porte else "") + str(ps.get("nom", p)), "%s · %d pt" % [Voies.voie(str(ps.get("voie", ""))).get("nom", ""), int(ps.get("cout", 1))],
+		var cout := int(ps.get("cout", 1))
+		var b := _bouton_ligne(str(ps.get("nom", p)), "%s · %s" % [Voies.voie(str(ps.get("voie", ""))).get("nom", ""), "●".repeat(cout)],
 			Charte.couleur("cristal") if porte else Charte.couleur("ivoire"),
 			func():
 				if not Voies.basculer_passif(id, pp):
 					_detail.text = "[color=#f29a8f]Pas assez de points de passif (%d / %d).[/color]" % [Voies.cout_passifs(id), Voies.budget_passifs(id)]
 				else:
 					_rafraichir(id, "passif_" + pp),
-			func(): _detail.text = "[b]%s[/b] · coûte %d point(s)\n%s\nEntrée : %s." % [ps.get("nom", pp), int(ps.get("cout", 1)), ps.get("desc", ""), "retirer" if porte else "équiper"])
+			func(): _detail.text = _texte_passif(pp, "Coûte %d point%s de passif (%d / %d utilisés). Entrée : %s." % [cout, "s" if cout > 1 else "", Voies.cout_passifs(id), Voies.budget_passifs(id), "retirer" if porte else "équiper"]),
+			Icones.symbole("maitrise", 18, Charte.couleur("cristal") if porte else Color("4c5a66")))
 		b.set_meta("cle", "passif_" + pp)
 		_contenu.add_child(b)
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+## Le chemin d'une Voie, en icônes : pour chaque rang, ses compétences et son passif.
+## Ce qui n'est pas encore atteint (ou dort) est grisé ; chaque icône a sa fiche complète au survol.
+func _chemin_voie(id: String, k: String, fermee: bool) -> Control:
+	var v := Voies.voie(k)
+	var rangs: Array = Voies.regles().get("rangs", [])
+	var r := -1 if fermee else Voies.rang(id, k)
+	var sommeil := Voies.en_sommeil(id, k)
+	var marge := MarginContainer.new()
+	marge.add_theme_constant_override("margin_left", 30)
+	marge.add_theme_constant_override("margin_bottom", 6)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	marge.add_child(h)
+	for i in rangs.size():
+		var bloc: Dictionary = v.get("rangs", {}).get(str(rangs[i].id), {})
+		if bloc.is_empty():
+			continue
+		var atteint := i <= r and not sommeil
+		if i > 0:
+			var sep := _label("›", 14, Color("4c5a66"))
+			h.add_child(sep)
+		var col_rang := Charte.couleur("or_pale") if atteint else Color("4c5a66")
+		var t_rang := "[b]%s[/b]\nMaîtrise %d et niveau %d du héros.\n%s" % [rangs[i].nom, int(rangs[i].maitrise), int(rangs[i].niveau),
+			"[color=#8fd18a]Atteint.[/color]" if i <= r else "[color=#93a0ab]Pas encore atteint.[/color]"]
+		h.add_child(Infobulle.icone(Icones.symbole("rang", 14, col_rang), t_rang, 14))
+		for a in bloc.get("actives", []):
+			var cid: String = Voies.face(str(a), id)
+			var t := Infobulle.competence(cid, id)
+			if not atteint:
+				t += "\n[color=#f29a8f]%s[/color]" % ("En sommeil : cette Voie du Pacte demande l'alignement %s." % str(v.get("condition", {}).get("alignement", "")).capitalize() if sommeil else "Au rang %s de la Voie." % rangs[i].nom)
+			h.add_child(Infobulle.icone(Infobulle.texture_competence(cid), t, 26, not atteint))
+		if bloc.has("passif"):
+			h.add_child(Infobulle.icone(Icones.symbole("maitrise", 22, Charte.couleur("ivoire")), _texte_passif(str(bloc.passif), "Passif du rang %s." % rangs[i].nom), 22, not atteint))
+	if sommeil:
+		var al := str(v.get("condition", {}).get("alignement", ""))
+		var seuil := int(Partie.SEUIL_ALIGNEMENT)
+		var quoi: String = {"bon": "redevenir Bon (+%d) pour la réveiller" % seuil, "chaos": "redevenir Chaos (−%d) pour la réveiller" % seuil,
+			"neutre": "revenir Neutre (entre −%d et +%d) pour la réveiller" % [seuil - 1, seuil - 1]}.get(al, "retrouver son alignement")
+		h.add_child(_label("  en sommeil : " + quoi, 12, Color("f29a8f")))
+	return marge
+
+
+## Fiche d'un passif : nom, effet, et une ligne de contexte (coût, origine).
+func _texte_passif(id_passif: String, contexte: String) -> String:
+	var ps := Voies.passif(id_passif)
+	var t := "[b]%s[/b]" % ps.get("nom", id_passif)
+	var vv := str(ps.get("voie", ""))
+	if vv != "":
+		t += " · [color=#93a0ab]%s[/color]" % Voies.voie(vv).get("nom", vv)
+	t += "\n%s" % ps.get("desc", "")
+	if contexte != "":
+		t += "\n[color=#%s]%s[/color]" % [Charte.couleur("cristal").to_html(false), contexte]
+	return t
 
 
 # --- Équipement ---
@@ -1904,28 +2016,69 @@ func _journal_rumeurs(rumeurs: Dictionary) -> void:
 const ROLES_CODEX := {"degats": "dégâts", "tank": "rempart", "soin": "soutien", "soutien": "soutien", "controle": "contrôle"}
 
 
+## Codex : bestiaire façon Pokédex (grille, puis une fiche par animal), adversaires, éléments, règles.
+## À la dure : un animal jamais vu reste « ??? » ; ses stats, compétences et éveils se lisent une fois apprivoisé.
+var _codex_fiche := ""
+var _codex_vue := "Résumé"
+var _codex_filtre := "tous"
+const VUES_CODEX := ["Résumé", "Stats", "Éveils", "Compétences"]
+
+
 func _onglet_codex() -> void:
+	if _codex_fiche != "":
+		_fiche_animal(_codex_fiche)
+		return
 	var animaux := Donnees.table("animaux", "animaux")
 	var vus := 0
+	var apprivoises := 0
 	for a in animaux:
 		if Partie.bestiaire.has(a):
 			vus += 1
-	_titre_section("BESTIAIRE · %d / %d ANIMAUX VUS" % [vus, animaux.size()])
+			if _captures(str(a)) > 0:
+				apprivoises += 1
+	_titre_section("BESTIAIRE · %d / %d VUS · %d APPRIVOISÉS" % [vus, animaux.size(), apprivoises])
+	# Filtres : tous, un élément, ou les apprivoisés.
+	var filtres := HBoxContainer.new()
+	filtres.add_theme_constant_override("separation", 4)
+	_contenu.add_child(filtres)
+	for f in ["tous", "feu", "vent", "foudre", "eau", "flore", "terre", "faune", "apprivoises"]:
+		var ff: String = f
+		var bt := Button.new()
+		bt.toggle_mode = true
+		bt.button_pressed = _codex_filtre == ff
+		bt.focus_mode = Control.FOCUS_ALL
+		if ff == "tous":
+			bt.text = "Tous"
+		elif ff == "apprivoises":
+			bt.icon = Icones.symbole("maitrise", 16, Charte.couleur("cristal"))
+			bt.tooltip_text = "Apprivoisés seulement"
+		else:
+			bt.icon = Icones.element(ff, 16, Elements.couleur(ff))
+			bt.tooltip_text = Elements.nom(ff)
+		bt.pressed.connect(func():
+			_codex_filtre = ff
+			_maj_contenu())
+		filtres.add_child(bt)
+	var grille := HFlowContainer.new()
+	grille.add_theme_constant_override("h_separation", 6)
+	grille.add_theme_constant_override("v_separation", 6)
+	_contenu.add_child(grille)
 	var premier: Control = null
+	var num := 0
 	for a in animaux:
+		num += 1
 		var id: String = a
 		var fiche: Dictionary = animaux[id]
-		var vu := Partie.bestiaire.has(id)
 		var el := str(fiche.get("affinite", "neutre"))
-		var droite := ""
-		if vu:
-			var cap := int(Partie.bestiaire[id].get("captures", 0))
-			droite = Elements.nom(el) + (" · %d apprivoisé%s" % [cap, "s" if cap > 1 else ""] if cap > 0 else "")
-		var b := _bouton_ligne(str(fiche.get("nom", id)) if vu else "???", droite,
-			Elements.couleur(el) if vu else Color("4c5a66"), func(): pass, func(): _detail.text = _codex_animal(id))
-		_contenu.add_child(b)
+		var vu := Partie.bestiaire.has(id)
+		if _codex_filtre == "apprivoises" and _captures(id) == 0:
+			continue
+		if _codex_filtre != "tous" and _codex_filtre != "apprivoises" and (not vu or el != _codex_filtre):
+			continue
+		var v := _vignette(id, num, fiche, vu)
+		grille.add_child(v)
 		if premier == null:
-			premier = b
+			premier = v
 	var ennemis: Array = Partie.drapeaux.get("codex_ennemis", [])
 	if not ennemis.is_empty():
 		_titre_section("ADVERSAIRES RENCONTRÉS · %d" % ennemis.size())
@@ -1934,12 +2087,13 @@ func _onglet_codex() -> void:
 			var d := Donnees.entree("combattants", "combattants", eid)
 			var els: Array = d.get("elements", ["neutre"])
 			var el0 := str(els[0]) if not els.is_empty() else "neutre"
-			_contenu.add_child(_bouton_ligne(str(d.get("nom", eid)), Elements.nom(el0), Elements.couleur(el0), func(): pass,
-				func(): _detail.text = _codex_ennemi(eid)))
+			_contenu.add_child(_bouton_ligne(str(d.get("nom", eid)), _faiblesses_courtes(d.get("elements", [])), Elements.couleur(el0), func(): pass,
+				func(): _detail.text = _codex_ennemi(eid), Icones.element(el0, 18, Elements.couleur(el0))))
 	_titre_section("ÉLÉMENTS")
 	for el in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
 		var e: String = el
-		_contenu.add_child(_bouton_ligne(Elements.nom(e), "", Elements.couleur(e), func(): pass, func(): _detail.text = _codex_element(e)))
+		_contenu.add_child(_bouton_ligne(Elements.nom(e), "", Elements.couleur(e), func(): pass, func(): _detail.text = _codex_element(e),
+			Icones.element(e, 18, Elements.couleur(e))))
 	_titre_section("RÈGLES DU PACTE")
 	for r in REGLES_CODEX:
 		var regle: Array = r
@@ -1947,6 +2101,304 @@ func _onglet_codex() -> void:
 			func(): _detail.text = "[b]%s[/b]\n%s" % [regle[0], regle[1]]))
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+## Nombre d'animaux de cette espèce apprivoisés.
+func _captures(id: String) -> int:
+	return int(Partie.bestiaire.get(id, {}).get("captures", 0))
+
+
+## Une case du bestiaire : numéro, symbole de l'élément, nom ; « ??? » si jamais vu.
+func _vignette(id: String, num: int, fiche: Dictionary, vu: bool) -> Button:
+	var el := str(fiche.get("affinite", "neutre"))
+	var coul := Elements.couleur(el) if vu else Color("4c5a66")
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(118, 96)
+	b.focus_mode = Control.FOCUS_ALL
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("16202a") if vu else Color("11171e")
+	normal.set_corner_radius_all(6)
+	normal.border_width_bottom = 3
+	normal.border_color = Color(coul, 0.7)
+	var on := normal.duplicate() as StyleBoxFlat
+	on.bg_color = Color(coul, 0.16)
+	on.set_border_width_all(1)
+	on.border_width_bottom = 3
+	b.add_theme_stylebox_override("normal", normal)
+	for etat in ["hover", "focus", "pressed"]:
+		b.add_theme_stylebox_override(etat, on)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = 6
+	v.offset_bottom = -6
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var haut := HBoxContainer.new()
+	haut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(haut)
+	var n := _label("N° %02d" % num, 11, Charte.couleur("brume"), "chiffres")
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	haut.add_child(n)
+	if _captures(id) > 0:
+		var sc := TextureRect.new()
+		sc.texture = Icones.symbole("maitrise", 12, Charte.couleur("cristal"))
+		sc.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		haut.add_child(sc)
+	var ic := TextureRect.new()
+	ic.texture = Icones.element(el, 34, coul) if vu else Icones.element("neutre", 34, coul)
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(ic)
+	var nom := _label(str(fiche.get("court", fiche.get("nom", id))) if vu else "???", 14, Charte.couleur("ivoire") if vu else Color("4c5a66"))
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nom.clip_text = true
+	nom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nom)
+	b.focus_entered.connect(func(): _detail.text = _codex_animal(id))
+	b.mouse_entered.connect(func(): _detail.text = _codex_animal(id))
+	b.pressed.connect(func():
+		if vu:
+			_codex_fiche = id
+			_maj_contenu())
+	return b
+
+
+## Fiche d'un animal : modèle 3D, puis Résumé, Stats, Éveils et Compétences.
+func _fiche_animal(id: String) -> void:
+	var f := Donnees.entree("animaux", "animaux", id)
+	var el := str(f.get("affinite", "neutre"))
+	var coul := Elements.couleur(el)
+	var connu := _captures(id) > 0
+	var retour := _bouton_ligne("Bestiaire", "Échap", Charte.couleur("cristal"), func():
+		_codex_fiche = ""
+		_maj_contenu(), func(): pass)
+	retour.set_meta("cle", "codex_retour")
+	_contenu.add_child(retour)
+	var tete := HBoxContainer.new()
+	tete.add_theme_constant_override("separation", 8)
+	var ic := TextureRect.new()
+	ic.texture = Icones.element(el, 26, coul)
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	tete.add_child(ic)
+	var nom := _label(str(f.get("nom", id)), 24, Charte.couleur("ivoire"), "titre")
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tete.add_child(nom)
+	tete.add_child(_label("%s · %s" % [Elements.nom(el), ROLES_CODEX.get(str(f.get("role", "")), str(f.get("role", "")))], 14, coul.lightened(0.15), "chiffres"))
+	_contenu.add_child(tete)
+	# À gauche le modèle (qui se balance, ou tourne à la souris), à droite les sous-onglets.
+	var corps := HBoxContainer.new()
+	corps.add_theme_constant_override("separation", 14)
+	_contenu.add_child(corps)
+	var cadre := Panel.new()
+	cadre.custom_minimum_size = Vector2(340, 330)
+	cadre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	cadre.clip_contents = true
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("1a2430")
+	st.border_color = Color(coul, 0.8)
+	st.border_width_bottom = 3
+	st.set_corner_radius_all(6)
+	cadre.add_theme_stylebox_override("panel", st)
+	corps.add_child(cadre)
+	var p3 := Portrait3D.new()
+	p3.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cadre.add_child(p3)
+	p3.montrer_creature(id, 1)
+	# Sous-onglets : tout ce qui suit s'ajoute dans la colonne de droite.
+	var droite := VBoxContainer.new()
+	droite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	droite.add_theme_constant_override("separation", 4)
+	corps.add_child(droite)
+	var principal := _contenu
+	_contenu = droite
+	_fiche_animal_vues(id, f, connu)
+	_contenu = principal
+	retour.grab_focus.call_deferred()
+
+
+func _fiche_animal_vues(id: String, f: Dictionary, connu: bool) -> void:
+	var onglets := HBoxContainer.new()
+	onglets.add_theme_constant_override("separation", 4)
+	_contenu.add_child(onglets)
+	for vue in VUES_CODEX:
+		var vv: String = vue
+		var bt := Button.new()
+		bt.text = vv
+		bt.toggle_mode = true
+		bt.button_pressed = _codex_vue == vv
+		bt.focus_mode = Control.FOCUS_ALL
+		bt.pressed.connect(func():
+			_codex_vue = vv
+			_maj_contenu())
+		onglets.add_child(bt)
+	_contenu.add_child(_espace(4))
+	if _codex_vue != "Résumé" and not connu:
+		var l := _label("Apprivoise un %s pour en savoir plus : ses stats, ses éveils et ses compétences se notent ici." % str(f.get("court", f.get("nom", id))).to_lower(), 14, Charte.couleur("brume"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_contenu.add_child(l)
+		return
+	match _codex_vue:
+		"Résumé":
+			_codex_resume(id, f)
+		"Stats":
+			_codex_stats(id, f)
+		"Éveils":
+			_codex_eveils(id, f)
+		"Compétences":
+			_codex_competences(id, f)
+
+
+func _texte_long(t: String, taille := 14, couleur := Color.WHITE) -> void:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.add_theme_font_size_override("normal_font_size", taille)
+	l.add_theme_color_override("default_color", couleur if couleur != Color.WHITE else Charte.couleur("ivoire"))
+	l.text = t
+	_contenu.add_child(l)
+
+
+func _codex_resume(id: String, f: Dictionary) -> void:
+	var info: Dictionary = Partie.bestiaire.get(id, {})
+	var lieux: Array = info.get("lieux", [])
+	var gris := Charte.couleur("brume").to_html(false)
+	var t := "%s\n\n[color=#%s][i]%s[/i][/color]\n\n" % [f.get("nature", ""), gris, f.get("legende", "")]
+	t += "[b]Vu à[/b] : %s\n" % (", ".join(PackedStringArray(lieux)) if not lieux.is_empty() else "[color=#%s]lieu non noté[/color]" % gris)
+	t += "[b]Apprivoisés[/b] : %d\n" % _captures(id)
+	t += "[b]Rangée[/b] : %s" % ("avant" if str(f.get("rangee", "avant")) == "avant" else "arrière")
+	_texte_long(t)
+
+
+## Stats de l'espèce aux niveaux 1, 20, 40 et 60 (au stade Spécimen, sans amélioration), et sa pente.
+func _codex_stats(id: String, f: Dictionary) -> void:
+	var niveaux := [1, 20, 40, 60]
+	var g := GridContainer.new()
+	g.columns = niveaux.size() + 2
+	g.add_theme_constant_override("h_separation", 14)
+	_contenu.add_child(g)
+	g.add_child(_label("STAT", 12, Charte.couleur("brume"), "chiffres"))
+	for n in niveaux:
+		g.add_child(_label("NIV. %d" % n, 12, Charte.couleur("brume"), "chiffres"))
+	g.add_child(_label("ESPÈCE", 12, Charte.couleur("brume"), "chiffres"))
+	var fiches := []
+	for n in niveaux:
+		var c := Creature.nouvelle(id)
+		c.niveau = n
+		fiches.append(Combattant.creer(Creature.fiche_combat(c, "", str(f.get("rangee", "avant")))))
+	var pente: Dictionary = f.get("pente_stats", {})
+	for stt in Combattant.ORDRE_STATS:
+		var s: String = stt
+		g.add_child(_label(str(Combattant.NOMS_STATS.get(s, s)), 14, Charte.couleur("ivoire")))
+		for cb in fiches:
+			var val = cb.get(s)
+			g.add_child(_label(str(int(round(float(val)))) if val != null else "—", 14, Charte.couleur("ivoire"), "chiffres"))
+		var pv := float(pente.get(s, 0.0))
+		g.add_child(_label(("%+d %%" % int(round(pv * 100.0))) if pv != 0.0 else "", 14, Color("8fd18a") if pv > 0.0 else Color("f29a8f"), "chiffres"))
+	var r := Creature.reglages()
+	_contenu.add_child(_espace(6))
+	_texte_long("[color=#%s]Éveil : toutes les stats (sauf les plates) +%d %%. Forme : +%d %%. Améliorations achetées à moitié prix pour ses stats fortes (pente positive). Niveau maximum %d.[/color]" % [
+		Charte.couleur("brume").to_html(false), int(round(float(r.get("stade_bonus", {}).get("2", 0.1)) * 100.0)), int(round(float(r.get("stade_bonus", {}).get("3", 0.2)) * 100.0)), int(r.get("niveau_max", 60))], 13)
+
+
+## Éveils (un par élément) et forme légendaire, avec leur mythe. Un éveil n'est décrit qu'une fois obtenu.
+func _codex_eveils(id: String, f: Dictionary) -> void:
+	var obtenus := _eveils_obtenus(id)
+	var mythes: Dictionary = f.get("mythes", {})
+	var eveils: Dictionary = f.get("eveils", {})
+	for e in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
+		var el: String = e
+		if not eveils.has(el):
+			continue
+		var connu: bool = el in obtenus
+		var m: Dictionary = mythes.get(el, {})
+		var titre := str(eveils[el]) if connu else "Éveil %s : ???" % Elements.nom(el)
+		var txt := "[color=#93a0ab]Éveil encore jamais vu. Une créature s'éveille vers l'élément où elle a le plus de points (chaque compétence apprise en donne à son élément).[/color]"
+		if connu:
+			txt = "[b]%s[/b]\n%s\n\n%s\n[color=#93a0ab]%s[/color]" % [eveils[el], m.get("mythe", ""), m.get("recit", ""), m.get("source", "")]
+		var b := _bouton_ligne(titre, Elements.nom(el), Elements.couleur(el) if connu else Color("4c5a66"), func(): pass,
+			func(): _detail.text = txt, Icones.element(el, 18, Elements.couleur(el) if connu else Color("4c5a66")))
+		_contenu.add_child(b)
+	var leg: Dictionary = f.get("legendaire", {})
+	if not leg.is_empty():
+		var connu_l := "legendaire" in obtenus
+		_titre_section("FORME LÉGENDAIRE")
+		var txt_l := "[color=#93a0ab]Forme encore jamais vue.[/color]"
+		if connu_l:
+			txt_l = "[b]%s[/b]\n%s\n%s" % [leg.get("nom", ""), leg.get("effet", ""), leg.get("pouvoir", {}).get("texte", "")]
+		_contenu.add_child(_bouton_ligne(str(leg.get("nom", "")) if connu_l else "???", "", Charte.couleur("or_pale") if connu_l else Color("4c5a66"), func(): pass,
+			func(): _detail.text = txt_l, Icones.symbole("evolution", 18, Charte.couleur("or_pale") if connu_l else Color("4c5a66"))))
+
+
+## Éveils déjà obtenus pour cette espèce (créatures de l'équipe, portées et en réserve), gardés dans le bestiaire.
+func _eveils_obtenus(id: String) -> Array:
+	var info: Dictionary = Partie.bestiaire.get(id, {})
+	var l: Array = info.get("eveils", [])
+	var toutes: Array = Partie.portees + Partie.reserve
+	for h in Partie.equipe:
+		toutes.append(Partie.creature(str(h)))
+	for c in toutes:
+		if c is Dictionary and str(c.get("animal", "")) == id:
+			var ev := str(c.get("eveil", ""))
+			if ev != "" and not ev in l:
+				l.append(ev)
+			if str(c.get("forme", {}).get("type", "")) == "legendaire" and not "legendaire" in l:
+				l.append("legendaire")
+	if Partie.bestiaire.has(id):
+		Partie.bestiaire[id]["eveils"] = l
+	return l
+
+
+## Compétences : de départ, de son affinité (proposées en priorité), puis toutes celles qu'il peut apprendre.
+func _codex_competences(id: String, f: Dictionary) -> void:
+	var r := Creature.reglages()
+	var el := str(f.get("affinite", "neutre"))
+	_texte_long("[color=#%s]Une nouvelle compétence tous les %d niveaux, au choix parmi 3 (dont une de son affinité ou de ses éléments si possible). %d au plus ; au-delà, on en remplace une. Chaque compétence apprise donne un point à son élément pour l'éveil.[/color]" % [
+		Charte.couleur("brume").to_html(false), int(r.get("apprendre_tous", 3)), int(r.get("max_competences", 6))], 13)
+	var toutes := Donnees.table("competences", "competences")
+	var depart: Array = f.get("competences_depart", [])
+	_titre_section("DE DÉPART")
+	for c in depart:
+		_ligne_comp_codex(str(c))
+	_titre_section("AFFINITÉ %s · PROPOSÉES EN PRIORITÉ" % Elements.nom(el).to_upper())
+	var autres: Array = []
+	for c in toutes:
+		var cid := str(c)
+		if not toutes[cid].get("creature", false) or cid in depart:
+			continue
+		if str(toutes[cid].get("element", "")) == el:
+			_ligne_comp_codex(cid)
+		else:
+			autres.append(cid)
+	_titre_section("AUTRES · %d" % autres.size())
+	autres.sort_custom(func(x, y): return [str(toutes[x].get("element", "")), str(toutes[x].get("nom", ""))] < [str(toutes[y].get("element", "")), str(toutes[y].get("nom", ""))])
+	for cid in autres:
+		_ligne_comp_codex(cid)
+
+
+func _ligne_comp_codex(cid: String) -> void:
+	var comp := Donnees.entree("competences", "competences", cid)
+	if comp.is_empty():
+		return
+	var el := str(comp.get("element", "neutre"))
+	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
+	var faces: Dictionary = comp.get("faces", {})
+	var droite := _genre_competence(comp) + ("  · Bon / Chaos" if not faces.is_empty() else "")
+	_contenu.add_child(_bouton_ligne(str(comp.get("nom", cid)), droite, coul.lightened(0.1), func(): pass,
+		func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid)))
+
+
+## Faiblesses et résistances en court : « ×2 Feu · ×0,5 Eau ».
+func _faiblesses_courtes(els: Array) -> String:
+	var t: PackedStringArray = []
+	for att in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
+		var m := Elements.multiplicateur(att, els)
+		if m != 1.0:
+			t.append("%s ×%s" % [Elements.nom(att), str(m).replace(".", ",")])
+	return " · ".join(t)
 
 
 func _codex_animal(id: String) -> String:
@@ -1963,6 +2415,7 @@ func _codex_animal(id: String) -> String:
 	if not pentes.is_empty():
 		t += "Croissance : %s\n" % ", ".join(pentes)
 	t += str(f.get("nature", "")) + "\n[color=#93a0ab]" + str(f.get("legende", "")) + "[/color]"
+	t += "\n[color=#%s]Entrée ou clic : ouvrir sa fiche.[/color]" % Charte.couleur("cristal").to_html(false)
 	return t
 
 
@@ -2027,6 +2480,12 @@ const REGLES_CODEX := [
 ]
 
 
+func _espace_l(l: int) -> Control:
+	var e := Control.new()
+	e.custom_minimum_size = Vector2(l, 0)
+	return e
+
+
 func _espace(h: int) -> Control:
 	var e := Control.new()
 	e.custom_minimum_size = Vector2(0, h)
@@ -2034,7 +2493,11 @@ func _espace(h: int) -> Control:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and _emplacement_choisi != "" and ONGLETS[_onglet] == "Équipement":
+	if event.is_action_pressed("ui_cancel") and _codex_fiche != "" and ONGLETS[_onglet] == "Codex":
+		get_viewport().set_input_as_handled()
+		_codex_fiche = ""
+		_maj_contenu()
+	elif event.is_action_pressed("ui_cancel") and _emplacement_choisi != "" and ONGLETS[_onglet] == "Équipement":
 		get_viewport().set_input_as_handled()
 		_retour_emplacements(_emplacement_choisi)
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("equipe") or event.is_action_pressed("pause"):
