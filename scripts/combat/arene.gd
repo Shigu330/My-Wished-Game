@@ -27,6 +27,7 @@ const Etages := preload("res://scripts/monde/etages.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
+const EvolutionVisuel := preload("res://scripts/combat/evolution_visuel.gd")
 const C_FOND := Color("161f29eb")       # pierre
 const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
 const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
@@ -1838,64 +1839,28 @@ func _reglages_stade(c, nom_modele: String) -> Dictionary:
 		var base: Array = e.get("teinte", [1.0, 1.0, 1.0])
 		var k := 0.35 if c.stade == 2 else 0.55
 		var ce := Elements.couleur(el)
-		r["teinte"] = [lerpf(float(base[0]), ce.r * 1.4, k), lerpf(float(base[1]), ce.g * 1.4, k), lerpf(float(base[2]), ce.b * 1.4, k)]
+		var t := Color(lerpf(float(base[0]), ce.r * 1.4, k), lerpf(float(base[1]), ce.g * 1.4, k), lerpf(float(base[2]), ce.b * 1.4, k))
+		# Le Chaos assombrit le pelage, le Bon l'éclaircit.
+		match _alignement_de(c):
+			"chaos":
+				t = t.darkened(0.3)
+			"bon":
+				t = t.lightened(0.12)
+		r["teinte"] = [t.r, t.g, t.b]
 		r["gris"] = 0.0
 	return r
 
 
-## Halo et étincelles de l'élément autour d'une créature éveillée (plus forts à la Forme).
+## Ornements de l'élément et aura de l'alignement du maître (scripts/combat/evolution_visuel.gd).
 func _aura_stade(bete: Node3D, c) -> void:
-	var el: String = c.element_principal()
-	var coul := Elements.couleur(el) if el != "neutre" else Color(0.95, 0.88, 0.62)
-	var taille: Vector3 = bete.get_meta("taille", Vector3.ONE)
-	var p := CPUParticles3D.new()
-	p.amount = 14 if c.stade == 2 else 34
-	p.lifetime = 1.6
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = maxf(taille.x, taille.z) * 0.55
-	p.direction = Vector3.UP
-	p.spread = 25.0
-	p.gravity = Vector3(0, 0.6, 0)
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.6
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.0
-	var m := SphereMesh.new()
-	m.radius = 0.035 if c.stade == 2 else 0.05
-	m.height = m.radius * 2.0
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = coul.lightened(0.3)
-	mat.emission_enabled = true
-	mat.emission = coul
-	m.material = mat
-	p.mesh = m
-	p.position.y = taille.y * 0.5
-	bete.add_child(p)
-	var l := OmniLight3D.new()
-	l.light_color = coul
-	l.light_energy = 0.6 if c.stade == 2 else 1.4
-	l.omni_range = 2.5 + taille.y
-	l.position.y = taille.y * 0.6
-	bete.add_child(l)
-	if c.stade >= 3:
-		# La Forme : un anneau de l'élément au sol, qui tourne lentement.
-		var anneau := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = maxf(taille.x, taille.z) * 0.62
-		t.outer_radius = t.inner_radius + 0.06
-		var am := StandardMaterial3D.new()
-		am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		am.albedo_color = coul
-		am.emission_enabled = true
-		am.emission = coul
-		am.emission_energy_multiplier = 1.6
-		t.material = am
-		anneau.mesh = t
-		anneau.position.y = 0.03
-		bete.add_child(anneau)
-		var tw := anneau.create_tween().set_loops()
-		tw.tween_property(anneau, "rotation:y", TAU, 6.0).from(0.0)
+	EvolutionVisuel.appliquer(bete, c.stade, c.elements, _alignement_de(c))
+
+
+## Alignement qui colore une créature évoluée : celui de son maître ; une bête sans maître reste neutre.
+func _alignement_de(c) -> String:
+	if c.maitre != "" and not Partie.simulation:
+		return Partie.alignement(str(c.maitre))
+	return "neutre"
 
 
 func _tag_effet(e: Dictionary) -> String:
@@ -2528,6 +2493,10 @@ func _generer_miniatures(liste: Array = []) -> void:
 		vp.add_child(monde)
 		var copie := source.duplicate() as Node3D
 		copie.position = Vector3.ZERO  # garde son orientation : il regarde le centre de l'arène
+		var orn := copie.get_node_or_null("Evolution")
+		if orn:
+			copie.remove_child(orn)
+			orn.free()
 		for x in copie.find_children("*", "", true, false):
 			if x is CPUParticles3D or x is Light3D or x is Label3D or (x is MeshInstance3D and x.mesh is TorusMesh):
 				x.get_parent().remove_child(x)
