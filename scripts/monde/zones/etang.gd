@@ -79,6 +79,8 @@ func _construire_decor() -> void:
 	_gravure("etang", Vector3(-15.0, 0.0, -9.0), -0.5)
 	_coffre("etang", Vector3(17.5, 0.0, 13.5), {"pano_ecorce_bouclier": 1, "rite_purification": 1, "epee_bucheronne": 1, "remede": 2}, -PI * 0.7)
 
+	_racine_creuse()
+
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), HAMEAU, "depuis_etang", "Hameau de Souchebrune")
 	_ajouter_passage(Vector3(-28.5, 1.0, 0.0), Vector3(2.0, 2.0, 4.0), CLAIRIERE, "depuis_etang", "Clairière des cerfs")
 
@@ -298,4 +300,127 @@ func _pierre_plate(p: Vector3, mat: Material, rayon: float) -> MeshInstance3D:
 	m.scale = Vector3(1.0, 1.0, 0.8)
 	add_child(m)
 	return m
+
+
+# --- La Racine creuse (Étage 1 › passage caché du jeu complet) ---
+## Une racine géante creusée, fermée par un vieux sceau : seul un fragment de sceau d'un étage plus haut
+## (un gardien honoré au-dessus des Racines) l'ouvre. Dedans : un ours brun rare, une fresque des
+## bâtisseurs, et la fissure par où passe la lumière du Dehors.
+const RACINE := Vector3(19.0, 0.0, 19.0)
+const RAYON_RACINE := 5.0
+
+
+func _fragment_d_en_haut() -> bool:
+	for d in Partie.SORTS_GARDIENS:
+		if d != "sort_mere_racine" and str(Partie.drapeaux.get(d, "")) == "honore":
+			return true
+	return false
+
+
+func _racine_creuse() -> void:
+	var ecorce := _materiau(Color(0.33, 0.25, 0.18))
+	var ouvert: bool = Partie.drapeaux.get("racine_creuse", false)
+	var corps := StaticBody3D.new()
+	corps.position = RACINE
+	add_child(corps)
+	# Un anneau de racines dressées, ouvert vers l'ouest (l'entrée), et un toit de racines entrelacées.
+	var n := 14
+	for k in n:
+		var a := TAU * k / n
+		if absf(wrapf(a - PI, -PI, PI)) < 0.3:
+			continue
+		var h := 4.5 + 1.2 * sin(k * 1.7)
+		var seg := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.6
+		c.bottom_radius = 1.0
+		c.height = h
+		c.material = ecorce
+		seg.mesh = c
+		seg.position = Vector3(cos(a) * RAYON_RACINE, h / 2.0, sin(a) * RAYON_RACINE)
+		seg.rotation.z = 0.12 * sin(k)
+		corps.add_child(seg)
+		var col := CollisionShape3D.new()
+		var f := CylinderShape3D.new()
+		f.radius = 1.0
+		f.height = h
+		col.shape = f
+		col.position = seg.position
+		corps.add_child(col)
+	for k in 4:
+		var toit := MeshInstance3D.new()
+		var c2 := CylinderMesh.new()
+		c2.top_radius = 0.5
+		c2.bottom_radius = 0.5
+		c2.height = RAYON_RACINE * 2.2
+		c2.material = ecorce
+		toit.mesh = c2
+		toit.position = Vector3(0.0, 5.2 + k * 0.3, 0.0)
+		toit.rotation = Vector3(PI / 2.0, TAU * k / 8.0, 0.0)
+		corps.add_child(toit)
+	_marquer_bati(RACINE, Vector2(RAYON_RACINE * 2.0, RAYON_RACINE * 2.0), Color(0.33, 0.25, 0.18))
+	var entree := RACINE + Vector3(-RAYON_RACINE, 0.0, 0.0)
+	if not ouvert:
+		# Le vieux sceau : une dalle de cristal vert éteint bouche l'entrée.
+		var dalle := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.25, 3.0, 2.6)
+		var verre := StandardMaterial3D.new()
+		verre.albedo_color = Color(0.45, 0.62, 0.40, 0.6)
+		verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		verre.emission_enabled = true
+		verre.emission = Color(0.25, 0.4, 0.22)
+		b.material = verre
+		dalle.mesh = b
+		dalle.position = Vector3(-RAYON_RACINE, 1.5, 0.0)
+		corps.add_child(dalle)
+		var col_d := CollisionShape3D.new()
+		var fd := BoxShape3D.new()
+		fd.size = Vector3(0.6, 3.0, 2.8)
+		col_d.shape = fd
+		col_d.position = dalle.position
+		corps.add_child(col_d)
+		_ajouter_lieu("Racine creuse", PackedStringArray(), entree + Vector3(-1.4, 0.0, 0.0), "E : examiner", func():
+			if not _fragment_d_en_haut():
+				await _dire("Racine creuse", ["Une racine géante, creuse comme un tronc mort. Une dalle de cristal éteint bouche l'entrée, gravée du sceau des bâtisseurs.",
+					"Le sceau est vieux, plus vieux que celui de la Mère-Racine. Il attend la clé d'un gardien… d'un étage plus haut."])
+				return
+			Partie.drapeaux["racine_creuse"] = true
+			await _dire("Racine creuse", ["Le fragment de sceau s'allume dans ta main, d'une lumière qui ne vient pas de cet étage.",
+				"La dalle répond. Elle se fend en mille éclats verts, et l'odeur de la terre ancienne sort de la racine."])
+			recharger(), 2.2)
+		return
+	# Dedans : l'ours brun rare, la fresque, la fissure du Dehors.
+	if Donnees.entree("groupes", "groupes", "racine_creuse_ours").is_empty():
+		Donnees.ajouter("groupes", "groupes", "racine_creuse_ours", {
+			"nom": "Ours brun, bête rare", "couleur": "#7a5a3a", "sauvage": true, "niveau_fixe": true, "unique": true,
+			"xp": 150, "menace": "severe", "max": 1, "ennemis": [{"animal": "ours_brun", "niveau": 13}]})
+	_ajouter_ennemi("racine_ours", RACINE + Vector3(1.5, 0.0, 1.5), "racine_creuse_ours", Modeles.instancier("ours_brun", 1313), 1.6)
+	_ajouter_lieu("Fresque des bâtisseurs", PackedStringArray([
+		"Sur la paroi intérieure, une fresque gravée, à peine visible sous la sève sèche.",
+		"Des silhouettes portent des blocs de cristal le long d'une spirale. En haut, sept cercles empilés : la tour. En bas, hors de la tour, des milliers de petits traits.",
+		"Les petits traits tendent les bras. Les silhouettes ne se retournent pas.",
+	]), RACINE + Vector3(0.0, 0.0, RAYON_RACINE - 1.4), "E : regarder", Callable(), 1.8)
+	var fissure := MeshInstance3D.new()
+	var bf := BoxMesh.new()
+	bf.size = Vector3(0.08, 3.2, 0.5)
+	fissure.mesh = bf
+	var lum := StandardMaterial3D.new()
+	lum.albedo_color = Color(0.95, 0.92, 0.80)
+	lum.emission_enabled = true
+	lum.emission = Color(0.95, 0.90, 0.75)
+	lum.emission_energy_multiplier = 3.0
+	fissure.material_override = lum
+	fissure.position = RACINE + Vector3(RAYON_RACINE - 0.9, 1.8, 0.0)
+	add_child(fissure)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.95, 0.90, 0.78)
+	l.light_energy = 1.6
+	l.omni_range = 6.0
+	l.position = fissure.position + Vector3(-0.6, 0.0, 0.0)
+	add_child(l)
+	_ajouter_lieu("Fissure de lumière", PackedStringArray([
+		"Une fente dans l'écorce, au fond de la racine. La lumière qui en sort n'est pas celle du plafond de cristal : elle est blanche, et elle bouge, comme sous des nuages.",
+		"Tu colles l'œil à la fente. Très loin, une plaine grise. Du vent. Et à l'horizon, d'autres tours, éteintes.",
+	]), RACINE + Vector3(RAYON_RACINE - 1.8, 0.0, 0.0), "E : regarder", Callable(), 1.8)
 
