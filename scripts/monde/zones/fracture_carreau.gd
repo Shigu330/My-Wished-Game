@@ -131,11 +131,13 @@ func _dabrel() -> void:
 		"E : parler", func():
 			if not Partie.drapeaux.get("dabrel_fracture", false):
 				Partie.drapeaux["dabrel_fracture"] = true
+				Partie.drapeaux["dabrel_ronde"] = true
 				Partie.ajouter_objet("grand_baume", 2)
 				await _dire("Dabrel", [
 					"Toi. Tu m'as laissé la vie, au Poste. Je ne suis pas retourné chez eux.",
 					"Ici, je suis un déserteur. S'ils me trouvent, c'est la corde. Alors écoute vite.",
 					"Les rondes des galeries ne regardent que devant elles. Passe dans leur dos.",
+					"Mieux : le garde de la grande galerie me doit une fière chandelle. Je lui parle ce soir. Sa ronde sera ailleurs, et la porte de la galerie restera ouverte.",
 					"Varn, le contremaître, garde la clé du cachot à sa ceinture. Dans le cachot, il y a un grand Cavé qui ne baisse jamais les yeux. Et un des tiens, je crois.",
 					"Et méfie-toi de Sorin. Il a ton âge, et sa bête n'a plus de couleur. Tiens, des baumes. Je n'en aurai plus besoin.",
 				])

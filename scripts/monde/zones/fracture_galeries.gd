@@ -169,6 +169,9 @@ func _rondes() -> void:
 	for id in chemins:
 		if id in Partie.ennemis_vaincus:
 			continue
+		# Dabrel épargné a fait déplacer la ronde de la grande galerie.
+		if id == "galeries_ronde_1" and Partie.drapeaux.get("dabrel_ronde", false):
+			continue
 		var r := Node3D.new()
 		r.set_script(Ronde)
 		r.zone = self

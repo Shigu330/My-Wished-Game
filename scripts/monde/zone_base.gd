@@ -968,6 +968,9 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	corps.rotation.y = angle
+	# Carte du sergent (Dabrel interrogé) : les coffres non ouverts des étages 1 et 2 sont sur la carte.
+	if not ouvert and Partie.inventaire.has("carte_dabrel") and load("res://scripts/systeme/butin.gd").numero_etage(Partie.zone) <= 2:
+		carte.append({"type": "lieu", "noeud": corps, "texte": "Coffre (carte du sergent)"})
 	var bois := _materiau(Color(0.45, 0.30, 0.18))
 	var fer := _materiau(Color(0.36, 0.36, 0.38))
 	var caisse := MeshInstance3D.new()

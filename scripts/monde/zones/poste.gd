@@ -406,8 +406,8 @@ func _sort_dabrel() -> void:
 		"Dabrel est vaincu et désarmé. Ses éclaireurs ont fui. Son loup de cendre tire sur sa chaîne en grondant : il n'aime pas son maître.",
 		[
 			{"texte": "L'épargner", "detail": "On le laisse partir, sans arme. · Alignement : Bon +15"},
-			{"texte": "L'interroger", "detail": "Prisonnier au hameau : il dit ce qu'il sait du chemin de la Montée. · Alignement : 0"},
-			{"texte": "Le livrer à son loup", "detail": "Le loup se retourne contre lui, puis te suit. Tu peux le garder dans ta réserve. · Alignement : Chaos −15"},
+			{"texte": "L'interroger", "detail": "Prisonnier au hameau : il dit ce qu'il sait, et donne sa carte des coffres de l'Empire. · Alignement : 0"},
+			{"texte": "Le livrer à son loup", "detail": "Le loup de cendre se retourne contre lui, puis te suit. Dressé à la guerre, il penche déjà vers le Feu. · Alignement : Chaos −15"},
 		])
 	var sorts := ["epargne", "interroge", "livre"]
 	var deltas := [15, 0, -15]
@@ -422,14 +422,19 @@ func _sort_dabrel() -> void:
 				"Il s'enfonce dans le bois gris, sans se retourner.",
 			]))
 		1:
+			Partie.ajouter_objet("carte_dabrel")
 			boite.ouvrir("Sergent Dabrel", PackedStringArray([
 				"« Le chemin de la Montée ? Il passe dans la racine maîtresse. Trois paliers, et la vieille bête tout en haut. »",
 				"« Elle ne vous laissera pas passer. Elle ne laisse passer personne. » Ysolde l'emmènera au hameau.",
+				"Dans sa sacoche, une carte pliée en huit : les caches de l'Empire, marquées d'un aigle, jusqu'aux Bassins.",
+				"Reçu : Carte du sergent (les coffres non ouverts des deux premiers étages apparaissent sur ta carte).",
 			]))
 		2:
 			var loup: Dictionary = load("res://scripts/creatures/creature.gd").nouvelle("loup_gris")
 			if not loup.is_empty():
-				loup.niveau = 4
+				loup.niveau = 5
+				loup.surnom = "Loup de cendre"
+				loup.points = {"feu": 10.0}
 				Partie.capturer(loup)
 			boite.ouvrir("Loup de cendre", PackedStringArray([
 				"Le loup brise sa chaîne. Dabrel s'enfuit en hurlant dans le bois, le loup sur les talons…",

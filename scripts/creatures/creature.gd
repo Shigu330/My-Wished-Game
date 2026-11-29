@@ -206,6 +206,9 @@ static func stade(c: Dictionary) -> int:
 static func nom(c: Dictionary) -> String:
 	var a := animal(c.animal)
 	var court: String = a.get("court", a.get("nom", c.animal))
+	# Un surnom (le loup de cendre de Dabrel) tient jusqu'à l'Éveil.
+	if c.forme.is_empty() and str(c.get("eveil", "")) == "" and str(c.get("surnom", "")) != "":
+		return str(c.surnom)
 	if not c.forme.is_empty():
 		match c.forme.type:
 			"voie_neutre":
