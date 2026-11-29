@@ -55,7 +55,7 @@ static func terminer() -> void:
 			_cache[chemin] = scene
 
 
-## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_y, estompable, animations: {Idle: "..."}}.
+## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_x (redresse un modèle couché), rotation_y, estompable, animations: {Idle: "..."}}.
 static func entree(nom: String) -> Dictionary:
 	return Donnees.entree("modeles", "modeles", nom)
 
@@ -100,7 +100,9 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	var racine := Node3D.new()
 	racine.name = nom.capitalize().replace(" ", "")
 	racine.add_child(modele)
-	modele.rotation_degrees.y = float(e.get("rotation_y", 0.0))
+	# On redresse d'abord (autour de X), puis on tourne vers l'avant (autour de Y).
+	modele.basis = Basis(Vector3.UP, deg_to_rad(float(e.get("rotation_y", 0.0)))) \
+		* Basis(Vector3.RIGHT, deg_to_rad(float(e.get("rotation_x", 0.0)))) * modele.basis
 	styliser(modele, bool(e.get("estompable", false)), bool(e.get("contour", true)),
 		float(e.get("gris", 0.0)), _couleur(e.get("teinte")))
 	if not bool(e.get("ombre", true)):
