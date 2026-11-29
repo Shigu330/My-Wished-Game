@@ -606,3 +606,93 @@ static func marque_chaos(perso: Node3D, id_heros: String, avec_fumee := true) ->
 		_particules(marque, Vector3(0.0, h * 0.5, 0.0), 6 + n * 2, 2.0, [Color(0.10, 0.02, 0.12, 0.55), Color(0.03, 0.0, 0.04, 0.3)], h * 0.25, h * 0.15, Vector2(0.1, 0.3), Vector3(0, 0.3, 0), false)
 		_particules(marque, Vector3(0.0, h * 0.55, 0.0), 2 + n, 1.2, [Color(1.0, 0.35, 0.3), C_CHAOS], 0.04, h * 0.18, Vector2(0.15, 0.4), Vector3(0, 0.4, 0))
 	return true
+
+
+# --- Fusion héros + créature ---
+
+const C_FUSION := Color(0.33, 0.85, 0.95)
+
+
+## Le héros fusionné : liseré cristal, ornements de l'élément de sa créature (à la Forme),
+## anneau et poussière de cristal au sol, et il grandit un peu. « noeud » : la racine du combattant.
+static func fusion(noeud: Node3D, elements: Array, alignement: String) -> void:
+	if noeud == null or noeud.has_node("Fusion"):
+		return
+	var modele := noeud.get_meta("modele", null) as Node3D
+	if modele == null:
+		return
+	var b := Modeles.englobant(modele)
+	if b.size.y < 0.01:
+		return
+	var o := Node3D.new()
+	o.name = "Fusion"
+	o.rotation = modele.rotation
+	noeud.add_child(o)
+	# Surcouche : on garde l'ancienne (Marque du Chaos) pour la remettre à la fin.
+	for x in modele.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		mi.set_meta("overlay_avant_fusion", mi.material_overlay)
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter("couleur", C_FUSION)
+		m.set_shader_parameter("force", 1.6)
+		m.set_shader_parameter("puissance", 2.0)
+		m.set_shader_parameter("pulsation", 2.6)
+		mi.material_overlay = m
+	var el := str(elements[0]) if not elements.is_empty() else "neutre"
+	if el != "neutre":
+		_element(o, b, el, true, alignement)
+	var h := b.size.y
+	# Ailes de cristal : la créature se lit dans le dos du héros.
+	var b_dos := AABB(b.position, Vector3(b.size.x, b.size.y * 0.86, b.size.z))
+	_ailes(o, b_dos, _lumiere(_couleur(el).lerp(C_FUSION, 0.6), 2.2, 0.75), h * 0.55)
+	# Colonne de lumière à l'instant de la fusion, qui s'éteint.
+	var col := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = h * 0.22
+	cyl.bottom_radius = h * 0.3
+	cyl.height = h * 3.0
+	var mc := _lumiere(C_FUSION, 4.0, 0.55)
+	cyl.material = mc
+	col.mesh = cyl
+	col.position.y = h * 1.5
+	o.add_child(col)
+	var tc := col.create_tween()
+	tc.tween_property(mc, "albedo_color:a", 0.0, 0.9).set_delay(0.25)
+	tc.parallel().tween_property(col, "scale", Vector3(0.2, 1.0, 0.2), 0.9).set_delay(0.25)
+	tc.tween_callback(col.queue_free)
+	var sol := _lumiere(C_FUSION, 3.0, 0.8)
+	var a1 := _anneau(o, Vector3(0.0, 0.03, 0.0), h * 0.42, 0.025, sol)
+	a1.rotation.x = PI / 2.0
+	_tourner(a1, 6.0, "rotation:z")
+	var a2 := _anneau(o, Vector3(0.0, h * 0.55, 0.0), h * 0.3, 0.012, _lumiere(_couleur(el), 2.5, 0.7))
+	a2.rotation.x = PI / 2.0 + 0.35
+	_tourner(a2, -4.0)
+	_flotter(a2, h * 0.08, 1.4)
+	_particules(o, Vector3(0.0, h * 0.2, 0.0), 28, 1.6, [Color(0.7, 0.97, 1.0), C_FUSION, Color(0.2, 0.5, 0.9)], 0.07, h * 0.3, Vector2(0.4, 0.9), Vector3(0, 0.6, 0))
+	var lum := OmniLight3D.new()
+	lum.light_color = C_FUSION
+	lum.light_energy = 1.4
+	lum.omni_range = h * 2.2
+	lum.position = Vector3(0.0, h * 0.6, 0.0)
+	o.add_child(lum)
+	o.set_meta("echelle_avant", modele.scale)
+	var tw := modele.create_tween()
+	tw.tween_property(modele, "scale", modele.scale * 1.12, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+static func fin_fusion(noeud: Node3D) -> void:
+	if noeud == null or not noeud.has_node("Fusion"):
+		return
+	var o := noeud.get_node("Fusion") as Node3D
+	var modele := noeud.get_meta("modele", null) as Node3D
+	if modele:
+		for x in modele.find_children("*", "MeshInstance3D", true, false):
+			if x.has_meta("overlay_avant_fusion"):
+				(x as MeshInstance3D).material_overlay = x.get_meta("overlay_avant_fusion")
+				x.remove_meta("overlay_avant_fusion")
+		modele.scale = o.get_meta("echelle_avant", modele.scale)
+	o.name = "FusionFinie"
+	o.queue_free()

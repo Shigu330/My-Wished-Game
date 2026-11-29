@@ -25,10 +25,20 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.s_att = "magie" if magique else "attaque"
 			r.s_def = "resistance" if magique else "defense"
 			r.att = a.stat(r.s_att)
-			r.def = c.stat(r.s_def)
+			r.def = c.stat(r.s_def) * (1.0 - clampf(float(comp.get("ignore_res", 0.0)), 0.0, 1.0))
 			r.reduction = K_DEFENSE / (K_DEFENSE + r.def)
 			r.bonus = float(a.bonus_elements.get(comp.element, 0.0))
-			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus)
+			# Marque élémentaire (Évocateur) : les coups de l'élément marqué font plus ; Cataclysme frappe plus fort les cibles marquées.
+			r.marque = 0.0
+			var marquee := false
+			for e in c.effets:
+				if e.stat == "marque":
+					marquee = true
+					if str(e.get("element", "")) == str(comp.element):
+						r.marque += float(e.valeur)
+			if marquee:
+				r.marque += float(comp.get("bonus_marque", 0.0))
+			r.brut = comp.puissance * r.att * 2.0 * r.reduction * (1.0 + r.bonus) * (1.0 + r.marque)
 			r.points = Elements.points(comp.element, c.elements) if comp.element != "neutre" else 0.0
 			r.mult = Elements.multiplicateur(comp.element, c.elements)
 			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - c.stat("esquive"), 5.0, 100.0)
@@ -111,9 +121,12 @@ static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
 			t += "Touche : [b]%d %%[/b]   Critique : [b]%d %%[/b] (×%.2f)\n" % [int(r.touche), int(r.crit), r.mult_crit]
 			if r.get("parade", 0.0) > 0.0:
 				t += "[color=#e0b060]%s peut parer : [b]%d %%[/b] (dégâts annulés si le coup touche).[/color]\n" % [c.nom, int(r.parade)]
-			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f)%s = %.1f" % [
+			t += "[color=#a9a3b5]Calcul : %.1f × %s %.0f × 2 × %d/(%d + %s %.0f)%s%s = %.1f" % [
 				comp.puissance, n_att, r.att, int(K_DEFENSE), int(K_DEFENSE), n_def, r.def,
-				(" × (1 + %d %% affinité/forme)" % int(round(r.bonus * 100))) if r.bonus != 0.0 else "", r.brut]
+				(" × (1 + %d %% affinité/forme)" % int(round(r.bonus * 100))) if r.bonus != 0.0 else "",
+				(" × (1 + %d %% marque)" % int(round(float(r.get("marque", 0.0)) * 100))) if float(r.get("marque", 0.0)) != 0.0 else "", r.brut]
+			if float(comp.get("ignore_res", 0.0)) > 0.0:
+				t += "\n%s ignore %d %% de la %s." % [comp.nom, int(round(float(comp.ignore_res) * 100)), n_def]
 			if comp.element != "neutre":
 				t += "\nÉlément %s → %s : %+.1f pt → %s" % [
 					Elements.nom(comp.element), ", ".join(c.elements.map(func(e): return Elements.nom(e))),

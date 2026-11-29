@@ -31,6 +31,8 @@ static func charger() -> void:
 
 
 static func nom(e: String) -> String:
+	if e == "heros":
+		return "Élément du héros"
 	return NOMS.get(e, e.capitalize())
 
 

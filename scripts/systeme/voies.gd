@@ -31,6 +31,14 @@ static func voie(id: String) -> Dictionary:
 	return Donnees.entree("voies", "voies", id)
 
 
+## Une Voie est-elle ouverte à l'équipe ? (condition : drapeau de partie, ex. palier de l'étage 2 atteint).
+static func disponible(id_voie: String) -> bool:
+	var cond: Dictionary = voie(id_voie).get("condition", {})
+	if cond.has("drapeau") and not Partie.drapeaux.get(str(cond.drapeau), false):
+		return false
+	return true
+
+
 static func voies() -> Dictionary:
 	return Donnees.table("voies", "voies")
 
@@ -356,7 +364,7 @@ static func equiper(id: String, emplacement: String, id_objet: String) -> bool:
 
 static func choisir_voie(id: String, id_voie: String) -> void:
 	var e := etat(id)
-	if voie(id_voie).is_empty():
+	if voie(id_voie).is_empty() or not disponible(id_voie):
 		return
 	var ancienne := str(e.voie)
 	e.voie = id_voie
@@ -370,7 +378,7 @@ static func choisir_voie(id: String, id_voie: String) -> void:
 
 static func basculer_secondaire(id: String, id_voie: String) -> bool:
 	var e := etat(id)
-	if id_voie == e.voie:
+	if id_voie == e.voie or (not disponible(id_voie) and not id_voie in e.secondaires):
 		return false
 	if id_voie in e.secondaires:
 		e.secondaires.erase(id_voie)
@@ -448,6 +456,14 @@ static func fiche(id: String) -> Dictionary:
 		var ps := passif(str(p))
 		for s in ps.get("mods", {}):
 			_ajouter(s, float(ps.mods[s]), "passif %s" % ps.get("nom", p), pct, plates_bonus, lignes)
+	# Effets de combat des passifs (Écho, Fil de cristal…) : additionnés, lus par l'arène.
+	var speciaux := {}
+	for p in mes_passifs:
+		var cb: Dictionary = passif(str(p)).get("combat", {})
+		for k in cb:
+			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb[k])
+	d.speciaux = speciaux
+	d.voie = str(e.voie)
 	# Équipement.
 	for em in EMPLACEMENTS:
 		var o := str(e.equipement.get(em, ""))

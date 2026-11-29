@@ -1145,6 +1145,16 @@ func _onglet_voies() -> void:
 	var premier: Button = null
 	for k in Voies.voies():
 		var v := Voies.voie(k)
+		if not Voies.disponible(k):
+			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
+			var cond: Dictionary = v.get("condition", {})
+			var kv: String = k
+			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), str(cond.get("texte", "Pas encore ouverte.")), Charte.couleur("brume"),
+				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [str(cond.get("texte", "Pas encore ouverte.")), _texte_voie(id, kv)],
+				func(): _detail.text = _texte_voie(id, kv))
+			bv.set_meta("cle", "voie_" + kv)
+			_contenu.add_child(bv)
+			continue
 		var role := "principale" if k == e.voie else ("secondaire" if k in e.secondaires else "")
 		var suiv := Voies.rang_suivant(id, k)
 		var droite := "%s · Maîtrise %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]

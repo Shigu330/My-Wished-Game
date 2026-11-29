@@ -41,6 +41,7 @@ const C_ENNEMI := Color("d9505e")       # sang impérial
 const C_MORAL := Color("e2b85a")
 const C_BUFF := Color("9ee6b0")
 const C_DEBUFF := Color("f29a8f")
+const C_FUSION := Color("54d8f2")      # cristal vif : jauge et fusion
 
 ## Une action validée : {acteur, competence, cible} (acteur et cible = index dans combattants).
 ## Toutes les actions passent par soumettre_action(), qu'elles viennent de l'écran,
@@ -124,9 +125,11 @@ func _boucle_combat() -> void:
 		c.debut_tour()
 		_effets_debut(c)
 		if not c.vivant():
+			_verifier_fusions()
 			_maj_interface()
 			_verifier_fin()
 			continue
+		_gagner_fusion(c, 1.0, "par_tour")
 		_actif = c
 		_maj_ordre(c)
 		_maj_interface()
@@ -141,6 +144,7 @@ func _boucle_combat() -> void:
 			else:
 				await _tour_ennemi(c)
 		c.fin_tour()
+		_verifier_fusions()
 		await _verifier_phases()
 		_maj_interface()
 		_verifier_fin()
@@ -240,6 +244,8 @@ func _tour_joueur(c) -> void:
 	# Chaque héros a un contrôleur : « local » aujourd'hui, un joueur en ligne plus tard.
 	# Une créature obéit au joueur de son héros.
 	var proprio: String = c.maitre if c.creature else c.id
+	if Partie.simulation and _fusion_possible(c):
+		_fusionner(c)
 	if Partie.controleur(proprio) == "local":
 		_menu_competences(c)
 	else:
@@ -519,8 +525,23 @@ func _executer_action(action: Dictionary) -> void:
 		for x in toutes:
 			if x.vivant():
 				await _executer(acteur, action.competence, x)
+		_lourde(acteur, comp)
 		return
-	await _executer(acteur, action.competence, combattants[action.cible])
+	var cible = combattants[action.cible]
+	await _executer(acteur, action.competence, cible)
+	# Écho (passif de l'Évocateur) : un sort à cible unique se relance parfois, à 50 % de puissance.
+	var echo := float(acteur.speciaux.get("echo", 0.0))
+	if echo > 0.0 and comp.get("type", "") == "degats" and comp.get("nature", "") == "magique" and cible.vivant() and acteur.vivant() \
+			and rng.randf() < echo:
+		_bulle(acteur, "Écho", Elements.couleur(acteur.element_principal()), 1.0)
+		await _executer(acteur, action.competence, cible, 0.5)
+	_lourde(acteur, comp)
+
+
+## Compétence lourde : le prochain tour du lanceur arrive plus tard (jauge −300, moitié avec Fil de cristal).
+func _lourde(acteur, comp: Dictionary) -> void:
+	if comp.get("lourde", false) and acteur.vivant():
+		acteur.jauge -= 300.0 * (1.0 - clampf(float(acteur.speciaux.get("lourde_reduite", 0.0)), 0.0, 1.0))
 
 
 func _tour_ennemi(c) -> void:
@@ -554,6 +575,8 @@ func _verifier_fin() -> void:
 
 func _fin_combat(victoire: bool) -> void:
 	_fini = true
+	for id in _fusions.keys():
+		_fin_fusion(str(id))
 	if victoire:
 		_garder_pv()
 	if Partie.simulation:
@@ -905,6 +928,15 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 ## Compétence telle que l'acteur la lance : une arme gravée donne son élément aux attaques physiques neutres.
 func _comp_de(acteur, id: String) -> Dictionary:
 	var comp: Dictionary = COMPETENCES[id]
+	# Évocateur : « heros » = l'élément du lanceur (le sort et ses marques).
+	if str(comp.get("element", "")) == "heros":
+		var el: String = acteur.element_principal()
+		comp = comp.duplicate(true)
+		comp.element = el
+		for e in comp.get("effets", []):
+			if str(e.get("element", "")) == "heros":
+				e.element = el
+				e.nom_element = Elements.nom(el)
 	if acteur.element_arme != "" and comp.get("type", "") == "degats" and comp.get("nature", "physique") == "physique" \
 			and str(comp.get("element", "neutre")) == "neutre":
 		comp = comp.duplicate()
@@ -925,8 +957,12 @@ func _effets_panoplies(c) -> void:
 		c.set_meta("jauge_panoplie", float(pe.jauge))
 
 
-func _executer(acteur, id: String, cible) -> void:
+func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 	var comp: Dictionary = _comp_de(acteur, id)
+	if puissance_mult != 1.0:
+		comp = comp.duplicate()
+		comp.puissance = float(comp.get("puissance", 0.0)) * puissance_mult
+		comp.nom = "%s (écho)" % comp.nom
 	var coul := _couleur_comp(comp).to_html(false)
 	# Protéger (Rempart, face Bon) : le protecteur prend le coup à la place de l'allié.
 	if comp.type == "degats" and acteur.camp != cible.camp:
@@ -964,7 +1000,12 @@ func _executer(acteur, id: String, cible) -> void:
 				_bulle(cible, "+%d" % res.montant, C_BUFF)
 				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
 					acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), res.montant])
+			elif cible.modificateur("invulnerable") > 0.0:
+				_bulle(cible, "Intouchable", C_ALLIE, 1.0)
+				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (Citadelle)." % [acteur.nom, coul, comp.nom, cible.nom])
 			else:
+				# Citadelle (fusion) : un allié fusionné prend une part du coup à la place de la cible.
+				res.montant = _encaisser(cible, int(res.montant))
 				# Bouclier (Soin béni) : absorbe d'abord.
 				var absorbe := _absorber(cible, int(res.montant))
 				res.montant = int(res.montant) - absorbe
@@ -972,6 +1013,8 @@ func _executer(acteur, id: String, cible) -> void:
 					_bulle(cible, "Bouclier −%d" % absorbe, C_ALLIE, 1.2)
 				cible.pv = maxi(0, cible.pv - res.montant)
 				_apres_coup(acteur, cible, comp, int(res.montant))
+				_gagner_fusion(acteur, float(res.montant) / maxf(1.0, cible.pv_max), "inflige")
+				_gagner_fusion(cible, float(res.montant) / maxf(1.0, cible.pv_max), "subi")
 				var texte := str(res.montant)
 				var col := C_TEXTE
 				if r.mult > 1.0:
@@ -1037,6 +1080,7 @@ func _executer(acteur, id: String, cible) -> void:
 		"soin":
 			Sons.jouer("soin")
 			var soigne := _soin_recu(cible, float(r.min))
+			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
 			_bulle(cible, "+%d" % soigne, C_BUFF)
 			if comp.has("bouclier_pct"):
@@ -1058,7 +1102,7 @@ func _executer(acteur, id: String, cible) -> void:
 					e = e.duplicate()
 					e.par = acteur.id
 				cible.ajouter_effet(e, cible == acteur)
-				var positif: bool = e.valeur > 0.0
+				var positif: bool = not Combattant.negatif(e)
 				textes.append(Combattant.texte_effet(e))
 				_bulle(cible, _tag_effet(e), C_BUFF if positif else C_DEBUFF, 0.6 + textes.size() * 0.35)
 			if comp.has("moral"):
@@ -1158,6 +1202,31 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 		acteur.pv = mini(acteur.pv_max, acteur.pv + soin)
 		_bulle(acteur, "+%d" % soin, C_BUFF, 0.9)
 		_ecrire("%s draine %d PV." % [acteur.nom, soin])
+	# Fusion Soif : une part des dégâts revient en PV. Fusion Communion : soigne toute l'équipe.
+	var vv: float = acteur.modificateur("vol_vie")
+	if vv > 0.0 and acteur.vivant():
+		var g := int(round(montant * vv))
+		acteur.pv = mini(acteur.pv_max, acteur.pv + g)
+		_bulle(acteur, "+%d" % g, C_BUFF, 0.9)
+		_ecrire("%s boit %d PV (Soif)." % [acteur.nom, g])
+	var cm: float = acteur.modificateur("communion")
+	if cm > 0.0:
+		var g2 := int(round(montant * cm))
+		for x in combattants:
+			if x.camp == acteur.camp and x.vivant() and x.pv < x.pv_max:
+				var gx := _soin_recu(x, g2)
+				x.pv = mini(x.pv_max, x.pv + gx)
+				_bulle(x, "+%d" % gx, C_BUFF, 1.0)
+		_ecrire("Communion : %d PV pour chaque allié." % g2)
+	# Dissipation (Sort, face Bon) : retire le bonus le plus récent de la cible.
+	if comp.get("dissipe", 0) and cible.vivant():
+		for i in range(cible.effets.size() - 1, -1, -1):
+			var e: Dictionary = cible.effets[i]
+			if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not e.has("blessure") and e.stat != "fusion":
+				cible.effets.remove_at(i)
+				_bulle(cible, "Dissipé", C_DEBUFF, 1.0)
+				_ecrire("%s perd %s." % [cible.nom, Combattant.texte_effet(e)])
+				break
 	if comp.has("jauge") and cible.vivant():
 		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
 		_ecrire("La jauge de %s recule de %d." % [cible.nom, -int(comp.jauge)])
@@ -1235,6 +1304,208 @@ func _effets_debut(c) -> void:
 			_bulle(c, "+%d" % g, C_BUFF, 0.8)
 
 
+# --- Fusion héros + créature (donnees/fusion.json) ---
+# La jauge se remplit quand le héros ou sa créature frappe, est frappé ou soigne. Pleine, le héros
+# fusionne au début de son tour (sans perdre le tour) : la créature se fond en lui pendant 3 actions.
+# Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
+
+var _jauge_fusion := {}  # id du héros -> points (0 à max)
+var _fusions := {}  # id du héros -> {creature, cle, nom}
+
+
+func _cfg_fusion() -> Dictionary:
+	return Donnees.table("fusion", "jauge")
+
+
+func _role_norme(r: String) -> String:
+	r = r.to_lower().replace("é", "e").replace("â", "a").trim_prefix("creature · ").trim_prefix("créature · ")
+	if r.begins_with("deg"):
+		return "degats"
+	if r.begins_with("soi") or r.begins_with("gue"):
+		return "soin"
+	if r.begins_with("tan"):
+		return "tank"
+	if r.begins_with("sou"):
+		return "soutien"
+	return "degats"
+
+
+func _role_fusion(c) -> String:
+	if c.creature:
+		return _role_norme(str(Creature.animal(c.animal).get("role", c.role)))
+	return _role_norme(str(Voies.voie(c.voie).get("role", c.role)) if c.voie != "" else str(c.role))
+
+
+func _heros_de(id_heros: String):
+	for x in combattants:
+		if str(x.id) == id_heros and not x.creature and x.camp == "heros":
+			return x
+	return null
+
+
+func _creature_de(h):
+	for x in combattants:
+		if x.creature and str(x.maitre) == str(h.id) and x.camp == h.camp and not x.allie:
+			return x
+	return null
+
+
+## Héros dont la jauge de fusion compte ce combattant (lui, ou le maître d'une créature) ; "" sinon.
+func _proprio_fusion(c) -> String:
+	if c == null or c.camp != "heros" or c.allie or c.invocation:
+		return ""
+	return str(c.maitre) if c.creature else str(c.id)
+
+
+func _cle_fusion(h, cr) -> String:
+	return "%s+%s" % [_role_fusion(h), _role_fusion(cr)]
+
+
+## Gain de jauge : part (0 à 1) × points de la règle (inflige, subi, soin, par_tour). Rôles différents : +15 %.
+func _gagner_fusion(c, part: float, regle: String) -> void:
+	var id := _proprio_fusion(c)
+	if id == "" or _fusions.has(id) or part <= 0.0:
+		return
+	var h = _heros_de(id)
+	if h == null or not h.vivant():
+		return
+	var cr = _creature_de(h)
+	if cr == null:
+		return
+	var cfg := _cfg_fusion()
+	var mx := float(cfg.get("max", 100))
+	var mult := 1.0 + float(h.speciaux.get("jauge_fusion", 0.0))
+	if _role_fusion(h) != _role_fusion(cr):
+		mult += float(Donnees.valeur("fusion", "roles_differents", 0.15))
+	var avant := float(_jauge_fusion.get(id, 0.0))
+	var apres := minf(mx, avant + part * float(cfg.get(regle, 0.0)) * mult)
+	_jauge_fusion[id] = apres
+	if avant < mx and apres >= mx:
+		_bulle(h, "Fusion prête", C_FUSION, 1.3)
+		_ecrire("[color=#%s]La jauge de fusion de %s et %s est pleine.[/color]" % [C_FUSION.to_html(false), h.nom, cr.nom])
+
+
+func _fusion_possible(c) -> bool:
+	if c.creature or c.camp != "heros" or c.allie or c.invocation or _fusions.has(str(c.id)):
+		return false
+	var cr = _creature_de(c)
+	return cr != null and cr.vivant() and float(_jauge_fusion.get(str(c.id), 0.0)) >= float(_cfg_fusion().get("max", 100))
+
+
+## Ce que donnerait la fusion de ce héros, pour la fiche : {cle, nom, desc, meme}.
+func _apercu_fusion(h) -> Dictionary:
+	var cr = _creature_de(h)
+	if cr == null:
+		return {}
+	var cle := _cle_fusion(h, cr)
+	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
+	return {"cle": cle, "nom": f.get("nom", cle), "desc": f.get("desc", ""), "meme": _role_fusion(h) == _role_fusion(cr), "creature": cr.nom}
+
+
+func _fusionner(h) -> void:
+	var cr = _creature_de(h)
+	if cr == null:
+		return
+	var cle := _cle_fusion(h, cr)
+	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
+	if f.is_empty():
+		return
+	var k := 1.0 + (float(Donnees.valeur("fusion", "meme_role", 0.2)) if _role_fusion(h) == _role_fusion(cr) else 0.0)
+	var duree := int(Donnees.valeur("fusion", "duree", 3))
+	var nom := str(f.get("nom", cle))
+	_jauge_fusion[str(h.id)] = 0.0
+	_fusions[str(h.id)] = {"creature": cr, "cle": cle, "nom": nom}
+	var echelle := func(e: Dictionary) -> float:
+		return float(e.valeur) if e.stat in ["provoque", "invulnerable"] else float(e.valeur) * k
+	# Le héros : effets de la fusion pendant ses « duree » actions (celle-ci comprise).
+	h.ajouter_effet({"id": "fusion", "stat": "fusion", "valeur": 1.0, "tours": duree, "nom": nom}, false)
+	for e0 in f.get("effets", []):
+		var e: Dictionary = e0
+		h.ajouter_effet({"id": "fusion_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, false)
+	# Toute l'équipe.
+	var allies := combattants.filter(func(x): return x.camp == h.camp and x.vivant() and x != cr)
+	for x in allies:
+		for e0 in f.get("allies", []):
+			var e: Dictionary = e0
+			x.ajouter_effet({"id": "fusion_al_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, x == h)
+		if f.has("bouclier_allies_pct"):
+			var pts: float = round(x.pv_max * float(f.bouclier_allies_pct) * k / 100.0)
+			x.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": pts, "tours": duree}, x == h)
+			_bulle(x, "Bouclier %d" % int(pts), C_ALLIE, 1.0)
+		if f.has("moral_allies"):
+			x.gagner_moral(float(f.moral_allies) * k)
+		if f.get("purge_allies", false):
+			x.effets = x.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
+		if f.get("doubler_buffs", false):
+			for e in x.effets:
+				if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not str(e.get("id", "")).begins_with("fusion"):
+					e.tours = int(e.tours) * 2
+		if f.has("jauge_allies") and x != h:
+			x.jauge += float(f.jauge_allies) * k
+	# La créature se fond dans le héros : elle quitte le terrain le temps de la fusion.
+	cr.enfui = true
+	Sons.jouer("fortune")
+	_bulle(h, "Fusion : %s" % nom, C_FUSION, 1.6)
+	_ecrire("[color=#%s][b]%s et %s fusionnent : %s ![/b][/color] %s%s" % [C_FUSION.to_html(false), h.nom, cr.nom, nom, f.get("desc", ""),
+		" (même rôle : +%d %%)" % int(round((k - 1.0) * 100)) if k > 1.0 else ""])
+	if cr.noeud and h.noeud:
+		var t := create_tween()
+		t.tween_property(cr.noeud, "position", h.noeud.position + Vector3(0, 0.6, 0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(cr.noeud, "scale", Vector3(0.15, 0.15, 0.15), 0.45)
+		t.tween_callback(func(): cr.noeud.visible = false)
+		cr.set_meta("pos_avant_fusion", cr.noeud.position)
+		if not Partie.simulation:
+			EvolutionVisuel.fusion(h.noeud, cr.elements if cr.element_principal() != "neutre" else h.elements, _alignement_de(cr))
+	_maj_interface()
+
+
+## Fin d'une fusion (durée écoulée, héros vaincu, fin du combat) : la créature revient à sa place.
+func _fin_fusion(id_heros: String) -> void:
+	var fu: Dictionary = _fusions.get(id_heros, {})
+	if fu.is_empty():
+		return
+	_fusions.erase(id_heros)
+	var cr = fu.creature
+	cr.enfui = false
+	cr.jauge = 0.0
+	var h = _heros_de(id_heros)
+	if h:
+		h.effets = h.effets.filter(func(e): return not str(e.get("id", "")).begins_with("fusion_") and e.stat != "fusion")
+		if h.noeud and not Partie.simulation:
+			EvolutionVisuel.fin_fusion(h.noeud)
+	if cr.noeud:
+		cr.noeud.visible = true
+		var t := create_tween()
+		t.tween_property(cr.noeud, "position", cr.get_meta("pos_avant_fusion", cr.noeud.position), 0.4)
+		t.parallel().tween_property(cr.noeud, "scale", Vector3.ONE, 0.4)
+	if not _fini:
+		_ecrire("[color=#%s]La fusion %s se défait : %s reprend sa place.[/color]" % [C_FUSION.to_html(false), fu.nom, cr.nom])
+
+
+## Après chaque tour : une fusion finie (plus d'effet « fusion ») ou dont le héros est tombé se défait.
+func _verifier_fusions() -> void:
+	for id in _fusions.keys():
+		var h = _heros_de(str(id))
+		if h == null or not h.vivant() or h.modificateur("fusion") <= 0.0:
+			_fin_fusion(str(id))
+
+
+## Citadelle : un allié fusionné encaisse une part des dégâts visant un autre allié. Renvoie ce qui reste à la cible.
+func _encaisser(cible, montant: int) -> int:
+	for x in combattants:
+		if x == cible or x.camp != cible.camp or not x.vivant():
+			continue
+		var part: float = x.modificateur("encaisse")
+		if part > 0.0:
+			var pris := int(round(montant * clampf(part, 0.0, 1.0)))
+			if pris > 0:
+				x.pv = maxi(1, x.pv - pris)
+				_bulle(x, "Citadelle −%d" % pris, C_FUSION, 1.1)
+				_ecrire("%s encaisse %d dégâts à la place de %s." % [x.nom, pris, cible.nom])
+				return montant - pris
+	return montant
+
+
 # --- Triche (appelé par la console) ---
 
 func triche_gagner() -> String:
@@ -1310,6 +1581,18 @@ func _menu_competences(c) -> void:
 			_maj_cible(c)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
 	_c_au_menu = c
+	# Fusion : jauge pleine, la créature debout. Ne prend pas le tour.
+	if _fusion_possible(c):
+		var ap := _apercu_fusion(c)
+		var bf := _bouton("Fusion · %s" % ap.nom, C_FUSION, func():
+			_fusionner(c)
+			_menu_competences(c), "ne prend pas le tour")
+		bf.focus_entered.connect(func():
+			_anneau_cible.visible = false
+			_apercu_panneau.visible = false
+			_montrer_fiche("[b][color=#%s]Fusion · %s[/color][/b]\n%s et %s ne font plus qu'un pendant %d actions du héros (celle-ci comprise). La créature quitte le terrain le temps de la fusion.\n%s\n%s" % [
+				C_FUSION.to_html(false), ap.nom, c.nom, ap.creature, int(Donnees.valeur("fusion", "duree", 3)), ap.desc,
+				"Même rôle que la créature : fusion +%d %%." % int(round(float(Donnees.valeur("fusion", "meme_role", 0.2)) * 100)) if ap.meme else "Rôles différents : la jauge s'est remplie 15 % plus vite."]))
 	# Combat de boss : un gardien Libéré répond à l'appel, une fois par combat.
 	if not c.creature:
 		for g in gardiens_appelables():
@@ -1344,7 +1627,7 @@ func _menu_competences(c) -> void:
 
 
 func _menu_cibles(c, id: String) -> void:
-	var comp: Dictionary = COMPETENCES[id]
+	var comp: Dictionary = _comp_de(c, id)
 	if comp.cible == "soi":
 		soumettre_action(_action(c, id, c))
 		return
@@ -2043,6 +2326,12 @@ func _tag_effet(e: Dictionary) -> String:
 		return "▼%s %d" % ["Saignement" if e.get("saignement", false) else ("Poison" if e.get("id", "") == "poison" else "Brûlure"), e.tours]
 	if e.stat == "regen":
 		return "▲Régén %d" % e.tours
+	if e.stat == "marque":
+		return "▼Marque %s %d" % [str(e.get("nom_element", "")), e.tours]
+	if e.stat == "fusion":
+		return "◆%s %d" % [str(e.get("nom", "Fusion")), e.tours]
+	if e.stat == "invulnerable":
+		return "▲Intouchable %d" % e.tours
 	if e.get("jusqu_au_tour", false):
 		return "%s%s" % [fleche, nom]
 	return "%s%s %d" % [fleche, nom, e.tours]
@@ -2570,6 +2859,20 @@ func _creer_membre(c) -> Control:
 	var bm := _barre(6, C_MORAL)
 	bm[0].max_value = 100
 	mc.add_child(bm[0])
+	# Jauge de fusion (héros liés à une créature) : cristal vif.
+	var bf: Array = []
+	var fo: Label = null
+	if not c.creature and c.camp == "heros" and not c.allie and not c.invocation and _creature_de(c) != null:
+		var fl := HBoxContainer.new()
+		mc.add_child(fl)
+		var e3 := _label("Fusion", 11, C_FUSION, "chiffres")
+		e3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fl.add_child(e3)
+		fo = _label("", 11, C_FUSION, "chiffres")
+		fl.add_child(fo)
+		bf = _barre(4, C_FUSION)
+		bf[0].max_value = float(_cfg_fusion().get("max", 100))
+		mc.add_child(bf[0])
 	# Effets
 	var effets := RichTextLabel.new()
 	effets.bbcode_enabled = true
@@ -2583,6 +2886,9 @@ func _creer_membre(c) -> Control:
 	g.add_child(effets)
 	_cartes[c] = {"panneau": p, "style": style, "barre": b[0], "remplissage": b[1], "pv": pv, "effets": effets,
 		"moral": bm[0], "moral_txt": mo}
+	if fo:
+		_cartes[c].fusion = bf[0]
+		_cartes[c].fusion_txt = fo
 	return p
 
 
@@ -2608,12 +2914,17 @@ func _maj_interface() -> void:
 		if carte.has("moral"):
 			(carte.moral as ProgressBar).value = c.moral
 			(carte.moral_txt as Label).text = "%d" % int(round(c.moral))
+		if carte.has("fusion"):
+			var fu: float = float(_jauge_fusion.get(str(c.id), 0.0))
+			var en_fusion := _fusions.has(str(c.id))
+			(carte.fusion as ProgressBar).value = (carte.fusion as ProgressBar).max_value if en_fusion else fu
+			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("prête" if fu >= (carte.fusion as ProgressBar).max_value else "%d %%" % int(fu))
 		var morceaux: PackedStringArray = []
 		var etat_m: String = c.etat_moral()
 		if etat_m != "normal" and c.vivant():
 			morceaux.append("[color=#%s]%s[/color]" % [C_DEBUFF.to_html(false), _texte_moral(etat_m)])
 		for e in c.effets:
-			var coul := (C_BUFF if e.valeur > 0.0 else C_DEBUFF).to_html(false)
+			var coul := (C_FUSION if e.stat == "fusion" else (C_DEBUFF if Combattant.negatif(e) else C_BUFF)).to_html(false)
 			morceaux.append("[color=#%s]%s[/color]" % [coul, _tag_effet(e)])
 		(carte.effets as RichTextLabel).text = "[right]%s[/right]" % " ".join(morceaux)
 		var style: StyleBoxFlat = carte.style

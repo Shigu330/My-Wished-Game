@@ -66,6 +66,19 @@
 			"rangs": {
 				"novice": {"actives": ["cadence", "chant_de_guerre"], "passif": "maniement_leger"}
 			}
+		},
+		"evocateur": {
+			"nom": "Évocateur", "role": "dégâts", "desc": "Plie les éléments : sorts qui frappent tout un camp, marques qui préparent le coup suivant.",
+			"condition": {"drapeau": "palier_etage_2", "texte": "S'ouvre en atteignant les Bassins (étage 2)."},
+			"mods": {"magie": 0.25, "resistance": 0.05, "pv_max": -0.15, "defense": -0.15},
+			"stats_voie": ["magie", "degats_crit", "resistance"],
+			"armes": ["baton", "focus"], "armures": ["legere"],
+			"rangs": {
+				"novice": {"actives": ["trait", "onde_arcane"], "passif": "maniement_arcanique"},
+				"initie": {"actives": ["marque_elementaire", "sort"], "passif": "concentration"},
+				"maitre": {"actives": ["deferlante"], "passif": "echo"},
+				"legende": {"actives": ["cataclysme"], "passif": "fil_de_cristal"}
+			}
 		}
 	},
 	"passifs": {
@@ -73,6 +86,10 @@
 		"maniement_lourd": {"nom": "Maniement lourd", "voie": "rempart", "cout": 1, "desc": "Armures lourdes et boucliers sans perte, quelle que soit la Voie.", "maniement": ["lourde", "bouclier"]},
 		"maniement_armes": {"nom": "Maniement des armes", "voie": "lame", "cout": 1, "desc": "Épées, haches et lances sans perte, quelle que soit la Voie.", "maniement": ["epee", "hache", "lance"]},
 		"maniement_sacre": {"nom": "Maniement sacré", "voie": "guerisseur", "cout": 1, "desc": "Bâtons, masses et focus sans perte, quelle que soit la Voie.", "maniement": ["baton", "masse", "focus"]},
-		"maniement_leger": {"nom": "Maniement léger", "voie": "heraut", "cout": 1, "desc": "Instruments, dagues et arcs sans perte, quelle que soit la Voie.", "maniement": ["instrument", "dague", "arc"]}
+		"maniement_leger": {"nom": "Maniement léger", "voie": "heraut", "cout": 1, "desc": "Instruments, dagues et arcs sans perte, quelle que soit la Voie.", "maniement": ["instrument", "dague", "arc"]},
+		"maniement_arcanique": {"nom": "Maniement arcanique", "voie": "evocateur", "cout": 1, "desc": "Bâtons et focus sans perte, quelle que soit la Voie.", "maniement": ["baton", "focus"]},
+		"concentration": {"nom": "Concentration", "voie": "evocateur", "cout": 2, "desc": "MAG +8 %.", "mods": {"magie": 0.08}},
+		"echo": {"nom": "Écho", "voie": "evocateur", "cout": 3, "desc": "Un sort magique à cible unique a 20 % de chances de se relancer tout seul sur la même cible, à 50 % de puissance.", "combat": {"echo": 0.2}},
+		"fil_de_cristal": {"nom": "Fil de cristal", "voie": "evocateur", "cout": 2, "desc": "Les compétences lourdes ne retardent le prochain tour que de moitié.", "combat": {"lourde_reduite": 0.5}}
 	}
 }

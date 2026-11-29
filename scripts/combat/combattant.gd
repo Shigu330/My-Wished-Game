@@ -12,6 +12,8 @@ const NOMS_STATS := {
 	"degats_crit": "Dégâts crit.", "parade": "Parade", "provoque": "Provocation", "volonte": "VOL",
 	"protege": "Protégé", "renvoi": "Épines", "bouclier": "Bouclier",
 	"sonne": "Sonné", "soins_recus": "Soins reçus",
+	"marque": "Marque", "vol_vie": "Vol de vie", "communion": "Communion", "encaisse": "Citadelle",
+	"invulnerable": "Intouchable", "fusion": "Fusion",
 }
 const ORDRE_STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "parade", "critique", "degats_crit", "volonte"]
@@ -64,6 +66,9 @@ var niveau := 1
 var maitre := ""
 ## Élément gravé sur l'arme (artisanat) : les attaques physiques neutres le prennent.
 var element_arme := ""
+## Voie principale du héros, et effets de combat de ses passifs (donnees/voies.json › passifs › combat).
+var voie := ""
+var speciaux := {}
 ## Gardien (boss) : phases, repousse, invocations (voir combattants.json › mere_racine).
 var gardien := {}
 ## Phase actuelle du gardien (index dans gardien.phases).
@@ -142,9 +147,9 @@ func stat(nom_stat: String) -> float:
 
 ## Un effet est-il négatif ? Brûlure, poison, saignement et Sonné le sont malgré leur valeur.
 static func negatif(e: Dictionary) -> bool:
-	if e.stat in ["brulure", "sonne"]:
+	if e.stat in ["brulure", "sonne", "marque"]:
 		return true
-	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque"]:
+	if e.stat in ["regen", "bouclier", "protege", "renvoi", "provoque", "vol_vie", "communion", "encaisse", "invulnerable", "fusion"]:
 		return false
 	return float(e.valeur) < 0.0
 
@@ -212,6 +217,14 @@ static func texte_effet(e: Dictionary) -> String:
 		return "Régénération %d %% PV/tour (%s)" % [int(round(e.valeur * 100.0)), duree]
 	if e.stat == "bouclier":
 		return "Bouclier %d PV (%s)" % [int(e.valeur), duree]
+	if e.stat == "marque":
+		return "Marque %s : +%d %% de dégâts de cet élément (%s)" % [str(e.get("nom_element", e.get("element", ""))), int(round(e.valeur * 100.0)), duree]
+	if e.stat == "invulnerable":
+		return "Intouchable : aucun dégât (%s)" % duree
+	if e.stat == "fusion":
+		return "Fusion %s (%s)" % [str(e.get("nom", "")), duree]
+	if e.stat in ["vol_vie", "communion", "encaisse"]:
+		return "%s %d %% (%s)" % [nom_stat, int(round(e.valeur * 100.0)), duree]
 	if e.stat in STATS_PLATES:
 		return "%s %+d pts (%s)" % [nom_stat, int(e.valeur), duree]
 	return "%s %+d %% (%s)" % [nom_stat, int(round(e.valeur * 100.0)), duree]
