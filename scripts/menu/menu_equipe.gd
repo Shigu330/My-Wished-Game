@@ -1584,6 +1584,8 @@ func _codex_element(e: String) -> String:
 	for k in ["domine", "legere", "neprendpas", "nourrit"]:
 		if not mots[k].is_empty():
 			t += "%s : %s\n" % [noms[k], ", ".join(PackedStringArray(mots[k]))]
+	if e == "flore":
+		t += "Repousse : une créature Flore regagne %d %% de ses PV max au début de chacun de ses tours.\n" % int(round(float(Donnees.valeur("elements", "repousse_flore", {}).get("part", 0.05)) * 100.0))
 	t += "[color=#93a0ab]Les points de chaque élément de la cible s'additionnent : 2 et plus ×2 · 1 ×1,5 · 0,5 ×1,2 · −0,5 ×0,8 · −1 ×0,5 · −2 la cible est soignée.[/color]"
 	return t
 
@@ -1595,6 +1597,7 @@ const REGLES_CODEX := [
 	["Garde", "Contre tout coup qui touche : chance = GARDE de la cible (40 % au plus) de diviser les dégâts par deux."],
 	["Réactions", "Un coup d'élément laisse sa trace 2 tours (◆Mouillé pour l'Eau, ◆Imprégné sinon). Le second élément d'une paire déclenche la réaction et efface la trace. Vent + Feu, Brasier : 50 % des dégâts du coup à chaque autre ennemi de la rangée. Vent + Eau, Orage : un éclair de Foudre (puissance 0,9). Eau + Feu, Vapeur : Précision −15 pour tous, 2 tours. Eau + Flore, Floraison : l'ennemi perd son prochain tour ; sur un allié soigné, +6 % des PV par tour pendant 3 tours. Foudre + Eau, Électrocution : Foudre (puissance 0,7) sur tous les mouillés, alliés compris. Feu + Flore, Incendie : brûlure de 3 % des PV, +2 % à chaque tour, 4 tours. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments, une fois tous les 3 de ses tours."],
 	["Statuts", "Sommeil : ne joue pas, un coup le réveille. Paralysie : 50 % de chances de perdre chaque tour. Confusion : 40 % de chances qu'une attaque frappe n'importe qui, alliés compris. Silence : ni sort (magique), ni soin, ni chant ou effet ; restent les coups physiques et les actions de base. Aveuglé : Précision −30 %. Le Remède retire tous les statuts."],
+	["Repousse", "Une créature ou un ennemi Flore regagne 5 % de ses PV max au début de chacun de ses tours. Les gardiens ont leur propre repousse, affichée à chaque tour."],
 	["Jauge de tour", "Chaque instant, la jauge de chacun monte de sa VIT ; à 1000, il joue. Au départ, la jauge vaut VIT × 10. Passer garde la moitié de la jauge."],
 	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],
 	["Fortune", "Chaque héros a 1 point de Fortune par combat, partagé avec sa créature. Il relance un jet raté, un critique subi, un apprivoisement manqué ou une panique. Le nouveau jet compte, même s'il est pire. Refuser garde le point."],

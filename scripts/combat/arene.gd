@@ -147,6 +147,8 @@ func _boucle_combat() -> void:
 		_placer_anneau(_anneau_actif, c)
 		if not c.gardien.is_empty():
 			await _repousse(c)
+		else:
+			_repousse_flore(c)
 		var perd_tour: bool = await _sonne(c)
 		if not perd_tour:
 			perd_tour = await _statut_bloque(c)
@@ -725,6 +727,18 @@ func _repousse(c) -> void:
 		gain, _virgule(part * 100.0), ", nourrie par ses racines" if renforts_vivants and ph.has("repousse_renforts") else ""])
 	_maj_interface()
 	await get_tree().create_timer(0.5).timeout
+
+
+## Repousse de la Flore (Boussole des éléments) : +5 % des PV max au début de chaque tour.
+func _repousse_flore(c) -> void:
+	if not c.vivant() or c.pv >= c.pv_max or not ("flore" in c.elements):
+		return
+	var part := float(Donnees.valeur("elements", "repousse_flore", {}).get("part", 0.05))
+	var gain := mini(c.pv_max - c.pv, maxi(1, int(round(c.pv_max * part))))
+	c.pv += gain
+	_bulle(c, "+%d" % gain, C_BUFF)
+	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%d %% de ses PV max, Flore)." % [c.nom, Elements.couleur("flore").to_html(false), gain, int(round(part * 100.0))])
+	_maj_interface()
 
 
 ## Passe à la phase suivante quand les PV du gardien descendent sous son seuil.

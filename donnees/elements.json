@@ -20,6 +20,7 @@
 		"faune":  {"flore": "domine", "faune": "neprendpas"},
 		"terre":  {"feu": "domine", "vent": "neprendpas", "foudre": "domine", "flore": "nourrit", "terre": "neprendpas"}
 	},
+	"repousse_flore": {"_info": "Boussole des éléments : une créature ou un ennemi Flore regagne cette part de ses PV max au début de chacun de ses tours (pas les gardiens, qui ont leurs propres phases).", "part": 0.05},
 	"reactions": {
 		"_info": "Réactions (Boussole des éléments › Les combinaisons). Une cible touchée par un élément en garde la trace 2 tours (« imprégnée », « mouillée » pour l'Eau). Le second élément d'une paire déclenche la réaction et efface la trace. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments (une fois tous les « recharge_alliee » de ses tours).",
 		"duree_trace": 2,
