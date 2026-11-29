@@ -3226,8 +3226,11 @@ func _animer(c, role: String, retour := true) -> bool:
 	if not Modeles.jouer(bete, role):
 		return false
 	if retour:
-		get_tree().create_timer(0.9).timeout.connect(func():
-			if is_instance_valid(bete) and c.vivant():
+		# Tween porté par la bête : s'il est libéré (fin de combat), le rappel disparaît avec lui.
+		var tw := bete.create_tween()
+		tw.tween_interval(0.9)
+		tw.tween_callback(func():
+			if c.vivant():
 				Modeles.jouer(bete, "Idle"))
 	return true
 
