@@ -734,6 +734,20 @@ func _piece(parent: Node3D, genre, t: Vector3, pos: Vector3, mat: Material) -> M
 
 ## « invite » et « action » : un PNJ qui sert aussi de lieu (décider d'un sort, ouvrir sa cage),
 ## pour n'avoir qu'une seule interaction à cet endroit.
+## Marché noir (Voies et arsenal › Marchands selon l'alignement) : objets Maudits,
+## vendus seulement si le héros de tête est Chaos ; les autres sont éconduits, poliment.
+func _marche_noir(pos: Vector3) -> void:
+	var Al := load("res://scripts/systeme/alignement.gd")
+	_ajouter_pnj("Varn, intendant du Marché noir", PackedStringArray(), pos, Color(0.32, 0.10, 0.14), 0.0, "soldat",
+		"E : parler", func():
+			if Al.alignement_chef() == "chaos":
+				await _dire("Varn", ["Tu as l'air de quelqu'un qui sait ce que valent les choses. Regarde, mais ne touche qu'avec tes Éclats."])
+				await load("res://scripts/systeme/boutique.gd").ouvrir(self, "marche_noir")
+			else:
+				await _dire("Varn", ["Je vends des restes de ravitaillement. Rien d'intéressant pour des gens comme toi.",
+					"(Il ne parle franchement qu'à un héros de tête Chaos, alignement −40 ou moins.)"]))
+
+
 func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur: Color, errance := 0.0, modele := "", invite := "", action := Callable()) -> Node3D:
 	# « modele » : une apparence humaine (apparences.json) ou un modèle du catalogue (modeles.json).
 	# Sans fichier, une capsule de la couleur donnée le remplace.

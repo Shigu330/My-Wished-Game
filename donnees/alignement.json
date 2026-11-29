@@ -1,0 +1,46 @@
+{
+	"_doc": "Règles du Pacte › L'alignement. Emprise (Chaos), Serments (Bon), Équilibre (Neutre), marchands selon l'alignement. Les mods sont en part (0,15 = +15 %) sauf pour les stats plates (Précision, Esquive, Critique…), en points. Un mod peut tout changer ici.",
+	"emprise": {
+		"_info": "Jauge de 0 à 100 par héros. Chaque compétence de face Chaos utilisée l'augmente de « par_competence » × 100 / (100 + VOL). À chaque palier, le héros reçoit une Marque, à choisir parmi deux tirées au hasard. À 100 : Possédé.",
+		"par_competence": 1.0,
+		"paliers": [25, 50, 75],
+		"possede": 100,
+		"possede_mods": {"attaque": 0.2, "magie": 0.2},
+		"possede_chance": 10,
+		"purification": 25,
+		"marques": {
+			"griffes": {"nom": "Griffes", "texte": "ATQ +15 %, Précision −10", "mods": {"attaque": 0.15, "precision": -10}},
+			"cuir_de_pierre": {"nom": "Cuir de pierre", "texte": "DÉF +20 %, VIT −10 %", "mods": {"defense": 0.2, "vitesse": -0.1}},
+			"oeil_noir": {"nom": "Œil noir", "texte": "Critique +10, RÉS −15 %", "mods": {"critique": 10, "resistance": -0.15}},
+			"soif": {"nom": "Soif", "texte": "Drains +20 %, soins reçus −20 %", "mods": {}, "combat": {"drain_bonus": 0.2, "soins_recus": -0.2}}
+		}
+	},
+	"serments": {
+		"_info": "À +40, +70 et +100 d'alignement, le héros prête un Serment : un bonus permanent tant qu'il respecte sa règle. Rompu, le bonus est perdu pendant « rupture_combats » combats.",
+		"paliers": [40, 70, 100],
+		"rupture_combats": 3,
+		"liste": {
+			"jamais_en_arriere": {"nom": "Jamais en arrière", "bonus": "DÉF +15 % en rangée avant", "regle": "Ne jamais commencer son tour en rangée arrière.", "combat": {"defense_avant": 0.15}},
+			"pas_de_coup_bas": {"nom": "Pas de coup bas", "bonus": "+10 % de dégâts", "regle": "Ne jamais frapper une cible qui panique.", "combat": {"degats_bonus": 0.1}},
+			"nul_ne_tombe_seul": {"nom": "Nul ne tombe seul", "bonus": "Soins +15 % sur un allié sous 30 % de ses PV", "regle": "Aucun héros de l'équipe ne doit finir le combat à terre.", "combat": {"soin_bas": 0.15}},
+			"coeur_ferme": {"nom": "Cœur ferme", "bonus": "Pertes de Moral ×0,75 pour lui et ses voisins de rangée", "regle": "Ne jamais passer son tour.", "combat": {"moral_voisins": 0.25}}
+		}
+	},
+	"equilibre": {
+		"_info": "Neutre (entre −40 et +40). Entre −20 et +20 : toutes les stats +5 %. Toujours : pertes de Moral −10 %, et une fois par combat, la face Bon ou Chaos d'une compétence.",
+		"zone": 20,
+		"mods": {"pv_max": 0.05, "attaque": 0.05, "defense": 0.05, "magie": 0.05, "resistance": 0.05, "vitesse": 0.05, "volonte": 0.05},
+		"reduction_moral": 0.1,
+		"faces_par_combat": 1
+	},
+	"voies_pacte": {
+		"porte_serment": {"serments_bonus": 0.5, "rupture_combats": 1},
+		"devoreur": {"par_tranche": 0.03, "possede_chance": 5}
+	},
+	"marchands": {
+		"_info": "L'alignement du héros en tête de l'équipe décide de l'accueil des marchands.",
+		"bon": {"nom": "Confiance du hameau", "remise": 0.1, "offrandes": ["pain_de_l_aube", "eau_benie", "cierge_de_serment"]},
+		"neutre": {"nom": "Troc", "revente": 0.4},
+		"chaos": {"nom": "Marché noir", "boutique": "marche_noir"}
+	}
+}

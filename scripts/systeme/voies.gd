@@ -489,6 +489,12 @@ static func fiche(id: String) -> Dictionary:
 		var cb: Dictionary = passif(str(p)).get("combat", {})
 		for k in cb:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb[k])
+	# Alignement : Marques et Possession (Chaos), Serments tenus (Bon), Équilibre (Neutre).
+	var bal: Dictionary = load("res://scripts/systeme/alignement.gd").bonus(id)
+	for m in bal.mods:
+		_ajouter(str(m[0]), float(m[1]), str(m[2]), pct, plates_bonus, lignes)
+	for k in bal.speciaux:
+		speciaux[k] = float(speciaux.get(k, 0.0)) + float(bal.speciaux[k])
 	d.speciaux = speciaux
 	d.voie = str(e.voie)
 	# Équipement.

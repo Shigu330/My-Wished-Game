@@ -46,7 +46,7 @@ func _construire_decor() -> void:
 	_feu_de_camp(QUAI_BARGE + Vector3(-5.0, 0.0, 3.0))
 	_plume("nid_plume", Vector3(24.0, 0.0, 26.0))
 	_gravure("nid", NID + Vector3(9.0, 0.0, 6.0), -0.7)
-	_coffre("nid", Vector3(-26.0, 0.0, 4.0), {"pano_plume_bijou": 1, "grand_baume": 3, "remede": 2, "eclats": 260}, PI / 2.0)
+	_coffre("nid", Vector3(-26.0, 0.0, 4.0), {"pano_plume_bijou": 1, "rite_purification": 1, "grand_baume": 3, "remede": 2, "eclats": 260}, PI / 2.0)
 	_haute_aile()
 	_escalier(str(Partie.drapeaux.get("sort_haute_aile", "")) != "")
 

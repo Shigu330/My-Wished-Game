@@ -25,6 +25,8 @@ var COMPETENCES := {}
 # Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json).
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
+const Alignement := preload("res://scripts/systeme/alignement.gd")
+const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
 const Modeles := preload("res://scripts/monde/modeles.gd")
@@ -105,6 +107,16 @@ func _boucle_combat() -> void:
 		# Veille (passif du Guérisseur) : régénération pour tout le combat.
 		if float(c.speciaux.get("regen_permanent", 0.0)) > 0.0:
 			c.ajouter_effet({"id": "veille", "stat": "regen", "valeur": float(c.speciaux.regen_permanent), "tours": 999}, false)
+		# Alignement : Serment « Jamais en arrière », Équilibre, Serment « Cœur ferme ».
+		if float(c.speciaux.get("defense_avant", 0.0)) > 0.0 and c.rangee == "avant":
+			c.ajouter_effet({"id": "serment_avant", "stat": "defense", "valeur": float(c.speciaux.defense_avant), "tours": 999}, false)
+		if float(c.speciaux.get("equilibre_moral", 0.0)) > 0.0:
+			c.reduction_moral = maxf(c.reduction_moral, float(c.speciaux.equilibre_moral))
+		var cf := float(c.speciaux.get("moral_voisins", 0.0))
+		if cf > 0.0:
+			for x in combattants:
+				if x.camp == c.camp and x.rangee == c.rangee:
+					x.reduction_moral = maxf(x.reduction_moral, cf)
 		# Présence (passif du Héraut) : toute l'équipe perd moins de Moral.
 		var pr := float(c.speciaux.get("presence", 0.0))
 		if pr > 0.0:
@@ -155,7 +167,8 @@ func _boucle_combat() -> void:
 		if perd_tour:
 			pass
 		elif await _moral_debut_tour(c):
-			if c.camp == "heros" and not c.allie:
+			_serment_rangee(c)
+			if c.camp == "heros" and not c.allie and not await _possession(c):
 				await _tour_joueur(c)
 			else:
 				await _tour_ennemi(c)
@@ -629,6 +642,7 @@ func _fin_combat(victoire: bool) -> void:
 		await _experience()
 	else:
 		await get_tree().create_timer(1.0).timeout
+	await _alignement_fin()
 	if Partie.exigeant and not await _exigeant_fin(victoire):
 		Partie.rompre_pacte(get_tree())
 		return
@@ -727,6 +741,116 @@ func _repousse(c) -> void:
 		gain, _virgule(part * 100.0), ", nourrie par ses racines" if renforts_vivants and ph.has("repousse_renforts") else ""])
 	_maj_interface()
 	await get_tree().create_timer(0.5).timeout
+
+
+# --- Alignement en combat (donnees/alignement.json) ---
+
+## Un héros joueur (pas une créature, un allié invité ni une invocation) dont l'état d'alignement compte.
+func _heros_aligne(c) -> bool:
+	return c.camp == "heros" and not c.creature and not c.allie and not c.invocation and not Partie.simulation \
+		and not Donnees.entree("combattants", "combattants", str(c.id)).is_empty()
+
+
+## Rompt un Serment tenu (son bonus disparaît pour quelques combats), et le dit.
+func _rompre_serment(c, id_serment: String) -> void:
+	if not _heros_aligne(c) or not id_serment in Alignement.serments_tenus(str(c.id)):
+		return
+	var rompus: Array = c.get_meta("serments_rompus", [])
+	if id_serment in rompus:
+		return
+	rompus.append(id_serment)
+	c.set_meta("serments_rompus", rompus)
+	Alignement.rompre(str(c.id), id_serment)
+	var fs := Alignement.serment(id_serment)
+	_bulle(c, "Serment rompu", C_DEBUFF, 1.0)
+	_ecrire("[color=#%s]%s rompt son Serment « %s » (%s) : bonus perdu pendant %d combats.[/color]" % [C_DEBUFF.to_html(false), c.nom,
+		fs.get("nom", id_serment), fs.get("regle", ""), Alignement.rompu(str(c.id), id_serment)])
+
+
+## « Jamais en arrière » : commencer son tour en rangée arrière rompt le Serment.
+func _serment_rangee(c) -> void:
+	if c.rangee == "arriere":
+		_rompre_serment(c, "jamais_en_arriere")
+		c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "serment_avant")
+
+
+## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour.
+func _possession(c) -> bool:
+	var chance := float(c.speciaux.get("possede", 0.0))
+	if chance <= 0.0 or rng.randf() * 100.0 >= chance:
+		return false
+	_bulle(c, "Possédé", C_DEBUFF, 0.8)
+	_ecrire("[color=#%s]%s est possédé (%d %%) et agit seul ce tour.[/color]" % [C_DEBUFF.to_html(false), c.nom, int(chance)])
+	return true
+
+
+## Ce qu'une action change à l'alignement : Emprise (face Chaos), Serment « Pas de coup bas », Équilibre.
+func _alignement_action(acteur, id: String, comp: Dictionary, cible) -> void:
+	if not _heros_aligne(acteur):
+		return
+	var hid := str(acteur.id)
+	var face := Alignement.face_de(id)
+	# Équilibre : la face Bon ou Chaos d'une compétence, une fois par combat.
+	if face in ["bon", "chaos"] and not id in acteur.competences and float(acteur.speciaux.get("equilibre_faces", 0.0)) > 0.0:
+		acteur.set_meta("equilibre_pris", int(acteur.get_meta("equilibre_pris", 0)) + 1)
+		_ecrire("[color=#%s]%s use de l'Équilibre : face %s.[/color]" % [C_OR.to_html(false), acteur.nom, "Bon" if face == "bon" else "Chaos"])
+	var gain := 0.0
+	if face == "chaos":
+		gain += Alignement.gain_competence(acteur.stat("volonte"))
+	gain += float(comp.get("emprise", 0.0))
+	if gain > 0.0:
+		var g := Alignement.ajouter_emprise(hid, gain)
+		if g > 0.0:
+			_ecrire("[color=#%s]%s : Emprise +%s (%d / 100).[/color]" % [Color("a66bd6").to_html(false), acteur.nom,
+				str(snappedf(g, 0.1)).replace(".", ","), int(Alignement.emprise(hid))])
+	if comp.get("type", "") == "degats" and cible != null and cible.camp != acteur.camp and cible.etat_moral() == "panique":
+		_rompre_serment(acteur, "pas_de_coup_bas")
+
+
+## Faces Bon et Chaos qu'un héros neutre peut encore jouer ce combat (Équilibre).
+func _faces_equilibre(c, id: String) -> Array:
+	if float(c.speciaux.get("equilibre_faces", 0.0)) <= int(c.get_meta("equilibre_pris", 0)):
+		return []
+	var f: Dictionary = COMPETENCES.get(id, {}).get("faces", {})
+	var l: Array = []
+	for al in ["bon", "chaos"]:
+		if f.has(al) and COMPETENCES.has(str(f[al])) and str(f[al]) != id:
+			l.append(str(f[al]))
+	return l
+
+
+## Fin du combat : « Nul ne tombe seul », pénitences qui avancent, Marques et Serments à choisir.
+func _alignement_fin() -> void:
+	var heros := combattants.filter(func(x): return _heros_aligne(x))
+	var tombe := heros.any(func(x): return not x.vivant())
+	for c in heros:
+		if tombe:
+			_rompre_serment(c, "nul_ne_tombe_seul")
+	for c in heros:
+		Alignement.fin_combat(str(c.id), c.get_meta("serments_rompus", []))
+	for c in heros:
+		var hid := str(c.id)
+		while Alignement.marques_dues(hid) > 0:
+			var props := Alignement.tirer_marques(hid, rng)
+			if props.is_empty():
+				break
+			var opts: Array = []
+			for m in props:
+				var fm := Alignement.marque(str(m))
+				opts.append({"texte": str(fm.get("nom", m)), "detail": str(fm.get("texte", ""))})
+			var i: int = await BoiteChoix.demander(self, "%s · Marque de l'Emprise" % c.nom,
+				"L'Emprise de %s atteint %d. Le Chaos laisse une Marque : un bonus fort et un défaut, pour toujours (sauf rite)." % [c.nom, int(Alignement.emprise(hid))], opts)
+			Alignement.prendre_marque(hid, str(props[maxi(0, i)]))
+		while Alignement.serments_dus(hid) > 0 and not Alignement.serments_libres(hid).is_empty():
+			var libres := Alignement.serments_libres(hid)
+			var opts: Array = []
+			for sm in libres:
+				var fs := Alignement.serment(str(sm))
+				opts.append({"texte": str(fs.get("nom", sm)), "detail": "%s · Règle : %s" % [fs.get("bonus", ""), fs.get("regle", "")]})
+			var i: int = await BoiteChoix.demander(self, "%s · Serment" % c.nom,
+				"L'alignement de %s atteint %+d. Il peut prêter un Serment : un bonus tant qu'il tient sa règle. Rompu, le bonus se perd pendant %d combats." % [c.nom,
+				Partie.jauge_alignement(hid), int(Alignement.regles("serments").get("rupture_combats", 3))], opts)
+			Alignement.preter_serment(hid, str(libres[maxi(0, i)]))
 
 
 ## Repousse de la Flore (Boussole des éléments) : +5 % des PV max au début de chaque tour.
@@ -1035,6 +1159,7 @@ func _effets_panoplies(c) -> void:
 
 func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 	var comp: Dictionary = _comp_de(acteur, id)
+	_alignement_action(acteur, id, comp, cible)
 	# Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris.
 	if comp.type == "degats" and acteur.modificateur("confusion") > 0.0:
 		var chance := float(_regles_statuts().get("confusion_chance", 40))
@@ -1229,6 +1354,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 			_bulle(cible, "Relevé", C_BUFF, 1.2)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]se relève avec %d PV.[/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), cible.pv])
 		"passer":
+			_rompre_serment(acteur, "coeur_ferme")
 			acteur.jauge = JAUGE_TOUR * float(comp.get("garde_jauge", 0.5))
 			_bulle(acteur, "Passe", C_GRIS)
 			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
@@ -1382,7 +1508,7 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 			_bulle(acteur, "Épines −%d" % r, C_DEBUFF, 0.9)
 			_ecrire("Les épines de %s renvoient %d dégâts à %s." % [cible.nom, r, acteur.nom])
 	if comp.has("drain"):
-		var soin := int(round(montant * float(comp.drain)))
+		var soin := int(round(montant * float(comp.drain) * (1.0 + float(acteur.speciaux.get("drain_bonus", 0.0)))))
 		acteur.pv = mini(acteur.pv_max, acteur.pv + soin)
 		_bulle(acteur, "+%d" % soin, C_BUFF, 0.9)
 		_ecrire("%s draine %d PV." % [acteur.nom, soin])
@@ -2130,6 +2256,14 @@ func _menu_categorie(c, cat: String, liste: Array) -> void:
 			_apercu_competence(c, comp)
 			_maj_cible(c if comp.get("cible", "") == "soi" else null)
 			_montrer_fiche(_fiche_competence(c, comp) + "\n\n" + _fiche_combattant(c)))
+		# Équilibre (héros neutre) : une fois par combat, la face Bon ou Chaos de cette compétence.
+		for fid in _faces_equilibre(c, id):
+			var fcomp: Dictionary = _comp_de(c, fid)
+			var fidc: String = fid
+			var bf := _bouton_competence(fcomp, func(): _menu_cibles(c, fidc), "⇄ " + ("Bon" if Alignement.face_de(fid) == "bon" else "Chaos"))
+			bf.focus_entered.connect(func():
+				_apercu_competence(c, fcomp)
+				_montrer_fiche(_fiche_competence(c, fcomp) + "\n\n[color=#%s]Équilibre : utilisable une fois par combat.[/color]" % C_OR.to_html(false)))
 	_c_au_menu = c
 	_retour = func():
 		_cat_menu = ""

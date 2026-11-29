@@ -10,6 +10,7 @@ extends CanvasLayer
 signal ferme
 
 const FicheCompetence := preload("res://scripts/systeme/fiche_competence.gd")
+const Alignement := preload("res://scripts/systeme/alignement.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
@@ -538,6 +539,44 @@ func _bloc_alignement(id: String) -> void:
 	b1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bouts.add_child(b1)
 	bouts.add_child(_label("Bon +100", 12, Charte.couleur("brume"), "chiffres"))
+	# Ce que l'alignement donne, en clair : Emprise et Marques, Serments, Équilibre.
+	for ligne in _lignes_alignement(id):
+		var la2 := _label(ligne[0], 13, ligne[1], "texte")
+		la2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_portrait.add_child(la2)
+
+
+func _lignes_alignement(id: String) -> Array:
+	var l: Array = []
+	var violet := Color("b98be0")
+	var em := Alignement.emprise(id)
+	if em > 0.0 or Partie.alignement(id) == "chaos":
+		var paliers: Array = Alignement.regles("emprise").get("paliers", [])
+		var prochain := ""
+		for p in paliers:
+			if em < float(p):
+				prochain = " · Marque à %d" % int(p)
+				break
+		if prochain == "" and not Alignement.possede(id):
+			prochain = " · Possédé à %d" % int(Alignement.regles("emprise").get("possede", 100))
+		l.append(["Emprise %d / 100%s" % [int(em), prochain], violet])
+		for m in Alignement.marques(id):
+			var fm := Alignement.marque(str(m))
+			l.append(["Marque %s : %s" % [fm.get("nom", m), fm.get("texte", "")], violet])
+		if Alignement.possede(id):
+			l.append(["Possédé : ATQ et MAG +20 %%, %d %% de chances par tour d'agir seul" % int(Alignement.bonus(id).speciaux.get("possede", 10)), Charte.couleur("empire")])
+	for sm in Alignement.serments(id):
+		var fs := Alignement.serment(str(sm))
+		var r := Alignement.rompu(id, str(sm))
+		l.append(["Serment %s : %s · règle : %s%s" % [fs.get("nom", sm), fs.get("bonus", ""), fs.get("regle", ""),
+			(" · ROMPU, encore %d combat%s" % [r, "s" if r > 1 else ""]) if r > 0 else ""], Charte.couleur("empire") if r > 0 else Charte.couleur("or_pale")])
+	if Partie.alignement(id) == "bon" and Alignement.serments(id).is_empty():
+		l.append(["Un Serment se prête à +40, +70 et +100 (après un combat).", Charte.couleur("brume")])
+	if Partie.alignement(id) == "neutre":
+		var z := int(Alignement.regles("equilibre").get("zone", 20))
+		l.append(["Équilibre : pertes de Moral −10 %%, une face Bon ou Chaos par combat%s" % (
+			", toutes les stats +5 %% (entre −%d et +%d)" % [z, z] if Alignement.dans_equilibre(id) else " (stats +5 %% entre −%d et +%d)" % [z, z]), Charte.couleur("cristal")])
+	return l
 
 
 ## Les trois stades de la créature (Spécimen, Éveil, Forme), et le prochain palier.
@@ -1418,7 +1457,41 @@ func _onglet_sac() -> void:
 					func(): _soigner_hors_combat(objet, cle, gain), func(): pass)
 				bt.set_meta("cle", objet + ":" + cle)
 				_contenu.add_child(bt)
+		# Rite de purification, Cierge de serment : sur un héros, hors combat.
+		var ef: Dictionary = o.get("effet", {})
+		if ef.has("emprise") or ef.get("serments_repares", false):
+			for h in Partie.equipe_active():
+				var hid := str(h)
+				var nom_h := str(Donnees.entree("combattants", "combattants", hid).get("nom", hid))
+				var droite := ""
+				if ef.has("emprise"):
+					if Alignement.emprise(hid) <= 0.0:
+						continue
+					droite = "Emprise %d → %d" % [int(Alignement.emprise(hid)), int(maxf(0.0, Alignement.emprise(hid) + float(ef.emprise)))]
+				else:
+					var n_r := Alignement.serments(hid).filter(func(x): return Alignement.rompu(hid, str(x)) > 0).size()
+					if n_r == 0:
+						continue
+					droite = "%d Serment%s rompu%s" % [n_r, "s" if n_r > 1 else "", "s" if n_r > 1 else ""]
+				var objet_h: String = id
+				var bh := _bouton_ligne("    Utiliser sur %s" % nom_h, droite, Charte.couleur("ivoire"),
+					func(): _objet_sur_heros(objet_h, hid), func(): pass)
+				bh.set_meta("cle", objet_h + ":" + hid)
+				_contenu.add_child(bh)
 		_contenu.add_child(_espace(8))
+
+
+func _objet_sur_heros(objet: String, hid: String) -> void:
+	if int(Partie.inventaire.get(objet, 0)) <= 0:
+		return
+	var ef: Dictionary = Donnees.entree("objets", "objets", objet).get("effet", {})
+	Partie.ajouter_objet(objet, -1)
+	if ef.has("emprise"):
+		Alignement.ajouter_emprise(hid, float(ef.emprise))
+	if ef.get("serments_repares", false):
+		Partie.etat_heros(hid).serments_rompus = {}
+	_maj_portrait()
+	_maj_contenu()
 
 
 func _soigner_hors_combat(objet: String, cle: String, gain: int) -> void:
@@ -1597,6 +1670,7 @@ const REGLES_CODEX := [
 	["Garde", "Contre tout coup qui touche : chance = GARDE de la cible (40 % au plus) de diviser les dégâts par deux."],
 	["Réactions", "Un coup d'élément laisse sa trace 2 tours (◆Mouillé pour l'Eau, ◆Imprégné sinon). Le second élément d'une paire déclenche la réaction et efface la trace. Vent + Feu, Brasier : 50 % des dégâts du coup à chaque autre ennemi de la rangée. Vent + Eau, Orage : un éclair de Foudre (puissance 0,9). Eau + Feu, Vapeur : Précision −15 pour tous, 2 tours. Eau + Flore, Floraison : l'ennemi perd son prochain tour ; sur un allié soigné, +6 % des PV par tour pendant 3 tours. Foudre + Eau, Électrocution : Foudre (puissance 0,7) sur tous les mouillés, alliés compris. Feu + Flore, Incendie : brûlure de 3 % des PV, +2 % à chaque tour, 4 tours. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments, une fois tous les 3 de ses tours."],
 	["Statuts", "Sommeil : ne joue pas, un coup le réveille. Paralysie : 50 % de chances de perdre chaque tour. Confusion : 40 % de chances qu'une attaque frappe n'importe qui, alliés compris. Silence : ni sort (magique), ni soin, ni chant ou effet ; restent les coups physiques et les actions de base. Aveuglé : Précision −30 %. Le Remède retire tous les statuts."],
+	["Alignement", "Jauge de −100 (Chaos) à +100 (Bon), Neutre entre −39 et +39. Chaos : chaque compétence de face Chaos donne de l'Emprise (1 × 100 / (100 + VOL)) ; à 25, 50 et 75, une Marque au choix parmi deux (bonus fort et défaut) ; à 100, Possédé (ATQ et MAG +20 %, 10 % de chances par tour d'agir seul). Un Rite de purification (un caché par étage) retire 25 d'Emprise. Bon : un Serment à +40, +70 et +100, bonus tant que sa règle est tenue, perdu 3 combats s'il est rompu. Neutre : pertes de Moral −10 %, une face Bon ou Chaos par combat, toutes les stats +5 % entre −20 et +20. Marchands : Bon −10 % et Offrandes, Neutre revente 40 %, Chaos Marché noir au poste de l'Empire."],
 	["Repousse", "Une créature ou un ennemi Flore regagne 5 % de ses PV max au début de chacun de ses tours. Les gardiens ont leur propre repousse, affichée à chaque tour."],
 	["Jauge de tour", "Chaque instant, la jauge de chacun monte de sa VIT ; à 1000, il joue. Au départ, la jauge vaut VIT × 10. Passer garde la moitié de la jauge."],
 	["Moral", "Il baisse quand un allié tombe (−15, −30 de plus pour la créature de son héros), sur un critique, et si son camp est moins nombreux. Sous 50 : ébranlé (−10 % aux stats). Sous 25 : panique, 30 % de chance de perdre son tour ; une bête sauvage tente de fuir."],

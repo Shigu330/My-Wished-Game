@@ -31,6 +31,8 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			r.def = c.stat(r.s_def) * (1.0 - clampf(float(comp.get("ignore_res", 0.0)) + float(a.speciaux.get("perforation", 0.0)), 0.0, 1.0))
 			r.reduction = K_DEFENSE / (K_DEFENSE + r.def)
 			r.bonus = float(a.bonus_elements.get(comp.element, 0.0))
+			# Serment « Pas de coup bas » : +10 % de dégâts.
+			r.bonus += float(a.speciaux.get("degats_bonus", 0.0))
 			# Marque élémentaire (Évocateur) : les coups de l'élément marqué font plus ; Cataclysme frappe plus fort les cibles marquées.
 			r.marque = 0.0
 			var marquee := false
@@ -94,6 +96,9 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 		"soin":
 			r.att = a.stat("magie")
 			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0))
+			# Serment « Nul ne tombe seul » : soins plus forts sur un allié sous 30 % de ses PV.
+			if c != null and c.pv_max > 0 and float(c.pv) < c.pv_max * 0.3:
+				r.bonus += float(a.speciaux.get("soin_bas", 0.0))
 			r.min = int(round((comp.puissance * r.att * SOIN_FACTEUR + SOIN_FIXE) * (1.0 + r.bonus) * (1.0 + float(a.speciaux.get("soins_donnes", 0.0)))))
 			r.max = r.min
 	return r

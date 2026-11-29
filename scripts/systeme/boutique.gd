@@ -11,6 +11,7 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 ## Revente : 25 % du prix (Voies et arsenal, Économie).
 const PART_REVENTE := 0.25
 const Voies := preload("res://scripts/systeme/voies.gd")
+const Alignement := preload("res://scripts/systeme/alignement.gd")
 
 var id_boutique := ""
 var _vente := false
@@ -34,8 +35,21 @@ static func objet(id: String) -> Dictionary:
 	return Donnees.entree("objets", "objets", id)
 
 
+## Revente : 25 % du prix, 40 % avec le Troc (héros de tête Neutre).
+static func part_revente() -> float:
+	return float(Alignement.marchand().get("revente", PART_REVENTE))
+
+
 static func prix_revente(id: String) -> int:
-	return int(floor(int(objet(id).get("prix", 0)) * PART_REVENTE))
+	return int(floor(int(objet(id).get("prix", 0)) * part_revente()))
+
+
+## Prix d'achat : −10 % avec la Confiance du hameau (héros de tête Bon), sauf au Marché noir.
+func prix_achat(id: String) -> int:
+	var p := int(objet(id).get("prix", 0))
+	if id_boutique != "marche_noir":
+		p = int(round(p * (1.0 - float(Alignement.marchand().get("remise", 0.0)))))
+	return p
 
 
 func _ready() -> void:
@@ -65,6 +79,17 @@ func _ready() -> void:
 	col.add_child(haut)
 	_titre = Label.new()
 	_titre.text = str(b.get("nom", "Boutique"))
+	var accueil := Alignement.marchand()
+	if not accueil.is_empty() and id_boutique != "marche_noir":
+		var t_acc := str(accueil.get("nom", ""))
+		if accueil.has("remise"):
+			t_acc += " : prix −%d %%, Offrandes en vente" % int(round(float(accueil.remise) * 100.0))
+		elif accueil.has("revente"):
+			t_acc += " : revente à %d %% au lieu de %d %%" % [int(round(float(accueil.revente) * 100.0)), int(round(PART_REVENTE * 100.0))]
+		else:
+			t_acc = ""
+		if t_acc != "":
+			_titre.text += "  ·  " + t_acc
 	_titre.add_theme_font_override("font", Charte.police("titre_sc"))
 	_titre.add_theme_font_size_override("font_size", 28)
 	_titre.add_theme_color_override("font_color", Charte.couleur("or"))
@@ -127,7 +152,12 @@ func _changer(vente: bool) -> void:
 
 func _ids() -> Array:
 	if not _vente:
-		return Donnees.entree("boutiques", "boutiques", id_boutique).get("objets", [])
+		var l_a: Array = Donnees.entree("boutiques", "boutiques", id_boutique).get("objets", []).duplicate()
+		if id_boutique != "marche_noir":
+			for o in Alignement.marchand().get("offrandes", []):
+				if not o in l_a:
+					l_a.append(o)
+		return l_a
 	var l: Array = []
 	for id in Partie.inventaire:
 		var o := objet(str(id))
@@ -153,7 +183,7 @@ func _remplir() -> void:
 	var a_garder: Button = null
 	for id in ids:
 		var o := objet(str(id))
-		var prix := prix_revente(id) if _vente else int(o.get("prix", 0))
+		var prix := prix_revente(id) if _vente else prix_achat(id)
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.text = "%s   ·   %d Éclats   ·   possédé : %d" % [o.get("nom", id), prix, int(Partie.inventaire.get(id, 0))]
@@ -176,11 +206,17 @@ func _montrer(id: String) -> void:
 	var o := objet(id)
 	var t := "[b]%s[/b]\n\n%s\n\n" % [o.get("nom", id), o.get("desc", "")]
 	if _vente:
-		t += "Revente : [b]%d Éclats[/b] (25 %% du prix de %d)." % [prix_revente(id), int(o.get("prix", 0))]
+		t += "Revente : [b]%d Éclats[/b] (%d %% du prix de %d)." % [prix_revente(id), int(round(part_revente() * 100.0)), int(o.get("prix", 0))]
 	else:
-		t += "Prix : [b]%d Éclats[/b]" % int(o.get("prix", 0))
-		if Partie.argent < int(o.get("prix", 0)):
-			t += " · il te manque %d Éclats." % (int(o.get("prix", 0)) - Partie.argent)
+		t += "Prix : [b]%d Éclats[/b]" % prix_achat(id)
+		if prix_achat(id) != int(o.get("prix", 0)):
+			t += " (au lieu de %d)" % int(o.get("prix", 0))
+		if Partie.argent < prix_achat(id):
+			t += " · il te manque %d Éclats." % (prix_achat(id) - Partie.argent)
+	if o.get("offrande", false):
+		t += "\n[color=#%s]Offrande : vendue seulement à qui a la confiance du hameau (héros de tête Bon).[/color]" % Charte.couleur("or").to_html(false)
+	if o.get("maudit", false):
+		t += "\n[color=#d9505e]Maudit : un bonus très fort et un défaut, affichés ci-dessous.[/color]"
 	if o.get("combat", false):
 		t += "\n[color=#%s]Utilisable en combat par un héros : prend son tour.[/color]" % Charte.couleur("brume").to_html(false)
 	if o.has("equipement"):
@@ -207,7 +243,7 @@ func _valider(id: String) -> void:
 		Partie.ajouter_argent(prix_revente(id))
 		Journal.info("Revendu : %s (+%d Éclats)." % [o.get("nom", id), prix_revente(id)])
 	else:
-		var prix := int(o.get("prix", 0))
+		var prix := prix_achat(id)
 		if Partie.argent < prix:
 			return
 		Partie.ajouter_argent(-prix)

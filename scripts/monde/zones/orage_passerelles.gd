@@ -64,7 +64,7 @@ func _construire_decor() -> void:
 	_ajouter_ennemi("passerelles_automates", Vector3(-12.0, 0.0, -8.0), "automates")
 	Orage.capteur(self, "capteur_passerelles", Vector3(-22.0, 0.0, -14.0))
 	_gravure("passerelles", Vector3(10.5, 0.0, -14.0), -PI / 2.0)
-	_coffre("passerelles", Vector3(26.0, 0.0, 26.0), {"pano_orage_corps": 1, "grand_baume": 2, "remede": 2, "eclats": 260}, -PI * 0.75)
+	_coffre("passerelles", Vector3(26.0, 0.0, 26.0), {"pano_orage_corps": 1, "rite_purification": 1, "grand_baume": 2, "remede": 2, "eclats": 260}, -PI * 0.75)
 	_ajouter_passage(Vector3(8.0, 1.0, -28.5), Vector3(4.0, 2.0, 2.0), STATION, "depuis_passerelles", "Station de Hesk")
 
 
