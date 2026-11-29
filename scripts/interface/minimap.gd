@@ -4,7 +4,12 @@ extends PanelContainer
 ## (chemins, bâtiments, arbres, habitants, lieux, ennemis, passages) et le héros.
 ##
 ## Petite en haut à droite (environ 40 m autour du héros). La touche « carte » (Tab par défaut)
-## l'agrandit sur tout l'étage : les tronçons pas encore chargés y sont en silhouette.
+## l'agrandit sur tout l'étage.
+##
+## Le fond est l'image de l'étage entier, prise de dessus avec tous ses tronçons chargés
+## (res://assets/cartes/<scène>.jpg, faite par tests/generer_cartes.gd) : la carte est donc
+## complète même loin du héros. Les repères (lieux, passages, habitants, ennemis) se dessinent
+## par-dessus. Sans image (un tronçon ajouté par un mod), on retombe sur le dessin simple.
 
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
@@ -25,6 +30,13 @@ var _echelle := 1.0
 var _centre := Vector2.ZERO
 var _police: Font
 var _police_titre: Font
+## Image de l'étage et rectangle qu'elle couvre (mètres) ; chargées une fois par scène.
+var _image: Texture2D
+var _image_rect := Rect2()
+var _image_scene := ""
+
+## Repères fixes : déjà présents sur l'image de l'étage.
+const FIXES := ["bande", "bati", "arbre", "roche"]
 
 
 func _ready() -> void:
@@ -106,6 +118,7 @@ func _dessiner() -> void:
 		return
 	var h: Vector3 = source.heros.global_position
 	var terrains: Array = source.terrains_carte()
+	_charger_image()
 	if grande and not terrains.is_empty():
 		var tout: Rect2 = terrains[0].rect
 		for t in terrains:
@@ -118,9 +131,15 @@ func _dessiner() -> void:
 
 	# Terrains : sol des tronçons chargés, silhouette des autres.
 	var brume := Charte.couleur("brume")
+	if _image:
+		var ri := Rect2(_px(_image_rect.position.x, _image_rect.position.y), _image_rect.size * _echelle)
+		_vue.draw_texture_rect(_image, ri, false, Color(0.88, 0.88, 0.88))
 	for t in terrains:
 		var r: Rect2 = t.rect
 		var ecran := Rect2(_px(r.position.x, r.position.y), r.size * _echelle)
+		if _image and _image_rect.grow(0.5).encloses(r):
+			_vue.draw_rect(ecran, Color(brume, 0.25), false, 1.0)
+			continue
 		if t.charge and t.couleur is Color:
 			_vue.draw_rect(ecran, (t.couleur as Color).darkened(0.45))
 		else:
@@ -168,6 +187,8 @@ func _dessiner_element(e: Dictionary, o: Vector3) -> void:
 		pos = e.noeud.global_position
 	else:
 		pos = o + e.pos
+	if _image and e.type in FIXES and _image_rect.has_point(Vector2(pos.x, pos.z)):
+		return
 	var p := _px(pos.x, pos.z)
 	# Hors de la vue : rien à dessiner (marge pour les grands éléments).
 	if p.x < -60.0 or p.y < -60.0 or p.x > _vue.size.x + 60.0 or p.y > _vue.size.y + 60.0:
@@ -197,6 +218,23 @@ func _dessiner_element(e: Dictionary, o: Vector3) -> void:
 		"ennemi":
 			_vue.draw_circle(p, 5.0, nuit)
 			_vue.draw_circle(p, 4.0, Charte.couleur("moral") if e.get("sauvage", false) else Charte.couleur("empire"))
+
+
+func _charger_image() -> void:
+	var scene := str(source.scene_file_path)
+	if scene == _image_scene:
+		return
+	_image_scene = scene
+	_image = null
+	var base := "res://assets/cartes/" + scene.get_file().get_basename()
+	if not ResourceLoader.exists(base + ".jpg") or not FileAccess.file_exists(base + ".json"):
+		return
+	var r = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	if not r is Dictionary:
+		return
+	_image_rect = Rect2(float(r.get("x", 0.0)), float(r.get("z", 0.0)), float(r.get("largeur", 0.0)), float(r.get("hauteur", 0.0)))
+	if _image_rect.size.x > 0.0 and _image_rect.size.y > 0.0:
+		_image = load(base + ".jpg")
 
 
 func _losange(p: Vector2, r: float, couleur: Color, bord: Color) -> void:
