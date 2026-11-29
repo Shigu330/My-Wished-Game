@@ -49,6 +49,11 @@ func _construire_decor() -> void:
 	_poser("caisse", PLACE + Vector3(6.0, 0.0, -3.0), 0.4)
 	_poser("caisse", PLACE + Vector3(7.0, 0.0, -2.0), 1.1)
 	_poser("tonneau", PLACE + Vector3(-7.5, 0.0, -2.0), 0.0)
+	_poser("ratelier", PLACE + Vector3(-8.6, 0.0, 1.5), PI / 2.0, {}, true)
+	_poser("pierre_a_aiguiser", PLACE + Vector3(8.4, 0.0, 1.2), -PI / 2.0, {}, true)
+	_poser("etabli", PLACE + Vector3(-1.0, 0.0, -5.2), 0.0, {}, true)
+	_poser("seau", PLACE + Vector3(-5.2, 0.0, -2.4), 0.0)
+	_poser("mannequin", PLACE + Vector3(9.6, 0.0, 4.6), -PI / 2.0, {}, true)
 	for t in [Vector3(4.0, 0.0, -20.0), Vector3(12.0, 0.0, -20.0), Vector3(16.0, 0.0, 16.0)]:
 		_poser("torche", t, 0.0)
 	# Une coulée qui descend du cœur et refroidit en noir au bord des forges.
@@ -76,6 +81,8 @@ func _construire_decor() -> void:
 
 
 func _enclume(pos: Vector3) -> void:
+	if _poser("enclume", pos, 0.0, {}, true) != null:
+		return
 	var fer := _materiau(Color(0.20, 0.20, 0.22))
 	var corps := StaticBody3D.new()
 	corps.position = pos

@@ -259,7 +259,7 @@
    "fichiers": [
     "res://assets/decors/props_mk/Bench.gltf"
    ],
-   "hauteur": 0.8,
+   "hauteur": 0.45,
    "centrer": true
   },
   "chaudron": {
