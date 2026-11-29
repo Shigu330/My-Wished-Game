@@ -38,12 +38,12 @@ const CAPSULES := [
 	["Hips", "Spine", 0.15], ["Spine", "Chest", 0.15], ["Chest", "UpperChest", 0.15],
 	["UpperChest", "Neck", 0.14], ["Chest", "Neck", 0.14],
 	["LeftUpperArm", "RightUpperArm", 0.075],
-	["LeftUpperArm", "LeftLowerArm", 0.06], ["RightUpperArm", "RightLowerArm", 0.06],
-	["LeftLowerArm", "LeftHand", 0.05], ["RightLowerArm", "RightHand", 0.05],
+	["LeftUpperArm", "LeftLowerArm", 0.07], ["RightUpperArm", "RightLowerArm", 0.07],
+	["LeftLowerArm", "LeftHand", 0.09], ["RightLowerArm", "RightHand", 0.09],
 	["LeftUpperLeg", "LeftLowerLeg", 0.085], ["RightUpperLeg", "RightLowerLeg", 0.085],
 	["LeftLowerLeg", "LeftFoot", 0.065], ["RightLowerLeg", "RightFoot", 0.065],
 ]
-const CAPSULES_MAX := 12
+const CAPSULES_MAX := 16
 # Paires d'os retenues pour ce squelette : [idx a, idx b, rayon].
 var _paires: Array = []
 
