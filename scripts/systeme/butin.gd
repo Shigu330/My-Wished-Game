@@ -72,7 +72,7 @@ static func bases(etage: int) -> Array:
 
 
 ## Crée la pièce : stats de base × mult de la rareté, affixes tirés pour son emplacement.
-static func creer(base: String, rarete: String, rng: RandomNumberGenerator) -> String:
+static func creer(base: String, rarete: String, rng: RandomNumberGenerator, origine := "Trouvée en combat") -> String:
 	var o: Dictionary = Donnees.entree("objets", "objets", base).duplicate(true)
 	var r: Dictionary = Donnees.valeur("butin", "raretes", {}).get(rarete, {})
 	var eq: Dictionary = o.equipement
@@ -99,9 +99,9 @@ static func creer(base: String, rarete: String, rng: RandomNumberGenerator) -> S
 	if not affixes.is_empty():
 		eq.affixes = affixes
 	o.prix = int(round(float(o.get("prix", 50)) * float(r.get("prix", 1.0))))
-	o.nom = "%s %s" % [o.get("nom", base), {"soigne": "soignée", "rare": "rare", "epique": "épique"}.get(rarete, "")] if rarete != "commun" else str(o.get("nom", base))
+	o.nom = "%s (%s)" % [o.get("nom", base), nom_rarete(rarete)] if rarete != "commun" else str(o.get("nom", base))
 	o.nom = str(o.nom).strip_edges()
-	o.desc = str(o.get("desc", "")) + " Trouvée en combat (%s, %s)." % [nom_rarete(rarete), r.get("metal", "")]
+	o.desc = str(o.get("desc", "")) + " %s (%s, %s)." % [origine, nom_rarete(rarete), r.get("metal", "")]
 	o.butin = true
 	if rarete == "commun":
 		return base
@@ -111,6 +111,46 @@ static func creer(base: String, rarete: String, rng: RandomNumberGenerator) -> S
 	Partie.drapeaux["butin_objets"] = t
 	Donnees.ajouter("objets", "objets", id, o)
 	return id
+
+
+## Numéro de l'étage d'une scène (étage ou tronçon ; 1 ailleurs : hameau, route, Montée…).
+static func numero_etage(scene: String) -> int:
+	var Etages = load("res://scripts/monde/etages.gd")
+	var id := str(Etages.etage_de_scene(scene))
+	if id == "":
+		id = str(Etages.troncon_de_scene(scene).get("etage", ""))
+	return maxi(1, int(id.get_slice("_", 1))) if id != "" else 1
+
+
+## Stock tournant d'une boutique à cet étage (donnees/boutiques.json, « stock_etage » : {rareté: nombre}).
+## Tiré au hasard à la première visite de l'étage, gardé dans Partie.drapeaux ; une pièce achetée sort du stock.
+static func stock_etage(id_boutique: String, etage: int) -> Array:
+	var regle: Dictionary = Donnees.entree("boutiques", "boutiques", id_boutique).get("stock_etage", {})
+	if regle.is_empty():
+		return []
+	var cle := "stock_%s_%d" % [id_boutique, etage]
+	var stocks: Dictionary = Partie.drapeaux.get("stocks_boutiques", {})
+	if not stocks.has(cle):
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var pool := bases(etage)
+		var l: Array = []
+		for rar in regle:
+			for i in int(regle[rar]):
+				if pool.is_empty():
+					break
+				l.append(creer(str(pool.pop_at(rng.randi_range(0, pool.size() - 1))), str(rar), rng, "Achetée à un marchand"))
+		stocks[cle] = l
+		Partie.drapeaux["stocks_boutiques"] = stocks
+	return stocks[cle]
+
+
+## Une pièce du stock tournant achetée : elle n'y est plus.
+static func retirer_du_stock(id_boutique: String, etage: int, id_objet: String) -> void:
+	var stocks: Dictionary = Partie.drapeaux.get("stocks_boutiques", {})
+	var cle := "stock_%s_%d" % [id_boutique, etage]
+	if stocks.has(cle):
+		(stocks[cle] as Array).erase(id_objet)
 
 
 ## Tire le butin d'un combat gagné. ennemis : [{elite: bool, gardien: bool}, …].

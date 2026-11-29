@@ -12,6 +12,7 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 const PART_REVENTE := 0.25
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
+const Butin := preload("res://scripts/systeme/butin.gd")
 
 var id_boutique := ""
 var _vente := false
@@ -157,6 +158,9 @@ func _ids() -> Array:
 			for o in Alignement.marchand().get("offrandes", []):
 				if not o in l_a:
 					l_a.append(o)
+		# Stock tournant de l'étage (pièces Soignées ou Rares tirées une fois par étage), en tête de liste.
+		var tournant := Butin.stock_etage(id_boutique, Butin.numero_etage(Partie.zone))
+		l_a = tournant + l_a
 		# Un parchemin de recettes déjà au sac ne se rachète pas.
 		return l_a.filter(func(o): return not (objet(str(o)).has("recettes") and int(Partie.inventaire.get(str(o), 0)) > 0))
 	var l: Array = []
@@ -249,6 +253,7 @@ func _valider(id: String) -> void:
 			return
 		Partie.ajouter_argent(-prix)
 		Partie.ajouter_objet(id, 1)
+		Butin.retirer_du_stock(id_boutique, Butin.numero_etage(Partie.zone), id)
 		Journal.info("Acheté : %s (−%d Éclats)." % [o.get("nom", id), prix])
 	_remplir()
 
