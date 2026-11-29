@@ -152,7 +152,7 @@ func _creer_tour() -> void:
 		cyl.cap_bottom = false
 		cyl.flip_faces = true
 		# Pierre plus sombre que la voûte : en caméra basse, la paroi se détache de l'horizon clair.
-		cyl.material = _materiau(Color(0.42, 0.39, 0.36), false)
+		cyl.material = _materiau_paroi()
 		paroi.mesh = cyl
 		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
 		add_child(paroi)
@@ -1067,7 +1067,7 @@ const SHADER_PUITS := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 uniform vec4 couleur : source_color = vec4(0.8, 0.94, 0.94, 1.0);
-uniform float force = 0.55;
+uniform float force = 0.28;
 varying vec3 pos_monde;
 void vertex() {
 	pos_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1113,3 +1113,29 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color) -> void:
 	tache.position = pos + Vector3(0.0, 3.0, 0.0)
 	tache.shadow_enabled = false
 	add_child(tache)
+
+
+## Pierre de la paroi : strates horizontales et taches de roche (bruit), plus sombre en bas.
+## Elle se lit comme un mur rocheux au loin, au lieu d'un fond gris plat de la couleur du ciel.
+func _materiau_paroi() -> Material:
+	var bruit := FastNoiseLite.new()
+	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	bruit.frequency = 0.02
+	bruit.fractal_octaves = 4
+	var tex := NoiseTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.noise = bruit
+	var rampe := Gradient.new()
+	rampe.set_color(0, Color(0.55, 0.52, 0.48))
+	rampe.set_color(1, Color(1.05, 1.0, 0.95))
+	tex.color_ramp = rampe
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.46, 0.42, 0.38)
+	m.albedo_texture = tex
+	# Étiré en largeur : des strates plutôt que des taches.
+	m.uv1_scale = Vector3(14.0, 3.0, 1.0)
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	return m
