@@ -40,6 +40,13 @@
 		"objet":        {"fichier": "objet",        "volume": -8},
 		"porte":        {"fichier": "porte",        "volume": -6},
 		"eau":          {"fichier": "eau",          "volume": -8},
-		"fortune":      {"fichier": "fortune",      "volume": -6}
+		"fortune":      {"fichier": "fortune",      "volume": -6},
+		"amb_etage_1":  {"fichier": "amb_etage_1",  "volume": -15},
+		"amb_etage_2":  {"fichier": "amb_etage_2",  "volume": -15},
+		"amb_etage_3":  {"fichier": "amb_etage_3",  "volume": -15},
+		"amb_etage_4":  {"fichier": "amb_etage_4",  "volume": -15},
+		"amb_etage_5":  {"fichier": "amb_etage_5",  "volume": -15},
+		"amb_etage_6":  {"fichier": "amb_etage_6",  "volume": -15},
+		"amb_etage_7":  {"fichier": "amb_etage_7",  "volume": -15}
 	}
 }

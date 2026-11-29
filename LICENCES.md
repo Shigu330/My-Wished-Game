@@ -38,6 +38,17 @@ Toutes sont créditées à l'écran des crédits du jeu.
 | assets/audio/musique/etage_5.ogg | Matthew Pablo | CC-BY 3.0 |
 | assets/audio/musique/etage_7.ogg | Matthew Pablo | CC-BY 3.0 |
 | assets/audio/musique/fin.ogg | Matthew Pablo | CC-BY 3.0 |
+| assets/audio/musique/lieu_poste.ogg | SketchyLogic | CC-BY 3.0 |
+| assets/audio/musique/boss_final.ogg | SketchyLogic | CC-BY 3.0 |
+| assets/audio/musique/gardien_coeur_orage.ogg | SketchyLogic | CC-BY 3.0 |
+| assets/audio/musique/lieu_forges.ogg | SketchyLogic | CC-BY 3.0 |
+| assets/audio/effets/el_feu.ogg | leohpaz | CC-BY 4.0 |
+| assets/audio/effets/el_vent.ogg | leohpaz | CC-BY 4.0 |
+| assets/audio/effets/el_foudre.ogg | leohpaz | CC-BY 4.0 |
+| assets/audio/effets/el_eau.ogg | leohpaz | CC-BY 4.0 |
+| assets/audio/effets/el_terre.ogg | leohpaz | CC-BY 4.0 |
+| assets/audio/effets/arme_arc.ogg | copyc4t | CC-BY 3.0 |
+| assets/audio/effets/cri_sanglier.ogg | Vinrax | CC-BY 3.0 |
 | assets/creatures/bear_course.glb | Google Data Arts Team | CC-BY 3.0 |
 | assets/creatures/bear_a.glb | madtrollstudio | CC-BY 3.0 |
 | assets/creatures/bear_b.glb | antoine1germ | CC-BY 3.0 |

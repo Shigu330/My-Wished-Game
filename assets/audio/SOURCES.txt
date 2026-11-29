@@ -37,3 +37,53 @@ effets/objet.ogg | RPG Sound Pack — beads.wav | artisticdude | CC0 | https://o
 effets/porte.ogg | 50 RPG sound effects — doorOpen_1.ogg | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects
 effets/eau.ogg | 40 CC0 water / splash / slime SFX — splash_01.ogg | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx
 effets/fortune.ogg | Bell dings/chimes — bell_ding1.wav | PWL | CC0 | https://opengameart.org/content/bell-dingschimes
+
+# Ajouts du 2026-11-29 (gardiens, lieux, sorts par élément, armes, cris, ambiances) — OpenGameArt.org, convertis en .ogg ; certains effets et ambiances sont des extraits avec fondu.
+musique/lieu_poste.ogg | War of the Arcane — Ride Onward | SketchyLogic | CC-BY 3.0 | https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks
+musique/boss_final.ogg | War of the Arcane — Destroy the Divine | SketchyLogic | CC-BY 3.0 | https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks
+musique/pacte.ogg | Prologue Theme | CleytonKauffman | CC0 | https://opengameart.org/content/prologue-theme
+musique/gardien_mere_racine.ogg | Fantasy Choir 1 | cesisco | CC0 | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
+musique/gardien_ondoire.ogg | Free Music Pack — Twists | Alexander Ehlers (tricksntraps) | CC0 | https://opengameart.org/content/free-music-pack
+musique/gardien_le_mur.ogg | Free Music Pack — Doomed | Alexander Ehlers (tricksntraps) | CC0 | https://opengameart.org/content/free-music-pack
+musique/gardien_molosse_de_braise.ogg | Free Music Pack — Waking the devil | Alexander Ehlers (tricksntraps) | CC0 | https://opengameart.org/content/free-music-pack
+musique/gardien_haute_aile.ogg | Free Music Pack — Great mission | Alexander Ehlers (tricksntraps) | CC0 | https://opengameart.org/content/free-music-pack
+musique/gardien_coeur_orage.ogg | War of the Arcane — Duel with the Angel Slayer | SketchyLogic | CC-BY 3.0 | https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks
+musique/gardien_ainee.ogg | Fantasy Choir 3 | cesisco | CC0 | https://opengameart.org/content/fantasy-choir-3-orchestral-pieces
+musique/lieu_mareuil.ogg | Sirens in Darkness | cynicmusic | CC0 | https://opengameart.org/content/sirens-in-darkness
+musique/lieu_refuge.ogg | Meadow Thoughts | Écrivain | CC0 | https://opengameart.org/content/meadow-thoughts
+musique/lieu_forges.ogg | War of the Arcane — Shop of Steel | SketchyLogic | CC-BY 3.0 | https://opengameart.org/content/war-of-the-arcane-18-rpg-tracks
+musique/lieu_veilleurs.ogg | Town Theme RPG | cynicmusic | CC0 | https://opengameart.org/content/town-theme-rpg
+musique/lieu_station.ogg | A New Town (RPG Theme) | cynicmusic | CC0 | https://opengameart.org/content/a-new-town-rpg-theme
+musique/lieu_village.ogg | Medieval: The Bard's Tale | RandomMind | CC0 | https://opengameart.org/content/medieval-the-bards-tale
+effets/el_feu.ogg | 8 Magic Attacks — Fire explosion | leohpaz | CC-BY 4.0 | https://opengameart.org/content/8-magic-attacks
+effets/el_vent.ogg | 8 Magic Attacks — Wind | leohpaz | CC-BY 4.0 | https://opengameart.org/content/8-magic-attacks
+effets/el_foudre.ogg | 8 Magic Attacks — Thunder | leohpaz | CC-BY 4.0 | https://opengameart.org/content/8-magic-attacks
+effets/el_eau.ogg | 8 Magic Attacks — Water | leohpaz | CC-BY 4.0 | https://opengameart.org/content/8-magic-attacks
+effets/el_terre.ogg | 8 Magic Attacks — Earth | leohpaz | CC-BY 4.0 | https://opengameart.org/content/8-magic-attacks
+effets/el_flore.ogg | Earth Element Magic Spell (croissance) | qubodup | CC0 | https://opengameart.org/content/earth-element-magic-spell
+effets/el_faune.ogg | 80 CC0 RPG SFX — creature_roar_01 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx
+effets/arme_epee.ogg | 20 Sword Sound Effects — sword.1 | StarNinjas | CC0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+effets/arme_hache.ogg | 50 RPG sound effects — chop | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+effets/arme_masse.ogg | 10 Impact/Shield Blocks — impact.3 | StarNinjas | CC0 | https://opengameart.org/content/10-impactshield-blocks
+effets/arme_dague.ogg | 50 RPG sound effects — knifeSlice | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+effets/arme_lance.ogg | 80 CC0 RPG SFX — blade_02 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx
+effets/arme_arc.ogg | Archers shooting (extrait de 1,5 s) | copyc4t | CC-BY 3.0 | https://opengameart.org/content/archers-shooting
+effets/arme_baton.ogg | RPG Sound Pack — swing3 | artisticdude | CC0 | https://opengameart.org/content/rpg-sound-pack
+effets/arme_poings.ogg | 100 CC0 SFX #2 — hit_01 | rubberduck | CC0 | https://opengameart.org/content/100-cc0-sfx-2
+effets/fusion.ogg | Teleport Spell | Ogrebane | CC0 | https://opengameart.org/content/teleport-spell
+effets/pas.ogg | 50 RPG sound effects — footstep01 | Kenney | CC0 | https://opengameart.org/content/50-rpg-sound-effects
+effets/voix.ogg | Interface Sounds — pluck_002 | Kenney | CC0 | https://opengameart.org/content/interface-sounds
+effets/cri.ogg | 80 CC0 RPG SFX — creature_misc_01 | rubberduck | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx
+effets/cri_loup_gris.ogg | Wolf Monster Sound | CaveboyTup | CC0 | https://opengameart.org/content/wolf-monster-sound
+effets/cri_ours_brun.ogg | Bear Growls — bear_01 | AntumDeluge | CC0 | https://opengameart.org/content/bear-growls
+effets/cri_chouette_effraie.ogg | Bird, cricket, frog and mosquito sounds — birdNight | Aj_ | CC0 | https://opengameart.org/content/birdcricketfrog-and-mosquito-sounds
+effets/cri_milan_noir.ogg | Various Sound Effects — snd_birdscream | Spring Spring | CC0 | https://opengameart.org/content/various-sound-effects-0
+effets/cri_sanglier.ogg | Pig SFX Pack — pig_idle | Vinrax | CC-BY 3.0 | https://opengameart.org/content/pig-sfx-pack
+effets/cri_rainette.ogg | Ribbit Frog Sounds — ribbit_01 | EZduzziteh | CC0 | https://opengameart.org/content/ribbit-frog-sounds
+effets/amb_etage_1.ogg | Forest Ambience | TinyWorlds | CC0 | https://opengameart.org/content/forest-ambience
+effets/amb_etage_2.ogg | Park ambiences — river | Thimras | CC0 | https://opengameart.org/content/park-ambiences
+effets/amb_etage_3.ogg | Loopable Dungeon Ambience | JaggedStone | CC0 | https://opengameart.org/content/loopable-dungeon-ambience
+effets/amb_etage_4.ogg | 100 CC0 SFX #2 — loop_machine_02 (soufflerie) | rubberduck | CC0 | https://opengameart.org/content/100-cc0-sfx-2
+effets/amb_etage_5.ogg | Park ambiences — wind | Thimras | CC0 | https://opengameart.org/content/park-ambiences
+effets/amb_etage_6.ogg | Rain + Long Thunder | WuxiaScrub | CC0 | https://opengameart.org/content/rain-long-thunder
+effets/amb_etage_7.ogg | Park ambiences — birds | Thimras | CC0 | https://opengameart.org/content/park-ambiences
