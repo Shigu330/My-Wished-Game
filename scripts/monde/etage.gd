@@ -54,6 +54,7 @@ func _ready() -> void:
 	_creer_minimap()
 	_creer_bandeau()
 	_actualiser()
+	_carte_etage()
 	var minuterie := Timer.new()
 	minuterie.wait_time = 0.25
 	minuterie.autostart = true
@@ -824,6 +825,71 @@ func _creer_bandeau() -> void:
 	_bandeau.modulate.a = 0.0
 	_bandeau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	calque.add_child(_bandeau)
+
+
+## À la première arrivée sur un étage : son illustration peinte en plein écran, avec son nom,
+## quelques secondes (assets/ui/illustrations/<étage>.webp). Une touche ou un clic la passe.
+func _carte_etage() -> void:
+	var cle := "vu_" + id_etage
+	var chemin := "res://assets/ui/illustrations/%s.webp" % id_etage
+	if Partie.drapeaux.get(cle, false) or not ResourceLoader.exists(chemin):
+		return
+	Partie.drapeaux[cle] = true
+	var calque := CanvasLayer.new()
+	calque.layer = 70
+	add_child(calque)
+	var racine := Control.new()
+	racine.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.mouse_filter = Control.MOUSE_FILTER_STOP
+	racine.modulate.a = 0.0
+	calque.add_child(racine)
+	var fond := ColorRect.new()
+	fond.color = CharteUI.couleur("nuit")
+	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.add_child(fond)
+	var image := TextureRect.new()
+	image.texture = load(chemin)
+	image.set_anchors_preset(Control.PRESET_FULL_RECT)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	racine.add_child(image)
+	var g := Gradient.new()
+	g.set_color(0, Color(CharteUI.couleur("nuit"), 0.0))
+	g.set_color(1, Color(CharteUI.couleur("nuit"), 0.9))
+	var tg := GradientTexture2D.new()
+	tg.gradient = g
+	tg.width = 4
+	tg.height = 128
+	tg.fill_from = Vector2(0.0, 0.55)
+	tg.fill_to = Vector2(0.0, 1.0)
+	var voile := TextureRect.new()
+	voile.texture = tg
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	voile.stretch_mode = TextureRect.STRETCH_SCALE
+	racine.add_child(voile)
+	var nom := Label.new()
+	nom.text = str(Etages.etage(id_etage).get("nom", ""))
+	nom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	nom.offset_top = -130.0
+	nom.offset_bottom = -70.0
+	nom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nom.add_theme_font_override("font", CharteUI.police("titre"))
+	nom.add_theme_font_size_override("font_size", 46)
+	nom.add_theme_color_override("font_color", CharteUI.couleur("or_pale"))
+	nom.add_theme_color_override("font_outline_color", CharteUI.couleur("nuit"))
+	nom.add_theme_constant_override("outline_size", 10)
+	racine.add_child(nom)
+	var t := create_tween()
+	t.tween_property(racine, "modulate:a", 1.0, 0.8)
+	t.tween_interval(3.0)
+	t.tween_property(racine, "modulate:a", 0.0, 1.0)
+	t.tween_callback(calque.queue_free)
+	racine.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and t.is_valid():
+			t.kill()
+			calque.queue_free())
 
 
 func _annoncer(nom: String) -> void:

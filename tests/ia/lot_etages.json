@@ -1,0 +1,27 @@
+{
+	"_doc": "Illustrations des étages 2 à 7 (l'étage 1 est dans le lot pilote). Montrées en plein écran à la première arrivée sur un étage. Même format que lot_pilote.json.",
+	"groupes": {
+		"illustrations": {
+			"taille": [
+				1280,
+				720
+			],
+			"generation": [
+				1344,
+				768
+			],
+			"dossier": "res://assets/ui/illustrations/",
+			"ordre": "style_avant",
+			"style": "anime JRPG background painting, hand-painted, underground world inside a buried tower, glowing faceted crystal vault overhead, no sky",
+			"style_suite": "soft painterly light, rich detail, muted palette with warm gold accents, cinematic wide shot, no text, no logo, no frame, no people in the foreground",
+			"images": {
+				"etage_2": "the Basins: terraced turquoise lakes stepping down, misty marshes with reeds, a fishing village on wooden stilts with pontoons and nets, a huge whirlpool chasm in the distance, cool blue and green palette",
+				"etage_3": "the Fracture: a vast cavern split by a deep rift, crystal mines with wooden scaffolding, mine carts on rails, glowing cyan crystal veins in dark rock, miners' lamps, a hidden refuge carved in stone, earthy brown and cyan palette",
+				"etage_4": "the Furnaces: imperial iron forges with tall chimneys, rivers of glowing lava in channels, a sand fighting pit arena with wooden stands, red banners with an eagle, smoke and embers, dark red and orange palette",
+				"etage_5": "the High Winds: floating rocky islands linked by rope bridges, interior clouds drifting below, a flying barge with sails at a wooden quay, a great pale cyclone in the center, wind-swept grass, pale blue and white palette",
+				"etage_6": "the Captive Sky: a permanent indoor thunderstorm with violet lightning, copper pipes and pylons everywhere, metal catwalks over a gulf of clouds, an engineering station with glowing gauges, a storm sphere held in a copper pylon, violet and copper palette",
+				"etage_7": "the Summit: a round grassy hill with tall golden grass, standing stones carved with beasts, herds of elk and goats, a village of hide tents, at the top a colossal ancient stone door set in the crystal vault, warm golden light"
+			}
+		}
+	}
+}
