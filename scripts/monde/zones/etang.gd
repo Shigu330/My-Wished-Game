@@ -16,6 +16,10 @@ const GUE := [Vector3(2.0, 0.0, -0.9), Vector3(2.0, 0.0, 1.1), Vector3(2.0, 0.0,
 const PIERRES := [Vector3(21.0, 0.0, -5.5), Vector3(-17.5, 0.0, 17.0), Vector3(-2.5, 0.0, 21.5)]
 
 
+## Place du coffre de la rive, loin de la Racine creuse (SUIVI P-66 : il était pris dans ses racines) ; les arbres tirés au hasard l'évitent.
+const COFFRE := Vector3(16.5, 0.0, 10.0)
+
+
 func _init() -> void:
 	couleur_sol = Color(0.34, 0.47, 0.32)
 	vie = {"herbes": 520, "fleurs": 60, "plantes": 50, "papillons": 4, "lucioles": 10, "betes": 4, "oiseaux": 2,
@@ -42,6 +46,9 @@ func _construire_decor() -> void:
 	for i in 48:
 		var pos := Vector3(hasard.randf_range(-27.0, 27.0), 0.0, hasard.randf_range(-27.0, 27.0))
 		if _dans_eau(pos, 5.0) or (absf(pos.x - 8.0) < 3.5 and pos.z < -10.0) or (absf(pos.z) < 3.5 and pos.x < -12.0):
+			continue
+		# Pas d'arbre sur le coffre ni devant lui.
+		if pos.distance_to(COFFRE) < 3.0:
 			continue
 		_ajouter_arbre(pos, hasard.randf_range(0.8, 1.4), tronc_mat, feuille_mat)
 	# Roseaux en touffes, sur la rive.
@@ -77,7 +84,7 @@ func _construire_decor() -> void:
 
 	# Secrets : une pierre gravée à l'ouest, un coffre dans les roseaux de la rive est.
 	_gravure("etang", Vector3(-15.0, 0.0, -9.0), -0.5)
-	_coffre("etang", Vector3(17.5, 0.0, 13.5), {"pano_ecorce_bouclier": 1, "rite_purification": 1, "epee_bucheronne": 1, "remede": 2}, -PI * 0.7)
+	_coffre("etang", COFFRE, {"pano_ecorce_bouclier": 1, "rite_purification": 1, "epee_bucheronne": 1, "remede": 2}, -PI * 0.7)
 
 	_racine_creuse()
 
