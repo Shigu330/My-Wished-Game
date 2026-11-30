@@ -18,7 +18,7 @@ var _fin_lancee := false
 
 func _init() -> void:
 	couleur_sol = Color(0.34, 0.30, 0.26)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 16, "betes": 0, "oiseaux": 0}
+	vie = {"couleur_feuillage": Color(0.37, 0.34, 0.31), "couleur_feuillage_2": Color(0.42, 0.39, 0.35), "herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 16, "betes": 0, "oiseaux": 0}
 	bords_fermes = ["est"]
 	points_arrivee["depart"] = Vector3(-10.0, 1.0, -26.0)
 	points_arrivee["depuis_refuge"] = Vector3(-10.0, 1.0, -26.0)

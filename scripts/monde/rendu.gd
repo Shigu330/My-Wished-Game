@@ -1,5 +1,5 @@
 extends RefCounted
-## Réglages d'image communs à l'exploration et aux combats (P-36, passe « dessin animé moderne ») :
+## Réglages d'image communs à l'exploration et aux combats (P-37, passe « dessin animé moderne ») :
 ## couleurs franches, lumière du jour chaude, ombres claires et froides, brume qui adoucit
 ## le lointain sans délaver le sol. Un seul endroit pour ces réglages, pour que la carte et
 ## l'arène aient la même image. Les valeurs propres à chaque étage restent dans etages.json › ambiance.

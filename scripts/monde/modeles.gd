@@ -262,7 +262,7 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 					continue
 				couleur = b.albedo_color
 				texture = b.albedo_texture
-				# Le relief du modèle d'origine (carte de normales) est gardé par le toon (P-36).
+				# Le relief du modèle d'origine (carte de normales) est gardé par le toon (P-37).
 				if b.normal_enabled and b.normal_texture:
 					relief = b.normal_texture
 				# Feuillages et herbes : texture trouée, vue des deux côtés, sans contour.

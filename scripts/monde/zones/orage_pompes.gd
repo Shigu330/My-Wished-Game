@@ -16,7 +16,7 @@ var _scene_lancee := false
 
 func _init() -> void:
 	couleur_sol = Color(0.42, 0.42, 0.45)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "papillons": 0, "lucioles": 4, "betes": 0, "oiseaux": 0}
+	vie = {"couleur_feuillage": Color(0.34, 0.35, 0.38), "couleur_feuillage_2": Color(0.40, 0.41, 0.44), "herbes": 0, "fleurs": 0, "plantes": 0, "papillons": 0, "lucioles": 4, "betes": 0, "oiseaux": 0}
 	points_arrivee["depart"] = Vector3(26.0, 1.0, -6.0)
 	points_arrivee["depuis_station"] = Vector3(26.0, 1.0, -6.0)
 	points_arrivee["depuis_coeur"] = Vector3(-10.0, 1.0, 25.0)

@@ -1,4 +1,4 @@
-// Éclairage toon commun (P-36), partagé par toon, sol, chemin et cape : la même lumière partout,
+// Éclairage toon commun (P-37), partagé par toon, sol, chemin et cape : la même lumière partout,
 // pour que des modèles d'origines différentes aient l'air du même jeu.
 // Ombre : teinte froide et claire (jamais noire), frontière ombre/lumière un peu fondue,
 // ombres portées au bord doux, et un liseré de lumière sur les bords de profil côté éclairé.

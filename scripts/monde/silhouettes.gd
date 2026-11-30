@@ -35,7 +35,7 @@ static func materiau(couleur: Color, contour := true) -> ShaderMaterial:
 
 static var _reliefs := {}
 
-## Variante du shader toon qui lit « texture_normale » (relief des cartes de normales, P-36).
+## Variante du shader toon qui lit « texture_normale » (relief des cartes de normales, P-37).
 ## À utiliser seulement quand une carte de normales est donnée : elle demande des tangentes au maillage.
 static func avec_relief(shader: Shader) -> Shader:
 	if not _reliefs.has(shader):
@@ -45,7 +45,7 @@ static func avec_relief(shader: Shader) -> Shader:
 	return _reliefs[shader]
 
 
-## Le contour prend une version sombre de la couleur de la matière (P-36) plutôt qu'un noir pur.
+## Le contour prend une version sombre de la couleur de la matière (P-37) plutôt qu'un noir pur.
 static func teinter_contour(c: ShaderMaterial, couleur: Color, texture: Texture2D = null) -> void:
 	c.set_shader_parameter("couleur", couleur)
 	if texture:

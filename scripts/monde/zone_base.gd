@@ -283,7 +283,7 @@ func _creer_ambiance() -> void:
 	env.ambient_light_color = Color(0.45, 0.45, 0.55)
 	env.ambient_light_energy = 0.5
 	env.ambient_light_sky_contribution = 0.7
-	# Tons, éclat, occlusion et brume : réglages communs avec l'arène (P-36).
+	# Tons, éclat, occlusion et brume : réglages communs avec l'arène (P-37).
 	Rendu.regler(env, amb)
 	load("res://scripts/systeme/options.gd").regler_environnement(env)
 	var monde := WorldEnvironment.new()

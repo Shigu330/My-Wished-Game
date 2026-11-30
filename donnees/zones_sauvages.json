@@ -5,11 +5,9 @@
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -79,17 +77,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_1/taillis": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -158,17 +155,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_1/combe": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -241,17 +237,16 @@
 			},
 			"bords_fermes": [
 				"nord"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_1/vergers": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -323,17 +318,16 @@
 			},
 			"bords_fermes": [
 				"sud"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_1/aulnes": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -402,17 +396,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_1/bosquet": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -481,15 +474,15 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_2/roselieres": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
 				"rocher",
-				"fougere",
-				"buisson",
+				"buisson_roux",
 				"rocher"
 			],
 			"pas_mur": 1.8,
@@ -565,15 +558,15 @@
 			},
 			"bords_fermes": [
 				"nord"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_2/cressonniere": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
 				"rocher",
-				"fougere",
-				"buisson",
+				"buisson_roux",
 				"rocher"
 			],
 			"pas_mur": 1.8,
@@ -648,15 +641,15 @@
 			},
 			"bords_fermes": [
 				"sud"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_2/joncs": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
 				"rocher",
-				"fougere",
-				"buisson",
+				"buisson_roux",
 				"rocher"
 			],
 			"pas_mur": 1.8,
@@ -729,15 +722,15 @@
 						10
 					]
 				]
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_2/saulaie": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
 				"rocher",
-				"fougere",
-				"buisson",
+				"buisson_roux",
 				"rocher"
 			],
 			"pas_mur": 1.8,
@@ -809,7 +802,8 @@
 						10
 					]
 				]
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_3/eboulis": {
 			"cellules": 5,
@@ -832,7 +826,7 @@
 				"pierre_taillee"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#5a5a3e",
+			"feuillage": "#5e5850",
 			"nom": "Éboulis",
 			"graine": 3101,
 			"sol": "#4e4842",
@@ -882,8 +876,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#5a5a3e"
-			}
+				"couleur_feuillage": "#5e5850",
+				"couleur_feuillage_2": "#6a645a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_3/crevasses": {
 			"cellules": 5,
@@ -906,7 +902,7 @@
 				"pierre_taillee"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#5a5a3e",
+			"feuillage": "#5e5850",
 			"nom": "Crevasses",
 			"graine": 3102,
 			"sol": "#4a443f",
@@ -955,8 +951,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#5a5a3e"
-			}
+				"couleur_feuillage": "#5e5850",
+				"couleur_feuillage_2": "#6a645a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_3/filons": {
 			"cellules": 5,
@@ -979,7 +977,7 @@
 				"pierre_taillee"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#5a5a3e",
+			"feuillage": "#5e5850",
 			"nom": "Filons morts",
 			"graine": 3103,
 			"sol": "#514a43",
@@ -1029,8 +1027,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#5a5a3e"
-			}
+				"couleur_feuillage": "#5e5850",
+				"couleur_feuillage_2": "#6a645a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_3/terriers": {
 			"cellules": 5,
@@ -1053,7 +1053,7 @@
 				"pierre_taillee"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#5a5a3e",
+			"feuillage": "#5e5850",
 			"nom": "Terriers",
 			"graine": 3104,
 			"sol": "#4c4640",
@@ -1102,8 +1102,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#5a5a3e"
-			}
+				"couleur_feuillage": "#5e5850",
+				"couleur_feuillage_2": "#6a645a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_4/scories": {
 			"cellules": 5,
@@ -1126,7 +1128,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a3a30",
+			"feuillage": "#4a403c",
 			"nom": "Champ de scories",
 			"graine": 4101,
 			"sol": "#433a36",
@@ -1176,8 +1178,10 @@
 						17
 					]
 				],
-				"couleur_feuillage": "#4a3a30"
-			}
+				"couleur_feuillage": "#4a403c",
+				"couleur_feuillage_2": "#564a44"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_4/brasiers": {
 			"cellules": 5,
@@ -1200,7 +1204,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a3a30",
+			"feuillage": "#4a403c",
 			"nom": "Brasiers",
 			"graine": 4102,
 			"sol": "#463a34",
@@ -1249,8 +1253,10 @@
 						17
 					]
 				],
-				"couleur_feuillage": "#4a3a30"
-			}
+				"couleur_feuillage": "#4a403c",
+				"couleur_feuillage_2": "#564a44"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_4/cendrier": {
 			"cellules": 5,
@@ -1273,7 +1279,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a3a30",
+			"feuillage": "#4a403c",
 			"nom": "Cendrier",
 			"graine": 4113,
 			"sol": "#403835",
@@ -1323,8 +1329,10 @@
 						17
 					]
 				],
-				"couleur_feuillage": "#4a3a30"
-			}
+				"couleur_feuillage": "#4a403c",
+				"couleur_feuillage_2": "#564a44"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_4/fumerolles": {
 			"cellules": 5,
@@ -1347,7 +1355,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a3a30",
+			"feuillage": "#4a403c",
 			"nom": "Fumerolles",
 			"graine": 4114,
 			"sol": "#45403a",
@@ -1397,8 +1405,10 @@
 						17
 					]
 				],
-				"couleur_feuillage": "#4a3a30"
-			}
+				"couleur_feuillage": "#4a403c",
+				"couleur_feuillage_2": "#564a44"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_5/corniches": {
 			"cellules": 5,
@@ -1407,7 +1417,7 @@
 				"rocher",
 				"pierre_taillee",
 				"rocher",
-				"buisson"
+				"buisson_roux"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -1476,7 +1486,8 @@
 			},
 			"bords_fermes": [
 				"nord"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_5/eperons": {
 			"cellules": 5,
@@ -1485,7 +1496,7 @@
 				"rocher",
 				"pierre_taillee",
 				"rocher",
-				"buisson"
+				"buisson_roux"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -1554,7 +1565,8 @@
 			},
 			"bords_fermes": [
 				"sud"
-			]
+			],
+			"largeur_mur_max": 3.0
 		},
 		"etage_5/cols": {
 			"cellules": 5,
@@ -1563,7 +1575,7 @@
 				"rocher",
 				"pierre_taillee",
 				"rocher",
-				"buisson"
+				"buisson_roux"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -1628,7 +1640,8 @@
 					]
 				],
 				"couleur_feuillage": "#56704a"
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_5/aires": {
 			"cellules": 5,
@@ -1637,7 +1650,7 @@
 				"rocher",
 				"pierre_taillee",
 				"rocher",
-				"buisson"
+				"buisson_roux"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -1703,7 +1716,8 @@
 					]
 				],
 				"couleur_feuillage": "#56704a"
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_6/bobines": {
 			"cellules": 5,
@@ -1726,7 +1740,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a5a4a",
+			"feuillage": "#55585e",
 			"nom": "Bobines",
 			"graine": 6111,
 			"sol": "#5a5a62",
@@ -1775,8 +1789,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#4a5a4a"
-			}
+				"couleur_feuillage": "#55585e",
+				"couleur_feuillage_2": "#60636a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_6/conduits": {
 			"cellules": 5,
@@ -1799,7 +1815,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a5a4a",
+			"feuillage": "#55585e",
 			"nom": "Conduits",
 			"graine": 6102,
 			"sol": "#56565e",
@@ -1847,8 +1863,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#4a5a4a"
-			}
+				"couleur_feuillage": "#55585e",
+				"couleur_feuillage_2": "#60636a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_6/relais": {
 			"cellules": 5,
@@ -1871,7 +1889,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a5a4a",
+			"feuillage": "#55585e",
 			"nom": "Relais",
 			"graine": 6103,
 			"sol": "#5c5c64",
@@ -1920,8 +1938,10 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#4a5a4a"
-			}
+				"couleur_feuillage": "#55585e",
+				"couleur_feuillage_2": "#60636a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_6/ferrailles": {
 			"cellules": 5,
@@ -1944,7 +1964,7 @@
 				"rocher_anguleux"
 			],
 			"decor_par_cellule": 2,
-			"feuillage": "#4a5a4a",
+			"feuillage": "#55585e",
 			"nom": "Ferrailles",
 			"graine": 6104,
 			"sol": "#58585f",
@@ -1993,18 +2013,18 @@
 					]
 				],
 				"faune_air": [],
-				"couleur_feuillage": "#4a5a4a"
-			}
+				"couleur_feuillage": "#55585e",
+				"couleur_feuillage_2": "#60636a"
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_7/hautes_herbes": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -2070,17 +2090,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_7/tanieres": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -2145,17 +2164,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_7/pierres_levees": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -2221,17 +2239,16 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		},
 		"etage_7/sentes": {
 			"cellules": 5,
 			"boucles": 2,
 			"murs": [
-				"buisson",
 				"buisson_roux",
-				"rocher",
-				"fougere",
-				"arbre"
+				"buisson_roux",
+				"rocher"
 			],
 			"pas_mur": 1.8,
 			"hauteur_mur_min": 1.6,
@@ -2297,7 +2314,8 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"largeur_mur_max": 3.0
 		}
 	}
 }

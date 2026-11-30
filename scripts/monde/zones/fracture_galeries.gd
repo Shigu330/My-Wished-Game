@@ -27,7 +27,7 @@ var _repere := false
 
 func _init() -> void:
 	couleur_sol = Color(0.32, 0.29, 0.27)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 18, "betes": 1, "oiseaux": 0,
+	vie = {"couleur_feuillage": Color(0.37, 0.34, 0.31), "couleur_feuillage_2": Color(0.42, 0.39, 0.35), "herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 18, "betes": 1, "oiseaux": 0,
 		"faune_sol": [["blaireau", "neutre", 11, 12], ["pangolin", "proie", 11, 12]]}
 	points_arrivee["depart"] = Vector3(8.0, 1.0, 26.0)
 	points_arrivee["depuis_carreau"] = Vector3(8.0, 1.0, 26.0)

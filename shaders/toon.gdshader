@@ -1,5 +1,5 @@
 // Shader toon commun : couleurs franches, ombres en deux tons au bord doux, liseré de lumière.
-// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu (P-36).
+// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu (P-37).
 shader_type spatial;
 
 #include "res://shaders/toon_lumiere.gdshaderinc"
