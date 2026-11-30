@@ -1,0 +1,14 @@
+« Fantasy Weapons Bits 1.0 FREE » — Kay Lousberg (KayKit) — https://kaylousberg.itch.io/ — licence CC0 (crédit facultatif :
+« Kay Lousberg, www.kaylousberg.com »). Téléchargé le 2026-11-29. Fichiers .gltf + .bin + atlas weapons_bits_texture.png copiés
+sans modification. Placés dans donnees/apparences.json (accessoires des héros et équipement_visible).
+
+fichier | utilisé pour
+sword_A.gltf | Épée (Dabrel, équipement « épée »)
+sword_C.gltf | Sabre de Kael (lame fine)
+axe_A.gltf | Hachette (Aren, équipement « hache »)
+staff_B.gltf | Bâton de Lys (équipement « bâton »)
+bow_A_withString.gltf | Arc court de Sena (équipement « arc »)
+spear_A.gltf | Lance (soldats, équipement « lance »)
+shield_A.gltf | Bouclier rond (Aren, main gauche « bouclier »)
+hammer_C.gltf | Masse (équipement « masse »)
+dagger_A.gltf | Dague (équipement « dague »)
