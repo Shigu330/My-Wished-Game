@@ -114,6 +114,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		ouvrir_equipe()
 
 
+## Refait le modèle du héros joué sur la carte (apparence changée au menu Équipe).
+func rafraichir_apparence_heros() -> void:
+	if heros == null or heros.modele == null:
+		return
+	var eq := Partie.equipe_active()
+	if eq.is_empty():
+		return
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true, str(eq[0]))
+	if perso == null:
+		return
+	for x in heros.modele.get_children():
+		x.queue_free()
+	heros.modele.add_child(perso)
+	heros.animations = Personnages.animations_de(perso)
+	EvolutionVisuel.marque_chaos(perso, str(eq[0]))
+
+
 func ouvrir_equipe() -> void:
 	if heros.bloque:
 		return  # dialogue ou choix en cours

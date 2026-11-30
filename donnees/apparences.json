@@ -3,6 +3,7 @@
 	"apparences": {
 		"aren": {
 			"modele": "res://assets/personnages/aren.vrm",
+			"personnalisable": ["cheveux", "yeux", "haut", "bas", "chaussures", "casque"],
 			"couleur": "#9C7A4E",
 			"accessoires": [
 				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0], "role": "main_gauche"},
@@ -14,10 +15,11 @@
 		},
 		"kael": {
 			"modele": "res://assets/personnages/kael.vrm",
+			"personnalisable": ["cheveux", "yeux", "haut", "bas", "chaussures", "cape", "casque"],
 			"couleur": "#7B3A26",
 			"accessoires": [
-				{"nom": "Capeline", "os": "UpperChest", "forme": {"cape": [0.25, 0.32, 0.56]}, "couleur": "#9E3B24", "doublure": "#4A2418", "lisere": "#C9A961", "plis": 5, "profondeur_plis": 0.03, "evasement": 0.02, "arrondi": 0.4, "inclinaison": 0, "position": [0.0, 0.13, -0.05], "rotation": [-6, 0, 0]},
-				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"sphere": [0.085]}, "echelle": [1.2, 0.4, 1.15], "couleur": "#9E3B24", "position": [-0.12, 0.1, -0.03], "rotation": [0, 0, -18]},
+				{"nom": "Capeline", "teinte": "cape", "os": "UpperChest", "forme": {"cape": [0.25, 0.32, 0.56]}, "couleur": "#9E3B24", "doublure": "#4A2418", "lisere": "#C9A961", "plis": 5, "profondeur_plis": 0.03, "evasement": 0.02, "arrondi": 0.4, "inclinaison": 0, "position": [0.0, 0.13, -0.05], "rotation": [-6, 0, 0]},
+				{"nom": "Épaule de la capeline", "teinte": "cape", "os": "UpperChest", "forme": {"sphere": [0.085]}, "echelle": [1.2, 0.4, 1.15], "couleur": "#9E3B24", "position": [-0.12, 0.1, -0.03], "rotation": [0, 0, -18]},
 				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_C.gltf", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},
@@ -26,6 +28,7 @@
 		},
 		"lys": {
 			"modele": "res://assets/personnages/lys.vrm",
+			"personnalisable": ["cheveux", "yeux", "haut", "chaussures", "casque"],
 			"couleur": "#4F6E9E",
 			"accessoires": [
 				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "objet_echelle": 0.8, "inclinaison": 10, "role": "arme"},
@@ -36,6 +39,7 @@
 		},
 		"sena": {
 			"modele": "res://assets/personnages/sena.vrm",
+			"personnalisable": ["cheveux", "yeux", "haut", "bas", "chaussures", "casque"],
 			"couleur": "#4F7D8A",
 			"accessoires": [
 				{"nom": "Lunettes, verre gauche", "os": "Head", "forme": {"tore": [0.022, 0.028]}, "couleur": "#C9A961", "position": [0.034, 0.065, 0.095], "rotation": [90, 0, 0]},
@@ -69,6 +73,61 @@
 				{"nom": "Épaulette droite", "os": "RightUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [-0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.16]},
 				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
+			]
+		}
+	},
+	"personnalisation": {
+		"_info": "Apparence choisie par le joueur (menu Équipe › Apparence), gardée dans la sauvegarde : Partie.heros[id].apparence = {partie: id de couleur, casque: false}. « parties » : ce qu'on peut changer. « materiaux » : morceaux du nom des matériaux du modèle (.vrm) à teindre (la texture passe en niveaux de gris, ses détails restent, puis prend la couleur). « accessoire » : les accessoires qui portent ce « teinte » prennent la couleur. « interrupteur » : visible ou caché. « palette » renvoie à « palettes ». Chaque apparence limite ses parties avec « personnalisable ». Un mod peut ajouter des couleurs ou des palettes.",
+		"parties": {
+			"cheveux": {"nom": "Cheveux", "materiaux": ["_HAIR", "FaceBrow"], "palette": "cheveux"},
+			"yeux": {"nom": "Yeux", "materiaux": ["EyeIris"], "palette": "yeux"},
+			"haut": {"nom": "Haut", "materiaux": ["Tops"], "palette": "teintures"},
+			"bas": {"nom": "Bas", "materiaux": ["Bottoms"], "palette": "teintures"},
+			"chaussures": {"nom": "Chaussures", "materiaux": ["Shoes"], "palette": "cuirs"},
+			"cape": {"nom": "Capeline", "accessoire": "cape", "palette": "teintures"},
+			"casque": {"nom": "Casque", "interrupteur": true, "desc": "Le casque reste équipé et ses stats comptent : seul son dessin disparaît."}
+		},
+		"palettes": {
+			"cheveux": [
+				{"id": "noir", "nom": "Noir de suie", "couleur": "#2B2624"},
+				{"id": "brun", "nom": "Brun d'écorce", "couleur": "#5A3A26"},
+				{"id": "chatain", "nom": "Châtain", "couleur": "#8A5A36"},
+				{"id": "roux", "nom": "Roux de braise", "couleur": "#B4502A"},
+				{"id": "blond", "nom": "Blond de paille", "couleur": "#E2C27E"},
+				{"id": "cendre", "nom": "Gris de cendre", "couleur": "#A8A4A0"},
+				{"id": "blanc", "nom": "Blanc de givre", "couleur": "#ECEBE6"},
+				{"id": "mousse", "nom": "Vert de mousse", "couleur": "#5E8A4E"},
+				{"id": "nuit", "nom": "Bleu de nuit", "couleur": "#3A4E86"},
+				{"id": "lie", "nom": "Lie-de-vin", "couleur": "#7A2E46"}
+			],
+			"yeux": [
+				{"id": "noisette", "nom": "Noisette", "couleur": "#8A6236"},
+				{"id": "ambre", "nom": "Ambre", "couleur": "#D09A3A"},
+				{"id": "vert", "nom": "Vert", "couleur": "#5E9A5A"},
+				{"id": "bleu", "nom": "Bleu", "couleur": "#4E86C8"},
+				{"id": "gris", "nom": "Gris", "couleur": "#9AA2AA"},
+				{"id": "cristal", "nom": "Cristal", "couleur": "#7ED8D2"},
+				{"id": "violet", "nom": "Violet", "couleur": "#8A62C0"},
+				{"id": "rouge", "nom": "Rouge", "couleur": "#C0423A"}
+			],
+			"teintures": [
+				{"id": "garance", "nom": "Rouge garance", "couleur": "#A8402E"},
+				{"id": "rouille", "nom": "Rouille", "couleur": "#B0683A"},
+				{"id": "ocre", "nom": "Ocre", "couleur": "#C49A4C"},
+				{"id": "mousse", "nom": "Vert mousse", "couleur": "#6A8A4A"},
+				{"id": "sapin", "nom": "Vert sapin", "couleur": "#3E6A52"},
+				{"id": "guede", "nom": "Bleu de guède", "couleur": "#46689A"},
+				{"id": "nuit", "nom": "Bleu nuit", "couleur": "#34405E"},
+				{"id": "bruyere", "nom": "Bruyère", "couleur": "#7A5A8A"},
+				{"id": "lin", "nom": "Lin écru", "couleur": "#D8CCB0"},
+				{"id": "charbon", "nom": "Charbon", "couleur": "#4A4644"}
+			],
+			"cuirs": [
+				{"id": "fauve", "nom": "Cuir fauve", "couleur": "#A87A4E"},
+				{"id": "brun", "nom": "Cuir brun", "couleur": "#6A4A32"},
+				{"id": "noir", "nom": "Cuir noirci", "couleur": "#3A3432"},
+				{"id": "rouge", "nom": "Cuir rouge", "couleur": "#8A3A2E"},
+				{"id": "gris", "nom": "Peau grise", "couleur": "#8A8680"}
 			]
 		}
 	},

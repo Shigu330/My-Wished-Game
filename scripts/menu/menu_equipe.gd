@@ -25,9 +25,9 @@ const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 const Infobulle := preload("res://scripts/interface/infobulle.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
+const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Apparence", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
-const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte"]
+const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte", "Apparence"]
 const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution", "Équipement"]
 ## Onglets communs au groupe : ils prennent toute la largeur.
 const GROUPE := ["Réserve", "Sac", "Journal", "Codex"]
@@ -387,7 +387,7 @@ func _maj_onglets() -> void:
 
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
 const TITRES := {"Statistiques": "Équipe", "Compétences": "Équipe", "Évolution": "Équipe", "Voies": "Équipe", "Équipement": "Équipe",
-	"Pacte": "Équipe", "Réserve": "Réserve", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
+	"Pacte": "Équipe", "Apparence": "Équipe", "Réserve": "Réserve", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
 
 
 func _choisir_onglet(i: int) -> void:
@@ -532,6 +532,122 @@ func _maj_portrait() -> void:
 			Partie.portees.remove_at(i_r)
 			_rouvrir("Réserve"))
 		_portrait.add_child(br)
+
+
+# --- Apparence (héros) : couleurs choisies dans les palettes de apparences.json › personnalisation ---
+
+const Personnages := preload("res://scripts/monde/personnages.gd")
+var _apparence_changee := false
+
+
+func _onglet_apparence() -> void:
+	var id := _heros_sel()
+	if id == "":
+		return
+	var regles := Personnages.regles_personnalisation()
+	var parties: Dictionary = regles.get("parties", {})
+	var choix := Partie.apparence_heros(id)
+	var aide := _label("Couleurs des cheveux, des yeux et de la tenue de %s. Rien ne change en combat : c'est l'apparence seulement. Le portrait montre le résultat tout de suite." % Partie.nom_heros(id), 13, Charte.couleur("brume"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	var premier: Button = null
+	for p in Personnages.parties_personnalisables(Personnages.apparence_combattant(id)):
+		var partie: String = str(p)
+		var def: Dictionary = parties[partie]
+		_contenu.add_child(_espace(6))
+		var tete := HBoxContainer.new()
+		tete.add_child(_label(str(def.get("nom", partie)).to_upper(), 12, Charte.couleur("brume"), "chiffres"))
+		var actuel := _nom_couleur(id, partie)
+		var la := _label("  ·  " + actuel, 12, Charte.couleur("or_pale"), "chiffres")
+		tete.add_child(la)
+		_contenu.add_child(tete)
+		var ligne := HFlowContainer.new()
+		ligne.add_theme_constant_override("h_separation", 6)
+		ligne.add_theme_constant_override("v_separation", 6)
+		_contenu.add_child(ligne)
+		if bool(def.get("interrupteur", false)):
+			var visible_ : bool = not (typeof(choix.get(partie, true)) == TYPE_BOOL and choix.get(partie, true) == false)
+			for v in [true, false]:
+				var val: bool = v
+				var b := _bouton_choix("Visible" if val else "Caché", visible_ == val, null)
+				b.tooltip_text = str(def.get("desc", ""))
+				b.pressed.connect(func(): _choisir_apparence(id, partie, val))
+				ligne.add_child(b)
+				if premier == null:
+					premier = b
+			continue
+		var origine := _bouton_choix("D'origine", str(choix.get(partie, "")) == "", null)
+		origine.tooltip_text = "La couleur du modèle de départ."
+		origine.pressed.connect(func(): _choisir_apparence(id, partie, ""))
+		ligne.add_child(origine)
+		if premier == null:
+			premier = origine
+		for c in regles.get("palettes", {}).get(str(def.get("palette", "")), []):
+			var id_c := str(c.get("id", ""))
+			var b := _bouton_choix("", str(choix.get(partie, "")) == id_c, Color(str(c.get("couleur", "#ffffff"))))
+			b.tooltip_text = str(c.get("nom", id_c))
+			b.focus_entered.connect(func(): _detail.text = "%s : %s" % [str(def.get("nom", partie)), str(c.get("nom", id_c))])
+			b.mouse_entered.connect(func(): _detail.text = "%s : %s" % [str(def.get("nom", partie)), str(c.get("nom", id_c))])
+			b.pressed.connect(func(): _choisir_apparence(id, partie, id_c))
+			ligne.add_child(b)
+	_contenu.add_child(_espace(10))
+	var tout := _bouton_choix("Tout remettre d'origine", choix.is_empty(), null)
+	tout.pressed.connect(func():
+		for p in parties:
+			Partie.changer_apparence(id, str(p), "")
+		_apparence_changee = true
+		_maj_portrait()
+		_maj_contenu())
+	_contenu.add_child(tout)
+	_detail.text = "Survoler une couleur : son nom. Les choix sont gardés dans la sauvegarde."
+	if premier:
+		premier.grab_focus.call_deferred()
+
+
+## Nom de la couleur choisie pour une partie (ou « D'origine », « Visible », « Caché »).
+func _nom_couleur(id: String, partie: String) -> String:
+	var r := Personnages.regles_personnalisation()
+	var def: Dictionary = r.get("parties", {}).get(partie, {})
+	var v = Partie.apparence_heros(id).get(partie, "")
+	if bool(def.get("interrupteur", false)):
+		return "Caché" if typeof(v) == TYPE_BOOL and v == false else "Visible"
+	for c in r.get("palettes", {}).get(str(def.get("palette", "")), []):
+		if str(c.get("id", "")) == str(v):
+			return str(c.get("nom", v))
+	return "D'origine"
+
+
+## Bouton d'un choix : une pastille de couleur, ou un texte ; liseré or s'il est choisi.
+func _bouton_choix(texte: String, choisi: bool, couleur) -> Button:
+	var b := Button.new()
+	b.text = texte
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_size_override("font_size", 13)
+	var st := StyleBoxFlat.new()
+	st.set_corner_radius_all(5)
+	st.set_content_margin_all(6)
+	st.bg_color = couleur if couleur is Color else Color("1f2a36")
+	st.border_color = Charte.couleur("or") if choisi else Color(1, 1, 1, 0.18)
+	st.set_border_width_all(3 if choisi else 1)
+	var survol := st.duplicate() as StyleBoxFlat
+	survol.border_color = Charte.couleur("ivoire")
+	survol.set_border_width_all(3 if choisi else 2)
+	b.add_theme_stylebox_override("normal", st)
+	b.add_theme_stylebox_override("pressed", st)
+	b.add_theme_stylebox_override("hover", survol)
+	b.add_theme_stylebox_override("focus", survol)
+	b.add_theme_color_override("font_color", Charte.couleur("or_pale") if choisi else Charte.couleur("ivoire"))
+	if couleur is Color:
+		b.custom_minimum_size = Vector2(34, 28)
+	return b
+
+
+func _choisir_apparence(id: String, partie: String, valeur) -> void:
+	Partie.changer_apparence(id, partie, valeur)
+	_apparence_changee = true
+	Sons.jouer("ui_valider", 0.0)
+	_maj_portrait()
+	_maj_contenu()
 
 
 # --- Renommer (héros, créature liée, créature portée ou en réserve) ---
@@ -823,6 +939,8 @@ func _maj_contenu() -> void:
 			_onglet_voies()
 		"Équipement":
 			_onglet_equipement()
+		"Apparence":
+			_onglet_apparence()
 		"Réserve":
 			_onglet_reserve()
 		"Sac":
@@ -2720,5 +2838,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func fermer() -> void:
 	get_tree().paused = false
+	# L'apparence a changé : le héros sur la carte la prend tout de suite.
+	if _apparence_changee:
+		var zone := get_parent()
+		if zone and zone.has_method("rafraichir_apparence_heros"):
+			zone.rafraichir_apparence_heros()
 	ferme.emit()
 	queue_free()

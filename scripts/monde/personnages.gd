@@ -100,7 +100,9 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
-	ajouter_accessoires(racine, accessoires_equipes(a.get("accessoires", []), id_heros), au_repos)
+	ajouter_accessoires(racine, accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros), au_repos)
+	if id_heros != "":
+		teindre(racine, id_heros)
 	var t4 := Time.get_ticks_usec()
 	if t4 - t0 > 15000:
 		Journal.info("Mesure personnage %s : fichier %.0f ms, instance %.0f ms, animations %.0f ms, accessoires %.0f ms." % [id_apparence, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
@@ -130,6 +132,143 @@ static func accessoires_equipes(liste: Array, id_heros: String) -> Array:
 	if tete != "":
 		r.append_array(gabarits.get("tete_" + str(Voies.objet(tete).get("equipement", {}).get("poids", "")), []))
 	return r
+
+
+# --- Apparence choisie par le joueur (apparences.json › personnalisation, menu Équipe › Apparence) ---
+
+static func regles_personnalisation() -> Dictionary:
+	return Donnees.valeur("apparences", "personnalisation", {})
+
+
+## Parties qu'on peut changer sur cette apparence (champ « personnalisable », sinon toutes).
+static func parties_personnalisables(id_apparence: String) -> Array:
+	var toutes: Dictionary = regles_personnalisation().get("parties", {})
+	var liste: Array = apparence(id_apparence).get("personnalisable", toutes.keys())
+	return liste.filter(func(p): return toutes.has(str(p)))
+
+
+## Couleur choisie pour une partie (« » = d'origine), d'après la palette de la partie.
+static func couleur_choisie(id_heros: String, partie: String) -> String:
+	var Partie = load("res://scripts/systeme/partie.gd")
+	var choix: Dictionary = Partie.apparence_heros(id_heros)
+	var id_couleur := str(choix.get(partie, ""))
+	if id_couleur == "":
+		return ""
+	var r := regles_personnalisation()
+	var nom_palette := str(r.get("parties", {}).get(partie, {}).get("palette", ""))
+	for c in r.get("palettes", {}).get(nom_palette, []):
+		if str(c.get("id", "")) == id_couleur:
+			return str(c.get("couleur", ""))
+	return ""
+
+
+## Casque caché et couleurs des accessoires teints (« teinte » : nom de la partie).
+static func accessoires_personnalises(liste: Array, id_heros: String) -> Array:
+	if id_heros == "":
+		return liste
+	var Partie = load("res://scripts/systeme/partie.gd")
+	var choix: Dictionary = Partie.apparence_heros(id_heros)
+	if choix.is_empty():
+		return liste
+	var casques: Array = []
+	if choix.get("casque", true) == false:
+		for k in ["tete_lourde", "tete_moyenne"]:
+			for x in Donnees.valeur("apparences", "equipement_visible", {}).get(k, []):
+				casques.append(str(x.get("nom", "")))
+	var r: Array = []
+	for acc in liste:
+		if acc is Dictionary and str(acc.get("nom", "")) in casques:
+			continue
+		var teinte := str(acc.get("teinte", "")) if acc is Dictionary else ""
+		if teinte != "":
+			var coul := couleur_choisie(id_heros, teinte)
+			if coul != "":
+				acc = acc.duplicate(true)
+				acc.couleur = coul
+		r.append(acc)
+	return r
+
+
+## Textures en niveaux de gris déjà calculées : id de la texture -> ImageTexture.
+static var _gris := {}
+
+
+## Teint les matériaux du modèle selon les couleurs choisies (cheveux, yeux, tenue…). La texture passe
+## en niveaux de gris éclaircis : ses détails (mèches, coutures, ombres) restent, la couleur change.
+static func teindre(racine: Node, id_heros: String) -> void:
+	var parties: Dictionary = regles_personnalisation().get("parties", {})
+	var couleurs := {}  # motif de matériau -> Color
+	for p in parties:
+		var coul := couleur_choisie(id_heros, str(p))
+		if coul == "":
+			continue
+		for motif in parties[p].get("materiaux", []):
+			couleurs[str(motif)] = Color(coul)
+	if couleurs.is_empty():
+		return
+	for mi in racine.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var mat := mi.get_active_material(i) as ShaderMaterial
+			if mat == null:
+				continue
+			for motif in couleurs:
+				if motif in str(mat.resource_name):
+					mi.set_surface_override_material(i, _materiau_teint(mat, couleurs[motif]))
+					break
+
+
+static func _materiau_teint(mat: ShaderMaterial, couleur: Color) -> ShaderMaterial:
+	var m := mat.duplicate() as ShaderMaterial
+	var tex = mat.get_shader_parameter("_MainTex")
+	if tex is Texture2D:
+		var gris := texture_grise(tex)
+		if gris:
+			m.set_shader_parameter("_MainTex", gris)
+			if mat.get_shader_parameter("_ShadeTexture") == tex:
+				m.set_shader_parameter("_ShadeTexture", gris)
+	var c := couleur
+	c.a = (mat.get_shader_parameter("_Color") as Color).a if mat.get_shader_parameter("_Color") is Color else 1.0
+	m.set_shader_parameter("_Color", c)
+	# L'ombre garde le ton du modèle d'origine (un peu plus froide), sur la nouvelle couleur.
+	var ombre: Color = mat.get_shader_parameter("_ShadeColor") if mat.get_shader_parameter("_ShadeColor") is Color else Color(0.85, 0.82, 0.9)
+	m.set_shader_parameter("_ShadeColor", Color(c.r * ombre.r, c.g * ombre.g, c.b * ombre.b, 1.0).darkened(0.18))
+	return m
+
+
+## Version en niveaux de gris d'une texture, éclaircie pour que ses parties claires soient presque
+## blanches (la couleur choisie s'y voit telle quelle), gardée en mémoire.
+static func texture_grise(tex: Texture2D) -> Texture2D:
+	var cle := tex.get_rid().get_id()
+	if _gris.has(cle):
+		return _gris[cle]
+	var img := tex.get_image()
+	if img == null:
+		return null
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.adjust_bcs(1.0, 1.0, 0.0)
+	# Clarté des parties claires (9 sur 10 pixels visibles sont plus sombres), mesurée sur une miniature.
+	var petite := img.duplicate()
+	petite.resize(48, 48, Image.INTERPOLATE_BILINEAR)
+	var clartes: Array = []
+	for y in 48:
+		for x in 48:
+			var p: Color = petite.get_pixel(x, y)
+			if p.a > 0.5:
+				clartes.append(p.r)
+	clartes.sort()
+	var haut := 1.0 if clartes.is_empty() else float(clartes[int(clartes.size() * 0.9)])
+	if haut > 0.02 and haut < 0.92:
+		img.adjust_bcs(minf(0.95 / haut, 4.0), 1.0, 1.0)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_gris[cle] = t
+	return t
 
 
 static func animations_de(modele: Node) -> AnimationPlayer:
