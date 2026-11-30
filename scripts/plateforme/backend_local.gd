@@ -31,6 +31,10 @@ func a_succes(id: String) -> bool:
 
 func debloquer_succes(id: String) -> void:
 	_succes[id] = Time.get_datetime_string_from_system()
+	# Outils de test et simulateur : ne jamais écrire les succès du joueur.
+	var partie = load("res://scripts/systeme/partie.gd")
+	if partie.sans_sauvegarde or partie.simulation:
+		return
 	var f := FileAccess.open(FICHIER_SUCCES, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_succes, "\t"))
