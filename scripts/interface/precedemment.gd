@@ -85,7 +85,7 @@ func _montrer() -> void:
 	_affiche = true
 	_attente = 0.0
 	_cadre = PanelContainer.new()
-	_cadre.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.5), Color(Charte.couleur("nuit"), 0.86), 1, 16))
+	_cadre.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.5), Charte.couleur("nuit"), 1, 16))
 	_cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cadre.custom_minimum_size = Vector2(440, 0)
 	_cadre.position = Vector2(26, 120)

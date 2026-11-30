@@ -80,7 +80,7 @@ func _construire() -> void:
 	_illustration()
 
 	var gauche := VBoxContainer.new()
-	gauche.position = Vector2(64, 56)
+	gauche.position = Vector2(64, 40)
 	gauche.size = Vector2(380, 620)
 	gauche.add_theme_constant_override("separation", 6)
 	add_child(gauche)
@@ -102,7 +102,7 @@ func _construire() -> void:
 	gauche.add_child(esp)
 
 	_boutons = VBoxContainer.new()
-	_boutons.add_theme_constant_override("separation", 5)
+	_boutons.add_theme_constant_override("separation", 3)
 	_boutons.custom_minimum_size.x = 300
 	gauche.add_child(_boutons)
 	var dernier := Partie.dernier_emplacement()
