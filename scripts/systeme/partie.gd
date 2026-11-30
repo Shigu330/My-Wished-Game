@@ -621,6 +621,27 @@ static func _echapper_regex(t: String) -> String:
 	return r
 
 
+## Apparence choisie pour un héros (menu Équipe › Apparence) : {partie: id de couleur, casque: false}.
+## Vide = l'apparence d'origine. Voir apparences.json › personnalisation et Personnages.teindre().
+static func apparence_heros(id: String) -> Dictionary:
+	var a = heros.get(id, {}).get("apparence", {}) if heros.get(id) is Dictionary else {}
+	return a if a is Dictionary else {}
+
+
+## Change une partie de l'apparence ; valeur « » (ou null) rend celle d'origine.
+static func changer_apparence(id: String, partie: String, valeur) -> void:
+	var e := etat_heros(id)
+	var a: Dictionary = e.get("apparence", {})
+	if valeur == null or str(valeur) == "" or (partie == "casque" and valeur == true):
+		a.erase(partie)
+	else:
+		a[partie] = valeur
+	if a.is_empty():
+		e.erase("apparence")
+	else:
+		e["apparence"] = a
+
+
 ## Qui contrôle ce héros : « local » ou l'identifiant d'un joueur en ligne.
 static func controleur(id_heros: String) -> String:
 	return str(heros.get(id_heros, {}).get("joueur", "local"))
