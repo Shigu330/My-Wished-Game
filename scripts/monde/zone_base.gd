@@ -24,6 +24,7 @@ const Elements := preload("res://scripts/combat/elements.gd")
 const Chasses := preload("res://scripts/systeme/chasses.gd")
 const Empire := preload("res://scripts/systeme/empire.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
+const Terrain := preload("res://scripts/monde/terrain.gd")
 
 
 ## Taille du terrain carré, en mètres.
@@ -1433,6 +1434,7 @@ func _lire_tableau(id_etage: String) -> void:
 func _chasses_zone() -> void:
 	_eclats_voie_zone()
 	_empire_zone()
+	_terrain_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -1796,3 +1798,304 @@ func _dire(nom: String, lignes: Array) -> void:
 func _choix_equipe(nom: String, valeur, delta: int) -> void:
 	for id in Partie.equipe_active():
 		Partie.choix_heros(str(id), nom, valeur, delta)
+
+
+# --- Pouvoirs de terrain et énigmes des éléments (donnees/terrain.json) ---
+
+## Obstacles et énigme de la zone, d'après terrain.json (zone = nom du script de zone).
+func _terrain_zone() -> void:
+	var zone := _nom_zone()
+	for id in Terrain.obstacles_de(zone):
+		var o: Dictionary = Donnees.entree("terrain", "obstacles", id)
+		var p0: Array = o.get("pos", [0, 0])
+		_obstacle_element(id, Vector3(float(p0[0]), 0.0, float(p0[1])), str(o.get("element", "feu")), o.get("contenu", {}))
+	for id in Terrain.enigmes_de(zone):
+		_enigme_vasques(id, Donnees.entree("terrain", "enigmes", id))
+
+
+## Comme _place_libre, mais loin aussi de tout ce qui est marqué sur la carte (eau, bâtiments, escaliers) :
+## une niche ou des vasques ne doivent ni tomber dans une mare ni couper un bâtiment.
+func _place_terrain(voulu: Vector3, rayon: float) -> Vector3:
+	var demi: float = taille_terrain / 2.0 - rayon - 1.0
+	for anneau in 12:
+		for k in maxi(1, anneau * 6):
+			var a := TAU * k / maxf(1.0, anneau * 6.0)
+			var p := voulu + Vector3(cos(a), 0.0, sin(a)) * anneau * 2.0
+			if absf(p.x) > demi or absf(p.z) > demi or sur_chemin(p, rayon * 0.6) or pres_du_coeur(p, rayon + 2.0):
+				continue
+			if _pres_du_bati(p, rayon):
+				continue
+			var libre := true
+			for n in get_children():
+				if n is Node3D and not n is MultiMeshInstance3D and not n is Light3D and n.name != "Sol" \
+						and Vector2(n.position.x - p.x, n.position.z - p.z).length() < rayon:
+					libre = false
+					break
+			if libre:
+				return p
+	return _place_libre(voulu, rayon)
+
+
+func _pres_du_bati(p: Vector3, marge: float) -> bool:
+	for b in carte:
+		if str(b.get("type", "")) != "bati":
+			continue
+		var c: Vector3 = b.pos
+		var t: Vector2 = b.taille / 2.0 + Vector2(marge, marge)
+		if b.get("rond", false):
+			if Vector2((p.x - c.x) / t.x, (p.z - c.z) / t.y).length() < 1.0:
+				return true
+		elif absf(p.x - c.x) < t.x and absf(p.z - c.z) < t.y:
+			return true
+	return false
+
+
+## L'angle qui tourne l'ouverture d'une niche (son +Z) vers le centre de la zone.
+func _angle_vers_centre(pos: Vector3) -> float:
+	var d := -Vector3(pos.x, 0.0, pos.z)
+	return atan2(d.x, d.z) if d.length() > 0.1 else 0.0
+
+
+## Un obstacle élémentaire : une niche de pierre fermée par un obstacle (ronces, rocher, grille…)
+## qu'une créature de l'équipe qui parle l'élément ouvre. Le coffre est dedans. La Faune, elle,
+## suit une piste : le coffre est enterré et n'apparaît qu'une fois trouvé.
+func _obstacle_element(id: String, voulu: Vector3, element: String, contenu: Dictionary) -> void:
+	var pos := _place_terrain(voulu, 2.4)
+	var angle := _angle_vers_centre(pos)
+	var base := Basis(Vector3.UP, angle)
+	var ouvert: bool = Partie.drapeaux.get("terrain_" + id, false)
+	var pv := Terrain.pouvoir(element)
+	var coul := Elements.couleur(element)
+	if element != "faune":
+		var niche := StaticBody3D.new()
+		niche.position = pos
+		niche.rotation.y = angle
+		add_child(niche)
+		var pierre := _materiau(Color(0.33, 0.31, 0.30))
+		_piece(niche, BoxMesh, Vector3(3.0, 1.9, 0.5), Vector3(0.0, 0.95, -1.0), pierre)
+		for x in [-1.3, 1.3]:
+			_piece(niche, BoxMesh, Vector3(0.5, 1.9, 2.2), Vector3(x, 0.95, 0.0), pierre)
+		_piece(niche, BoxMesh, Vector3(3.1, 0.25, 2.4), Vector3(0.0, 2.0, 0.0), pierre)
+		for d in [[Vector3(3.0, 1.9, 0.5), Vector3(0.0, 0.95, -1.0)], [Vector3(0.5, 1.9, 2.2), Vector3(-1.3, 0.95, 0.0)], [Vector3(0.5, 1.9, 2.2), Vector3(1.3, 0.95, 0.0)]]:
+			var col := CollisionShape3D.new()
+			var f := BoxShape3D.new()
+			f.size = d[0]
+			col.shape = f
+			col.position = d[1]
+			niche.add_child(col)
+		_marquer_bati(pos, Vector2(3.0, 2.4), Color(0.45, 0.43, 0.42))
+		_coffre("terrain_" + id, pos + base * Vector3(0.0, 0.0, -0.35), contenu, angle)
+	elif ouvert:
+		_coffre("terrain_" + id, pos, contenu, angle)
+	if ouvert:
+		return
+	var obstacle := StaticBody3D.new()
+	obstacle.position = pos + base * Vector3(0.0, 0.0, 1.0 if element != "faune" else 0.0)
+	obstacle.rotation.y = angle
+	add_child(obstacle)
+	_visuel_obstacle(obstacle, element, coul)
+	if element != "faune":
+		var col := CollisionShape3D.new()
+		var f := BoxShape3D.new()
+		f.size = Vector3(2.2, 1.9, 0.5)
+		col.shape = f
+		col.position = Vector3(0.0, 0.95, 0.0)
+		obstacle.add_child(col)
+	var ref := {}
+	ref.lieu = _lieu_discret(str(pv.get("obstacle", "Obstacle")), PackedStringArray(), pos + base * Vector3(0.0, 0.0, 1.9 if element != "faune" else 1.2),
+			"E : examiner", func():
+		var c := Terrain.porte_parole(element)
+		if c.is_empty():
+			await _dire(str(pv.get("obstacle", "")), [str(pv.get("examen", "")), str(pv.get("indice", ""))])
+			return
+		Partie.drapeaux["terrain_" + id] = true
+		Sons.jouer("coffre")
+		var nom: String = load("res://scripts/creatures/creature.gd").nom(c)
+		var parts := EvolutionVisuel._particules(self, obstacle.position + Vector3(0.0, 0.9, 0.0), 40, 1.2, [Color(coul, 0.95), Color(1.0, 0.9, 0.6, 0.6)], 0.14, 1.0, Vector2(1.0, 2.5))
+		parts.one_shot = true
+		parts.emitting = true
+		create_tween().tween_property(obstacle, "scale", Vector3(1.0, 0.02, 1.0), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		Journal.info("Pouvoir de terrain : %s ouvre %s (%s)." % [nom, id, element])
+		ref.lieu.queue_free()
+		await _dire(str(pv.get("obstacle", "")), [str(pv.get("reussite", "%s")) % nom])
+		if is_instance_valid(obstacle):
+			obstacle.queue_free()
+		if element == "faune":
+			_coffre("terrain_" + id, pos, contenu, angle)
+		if Terrain.obstacles_ouverts() >= Donnees.table("terrain", "obstacles").size():
+			Partie.Plateforme.debloquer_succes("tous_obstacles"), 1.5, 1.2)
+
+
+## L'allure de chaque obstacle (formes simples, couleurs de l'élément), dans le repère de la niche.
+func _visuel_obstacle(o: Node3D, element: String, coul: Color) -> void:
+	match element:
+		"feu":
+			var ronce := _materiau(Color(0.20, 0.17, 0.12))
+			var pointe := _materiau(Color(0.48, 0.16, 0.10))
+			for i in 9:
+				var b := _piece(o, BoxMesh, Vector3(0.09, 2.2, 0.09), Vector3(-0.9 + i * 0.22, 0.95, sin(i * 1.7) * 0.15), ronce)
+				b.rotation.z = (0.55 if i % 2 == 0 else -0.55) + sin(i) * 0.2
+			for i in 12:
+				_piece(o, BoxMesh, Vector3(0.05, 0.18, 0.05), Vector3(-1.0 + i * 0.18, 0.3 + fmod(i * 0.61, 1.4), 0.12), pointe)
+		"eau":
+			var verre := StandardMaterial3D.new()
+			verre.albedo_color = Color(coul.darkened(0.15), 0.8)
+			verre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			verre.emission_enabled = true
+			verre.emission = coul * 0.2
+			_piece(o, BoxMesh, Vector3(2.15, 1.95, 0.25), Vector3(0.0, 0.98, 0.0), verre)
+			var ecume := _materiau(Color(0.85, 0.92, 1.0))
+			_piece(o, BoxMesh, Vector3(2.2, 0.15, 0.6), Vector3(0.0, 0.07, 0.15), ecume)
+		"terre":
+			var roc := _materiau(Color(0.46, 0.38, 0.30))
+			var _m1 := _piece(o, SphereMesh, Vector3(1.15, 0.95, 0.0), Vector3(0.0, 0.95, 0.0), roc)
+			_m1.scale = Vector3(1.0, 1.0, 0.45)
+			_piece(o, BoxMesh, Vector3(0.06, 1.7, 0.6), Vector3(0.05, 0.95, 0.0), _materiau(Color(0.10, 0.08, 0.07), false))
+		"vent":
+			var cendre := _materiau(Color(0.62, 0.60, 0.58))
+			var _m2 := _piece(o, SphereMesh, Vector3(1.2, 0.9, 0.0), Vector3(0.0, 0.35, 0.0), cendre)
+			_m2.scale = Vector3(1.0, 1.0, 0.5)
+			var _m3 := _piece(o, SphereMesh, Vector3(0.7, 0.6, 0.0), Vector3(0.35, 1.15, -0.05), cendre)
+			_m3.scale = Vector3(1.0, 1.0, 0.5)
+			var _m4 := _piece(o, SphereMesh, Vector3(0.6, 0.5, 0.0), Vector3(-0.5, 1.0, 0.0), cendre)
+			_m4.scale = Vector3(1.0, 1.0, 0.5)
+		"foudre":
+			var fer := _materiau(Color(0.30, 0.30, 0.33))
+			for i in 7:
+				_piece(o, CylinderMesh, Vector3(0.05, 1.9, 0.05), Vector3(-0.9 + i * 0.3, 0.95, 0.0), fer)
+			for y in [0.35, 1.55]:
+				_piece(o, BoxMesh, Vector3(2.1, 0.1, 0.1), Vector3(0.0, y, 0.0), fer)
+			var eteint := _materiau(Color(coul.darkened(0.6)))
+			_piece(o, SphereMesh, Vector3(0.18, 0.22, 0.0), Vector3(0.0, 2.35, 0.1), eteint)
+			_piece(o, BoxMesh, Vector3(0.04, 0.5, 0.04), Vector3(0.0, 2.05, 0.1), _materiau(Color(0.72, 0.45, 0.25)))
+		"flore":
+			var morte := _materiau(Color(0.42, 0.40, 0.37))
+			for i in 11:
+				var r := _piece(o, CylinderMesh, Vector3(0.06, 2.1, 0.1), Vector3(-0.95 + i * 0.19, 0.95, sin(i * 2.3) * 0.12), morte)
+				r.rotation.z = sin(i * 1.3) * 0.5
+				r.rotation.x = cos(i * 0.9) * 0.2
+		"faune":
+			var terre := _materiau(Color(0.36, 0.27, 0.19))
+			var _m5 := _piece(o, SphereMesh, Vector3(1.0, 0.25, 0.0), Vector3(0.0, 0.0, 0.0), terre)
+			_m5.scale = Vector3(1.0, 1.0, 0.8)
+			var trace := _materiau(Color(0.22, 0.16, 0.11), false)
+			for i in 10:
+				var a := TAU * i / 10.0
+				var _m6 := _piece(o, BoxMesh, Vector3(0.12, 0.03, 0.18), Vector3(cos(a) * 1.5, 0.02, sin(a) * 1.5), trace)
+				_m6.rotation.y = -a
+
+
+## Énigme de l'étage : des vasques marquées d'un élément, chacune avec sa loi (maître, proie, nourricier,
+## ce qu'elle nourrit, ce qu'elle ne peut entamer). On y verse l'élément d'une créature de l'équipe.
+## Une erreur éteint toutes les vasques. Toutes allumées : le coffre de l'énigme s'ouvre au centre.
+func _enigme_vasques(id: String, e: Dictionary) -> void:
+	var p0: Array = e.get("pos", [0, 0])
+	var centre := _place_terrain(Vector3(float(p0[0]), 0.0, float(p0[1])), 3.8)
+	var resolue: bool = Partie.drapeaux.get("enigme_" + id, false)
+	var vasques: Array = e.get("vasques", [])
+	var n := vasques.size()
+	var pierre := _materiau(Color(0.36, 0.35, 0.36))
+	var regles: Dictionary = Donnees.table("terrain", "regles_vasques")
+	var allumees: Array = []
+	var flammes: Array = []
+	allumees.resize(n)
+	allumees.fill(resolue)
+	_marquer_bati(centre, Vector2(5.0, 5.0), Color(0.48, 0.47, 0.50), true)
+	# La gravure, au centre ; le coffre prend sa place une fois l'énigme résolue.
+	var socle := StaticBody3D.new()
+	socle.position = centre
+	add_child(socle)
+	_piece(socle, CylinderMesh, Vector3(0.7, 0.25, 0.8), Vector3(0.0, 0.12, 0.0), pierre)
+	if resolue:
+		_coffre("enigme_" + id, centre + Vector3(0.0, 0.25, 0.0), e.get("contenu", {}))
+	else:
+		_piece(socle, BoxMesh, Vector3(0.9, 1.1, 0.2), Vector3(0.0, 0.8, 0.0), pierre)
+		var col := CollisionShape3D.new()
+		var f := CylinderShape3D.new()
+		f.radius = 0.8
+		f.height = 1.4
+		col.shape = f
+		col.position.y = 0.7
+		socle.add_child(col)
+		var lignes: Array = e.get("gravure", []).duplicate()
+		_lieu_discret("Gravure des bâtisseurs", PackedStringArray(), centre + Vector3(0.0, 0.0, 1.2), "E : lire", func():
+			await _dire("Gravure des bâtisseurs", lignes), 1.4, 1.5)
+	for i in n:
+		var v: Dictionary = vasques[i]
+		var marque := str(v.get("marque", "feu"))
+		var regle := str(v.get("regle", "maitre"))
+		var a := TAU * i / float(n) + PI / float(n)
+		var pos := centre + Vector3(cos(a), 0.0, sin(a)) * 2.6
+		var corps := StaticBody3D.new()
+		corps.position = pos
+		add_child(corps)
+		_piece(corps, CylinderMesh, Vector3(0.28, 0.8, 0.36), Vector3(0.0, 0.4, 0.0), pierre)
+		_piece(corps, CylinderMesh, Vector3(0.55, 0.22, 0.35), Vector3(0.0, 0.9, 0.0), pierre)
+		var rune := StandardMaterial3D.new()
+		rune.albedo_color = Elements.couleur(marque)
+		rune.emission_enabled = true
+		rune.emission = Elements.couleur(marque)
+		rune.emission_energy_multiplier = 1.2
+		var _m7 := _piece(corps, BoxMesh, Vector3(0.22, 0.22, 0.03), Vector3(0.0, 0.5, 0.37), rune)
+		_m7.rotation.z = PI / 4.0
+		var col := CollisionShape3D.new()
+		var f := CylinderShape3D.new()
+		f.radius = 0.55
+		f.height = 1.0
+		col.shape = f
+		col.position.y = 0.5
+		corps.add_child(col)
+		var feu := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.32
+		sm.height = 0.5
+		var mat := StandardMaterial3D.new()
+		mat.emission_enabled = true
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.material = mat
+		feu.mesh = sm
+		feu.position = Vector3(0.0, 1.15, 0.0)
+		feu.visible = resolue
+		mat.albedo_color = Color(0.95, 0.9, 0.7)
+		corps.add_child(feu)
+		flammes.append(feu)
+		if resolue:
+			continue
+		var nom_marque := Elements.nom(marque)
+		var loi := str(regles.get(regle, regle))
+		var ref := {}
+		ref.lieu = _lieu_discret("Vasque : %s" % nom_marque, PackedStringArray(), pos + Vector3(cos(a), 0.0, sin(a)) * 0.9, "E : verser", func():
+			if allumees[i]:
+				await _dire("Vasque : %s" % nom_marque, ["La vasque brûle déjà."])
+				return
+			var parles := Terrain.elements_parles()
+			if parles.is_empty():
+				await _dire("Vasque : %s" % nom_marque, ["Sous la marque %s, une seule ligne : « %s ». La vasque est sèche." % [nom_marque, loi],
+					"Aucune de tes bêtes ne parle un élément. Il faudrait qu'elle en connaisse au moins un."])
+				return
+			var opts: Array = []
+			for pe in parles:
+				opts.append("%s (%s)" % [Elements.nom(str(pe[0])), str(pe[1])])
+			var k := await _demander_choix("Vasque : %s" % nom_marque, "Sous la marque %s : « %s ». Que verser ?" % [nom_marque, loi], opts, true)
+			if k < 0 or k >= parles.size():
+				return
+			var el := str(parles[k][0])
+			if el in Terrain.reponses(marque, regle):
+				allumees[i] = true
+				var fm: StandardMaterial3D = flammes[i].mesh.material
+				fm.albedo_color = Elements.couleur(el)
+				fm.emission = Elements.couleur(el)
+				flammes[i].visible = true
+				Sons.jouer("coffre")
+				if not allumees.has(false):
+					Partie.drapeaux["enigme_" + id] = true
+					Journal.info("Énigme %s résolue." % id)
+					if Terrain.enigmes_resolues() >= Donnees.table("terrain", "enigmes").size():
+						Partie.Plateforme.debloquer_succes("enigmes_tour")
+					await _dire("Gravure des bâtisseurs", ["Les vasques flambent ensemble. La gravure s'enfonce dans le sol, et un coffre remonte à sa place."])
+					recharger()
+			else:
+				for j in n:
+					allumees[j] = false
+					flammes[j].visible = false
+				await _dire("Vasque : %s" % nom_marque, ["La vasque crache une fumée noire. Toutes les vasques s'éteignent."]), 1.3, 1.4)
