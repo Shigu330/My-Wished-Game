@@ -2,6 +2,8 @@
 // l'autre) et bords irréguliers, mangés par l'herbe, le long des côtés.
 shader_type spatial;
 
+#include "res://shaders/toon_lumiere.gdshaderinc"
+
 uniform sampler2D terre : filter_linear_mipmap, repeat_enable;
 uniform vec4 couleur : source_color = vec4(0.56, 0.46, 0.33, 1.0);
 uniform vec2 taille = vec2(4.0, 10.0);
@@ -10,9 +12,6 @@ uniform vec2 effranger = vec2(1.0, 1.0);
 uniform float bord = 0.7;
 uniform float force_grain = 0.4;
 uniform float clarte = 0.78;
-uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
-uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
-uniform float douceur : hint_range(0.0, 0.2) = 0.02;
 
 varying vec3 monde;
 
@@ -30,10 +29,4 @@ void fragment() {
 	vec3 t = texture(terre, monde.xz / 2.5).rgb;
 	float l = dot(t, vec3(0.299, 0.587, 0.114)) / 0.362;
 	ALBEDO = couleur.rgb * clarte * mix(1.0, l, force_grain);
-}
-
-void light() {
-	float ndl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	float eclaire = smoothstep(seuil_ombre - douceur, seuil_ombre + douceur, ndl * ATTENUATION);
-	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION);
 }

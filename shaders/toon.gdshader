@@ -1,14 +1,19 @@
-// Shader toon commun : ombres en aplats nets.
-// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu.
+// Shader toon commun : couleurs franches, ombres en deux tons au bord doux, liseré de lumière.
+// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu (P-37).
 shader_type spatial;
+
+#include "res://shaders/toon_lumiere.gdshaderinc"
 
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform sampler2D texture_couleur : source_color, hint_default_white;
+// Relief (carte de normales, facultative). Suit echelle_uv comme la couleur. Ne compte que dans la variante
+// « avec relief » (Silhouettes.avec_relief) : les maillages sans tangentes n'en ont pas besoin.
+uniform sampler2D texture_normale : hint_normal;
+uniform float force_normale : hint_range(0.0, 2.0) = 1.0;
 // Répétition de la texture (écorce de la racine maîtresse : autour × le long). 1 = telle quelle.
 uniform vec2 echelle_uv = vec2(1.0, 1.0);
-uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
-uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
-uniform float douceur : hint_range(0.0, 0.2) = 0.02;
+// Couleurs plus franches : les textures des packs gratuits sont souvent ternes (0 = telles quelles).
+uniform float vivacite : hint_range(0.0, 1.0) = 0.18;
 // Désaturation (0 = couleurs d'origine, 1 = gris) : le bois qui grise, la cendre.
 uniform float gris : hint_range(0.0, 1.0) = 0.0;
 // Découpe : les pixels de la texture plus transparents que ce seuil disparaissent (feuillages).
@@ -31,19 +36,20 @@ void fragment() {
 			discard;
 		}
 	}
-	vec4 tex = texture(texture_couleur, UV * echelle_uv);
+	vec2 uv = UV * echelle_uv;
+	vec4 tex = texture(texture_couleur, uv);
 	if (coupe_alpha > 0.0 && tex.a * couleur.a < coupe_alpha) {
 		discard;
 	}
 	vec3 c = couleur.rgb * tex.rgb * COLOR.rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = max(mix(vec3(l), c, 1.0 + vivacite), vec3(0.0));
 	ALBEDO = mix(c, vec3(l) * vec3(0.98, 0.98, 0.96), gris);
-}
-
-void light() {
-	float ndl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	float eclaire = smoothstep(seuil_ombre - douceur, seuil_ombre + douceur, ndl * ATTENUATION);
-	// Lumières ponctuelles : rien hors de portée (ATTENUATION = 0). Sans ce facteur, la teinte d'ombre
-	// recevait la lumière partout dans ses grappes : grande nappe colorée en blocs (boule rouge du feu).
-	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION);
+#ifdef RELIEF
+	NORMAL_MAP = texture(texture_normale, uv).rgb;
+	NORMAL_MAP_DEPTH = force_normale;
+#endif
+	// Matière mate : pas de reflet du ciel qui griserait les couleurs en vue rasante.
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

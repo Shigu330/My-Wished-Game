@@ -7,6 +7,7 @@ extends RefCounted
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
+const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Cape := preload("res://scripts/monde/cape.gd")
 
 ## Animations humanoïdes (Quaternius, CC0), déjà converties au squelette standard de Godot.
@@ -476,6 +477,7 @@ static func _objet(acc: Dictionary) -> Node3D:
 		m.set_shader_parameter("couleur", couleur)
 		var contour := ShaderMaterial.new()
 		contour.shader = SHADER_CONTOUR
+		Silhouettes.teinter_contour(contour, couleur)
 		m.next_pass = contour
 		mesh.set("material", m)
 	var mi := MeshInstance3D.new()

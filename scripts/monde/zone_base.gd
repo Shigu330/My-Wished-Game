@@ -25,6 +25,7 @@ const Elements := preload("res://scripts/combat/elements.gd")
 const Chasses := preload("res://scripts/systeme/chasses.gd")
 const Empire := preload("res://scripts/systeme/empire.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
+const Rendu := preload("res://scripts/monde/rendu.gd")
 const Terrain := preload("res://scripts/monde/terrain.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
 
@@ -244,6 +245,7 @@ func _materiau(couleur: Color, contour := true, estompable := false) -> ShaderMa
 	if contour:
 		var contour_mat := ShaderMaterial.new()
 		contour_mat.shader = SHADER_CONTOUR if estompable else Silhouettes.fixe(SHADER_CONTOUR)
+		Silhouettes.teinter_contour(contour_mat, couleur)
 		mat.next_pass = contour_mat
 	return mat
 
@@ -281,29 +283,8 @@ func _creer_ambiance() -> void:
 	env.ambient_light_color = Color(0.45, 0.45, 0.55)
 	env.ambient_light_energy = 0.5
 	env.ambient_light_sky_contribution = 0.7
-	# Rendu : tons filmiques, léger éclat sur ce qui brille (cristaux, sève), occlusion douce.
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.03
-	env.glow_hdr_threshold = 1.1
-	env.ssao_enabled = true
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.4
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.06
-	# Brume légère : le lointain s'adoucit, et un voile bas traîne au ras du sol.
-	env.fog_enabled = true
-	env.fog_light_color = Color(str(amb.get("brume", "#b3bdcc")))
-	env.fog_light_energy = 0.9
-	# Lot 3 : brume par défaut plus légère, et perspective aérienne plus forte (le lointain prend la teinte
-	# de la voûte au lieu d'un gris plat) : la racine maîtresse et la paroi restent lisibles en caméra basse.
-	env.fog_density = float(amb.get("brume_densite", 0.0035))
-	env.fog_aerial_perspective = 0.6
-	env.fog_sky_affect = 0.25
-	env.fog_height = 0.8
-	env.fog_height_density = float(amb.get("brume_basse", 0.04))
+	# Tons, éclat, occlusion et brume : réglages communs avec l'arène (P-37).
+	Rendu.regler(env, amb)
 	load("res://scripts/systeme/options.gd").regler_environnement(env)
 	var monde := WorldEnvironment.new()
 	monde.environment = env
@@ -311,14 +292,11 @@ func _creer_ambiance() -> void:
 
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
-	soleil.light_energy = float(amb.get("soleil_energie", 1.25))
-	soleil.light_color = Color(str(amb.get("soleil", "#fff5e0")))
-	soleil.shadow_enabled = true
+	Rendu.regler_soleil(soleil, amb)
 	# Ombres nettes près du héros, encore présentes plus loin.
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	soleil.directional_shadow_max_distance = 60.0
 	soleil.directional_shadow_blend_splits = true
-	soleil.shadow_blur = 1.5
 	soleil.shadow_bias = 0.05
 	add_child(soleil)
 

@@ -3,13 +3,12 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://shaders/toon_lumiere.gdshaderinc"
+
 #include "res://shaders/cape_flotte.gdshaderinc"
 
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform vec4 couleur_doublure : source_color = vec4(0.5, 0.2, 0.15, 1.0);
-uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
-uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
-uniform float douceur : hint_range(0.0, 0.2) = 0.02;
 // Liseré brodé près de l'ourlet (0 = aucun).
 uniform vec4 couleur_lisere : source_color = vec4(0.79, 0.66, 0.38, 1.0);
 uniform float lisere = 0.0;
@@ -44,10 +43,4 @@ void fragment() {
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
-}
-
-void light() {
-	float ndl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	float eclaire = smoothstep(seuil_ombre - douceur, seuil_ombre + douceur, ndl * ATTENUATION);
-	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION);
 }
