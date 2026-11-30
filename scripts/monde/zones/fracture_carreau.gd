@@ -17,7 +17,7 @@ const RAYONS_FAILLE := Vector2(4.0, 11.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.42, 0.36, 0.30)
-	vie = {"herbes": 30, "fleurs": 0, "plantes": 6, "lucioles": 10, "betes": 2, "oiseaux": 0,
+	vie = {"couleur_feuillage": Color(0.37, 0.34, 0.31), "couleur_feuillage_2": Color(0.42, 0.39, 0.35), "herbes": 30, "fleurs": 0, "plantes": 6, "lucioles": 10, "betes": 2, "oiseaux": 0,
 		"couleur_herbe": Color(0.40, 0.40, 0.30),
 		"faune_sol": [["blaireau", "neutre", 10, 11], ["pangolin", "proie", 10, 11], ["tortue", "proie", 10, 11]]}
 	bords_fermes = ["ouest"]

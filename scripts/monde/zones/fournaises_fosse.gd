@@ -17,7 +17,7 @@ const Boutique := preload("res://scripts/systeme/boutique.gd")
 
 func _init() -> void:
 	couleur_sol = Color(0.36, 0.30, 0.26)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 10, "betes": 0, "oiseaux": 0}
+	vie = {"couleur_feuillage": Color(0.30, 0.26, 0.24), "couleur_feuillage_2": Color(0.36, 0.31, 0.28), "herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 10, "betes": 0, "oiseaux": 0}
 	points_arrivee["depart"] = Vector3(26.0, 1.0, -6.0)
 	points_arrivee["depuis_coulees"] = Vector3(26.0, 1.0, -6.0)
 	points_arrivee["depuis_cheminee"] = Vector3(-10.0, 1.0, 25.0)

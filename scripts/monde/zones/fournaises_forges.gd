@@ -15,7 +15,7 @@ const PLACE := Vector3(10.0, 0.0, 2.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.32, 0.28, 0.26)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 12, "betes": 1, "oiseaux": 0,
+	vie = {"couleur_feuillage": Color(0.30, 0.26, 0.24), "couleur_feuillage_2": Color(0.36, 0.31, 0.28), "herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 12, "betes": 1, "oiseaux": 0,
 		"faune_sol": [["bouc", "neutre", 13, 14], ["taureau", "neutre", 13, 14]]}
 	bords_fermes = ["ouest"]
 	points_arrivee["depart"] = ESCALIER + Vector3(-3.0, 1.0, 0.0)

@@ -15,7 +15,7 @@ const PLACE := Vector3(-6.0, 0.0, -4.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.36, 0.32, 0.28)
-	vie = {"herbes": 40, "fleurs": 0, "plantes": 14, "lucioles": 22, "betes": 0, "oiseaux": 0,
+	vie = {"couleur_feuillage": Color(0.37, 0.34, 0.31), "couleur_feuillage_2": Color(0.42, 0.39, 0.35), "herbes": 40, "fleurs": 0, "plantes": 14, "lucioles": 22, "betes": 0, "oiseaux": 0,
 		"couleur_herbe": Color(0.34, 0.38, 0.28)}
 	points_arrivee["depart"] = Vector3(26.0, 1.0, -6.0)
 	points_arrivee["depuis_galeries"] = Vector3(26.0, 1.0, -6.0)

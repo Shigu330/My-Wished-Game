@@ -18,7 +18,7 @@ const BRAISES := [["coulees_braise_1", Vector3(-10.0, 0.0, 9.5)], ["coulees_brai
 
 func _init() -> void:
 	couleur_sol = Color(0.26, 0.23, 0.22)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 20, "betes": 1, "oiseaux": 0,
+	vie = {"couleur_feuillage": Color(0.30, 0.26, 0.24), "couleur_feuillage_2": Color(0.36, 0.31, 0.28), "herbes": 0, "fleurs": 0, "plantes": 0, "lucioles": 20, "betes": 1, "oiseaux": 0,
 		"faune_sol": [["sanglier", "neutre", 14, 15], ["bouc", "proie", 13, 14]]}
 	points_arrivee["depart"] = Vector3(8.0, 1.0, 26.0)
 	points_arrivee["depuis_forges"] = Vector3(8.0, 1.0, 26.0)
