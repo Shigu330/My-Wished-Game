@@ -332,7 +332,8 @@ func _preparer() -> void:
 		_ordre.append({"cle": id, "nom": str(d.get("nom", id)), "niveau": int(d.get("niveau", 1)), "creature": false, "id_heros": id})
 		var cr := Partie.creature(id)
 		if not cr.is_empty() and not Creature.animal(cr.animal).is_empty():
-			var fc := Creature.fiche_combat(cr, id, Creature.animal(cr.animal).get("rangee", "avant"))
+			# La créature du Pacte se place dans la rangée de son héros (comme en combat).
+			var fc := Creature.fiche_combat(cr, id, str(d.get("rangee", "avant")))
 			var cle: String = "creature_" + str(id)
 			_c[cle] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": cr}
 			_ordre.append({"cle": cle, "nom": Creature.nom(cr), "niveau": int(cr.niveau), "creature": true, "id_heros": id})
@@ -461,6 +462,8 @@ func _maj_portrait() -> void:
 	elif not e.creature and Partie.nom_heros(str(e.cle)) != Partie.nom_origine(str(e.cle)):
 		sous = "Appelé %s · %s" % [Partie.nom_origine(str(e.cle)), sous]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
+	if not e.creature and not e.has("portee"):
+		_portrait.add_child(_ligne_formation(str(e.cle), str(c.rangee)))
 	# Titres gagnés aux Défis de Maîtrise.
 	if not e.creature and not e.has("portee"):
 		var noms_t := _noms_titres(str(e.cle))
@@ -654,6 +657,40 @@ func _choisir_apparence(id: String, partie: String, valeur) -> void:
 # --- Renommer (héros, créature liée, créature portée ou en réserve) ---
 
 ## Ligne « Renommer » sous le nom de la fiche : un bouton, qui devient un champ de saisie.
+## Formation (SUIVI P-62) : la rangée du héros, et de sa créature, avant ou arrière.
+## Les effets sont écrits en clair à côté du choix.
+func _ligne_formation(id: String, rangee: String) -> Control:
+	var v := VBoxContainer.new()
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 6)
+	v.add_child(l)
+	l.add_child(_label("Formation :", 14, Charte.couleur("brume")))
+	for r in [["avant", "Rangée avant"], ["arriere", "Rangée arrière"]]:
+		var b := _bouton_choix(r[1], rangee == r[0], null)
+		b.set_meta("cle", "formation_" + r[0])
+		b.pressed.connect(func():
+			if rangee == r[0]:
+				return
+			Partie.etat_heros(id)["rangee"] = r[0]
+			Journal.info("Formation : %s passe en %s." % [Partie.nom_heros(id), r[1].to_lower()])
+			_rouvrir_sur(id))
+		l.add_child(b)
+	var txt := texte_formation(rangee)
+	if "jamais_en_arriere" in Alignement.serments(id):
+		txt += " Serment « Jamais en arrière » : %s" % ("tenu en rangée avant." if rangee == "avant" else "il se romprait dès ton premier tour en rangée arrière.")
+	var expl := _label(txt, 13, Charte.couleur("brume"))
+	expl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(expl)
+	return v
+
+
+## Effets de la rangée, en clair (mêmes règles que regles.gd et arene_regles.gd).
+static func texte_formation(rangee: String) -> String:
+	if rangee == "arriere":
+		return "Arrière : les coups au corps à corps ne t'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme). Ta créature te suit."
+	return "Avant : tu protèges la rangée arrière des coups au corps à corps, mais tous les coups t'atteignent. Ta créature te suit."
+
+
 func _ligne_renommer(e: Dictionary) -> Control:
 	var boite := HBoxContainer.new()
 	boite.add_theme_constant_override("separation", 6)

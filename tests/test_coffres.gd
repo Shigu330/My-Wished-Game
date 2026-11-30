@@ -4,6 +4,7 @@ extends SceneTree
 ## le prendre à travers l'obstacle. Une fois l'obstacle levé, il s'ouvre ; déjà levé au chargement,
 ## il s'ouvre tout de suite. Toutes les niches de donnees/terrain.json sont essayées (pas la Faune :
 ## son coffre est enterré et n'apparaît qu'une fois trouvé).
+## Coffre vidé (SUIVI P-63) : il quitte la carte et la boussole, repère de la carte du sergent compris.
 ## Lancer : godot --headless --path . -s tests/test_coffres.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options.
@@ -33,6 +34,7 @@ func _initialize() -> void:
 	D = load("res://scripts/systeme/donnees.gd")
 	D.assurer()
 	load("res://scripts/monde/zone_base.gd")._demarre = true
+	Partie.inventaire["carte_dabrel"] = 1  # les coffres des étages 1 et 2 sont alors sur la carte
 	var t: Dictionary = D.table("terrain", "obstacles")
 	for id in t:
 		if str(t[id].get("element", "")) != "faune":
@@ -53,6 +55,15 @@ func _lieux_coffre(id: String) -> Array:
 		if str(n.get("nom")) == "Coffre" and n.get("action") != null and (n as Node3D).global_position.distance_to(corps.global_position) < 2.0:
 			l.append(n)
 	return l
+
+
+## Repères de la carte qui montrent ce coffre (son corps ou son lieu).
+func _sur_carte(corps: Node, lieu: Node) -> int:
+	var n := 0
+	for x in _zone.get("carte"):
+		if x is Dictionary and (x.get("noeud") == corps or x.get("noeud") == lieu):
+			n += 1
+	return n
 
 
 ## Le coffre d'une niche (repéré par sa meta « coffre »).
@@ -96,6 +107,13 @@ func _process(_d: float) -> bool:
 			(corps.get_meta("liberer") as Callable).call()
 		verifier("%s : obstacle levé, le coffre s'ouvre" % _id, _lieux_coffre(_id).size() == 1,
 			"%d lieu(x)" % _lieux_coffre(_id).size())
+		# On l'ouvre : il quitte la carte (son lieu et, aux étages 1 et 2, le repère de la carte du sergent).
+		if _lieux_coffre(_id).size() == 1 and corps:
+			var lieu = _lieux_coffre(_id)[0]
+			var avant := _sur_carte(corps, lieu)
+			(lieu.get("action") as Callable).call()
+			verifier("%s : coffre vidé, plus rien de lui sur la carte (avant : %d repère(s))" % [_id, avant],
+				_sur_carte(corps, lieu) == 0 and avant >= 1 and Partie.drapeaux.get("coffre_terrain_" + _id, false))
 	_zone.queue_free()
 	_zone = null
 	return false

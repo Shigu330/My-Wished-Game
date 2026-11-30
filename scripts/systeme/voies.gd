@@ -488,6 +488,8 @@ static func fiche(id: String) -> Dictionary:
 	d.id = id
 	d.nom = Partie.nom_heros(id)
 	var e := etat(id)
+	# Formation : la rangée choisie dans le menu Équipe (SUIVI P-62), sinon celle de combattants.json.
+	d.rangee = str(e.get("rangee", d.get("rangee", "avant")))
 	var n := int(e.niveau)
 	d.niveau = n
 	var croissance: Dictionary = regles().get("croissance", {})
