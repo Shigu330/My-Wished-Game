@@ -5,7 +5,11 @@
 ##   PARCOURS_ETAGES=1,2      seulement ces étages (défaut : 1 à 7, puis l'écran de fin) ;
 ##   PARCOURS_COMBATS=0       ne joue aucun combat (visite seule) ;
 ##   PARCOURS_DRAPEAUX=sort_ainee=absorbe,sorin_sauve=true   choix de l'histoire (sinon : les 7 gardiens « libere ») ;
-##   PARCOURS_MINUTES=60      arrêt total au-delà (défaut 60).
+##   PARCOURS_MINUTES=60      arrêt total au-delà (défaut 60) ;
+##   PARCOURS_IMPREVU=loups   essai de l'outil : ce groupe engage le héros juste après la 1re victoire,
+##                            comme une bête sauvage ; le parcours doit le jouer (« Combat imprévu ») et reprendre.
+## Les combats que le jeu lance de lui-même (bête ou ronde qui engage le héros) sont joués en automatique,
+## notés « Combat imprévu », puis le parcours reprend.
 ## Sortie dans <dossier> : une capture par tronçon (etageN_<tronçon>.png), une par combat (combat_<groupe>.png),
 ## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de godot.log).
 ## Garde-fous : 60 s par chargement, 90 s par combat, PARCOURS_MINUTES au total. Une défaite est notée,
@@ -51,6 +55,7 @@ var defaites := 0
 var mode_dieu := false
 var fin_affichee := false
 var resume: Array = []
+var imprevu_a_lancer := ""
 
 
 func _initialize() -> void:
@@ -63,6 +68,7 @@ func _initialize() -> void:
 	debut = Time.get_ticks_msec()
 	if OS.get_environment("PARCOURS_MINUTES") != "":
 		limite_ms = int(OS.get_environment("PARCOURS_MINUTES")) * 60000
+	imprevu_a_lancer = OS.get_environment("PARCOURS_IMPREVU")
 	P = load("res://scripts/systeme/partie.gd")
 	V = load("res://scripts/systeme/voies.gd")
 	Cr = load("res://scripts/creatures/creature.gd")
@@ -161,6 +167,7 @@ func _derouler() -> void:
 					bloquages += 1
 					break
 				await _combat(n, scene, c)
+			await _imprevus(n, scene)
 	if not _hors_temps() and (OS.get_environment("PARCOURS_ETAGES") == "" or "7" in OS.get_environment("PARCOURS_ETAGES")):
 		await _fin()
 	_conclure()
@@ -203,6 +210,8 @@ func _visiter_troncons(n: int, scene: String) -> void:
 
 func _combat(n: int, scene: String, c: Array) -> void:
 	var groupe: String = c[0]
+	# Une bête ou une ronde a pu engager le héros depuis le dernier combat : on la joue d'abord.
+	await _imprevus(n, scene)
 	for essai in [1, 2, 3]:
 		_niveau(c[1], c[2])
 		var sc = current_scene
@@ -214,87 +223,167 @@ func _combat(n: int, scene: String, c: Array) -> void:
 			bloquages += 1
 			return
 		var arene = current_scene
-		var musique := ""
-		var capture_faite := false
-		var dernier = null
-		# Vitesse ×4 du jeu (touche V), en mémoire seulement : l'arène remet ×1 en sortant.
-		Engine.time_scale = 4.0
-		while not arene._fini and Time.get_ticks_msec() - t0 < 90000:
-			# Combat automatique forcé en mémoire (comme la touche O, mais sans écrire options.json) :
-			# si un héros attend déjà au menu, on lui fait jouer l'action automatique, une fois.
-			if not arene._auto:
-				arene._auto = true
-			# L'arène remet sa vitesse (lue dans les options) après chaque ralenti : on remet ×4.
-			if Engine.time_scale == 1.0:
-				Engine.time_scale = 4.0
-			if arene._c_au_menu != null and arene._c_au_menu != dernier:
-				dernier = arene._c_au_menu
-				arene.soumettre_action(arene._action_auto(dernier))
-			await process_frame
-			if musique == "" and Time.get_ticks_msec() - t0 > 2500:
-				musique = S.musique_actuelle()
-			if not capture_faite and Time.get_ticks_msec() - t0 > 4000:
-				capture_faite = true
-				await _capture("combat_%s" % groupe)
-		var duree := (Time.get_ticks_msec() - t0) / 1000.0
-		if not arene._fini:
-			var etat := ", ".join(arene.combattants.map(func(x): return "%s %d/%d" % [x.nom, x.pv, x.pv_max]))
+		var r := await _jouer_arene(arene, t0, "combat_%s" % groupe)
+		if not r.fini:
 			_ecrire("BLOCAGE : combat %s non fini en 90 s (étage %d, essai %d, %d actions) : %s" % [
-				groupe, n, essai, arene.historique.size(), etat])
-			# Ce que chacun a joué dans les 40 dernières actions (pour voir une boucle).
-			var compte := {}
-			for a in arene.historique.slice(-40):
-				var i: int = int(a.get("acteur", -1))
-				var qui: String = arene.combattants[i].nom if i >= 0 and i < arene.combattants.size() else "?"
-				var cle := "%s · %s" % [qui, str(a.get("competence", "?"))]
-				compte[cle] = int(compte.get(cle, 0)) + 1
-			_ecrire("  40 dernières actions : %s" % ", ".join(compte.keys().map(func(k): return "%s ×%d" % [k, compte[k]])))
+				groupe, n, essai, r.tours, r.etat])
+			_ecrire("  40 dernières actions : %s" % r.dernieres)
 			bloquages += 1
 			P.terminer_combat(self, true)
 			await _attendre_scene(scene)
 			resume.append("%s : BLOQUÉ (90 s)" % groupe)
 			return
-		var gagne: bool = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
-		var tours: int = arene.historique.size()
+		var gagne: bool = r.gagne
 		_ecrire("Combat %-20s étage %d niv %d/%d essai %d : %s en %.1f s (%d actions), musique « %s »%s" % [
-			groupe, n, c[1], c[2], essai, "VICTOIRE" if gagne else "DÉFAITE", duree, tours, musique,
+			groupe, n, c[1], c[2], essai, "VICTOIRE" if gagne else "DÉFAITE", r.duree, r.tours, r.musique,
 			" [mode dieu]" if mode_dieu else ""])
-		# L'arène montre le bilan (expérience, choix) et attend le joueur : on laisse 6 s au bilan
-		# (pour voir s'il se ferme seul), puis on rend la main comme le ferait l'arène (Partie.terminer_combat).
-		var retour: String = scene if gagne else P.REFUGE
-		# Le refuge (Souchebrune) est un tronçon de l'étage 1 : c'est la scène de l'étage qui se charge.
-		var tr_refuge: Dictionary = E.troncon_de_scene(retour)
-		if not tr_refuge.is_empty():
-			retour = tr_refuge.scene_etage
-		var t1 := Time.get_ticks_msec()
-		while Time.get_ticks_msec() - t1 < 6000:
-			await process_frame
-			if current_scene and current_scene.scene_file_path != P.ARENE:
-				break
-		if current_scene and current_scene.scene_file_path == P.ARENE:
-			P.terminer_combat(self, gagne)
-		if not await _attendre_scene(retour):
-			_ecrire("BLOCAGE : retour à %s non fait en 60 s après %s" % [retour, groupe])
-			bloquages += 1
+		if not await _rendre_la_main(gagne, scene, groupe):
 			return
 		if gagne:
 			resume.append("%s : victoire%s%s" % [groupe, " (au 2e essai)" if essai == 2 else "", " (mode dieu)" if essai == 3 else ""])
 			if groupe in GARDIENS and not P.drapeaux.has("sort_" + groupe):
 				P.drapeaux["sort_" + groupe] = "libere"
+			if imprevu_a_lancer != "" and current_scene and current_scene.get("heros"):
+				# Essai de l'outil : une « bête » engage le héros dès son retour (PARCOURS_IMPREVU).
+				var g := imprevu_a_lancer
+				imprevu_a_lancer = ""
+				_ecrire("Essai : le groupe %s engage le héros juste après %s" % [g, groupe])
+				P.lancer_combat(self, scene, current_scene.heros.global_position, "essai_imprevu", g)
 			return
 		defaites += 1
-		# Défaite : retour au refuge ; on revient à l'étage, on rejoue une fois, puis en mode dieu.
-		P.a_une_position = false
-		P.aller(self, scene, "")
-		if not await _attendre_scene(scene):
-			_ecrire("BLOCAGE : étage %d non rechargé après la défaite" % n)
-			bloquages += 1
+		if not await _revenir_etage(n, scene):
 			return
 		if essai == 2:
 			mode_dieu = true
 			P.dieu = true
 			_ecrire("  Deux défaites contre %s : MODE DIEU activé pour la suite du parcours" % groupe)
 	resume.append("%s : défaites répétées, même en mode dieu" % groupe)
+
+
+## Joue une arène ouverte en combat automatique, vitesse ×4, 90 s au plus, avec une capture à 4 s.
+## Rend {fini, gagne, duree, tours, musique, etat, dernieres}.
+func _jouer_arene(arene, t0: int, capture: String) -> Dictionary:
+	var musique := ""
+	var capture_faite := false
+	var dernier = null
+	# Vitesse ×4 du jeu (touche V), en mémoire seulement : l'arène remet ×1 en sortant.
+	Engine.time_scale = 4.0
+	while is_instance_valid(arene) and not arene._fini and Time.get_ticks_msec() - t0 < 90000:
+		# Combat automatique forcé en mémoire (comme la touche O, mais sans écrire options.json) :
+		# si un héros attend déjà au menu, on lui fait jouer l'action automatique, une fois.
+		if not arene._auto:
+			arene._auto = true
+		# L'arène remet sa vitesse (lue dans les options) après chaque ralenti : on remet ×4.
+		if Engine.time_scale == 1.0:
+			Engine.time_scale = 4.0
+		if arene._c_au_menu != null and arene._c_au_menu != dernier:
+			dernier = arene._c_au_menu
+			arene.soumettre_action(arene._action_auto(dernier))
+		await process_frame
+		if musique == "" and Time.get_ticks_msec() - t0 > 2500:
+			musique = S.musique_actuelle()
+		if not capture_faite and Time.get_ticks_msec() - t0 > 4000:
+			capture_faite = true
+			await _capture(capture)
+	var r := {"fini": is_instance_valid(arene) and arene._fini, "gagne": false, "duree": (Time.get_ticks_msec() - t0) / 1000.0,
+		"tours": 0, "musique": musique, "etat": "", "dernieres": ""}
+	if not is_instance_valid(arene):
+		return r
+	r.tours = arene.historique.size()
+	r.gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
+	r.etat = ", ".join(arene.combattants.map(func(x): return "%s %d/%d" % [x.nom, x.pv, x.pv_max]))
+	# Ce que chacun a joué dans les 40 dernières actions (pour voir une boucle).
+	var compte := {}
+	for a in arene.historique.slice(-40):
+		var i: int = int(a.get("acteur", -1))
+		var qui: String = arene.combattants[i].nom if i >= 0 and i < arene.combattants.size() else "?"
+		var cle := "%s · %s" % [qui, str(a.get("competence", "?"))]
+		compte[cle] = int(compte.get(cle, 0)) + 1
+	r.dernieres = ", ".join(compte.keys().map(func(k): return "%s ×%d" % [k, compte[k]]))
+	return r
+
+
+## Après un combat fini : l'arène montre le bilan (expérience, choix) et attend le joueur. On laisse 6 s
+## au bilan (pour voir s'il se ferme seul), puis on rend la main comme le ferait l'arène
+## (Partie.terminer_combat). false si le retour (étage ou refuge) n'a pas lieu en 60 s.
+func _rendre_la_main(gagne: bool, scene: String, groupe: String) -> bool:
+	var retour: String = scene if gagne else P.REFUGE
+	# Le refuge (Souchebrune) est un tronçon de l'étage 1 : c'est la scène de l'étage qui se charge.
+	var tr_refuge: Dictionary = E.troncon_de_scene(retour)
+	if not tr_refuge.is_empty():
+		retour = tr_refuge.scene_etage
+	var t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t1 < 6000:
+		await process_frame
+		if current_scene and current_scene.scene_file_path != P.ARENE:
+			break
+	if current_scene and current_scene.scene_file_path == P.ARENE:
+		P.terminer_combat(self, gagne)
+	if not await _attendre_scene(retour):
+		# Une bête a pu engager le héros dès son retour : l'arène s'est rouverte avant qu'on voie l'étage.
+		if current_scene and current_scene.scene_file_path == P.ARENE:
+			return true
+		_ecrire("BLOCAGE : retour à %s non fait en 60 s après %s" % [retour, groupe])
+		bloquages += 1
+		return false
+	return true
+
+
+## Après une défaite (retour au refuge) : on revient à l'étage.
+func _revenir_etage(n: int, scene: String) -> bool:
+	P.a_une_position = false
+	P.aller(self, scene, "")
+	if not await _attendre_scene(scene):
+		_ecrire("BLOCAGE : étage %d non rechargé après la défaite" % n)
+		bloquages += 1
+		return false
+	return true
+
+
+## Combats que le jeu lance lui-même hors du chemin prévu (une bête sauvage ou une ronde qui engage
+## le héros) : joués en automatique comme les autres, notés « Combat imprévu », puis le parcours
+## reprend sur l'étage. Au plus 3 à la suite (au-delà : blocage).
+func _imprevus(n: int, scene: String) -> void:
+	for k in 4:
+		# Une rencontre se lance en fin d'image (Partie.lancer_combat) : on laisse passer quelques images,
+		# et le temps qu'une scène en remplace une autre.
+		for i in 5:
+			await process_frame
+		var t_attente := Time.get_ticks_msec()
+		while current_scene == null and Time.get_ticks_msec() - t_attente < 10000:
+			await process_frame
+		if current_scene == null or current_scene.scene_file_path != P.ARENE:
+			return
+		if k == 3:
+			_ecrire("BLOCAGE : plus de 3 combats imprévus à la suite (étage %d)" % n)
+			bloquages += 1
+			P.terminer_combat(self, true)
+			await _attendre_scene(scene)
+			return
+		var groupe: String = str(P.combat_groupe)
+		var t0 := Time.get_ticks_msec()
+		await _attendre_scene(P.ARENE, false)
+		var arene = current_scene
+		_ecrire("Combat imprévu : groupe « %s » (ennemi %s), étage %d : une bête ou une ronde a engagé le héros" % [
+			groupe, P.combat_ennemi, n])
+		var r := await _jouer_arene(arene, t0, "imprevu_%s" % groupe)
+		if not r.fini:
+			_ecrire("BLOCAGE : combat imprévu %s non fini en 90 s (étage %d, %d actions) : %s" % [groupe, n, r.tours, r.etat])
+			_ecrire("  40 dernières actions : %s" % r.dernieres)
+			bloquages += 1
+			P.terminer_combat(self, true)
+			await _attendre_scene(scene)
+			resume.append("imprévu %s : BLOQUÉ (90 s)" % groupe)
+			continue
+		_ecrire("Combat imprévu %-14s étage %d : %s en %.1f s (%d actions), musique « %s »" % [
+			groupe, n, "VICTOIRE" if r.gagne else "DÉFAITE", r.duree, r.tours, r.musique])
+		resume.append("imprévu %s : %s" % [groupe, "victoire" if r.gagne else "DÉFAITE"])
+		if not await _rendre_la_main(r.gagne, scene, groupe):
+			return
+		if not r.gagne:
+			defaites += 1
+			if not await _revenir_etage(n, scene):
+				return
 
 
 func _fin() -> void:
