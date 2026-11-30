@@ -18,6 +18,10 @@ static func _actif() -> bool:
 	return not Partie.simulation and DisplayServer.get_name() != "headless"
 
 
+static func _dans_arbre(parent: Node) -> bool:
+	return is_instance_valid(parent) and parent.is_inside_tree()
+
+
 static func _reduit() -> bool:
 	return bool(Options.valeur("animations_reduites"))
 
@@ -47,6 +51,9 @@ static func _scene(chemin: String) -> PackedScene:
 static func poser(parent: Node3D, cle: String, pos: Vector3, couleur: Color) -> Node3D:
 	var e := _effet(cle)
 	if e.is_empty() or not _actif():
+		return null
+	# Arène déjà quittée (fin de combat, retour au monde) : rien à poser.
+	if not is_instance_valid(parent) or not parent.is_inside_tree():
 		return null
 	var ps := _scene(str(e.get("scene", "")))
 	if ps == null:
@@ -126,7 +133,7 @@ static func _centre(noeud: Node3D) -> Vector3:
 ## Au lancement d'une compétence offensive : un projectile vole jusqu'à la cible (à distance),
 ## ou une frappe se pose sur elle (corps à corps, foudre, séisme…). À attendre avant le résultat.
 static func lancer(parent: Node3D, acteur, cible, comp: Dictionary) -> void:
-	if not _actif() or acteur.noeud == null or cible.noeud == null or _reduit():
+	if not _actif() or not _dans_arbre(parent) or acteur.noeud == null or cible.noeud == null or _reduit():
 		return
 	var el := _element(comp)
 	var couleur := _couleur(el)
@@ -197,7 +204,7 @@ static func _voler(parent: Node3D, cle: String, de: Vector3, a: Vector3, couleur
 
 ## Quand le coup porte : un impact de la couleur de l'élément, et un grand impact sur un critique.
 static func impact(parent: Node3D, cible, comp: Dictionary, critique := false) -> void:
-	if not _actif() or cible.noeud == null:
+	if not _actif() or not _dans_arbre(parent) or cible.noeud == null:
 		return
 	var el := _element(comp)
 	var regle: Dictionary = Donnees.table("effets_sorts", "elements").get(el, {})
@@ -208,7 +215,7 @@ static func impact(parent: Node3D, cible, comp: Dictionary, critique := false) -
 
 ## Soins, relève et effets : un bouclier doux sur l'allié, une charge sombre sur l'ennemi.
 static func soutien(parent: Node3D, acteur, cible, comp: Dictionary) -> void:
-	if not _actif() or cible.noeud == null or _reduit():
+	if not _actif() or not _dans_arbre(parent) or cible.noeud == null or _reduit():
 		return
 	var s: Dictionary = Donnees.table("effets_sorts", "soutien")
 	var type := str(comp.get("type", ""))
