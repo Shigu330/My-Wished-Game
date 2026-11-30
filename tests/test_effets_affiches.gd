@@ -96,6 +96,16 @@ func _initialize() -> void:
 	verifier("Menu Équipe › Stats : section « Par élément » (dégâts infligés et reçus)", menu.contains("func _stats_par_element()") and menu.contains("_stats_par_element()\n"))
 	verifier("Menu Équipe › Stats : section « Effets spéciaux »", menu.contains("func _stats_speciales()") and menu.contains("_stats_speciales()\n"))
 	verifier("Effet affiché en clair : Perforation 15 %", Es.valeur("perforation", 0.15) == "+15 %" and Es.nom("perforation") == "Perforation", Es.valeur("perforation", 0.15))
+	# --- Maîtrise au-dessus du seuil sans le niveau (« 462 / 240 », vu par jonathan le 30/11) ---
+	P.reinitialiser()
+	var ev: Dictionary = V.etat("aren")
+	ev.niveau = 20
+	ev.maitrise["lame"] = 462.0
+	verifier("Lame 462 de Maîtrise au niveau 20 : rang Initié (Maître demande le niveau 25)", V.nom_rang(V.rang("aren", "lame")) == "Initié", V.nom_rang(V.rang("aren", "lame")))
+	verifier("Le niveau qui manque est donné (25)", V.attente_niveau("aren", "lame") == 25, str(V.attente_niveau("aren", "lame")))
+	verifier("Menu Équipe › Voies : « niveau N requis » affiché", menu.contains("niveau %d requis") and menu.contains("Voies.attente_niveau("))
+	ev.niveau = 25
+	verifier("Au niveau 25 : Maître, plus rien en attente", V.nom_rang(V.rang("aren", "lame")) == "Maître" and V.attente_niveau("aren", "lame") == 0)
 	# --- Passif Lame vive : voir aussi test_lame_vive.gd ---
 	P.reinitialiser()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])

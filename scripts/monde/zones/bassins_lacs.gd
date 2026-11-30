@@ -128,6 +128,7 @@ func _bassin_haut(ouverte: bool) -> void:
 	_marquer_bati(HAUT, TAILLE_HAUT + Vector2(1.0, 1.0), Color(0.45, 0.47, 0.48))
 	# L'eau du haut : pleine, ou presque vide (vase) si l'écluse a été ouverte.
 	var eau := MeshInstance3D.new()
+	eau.set_meta("surface_bloquante", true)  # bassin fermé par ses murs : on voit qu'on n'y entre pas
 	var p := PlaneMesh.new()
 	p.size = TAILLE_HAUT - Vector2(0.4, 0.4)
 	if ouverte:

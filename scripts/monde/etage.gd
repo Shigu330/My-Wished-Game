@@ -50,6 +50,7 @@ func _ready() -> void:
 		return
 	heros = _creer_heros()
 	heros.global_position = _position_depart()
+	heros.regarder_vers(_sens_depart)
 	_creer_camera(heros)
 	_creer_minimap()
 	_creer_bandeau()
@@ -76,6 +77,7 @@ func reprendre_apres_combat() -> void:
 		return
 	if Partie.arrivee != "":
 		heros.global_position = _position_depart()
+		heros.regarder_vers(_sens_depart)
 	elif Partie.a_une_position:
 		heros.global_position = Partie.position + Vector3(0.0, 0.3, 0.0)
 	heros.velocity = Vector3.ZERO
@@ -97,7 +99,12 @@ func chemin_scene() -> String:
 	return scene_file_path
 
 
+## Sens du regard à l'arrivée par un passage (SUIVI P-73), calculé par _position_depart.
+var _sens_depart := Vector3.ZERO
+
+
 func _position_depart() -> Vector3:
+	_sens_depart = Vector3.ZERO
 	var a := Partie.arrivee
 	Partie.arrivee = ""
 	if a != "":
@@ -107,6 +114,7 @@ func _position_depart() -> Vector3:
 		var point: String = parties[parties.size() - 1]
 		var n := _charger_maintenant(id_t)
 		if n and n.points_arrivee.has(point):
+			_sens_depart = n.sens_arrivee(n.points_arrivee[point])
 			return n.position + n.points_arrivee[point]
 	if Partie.zone == scene_file_path and Partie.a_une_position:
 		var t := Etages.troncon_a(id_etage, Partie.position)
@@ -670,7 +678,9 @@ func teleporter(id_t: String, point: String) -> void:
 	await t.finished
 	var n := _charger_maintenant(id_t)
 	if n:
-		heros.global_position = n.position + n.points_arrivee.get(point, n.points_arrivee.get("depart", Vector3(0.0, 1.0, 0.0)))
+		var pt: Vector3 = n.points_arrivee.get(point, n.points_arrivee.get("depart", Vector3(0.0, 1.0, 0.0)))
+		heros.global_position = n.position + pt
+		heros.regarder_vers(n.sens_arrivee(pt))
 		heros.velocity = Vector3.ZERO
 	_actualiser()
 	await get_tree().create_timer(0.3).timeout

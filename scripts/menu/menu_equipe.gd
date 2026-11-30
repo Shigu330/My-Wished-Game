@@ -1843,6 +1843,10 @@ func _onglet_voies() -> void:
 		var suiv := Voies.rang_suivant(id, k)
 		var sommeil := Voies.en_sommeil(id, k)
 		var droite := "%s · %d%s" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), (" / %d" % int(suiv.maitrise)) if not suiv.is_empty() else ""]
+		# Le rang suivant demande la Maîtrise ET un niveau : si la Maîtrise est là, on dit ce qui manque.
+		var attente := Voies.attente_niveau(id, k)
+		if attente > 0:
+			droite = "%s · %d · niveau %d requis" % [Voies.nom_rang(Voies.rang(id, k)), int(Voies.maitrise(id, k)), attente]
 		if sommeil:
 			droite = "en sommeil · " + droite
 		var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))

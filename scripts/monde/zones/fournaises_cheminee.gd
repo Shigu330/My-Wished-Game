@@ -25,7 +25,8 @@ func _init() -> void:
 	bords_fermes = ["est"]
 	points_arrivee["depart"] = Vector3(-10.0, 1.0, -26.0)
 	points_arrivee["depuis_fosse"] = Vector3(-10.0, 1.0, -26.0)
-	points_arrivee["sommet"] = ESCALIER + Vector3(3.0, 1.0, -2.0)
+	# Un peu à l'écart de la gravure, qu'on aurait sinon juste sous le nez en arrivant (SUIVI P-73).
+	points_arrivee["sommet"] = ESCALIER + Vector3(1.5, 1.0, -3.5)
 
 
 ## Ouverte après la finale de la Fosse, ou si Bastien, piégé, a envoyé la garnison attendre ailleurs.

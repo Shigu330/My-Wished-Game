@@ -101,7 +101,10 @@ func _ready() -> void:
 	_chasses_zone()
 	Vie.peupler(self, hash(scene_file_path))
 	heros = _creer_heros()
+	var arrivee_nommee := Partie.arrivee != "" and points_arrivee.has(Partie.arrivee)
 	heros.global_position = _position_depart()
+	if arrivee_nommee:
+		heros.regarder_vers(sens_arrivee(heros.global_position - global_position))
 	_creer_camera(heros)
 	_creer_minimap()
 	_creer_sauvegarde_auto()
@@ -201,6 +204,30 @@ func recharger() -> void:
 ## À redéfinir dans chaque zone : arbres, rochers, PNJ, passages.
 func _construire_decor() -> void:
 	pass
+
+
+## Sens du regard à l'arrivée en « p » (repère de la zone), SUIVI P-73 : dos au passage le plus
+## proche (porte, montée, bord ouvert) à moins de 10 m, sinon vers le centre de la zone.
+func sens_arrivee(p: Vector3) -> Vector3:
+	p.y = 0.0
+	var demi := taille_terrain / 2.0
+	var proches: Array = []
+	for x in carte:
+		if x is Dictionary and str(x.get("type", "")) == "passage" and x.get("pos") is Vector3:
+			proches.append(x.pos as Vector3)
+	for o in _ouvertures:
+		var c := float(o.centre)
+		proches.append({"nord": Vector3(c, 0.0, -demi), "sud": Vector3(c, 0.0, demi), "ouest": Vector3(-demi, 0.0, c), "est": Vector3(demi, 0.0, c)}.get(str(o.cote), Vector3.ZERO))
+	var meilleur := 10.0
+	var dir := Vector3.ZERO
+	for q in proches:
+		var d: Vector3 = p - Vector3(q.x, 0.0, q.z)
+		if d.length() < meilleur and d.length() > 0.01:
+			meilleur = d.length()
+			dir = d
+	if dir == Vector3.ZERO and p.length() > 3.0:
+		dir = -p
+	return dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO
 
 
 func _position_depart() -> Vector3:
@@ -395,6 +422,14 @@ func _ajouter_bordures() -> void:
 	var demi := taille_terrain / 2.0
 	var ouvertures: Array = _ouvertures.duplicate()
 	ouvertures.append_array(_bords_partages())
+	# Dans un étage, un côté sans lisière (un tronçon voisin derrière) mais fermé : on voit le mur.
+	var sans_lisiere: Array = []
+	if etage_parent != null:
+		var ext := cotes_exterieurs()
+		for cote in ["nord", "sud", "ouest", "est"]:
+			if not cote in ext:
+				sans_lisiere.append(cote)
+	var murets: Array = []
 	for cote in ["nord", "sud", "ouest", "est"]:
 		var segments := [[-demi, demi]]
 		for o in ouvertures:
@@ -430,6 +465,9 @@ func _ajouter_bordures() -> void:
 			forme.shape = boite
 			mur.add_child(forme)
 			add_child(mur)
+			if cote in sans_lisiere:
+				murets.append([cote, seg[0], seg[1]])
+	Vie.murets(self, murets)
 
 
 ## Taille des arbres par rapport aux personnages (1 = l'ancienne taille, pensée pour des capsules).

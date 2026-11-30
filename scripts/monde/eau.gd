@@ -58,6 +58,7 @@ static func lac(zone: Node3D, centre: Vector3, taille: Vector2, libres := [], co
 	eau.mesh = p
 	eau.position = centre + Vector3(0.0, 0.05, 0.0)
 	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	eau.set_meta("surface_bloquante", true)  # on voit qu'on n'y marche pas (tests/test_murs_invisibles.gd)
 	zone.add_child(eau)
 	zone._marquer_bati(centre, taille, Color(0.25, 0.45, 0.62))
 	if bloquer:
@@ -91,6 +92,7 @@ static func mare(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [], c
 	eau.scale = Vector3(rayons.x, 1.0, rayons.y)
 	eau.position = centre + Vector3(0.0, 0.05, 0.0)
 	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	eau.set_meta("surface_bloquante", true)  # on voit qu'on n'y marche pas (tests/test_murs_invisibles.gd)
 	zone.add_child(eau)
 	zone._marquer_bati(centre, rayons * 2.0 * 0.85, Color(0.25, 0.45, 0.62), true)
 	if bloquer:
@@ -104,6 +106,7 @@ static func mare(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [], c
 static func _fermer(zone: Node3D, dedans: Callable, centre: Vector3, taille: Vector2, libres: Array) -> void:
 	var corps := StaticBody3D.new()
 	corps.name = "BordEau"
+	corps.set_meta("bord_eau", true)  # voulu sans visuel : l'eau se voit (tests/test_murs_invisibles.gd)
 	var x := -taille.x / 2.0
 	while x <= taille.x / 2.0:
 		var z := -taille.y / 2.0

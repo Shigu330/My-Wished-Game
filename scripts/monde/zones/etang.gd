@@ -114,11 +114,14 @@ func _etang() -> void:
 	eau.mesh = disque
 	eau.scale = Vector3(RAYON_EAU.x, 1.0, RAYON_EAU.y)
 	eau.position = EAU + Vector3(0.0, 0.03, 0.0)
+	eau.set_meta("surface_bloquante", true)
 	add_child(eau)
 	# On n'entre pas dans l'eau : des colonnes invisibles qui couvrent l'ellipse.
 	# Une fois le gué refait, un couloir et l'îlot restent libres.
 	var gue_fait: bool = Partie.drapeaux.get("gue_etang", false)
 	var bord := StaticBody3D.new()
+	bord.name = "BordEau"
+	bord.set_meta("bord_eau", true)
 	var pas := 1.7
 	var gx := -RAYON_EAU.x
 	while gx <= RAYON_EAU.x:
