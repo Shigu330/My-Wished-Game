@@ -657,11 +657,24 @@ static func _fondu(arbre: SceneTree, changer: Callable) -> void:
 		var t := couche.create_tween()
 		t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		t.tween_property(noir, "color:a", 1.0, 0.08 if court else 0.2)
-		t.tween_callback(changer)
-		# Deux trames pour que la nouvelle scène soit en place, puis l'image revient.
-		t.tween_interval(0.05)
-		t.tween_property(noir, "color:a", 0.0, 0.12 if court else 0.35)
-		t.tween_callback(couche.queue_free)
+		await t.finished
+		var ancienne := arbre.current_scene
+		changer.call()
+		# On attend que la nouvelle scène soit en place, puis qu'elle ait vécu quelques trames
+		# (héros animé, HUD posé, herbe et habitants chargés) avant de rendre l'image.
+		var n := 0
+		while n < 300 and (arbre.current_scene == null or arbre.current_scene == ancienne):
+			await arbre.process_frame
+			n += 1
+		var debut := Time.get_ticks_msec()
+		n = 0
+		while n < 10 or Time.get_ticks_msec() - debut < 300:
+			await arbre.process_frame
+			n += 1
+		var t2 := couche.create_tween()
+		t2.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		t2.tween_property(noir, "color:a", 0.0, 0.12 if court else 0.35)
+		t2.tween_callback(couche.queue_free)
 	couche.ready.connect(aller_noir)
 
 

@@ -56,6 +56,8 @@ var _stat_sel := "pv_max"
 ## Ouverture depuis le menu pause : onglet de départ (nom dans ONGLETS) et sélection d'une créature.
 var onglet_depart := ""
 var creature_d_abord := false
+## Si renseigné : la fiche ouverte au départ (id d'un héros, ou « creature_<id> »).
+var selection_depart := ""
 var _titre: Label
 
 var _liste: VBoxContainer
@@ -186,6 +188,9 @@ func _ready() -> void:
 				if e.creature:
 					depart = e.cle
 					break
+		for e in _ordre:
+			if e.cle == selection_depart:
+				depart = e.cle
 		_choisir(depart)
 		for b in _liste.get_children():
 			if b is Button and b.get_meta("cle", "") == depart:
