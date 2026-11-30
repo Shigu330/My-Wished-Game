@@ -2,7 +2,8 @@ extends SceneTree
 ## Zones sauvages (SUIVI P-30) : chaque zone de donnees/zones_sauvages.json a un tronçon dans
 ## etages.json, un plan connexe (toute cellule atteignable), au moins 2 impasses avec une
 ## récompense et au moins 1 boucle ; ses groupes, modèles et objets existent ; les bêtes de sa
-## vie sont de l'élément de son étage (D-4).
+## vie sont de l'élément de son étage (D-4). Les zones sauvages n'ouvrent aucun raccourci entre
+## deux tronçons que l'étage sépare exprès (bords fermés : palissade du Poste, Nid des Hauts-Vents…).
 ## Lancer : godot --headless --path . -s tests/test_zones_sauvages.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options.
@@ -74,6 +75,83 @@ func _initialize() -> void:
 		for b in z.get("vie", {}).get("faune_sol", []) + z.get("vie", {}).get("faune_air", []):
 			if str(animaux.get(str(b[0]), {}).get("affinite", "")) != ELEMENT_ETAGE.get(id_etage, ""):
 				manquants.append("bête %s hors élément" % b[0])
+		for k in z.get("vie", {}):
+			if str(k).begins_with("couleur") and not Color.html_is_valid(str(z.vie[k])):
+				manquants.append("couleur %s" % k)
 		verifier("%s : groupes, modèles, objets et bêtes valides" % cle, manquants.is_empty(), ", ".join(manquants))
+	# Aucun raccourci : deux tronçons écrits à la main reliés par des zones sauvages doivent
+	# déjà se toucher par un bord ouvert.
+	for id_etage in ELEMENT_ETAGE:
+		var liste: Array = Et.troncons(id_etage)
+		var sauvages := {}
+		var fermes := {}
+		for t in liste:
+			if zones.has("%s/%s" % [id_etage, t.id]):
+				sauvages[t.id] = true
+				fermes[t.id] = zones["%s/%s" % [id_etage, t.id]].get("bords_fermes", [])
+			else:
+				fermes[t.id] = _bords_fermes_du_script(str(t.scene))
+		var ouverts := {}
+		for a in liste:
+			ouverts[a.id] = []
+			for b in liste:
+				var cote := _cote_vers(a.origine, b.origine, a.taille)
+				if cote != "" and not cote in fermes[a.id] and not _oppose(cote) in fermes[b.id]:
+					ouverts[a.id].append(b.id)
+		var raccourcis: PackedStringArray = []
+		var isolees: PackedStringArray = []
+		for a in liste:
+			if sauvages.has(a.id):
+				continue
+			# Les tronçons écrits à la main qu'on atteint depuis « a » par des zones sauvages seulement.
+			var vu := {a.id: true}
+			var file: Array = ouverts[a.id].filter(func(x): return sauvages.has(x))
+			for x in file:
+				vu[x] = true
+			while not file.is_empty():
+				var c: String = file.pop_front()
+				for v in ouverts[c]:
+					if vu.has(v):
+						continue
+					vu[v] = true
+					if sauvages.has(v):
+						file.append(v)
+					elif not v in ouverts[a.id]:
+						raccourcis.append("%s → %s" % [a.id, v])
+		for s in sauvages:
+			if ouverts[s].is_empty():
+				isolees.append(s)
+		verifier("%s : aucun raccourci par les zones sauvages" % id_etage, raccourcis.is_empty(), ", ".join(raccourcis))
+		verifier("%s : chaque zone sauvage a une entrée" % id_etage, isolees.is_empty(), ", ".join(isolees))
 	print("%d tests, %d échec(s)" % [nb, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
+
+
+## Le côté de « a » qui touche « b » (tronçons carrés de même taille), ou "".
+func _cote_vers(a: Vector3, b: Vector3, taille: float) -> String:
+	var d := b - a
+	if is_equal_approx(absf(d.x), taille) and is_zero_approx(d.z):
+		return "est" if d.x > 0 else "ouest"
+	if is_equal_approx(absf(d.z), taille) and is_zero_approx(d.x):
+		return "sud" if d.z > 0 else "nord"
+	return ""
+
+
+func _oppose(cote: String) -> String:
+	return {"nord": "sud", "sud": "nord", "est": "ouest", "ouest": "est"}[cote]
+
+
+## Les bords fermés d'une zone écrite à la main, lus dans son script (bords_fermes = [...]).
+func _bords_fermes_du_script(scene: String) -> Array:
+	var texte := FileAccess.get_file_as_string(scene)
+	var m := RegEx.create_from_string('path="(res://scripts/[^"]+\\.gd)"').search(texte)
+	if m == null:
+		return []
+	var source := FileAccess.get_file_as_string(m.get_string(1))
+	var r := RegEx.create_from_string('bords_fermes = \\[([^\\]]*)\\]').search(source)
+	if r == null:
+		return []
+	var liste: Array = []
+	for c in RegEx.create_from_string('"(\\w+)"').search_all(r.get_string(1)):
+		liste.append(c.get_string(1))
+	return liste

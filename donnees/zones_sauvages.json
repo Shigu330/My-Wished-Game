@@ -238,7 +238,10 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"bords_fermes": [
+				"nord"
+			]
 		},
 		"etage_1/vergers": {
 			"cellules": 5,
@@ -317,7 +320,10 @@
 					]
 				],
 				"faune_air": []
-			}
+			},
+			"bords_fermes": [
+				"sud"
+			]
 		},
 		"etage_1/aulnes": {
 			"cellules": 5,
@@ -472,6 +478,1822 @@
 						"proie",
 						2,
 						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_2/roselieres": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"fougere",
+				"buisson",
+				"rocher"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3f5a4e",
+			"decor": [
+				"arbre",
+				"fougere",
+				"rocher",
+				"caillou"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#3f6a4e",
+			"nom": "Roselières",
+			"graine": 2101,
+			"sol": "#53705a",
+			"groupes": [
+				"loutres_sauvages",
+				"rainettes_bassins"
+			],
+			"recompenses": [
+				{
+					"eclats": 70,
+					"baume": 2
+				},
+				{
+					"tonique_ecorce": 1
+				},
+				{
+					"eclats": 55,
+					"remede": 2
+				}
+			],
+			"vie": {
+				"herbes": 380,
+				"fleurs": 30,
+				"plantes": 30,
+				"papillons": 2,
+				"lucioles": 6,
+				"betes": 3,
+				"oiseaux": 2,
+				"couleur_herbe": "#4f6e52",
+				"faune_sol": [
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					],
+					[
+						"rainette",
+						"proie",
+						6,
+						8
+					],
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					]
+				],
+				"faune_air": [
+					[
+						"heron_cendre",
+						"neutre",
+						8,
+						10
+					]
+				]
+			},
+			"bords_fermes": [
+				"nord"
+			]
+		},
+		"etage_2/cressonniere": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"fougere",
+				"buisson",
+				"rocher"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3f5a4e",
+			"decor": [
+				"arbre",
+				"fougere",
+				"rocher",
+				"caillou"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#3f6a4e",
+			"nom": "Cressonnière",
+			"graine": 2102,
+			"sol": "#4f6c58",
+			"groupes": [
+				"herons_sauvages",
+				"eau_roselieres"
+			],
+			"recompenses": [
+				{
+					"grand_baume": 1
+				},
+				{
+					"eclats": 90
+				},
+				{
+					"essence_eau": 1,
+					"baume": 1
+				}
+			],
+			"vie": {
+				"herbes": 380,
+				"fleurs": 30,
+				"plantes": 30,
+				"papillons": 2,
+				"lucioles": 6,
+				"betes": 3,
+				"oiseaux": 2,
+				"couleur_herbe": "#4f6e52",
+				"faune_sol": [
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					],
+					[
+						"rainette",
+						"proie",
+						6,
+						8
+					],
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					]
+				],
+				"faune_air": [
+					[
+						"heron_cendre",
+						"neutre",
+						8,
+						10
+					]
+				]
+			},
+			"bords_fermes": [
+				"sud"
+			]
+		},
+		"etage_2/joncs": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"fougere",
+				"buisson",
+				"rocher"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3f5a4e",
+			"decor": [
+				"arbre",
+				"fougere",
+				"rocher",
+				"caillou"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#3f6a4e",
+			"nom": "Jonchaie",
+			"graine": 2103,
+			"sol": "#55725a",
+			"groupes": [
+				"rainettes_bassins",
+				"eau_roselieres"
+			],
+			"recompenses": [
+				{
+					"eclats": 65,
+					"bandage": 1
+				},
+				{
+					"remede": 3
+				},
+				{
+					"tonique_ecorce": 1,
+					"eclats": 40
+				}
+			],
+			"vie": {
+				"herbes": 380,
+				"fleurs": 30,
+				"plantes": 30,
+				"papillons": 2,
+				"lucioles": 6,
+				"betes": 3,
+				"oiseaux": 2,
+				"couleur_herbe": "#4f6e52",
+				"faune_sol": [
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					],
+					[
+						"rainette",
+						"proie",
+						6,
+						8
+					],
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					]
+				],
+				"faune_air": [
+					[
+						"heron_cendre",
+						"neutre",
+						8,
+						10
+					]
+				]
+			}
+		},
+		"etage_2/saulaie": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"fougere",
+				"buisson",
+				"rocher"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3f5a4e",
+			"decor": [
+				"arbre",
+				"fougere",
+				"rocher",
+				"caillou"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#3f6a4e",
+			"nom": "Saulaie noyée",
+			"graine": 2104,
+			"sol": "#4d6a55",
+			"groupes": [
+				"loutres_sauvages",
+				"herons_sauvages"
+			],
+			"recompenses": [
+				{
+					"eclats": 100
+				},
+				{
+					"baume": 2,
+					"essence_eau": 1
+				},
+				{
+					"grand_baume": 1
+				}
+			],
+			"vie": {
+				"herbes": 380,
+				"fleurs": 30,
+				"plantes": 30,
+				"papillons": 2,
+				"lucioles": 6,
+				"betes": 3,
+				"oiseaux": 2,
+				"couleur_herbe": "#4f6e52",
+				"faune_sol": [
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					],
+					[
+						"rainette",
+						"proie",
+						6,
+						8
+					],
+					[
+						"loutre",
+						"proie",
+						7,
+						9
+					]
+				],
+				"faune_air": [
+					[
+						"heron_cendre",
+						"neutre",
+						8,
+						10
+					]
+				]
+			}
+		},
+		"etage_3/eboulis": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"rocher",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#5a4e44",
+			"decor": [
+				"gravats",
+				"caillou",
+				"champignons",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#5a5a3e",
+			"nom": "Éboulis",
+			"graine": 3101,
+			"sol": "#4e4842",
+			"groupes": [
+				"terre_blaireaux",
+				"terre_tortues"
+			],
+			"recompenses": [
+				{
+					"eclats": 110,
+					"grand_baume": 1
+				},
+				{
+					"tonique_roc": 1
+				},
+				{
+					"eclats": 90,
+					"bandage": 1
+				}
+			],
+			"vie": {
+				"herbes": 30,
+				"fleurs": 0,
+				"plantes": 6,
+				"lucioles": 12,
+				"betes": 2,
+				"oiseaux": 0,
+				"couleur_herbe": "#6b6452",
+				"faune_sol": [
+					[
+						"tortue",
+						"proie",
+						12,
+						14
+					],
+					[
+						"blaireau",
+						"neutre",
+						12,
+						14
+					],
+					[
+						"pangolin",
+						"proie",
+						12,
+						14
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#5a5a3e"
+			}
+		},
+		"etage_3/crevasses": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"rocher",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#5a4e44",
+			"decor": [
+				"gravats",
+				"caillou",
+				"champignons",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#5a5a3e",
+			"nom": "Crevasses",
+			"graine": 3102,
+			"sol": "#4a443f",
+			"groupes": [
+				"terre_pangolins",
+				"terre_blaireaux"
+			],
+			"recompenses": [
+				{
+					"essence_terre": 1,
+					"baume": 2
+				},
+				{
+					"eclats": 130
+				},
+				{
+					"sel_courage": 1
+				}
+			],
+			"vie": {
+				"herbes": 30,
+				"fleurs": 0,
+				"plantes": 6,
+				"lucioles": 12,
+				"betes": 2,
+				"oiseaux": 0,
+				"couleur_herbe": "#6b6452",
+				"faune_sol": [
+					[
+						"tortue",
+						"proie",
+						12,
+						14
+					],
+					[
+						"blaireau",
+						"neutre",
+						12,
+						14
+					],
+					[
+						"pangolin",
+						"proie",
+						12,
+						14
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#5a5a3e"
+			}
+		},
+		"etage_3/filons": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"rocher",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#5a4e44",
+			"decor": [
+				"gravats",
+				"caillou",
+				"champignons",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#5a5a3e",
+			"nom": "Filons morts",
+			"graine": 3103,
+			"sol": "#514a43",
+			"groupes": [
+				"terre_tortues",
+				"terre_pangolins"
+			],
+			"recompenses": [
+				{
+					"grand_baume": 1,
+					"eclats": 60
+				},
+				{
+					"tonique_roc": 1,
+					"remede": 2
+				},
+				{
+					"eclats": 120
+				}
+			],
+			"vie": {
+				"herbes": 30,
+				"fleurs": 0,
+				"plantes": 6,
+				"lucioles": 12,
+				"betes": 2,
+				"oiseaux": 0,
+				"couleur_herbe": "#6b6452",
+				"faune_sol": [
+					[
+						"tortue",
+						"proie",
+						12,
+						14
+					],
+					[
+						"blaireau",
+						"neutre",
+						12,
+						14
+					],
+					[
+						"pangolin",
+						"proie",
+						12,
+						14
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#5a5a3e"
+			}
+		},
+		"etage_3/terriers": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"rocher",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#5a4e44",
+			"decor": [
+				"gravats",
+				"caillou",
+				"champignons",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#5a5a3e",
+			"nom": "Terriers",
+			"graine": 3104,
+			"sol": "#4c4640",
+			"groupes": [
+				"terre_blaireaux",
+				"terre_pangolins"
+			],
+			"recompenses": [
+				{
+					"eclats": 100,
+					"essence_terre": 1
+				},
+				{
+					"baume": 3
+				},
+				{
+					"grand_baume": 1
+				}
+			],
+			"vie": {
+				"herbes": 30,
+				"fleurs": 0,
+				"plantes": 6,
+				"lucioles": 12,
+				"betes": 2,
+				"oiseaux": 0,
+				"couleur_herbe": "#6b6452",
+				"faune_sol": [
+					[
+						"tortue",
+						"proie",
+						12,
+						14
+					],
+					[
+						"blaireau",
+						"neutre",
+						12,
+						14
+					],
+					[
+						"pangolin",
+						"proie",
+						12,
+						14
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#5a5a3e"
+			}
+		},
+		"etage_4/scories": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"gravats",
+				"rocher",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3e3330",
+			"decor": [
+				"arbre_mort",
+				"gravats",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a3a30",
+			"nom": "Champ de scories",
+			"graine": 4101,
+			"sol": "#433a36",
+			"groupes": [
+				"feu_renards",
+				"feu_milans"
+			],
+			"recompenses": [
+				{
+					"eclats": 150,
+					"grand_baume": 1
+				},
+				{
+					"tonique_force": 1
+				},
+				{
+					"eclats": 120,
+					"bandage": 1
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 20,
+				"betes": 2,
+				"oiseaux": 2,
+				"faune_sol": [
+					[
+						"renard_roux",
+						"predateur",
+						15,
+						17
+					],
+					[
+						"taureau",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"faune_air": [
+					[
+						"milan_noir",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"couleur_feuillage": "#4a3a30"
+			}
+		},
+		"etage_4/brasiers": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"gravats",
+				"rocher",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3e3330",
+			"decor": [
+				"arbre_mort",
+				"gravats",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a3a30",
+			"nom": "Brasiers",
+			"graine": 4102,
+			"sol": "#463a34",
+			"groupes": [
+				"feu_taureaux",
+				"feu_renards"
+			],
+			"recompenses": [
+				{
+					"essence_feu": 1,
+					"grand_baume": 1
+				},
+				{
+					"eclats": 170
+				},
+				{
+					"sel_courage": 1
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 20,
+				"betes": 2,
+				"oiseaux": 2,
+				"faune_sol": [
+					[
+						"renard_roux",
+						"predateur",
+						15,
+						17
+					],
+					[
+						"taureau",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"faune_air": [
+					[
+						"milan_noir",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"couleur_feuillage": "#4a3a30"
+			}
+		},
+		"etage_4/cendrier": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"gravats",
+				"rocher",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3e3330",
+			"decor": [
+				"arbre_mort",
+				"gravats",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a3a30",
+			"nom": "Cendrier",
+			"graine": 4113,
+			"sol": "#403835",
+			"groupes": [
+				"feu_milans",
+				"feu_taureaux"
+			],
+			"recompenses": [
+				{
+					"eclats": 140,
+					"baume": 2
+				},
+				{
+					"tonique_force": 1,
+					"remede": 2
+				},
+				{
+					"grand_baume": 1
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 20,
+				"betes": 2,
+				"oiseaux": 2,
+				"faune_sol": [
+					[
+						"renard_roux",
+						"predateur",
+						15,
+						17
+					],
+					[
+						"taureau",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"faune_air": [
+					[
+						"milan_noir",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"couleur_feuillage": "#4a3a30"
+			}
+		},
+		"etage_4/fumerolles": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher_anguleux",
+				"gravats",
+				"rocher",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3e3330",
+			"decor": [
+				"arbre_mort",
+				"gravats",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a3a30",
+			"nom": "Fumerolles",
+			"graine": 4114,
+			"sol": "#45403a",
+			"groupes": [
+				"feu_renards",
+				"feu_taureaux"
+			],
+			"recompenses": [
+				{
+					"eclats": 180
+				},
+				{
+					"essence_feu": 1,
+					"baume": 2
+				},
+				{
+					"grand_baume": 1,
+					"eclats": 60
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 20,
+				"betes": 2,
+				"oiseaux": 2,
+				"faune_sol": [
+					[
+						"renard_roux",
+						"predateur",
+						15,
+						17
+					],
+					[
+						"taureau",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"faune_air": [
+					[
+						"milan_noir",
+						"neutre",
+						15,
+						17
+					]
+				],
+				"couleur_feuillage": "#4a3a30"
+			}
+		},
+		"etage_5/corniches": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"pierre_taillee",
+				"rocher",
+				"buisson"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#7a7a70",
+			"decor": [
+				"pin",
+				"rocher",
+				"caillou",
+				"herbe"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#56704a",
+			"nom": "Corniches",
+			"graine": 5101,
+			"sol": "#7e8470",
+			"groupes": [
+				"vent_martinets",
+				"vent_chouettes"
+			],
+			"recompenses": [
+				{
+					"eclats": 180,
+					"grand_baume": 1
+				},
+				{
+					"tonique_vif": 1
+				},
+				{
+					"eclats": 150,
+					"bandage": 1
+				}
+			],
+			"vie": {
+				"herbes": 220,
+				"fleurs": 20,
+				"plantes": 8,
+				"papillons": 2,
+				"lucioles": 0,
+				"betes": 0,
+				"oiseaux": 5,
+				"couleur_herbe": "#7a8a5e",
+				"faune_sol": [],
+				"faune_air": [
+					[
+						"aigle_royal",
+						"neutre",
+						18,
+						20
+					],
+					[
+						"martinet_noir",
+						"proie",
+						17,
+						19
+					],
+					[
+						"chouette_effraie",
+						"neutre",
+						17,
+						19
+					]
+				],
+				"couleur_feuillage": "#56704a"
+			},
+			"bords_fermes": [
+				"nord"
+			]
+		},
+		"etage_5/eperons": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"pierre_taillee",
+				"rocher",
+				"buisson"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#7a7a70",
+			"decor": [
+				"pin",
+				"rocher",
+				"caillou",
+				"herbe"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#56704a",
+			"nom": "Éperons",
+			"graine": 5102,
+			"sol": "#7a806e",
+			"groupes": [
+				"vent_aigles",
+				"vent_martinets"
+			],
+			"recompenses": [
+				{
+					"essence_vent": 1,
+					"grand_baume": 1
+				},
+				{
+					"eclats": 200
+				},
+				{
+					"sel_courage": 1,
+					"baume": 2
+				}
+			],
+			"vie": {
+				"herbes": 220,
+				"fleurs": 20,
+				"plantes": 8,
+				"papillons": 2,
+				"lucioles": 0,
+				"betes": 0,
+				"oiseaux": 5,
+				"couleur_herbe": "#7a8a5e",
+				"faune_sol": [],
+				"faune_air": [
+					[
+						"aigle_royal",
+						"neutre",
+						18,
+						20
+					],
+					[
+						"martinet_noir",
+						"proie",
+						17,
+						19
+					],
+					[
+						"chouette_effraie",
+						"neutre",
+						17,
+						19
+					]
+				],
+				"couleur_feuillage": "#56704a"
+			},
+			"bords_fermes": [
+				"sud"
+			]
+		},
+		"etage_5/cols": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"pierre_taillee",
+				"rocher",
+				"buisson"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#7a7a70",
+			"decor": [
+				"pin",
+				"rocher",
+				"caillou",
+				"herbe"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#56704a",
+			"nom": "Cols venteux",
+			"graine": 5103,
+			"sol": "#808672",
+			"groupes": [
+				"vent_chouettes",
+				"vent_aigles"
+			],
+			"recompenses": [
+				{
+					"eclats": 170,
+					"remede": 3
+				},
+				{
+					"tonique_vif": 1
+				},
+				{
+					"grand_baume": 2
+				}
+			],
+			"vie": {
+				"herbes": 220,
+				"fleurs": 20,
+				"plantes": 8,
+				"papillons": 2,
+				"lucioles": 0,
+				"betes": 0,
+				"oiseaux": 5,
+				"couleur_herbe": "#7a8a5e",
+				"faune_sol": [],
+				"faune_air": [
+					[
+						"aigle_royal",
+						"neutre",
+						18,
+						20
+					],
+					[
+						"martinet_noir",
+						"proie",
+						17,
+						19
+					],
+					[
+						"chouette_effraie",
+						"neutre",
+						17,
+						19
+					]
+				],
+				"couleur_feuillage": "#56704a"
+			}
+		},
+		"etage_5/aires": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"rocher",
+				"pierre_taillee",
+				"rocher",
+				"buisson"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#7a7a70",
+			"decor": [
+				"pin",
+				"rocher",
+				"caillou",
+				"herbe"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#56704a",
+			"nom": "Aires des aigles",
+			"graine": 5104,
+			"sol": "#7c826c",
+			"groupes": [
+				"vent_martinets",
+				"vent_aigles"
+			],
+			"recompenses": [
+				{
+					"eclats": 220
+				},
+				{
+					"essence_vent": 1,
+					"baume": 2
+				},
+				{
+					"grand_baume": 1,
+					"eclats": 80
+				}
+			],
+			"vie": {
+				"herbes": 220,
+				"fleurs": 20,
+				"plantes": 8,
+				"papillons": 2,
+				"lucioles": 0,
+				"betes": 0,
+				"oiseaux": 5,
+				"couleur_herbe": "#7a8a5e",
+				"faune_sol": [],
+				"faune_air": [
+					[
+						"aigle_royal",
+						"neutre",
+						18,
+						20
+					],
+					[
+						"martinet_noir",
+						"proie",
+						17,
+						19
+					],
+					[
+						"chouette_effraie",
+						"neutre",
+						17,
+						19
+					]
+				],
+				"couleur_feuillage": "#56704a"
+			}
+		},
+		"etage_6/bobines": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"mur_galerie",
+				"pilier",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4a4a58",
+			"decor": [
+				"gravats",
+				"pilier",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a5a4a",
+			"nom": "Bobines",
+			"graine": 6111,
+			"sol": "#5a5a62",
+			"groupes": [
+				"foudre_hermines",
+				"foudre_boucs"
+			],
+			"recompenses": [
+				{
+					"eclats": 210,
+					"grand_baume": 1
+				},
+				{
+					"tonique_esprit": 1
+				},
+				{
+					"eclats": 170,
+					"bandage": 1
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 10,
+				"betes": 3,
+				"oiseaux": 0,
+				"faune_sol": [
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					],
+					[
+						"bouc",
+						"neutre",
+						21,
+						23
+					],
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#4a5a4a"
+			}
+		},
+		"etage_6/conduits": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"mur_galerie",
+				"pilier",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4a4a58",
+			"decor": [
+				"gravats",
+				"pilier",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a5a4a",
+			"nom": "Conduits",
+			"graine": 6102,
+			"sol": "#56565e",
+			"groupes": [
+				"foudre_anguilles",
+				"foudre_hermines"
+			],
+			"recompenses": [
+				{
+					"essence_foudre": 1,
+					"grand_baume": 1
+				},
+				{
+					"eclats": 240
+				},
+				{
+					"phenix_cendre": 1
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 10,
+				"betes": 3,
+				"oiseaux": 0,
+				"faune_sol": [
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					],
+					[
+						"bouc",
+						"neutre",
+						21,
+						23
+					],
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#4a5a4a"
+			}
+		},
+		"etage_6/relais": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"mur_galerie",
+				"pilier",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4a4a58",
+			"decor": [
+				"gravats",
+				"pilier",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a5a4a",
+			"nom": "Relais",
+			"graine": 6103,
+			"sol": "#5c5c64",
+			"groupes": [
+				"foudre_boucs",
+				"foudre_anguilles"
+			],
+			"recompenses": [
+				{
+					"eclats": 200,
+					"remede": 3
+				},
+				{
+					"tonique_esprit": 1,
+					"baume": 2
+				},
+				{
+					"grand_baume": 2
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 10,
+				"betes": 3,
+				"oiseaux": 0,
+				"faune_sol": [
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					],
+					[
+						"bouc",
+						"neutre",
+						21,
+						23
+					],
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#4a5a4a"
+			}
+		},
+		"etage_6/ferrailles": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"mur_galerie",
+				"pilier",
+				"gravats",
+				"rocher_anguleux"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4a4a58",
+			"decor": [
+				"gravats",
+				"pilier",
+				"caillou",
+				"rocher_anguleux"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4a5a4a",
+			"nom": "Ferrailles",
+			"graine": 6104,
+			"sol": "#58585f",
+			"groupes": [
+				"foudre_hermines",
+				"foudre_anguilles"
+			],
+			"recompenses": [
+				{
+					"eclats": 260
+				},
+				{
+					"essence_foudre": 1,
+					"sel_courage": 1
+				},
+				{
+					"grand_baume": 1,
+					"eclats": 90
+				}
+			],
+			"vie": {
+				"herbes": 0,
+				"fleurs": 0,
+				"plantes": 0,
+				"lucioles": 10,
+				"betes": 3,
+				"oiseaux": 0,
+				"faune_sol": [
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					],
+					[
+						"bouc",
+						"neutre",
+						21,
+						23
+					],
+					[
+						"hermine",
+						"proie",
+						20,
+						22
+					]
+				],
+				"faune_air": [],
+				"couleur_feuillage": "#4a5a4a"
+			}
+		},
+		"etage_7/hautes_herbes": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4e6a32",
+			"decor": [
+				"arbre",
+				"rocher",
+				"fleurs",
+				"herbe",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4e6e30",
+			"nom": "Hautes herbes",
+			"graine": 7101,
+			"sol": "#76824e",
+			"groupes": [
+				"faune_loups",
+				"faune_sangliers"
+			],
+			"recompenses": [
+				{
+					"eclats": 250,
+					"grand_baume": 1
+				},
+				{
+					"tonique_force": 1
+				},
+				{
+					"eclats": 200,
+					"bandage": 1
+				}
+			],
+			"vie": {
+				"herbes": 480,
+				"fleurs": 100,
+				"plantes": 24,
+				"papillons": 6,
+				"lucioles": 2,
+				"betes": 3,
+				"oiseaux": 0,
+				"couleur_herbe": "#6e8a3e",
+				"faune_sol": [
+					[
+						"loup_gris",
+						"predateur",
+						24,
+						26
+					],
+					[
+						"ours_brun",
+						"neutre",
+						25,
+						27
+					],
+					[
+						"sanglier",
+						"predateur",
+						24,
+						26
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_7/tanieres": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4e6a32",
+			"decor": [
+				"arbre",
+				"rocher",
+				"fleurs",
+				"herbe",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4e6e30",
+			"nom": "Tanières",
+			"graine": 7102,
+			"sol": "#70804a",
+			"groupes": [
+				"faune_ours",
+				"faune_loups"
+			],
+			"recompenses": [
+				{
+					"essence_faune": 1,
+					"grand_baume": 1
+				},
+				{
+					"eclats": 280
+				},
+				{
+					"elixir": 1
+				}
+			],
+			"vie": {
+				"herbes": 480,
+				"fleurs": 100,
+				"plantes": 24,
+				"papillons": 6,
+				"lucioles": 2,
+				"betes": 3,
+				"oiseaux": 0,
+				"couleur_herbe": "#6e8a3e",
+				"faune_sol": [
+					[
+						"loup_gris",
+						"predateur",
+						24,
+						26
+					],
+					[
+						"ours_brun",
+						"neutre",
+						25,
+						27
+					],
+					[
+						"sanglier",
+						"predateur",
+						24,
+						26
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_7/pierres_levees": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4e6a32",
+			"decor": [
+				"arbre",
+				"rocher",
+				"fleurs",
+				"herbe",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4e6e30",
+			"nom": "Pierres levées",
+			"graine": 7103,
+			"sol": "#7a8652",
+			"groupes": [
+				"faune_sangliers",
+				"faune_ours"
+			],
+			"recompenses": [
+				{
+					"eclats": 240,
+					"remede": 3
+				},
+				{
+					"sel_courage": 1,
+					"baume": 2
+				},
+				{
+					"grand_baume": 2
+				}
+			],
+			"vie": {
+				"herbes": 480,
+				"fleurs": 100,
+				"plantes": 24,
+				"papillons": 6,
+				"lucioles": 2,
+				"betes": 3,
+				"oiseaux": 0,
+				"couleur_herbe": "#6e8a3e",
+				"faune_sol": [
+					[
+						"loup_gris",
+						"predateur",
+						24,
+						26
+					],
+					[
+						"ours_brun",
+						"neutre",
+						25,
+						27
+					],
+					[
+						"sanglier",
+						"predateur",
+						24,
+						26
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_7/sentes": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#4e6a32",
+			"decor": [
+				"arbre",
+				"rocher",
+				"fleurs",
+				"herbe",
+				"pierre_taillee"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4e6e30",
+			"nom": "Sentes des troupeaux",
+			"graine": 7104,
+			"sol": "#74804c",
+			"groupes": [
+				"faune_loups",
+				"faune_ours"
+			],
+			"recompenses": [
+				{
+					"eclats": 320
+				},
+				{
+					"essence_faune": 1,
+					"tonique_force": 1
+				},
+				{
+					"grand_baume": 1,
+					"eclats": 100
+				}
+			],
+			"vie": {
+				"herbes": 480,
+				"fleurs": 100,
+				"plantes": 24,
+				"papillons": 6,
+				"lucioles": 2,
+				"betes": 3,
+				"oiseaux": 0,
+				"couleur_herbe": "#6e8a3e",
+				"faune_sol": [
+					[
+						"loup_gris",
+						"predateur",
+						24,
+						26
+					],
+					[
+						"ours_brun",
+						"neutre",
+						25,
+						27
+					],
+					[
+						"sanglier",
+						"predateur",
+						24,
+						26
 					]
 				],
 				"faune_air": []

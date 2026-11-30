@@ -123,7 +123,7 @@ func _boucle_combat() -> void:
 		_ecrire("[color=#%s]Condition de l'Écho : vaincre %s. Sinon, il se dissipe sans rien laisser.[/color]" % [C_OR.to_html(false), str(_echo.get("condition", {}).get("texte", ""))])
 	if Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("fosse_sans_fond", false):
 		_ecrire("[color=#%s]Fosse sans fond : manche %d. Les blessures restent d'une manche à l'autre.[/color]" % [C_OR.to_html(false), int(Partie.drapeaux.get("fosse_sf_manche", 0)) + 1])
-	await get_tree().create_timer(0.8).timeout
+	await _attendre(0.8)
 	if _victoire_immediate():
 		return
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
@@ -207,7 +207,7 @@ func _boucle_combat() -> void:
 		await _verifier_phases()
 		_maj_interface()
 		_verifier_fin()
-		await get_tree().create_timer(0.35).timeout
+		await _attendre(0.35)
 
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
@@ -282,7 +282,7 @@ func _moral_debut_tour(c) -> bool:
 	else:
 		_bulle(c, "Panique", C_DEBUFF)
 		_ecrire("%s panique (%d %%) et perd son tour." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
-	await get_tree().create_timer(0.6).timeout
+	await _attendre(0.6)
 	return false
 
 
@@ -307,7 +307,9 @@ func _tour_joueur(c) -> void:
 		_fusionner(c)
 	# Combat automatique : le héros et sa créature jouent seuls (meilleure action prévue).
 	if _auto and not Partie.simulation and Partie.controleur(proprio) == "local":
-		await get_tree().create_timer(0.3).timeout
+		_suivre_progres_auto()
+	if _auto and not Partie.simulation and Partie.controleur(proprio) == "local":
+		await _attendre(0.3)
 		await _executer_action(_action_auto(c))
 		return
 	_cat_menu = ""
@@ -419,7 +421,7 @@ func _appel_gardien(acteur, gid: String) -> void:
 			for e in a.get("effets", []):
 				x.ajouter_effet(e, x == acteur)
 	_maj_interface()
-	await get_tree().create_timer(0.8).timeout
+	await _attendre(0.8)
 
 
 func _soumettre_objet(c, id_comp: String, ic: int) -> bool:
@@ -525,7 +527,7 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
 		C_BUFF.to_html(false), ", ".join(textes), int(Partie.inventaire.get(id_objet, 0))])
 	_maj_interface()
-	await get_tree().create_timer(0.45).timeout
+	await _attendre(0.45)
 
 
 ## Combien de cet objet le héros peut encore sortir de sa besace ce combat (sac, emplacement, 5 par combat).
@@ -625,7 +627,7 @@ func _relais(sortante, i: int) -> void:
 	_bulle(nouv, "Relais", C_ALLIE, 1.0)
 	Sons.jouer("effet")
 	_maj_interface()
-	await get_tree().create_timer(0.6).timeout
+	await _attendre(0.6)
 
 
 func _menu_cibles_objet(c, id: String) -> void:
@@ -704,7 +706,7 @@ func _lourde(acteur, comp: Dictionary) -> void:
 
 
 func _tour_ennemi(c) -> void:
-	await get_tree().create_timer(0.5).timeout
+	await _attendre(0.5)
 	# Un héros possédé ou confus joue au hasard (il ne se contrôle plus).
 	if c.camp == "heros" and not c.allie:
 		await _tour_aleatoire(c)
@@ -799,7 +801,7 @@ func _charge_gardien(c) -> bool:
 	_bulle(c, "Charge !", C_ENNEMI, 1.2)
 	_secouer(c)
 	_maj_interface()
-	await get_tree().create_timer(1.2).timeout
+	await _attendre(1.2)
 	return true
 
 
@@ -897,11 +899,11 @@ func _fin_combat(victoire: bool) -> void:
 	for t in [fin_echo, fin_fosse] + fin_defis:
 		if t != "":
 			_ecrire(t)
-	await get_tree().create_timer(1.5).timeout
+	await _attendre(1.5)
 	if victoire:
 		await _experience()
 	else:
-		await get_tree().create_timer(1.0).timeout
+		await _attendre(1.0)
 	await _alignement_fin()
 	if Partie.exigeant and not await _exigeant_fin(victoire):
 		Partie.rompre_pacte(get_tree())
@@ -1139,14 +1141,14 @@ func _exigeant_fin(victoire: bool) -> bool:
 	_banniere.text = "Le Pacte est rompu"
 	_banniere.add_theme_color_override("font_color", C_ENNEMI)
 	await _annonce_exigeant(lignes)
-	await get_tree().create_timer(2.0).timeout
+	await _attendre(2.0)
 	return false
 
 
 func _annonce_exigeant(lignes: PackedStringArray) -> void:
 	for l in lignes:
 		_ecrire(l)
-	await get_tree().create_timer(1.2 + 0.6 * lignes.size()).timeout
+	await _attendre(1.2 + 0.6 * lignes.size())
 
 
 ## Après une victoire, le groupe garde ses blessures. Un héros à terre se relève à 1 PV.
@@ -1196,7 +1198,7 @@ func _repousse(c) -> void:
 	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%s %% de ses PV max%s)." % [c.nom, Elements.couleur("flore").to_html(false),
 		gain, _virgule(part * 100.0), ", nourrie par ses racines" if renforts_vivants and ph.has("repousse_renforts") else ""])
 	_maj_interface()
-	await get_tree().create_timer(0.5).timeout
+	await _attendre(0.5)
 
 
 # --- Alignement en combat (donnees/alignement.json) ---
@@ -1346,7 +1348,7 @@ func _verifier_phases() -> void:
 			if not renforts.is_empty():
 				_invoquer(c, renforts)
 			_maj_interface()
-			await get_tree().create_timer(1.4).timeout
+			await _attendre(1.4)
 			var t := create_tween()
 			t.tween_property(_banniere, "modulate:a", 0.0, 0.4)
 			t.tween_callback(func(): _banniere.visible = false)
@@ -2072,7 +2074,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				_bulle(cible, "Purifié", C_BUFF, 0.9)
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
 	_maj_interface()
-	await get_tree().create_timer(0.45).timeout
+	await _attendre(0.45)
 
 
 ## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi.
@@ -2419,7 +2421,7 @@ func _blessure_grave(cible) -> void:
 	_bulle(cible, b.get("nom", id), C_DEBUFF, 1.6)
 	_ecrire("[color=#%s]Blessure grave : %s subit %s (%s, %.1f %%).[/color]" % [C_DEBUFF.to_html(false), cible.nom, str(b.get("nom", id)).to_lower(), b.get("desc", ""), pct])
 	_maj_interface()
-	await get_tree().create_timer(0.4).timeout
+	await _attendre(0.4)
 
 
 # --- Statuts (Règles du Pacte) : sommeil, paralysie, confusion, silence, aveuglé ---
@@ -2434,7 +2436,7 @@ func _statut_bloque(c) -> bool:
 		_bulle(c, "Endormi", C_DEBUFF, 0.8)
 		_ecrire("%s dort et ne joue pas (un coup le réveille)." % c.nom)
 		_maj_interface()
-		await get_tree().create_timer(0.6).timeout
+		await _attendre(0.6)
 		return true
 	if c.modificateur("paralysie") > 0.0:
 		var chance := float(_regles_statuts().get("paralysie_chance", 50))
@@ -2442,7 +2444,7 @@ func _statut_bloque(c) -> bool:
 			_bulle(c, "Paralysé", C_DEBUFF, 0.8)
 			_ecrire("%s est paralysé et perd son tour (%d %%)." % [c.nom, int(chance)])
 			_maj_interface()
-			await get_tree().create_timer(0.6).timeout
+			await _attendre(0.6)
 			return true
 	return false
 
@@ -2473,7 +2475,7 @@ func _sonne(c) -> bool:
 	_bulle(c, "Sonné", C_DEBUFF, 0.8)
 	_ecrire("%s est sonné et perd son tour." % c.nom)
 	_maj_interface()
-	await get_tree().create_timer(0.6).timeout
+	await _attendre(0.6)
 	return true
 
 
@@ -3138,8 +3140,36 @@ func _basculer_vitesse() -> void:
 	_maj_aide()
 
 
+## Combat automatique sans issue (l'ennemi regagne tout ce qu'on lui prend, on se soigne en boucle) :
+## après AUTO_TOURS_SANS_PROGRES tours sans que les PV ennemis descendent sous leur plus bas,
+## l'automatique rend la main au joueur. Confort seulement : rien ne change dans le combat.
+const AUTO_TOURS_SANS_PROGRES := 12
+var _auto_pv_min := INF
+var _auto_sans_progres := 0
+
+
+func _suivre_progres_auto() -> void:
+	var pv := 0.0
+	for x in combattants:
+		if x.camp != "heros" and x.vivant():
+			pv += float(x.pv)
+	if pv < _auto_pv_min - 0.5:
+		_auto_pv_min = pv
+		_auto_sans_progres = 0
+		return
+	_auto_sans_progres += 1
+	if _auto_sans_progres >= AUTO_TOURS_SANS_PROGRES:
+		_auto = false
+		_auto_sans_progres = 0
+		_auto_pv_min = INF
+		_ecrire("[color=#%s]Combat automatique arrêté : l'ennemi n'a rien perdu depuis %d tours. À toi de jouer.[/color]" % [C_GRIS.to_html(false), AUTO_TOURS_SANS_PROGRES])
+		_maj_aide()
+
+
 func _basculer_auto() -> void:
 	_auto = not _auto
+	_auto_sans_progres = 0
+	_auto_pv_min = INF
 	Options.changer("combat_auto", _auto)
 	_ecrire("[color=#%s]Combat automatique : %s.[/color]" % [C_GRIS.to_html(false), "oui" if _auto else "non"])
 	_maj_aide()
@@ -3871,7 +3901,7 @@ func _ressenti_coup(critique: bool) -> void:
 	if not _arret_en_cours and not Partie.simulation and not bool(Options.valeur("animations_reduites")):
 		_arret_en_cours = true
 		Engine.time_scale = 0.05
-		await get_tree().create_timer(0.11 if critique else 0.05, true, false, true).timeout
+		await _attendre(0.11 if critique else 0.05, true, false, true)
 		# On reprend à la vitesse choisie (×2 ou ×4 compris).
 		Engine.time_scale = float(_vitesse())
 		_arret_en_cours = false
@@ -4970,3 +5000,15 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 			for e in comp.get("effets", []):
 				_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)
 	_apercu_desc.text = "%s : calcul complet" % Controles.touche("carte")
+
+
+## Attente du combat. Si l'arène a quitté l'arbre (retour au monde, menu, outil), la coroutine
+## s'arrête ici pour de bon : elle attend un retour qui ne vient pas et meurt avec l'arène.
+## Mêmes paramètres que SceneTree.create_timer (ignore_time_scale sert pendant le ralenti des coups).
+func _attendre(secondes: float, toujours := true, physique := false, sans_echelle := false) -> void:
+	if not is_inside_tree():
+		await tree_entered
+		return
+	await get_tree().create_timer(secondes, toujours, physique, sans_echelle).timeout
+	if not is_inside_tree():
+		await tree_entered
