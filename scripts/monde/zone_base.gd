@@ -992,7 +992,9 @@ func _gravure(id: String, pos: Vector3, tourne := 0.0) -> void:
 
 
 ## Un coffre : s'ouvre une fois (drapeau coffre_<id>). contenu : {objet: quantité, "eclats": n}.
-func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> void:
+## « enferme » : le coffre est derrière un obstacle (niche des pouvoirs de terrain) ; on ne peut
+## l'ouvrir qu'une fois l'obstacle levé (appeler alors corps.get_meta("liberer")). SUIVI P-59.
+func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0, enferme := false) -> StaticBody3D:
 	var ouvert: bool = Partie.drapeaux.get("coffre_" + id, false)
 	# Les pièces de panoplie ne sont plus dans les coffres : chacune est gardée par une bête de chasse (Chasses).
 	var sans_pano := {}
@@ -1003,6 +1005,7 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	corps.rotation.y = angle
+	corps.set_meta("coffre", id)
 	# Carte du sergent (Dabrel interrogé) : les coffres non ouverts des étages 1 et 2 sont sur la carte.
 	if not ouvert and Partie.inventaire.has("carte_dabrel") and load("res://scripts/systeme/butin.gd").numero_etage(Partie.zone) <= 2:
 		carte.append({"type": "lieu", "noeud": corps, "texte": "Coffre (carte du sergent)"})
@@ -1051,9 +1054,21 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0) -> voi
 	corps.add_child(col)
 	add_child(corps)
 	if ouvert:
-		return
+		return corps
 	var ref := {}
-	ref.lieu = _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
+	var rendre_ouvrable := func() -> void:
+		if ref.has("lieu"):
+			return
+		ref.lieu = _lieu_du_coffre(id, pos, contenu, charniere, ref)
+	if enferme:
+		corps.set_meta("liberer", rendre_ouvrable)
+	else:
+		rendre_ouvrable.call()
+	return corps
+
+
+func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: Node3D, ref: Dictionary) -> Node:
+	return _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
 		Partie.drapeaux["coffre_" + id] = true
 		Sons.jouer("coffre")
 		create_tween().tween_property(charniere, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
@@ -1922,6 +1937,7 @@ func _obstacle_element(id: String, voulu: Vector3, element: String, contenu: Dic
 	var ouvert: bool = Partie.drapeaux.get("terrain_" + id, false)
 	var pv := Terrain.pouvoir(element)
 	var coul := Elements.couleur(element)
+	var coffre: StaticBody3D = null
 	if element != "faune":
 		var niche := StaticBody3D.new()
 		niche.position = pos
@@ -1940,7 +1956,7 @@ func _obstacle_element(id: String, voulu: Vector3, element: String, contenu: Dic
 			col.position = d[1]
 			niche.add_child(col)
 		_marquer_bati(pos, Vector2(3.0, 2.4), Color(0.45, 0.43, 0.42))
-		_coffre("terrain_" + id, pos + base * Vector3(0.0, 0.0, -0.35), contenu, angle)
+		coffre = _coffre("terrain_" + id, pos + base * Vector3(0.0, 0.0, -0.35), contenu, angle, not ouvert)
 	elif ouvert:
 		_coffre("terrain_" + id, pos, contenu, angle)
 	if ouvert:
@@ -1976,6 +1992,9 @@ func _obstacle_element(id: String, voulu: Vector3, element: String, contenu: Dic
 		await _dire(str(pv.get("obstacle", "")), [str(pv.get("reussite", "%s")) % nom])
 		if is_instance_valid(obstacle):
 			obstacle.queue_free()
+		# L'obstacle levé, le coffre de la niche s'ouvre enfin.
+		if coffre and is_instance_valid(coffre) and coffre.has_meta("liberer"):
+			(coffre.get_meta("liberer") as Callable).call()
 		if element == "faune":
 			_coffre("terrain_" + id, pos, contenu, angle)
 		if Terrain.obstacles_ouverts() >= Donnees.table("terrain", "obstacles").size():

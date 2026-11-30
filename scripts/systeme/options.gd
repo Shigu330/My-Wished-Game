@@ -14,7 +14,10 @@ const DEFAUTS := {
 	"resolution": "1280x720",
 	"ombres": 2,  # 0 = aucune, 1 = douces (légères), 2 = nettes
 	"images_max": 60,  # 0 = sans limite
-	"sensibilite_camera": 100,
+	"sensibilite_camera": 100,  # clavier et manette
+	"sensibilite_souris": 100,
+	"inverser_camera_x": false,
+	"inverser_camera_y": false,
 	"animations_reduites": false,
 	"tremblements_reduits": false,
 	"symboles_elements": true,
@@ -192,3 +195,7 @@ static func vitesse_texte() -> float:
 ## Multiplicateur de la caméra (rotation au stick droit / aux touches).
 static func sensibilite() -> float:
 	return clampf(float(valeur("sensibilite_camera")) / 100.0, 0.25, 3.0)
+
+
+static func sensibilite_souris() -> float:
+	return clampf(float(valeur("sensibilite_souris", 100)) / 100.0, 0.25, 3.0)

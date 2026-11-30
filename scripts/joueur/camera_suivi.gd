@@ -2,8 +2,13 @@ extends Camera3D
 ## Caméra de dessus inclinée qui suit le héros en douceur.
 ## Un décor qui passe entre elle et le héros (arbre, toit…) devient transparent.
 ## Un mur ou une maison qui la gênerait (surtout caméra basse) la fait avancer devant lui.
-## Elle tourne autour du héros : touches « camera_gauche/droite », stick droit, ou clic droit
-## maintenu + souris. La vitesse suit le réglage « Sensibilité de la caméra ».
+## Elle tourne autour du héros comme dans les jeux d'action-aventure récents (SUIVI P-58) :
+## « camera_droite » (E en AZERTY) ou le stick droit vers la droite tourne la VUE vers la droite ;
+## clic droit maintenu : le curseur disparaît et la souris oriente la caméra dans les deux axes
+## (droite = regarder à droite, haut = regarder vers l'horizon) ; la molette rapproche ou éloigne.
+## Réglages : sensibilité clavier/manette, sensibilité souris, inversion de chaque axe (Options).
+## La caméra suit le héros en douceur, mais tourne sans retard : elle reste toujours sur le cercle
+## autour de lui (avant, elle coupait à travers le cercle et traînait derrière la souris).
 
 const Options := preload("res://scripts/systeme/options.gd")
 ## Vitesse de rotation (radians par seconde) à sensibilité 100 %.
@@ -16,6 +21,13 @@ static var angle := 0.0
 static var inclinaison := 45.0
 const INCLINAISON_MIN := 20.0
 const INCLINAISON_MAX := 60.0
+## Rapprocher / éloigner (molette) : facteur de distance, gardé d'une zone à l'autre.
+static var zoom := 1.0
+const ZOOM_MIN := 0.65
+const ZOOM_MAX := 1.5
+## Souris à sensibilité 100 % : radians par pixel (horizontal), degrés par pixel (vertical).
+const SOURIS_RAD_PAR_PIXEL := 0.0045
+const SOURIS_DEG_PAR_PIXEL := 0.18
 
 @export var cible: Node3D
 @export var decalage := Vector3(0.0, 5.5, 5.5)
@@ -27,10 +39,15 @@ const INCLINAISON_MAX := 60.0
 var _estompes: Array = []
 ## Décors cachés en entier (la caméra est dedans).
 var _caches_entiers: Array = []
+## Point suivi (le héros, lissé) : la caméra tourne autour de lui.
+var _pivot := Vector3.ZERO
+## Clic droit maintenu : la souris oriente la caméra (curseur capturé).
+var _souris_capturee := false
 
 
 func _ready() -> void:
 	if cible:
+		_pivot = cible.global_position
 		global_position = cible.global_position + _decalage()
 		look_at(cible.global_position + Vector3(0.0, 0.9, 0.0))
 
@@ -38,20 +55,28 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not cible:
 		return
+	if get_tree().paused:
+		_liberer_souris()
 	if InputMap.has_action("camera_gauche") and not get_tree().paused:
-		angle += Input.get_axis("camera_gauche", "camera_droite") * VITESSE_ROTATION * Options.sensibilite() * delta
+		tourner_vue(Input.get_axis("camera_gauche", "camera_droite") * VITESSE_ROTATION * Options.sensibilite() * delta
+			* (-1.0 if Options.valeur("inverser_camera_x", false) else 1.0))
 	if InputMap.has_action("camera_haut") and not get_tree().paused:
-		inclinaison = clampf(inclinaison + Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta, INCLINAISON_MIN, INCLINAISON_MAX)
-	var vise := cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0)
+		incliner(Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta
+			* (-1.0 if Options.valeur("inverser_camera_y", false) else 1.0))
+	# Le héros est suivi en douceur ; l'orbite, elle, s'applique tout de suite autour de ce point.
+	_pivot = _pivot.lerp(cible.global_position, 1.0 - exp(-reactivite * 1.5 * delta))
+	if _pivot.distance_to(cible.global_position) > 6.0:
+		_pivot = cible.global_position  # passage de zone, téléportation
+	var vise := _pivot + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0)
 	var depuis_h := cible.global_position + Vector3(0.0, 1.2, 0.0)
-	var voulu := cible.global_position + _decalage()
+	var voulu := _pivot + _decalage()
 	var libre := _sans_obstacle(depuis_h, voulu)
 	# Obstacle tout près (tente, mur) : plutôt que de coller la caméra au héros, elle monte par-dessus,
 	# comme une caméra de Zelda. On essaie des inclinaisons plus hautes, la première dégagée gagne.
 	if not libre.is_equal_approx(voulu) and depuis_h.distance_to(libre) < depuis_h.distance_to(voulu) * 0.6:
 		var meilleur := libre
 		for plus in [12.0, 24.0, 36.0, 50.0]:
-			var essai := cible.global_position + _decalage(minf(inclinaison + plus, 80.0))
+			var essai := _pivot + _decalage(minf(inclinaison + plus, 80.0))
 			var l2 := _sans_obstacle(depuis_h, essai)
 			if l2.is_equal_approx(essai):
 				meilleur = essai
@@ -61,7 +86,7 @@ func _process(delta: float) -> void:
 		voulu = meilleur
 		libre = meilleur
 	if libre.is_equal_approx(voulu):
-		global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
+		global_position = voulu
 	else:
 		# Un obstacle : on avance tout de suite devant lui (jamais d'image prise dans un mur).
 		var depuis := cible.global_position + Vector3(0.0, 1.2, 0.0)
@@ -78,7 +103,7 @@ func _decalage(incl := -1.0) -> Vector3:
 	if incl < 0.0:
 		incl = inclinaison
 	# Même distance que la vue d'origine (un peu plus loin quand on regarde l'horizon).
-	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(incl, INCLINAISON_MIN, 45.0)))
+	var dist := decalage.length() * zoom * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(incl, INCLINAISON_MIN, 45.0)))
 	var a := deg_to_rad(incl)
 	var d := Vector3(0.0, sin(a), cos(a)) * dist
 	return d.rotated(Vector3.UP, angle)
@@ -155,14 +180,54 @@ func _est_mince(corps: Node) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) and not get_tree().paused:
-		angle -= event.relative.x * 0.006 * Options.sensibilite()
-	# Molette : incliner la caméra (vers l'horizon ou vers le dessus).
-	if event is InputEventMouseButton and event.pressed and not get_tree().paused:
+	if get_tree().paused:
+		return
+	# Clic droit maintenu : la souris oriente la caméra, sans curseur qui bute au bord de l'écran.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			_souris_capturee = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			_liberer_souris()
+	if event is InputEventMouseMotion and (_souris_capturee or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT)):
+		orienter_souris(event.relative)
+	# Molette : rapprocher ou éloigner la caméra.
+	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			inclinaison = clampf(inclinaison - 3.0, INCLINAISON_MIN, INCLINAISON_MAX)
+			zoom = clampf(zoom - 0.06, ZOOM_MIN, ZOOM_MAX)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			inclinaison = clampf(inclinaison + 3.0, INCLINAISON_MIN, INCLINAISON_MAX)
+			zoom = clampf(zoom + 0.06, ZOOM_MIN, ZOOM_MAX)
+
+
+## Tourne la vue : positif = la vue tourne vers la droite (la caméra passe sur la gauche du héros).
+static func tourner_vue(radians: float) -> void:
+	angle -= radians
+
+
+## Incline la vue : positif = regarder de plus haut (vers le dessus), négatif = vers l'horizon.
+static func incliner(degres: float) -> void:
+	inclinaison = clampf(inclinaison + degres, INCLINAISON_MIN, INCLINAISON_MAX)
+
+
+## Mouvement de souris (pixels) : droite = regarder à droite, haut = regarder vers l'horizon
+## (sauf axes inversés dans les Options).
+static func orienter_souris(relatif: Vector2) -> void:
+	var s := Options.sensibilite_souris()
+	var sx := -1.0 if Options.valeur("inverser_camera_x", false) else 1.0
+	var sy := -1.0 if Options.valeur("inverser_camera_y", false) else 1.0
+	tourner_vue(relatif.x * SOURIS_RAD_PAR_PIXEL * s * sx)
+	incliner(relatif.y * SOURIS_DEG_PAR_PIXEL * s * sy)
+
+
+func _liberer_souris() -> void:
+	if _souris_capturee:
+		_souris_capturee = false
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _exit_tree() -> void:
+	_liberer_souris()
 
 
 ## Estompe les décors du groupe « estompable » qui coupent la ligne caméra → héros.

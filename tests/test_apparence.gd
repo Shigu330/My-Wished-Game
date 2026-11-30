@@ -2,11 +2,13 @@
 ## Lancer : godot --headless --path . -s tests/test_apparence.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options (Partie.sans_sauvegarde = true).
-## Les tests sur le vrai modèle (.vrm) sont sautés s'il manque (copie sans Git LFS).
+## Les 4 tests sur le vrai modèle (.vrm) sont « SAUTÉS » s'il manque (copie sans Git LFS) :
+## comptés à part, jamais réussis (voir tests/lancer_tests.gd).
 extends SceneTree
 
 var D; var P; var Pe
 var ok := 0
+var sautes := 0
 var echecs: PackedStringArray = []
 
 
@@ -25,7 +27,7 @@ func _initialize() -> void:
 	_modele()
 	await _menu()
 	P.reinitialiser()
-	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
+	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
 	quit(1 if echecs.size() > 0 else 0)
@@ -129,7 +131,10 @@ func _texture() -> void:
 ## Sur le vrai modèle : les matériaux des cheveux sont teints, la peau ne bouge pas.
 func _modele() -> void:
 	if not ResourceLoader.exists("res://assets/personnages/lys.vrm") or load("res://assets/personnages/lys.vrm") == null:
-		print("(modèle .vrm absent : tests du modèle sautés)")
+		for nom in ["Cheveux : couleur blanche posée (1)", "Cheveux : couleur blanche posée (2)",
+				"Les deux matériaux de cheveux sont teints", "La peau n'est pas teinte"]:
+			sautes += 1
+			print("SAUTÉ  %s  (modèle .vrm absent : Git LFS)" % nom)
 		return
 	P.changer_apparence("lys", "cheveux", "blanc")
 	var m: Node3D = Pe.creer(Pe.apparence_combattant("lys"), true, "lys")
