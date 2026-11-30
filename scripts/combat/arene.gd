@@ -188,6 +188,7 @@ func _boucle_combat() -> void:
 		_maj_interface()
 		_placer_anneau(_anneau_actif, c)
 		if not c.gardien.is_empty():
+			_embraser(c)
 			await _repousse(c)
 		else:
 			_repousse_flore(c)
@@ -1179,9 +1180,63 @@ func _phase_de(c) -> Dictionary:
 	return phases[c.phase] if c.phase < phases.size() else {}
 
 
+## Embrasement (choix de jonathan du 30/11, SUIVI P-35) : un combat de gardien ne dure jamais sans fin.
+## Passé un certain temps de combat, la repousse du gardien s'arrête, et à chacun de ses tours suivants il gagne
+## « bonus_par_tour » d'Attaque et de Magie, cumulés. Le combat finit toujours, et il devient plus dur,
+## jamais plus facile. Le temps se compte en tours d'un combattant de Vitesse 10 (« apres_tours ») : un
+## gardien rapide joue plus souvent, il lui faut donc plus de tours (Haute-Aile, Vitesse 20 : deux fois plus).
+## Réglable par gardien : combattants.json › <gardien> › gardien › embrasement.
+const EMBRASEMENT := {"apres_tours": 90, "bonus_par_tour": 0.10}
+const VITESSE_REFERENCE := 10.0
+
+
+func _reglage_embrasement(c) -> Dictionary:
+	var r := EMBRASEMENT.duplicate()
+	r.merge(c.gardien.get("embrasement", {}), true)
+	return r
+
+
+## Tours que le gardien a commencés dans ce combat.
+func _tours_gardien(c) -> int:
+	return int(c.get_meta("tours_gardien", 0))
+
+
+## Nombre de ses propres tours après lequel le gardien s'embrase (selon sa Vitesse de base).
+func seuil_embrasement(c) -> int:
+	var vit := maxf(1.0, float(c.vitesse))
+	return int(ceil(float(_reglage_embrasement(c).apres_tours) * vit / VITESSE_REFERENCE))
+
+
+func embrase(c) -> bool:
+	return not c.gardien.is_empty() and _tours_gardien(c) > seuil_embrasement(c)
+
+
+## Au début du tour du gardien : compte ses tours, puis l'embrase une fois le seuil passé.
+func _embraser(c) -> void:
+	if not c.vivant():
+		return
+	var n := _tours_gardien(c) + 1
+	c.set_meta("tours_gardien", n)
+	var r := _reglage_embrasement(c)
+	var seuil := seuil_embrasement(c)
+	var k := n - seuil
+	if k <= 0:
+		return
+	var bonus := float(r.bonus_par_tour) * k
+	for st in ["attaque", "magie"]:
+		c.ajouter_effet({"id": "embrasement_" + st, "nom": "Embrasé", "stat": st, "valeur": bonus, "tours": 999}, true)
+	_bulle(c, "Embrasé +%d %%" % int(round(bonus * 100.0)), C_DEBUFF)
+	if k == 1:
+		_ecrire("[color=#%s]%s s'embrase : le combat dure depuis %d de ses tours. Plus de repousse, et +%d %% d'Attaque et de Magie à chacun de ses tours.[/color]" % [
+			Elements.couleur("feu").to_html(false), c.nom, seuil, int(round(float(r.bonus_par_tour) * 100.0))])
+	else:
+		_ecrire("%s · Embrasé : Attaque et Magie +%d %%." % [c.nom, int(round(bonus * 100.0))])
+	_maj_interface()
+
+
 ## Repousse au début du tour du gardien, en clair : « Repousse +31 PV (5 %) ».
 func _repousse(c) -> void:
-	if not c.vivant():
+	if not c.vivant() or embrase(c):
 		return
 	var ph := _phase_de(c)
 	var part := float(ph.get("repousse", 0.0))
