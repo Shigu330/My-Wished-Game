@@ -9,6 +9,7 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | Dossier | Contenu | Licences | Détail |
 |---|---|---|---|
 | assets/accessoires/ | Armes et boucliers 3D | CC0 | [assets/accessoires/SOURCES.txt](assets/accessoires/SOURCES.txt) |
+| assets/accessoires/kaykit/ | Armes et bouclier — Fantasy Weapons Bits, Kay Lousberg (KayKit) | CC0 | [assets/accessoires/kaykit/SOURCES.txt](assets/accessoires/kaykit/SOURCES.txt) |
 | assets/audio/ | Musiques et bruitages | CC0, CC-BY | [assets/audio/SOURCES.txt](assets/audio/SOURCES.txt) |
 | assets/creatures/ | Bêtes 3D | CC0, CC-BY | [assets/creatures/SOURCES.txt](assets/creatures/SOURCES.txt) |
 | assets/creatures/ornements/ | Ornements des évolutions | CC0, CC-BY | [assets/creatures/ornements/SOURCES.txt](assets/creatures/ornements/SOURCES.txt) |

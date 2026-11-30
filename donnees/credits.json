@@ -4,7 +4,7 @@
 		{"titre": "Création", "lignes": ["Conception et direction : jonathan", "Programmation : Claude (Anthropic), avec jonathan"]},
 		{"titre": "Moteur", "lignes": ["Godot Engine — licence MIT · godotengine.org", "Godot VRM et MToon (addons) — V-Sekai Contributors, Masataka SUMI — licence MIT"]},
 		{"titre": "Animations", "lignes": ["Universal Animation Library — Quaternius — CC0 · quaternius.com"]},
-		{"titre": "Objets 3D", "lignes": ["Bouclier, hachette, épée, lance, arc et bâton — Quaternius — CC0 · quaternius.com, via poly.pizza"]},
+		{"titre": "Objets 3D", "lignes": ["Armes et bouclier des personnages : Fantasy Weapons Bits — Kay Lousberg (KayKit) — CC0 · kaylousberg.com", "Bouclier, hachette, épée, lance, arc et bâton (premières versions) — Quaternius — CC0 · quaternius.com, via poly.pizza"]},
 		{"titre": "Bêtes", "lignes": [
 			"Animaux, décors et monstres — Quaternius — CC0 · quaternius.com",
 			"Stylized Nature, Medieval Village et Fantasy Props MegaKits — Quaternius — CC0 · quaternius.itch.io",

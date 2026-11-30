@@ -1,12 +1,15 @@
 extends SceneTree
 ## Gros plan d'un héros et de son arme en main, de face, de profil et de trois quarts, à l'arrêt
 ## (Idle) : pour régler la prise des armes (apparences.json › position / rotation).
-## Lancer : godot --path . -s res://tests/capture_arme.gd -- <dossier de sortie> [id_heros] [animation]
+## Lancer : godot --path . -s res://tests/capture_arme.gd -- <dossier de sortie> [id_heros] [animation] [options]
+## options (séparées par des virgules) : « propre » = l'arme propre de l'apparence, sans l'équipement visible ;
+## « repos » = arme rangée (exploration).
 ## Prend arme_<id>_face.png, arme_<id>_profil.png, arme_<id>_34.png.
 var n := 0
 var sortie := "user://"
 var id := "lys"
 var anim := "Idle"
+var options: PackedStringArray = []
 var cam: Camera3D
 var modele: Node3D
 const VUES := [["face", 0.0], ["34", 45.0], ["profil", 90.0]]
@@ -20,6 +23,8 @@ func _initialize():
 		id = args[1]
 	if args.size() > 2:
 		anim = args[2]
+	if args.size() > 3:
+		options = args[3].split(",")
 	DirAccess.make_dir_recursive_absolute(sortie)
 	var P = load("res://scripts/systeme/partie.gd")
 	P.sans_sauvegarde = true
@@ -38,7 +43,7 @@ func _initialize():
 	var l := DirectionalLight3D.new()
 	l.rotation_degrees = Vector3(-40, 30, 0)
 	monde.add_child(l)
-	modele = Personnages.creer(Personnages.apparence_combattant(id), false, id)
+	modele = Personnages.creer(Personnages.apparence_combattant(id), "repos" in options, "" if "propre" in options else id)
 	monde.add_child(modele)
 	var lecteur = Personnages.animations_de(modele)
 	if lecteur and lecteur.has_animation(anim):
@@ -58,7 +63,7 @@ func _process(_d):
 			cam.position = Vector3(sin(a) * 3.2, 1.2, cos(a) * 3.2)
 			cam.look_at(Vector3(0, 0.95, 0))
 		if n == 55 + i * 30:
-			root.get_viewport().get_texture().get_image().save_png(sortie + "arme_%s_%s.png" % [id, VUES[i][0]])
+			root.get_viewport().get_texture().get_image().save_png(sortie + "arme_%s%s_%s.png" % [id, ("_" + "_".join(options)) if options.size() > 0 else "", VUES[i][0]])
 	if n > 55 + VUES.size() * 30:
 		quit()
 	return false

@@ -7,7 +7,7 @@
 			"accessoires": [
 				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0], "role": "main_gauche"},
 				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.1, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0], "partie_de": "Bouclier rond", "role": "main_gauche"},
-				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/hachette.glb", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}, "role": "arme"},
+				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/axe_A.gltf", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}, "role": "arme"},
 				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}, "role": "arme"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
@@ -18,7 +18,7 @@
 			"accessoires": [
 				{"nom": "Capeline", "os": "UpperChest", "forme": {"cape": [0.25, 0.32, 0.56]}, "couleur": "#9E3B24", "doublure": "#4A2418", "lisere": "#C9A961", "plis": 5, "profondeur_plis": 0.03, "evasement": 0.02, "arrondi": 0.4, "inclinaison": 0, "position": [0.0, 0.13, -0.05], "rotation": [-6, 0, 0]},
 				{"nom": "Épaule de la capeline", "os": "UpperChest", "forme": {"sphere": [0.085]}, "echelle": [1.2, 0.4, 1.15], "couleur": "#9E3B24", "position": [-0.12, 0.1, -0.03], "rotation": [0, 0, -18]},
-				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
+				{"nom": "Sabre", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_C.gltf", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Garde du sabre", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}, "role": "arme"},
 				{"nom": "Couteau de chasse", "os": "Hips", "forme": {"boite": [0.03, 0.22, 0.05]}, "couleur": "#5A3826", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
@@ -28,7 +28,7 @@
 			"modele": "res://assets/personnages/lys.vrm",
 			"couleur": "#4F6E9E",
 			"accessoires": [
-				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10, "role": "arme"},
+				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10, "role": "arme"},
 				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.64, "inclinaison": 10, "partie_de": "Bâton", "role": "arme"},
 				{"nom": "Fiole d'eau", "partie_de": "Bâton", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "prise": "poing", "le_long": 0.58, "inclinaison": 10, "role": "arme"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
@@ -41,7 +41,7 @@
 				{"nom": "Lunettes, verre gauche", "os": "Head", "forme": {"tore": [0.022, 0.028]}, "couleur": "#C9A961", "position": [0.034, 0.065, 0.095], "rotation": [90, 0, 0]},
 				{"nom": "Lunettes, verre droit", "os": "Head", "forme": {"tore": [0.022, 0.028]}, "couleur": "#C9A961", "position": [-0.034, 0.065, 0.095], "rotation": [90, 0, 0]},
 				{"nom": "Lunettes, pont", "os": "Head", "forme": {"boite": [0.016, 0.005, 0.005]}, "couleur": "#C9A961", "position": [0.0, 0.068, 0.097]},
-				{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/arc.glb", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35], "role": "arme"},
+				{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/kaykit/bow_A_withString.gltf", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35], "role": "arme"},
 				{"nom": "Étui à rouleaux", "os": "Hips", "forme": {"cylindre": [0.04, 0.26]}, "couleur": "#A88B62", "position": [-0.17, 0.0, -0.02], "rotation": [0, 0, 12]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
@@ -54,9 +54,9 @@
 				{"nom": "Visière plate", "os": "Head", "forme": {"boite": [0.26, 0.03, 0.06]}, "couleur": "#2A2D33", "position": [0.0, 0.05, 0.12]},
 				{"nom": "Cimier", "os": "Head", "forme": {"boite": [0.02, 0.07, 0.18]}, "couleur": "#8E2B35", "position": [0.0, 0.23, 0.0]},
 				{"nom": "Masque à cendre", "os": "Head", "forme": {"cylindre": [0.06, 0.06]}, "couleur": "#26282C", "position": [0.0, -0.035, 0.105], "rotation": [90, 0, 0]},
-				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.2]},
-				{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/lance.glb", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "position": [0.35, 0.0, 0.08], "rotation": [0, 0, 90]},
-				{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "position": [1.38, 0.0, 0.08], "rotation": [0, 0, -90], "partie_de": "Lance"}
+				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.16]},
+				{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/spear_A.gltf", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "prise": "poing", "le_long": 0.25, "inclinaison": 10},
+				{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "prise": "poing", "le_long": 1.2, "inclinaison": 10, "partie_de": "Lance"}
 			]
 		},
 		"dabrel": {
@@ -67,39 +67,39 @@
 				{"nom": "Écharpe rouge", "os": "UpperChest", "forme": {"boite": [0.46, 0.08, 0.3]}, "couleur": "#8E2B35", "position": [0.0, 0.0, 0.0], "rotation": [0, 0, 38]},
 				{"nom": "Épaulette gauche", "os": "LeftUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
 				{"nom": "Épaulette droite", "os": "RightUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [-0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
-				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.2]},
-				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
+				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.16]},
+				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
 			]
 		}
 	},
 	"equipement_visible": {
 		"_info": "Équipement visible des Appelés : selon la famille de l'arme, de la main gauche et le poids du casque portés, ces accessoires remplacent ceux marqués « role » (arme, main_gauche) dans l'apparence. Même format que les accessoires.",
 		"arme_epee": [
-			{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/epee.glb", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
+			{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
 			{"nom": "Garde de l'épée", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}, "partie_de": "Épée"}
 		],
 		"arme_hache": [
-			{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/hachette.glb", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
+			{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/axe_A.gltf", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
 			{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}}
 		],
 		"arme_baton": [
-			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10},
+			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10},
 			{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.64, "inclinaison": 10, "partie_de": "Bâton"}
 		],
 		"arme_arc": [
-			{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/arc.glb", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35]}
+			{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/kaykit/bow_A_withString.gltf", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35]}
 		],
 		"arme_lance": [
-			{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/lance.glb", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "position": [0.35, 0.0, 0.08], "rotation": [0, 0, 90]},
-			{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "position": [1.38, 0.0, 0.08], "rotation": [0, 0, -90], "partie_de": "Lance"}
+			{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/spear_A.gltf", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "prise": "poing", "le_long": 0.25, "inclinaison": 10},
+			{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "prise": "poing", "le_long": 1.2, "inclinaison": 10, "partie_de": "Lance"}
 		],
 		"arme_masse": [
-			{"nom": "Manche de masse", "os": "RightHand", "forme": {"boite": [0.035, 0.035, 0.5]}, "couleur": "#5A4632", "position": [-0.05, 0.0, 0.16], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
-			{"nom": "Tête de masse", "os": "RightHand", "forme": {"sphere": [0.05]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [0.19, 0.1, -0.09], "rotation": [100, 0, 0]}}
+			{"nom": "Manche de masse", "os": "RightHand", "forme": {"boite": [0.05, 0.05, 0.6]}, "couleur": "#5A4632", "position": [-0.05, 0.0, 0.16], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
+			{"nom": "Tête de masse", "partie_de": "Manche de masse", "os": "RightHand", "forme": {"sphere": [0.05]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [0.19, 0.1, -0.09], "rotation": [100, 0, 0]}}
 		],
 		"arme_dague": [
-			{"nom": "Dague", "os": "RightHand", "forme": {"boite": [0.012, 0.035, 0.28]}, "couleur": "#C9C6C0", "position": [-0.04, 0.0, 0.12], "repos": {"os": "Hips", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]}},
-			{"nom": "Garde de la dague", "os": "RightHand", "forme": {"boite": [0.02, 0.08, 0.02]}, "couleur": "#5A3826", "position": [-0.04, 0.0, 0.0], "repos": {"os": "Hips", "position": [0.17, 0.05, 0.02], "rotation": [0, 0, 8]}}
+			{"nom": "Dague", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/dagger_A.gltf", "objet_echelle": 1.4, "forme": {"boite": [0.012, 0.06, 0.3]}, "couleur": "#C9C6C0", "position": [-0.04, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]}},
+			{"nom": "Garde de la dague", "partie_de": "Dague", "os": "RightHand", "forme": {"boite": [0.02, 0.08, 0.02]}, "couleur": "#5A3826", "position": [-0.04, 0.0, 0.0], "repos": {"os": "Hips", "position": [0.17, 0.05, 0.02], "rotation": [0, 0, 8]}}
 		],
 		"arme_instrument": [
 			{"nom": "Flûte", "os": "RightHand", "forme": {"cylindre": [0.014, 0.32]}, "couleur": "#C8B28A", "position": [-0.03, 0.0, 0.1], "rotation": [90, 0, 0], "repos": {"os": "Hips", "position": [-0.17, 0.0, 0.03], "rotation": [0, 0, 12]}}
