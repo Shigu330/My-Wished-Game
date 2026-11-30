@@ -1,5 +1,5 @@
 extends SceneTree
-## Profilage du rendu (SUIVI P-41) : place le héros au centre d'une zone, puis mesure le temps
+## Profilage du rendu (SUIVI P-42) : place le héros au centre d'une zone, puis mesure le temps
 ## d'image et ce que la carte graphique dessine (appels de dessin, objets, triangles) en coupant
 ## un réglage à la fois : ombres, contours, occlusion (SSAO), éclat, brume, herbes, bêtes.
 ## Lancer : godot --path . -s res://tests/mesure_rendu.gd -- [etage_1] [tronçon] [combat]
@@ -7,6 +7,9 @@ extends SceneTree
 ## Avec « combat », la mesure se fait dans l'arène d'un combat lancé depuis ce tronçon.
 ## Résultat dans la console (lignes « MESURE ») ; ne touche ni à la sauvegarde ni aux options.
 ## Lancer en fenêtre (pas --headless) : sans rendu, les temps n'ont pas de sens.
+## La synchronisation verticale et la limite d'images sont coupées pendant la mesure (en mémoire
+## seulement) : sinon, fenêtre en arrière-plan ou session verrouillée, Windows cale chaque image
+## sur ~130 ms et tous les réglages semblent coûter pareil.
 var P
 var etage := "etage_1"
 var troncon := "bosquet"
@@ -35,6 +38,8 @@ func _initialize():
 	if args.size() > 1:
 		troncon = args[1]
 	combat = args.has("combat")
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
 	P = load("res://scripts/systeme/partie.gd")
 	P._charge = true
 	P.sans_sauvegarde = true
@@ -67,6 +72,9 @@ func _process(d):
 			P.aller(self, "res://scenes/etages/%s.tscn" % etage, "")
 	if images <= 3:
 		return false
+	if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED or Engine.max_fps != 0:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
 	var sc = current_scene
 	if sc == null:
 		return false
