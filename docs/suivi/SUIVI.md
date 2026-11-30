@@ -9,7 +9,7 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 
 ## Contenu en cours
 
-**Intégration des packs itch restants** (ordre validé par jonathan le 30/11 : effets, musiques, Kobo, armes et tenues). Aucun autre contenu ne s'ouvre avant que celui-ci soit fini : corrections et essais en jeu compris.
+**Intégration des packs itch restants** (ordre validé par jonathan le 30/11 : effets, musiques, Kobo, armes et tenues) : tous intégrés le 30/11 (P-1 à P-4, P-11). Reste le ressenti de jonathan (E-2) avant de fermer ce contenu ; seule la masse KayKit (P-12) est en attente.
 
 ## Plan
 
@@ -24,7 +24,7 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 | P-7 | N5 | souhaitable | Lot 5 « image » de la refonte (shader commun, lumière, LUT par étage) | à faire | à écrire au moment de prendre le point |
 | P-8 | N5 | souhaitable | Reste du lot 7 de l'audit : cris des 15 animaux, transitions musicales, mesure des performances | à faire | à écrire au moment de prendre le point |
 | P-10 | N3 | démo | Parcours automatisé de la tour dans le vrai jeu (pour E-1) | à faire (après P-3 et P-4) | `tests/parcours_tour.gd` lancé avec fenêtre sur le PC : nouvelle partie, chaque zone des 7 étages visitée, chaque combat obligatoire joué en auto, l'écran de fin s'affiche ; 0 `SCRIPT ERROR` dans godot.log, une capture par zone vérifiée, sauvegarde, options et succès inchangés (empreintes) |
-| P-11 | N6 | démo | Tenues Quaternius (paysan, paysanne, rôdeur, rôdeuse) sur des PNJ des hameaux (choix de jonathan le 30/11 : PNJ, pas les héros) | à faire (après les armes, P-4) | des habitants des hameaux portent ces tenues sur un corps Quaternius (Universal Base Character, CC0) animé par UAL1 ; captures `tests/capture_betes.gd`-like sous 4 angles, rien ne traverse, tête présente ; licences notées |
+| P-11 | N6 | démo | Tenues Quaternius (paysan, paysanne, rôdeur, rôdeuse) sur des PNJ des hameaux (choix de jonathan le 30/11 : PNJ, pas les héros) | fait (PR #36 ; captures `C:\MyGame\captures\tenues\` vérifiées par l'IA : tête, rien ne traverse, Idle/Walk/Run, en jeu au hameau) | des habitants des hameaux portent ces tenues sur un corps Quaternius (Universal Base Character, CC0) animé par UAL1 ; captures `tests/capture_betes.gd`-like sous 4 angles, rien ne traverse, tête présente ; licences notées |
 | P-12 | N5 | souhaitable | Masse KayKit (hammer_C) tenue par le manche : 13 réglages essayés (position, retourner, objet_rotation, prise poing), aucun correct ; la masse reste en formes simples | en attente (règle des trois échecs : revoir l'origine du modèle ou ajouter un décalage de prise le long du manche dans personnages.gd) | la main en bas du manche, tête en haut, en main et au repos, captures vérifiées |
 | P-9 | N6 | plus tard | Pêche aux Bassins, arbre complet des Voies | à faire | à écrire au moment de prendre le point |
 
