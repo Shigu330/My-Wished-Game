@@ -430,29 +430,17 @@
   },
   "sanglier": {
    "fichiers": [
-    "res://assets/creatures/sanglier_ia.glb"
+    "res://assets/creatures/kobo/kobo_inoshishi_boar.glb"
    ],
    "hauteur": 0.85,
-   "centrer": true,
-   "teinte": [
-    0.5,
-    0.5,
-    0.48
-   ],
-   "gris": 0.0
+   "centrer": true
   },
   "blaireau": {
    "fichiers": [
-    "res://assets/creatures/blaireau_ia.glb"
+    "res://assets/creatures/kobo/kobo_tanuki.glb"
    ],
    "hauteur": 0.45,
-   "centrer": true,
-   "gris": 0.0,
-   "teinte": [
-    0.75,
-    0.75,
-    0.77
-   ]
+   "centrer": true
   },
   "ecureuil_roux": {
    "fichiers": [
@@ -640,11 +628,17 @@
    "vole": true
   },
   "vouivre": {
-    "fichiers": ["res://assets/monstres/dragon_evolved.glb"],
-    "hauteur": 1.7,
-    "centrer": true,
-    "teinte": [0.55, 0.85, 0.6],
-    "vole": true
+   "fichiers": [
+    "res://assets/monstres/dragon_evolved.glb"
+   ],
+   "hauteur": 1.7,
+   "centrer": true,
+   "teinte": [
+    0.55,
+    0.85,
+    0.6
+   ],
+   "vole": true
   },
   "anguille_electrique": {
    "fichiers": [
@@ -850,7 +844,7 @@
    "teinte": [
     0.62,
     0.45,
-    0.30
+    0.3
    ]
   },
   "le_mur": {

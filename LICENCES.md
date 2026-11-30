@@ -36,8 +36,9 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | Dossier | Contenu | Licence | Détail |
 |---|---|---|---|
 | assets/audio/musique/alkakrab/ | 12 musiques « Free JRPG Music Pack », AlkaKrab | Music License Agreement d'AlkaKrab : libre de droits, usage commercial permis ; pas de revente, de sous-licence ni de redistribution des pistes seules ; jeu open source = permission écrite de l'auteur ; pas de remix sans permission | [assets/audio/musique/alkakrab/SOURCES.txt](assets/audio/musique/alkakrab/SOURCES.txt) |
+| assets/creatures/kobo/ | Sanglier et tanuki 3D « Low Poly Japanese Animals », Kobo Assets | Licence de la page itch : usage commercial permis, libre de droits ; pas de revente ni de redistribution des fichiers seuls | [assets/creatures/kobo/SOURCES.txt](assets/creatures/kobo/SOURCES.txt) |
 
-⚠ Si le dépôt devient public (ou le jeu open source), retirer ce dossier du dépôt public ou demander la permission écrite d'AlkaKrab.
+⚠ Si le dépôt devient public (ou le jeu open source), retirer ces dossiers du dépôt public ou demander la permission écrite des auteurs (AlkaKrab, Kobo Assets).
 
 ## Ressources CC-BY (crédit obligatoire)
 

@@ -1,0 +1,9 @@
+« Low Poly Japanese Animals » (version GLB) — Kobo Assets — https://kobo-assets.itch.io/japanese-low-poly-animals
+Téléchargé le 2026-11-29. Licence de la page : gratuit pour les projets personnels et commerciaux (jeux, applis, vidéos), libre de
+droits ; ne pas revendre ni redistribuer les fichiers eux-mêmes ; crédit « Assets by Kobo Assets » bienvenu. L'auteur indique que
+les modèles sont faits par des scripts Blender Python écrits avec un assistant IA, puis vérifiés par une personne.
+Fichiers copiés sans modification (palette intégrée palette32).
+
+fichier | modèle d'origine | utilisé pour (donnees/modeles.json)
+kobo_inoshishi_boar.glb | Inoshishi (sanglier) | sanglier (remplace sanglier_ia.glb)
+kobo_tanuki.glb | Tanuki | blaireau (remplace blaireau_ia.glb ; les mythes du blaireau du jeu sont ceux du tanuki japonais)
