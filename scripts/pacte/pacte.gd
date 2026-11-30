@@ -113,6 +113,9 @@ func _deroule() -> void:
 		if Partie.a_une_creature(str(r.id)):
 			Partie.reserve.append(e.creature)
 		e.creature = Creature.nouvelle(r.animal)
+		var de := RandomNumberGenerator.new()
+		de.randomize()
+		Creature.tirer_traits(e.creature, de)
 	Partie.drapeaux["pacte_fait"] = true
 	Partie.Plateforme.debloquer_succes("pacte_scelle")
 	Journal.info("Pacte scellé : " + ", ".join(resultats.map(func(r): return "%s + %s (%+d)" % [r.id, r.animal, r.jauge])))

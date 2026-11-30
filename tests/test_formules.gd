@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_xp_ecart()
 	_contraintes()
 	_terrain()
+	_traits()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -252,3 +253,52 @@ func _terrain() -> void:
 	P.portees = [Cr.nouvelle("loutre")]
 	verifier("Une loutre portée parle l'Eau pour l'équipe", not T.porte_parole("eau").is_empty())
 	P.portees = portees_avant
+
+
+func _traits() -> void:
+	var Cr = load("res://scripts/creatures/creature.gd")
+	var D = load("res://scripts/systeme/donnees.gd")
+	var de := RandomNumberGenerator.new()
+	de.seed = 7
+	var base: Dictionary = Cr.nouvelle("renard_roux")
+	base.niveau = 10
+	var robuste: Dictionary = base.duplicate(true)
+	robuste.traits = ["robuste"]
+	var f0: Dictionary = Cr.fiche_combat(base, "", "avant")
+	var f1: Dictionary = Cr.fiche_combat(robuste, "", "avant")
+	verifier("Trait Robuste : PV +6 %", f1.pv_max == int(round(f0.pv_max * 1.06)), "%d → %d" % [f0.pv_max, f1.pv_max])
+	var feroce: Dictionary = base.duplicate(true)
+	feroce.traits = ["feroce"]
+	verifier("Trait Féroce : +3 points de critique", is_equal_approx(float(Cr.fiche_combat(feroce, "", "avant").critique), float(f0.critique) + 3.0))
+	var sans_rare := true
+	var deux := 0
+	var variantes := 0
+	for i in 2000:
+		var c: Dictionary = Cr.nouvelle("loup_gris")
+		Cr.tirer_traits(c, de)
+		for t in c.traits:
+			if bool(D.entree("traits", "traits", str(t)).get("rare", false)):
+				sans_rare = false
+		if c.traits.size() == 2:
+			deux += 1
+			if c.traits[0] == c.traits[1]:
+				sans_rare = false
+		if c.has("variante"):
+			variantes += 1
+	verifier("Pas de trait rare (ni de doublon) sans éveil", sans_rare)
+	verifier("Second trait : environ 20 %", deux > 300 and deux < 500, str(deux))
+	verifier("Variante de pelage : rare (environ 1 %)", variantes > 5 and variantes < 50, str(variantes))
+	var rares := 0
+	for i in 2000:
+		var c: Dictionary = Cr.nouvelle("loup_gris")
+		c.eveil = "faune"
+		Cr.tirer_traits(c, de)
+		for t in c.traits:
+			if bool(D.entree("traits", "traits", str(t)).get("rare", false)):
+				rares += 1
+	verifier("Bête éveillée : des traits rares", rares > 300, str(rares))
+	var deja: Dictionary = Cr.nouvelle("loup_gris")
+	deja.traits = ["vif"]
+	Cr.tirer_traits(deja, de)
+	verifier("Une bête garde ses traits", deja.traits == ["vif"])
+	verifier("Description des traits lisible", Cr.description_traits(robuste).begins_with("Traits : Robuste"), Cr.description_traits(robuste))

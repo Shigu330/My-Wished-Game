@@ -1717,6 +1717,9 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				var etat := Creature.nouvelle(cible.animal)
 				etat.niveau = cible.niveau
 				etat.eveil = cible.eveil
+				etat.traits = cible.traits.duplicate()
+				if cible.variante != "":
+					etat.variante = cible.variante
 				var ou := Partie.capturer(etat)
 				# Légendaire unique : elle est liée pour toute la partie, et reprend sa pierre.
 				if Creature.est_unique(etat):
@@ -3048,6 +3051,8 @@ func _fiche_combattant(c) -> String:
 	var elems := ", ".join(c.elements.map(func(e): return "[color=#%s]%s[/color]" % [Elements.couleur(e).to_html(false), Elements.nom(e)]))
 	var t := "[color=#%s][b]%s[/b][/color]  %s · %s · rangée %s\n" % [
 		titre_col, c.nom, c.role.capitalize(), elems, "avant" if c.rangee == "avant" else "arrière"]
+	if not c.traits.is_empty() or c.variante != "":
+		t += "[color=#%s]%s[/color]\n" % [C_OR.to_html(false), Creature.description_traits({"traits": c.traits, "variante": c.variante})]
 	if _proprio_fortune(c) != "":
 		t += "Fortune : %d relance%s pour ce combat (partagée avec %s)\n" % [int(fortune.get(_proprio_fortune(c), 0)),
 			"" if int(fortune.get(_proprio_fortune(c), 0)) <= 1 else "s", "sa créature" if not c.creature else _proprio_fortune(c).capitalize()]
@@ -3404,11 +3409,17 @@ func _fiches(ids: Array) -> Array:
 				continue
 			bete.niveau = int(id.get("niveau", 1))
 			bete.eveil = str(id.get("eveil", ""))  # « flore » : un individu déjà éveillé
+			Creature.tirer_traits(bete, rng)
 			var fb := Creature.fiche_combat(bete, "", Creature.animal(bete.animal).get("rangee", "avant"))
 			fb.id = "sauvage_%d" % liste.size()
 			fb.nom = Creature.nom(bete) if bete.eveil != "" else Creature.animal(bete.animal).get("nom", bete.animal)
 			fb.eveil = bete.eveil
 			fb.role = "bête sauvage"
+			var noms_traits: Array = bete.get("traits", []).map(func(t): return str(Creature.trait_(str(t)).get("nom", t)))
+			if bete.get("variante", "") != "":
+				noms_traits.append(str(Donnees.entree("traits", "variantes", str(bete.variante)).get("nom", "")))
+			if not noms_traits.is_empty():
+				fb.role += " · " + ", ".join(noms_traits)
 			fb.sauvage = true
 			fb.animal = bete.animal
 			fb.creature = false
@@ -3485,7 +3496,10 @@ func _creer_visuel(c, pos: Vector3) -> void:
 	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
 	var est_bete := false
 	if perso == null and nom_modele != "":
-		var bete := Modeles.instancier(nom_modele, hash(c.id), _reglages_stade(c, nom_modele))
+		var reglages_bete := _reglages_stade(c, nom_modele)
+		if c.variante != "":
+			reglages_bete.merge(Creature.reglages_variante(c.variante, reglages_bete.get("teinte", Modeles.entree(nom_modele).get("teinte", [1.0, 1.0, 1.0]))), true)
+		var bete := Modeles.instancier(nom_modele, hash(c.id), reglages_bete)
 		if bete:
 			bete.name = "Bete"
 			if c.stade >= 2:

@@ -296,8 +296,14 @@ static func nom(c: Dictionary) -> String:
 	return a.get("nom", court)
 
 
-## Texte court du type d'évolution, pour l'interface.
+## Texte court du type d'évolution, pour l'interface (avec les traits et la variante, s'il y en a).
 static func description_evolution(c: Dictionary) -> String:
+	var t := _description_stade(c)
+	var tr := description_traits(c)
+	return t + ("\n" + tr if tr != "" else "")
+
+
+static func _description_stade(c: Dictionary) -> String:
 	if est_unique(c):
 		var dons := dons_echos(c)
 		var lu := "Légendaire unique : elle n'évolue pas et ne gagne pas d'expérience. Niveau %d (celui de ta plus haute créature). Échos : %d / %d." % [
@@ -459,7 +465,106 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 	for s in pct:
 		if d.has(s) and not s in STATS_PLATES:
 			d[s] = int(round(float(d[s]) * (1.0 + float(pct[s]))))
+	# Traits individuels (traits.json) : % sur les stats, points sur les stats plates.
+	var tr := effets_traits(c)
+	for s in tr:
+		var v := float(tr[s])
+		if not d.has(s):
+			continue
+		if s in STATS_PLATES:
+			d[s] = float(d[s]) + v
+		else:
+			d[s] = maxi(1, int(round(float(d[s]) * (1.0 + v))))
+	d.traits = (c.get("traits", []) as Array).duplicate()
+	d.variante = str(c.get("variante", ""))
 	return d
+
+
+# --- Traits individuels et variantes (donnees/traits.json) ---
+
+static func regles_traits() -> Dictionary:
+	return Donnees.valeur("traits", "regles", {})
+
+
+static func trait_(id: String) -> Dictionary:
+	return Donnees.entree("traits", "traits", id)
+
+
+## Tire les traits d'une bête (1, parfois 2) et, rarement, une variante de pelage.
+## Une bête éveillée peut avoir un trait rare. Ne fait rien si elle en a déjà (légendaire unique : jamais).
+static func tirer_traits(c: Dictionary, rng: RandomNumberGenerator) -> void:
+	if c.has("traits") or est_unique(c):
+		return
+	var r := regles_traits()
+	var communs: Array = []
+	var rares: Array = []
+	for id in Donnees.table("traits", "traits"):
+		if bool(trait_(str(id)).get("rare", false)):
+			rares.append(str(id))
+		else:
+			communs.append(str(id))
+	communs.sort()
+	rares.sort()
+	var liste: Array = []
+	var nb := 2 if rng.randf() < float(r.get("second_trait", 0.2)) else 1
+	var eveillee := str(c.get("eveil", "")) != ""
+	for i in nb:
+		var pool := communs
+		if eveillee and not rares.is_empty() and rng.randf() < float(r.get("rare_si_eveillee", 0.25)):
+			pool = rares
+		pool = pool.filter(func(x): return not x in liste)
+		if not pool.is_empty():
+			liste.append(pool[rng.randi() % pool.size()])
+	c.traits = liste
+	if rng.randf() < float(r.get("variante", 0.01)):
+		var vs: Array = Donnees.table("traits", "variantes").keys()
+		vs.sort()
+		if not vs.is_empty():
+			c.variante = str(vs[rng.randi() % vs.size()])
+
+
+## Somme des effets des traits : {stat: valeur}.
+static func effets_traits(c: Dictionary) -> Dictionary:
+	var e := {}
+	for id in c.get("traits", []):
+		var st: Dictionary = trait_(str(id)).get("stats", {})
+		for s in st:
+			e[s] = float(e.get(s, 0.0)) + float(st[s])
+	return e
+
+
+const NOMS_STATS_COURTS := {"pv_max": "PV", "attaque": "ATQ", "defense": "DÉF", "magie": "MAG", "resistance": "RÉS",
+	"vitesse": "VIT", "precision": "PRÉ", "esquive": "ESQ", "critique": "CRIT", "degats_crit": "DÉG. CRIT"}
+
+
+## « Robuste (PV +6 %) · Nerveux (VIT +7 %, DÉF −4 %) », et la variante de pelage ; "" sinon.
+static func description_traits(c: Dictionary) -> String:
+	var morceaux: PackedStringArray = []
+	for id in c.get("traits", []):
+		var t := trait_(str(id))
+		var eff: PackedStringArray = []
+		for s in t.get("stats", {}):
+			var v := float(t.stats[s])
+			var txt := ("%+d %%" % int(round(v * 100))) if not s in STATS_PLATES else ("%+d" % int(v))
+			eff.append("%s %s" % [NOMS_STATS_COURTS.get(s, s), txt.replace("-", "−")])
+		morceaux.append("%s%s (%s)" % [t.get("nom", id), " ★" if bool(t.get("rare", false)) else "", ", ".join(eff)])
+	var v := str(c.get("variante", ""))
+	if v != "":
+		morceaux.append(str(Donnees.entree("traits", "variantes", v).get("nom", v)))
+	return ("Traits : " + " · ".join(morceaux)) if not morceaux.is_empty() else ""
+
+
+## Teinte d'un modèle selon la variante de pelage : {} si aucune.
+static func reglages_variante(variante: String, base: Array) -> Dictionary:
+	var v := Donnees.entree("traits", "variantes", variante)
+	if v.is_empty():
+		return {}
+	var t := Color(float(base[0]), float(base[1]), float(base[2]))
+	if v.has("eclaircir"):
+		t = t.lightened(float(v.eclaircir))
+	if v.has("assombrir"):
+		t = t.darkened(float(v.assombrir))
+	return {"teinte": [t.r, t.g, t.b]}
 
 
 # --- Équipement (Harnais et Charme) ---
