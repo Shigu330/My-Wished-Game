@@ -237,7 +237,7 @@ Détail complet sur la page [Étage 1 : Les Racines](https://claude.ai/artifact/
 - **Créatures** : 10 animaux natifs (8 dans la démo). Un sur dix est déjà éveillé dans sa forme Flore.
 - **Gardien** : la Mère-Racine (Flore, niveau 8, repousse 5 % par tour), en 3 phases. L'Eau et la Terre la soignent.
 - **De 1 à 4 joueurs** : les quatre pierres du Cercle appellent jusqu'à quatre Appelés (Aren, Kael, Lys, Sena), un par joueur. En solo, on commence avec 1 héros et 1 créature. Les Appelés absents sont rencontrés plus tard : au Poste impérial, puis aux étages 2 et 3. Un ami qui rejoint reprend un Appelé. Validé le 28 novembre : au début de la partie, on choisit entre deux modes. En « Solitaire », on reste seul toute l'histoire. En « Compagnie », les Appelés rencontrés rejoignent l'équipe. Le multijoueur, de 1 à 4, marche à tout moment, pour toute l'histoire ou pour quelques séances.
-- **Équilibrage** : les ennemis et les gardiens sont écrits pour 4 héros, puis réduits selon le nombre de héros actifs. PV des ennemis × 0,40 en solo, × 0,65 à 2, × 0,85 à 3, × 1 à 4. L'expérience par créature ne change pas.
+- **Équilibrage** : un « budget de menace » (inspiré de Pathfinder 2e, `donnees/groupes.json` › rencontres) choisit le nombre et le rang des ennemis selon le nombre de paires héros + créature ; un héros seul reçoit un bonus. Les PV des ennemis ne sont pas réduits (arbitrage du 29/11). L'expérience par créature ne change pas.
 - **Modèles 3D** : héros et PNJ principaux dans VRoid ; soldats et villageois avec Quaternius Base Characters ; animaux issus de packs gratuits retouchés ; décors avec le Nature MegaKit, Kenney et KayKit. Le seul modèle à créer vraiment est la Mère-Racine.
 
 ## Voies (jobs) et arsenal

@@ -36,7 +36,7 @@ Le guide technique pour créer des mods est à part : [../MODDING.md](../MODDING
 
 ## Décisions du 29 novembre 2026 (après l'audit de la démo)
 
-Ces choix, validés par Jonathan, priment sur le texte des documents ci-dessus. Quand il dit autre chose, c'est le jeu qui fait foi.
+Ces choix, validés par Jonathan, priment sur le texte des documents ci-dessus. Quand il dit autre chose, c'est le jeu qui fait foi. Le 30 novembre, les fichiers Markdown (01, 04, 06, 07, 08, 09) ont été corrigés dans ce sens (SUIVI P-20) ; les versions HTML et le PDF restent la copie du 28 novembre.
 
 - **Pas de PM.** Le jeu n'a pas de points de magie. Les compétences se paient en temps : une compétence « lourde » retarde le prochain tour. Les passifs et objets du dossier qui parlent de PM sont remplacés (par exemple Économe : +5 de Moral à chaque soin ; Fil de cristal : les compétences lourdes retardent moitié moins).
 - **Formule de dégâts.** Dégâts × 30 / (30 + DÉF ou RÉS) : 30 de défense divise les dégâts par deux. Les stats sont réglées en conséquence (12 à 15 d'ATQ au départ, environ 650 PV au niveau 50).

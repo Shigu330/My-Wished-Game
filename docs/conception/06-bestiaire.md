@@ -166,7 +166,6 @@ L'animal de départ reste **Neutre** : il n'a ni faiblesse ni résistance élém
 | Effet                                                                  | Valeur | Exemple (aigle, affinité Vent)                                                     |
 |------------------------------------------------------------------------|--------|------------------------------------------------------------------------------------|
 | Puissance des compétences de l'élément (dégâts, soins, boucliers)      | +10 %  | Rafale de 120 → 132                                                                |
-| Coût en PM de ces compétences                                          | −10 %  | Rafale à 20 PM → 18 PM                                                             |
 | Poids des points de compétence pour l'évolution                        | ×1,25  | 4 points en Vent comptent pour 5                                                   |
 | Bonus du héros spécialiste dans l'élément de sa créature (déjà décidé) | +10 %  | Se cumule en addition : +20 % si la créature est Vent et le héros spécialiste Vent |
 

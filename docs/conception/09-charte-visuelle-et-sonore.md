@@ -52,9 +52,9 @@ Un fond d'ardoise bleutée, plus froid que les forêts et les laves des étages,
 
 **Sang impérial**`#D9505E`Ennemis, danger, PV bas
 
-**Améthyste**`#A68CF0`PM et coûts. Aucun élément n'est violet.
+**Améthyste**`#A68CF0`Réservée (le jeu n'a pas de PM depuis l'arbitrage du 29/11). Aucun élément n'est violet.
 
-Les jauges se lisent par leur place et leur libellé, jamais par une couleur d'élément. Les PV sont ivoire, puis ambre sous 50 % et rouge sous 25 %. Les PM sont améthyste, le Moral or, et la jauge de fusion prend le cyan du cristal.
+Les jauges se lisent par leur place et leur libellé, jamais par une couleur d'élément. Les PV sont ivoire, puis ambre sous 50 % et rouge sous 25 %. Il n'y a pas de PM : le Moral est or, et la jauge de fusion prend le cyan du cristal.
 
 Couleurs et symboles
 
@@ -233,23 +233,23 @@ Brûlure
 
 - *\[Schéma : voir le PDF ou la version HTML\]*
 
-  Braise vive12 PM
+  Braise vive
 
 - *\[Schéma : voir le PDF ou la version HTML\]*
 
-  Étincelle8 PM
+  Étincelle
 
 - *\[Schéma : voir le PDF ou la version HTML\]*
 
-  Coup de griffe0 PM
+  Coup de griffe
 
 - *\[Schéma : voir le PDF ou la version HTML\]*
 
-  Bruine6 PM
+  Bruine
 
 - *\[Schéma : voir le PDF ou la version HTML\]*
 
-  Cri du Pacte20 PM
+  Cri du Pacte
 
 Journal
 
@@ -262,8 +262,6 @@ Journal
 KaelAvant · Feu
 
 *PV*312 / 420
-
-*PM*48 / 90
 
 ATQ +20 % · 2
 
@@ -278,8 +276,6 @@ Saigne · 1
 ArenArrière · Foudre
 
 *PV*268 / 300
-
-*PM*71 / 120
 
 ESQ +10 % · 3
 

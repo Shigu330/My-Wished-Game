@@ -30,21 +30,21 @@ Le profil
 
 ## Onze stats, les mêmes pour tous
 
-On part des 10 stats du prototype et on ajoute la **Volonté**, qui porte le moral, la peur et l'Emprise. Valeurs typiques d'un héros au niveau 1 et au niveau 50.
+On part des 10 stats du prototype et on ajoute la **Volonté**, qui porte le moral, la peur et l'Emprise. Valeurs des quatre Appelés au niveau 1 et au niveau 50, avant les améliorations (3 points à placer par niveau) et l'équipement. Ce sont les chiffres du jeu (`donnees/combattants.json`, `donnees/voies.json`), arbitrés par jonathan le 29/11 : on garde l'échelle du jeu.
 
 | Stat                       | Sert à                                                                | Niv. 1 | Niv. 50 | Limite |
 |----------------------------|-----------------------------------------------------------------------|--------|---------|--------|
-| **PV**                     | Points de vie. À 0, le combattant est à terre.                        | 120    | 1 800   | —      |
-| **ATQ** Attaque            | Puissance des coups physiques.                                        | 20     | 160     | —      |
-| **DÉF** Défense            | Réduit les dégâts physiques reçus.                                    | 20     | 150     | —      |
-| **MAG** Magie              | Puissance des sorts et des soins.                                     | 20     | 160     | —      |
-| **RÉS** Résistance         | Réduit les dégâts magiques reçus.                                     | 20     | 150     | —      |
-| **VIT** Vitesse            | Remplit la jauge de tour : plus elle est haute, plus on joue souvent. | 20     | 90      | 200    |
-| **PRÉ** Précision          | Chance de toucher, avant l'Esquive adverse.                           | 95 %   | 110 %   | 150 %  |
-| **ESQ** Esquive            | Retire des % à la Précision de l'attaquant.                           | 5 %    | 20 %    | 60 %   |
-| **CRIT** Critique          | Chance de coup critique.                                              | 5 %    | 20 %    | 75 %   |
-| **DCRIT** Dégâts critiques | Multiplicateur d'un coup critique.                                    | 150 %  | 180 %   | 300 %  |
-| **VOL** Volonté nouvelle   | Protège le Moral, résiste à la peur, freine l'Emprise.                | 20     | 100     | 200    |
+| **PV**                     | Points de vie. À 0, le combattant est à terre.                        | 105–160 | 600–650 | —      |
+| **ATQ** Attaque            | Puissance des coups physiques.                                        | 8–15   | 75–85   | —      |
+| **DÉF** Défense            | Réduit les dégâts physiques reçus.                                    | 7–14   | 55–65   | —      |
+| **MAG** Magie              | Puissance des sorts et des soins.                                     | 6–16   | 75–85   | —      |
+| **RÉS** Résistance         | Réduit les dégâts magiques reçus.                                     | 6–12   | 55–60   | —      |
+| **VIT** Vitesse            | Remplit la jauge de tour : plus elle est haute, plus on joue souvent. | 8–14   | 28–34   | 200    |
+| **PRÉ** Précision          | Chance de toucher, avant l'Esquive adverse.                           | 95 %   | 95 % (+ équipement) | 150 %  |
+| **ESQ** Esquive            | Retire des % à la Précision de l'attaquant.                           | 3–12 % | 3–12 % (+ équipement) | 60 %   |
+| **CRIT** Critique          | Chance de coup critique.                                              | 5–10 % | 5–10 % (+ équipement) | 75 %   |
+| **DCRIT** Dégâts critiques | Multiplicateur d'un coup critique.                                    | +50–60 % | +50–60 % (+ équipement) | +200 % |
+| **VOL** Volonté nouvelle   | Protège le Moral, résiste à la peur, freine l'Emprise.                | 10–18  | 40–48   | 200    |
 
 Deux valeurs viennent des compétences et de l'équipement, pas du profil : la **Perforation** (0 à 60 % de Défense ignorée) et la **Garde** (0 à 40 % de chance de diviser un coup par deux).
 
@@ -64,15 +64,15 @@ Les sorts qui visent une zone ignorent l'Esquive. Une cible Aveuglée perd 30 % 
 
 ### Base des dégâts
 
-Défense effective = DÉF × (1 − Perforation) Base = Puissance de la compétence × ATQ ÷ 10 × 100 ÷ (100 + Défense effective)
+Défense effective = DÉF × (1 − Perforation) Base = Puissance de la compétence × ATQ × 2 × 30 ÷ (30 + Défense effective)
 
-Pour un sort, on prend MAG et RÉS. Chaque tranche de 100 en Défense divise environ les dégâts par deux : 50 de DÉF = −33 %, 100 = −50 %, 200 = −67 %. La Défense ne rend jamais intouchable.
+Pour un sort, on prend MAG et RÉS. La Puissance d'une compétence va de 0,4 à 3 (1 pour un coup simple). 30 de DÉF divise les dégâts par deux : 15 de DÉF = −33 %, 30 = −50 %, 60 = −67 %, 90 = −75 %. La Défense ne rend jamais intouchable.
 
 3
 
 ### Multiplicateurs, dans cet ordre
 
-Dégâts = Base × Élément (×2 / ×1,5 / ×1 / ×0,5, ou soin : voir la Boussole) × (1 + bonus %) (affinité, spécialiste, forme, buffs, Marques : ils s'additionnent) × Critique (DCRIT si critique) × Rangée (×0,5 sur la rangée arrière en mêlée, si la rangée avant est debout) × Garde (×0,5 si elle se déclenche) × Aléa (entre 0,90 et 1,10)
+Dégâts = Base × Élément (×2 / ×1,5 / ×1 / ×0,5, ou soin : voir la Boussole) × (1 + bonus %) (affinité, spécialiste, forme, buffs, Marques : ils s'additionnent) × Critique (DCRIT si critique) × Rangée (×0,5 sur la rangée arrière en mêlée, si la rangée avant est debout) × Garde (×0,5 si elle se déclenche) × Aléa (entre 0,95 et 1,05)
 
 La règle d'or du min-maxing : les bonus d'un même groupe s'additionnent, les groupes se multiplient. Empiler +10 % sur +10 % rapporte peu ; ajouter un critique ou un élément qui domine rapporte beaucoup.
 
@@ -95,7 +95,7 @@ Après un coup qui touche, la chance de critique est égale à CRIT. Si le criti
 
 ### Soins
 
-Soin = Puissance × MAG ÷ 10 × (1 + bonus %) × Aléa (0,95 à 1,05)
+Soin = (Puissance × MAG × 1,5 + 10) × (1 + bonus %), sans aléa
 
 Les soins ne sont pas réduits par la Résistance et ne font pas de critique, sauf talent. Le drain du Chaos suit la formule des dégâts, puis rend une part de ce qu'il inflige.
 
@@ -113,15 +113,15 @@ Bonus de l'exemple : affinité Vent +10 % et héros spécialiste Vent +10 %.
 
 Touche**85 %**
 
-Dégâts**66–80**
+Dégâts**60–67**
 
 Critique**8 %**
 
-Moyenne attendue**65**
+Moyenne attendue**56**
 
 Blessure grave possible**Oui, sur critique**
 
-Touche = 95 − 10 = 85 % DÉF eff = 30 × (1 − 0 %) = 30 Base = 12 × 44 ÷ 10 × 100 ÷ (100 + 30) = 40,6 × élément 1,5 × (1 + 20 %) = 73,1 Aléa ±10 % → 66 à 80 Critique ×1,50 → 99 à 121 Seuil Blessure grave : 25 % de 160 = 40
+Touche = 95 − 10 = 85 % DÉF eff = 15 × (1 − 0 %) = 15 Base = 1,2 × 22 × 2 × 30 ÷ (30 + 15) = 35,2 × élément 1,5 × (1 + 20 %) = 63,4 Aléa ±5 % → 60 à 67 Critique ×1,50 → 90 à 100 Seuil Blessure grave : 25 % de 160 = 40
 
 L'ordre des tours
 
