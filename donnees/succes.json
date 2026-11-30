@@ -53,6 +53,14 @@
 			"nom": "Le Bâtisseur",
 			"desc": "Trouver la Voie secrète."
 		},
+		"tous_obstacles": {
+			"nom": "Langue des bêtes",
+			"desc": "Ouvrir les 14 obstacles élémentaires de la tour avec ses créatures."
+		},
+		"enigmes_tour": {
+			"nom": "La Boussole entière",
+			"desc": "Résoudre l'énigme des vasques de chaque étage."
+		},
 		"champion_fosse": {
 			"nom": "Champion de la Fosse",
 			"desc": "Vaincre le maître de l'arène des Fournaises."

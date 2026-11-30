@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_ia()
 	_xp_ecart()
 	_contraintes()
+	_terrain()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -208,3 +209,46 @@ func _contraintes() -> void:
 	verifier("Pacte de sang : deuxième bête refusée", P.capture_refusee() != "")
 	P.contraintes = avant
 	P.drapeaux = drapeaux_avant
+
+
+func _terrain() -> void:
+	var T = load("res://scripts/monde/terrain.gd")
+	var D = load("res://scripts/systeme/donnees.gd")
+	var Cr = load("res://scripts/creatures/creature.gd")
+	var P = load("res://scripts/systeme/partie.gd")
+	verifier("Vasque Feu, maître : Eau et Terre", T.reponses("feu", "maitre") == ["eau", "terre"], str(T.reponses("feu", "maitre")))
+	verifier("Vasque Flore, nourricier : Eau et Terre", T.reponses("flore", "nourricier") == ["eau", "terre"], str(T.reponses("flore", "nourricier")))
+	verifier("Vasque Vent, proie : Flore", T.reponses("vent", "proie") == ["flore"], str(T.reponses("vent", "proie")))
+	var vides: Array = []
+	for id in D.table("terrain", "enigmes"):
+		for v in D.entree("terrain", "enigmes", id).get("vasques", []):
+			if T.reponses(str(v.marque), str(v.regle)).is_empty():
+				vides.append("%s/%s/%s" % [id, v.marque, v.regle])
+	verifier("Énigmes : chaque vasque a au moins une réponse", vides.is_empty(), str(vides))
+	verifier("Énigmes : une par étage", D.table("terrain", "enigmes").size() == 7)
+	var manquants: Array = []
+	var compte := {}
+	for id in D.table("terrain", "obstacles"):
+		var o: Dictionary = D.entree("terrain", "obstacles", id)
+		compte[str(o.element)] = int(compte.get(str(o.element), 0)) + 1
+		if not ResourceLoader.exists("res://scripts/monde/zones/%s.gd" % o.zone):
+			manquants.append(str(o.zone))
+		for obj in o.get("contenu", {}):
+			if obj != "eclats" and D.entree("objets", "objets", str(obj)).is_empty():
+				manquants.append(str(obj))
+	for id in D.table("terrain", "enigmes"):
+		var e: Dictionary = D.entree("terrain", "enigmes", id)
+		if not ResourceLoader.exists("res://scripts/monde/zones/%s.gd" % e.zone):
+			manquants.append(str(e.zone))
+		for obj in e.get("contenu", {}):
+			if obj != "eclats" and D.entree("objets", "objets", str(obj)).is_empty():
+				manquants.append(str(obj))
+	verifier("Terrain : zones et objets existent", manquants.is_empty(), str(manquants))
+	verifier("Terrain : chaque élément a deux obstacles", compte.size() == 7 and compte.values().all(func(n): return n == 2), str(compte))
+	var renard: Dictionary = Cr.nouvelle("renard_roux")
+	verifier("Un renard (Flammèche) parle le Feu", T.parle(renard, "feu"))
+	verifier("Un renard ne parle pas l'Eau", not T.parle(renard, "eau"))
+	var portees_avant: Array = P.portees
+	P.portees = [Cr.nouvelle("loutre")]
+	verifier("Une loutre portée parle l'Eau pour l'équipe", not T.porte_parole("eau").is_empty())
+	P.portees = portees_avant

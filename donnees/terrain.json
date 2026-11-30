@@ -1,0 +1,58 @@
+{
+	"_info": "Pouvoirs de terrain des créatures (audit face aux meilleurs RPG, lot 4). Une créature de l'équipe (créature du Pacte d'un héros ou bête portée) « parle » un élément si elle connaît une compétence de cet élément, ou si elle est éveillée à cet élément. Les obstacles gardent un coffre ; les énigmes (une par étage) demandent de verser dans chaque vasque l'élément qui répond à sa règle, d'après la Boussole des éléments (elements.json › relations). Rien ici ne touche au combat.",
+	"pouvoirs": {
+		"feu": {"obstacle": "Ronces noires", "examen": "Des ronces sèches, dures comme du fil de fer, bouchent l'entrée d'une niche. Une lame s'y casserait.", "indice": "Une bête qui parle le Feu en ferait des cendres.", "reussite": "%s souffle une langue de feu. Les ronces flambent d'un coup et retombent en cendres."},
+		"eau": {"obstacle": "Rideau d'eau vive", "examen": "Une eau glacée tombe en rideau devant une niche, si fort qu'elle te repousse.", "indice": "Une bête qui parle l'Eau saurait l'apaiser.", "reussite": "%s entre dans le courant et l'apaise. Le rideau se fend en deux filets tranquilles."},
+		"terre": {"obstacle": "Rocher fendu", "examen": "Un rocher fendu ferme une niche. La fente court sur toute sa hauteur, mais il ne bouge pas d'un pouce.", "indice": "Une bête qui parle la Terre saurait où frapper.", "reussite": "%s pose la patte dans la fente et pousse. Le rocher s'ouvre en deux blocs qui roulent de côté."},
+		"vent": {"obstacle": "Congère de cendre", "examen": "Une congère de cendre fine bouche une niche. On s'y enfonce jusqu'aux genoux, et elle se referme derrière.", "indice": "Une bête qui parle le Vent la disperserait.", "reussite": "%s lève une bourrasque. La cendre s'envole en nuage et retombe plus loin, éparpillée."},
+		"foudre": {"obstacle": "Grille des bâtisseurs", "examen": "Une grille de métal des bâtisseurs ferme une niche. Au-dessus, un cristal éteint, relié à la grille par un fil de cuivre.", "indice": "Une bête qui parle la Foudre réveillerait le cristal.", "reussite": "%s touche le fil de cuivre. Le cristal crépite, s'allume, et la grille remonte dans un grincement."},
+		"flore": {"obstacle": "Racines mortes", "examen": "Un nœud de racines grises, mortes depuis longtemps, ferme une niche. Elles ne cèdent ni à la main ni à la hache.", "indice": "Une bête qui parle la Flore leur rendrait vie, et elles s'écarteraient d'elles-mêmes.", "reussite": "%s souffle sur les racines. La sève remonte, elles verdissent, se tordent, et s'écartent comme un rideau."},
+		"faune": {"obstacle": "Terre remuée", "examen": "Un carré de terre remuée, et des traces qui tournent autour sans fin. Quelque chose est enterré ici, mais où ?", "indice": "Une bête qui parle la Faune suivrait la bonne piste.", "reussite": "%s flaire, tourne trois fois, puis gratte au bon endroit. Un coffre apparaît sous la terre."}
+	},
+	"obstacles": {
+		"ronces_route": {"zone": "route", "element": "flore", "pos": [-14, 16], "contenu": {"eclats": 120, "baume": 2, "essence_flore": 1}},
+		"ronces_clairiere": {"zone": "clairiere", "element": "feu", "pos": [16, 12], "contenu": {"eclats": 150, "infusion_sureau": 2, "focus_os": 1}},
+		"rideau_rives": {"zone": "bassins_rives", "element": "eau", "pos": [14, -16], "contenu": {"eclats": 260, "grand_baume": 1, "essence_eau": 1}},
+		"terre_gouffre": {"zone": "gouffre", "element": "faune", "pos": [-16, -12], "contenu": {"eclats": 280, "sceau_tresse": 2, "essence_faune": 1}},
+		"rocher_carreau": {"zone": "fracture_carreau", "element": "terre", "pos": [16, 16], "contenu": {"eclats": 380, "tonique_roc": 2, "essence_terre": 1}},
+		"congere_antre": {"zone": "fracture_antre", "element": "vent", "pos": [-16, 14], "contenu": {"eclats": 400, "grand_baume": 2, "essence_vent": 1}},
+		"ronces_coulees": {"zone": "fournaises_coulees", "element": "feu", "pos": [16, -14], "contenu": {"eclats": 500, "tonique_force": 2, "essence_feu": 1}},
+		"grille_forges": {"zone": "fournaises_forges", "element": "foudre", "pos": [-14, 16], "contenu": {"eclats": 520, "sel_courage": 2, "essence_foudre": 1}},
+		"congere_quai": {"zone": "vents_quai", "element": "vent", "pos": [16, 14], "contenu": {"eclats": 640, "tonique_vif": 2, "focus_plume": 1}},
+		"racines_nid": {"zone": "vents_nid", "element": "flore", "pos": [-16, -14], "contenu": {"eclats": 660, "grand_baume": 2, "essence_flore": 1}},
+		"grille_passerelles": {"zone": "orage_passerelles", "element": "foudre", "pos": [14, 16], "contenu": {"eclats": 780, "tonique_esprit": 2, "focus_quartz": 1}},
+		"rideau_station": {"zone": "orage_station", "element": "eau", "pos": [16, -14], "contenu": {"eclats": 800, "phenix_cendre": 1, "essence_eau": 1}},
+		"terre_enclos": {"zone": "faite_enclos", "element": "faune", "pos": [-14, -16], "contenu": {"eclats": 900, "sceau_royal": 1, "essence_faune": 1}},
+		"rocher_porte": {"zone": "faite_porte", "element": "terre", "pos": [16, 14], "contenu": {"eclats": 950, "elixir": 1, "essence_terre": 1}}
+	},
+	"regles_vasques": {
+		"maitre": "ce qui la soumet",
+		"proie": "ce qu'elle soumet",
+		"nourricier": "ce qui la nourrit",
+		"nourrit": "ce qu'elle nourrit",
+		"intouchable": "ce qu'elle ne peut entamer"
+	},
+	"enigmes": {
+		"etage_1": {"zone": "etang", "pos": [14, -16], "element": "flore", "vasques": [{"marque": "flore", "regle": "nourricier"}, {"marque": "feu", "regle": "maitre"}],
+			"gravure": ["Deux vasques de pierre, chacune marquée d'un élément, et une gravure à demi effacée :", "« Donne à la sève ce qui la fait croître. Donne à la flamme ce qui la fait taire. »"],
+			"contenu": {"eclats": 200, "sceau_royal": 1, "charme_flore": 1}},
+		"etage_2": {"zone": "bassins_lacs", "pos": [16, -14], "element": "eau", "vasques": [{"marque": "feu", "regle": "maitre"}, {"marque": "eau", "regle": "maitre"}, {"marque": "terre", "regle": "maitre"}],
+			"gravure": ["Trois vasques, et la même phrase gravée trois fois :", "« Rends à chacune ce qui la soumet. »"],
+			"contenu": {"eclats": 350, "sceau_royal": 1, "charme_eau": 1}},
+		"etage_3": {"zone": "fracture_galeries", "pos": [-16, 14], "element": "terre", "vasques": [{"marque": "feu", "regle": "nourricier"}, {"marque": "flore", "regle": "nourricier"}, {"marque": "faune", "regle": "nourricier"}],
+			"gravure": ["Trois vasques sèches. Un mineur des bâtisseurs a gravé :", "« Elles ont soif. Ne leur verse pas ce qui les blesse, mais ce qui les nourrit. »"],
+			"contenu": {"eclats": 500, "sceau_royal": 1, "charme_terre": 1}},
+		"etage_4": {"zone": "fournaises_forges", "pos": [16, 14], "element": "feu", "vasques": [{"marque": "feu", "regle": "intouchable"}, {"marque": "vent", "regle": "intouchable"}, {"marque": "foudre", "regle": "intouchable"}],
+			"gravure": ["Trois vasques noircies. Une gravure de forgeron :", "« Pour tremper la lame, verse à chaque marque ce qu'elle ne peut entamer. »"],
+			"contenu": {"eclats": 650, "sceau_royal": 1, "charme_feu": 1}},
+		"etage_5": {"zone": "vents_veilleurs", "pos": [-16, -14], "element": "vent", "vasques": [{"marque": "vent", "regle": "proie"}, {"marque": "foudre", "regle": "proie"}, {"marque": "faune", "regle": "proie"}],
+			"gravure": ["Trois vasques au bord du vide. Les Veilleurs ont gravé :", "« Le chasseur ne se nourrit que de sa proie. Offre à chacune ce qu'elle soumet. »"],
+			"contenu": {"eclats": 800, "sceau_royal": 1, "charme_vent": 1}},
+		"etage_6": {"zone": "orage_pompes", "pos": [16, 14], "element": "foudre", "vasques": [{"marque": "eau", "regle": "maitre"}, {"marque": "terre", "regle": "proie"}, {"marque": "vent", "regle": "nourrit"}],
+			"gravure": ["Trois vasques reliées par des tuyaux. Chacune porte sa propre consigne, gravée sous la marque.", "« Ne verse pas deux fois la même chose : chaque vasque a sa loi. »"],
+			"contenu": {"eclats": 950, "sceau_royal": 1, "charme_foudre": 1}},
+		"etage_7": {"zone": "faite_village", "pos": [-16, 14], "element": "faune", "vasques": [{"marque": "feu", "regle": "maitre"}, {"marque": "faune", "regle": "proie"}, {"marque": "flore", "regle": "nourricier"}, {"marque": "foudre", "regle": "intouchable"}],
+			"gravure": ["Quatre vasques en cercle, la dernière énigme des bâtisseurs. Sous chaque marque, sa loi.", "« Qui connaît la Boussole entière ouvre le Faîte. »"],
+			"contenu": {"eclats": 1100, "sceau_royal": 2, "charme_faune": 1}}
+	}
+}
