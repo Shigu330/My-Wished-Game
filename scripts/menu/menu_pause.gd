@@ -168,6 +168,8 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 	carte.add_child(cadre)
 	var p3 := Portrait3D.new()
 	p3.poids_largeur = 0.55
+	p3.recul = 1.2
+	p3.remonter = 0.08
 	cadre.add_child(p3)
 	p3.montrer_heros(id)
 	var cr: Dictionary = Partie.creature(id)
@@ -199,8 +201,8 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 		coin.add_child(med)
 		var pc := Portrait3D.new()
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pc.recul = 1.4
-		pc.poids_largeur = 1.25
+		pc.recul = 1.1
+		pc.poids_largeur = 1.1
 		med.add_child(pc)
 		pc.montrer_creature(cc.modele if cc.modele != "" else cc.animal, hash(id), int(cc.stade))
 		ligne_cr = "%s · niv. %d" % [Creature.nom(cr), int(cr.get("niveau", 1))]

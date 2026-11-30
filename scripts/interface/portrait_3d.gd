@@ -23,6 +23,8 @@ var recul := 1.0
 ## Part de la largeur du modèle prise en compte (moins de 1 : on accepte qu'une arme frôle le bord
 ## pour que le personnage remplisse la hauteur d'un cadre étroit).
 var poids_largeur := 1.0
+## Remonte le modèle dans l'image (part de la hauteur), pour laisser le bas libre (un médaillon).
+var remonter := 0.0
 
 
 func _init() -> void:
@@ -117,7 +119,8 @@ func _cadrer() -> void:
 	# En largeur : le côté le plus large (une arme peut frôler le bord quand il tourne).
 	var rayon_h := maxf(_boite.size.x, _boite.size.z) * 0.5 * 0.9 * poids_largeur
 	var dist := maxf(rayon_v / demi_v * 0.95, rayon_h / (demi_v * aspect)) * recul
-	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon_v * 0.25, dist)).looking_at(centre)
+	var vise := centre - Vector3(0.0, remonter * 2.0 * dist * demi_v, 0.0)
+	_camera.transform = Transform3D(Basis(), vise + Vector3(0.0, rayon_v * 0.25, dist)).looking_at(vise)
 
 
 func _process(delta: float) -> void:
