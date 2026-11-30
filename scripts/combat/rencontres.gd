@@ -118,3 +118,8 @@ static func facteur_xp(niveau: int, niveau_ennemis: float) -> float:
 	if avance <= 0.0:
 		return 1.0
 	return maxf(float(r.get("min", 0.1)), 1.0 - float(r.get("part_par_rang", 0.25)) * avance)
+
+
+## Tour réveillée : la tour a été terminée (une fin vue), ses ennemis ordinaires montent de deux rangs.
+static func reveil_actif() -> bool:
+	return load("res://scripts/systeme/partie.gd").drapeaux.has("fin_tour")

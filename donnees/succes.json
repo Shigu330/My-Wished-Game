@@ -61,6 +61,18 @@
 			"nom": "La Boussole entière",
 			"desc": "Résoudre l'énigme des vasques de chaque étage."
 		},
+		"echos_apaises": {
+			"nom": "Le silence des Échos",
+			"desc": "Apaiser les 7 Échos des gardiens en tenant leur condition."
+		},
+		"fosse_sans_fond": {
+			"nom": "Sans fond",
+			"desc": "Gagner 10 manches d'affilée dans la Fosse sans fond."
+		},
+		"coeur_des_racines": {
+			"nom": "Racine de toutes choses",
+			"desc": "Vaincre le Cœur des racines, sous la tour réveillée."
+		},
 		"champion_fosse": {
 			"nom": "Champion de la Fosse",
 			"desc": "Vaincre le maître de l'arène des Fournaises."

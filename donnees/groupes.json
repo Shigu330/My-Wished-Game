@@ -7,6 +7,8 @@
 		"sena"
 	],
 	"rencontres": {
+		"reveil": {"_info": "Tour réveillée (après la fin) : les ennemis ordinaires (pas les gardiens) prennent au moins le niveau de l'équipe, plus « rangs » rangs, sans être affaiblis par le budget.", "rangs": 2},
+		"fosse_sans_fond": {"_info": "Fosse sans fond (après la fin) : chaque manche monte d'un niveau et de « par_manche » sur les stats ; succès à la manche « succes ».", "par_manche": 0.05, "succes": 10},
 		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut environ 8 % du budget (25 % dans le JDR d'origine) : avec les Voies, l'équipement et sa créature, un héros seul pèse plus qu'un personnage de JDR (réglé au simulateur, novembre 2026).",
 		"heros_de_reference": 4, "xp_ecart": {"_info": "XP réduite pour un héros ou une créature en avance sur le niveau moyen des ennemis : −part_par_rang par rang d'avance (un rang = niveaux_par_rang niveaux), jamais sous min. Pas de bonus en retard.", "part_par_rang": 0.25, "min": 0.1},
 		"niveaux_par_rang": 3,
@@ -45,6 +47,15 @@
 		}
 	},
 	"groupes": {
+		"echo_mere_racine": {"nom": "Écho de la Mère-Racine", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_mere_racine"], "echo": {"gardien": "mere_racine", "condition": {"type": "sans_objet", "texte": "sans utiliser d'objet"}, "relique": "echo_graine"}},
+		"echo_ondoire": {"nom": "Écho d'Ondoire", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_ondoire"], "echo": {"gardien": "ondoire", "condition": {"type": "tours_max", "valeur": 24, "texte": "avant son 25e tour"}, "relique": "echo_larme"}},
+		"echo_le_mur": {"nom": "Écho du Mur", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_le_mur"], "echo": {"gardien": "le_mur", "condition": {"type": "sans_ko", "texte": "sans que personne ne tombe"}, "relique": "echo_pierre"}},
+		"echo_molosse_de_braise": {"nom": "Écho du Molosse", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_molosse_de_braise"], "echo": {"gardien": "molosse_de_braise", "condition": {"type": "sans_soin", "texte": "sans compétence de soin"}, "relique": "echo_braise"}},
+		"echo_haute_aile": {"nom": "Écho de Haute-Aile", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_haute_aile"], "echo": {"gardien": "haute_aile", "condition": {"type": "tours_max", "valeur": 20, "texte": "avant son 21e tour"}, "relique": "echo_souffle"}},
+		"echo_coeur_orage": {"nom": "Écho du Cœur-d'Orage", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_coeur_orage"], "echo": {"gardien": "coeur_orage", "condition": {"type": "briser_charge", "valeur": 2, "texte": "en brisant sa charge deux fois"}, "relique": "echo_etincelle"}},
+		"echo_ainee": {"nom": "Écho de l'Aînée", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_ainee"], "echo": {"gardien": "ainee", "condition": {"type": "sans_ko", "texte": "sans que personne ne tombe"}, "relique": "echo_corne"}},
+		"fosse_sans_fond": {"nom": "La Fosse sans fond", "couleur": "#a33a2a", "menace": "severe", "max": 3, "xp": 200, "boss": true, "fosse_sans_fond": true, "ennemis": [{"id": "champion_fosse", "niveau": 28}, {"id": "brasque", "niveau": 28}, {"id": "dresseur_imperial", "niveau": 28}, {"id": "traqueuse_appeles", "niveau": 28}, {"id": "garde_legate", "niveau": 28}, {"id": "dompteur_imperial", "niveau": 28}]},
+		"coeur_des_racines": {"nom": "Le Cœur des racines", "couleur": "#3d7a4a", "menace": "extreme", "max": 1, "xp": 900, "boss": true, "ennemis": ["coeur_des_racines"]},
 		"patrouille_imperiale": {
 			"nom": "Patrouille impériale",
 			"couleur": "#8c2e33",
