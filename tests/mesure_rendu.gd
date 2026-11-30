@@ -1,5 +1,5 @@
 extends SceneTree
-## Profilage du rendu (SUIVI P-42) : place le héros au centre d'une zone, puis mesure le temps
+## Profilage du rendu (SUIVI P-44) : place le héros au centre d'une zone, puis mesure le temps
 ## d'image et ce que la carte graphique dessine (appels de dessin, objets, triangles) en coupant
 ## un réglage à la fois : ombres, contours, occlusion (SSAO), éclat, brume, herbes, bêtes.
 ## Lancer : godot --path . -s res://tests/mesure_rendu.gd -- [etage_1] [tronçon] [combat]
