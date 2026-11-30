@@ -1,0 +1,343 @@
+## Parcours automatisé de la tour (outil P-10, essai E-1) : joue la tour de l'étage 1 à l'écran de fin dans le vrai
+## jeu, avec fenêtre (il faut le vrai rendu pour les captures).
+## Lancer : godot --path . -s tests/parcours_tour.gd -- <dossier de sortie>
+## Variables (facultatives) :
+##   PARCOURS_ETAGES=1,2      seulement ces étages (défaut : 1 à 7, puis l'écran de fin) ;
+##   PARCOURS_COMBATS=0       ne joue aucun combat (visite seule) ;
+##   PARCOURS_DRAPEAUX=sort_ainee=absorbe,sorin_sauve=true   choix de l'histoire (sinon : les 7 gardiens « libere ») ;
+##   PARCOURS_MINUTES=60      arrêt total au-delà (défaut 60).
+## Sortie dans <dossier> : une capture par tronçon (etageN_<tronçon>.png), une par combat (combat_<groupe>.png),
+## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de godot.log).
+## Garde-fous : 60 s par chargement, 90 s par combat, PARCOURS_MINUTES au total. Une défaite est notée,
+## le combat est rejoué une fois, puis le mode dieu est activé pour la suite (noté).
+## Partie neuve en mémoire seulement : sans_sauvegarde, emplacement 9 ; le combat automatique est forcé
+## dans l'arène (jamais écrit dans options.json) ; les succès ne sont pas écrits (sans_sauvegarde).
+## Code de sortie : 0 si tout est passé (aucun blocage, aucune SCRIPT ERROR, écran de fin affiché), sinon 1.
+extends SceneTree
+
+const GARDIENS := ["mere_racine", "ondoire", "le_mur", "molosse_de_braise", "haute_aile", "coeur_orage", "ainee"]
+const FIN_TOUR := "res://scenes/menu/fin_tour.tscn"
+# Combats du chemin principal par étage : [groupe, niveau héros, niveau créature] (repris de
+# tests/simulateur_equilibrage.gd › CHEMIN, sans chasses, réactions de l'Empire ni Tour réveillée).
+const COMBATS := {
+	1: [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patrouille_imperiale", 2, 2], ["garde_poste", 3, 3],
+		["sergent_dabrel", 4, 4], ["montee_palier_1", 4, 4], ["montee_palier_2", 5, 5], ["montee_palier_3", 5, 5], ["mere_racine", 6, 6]],
+	2: [["eclaireurs_bassins", 7, 7], ["camp_ecluse", 8, 8], ["eveille_rives", 8, 8], ["assaut_mareuil", 9, 9], ["ondoire", 10, 10]],
+	3: [["garnison_carreau", 11, 11], ["eveille_carreau", 11, 11], ["ronde_galeries", 11, 11], ["contremaitre_varn", 12, 12],
+		["eveille_galeries", 12, 12], ["revolte_caves", 12, 12], ["sorin", 13, 13], ["le_mur", 13, 13]],
+	4: [["patrouille_forges", 14, 14], ["eveille_forges", 14, 14], ["garde_coulees", 14, 14], ["capitaine_coulees", 15, 15],
+		["eveille_coulees", 15, 15], ["fosse_manche_1", 15, 15], ["fosse_sorin", 15, 15], ["fosse_finale", 16, 16], ["fosse_molosse", 16, 16]],
+	5: [["matelots_quai", 17, 17], ["barge_hald", 17, 17], ["eveille_veilleurs", 17, 17], ["archivistes", 18, 18],
+		["eveille_archive", 18, 18], ["haute_aile", 19, 19]],
+	6: [["gardes_passerelles", 20, 20], ["automates", 20, 20], ["eveille_station", 21, 21], ["garnison_pompes", 21, 21], ["coeur_orage", 22, 22]],
+	7: [["gardes_faite", 23, 23], ["dompteurs_faite", 23, 23], ["eveille_faite", 23, 23], ["garnison_qg", 24, 24], ["ainee", 24, 24],
+		["faite_sorin", 24, 24], ["legate_morne", 25, 25]],
+}
+const HEROS := "kael"
+const BETE := "renard_roux"
+const SECONDAIRES := ["rempart", "guerisseur"]
+
+var P
+var V
+var Cr
+var E
+var S
+var sortie := "user://parcours/"
+var journal: FileAccess
+var debut := 0
+var limite_ms := 3600000
+var bloquages := 0
+var defaites := 0
+var mode_dieu := false
+var fin_affichee := false
+var resume: Array = []
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	DirAccess.make_dir_recursive_absolute(sortie)
+	journal = FileAccess.open(sortie + "journal.txt", FileAccess.WRITE)
+	root.size = Vector2i(1280, 720)
+	debut = Time.get_ticks_msec()
+	if OS.get_environment("PARCOURS_MINUTES") != "":
+		limite_ms = int(OS.get_environment("PARCOURS_MINUTES")) * 60000
+	P = load("res://scripts/systeme/partie.gd")
+	V = load("res://scripts/systeme/voies.gd")
+	Cr = load("res://scripts/creatures/creature.gd")
+	E = load("res://scripts/monde/etages.gd")
+	S = load("res://scripts/systeme/sons.gd")
+	P.sans_sauvegarde = true
+	P.emplacement = 9
+	P._charge = true
+	P.mode_solo = "seul"
+	P.equipe = [HEROS]
+	P.drapeaux["pacte_fait"] = true
+	for kv in OS.get_environment("PARCOURS_DRAPEAUX").split(",", false):
+		var k := kv.get_slice("=", 0)
+		var v := kv.get_slice("=", 1)
+		P.drapeaux[k] = true if v == "true" else v
+	_ecrire("Parcours de la tour : %s, équipe %s + %s, dossier %s" % [Time.get_datetime_string_from_system(), HEROS, BETE, sortie])
+	_derouler.call_deferred()
+
+
+func _ecrire(t: String) -> void:
+	var l := "[%6.1f s] %s" % [(Time.get_ticks_msec() - debut) / 1000.0, t]
+	print("PARCOURS " + l)
+	journal.store_line(l)
+	journal.flush()
+
+
+func _hors_temps() -> bool:
+	return Time.get_ticks_msec() - debut > limite_ms
+
+
+func _capture(nom: String) -> void:
+	await process_frame
+	await process_frame
+	await process_frame
+	root.get_texture().get_image().save_png(sortie + nom + ".png")
+
+
+## Attend que la scène courante soit « chemin » et prête (héros présent pour un étage). false au-delà de 60 s.
+func _attendre_scene(chemin: String, heros := true) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 60000:
+		await process_frame
+		var sc = current_scene
+		if sc and sc.scene_file_path == chemin and (not heros or sc.get("heros") != null):
+			await create_timer(1.0).timeout
+			return true
+	return false
+
+
+func _niveau(niv_h: int, niv_c: int) -> void:
+	var e = V.etat(HEROS)
+	e.niveau = niv_h
+	e.secondaires = SECONDAIRES.duplicate()
+	var paliers := [[4, "broigne", ""], [5, "", "anneau_seve"], [7, "veste_ecailles", "anneau_maree"], [11, "cuir_cave", "anneau_geode"],
+		[14, "tablier_forgeron", "anneau_braise"], [17, "veste_marin", "anneau_plume"], [20, "combinaison_isolee", "anneau_bobine"],
+		[23, "veste_faitiere", "anneau_aube"]]
+	for p in paliers:
+		if niv_h >= p[0]:
+			if p[1] != "":
+				e.equipement["corps"] = p[1]
+			if p[2] != "":
+				e.equipement["accessoire_1"] = p[2]
+	var cr = Cr.nouvelle(BETE)
+	for k in niv_c - 1:
+		Cr.monter_niveau(cr)
+	P.etat_heros(HEROS).creature = cr
+	P.inventaire["baume"] = 3
+	P.pv_manquants = {}
+
+
+func _derouler() -> void:
+	var etages := [1, 2, 3, 4, 5, 6, 7]
+	if OS.get_environment("PARCOURS_ETAGES") != "":
+		etages = Array(OS.get_environment("PARCOURS_ETAGES").split(",", false)).map(func(x): return int(x))
+	var combats_actifs := OS.get_environment("PARCOURS_COMBATS") != "0"
+	for n in etages:
+		if _hors_temps():
+			_ecrire("ARRÊT : durée maximale dépassée avant l'étage %d" % n)
+			bloquages += 1
+			break
+		P.drapeaux["vu_etage_%d" % n] = true
+		var scene := "res://scenes/etages/etage_%d.tscn" % n
+		var t0 := Time.get_ticks_msec()
+		P.a_une_position = false
+		P.aller(self, scene, "")
+		if not await _attendre_scene(scene):
+			_ecrire("BLOCAGE : étage %d non chargé en 60 s" % n)
+			bloquages += 1
+			continue
+		_ecrire("Étage %d chargé en %.1f s, musique « %s »" % [n, (Time.get_ticks_msec() - t0) / 1000.0, S.musique_actuelle()])
+		await _visiter(n, scene)
+		if combats_actifs:
+			for c in COMBATS.get(n, []):
+				if _hors_temps():
+					_ecrire("ARRÊT : durée maximale dépassée pendant l'étage %d" % n)
+					bloquages += 1
+					break
+				await _combat(n, scene, c)
+	if not _hors_temps() and (OS.get_environment("PARCOURS_ETAGES") == "" or "7" in OS.get_environment("PARCOURS_ETAGES")):
+		await _fin()
+	_conclure()
+
+
+## Chaque tronçon d'etages.json : téléportation à son origine, attente du chargement, capture, musique.
+func _visiter(n: int, scene: String) -> void:
+	for t in E.troncons("etage_%d" % n):
+		var sc = current_scene
+		if sc == null or sc.scene_file_path != scene or sc.get("heros") == null:
+			_ecrire("BLOCAGE : étage %d perdu pendant la visite" % n)
+			bloquages += 1
+			return
+		var t0 := Time.get_ticks_msec()
+		sc.heros.global_position = t.origine + Vector3(0, 1, 0)
+		var charge := false
+		while Time.get_ticks_msec() - t0 < 60000:
+			await process_frame
+			if str(sc.get("troncon_actuel")) == str(t.id):
+				charge = true
+				break
+		if not charge:
+			_ecrire("BLOCAGE : tronçon %s (étage %d) non atteint en 60 s" % [t.id, n])
+			bloquages += 1
+			continue
+		await create_timer(2.5).timeout
+		await _capture("etage%d_%s" % [n, t.id])
+		_ecrire("Étage %d, tronçon %-14s chargé en %4.1f s, musique « %s », capture etage%d_%s.png" % [
+			n, t.id, (Time.get_ticks_msec() - t0) / 1000.0, S.musique_actuelle(), n, t.id])
+
+
+func _combat(n: int, scene: String, c: Array) -> void:
+	var groupe: String = c[0]
+	for essai in [1, 2, 3]:
+		_niveau(c[1], c[2])
+		var sc = current_scene
+		var pos: Vector3 = sc.heros.global_position if sc and sc.get("heros") else Vector3.ZERO
+		var t0 := Time.get_ticks_msec()
+		P.lancer_combat(self, scene, pos, "parcours_" + groupe, groupe)
+		if not await _attendre_scene(P.ARENE, false):
+			_ecrire("BLOCAGE : arène de %s non ouverte en 60 s" % groupe)
+			bloquages += 1
+			return
+		var arene = current_scene
+		var musique := ""
+		var capture_faite := false
+		var dernier = null
+		# Vitesse ×4 du jeu (touche V), en mémoire seulement : l'arène remet ×1 en sortant.
+		Engine.time_scale = 4.0
+		while not arene._fini and Time.get_ticks_msec() - t0 < 90000:
+			# Combat automatique forcé en mémoire (comme la touche O, mais sans écrire options.json) :
+			# si un héros attend déjà au menu, on lui fait jouer l'action automatique, une fois.
+			if not arene._auto:
+				arene._auto = true
+			# L'arène remet sa vitesse (lue dans les options) après chaque ralenti : on remet ×4.
+			if Engine.time_scale == 1.0:
+				Engine.time_scale = 4.0
+			if arene._c_au_menu != null and arene._c_au_menu != dernier:
+				dernier = arene._c_au_menu
+				arene.soumettre_action(arene._action_auto(dernier))
+			await process_frame
+			if musique == "" and Time.get_ticks_msec() - t0 > 2500:
+				musique = S.musique_actuelle()
+			if not capture_faite and Time.get_ticks_msec() - t0 > 4000:
+				capture_faite = true
+				await _capture("combat_%s" % groupe)
+		var duree := (Time.get_ticks_msec() - t0) / 1000.0
+		if not arene._fini:
+			var etat := ", ".join(arene.combattants.map(func(x): return "%s %d/%d" % [x.nom, x.pv, x.pv_max]))
+			_ecrire("BLOCAGE : combat %s non fini en 90 s (étage %d, essai %d, %d actions) : %s" % [
+				groupe, n, essai, arene.historique.size(), etat])
+			# Ce que chacun a joué dans les 40 dernières actions (pour voir une boucle).
+			var compte := {}
+			for a in arene.historique.slice(-40):
+				var i: int = int(a.get("acteur", -1))
+				var qui: String = arene.combattants[i].nom if i >= 0 and i < arene.combattants.size() else "?"
+				var cle := "%s · %s" % [qui, str(a.get("competence", "?"))]
+				compte[cle] = int(compte.get(cle, 0)) + 1
+			_ecrire("  40 dernières actions : %s" % ", ".join(compte.keys().map(func(k): return "%s ×%d" % [k, compte[k]])))
+			bloquages += 1
+			P.terminer_combat(self, true)
+			await _attendre_scene(scene)
+			resume.append("%s : BLOQUÉ (90 s)" % groupe)
+			return
+		var gagne: bool = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
+		var tours: int = arene.historique.size()
+		_ecrire("Combat %-20s étage %d niv %d/%d essai %d : %s en %.1f s (%d actions), musique « %s »%s" % [
+			groupe, n, c[1], c[2], essai, "VICTOIRE" if gagne else "DÉFAITE", duree, tours, musique,
+			" [mode dieu]" if mode_dieu else ""])
+		# L'arène montre le bilan (expérience, choix) et attend le joueur : on laisse 6 s au bilan
+		# (pour voir s'il se ferme seul), puis on rend la main comme le ferait l'arène (Partie.terminer_combat).
+		var retour: String = scene if gagne else P.REFUGE
+		# Le refuge (Souchebrune) est un tronçon de l'étage 1 : c'est la scène de l'étage qui se charge.
+		var tr_refuge: Dictionary = E.troncon_de_scene(retour)
+		if not tr_refuge.is_empty():
+			retour = tr_refuge.scene_etage
+		var t1 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t1 < 6000:
+			await process_frame
+			if current_scene and current_scene.scene_file_path != P.ARENE:
+				break
+		if current_scene and current_scene.scene_file_path == P.ARENE:
+			P.terminer_combat(self, gagne)
+		if not await _attendre_scene(retour):
+			_ecrire("BLOCAGE : retour à %s non fait en 60 s après %s" % [retour, groupe])
+			bloquages += 1
+			return
+		if gagne:
+			resume.append("%s : victoire%s%s" % [groupe, " (au 2e essai)" if essai == 2 else "", " (mode dieu)" if essai == 3 else ""])
+			if groupe in GARDIENS and not P.drapeaux.has("sort_" + groupe):
+				P.drapeaux["sort_" + groupe] = "libere"
+			return
+		defaites += 1
+		# Défaite : retour au refuge ; on revient à l'étage, on rejoue une fois, puis en mode dieu.
+		P.a_une_position = false
+		P.aller(self, scene, "")
+		if not await _attendre_scene(scene):
+			_ecrire("BLOCAGE : étage %d non rechargé après la défaite" % n)
+			bloquages += 1
+			return
+		if essai == 2:
+			mode_dieu = true
+			P.dieu = true
+			_ecrire("  Deux défaites contre %s : MODE DIEU activé pour la suite du parcours" % groupe)
+	resume.append("%s : défaites répétées, même en mode dieu" % groupe)
+
+
+func _fin() -> void:
+	for g in GARDIENS:
+		if not P.drapeaux.has("sort_" + g):
+			P.drapeaux["sort_" + g] = "libere"
+	P.drapeaux["porte_ouverte"] = true
+	var t0 := Time.get_ticks_msec()
+	change_scene_to_file(FIN_TOUR)
+	if not await _attendre_scene(FIN_TOUR, false):
+		_ecrire("BLOCAGE : écran de fin non affiché en 60 s")
+		bloquages += 1
+		return
+	await create_timer(5.0).timeout
+	await _capture("fin_tour")
+	fin_affichee = true
+	_ecrire("Écran de fin affiché en %.1f s, musique « %s », capture fin_tour.png" % [(Time.get_ticks_msec() - t0) / 1000.0, S.musique_actuelle()])
+
+
+func _conclure() -> void:
+	_ecrire("Combats : %d (défaites %d, mode dieu %s)" % [resume.size(), defaites, "oui" if mode_dieu else "non"])
+	for r in resume:
+		_ecrire("  " + r)
+	var erreurs := 0
+	var scripts := 0
+	var apres_retour_force := 0
+	# Après un BLOCAGE, le parcours ferme l'arène de force (Partie.terminer_combat) pendant qu'une action
+	# est en cours : les erreurs qui suivent viennent de cette sortie forcée, impossible pour un joueur.
+	# Elles sont listées à part et ne comptent pas dans le résultat (le blocage, lui, compte).
+	var force := false
+	var fichier_log := FileAccess.open("user://logs/godot.log", FileAccess.READ)
+	if fichier_log:
+		for l in fichier_log.get_as_text().split("\n"):
+			if l.begins_with("PARCOURS"):
+				if "BLOCAGE" in l:
+					force = true
+				elif not "dernières actions" in l:
+					force = false
+			elif l.begins_with("SCRIPT ERROR") or l.begins_with("ERROR"):
+				if force:
+					apres_retour_force += 1
+					_ecrire("LOG (après retour forcé) " + l.strip_edges())
+				elif l.begins_with("SCRIPT ERROR"):
+					scripts += 1
+					_ecrire("LOG " + l.strip_edges())
+				else:
+					erreurs += 1
+					_ecrire("LOG " + l.strip_edges())
+	if apres_retour_force > 0:
+		_ecrire("%d erreur(s) juste après un retour forcé (non comptées)" % apres_retour_force)
+	_ecrire("Bilan : %d blocage(s), %d SCRIPT ERROR, %d ERROR, écran de fin %s, durée %.1f min" % [
+		bloquages, scripts, erreurs, "affiché" if fin_affichee else "NON affiché", (Time.get_ticks_msec() - debut) / 60000.0])
+	var ok := bloquages == 0 and scripts == 0 and fin_affichee
+	_ecrire("RÉSULTAT : %s" % ("OK" if ok else "ÉCHEC"))
+	quit(0 if ok else 1)
