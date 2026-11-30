@@ -1636,7 +1636,7 @@ func _recompense_chasse(id: String) -> void:
 	await _dire("Chasse", ["%s ne rôdera plus. Le trophée est à toi." % Chasses.chasse(id).get("nom", id), "Reçu : %s." % ", ".join(gains)])
 
 
-func _place_libre(voulu: Vector3, rayon := 3.0) -> Vector3:
+func _place_libre(voulu: Vector3, rayon := 3.0, hors_solides := false) -> Vector3:
 	var demi: float = taille_terrain / 2.0 - 3.0
 	for anneau in 8:
 		for k in maxi(1, anneau * 6):
@@ -1650,9 +1650,30 @@ func _place_libre(voulu: Vector3, rayon := 3.0) -> Vector3:
 						and Vector2(n.position.x - p.x, n.position.z - p.z).length() < rayon:
 					libre = false
 					break
+			if libre and hors_solides and _dans_un_solide(p, rayon * 0.5):
+				libre = false
 			if libre:
 				return p
 	return voulu
+
+
+## Le point est-il dans l'emprise d'un objet solide de la zone (maison, étal, enclume…), à « marge » près ?
+## Lit les boîtes de collision posées par _poser(…, solide = true).
+func _dans_un_solide(p: Vector3, marge := 0.5) -> bool:
+	for corps in get_children():
+		if not corps is StaticBody3D:
+			continue
+		for cs in corps.get_children():
+			if not cs is CollisionShape3D or not cs.shape is BoxShape3D:
+				continue
+			var demi: Vector3 = (cs.shape as BoxShape3D).size / 2.0
+			# Le sol (et tout ce qui ne dépasse pas du sol) n'est pas un obstacle.
+			if corps.position.y + cs.position.y + demi.y <= 0.05:
+				continue
+			var local: Vector3 = (corps.transform * cs.transform).affine_inverse() * p
+			if absf(local.x) <= demi.x + marge and absf(local.z) <= demi.z + marge:
+				return true
+	return false
 
 
 ## Le passage caché de l'étage (gardiens.json) : une porte scellée des bâtisseurs, qui s'ouvre avec
@@ -2251,8 +2272,8 @@ func _foyer_zone() -> void:
 		if r.has("egal") and str(Partie.drapeaux.get(str(r.egal[0]), "")) != str(r.egal[1]):
 			continue
 		var p: Array = r.get("pos", [0, 0])
-		_ajouter_pnj(str(r.get("nom", id)), PackedStringArray(r.get("lignes", [])), _place_libre(maison + Vector3(float(p[0]), 0.0, float(p[1])), 1.4),
-			Donnees.couleur(str(r.get("couleur", "#888888"))), 1.5)
+		_ajouter_pnj(str(r.get("nom", id)), PackedStringArray(r.get("lignes", [])), _place_libre(maison + Vector3(float(p[0]), 0.0, float(p[1])), 1.4, true),
+			Donnees.couleur(str(r.get("couleur", "#888888"))), 1.5, str(r.get("modele", "")))
 
 
 ## État du Foyer dans la sauvegarde : {coffre: {objet: n}, poses: [], ameliorations: {}}.
@@ -2419,7 +2440,7 @@ func _foyer_cour(centre: Vector3) -> void:
 		if not c is Dictionary or c.is_empty() or n >= 6:
 			continue
 		var a := TAU * n / 6.0
-		var p := _place_libre(centre + Vector3(cos(a), 0.0, sin(a)) * 3.0, 1.2)
+		var p := _place_libre(centre + Vector3(cos(a), 0.0, sin(a)) * 3.0, 1.2, true)
 		var reglages := {}
 		if str(c.get("variante", "")) != "":
 			var Cr = load("res://scripts/creatures/creature.gd")

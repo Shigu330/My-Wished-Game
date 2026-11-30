@@ -1,5 +1,5 @@
 {
-	"_info": "Le Foyer (audit face aux meilleurs RPG, lot 7) : la Maison des Appelés à Souchebrune, qui se remplit toute seule. Trophées des chasses, Reliques, créatures de la réserve dans la cour, un coffre de rangement, un lit. Rien à construire, rien à gagner en puissance. Les rescapés s'installent selon les choix (si = drapeau vrai ; egal = [drapeau, valeur]). pos = décalage depuis la maison. L'état (coffre, objets posés, améliorations) est dans drapeaux.foyer, prêt pour le Foyer complet.",
+	"_info": "Le Foyer (audit face aux meilleurs RPG, lot 7) : la Maison des Appelés à Souchebrune, qui se remplit toute seule. Trophées des chasses, Reliques, créatures de la réserve dans la cour, un coffre de rangement, un lit. Rien à construire, rien à gagner en puissance. Les rescapés s'installent selon les choix (si = drapeau vrai ; egal = [drapeau, valeur]). pos = décalage depuis la maison, modele = apparence (modeles.json ou apparences.json). L'état (coffre, objets posés, améliorations) est dans drapeaux.foyer, prêt pour le Foyer complet.",
 	"zone": "souchebrune",
 	"maison": [0.0, 14.0],
 	"lieux": {
@@ -10,11 +10,11 @@
 		"cour": [0.0, -9.0]
 	},
 	"rescapes": {
-		"joran": {"nom": "Joran", "si": "joran_libre", "sauf": "joran_mort", "pos": [-7.0, -7.0], "couleur": "#8a7a5c",
+		"joran": {"modele": "pnj_joran", "nom": "Joran", "si": "joran_libre", "sauf": "joran_mort", "pos": [-7.0, -7.0], "couleur": "#8a7a5c",
 			"lignes": ["Joran taille un manche de pioche sur le banc. « Pas de mine ici. Juste du bois, et du ciel au-dessus des racines. »", "« Si tu croises encore des Cavés là-haut, dis-leur qu'il y a de la place à Souchebrune. »"]},
-		"sorin": {"nom": "Sorin", "si": "sorin_sauve", "pos": [7.0, -7.0], "couleur": "#8c8c99",
+		"sorin": {"modele": "pnj_sorin", "nom": "Sorin", "si": "sorin_sauve", "pos": [7.0, -7.0], "couleur": "#8c8c99",
 			"lignes": ["Sorin s'entraîne contre un poteau, sans arme, lentement. « J'ai appris à frapper pour la foule. J'apprends à frapper pour rien. »", "« Ta maison est mal gardée. Ça me plaît : elle n'a rien à cacher. »"]},
-		"bastien": {"nom": "Bastien", "egal": ["sort_bastien", "pardonne"], "pos": [0.0, -12.0], "couleur": "#a3783d",
+		"bastien": {"modele": "pnj_bastien", "nom": "Bastien", "egal": ["sort_bastien", "pardonne"], "pos": [0.0, -12.0], "couleur": "#a3783d",
 			"lignes": ["Bastien a garé sa charrette devant ta porte. « Je ne vends rien ici. C'est chez toi. »", "« J'ai brûlé douze ans de rapports. Il m'a fallu un étage entier pour qu'ils finissent de fumer. »"]}
 	}
 }
