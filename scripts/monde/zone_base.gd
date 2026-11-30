@@ -871,6 +871,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	var ennemi := Node3D.new()
 	ennemi.position = pos
 	ennemi.set_meta("id_ennemi", id)
+	ennemi.set_meta("groupe", groupe)  # lu par les outils (tests/inventaire_xp.gd)
 	# Le chef du groupe montre le visage du groupe : modèle VRoid s'il a une apparence, sinon capsule.
 	var membres: Array = infos.get("ennemis", [])
 	var perso: Node3D = null
