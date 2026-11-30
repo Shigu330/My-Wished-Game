@@ -98,14 +98,14 @@ Les compétences marquées 3 faces changent selon l'alignement du héros. Le co�
 - Novice · **Trait** P 12, élément du héros. **Onde** P 6 sur tous les ennemis. Passif **Maniement arcanique** : bâtons et focus sans pénalité 1 pt
 - Initié · **Marque élémentaire** : pose l'élément du héros sans dégâts, pour préparer une réaction. **Sort** 3 faces P 10 : Bon retire un buff ennemi · Neutre ignore 20 % de RÉS · Chaos Malédiction, RÉS −15 % 3 tours. Passif **Concentration** : MAG +8 % 2 pts
 - Maître · **Déferlante** P 10 sur tous. Passif **Écho** : 20 % de chances de relancer gratuitement un sort à cible unique, à 50 % de puissance 3 pts
-- Légende · **Cataclysme** P 22 sur tous, lourde, ×1,25 sur les cibles marquées. Passif **Fil de cristal** : coût en PM −15 % 2 pts
+- Légende · **Cataclysme** P 22 sur tous, lourde, ×1,25 sur les cibles marquées. Passif **Fil de cristal** : les compétences lourdes ne retardent le prochain tour que de moitié 2 pts
 
 ### Guérisseur soin
 
 - Novice · **Soin** 3 faces : Bon P 14 + bouclier de 10 % des PV max · Neutre P 14 · Chaos Drain, P 12 en dégâts et rend 60 % de ce qu'il inflige. **Purifier** : retire un statut. Passif **Maniement sacré** : bâtons, masses et focus sans pénalité 1 pt
 - Initié · **Soin de groupe** P 7 sur tous. **Apaiser** : Moral +25. Passif **Mains sûres** : soins +10 % 2 pts
 - Maître · **Relever** 3 faces : ranime à 30 % des PV (Chaos : à 50 %, mais l'allié perd 10 % de PV max pour le combat). Passif **Veille** : régénère 2 % des PV max par tour 2 pts
-- Légende · **Sanctuaire** : soin P 10 sur tous et immunité aux statuts pendant 2 tours. Passif **Économe** : PM des soins −20 % 2 pts
+- Légende · **Sanctuaire** : soin P 10 sur tous et immunité aux statuts pendant 2 tours. Passif **Économe** : chaque soin donne aussi 5 de Moral à l'allié soigné 2 pts
 
 ### Héraut soutien
 
@@ -296,8 +296,7 @@ Utiliser un objet en combat prend le tour. Chaque héros a une **besace de comba
 |------------------|-----------------------------------------------------------------------------------------|--------|---------|
 | Baume            | Rend 30 % des PV max                                                                    | 50     | Étage 1 |
 | Grand baume      | Rend 60 % des PV max                                                                    | 220    | Étage 3 |
-| Élixir           | Rend 100 % des PV et des PM, Moral +20                                                  | 900    | Étage 5 |
-| Fiole d'éther    | Rend 30 % des PM max                                                                    | 80     | Étage 1 |
+| Élixir           | Rend 100 % des PV, Moral +20                                                            | 900    | Étage 5 |
 | Remède           | Retire un statut (poison, sommeil, paralysie, confusion, silence)                       | 40     | Étage 1 |
 | Sel de courage   | Moral +30, retire la Peur                                                               | 120    | Étage 2 |
 | Bandage          | Retire une Blessure grave                                                               | 150    | Étage 2 |
