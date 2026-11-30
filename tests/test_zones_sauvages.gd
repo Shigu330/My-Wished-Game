@@ -123,8 +123,35 @@ func _initialize() -> void:
 				isolees.append(s)
 		verifier("%s : aucun raccourci par les zones sauvages" % id_etage, raccourcis.is_empty(), ", ".join(raccourcis))
 		verifier("%s : chaque zone sauvage a une entrée" % id_etage, isolees.is_empty(), ", ".join(isolees))
+
+
+
+## Le répit se vérifie à la première image : il faut une zone dans l'arbre de scène.
+var _fait := false
+
+
+func _process(_delta: float) -> bool:
+	if _fait:
+		return false
+	_fait = true
+	# Répit à la sortie d'un combat (P-38) : aucune rencontre ne se lance pendant REPIT_MS.
+	var Partie = load("res://scripts/systeme/partie.gd")
+	Partie.repit_jusqu = Time.get_ticks_msec() + Partie.REPIT_MS
+	var zone_test = load("res://scripts/monde/zones/sauvage.gd").new()
+	var faux_heros := GDScript.new()
+	faux_heros.source_code = "extends CharacterBody3D\nvar bloque := false\n"
+	faux_heros.reload()
+	var heros_test = faux_heros.new()
+	zone_test.heros = heros_test
+	root.add_child(zone_test)
+	verifier("Répit : pas de rencontre juste après un combat", Partie.en_repit() and not zone_test.lancer_rencontre("x", "flore_cerfs"))
+	Partie.repit_jusqu = 0
+	verifier("Répit : fini, il ne bloque plus rien", not Partie.en_repit())
+	zone_test.free()
+	heros_test.free()
 	print("%d tests, %d échec(s)" % [nb, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
+	return false
 
 
 ## Le côté de « a » qui touche « b » (tronçons carrés de même taille), ou "".
