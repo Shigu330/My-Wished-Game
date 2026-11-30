@@ -1,5 +1,5 @@
 {
-	"_info": "Stats des créatures du Pacte. base = niveau 1 (plus fragiles que les héros), croissance = gain par niveau (elles finissent plus fortes). xp : niveau n → n+1 coûte xp_base + xp_par_niveau × n. Une compétence à apprendre tous les « apprendre_tous » niveaux. capture : chance (en %) = base + par_pv_perdu × (PV perdus / PV max) + bonus de moral, bornée entre min et max.",
+	"_info": "Stats des créatures du Pacte. base = niveau 1 (plus fragiles que les héros), croissance = gain par niveau (elles finissent plus fortes). xp : niveau n → n+1 coûte xp_base + xp_par_niveau × n + xp_par_niveau_carre × n² (même courbe pour les héros ; « encore plus dur », P-87). Une compétence à apprendre tous les « apprendre_tous » niveaux. capture : chance (en %) = base + par_pv_perdu × (PV perdus / PV max) + bonus de moral, bornée entre min et max.",
 	"base": {
 		"pv_max": 70,
 		"attaque": 10,
@@ -40,8 +40,9 @@
 			"esquive": 4
 		}
 	},
-	"xp_base": 30,
-	"xp_par_niveau": 10,
+	"xp_base": 50,
+	"xp_par_niveau": 35,
+	"xp_par_niveau_carre": 3,
 	"stade_bonus": {"_info": "Gain de stats à l'évolution : toutes les stats (sauf les stats plates) en % au stade 2 (Éveil) et 3 (Forme).", "2": 0.1, "3": 0.2},
 	"ameliorations": {"_info": "Les créatures achètent des améliorations comme les héros (mêmes points par niveau, même taille, voies.json › regles.ameliorations). Moitié prix pour les stats fortes de leur espèce (pente_stats positive).", "moitie_prix_pente": true},
 	"apprendre_tous": 3,
