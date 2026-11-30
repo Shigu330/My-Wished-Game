@@ -25,6 +25,8 @@ const INCLINAISON_MAX := 60.0
 
 ## Décors estompés en ce moment.
 var _estompes: Array = []
+## Décors cachés en entier (la caméra est dedans).
+var _caches_entiers: Array = []
 
 
 func _ready() -> void:
@@ -41,8 +43,23 @@ func _process(delta: float) -> void:
 	if InputMap.has_action("camera_haut") and not get_tree().paused:
 		inclinaison = clampf(inclinaison + Input.get_axis("camera_haut", "camera_bas") * 35.0 * Options.sensibilite() * delta, INCLINAISON_MIN, INCLINAISON_MAX)
 	var vise := cible.global_position + Vector3(0.0, 0.9 + clampf((45.0 - inclinaison) / 25.0, 0.0, 1.0) * 1.6, 0.0)
+	var depuis_h := cible.global_position + Vector3(0.0, 1.2, 0.0)
 	var voulu := cible.global_position + _decalage()
-	var libre := _sans_obstacle(cible.global_position + Vector3(0.0, 1.2, 0.0), voulu)
+	var libre := _sans_obstacle(depuis_h, voulu)
+	# Obstacle tout près (tente, mur) : plutôt que de coller la caméra au héros, elle monte par-dessus,
+	# comme une caméra de Zelda. On essaie des inclinaisons plus hautes, la première dégagée gagne.
+	if not libre.is_equal_approx(voulu) and depuis_h.distance_to(libre) < depuis_h.distance_to(voulu) * 0.6:
+		var meilleur := libre
+		for plus in [12.0, 24.0, 36.0, 50.0]:
+			var essai := cible.global_position + _decalage(minf(inclinaison + plus, 80.0))
+			var l2 := _sans_obstacle(depuis_h, essai)
+			if l2.is_equal_approx(essai):
+				meilleur = essai
+				break
+			if depuis_h.distance_to(l2) > depuis_h.distance_to(meilleur):
+				meilleur = l2
+		voulu = meilleur
+		libre = meilleur
 	if libre.is_equal_approx(voulu):
 		global_position = global_position.lerp(voulu, 1.0 - exp(-reactivite * delta))
 	else:
@@ -57,10 +74,12 @@ func _process(delta: float) -> void:
 	_estomper()
 
 
-func _decalage() -> Vector3:
+func _decalage(incl := -1.0) -> Vector3:
+	if incl < 0.0:
+		incl = inclinaison
 	# Même distance que la vue d'origine (un peu plus loin quand on regarde l'horizon).
-	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(inclinaison, INCLINAISON_MIN, 45.0)))
-	var a := deg_to_rad(inclinaison)
+	var dist := decalage.length() * lerpf(1.15, 1.0, inverse_lerp(INCLINAISON_MIN, 45.0, clampf(incl, INCLINAISON_MIN, 45.0)))
+	var a := deg_to_rad(incl)
 	var d := Vector3(0.0, sin(a), cos(a)) * dist
 	return d.rotated(Vector3.UP, angle)
 
@@ -90,7 +109,7 @@ func _sans_obstacle(depuis: Vector3, voulu: Vector3) -> Vector3:
 		var l := dir.length()
 		if l < 0.01:
 			return voulu
-		var d := maxf(depuis.distance_to(r.position) - 0.35, minf(1.2, l))
+		var d := maxf(depuis.distance_to(r.position) - 0.35, minf(0.4, l))
 		return depuis + dir / l * d
 	return voulu
 
@@ -100,6 +119,11 @@ func _traversable(corps: Node) -> bool:
 		return true
 	if corps.get_meta("bloque_camera", false):
 		return false
+	# Obstacle mince (pieu, poteau, lanterne) : on le traverse plutôt que de coller la caméra au héros.
+	if not corps.has_meta("mince"):
+		corps.set_meta("mince", _est_mince(corps))
+	if corps.get_meta("mince"):
+		return true
 	var n := corps
 	while n and n is Node3D:
 		if n.is_in_group("estompable"):
@@ -107,6 +131,27 @@ func _traversable(corps: Node) -> bool:
 		n = n.get_parent()
 	# Mur invisible : aucun maillage dedans.
 	return corps.find_children("*", "GeometryInstance3D", true, false).is_empty()
+
+
+func _est_mince(corps: Node) -> bool:
+	var formes := corps.find_children("*", "CollisionShape3D", false, false)
+	if formes.is_empty():
+		return false
+	for f in formes:
+		var sh: Shape3D = (f as CollisionShape3D).shape
+		if sh is BoxShape3D:
+			var t: Vector3 = (sh as BoxShape3D).size
+			if minf(t.x, t.z) > 0.8 or maxf(t.x, t.z) > 1.6:
+				return false
+		elif sh is CylinderShape3D:
+			if (sh as CylinderShape3D).radius > 0.45:
+				return false
+		elif sh is CapsuleShape3D:
+			if (sh as CapsuleShape3D).radius > 0.45:
+				return false
+		else:
+			return false
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -149,6 +194,21 @@ func _estomper() -> void:
 		if t > 0.98:
 			continue
 		caches.append(d)
+	# Un décor qui contient la caméra elle-même (feuillage d'un arbre en caméra basse) est caché en entier :
+	# la trame ne suffit pas quand il remplit tout l'écran.
+	var dedans: Array = []
+	for d in caches:
+		var p2 := Vector2((d as Node3D).global_position.x, (d as Node3D).global_position.z)
+		var r := float(d.get_meta("rayon_estompe", 1.0))
+		var hh := float(d.get_meta("hauteur_estompe", 3.0))
+		if a2.distance_to(p2) < r + 0.6 and a.y < (d as Node3D).global_position.y + hh + 0.3:
+			dedans.append(d)
+	for d in _caches_entiers:
+		if is_instance_valid(d) and not d in dedans:
+			(d as Node3D).visible = true
+	for d in dedans:
+		(d as Node3D).visible = false
+	_caches_entiers = dedans
 	for d in _estompes:
 		if is_instance_valid(d) and not d in caches:
 			_regler(d, 0.0)

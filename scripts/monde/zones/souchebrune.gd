@@ -61,6 +61,10 @@ func _construire_decor() -> void:
 		_poser("rondin", Vector3(8.6, 0.25 * (k / 2), 1.4 + (k % 2) * 0.5), PI / 2.0)
 	_poser("hache", Vector3(9.4, 0.0, 2.6), 0.8)
 	_poser("chaudron", Vector3(-1.8, 0.0, 11.0), 0.0)
+	_poser("tabouret", Vector3(-0.6, 0.0, 11.8), 0.7)
+	_poser("seau", Vector3(-1.9, 0.0, -1.7), 0.0)
+	_poser("caisse", Vector3(4.2, 0.0, -5.4), 0.3)
+	_poser("cage", Vector3(6.9, 0.0, -4.6), 0.9)
 	_poser("barriere", Vector3(-3.2, 0.0, 13.0), PI / 2.0)
 	_poser("barriere", Vector3(3.2, 0.0, 13.0), PI / 2.0)
 

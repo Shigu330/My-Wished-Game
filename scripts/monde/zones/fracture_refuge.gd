@@ -48,6 +48,11 @@ func _construire_decor() -> void:
 	_poser("banc", PLACE + Vector3(-2.5, 0.0, 2.5), 0.4)
 	_poser("banc", PLACE + Vector3(2.5, 0.0, 3.5), -0.4)
 	_poser("forge", Vector3(12.0, 0.0, 4.0), PI, {}, true)
+	# L'enclume d'Orin (interactive) est devant la forge ; à côté, son seau et son râtelier.
+	_poser("seau", Vector3(12.2, 0.0, 8.8), 0.0)
+	_poser("ratelier", Vector3(17.2, 0.0, 8.6), PI, {}, true)
+	_poser("tonnelet", Vector3(-3.0, 0.0, -12.0), 0.2)
+	_poser("gravats", Vector3(-17.0, 0.0, -10.0), 0.6)
 	# Les lampes : éteintes, ou rallumées si Mère Brune a reçu ses cristaux.
 	var lampes := [Vector3(-14.0, 0.0, -8.0), Vector3(2.0, 0.0, -10.0), Vector3(-12.0, 0.0, 4.0), Vector3(2.0, 0.0, 2.0), Vector3(14.0, 0.0, -10.0)]
 	for i in lampes.size():
@@ -58,7 +63,7 @@ func _construire_decor() -> void:
 
 	for k in 36:
 		var p := Vector3(h.randf_range(-28.0, 28.0), 0.0, h.randf_range(-28.0, 28.0))
-		if sur_chemin(p, 2.5) or pres_du_coeur(p, 3.0) or p.distance_to(PLACE) < 10.0:
+		if sur_chemin(p, 2.5) or pres_du_coeur(p, 3.0) or p.distance_to(PLACE) < 10.0 or p.distance_to(Vector3(14.0, 0.0, 7.0)) < 5.5:
 			continue
 		if k % 5 == 0:
 			Mine.cristaux(self, p, h, Color(0.62, 0.89, 0.88), 3, 0.8, false)

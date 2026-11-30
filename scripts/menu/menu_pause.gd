@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Menu pause en exploration (Échap / Start) : Reprendre, Équipe, Réserve, Sac, Journal, Codex (mêmes noms
 ## que les onglets du menu du groupe), puis Options, Sauvegarder, Menu principal, Quitter le jeu.
+## À droite, l'équipe en 3D (vrais modèles, PV, niveau, créature) ; un clic ouvre sa fiche.
+## En bas : le lieu, le temps de jeu et les éclats.
 
 signal ferme
 
@@ -9,6 +11,8 @@ const Sons := preload("res://scripts/systeme/sons.gd")
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const PanneauOptions := preload("res://scripts/menu/panneau_options.gd")
+const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
+const Elements := preload("res://scripts/combat/elements.gd")
 const MENU := "res://scenes/menu/menu_principal.tscn"
 
 ## Rubriques du menu pause : [libellé, onglet du menu du groupe].
@@ -22,6 +26,8 @@ var _racine: Control
 var _panneau: PanelContainer
 var _options: Control = null
 var _bouton_options: Button
+var _equipe: HBoxContainer
+var _pied: Label
 
 
 func _ready() -> void:
@@ -32,14 +38,28 @@ func _ready() -> void:
 	racine.theme = Charte.theme()
 	add_child(racine)
 	_racine = racine
-	var voile := ColorRect.new()
-	voile.color = Color(Charte.couleur("nuit"), 0.7)
+	# Le monde reste visible derrière : voile léger, plus sombre à gauche sous le menu.
+	var voile := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(Charte.couleur("nuit"), 0.88))
+	grad.set_color(1, Color(Charte.couleur("nuit"), 0.78))
+	grad.add_point(0.38, Color(Charte.couleur("nuit"), 0.82))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 256
+	gt.height = 4
+	voile.texture = gt
+	voile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	voile.stretch_mode = TextureRect.STRETCH_SCALE
 	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	racine.add_child(voile)
 	var p := PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.custom_minimum_size = Vector2(380, 0)
-	p.position = Vector2(-190, -345)
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.custom_minimum_size = Vector2(340, 0)
+	p.position = Vector2(56, -345)
+	p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.7), Color(Charte.couleur("pierre"), 0.98), 1, 14))
 	racine.add_child(p)
 	_panneau = p
 	var col := VBoxContainer.new()
@@ -82,8 +102,208 @@ func _ready() -> void:
 	_info.text = "Emplacement %d · la partie se sauvegarde aussi en quittant." % Partie.emplacement
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_info)
+	_creer_pied(racine)
 	get_tree().paused = true
 	_premier.grab_focus.call_deferred()
+	# L'équipe en 3D : une carte par héros, ajoutées une à une pour ne pas figer l'ouverture.
+	_creer_equipe(racine, sc0)
+
+
+# --- L'équipe en 3D ---
+
+func _creer_equipe(racine: Control, sc0: Node) -> void:
+	_equipe = HBoxContainer.new()
+	_equipe.anchor_left = 0.0
+	_equipe.anchor_right = 1.0
+	_equipe.anchor_top = 0.1
+	_equipe.anchor_bottom = 0.86
+	_equipe.offset_left = 440
+	_equipe.offset_right = -48
+	_equipe.alignment = BoxContainer.ALIGNMENT_CENTER
+	_equipe.add_theme_constant_override("separation", 14)
+	_equipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	racine.add_child(_equipe)
+	var ids: Array = []
+	for id in Partie.equipe_active():
+		ids.append(str(id))
+	for id in ids:
+		if not is_inside_tree():
+			return
+		_carte_heros(str(id), sc0, ids.size())
+		await get_tree().process_frame
+
+
+func _carte_heros(id: String, sc0: Node, nb: int) -> void:
+	var Voies = load("res://scripts/systeme/voies.gd")
+	var Combattant = load("res://scripts/combat/combattant.gd")
+	var Creature = load("res://scripts/creatures/creature.gd")
+	var d: Dictionary = Voies.fiche(id)
+	if d.is_empty():
+		return
+	var h = Combattant.creer(d)
+	var els: Array = d.get("elements", ["neutre"])
+	var el := str(els[0]) if not els.is_empty() else "neutre"
+	var teinte: Color = Elements.couleur(el) if el != "neutre" else Charte.couleur("or")
+	var carte := VBoxContainer.new()
+	carte.add_theme_constant_override("separation", 0)
+	carte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	carte.custom_minimum_size.x = 150
+	if nb <= 2:
+		carte.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		carte.custom_minimum_size.x = 250
+	_equipe.add_child(carte)
+	# Le portrait : le vrai modèle du héros, sa créature en petit dans le coin.
+	var cadre := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	# Fond plein : on ne voit pas le hameau à travers la carte.
+	s.bg_color = Color(Charte.couleur("pierre"), 0.97)
+	s.border_color = Color(teinte, 0.55)
+	s.border_width_top = 2
+	s.set_corner_radius_all(4)
+	s.corner_radius_bottom_left = 0
+	s.corner_radius_bottom_right = 0
+	cadre.add_theme_stylebox_override("panel", s)
+	cadre.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cadre.clip_contents = true
+	carte.add_child(cadre)
+	var p3 := Portrait3D.new()
+	p3.poids_largeur = 0.55
+	p3.recul = 1.2
+	p3.remonter = 0.10
+	cadre.add_child(p3)
+	p3.montrer_heros(id)
+	var cr: Dictionary = Partie.creature(id)
+	var ligne_cr := ""
+	if not cr.is_empty() and not Creature.animal(str(cr.get("animal", ""))).is_empty():
+		var fc: Dictionary = Creature.fiche_combat(cr, id, Creature.animal(str(cr.animal)).get("rangee", "avant"))
+		var cc = Combattant.creer(fc)
+		# La créature dans un médaillon à part, en bas à droite du portrait.
+		var coin := Control.new()
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cadre.add_child(coin)
+		var med := PanelContainer.new()
+		var sm := StyleBoxFlat.new()
+		sm.bg_color = Color(Charte.couleur("nuit"), 0.98)
+		sm.border_color = Color(Charte.couleur("cristal"), 0.6)
+		sm.set_border_width_all(1)
+		sm.set_corner_radius_all(4)
+		med.add_theme_stylebox_override("panel", sm)
+		med.clip_contents = true
+		med.anchor_left = 1.0
+		med.anchor_top = 1.0
+		med.anchor_right = 1.0
+		med.anchor_bottom = 1.0
+		med.offset_left = -92
+		med.offset_top = -80
+		med.offset_right = -6
+		med.offset_bottom = -6
+		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coin.add_child(med)
+		var pc := Portrait3D.new()
+		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pc.recul = 1.1
+		pc.poids_largeur = 1.1
+		med.add_child(pc)
+		pc.montrer_creature(cc.modele if cc.modele != "" else cc.animal, hash(id), int(cc.stade))
+		ligne_cr = "%s · niv. %d" % [Creature.nom(cr), int(cr.get("niveau", 1))]
+	# Le bandeau : nom, niveau, PV, créature. Un clic ouvre la fiche du héros.
+	var bandeau := Button.new()
+	bandeau.focus_mode = Control.FOCUS_ALL
+	bandeau.custom_minimum_size.y = 96 if ligne_cr != "" else 76
+	var sb := Charte.cadre(Color(teinte, 0.5), Color(Charte.couleur("pierre"), 0.94), 1, 10)
+	var sf := Charte.cadre(Charte.couleur("or"), Color(Charte.couleur("pierre_claire"), 0.97), 2, 10)
+	bandeau.add_theme_stylebox_override("normal", sb)
+	bandeau.add_theme_stylebox_override("hover", sf)
+	bandeau.add_theme_stylebox_override("pressed", sf)
+	bandeau.add_theme_stylebox_override("focus", sf)
+	carte.add_child(bandeau)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 10
+	v.offset_right = -10
+	v.offset_top = 7
+	v.offset_bottom = -7
+	v.add_theme_constant_override("separation", 3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bandeau.add_child(v)
+	var haut := HBoxContainer.new()
+	haut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(haut)
+	var nom := _petit(str(d.get("nom", id)), 18, Charte.couleur("ivoire"), "titre")
+	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nom.clip_text = true
+	haut.add_child(nom)
+	haut.add_child(_petit("Niv %d" % int(d.get("niveau", 1)), 14, Charte.couleur("or_pale"), "chiffres"))
+	var mx := int(h.pv_max)
+	var pv := Partie.pv_actuels(id, mx)
+	var frac := float(pv) / float(maxi(1, mx))
+	var fond := ColorRect.new()
+	fond.color = Color(0.04, 0.06, 0.08, 0.95)
+	fond.custom_minimum_size.y = 5
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(fond)
+	var barre := ColorRect.new()
+	barre.anchor_bottom = 1.0
+	barre.anchor_right = frac
+	barre.color = Charte.couleur("empire") if frac < 0.25 else (Charte.couleur("moral") if frac < 0.5 else teinte.lerp(Charte.couleur("ivoire"), 0.35))
+	barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(barre)
+	var al := Partie.alignement(id)
+	var col_al := Charte.couleur("cristal") if al == "bon" else (Charte.couleur("empire") if al == "chaos" else Charte.couleur("brume"))
+	var bas := HBoxContainer.new()
+	bas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bas)
+	var t_pv := _petit("PV %d / %d" % [pv, mx], 13, Charte.couleur("brume"), "chiffres")
+	t_pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bas.add_child(t_pv)
+	bas.add_child(_petit({"bon": "Bon", "chaos": "Chaos"}.get(al, "Neutre"), 13, col_al, "texte"))
+	if ligne_cr != "":
+		var lc := _petit(ligne_cr, 13, Charte.couleur("cristal"), "texte")
+		lc.clip_text = true
+		v.add_child(lc)
+	bandeau.focus_entered.connect(func(): Sons.jouer("ui_deplacer", 0.0))
+	bandeau.mouse_entered.connect(func(): bandeau.grab_focus())
+	if sc0 and sc0.has_method("ouvrir_equipe"):
+		bandeau.pressed.connect(func():
+			Sons.jouer("ui_valider", 0.0)
+			fermer()
+			var m = load("res://scripts/menu/menu_equipe.gd").new()
+			m.onglet_depart = "Statistiques"
+			m.selection_depart = id
+			sc0.add_child(m))
+
+
+func _petit(texte: String, taille: int, couleur: Color, police: String) -> Label:
+	var l := Label.new()
+	l.text = texte
+	l.add_theme_font_override("font", Charte.police(police))
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", couleur)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+## En bas à droite : où l'on est, depuis combien de temps on joue, ce qu'on a en poche.
+func _creer_pied(racine: Control) -> void:
+	var sc := get_tree().current_scene
+	var lieu := str(sc.nom_lieu()) if sc and sc.has_method("nom_lieu") else ""
+	var t := int(Partie.temps_jeu)
+	var morceaux: Array = []
+	if lieu != "":
+		morceaux.append(lieu)
+	morceaux.append("%d h %02d" % [t / 3600, (t / 60) % 60])
+	morceaux.append("%d éclats" % Partie.argent)
+	_pied = _petit("   ·   ".join(morceaux), 16, Charte.couleur("or_pale"), "titre")
+	_pied.anchor_left = 1.0
+	_pied.anchor_right = 1.0
+	_pied.anchor_top = 1.0
+	_pied.anchor_bottom = 1.0
+	_pied.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_pied.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_pied.offset_right = -52
+	_pied.offset_bottom = -34
+	_pied.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	racine.add_child(_pied)
 
 
 func _bouton(parent: Control, texte: String, action: Callable) -> Button:
@@ -102,6 +322,8 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 ## Options en plein écran par-dessus la pause (mêmes réglages que le menu principal).
 func _ouvrir_options() -> void:
 	_panneau.visible = false
+	_equipe.visible = false
+	_pied.visible = false
 	var cadre := PanelContainer.new()
 	cadre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cadre.offset_left = 120
@@ -134,6 +356,8 @@ func _fermer_options() -> void:
 		_options.queue_free()
 		_options = null
 	_panneau.visible = true
+	_equipe.visible = true
+	_pied.visible = true
 	_bouton_options.grab_focus.call_deferred()
 
 

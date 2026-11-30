@@ -151,8 +151,10 @@ func _creer_tour() -> void:
 		cyl.cap_top = false
 		cyl.cap_bottom = false
 		cyl.flip_faces = true
-		cyl.material = _materiau(Color(0.60, 0.56, 0.50), false)
+		# Pierre plus sombre que la voûte : en caméra basse, la paroi se détache de l'horizon clair.
+		cyl.material = _materiau_paroi()
 		paroi.mesh = cyl
+		paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
 		add_child(paroi)
 		# On ne passe pas la paroi : un anneau de blocs invisibles, juste derrière.
@@ -174,7 +176,8 @@ func _creer_tour() -> void:
 		veine.emission_enabled = true
 		veine.emission = Color(0.62, 0.89, 0.88)
 		veine.emission_energy_multiplier = 1.3
-		var pierre := _materiau(Color(0.50, 0.46, 0.42), false)
+		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
+		var pierre := _materiau_paroi(0.85)
 		for i in 24:
 			var a := TAU * i / 24.0
 			var dir := Vector3(cos(a), 0.0, sin(a))
@@ -185,6 +188,8 @@ func _creer_tour() -> void:
 			contrefort.mesh = b
 			contrefort.position = centre + dir * (rayon_paroi - 1.2) + Vector3(0.0, 45.0, 0.0)
 			contrefort.rotation.y = -a + PI / 2.0
+			# Pas d'ombre : la lumière vient de la voûte, et leurs ombres de 90 m barraient le sol en grands rectangles.
+			contrefort.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(contrefort)
 			var v := MeshInstance3D.new()
 			var bv := BoxMesh.new()
@@ -196,6 +201,8 @@ func _creer_tour() -> void:
 			v.rotation.y = -a2 + PI / 2.0
 			v.rotation.z = (i % 5 - 2) * 0.08
 			add_child(v)
+		_relief(centre, rayon_paroi)
+	_reperes(c)
 	if not c.is_empty():
 		match str(c.get("type", "racine")):
 			"cascade":
@@ -982,3 +989,159 @@ func _faite_maitre(pos: Vector3, rayon: float) -> void:
 	cs.shape = forme
 	cs.position.y = 3.0
 	corps.add_child(cs)
+
+
+# --- Guidage par le décor (refonte, lot 3) ---
+
+## Relief au pied de la paroi : collines de terre et grands rochers, hors des tronçons (on n'y marche pas).
+## En caméra basse, ils dessinent une ligne d'horizon au lieu d'un mur uni. Le sol des tronçons ne change pas.
+func _relief(centre: Vector3, rayon_paroi: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id_etage + "_relief")
+	var tons: Dictionary = Etages.etage(id_etage).get("relief", {})
+	var terre := _materiau(Color(str(tons.get("terre", "#4a4a36"))), false)
+	var nb := int(tons.get("collines", 56))
+	for i in nb:
+		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / nb
+		var dir := Vector3(cos(a), 0.0, sin(a))
+		var r := rng.randf_range(9.0, 20.0)
+		var pos := centre + dir * (rayon_paroi - r * 0.55)
+		if _dans_un_troncon(pos, r * 0.9):
+			continue
+		# Colline : une sphère aplatie, à moitié enterrée.
+		var colline := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = r
+		sph.height = r * 2.0
+		sph.radial_segments = 20
+		sph.rings = 10
+		sph.material = terre
+		colline.mesh = sph
+		colline.scale = Vector3(1.0, rng.randf_range(0.35, 0.75), rng.randf_range(0.8, 1.2))
+		colline.rotation.y = -a
+		colline.position = pos + Vector3(0.0, -r * 0.15, 0.0)
+		colline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(colline)
+		# Un ou deux grands rochers dessus, pour casser la ligne.
+		for k in rng.randi_range(0, 2):
+			var nom := "rocher_anguleux" if rng.randf() < 0.5 else "rocher"
+			var roc := Modeles.instancier(nom, rng.randi(), {"hauteur": rng.randf_range(5.0, 13.0)})
+			if roc == null:
+				continue
+			var off := Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5)) * r
+			var p2 := pos + off
+			if _dans_un_troncon(p2, 3.0):
+				roc.queue_free()
+				continue
+			roc.position = p2 + Vector3(0.0, r * 0.25, 0.0)
+			roc.rotation.y = rng.randf() * TAU
+			add_child(roc)
+
+
+## Vrai si un disque (pos, marge) touche un tronçon de l'étage (là où l'on marche).
+func _dans_un_troncon(pos: Vector3, marge: float) -> bool:
+	for t in Etages.troncons(id_etage):
+		var o: Vector3 = t.origine
+		var demi := float(t.taille) / 2.0 + marge
+		if absf(pos.x - o.x) < demi and absf(pos.z - o.z) < demi:
+			return true
+	return false
+
+
+## Repères lointains (etages.json › reperes) : des puits de lumière qui tombent de la voûte, visibles
+## de loin et au travers de la brume. Sans liste, un seul puits marque le cœur (la Montée).
+## Chaque repère : {type: "puits", pos: [x, y, z], rayon, couleur, drapeau (facultatif : n'apparaît qu'avec ce drapeau)}.
+func _reperes(c: Dictionary) -> void:
+	var liste: Array = Etages.etage(id_etage).get("reperes", [])
+	if liste.is_empty() and not c.is_empty():
+		# Autour de la racine maîtresse (plus large qu'elle) : la lumière baigne son pied, où est la porte de la Montée.
+		liste = [{"type": "puits", "pos": [c.pos.x, 0.0, c.pos.z], "rayon": c.rayon * 1.6}]
+	for r in liste:
+		var d: Dictionary = r
+		if d.has("drapeau") and not Partie.drapeaux.get(str(d.drapeau), false):
+			continue
+		var p = d.get("pos", [0, 0, 0])
+		var pos := Vector3(float(p[0]), float(p[1]), float(p[2]))
+		match str(d.get("type", "puits")):
+			_:
+				_puits_de_lumiere(pos, float(d.get("rayon", 6.0)), Color(str(d.get("couleur", "#cfeff0"))))
+
+
+const SHADER_PUITS := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
+uniform vec4 couleur : source_color = vec4(0.8, 0.94, 0.94, 1.0);
+uniform float force = 0.28;
+varying vec3 pos_monde;
+void vertex() {
+	pos_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	// Plus dense en haut (la voûte), s'efface au sol ; bords doux ; lente poussière qui descend.
+	float h = UV.y;
+	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.6);
+	float pous = 0.75 + 0.25 * sin(pos_monde.y * 0.35 + TIME * 0.8 + sin(pos_monde.x * 0.7) * 2.0);
+	float a = bord * smoothstep(1.0, 0.75, h) * mix(1.0, 0.35, h) * pous;
+	ALBEDO = couleur.rgb * force * a;
+}
+"""
+static var _shader_puits: Shader = null
+
+
+func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color) -> void:
+	if _shader_puits == null:
+		_shader_puits = Shader.new()
+		_shader_puits.code = SHADER_PUITS
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader_puits
+	mat.set_shader_parameter("couleur", couleur)
+	var haut := 88.0
+	var colonne := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = rayon * 1.25
+	cyl.bottom_radius = rayon
+	cyl.height = haut
+	cyl.radial_segments = 32
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	cyl.material = mat
+	colonne.mesh = cyl
+	colonne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	colonne.position = pos + Vector3(0.0, haut / 2.0, 0.0)
+	add_child(colonne)
+	# La tache de lumière au sol.
+	var tache := OmniLight3D.new()
+	tache.light_color = couleur
+	tache.light_energy = 2.0
+	tache.omni_range = rayon * 2.2
+	tache.position = pos + Vector3(0.0, 3.0, 0.0)
+	tache.shadow_enabled = false
+	add_child(tache)
+
+
+## Pierre de la paroi : strates horizontales et taches de roche (bruit), plus sombre en bas.
+## Elle se lit comme un mur rocheux au loin, au lieu d'un fond gris plat de la couleur du ciel.
+func _materiau_paroi(teinte := 1.0) -> Material:
+	var bruit := FastNoiseLite.new()
+	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	bruit.frequency = 0.02
+	bruit.fractal_octaves = 4
+	var tex := NoiseTexture2D.new()
+	tex.width = 512
+	tex.height = 512
+	tex.seamless = true
+	tex.noise = bruit
+	var rampe := Gradient.new()
+	rampe.set_color(0, Color(0.22, 0.20, 0.19))
+	rampe.set_color(1, Color(1.35, 1.28, 1.2))
+	tex.color_ramp = rampe
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.40, 0.36, 0.32) * teinte
+	m.albedo_texture = tex
+	# Strates : le bruit, très étiré en largeur, en coordonnées du monde (même échelle partout).
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.012, 0.09, 0.012)
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	return m

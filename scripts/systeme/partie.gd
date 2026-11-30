@@ -551,6 +551,19 @@ static func a_une_creature(id_heros: String) -> bool:
 static func voir_animal(id: String) -> void:
 	if not bestiaire.has(id):
 		bestiaire[id] = {"vu": true, "captures": 0}
+	# Le Codex note où on l'a vu (les lieux du monde, pas l'arène).
+	var arbre := Engine.get_main_loop() as SceneTree
+	var sc: Node = arbre.current_scene if arbre else null
+	var lieu := ""
+	if sc and sc.has_method("nom_lieu"):
+		lieu = str(sc.nom_lieu())
+	elif combat_retour_zone != "":
+		lieu = str(load("res://scripts/monde/etages.gd").nom_lieu(combat_retour_zone, combat_retour_position))
+	if lieu != "":
+		var l: Array = bestiaire[id].get("lieux", [])
+		if not lieu in l:
+			l.append(lieu)
+			bestiaire[id]["lieux"] = l
 
 
 ## Une capture va avec les créatures portées s'il reste une place, sinon dans la réserve.
@@ -614,11 +627,55 @@ static func aller(arbre: SceneTree, cible: String, point := "") -> void:
 		arrivee = point
 	if _monde_garde != null:
 		var c := cible
-		(func():
+		_fondu(arbre, func():
 			if not _reprendre_monde(arbre, c):
-				arbre.change_scene_to_file(c)).call_deferred()
+				arbre.change_scene_to_file(c))
 		return
-	arbre.change_scene_to_file.call_deferred(cible)
+	var c2 := cible
+	_fondu(arbre, func(): arbre.change_scene_to_file(c2))
+
+
+## Fondu au noir entre deux lieux (refonte, lot 6) : l'écran s'assombrit, la scène change,
+## puis l'image revient. Plus court avec « animations réduites » ; sans fondu au tout premier lancement.
+static func _fondu(arbre: SceneTree, changer: Callable) -> void:
+	var Options = load("res://scripts/systeme/options.gd")
+	var court := bool(Options.valeur("animations_reduites", false))
+	if arbre.current_scene == null or sans_sauvegarde and OS.get_cmdline_user_args().size() > 0:
+		# Démarrage, ou outils de capture : pas de fondu (les images comptent les trames).
+		changer.call_deferred()
+		return
+	var couche := CanvasLayer.new()
+	couche.layer = 120
+	couche.process_mode = Node.PROCESS_MODE_ALWAYS
+	var noir := ColorRect.new()
+	noir.color = Color(0.03, 0.04, 0.06, 0.0)
+	noir.set_anchors_preset(Control.PRESET_FULL_RECT)
+	noir.mouse_filter = Control.MOUSE_FILTER_STOP
+	couche.add_child(noir)
+	arbre.root.add_child.call_deferred(couche)
+	var aller_noir := func():
+		var t := couche.create_tween()
+		t.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		t.tween_property(noir, "color:a", 1.0, 0.08 if court else 0.2)
+		await t.finished
+		var ancienne := arbre.current_scene
+		changer.call()
+		# On attend que la nouvelle scène soit en place, puis qu'elle ait vécu quelques trames
+		# (héros animé, HUD posé, herbe et habitants chargés) avant de rendre l'image.
+		var n := 0
+		while n < 300 and (arbre.current_scene == null or arbre.current_scene == ancienne):
+			await arbre.process_frame
+			n += 1
+		var debut := Time.get_ticks_msec()
+		n = 0
+		while n < 10 or Time.get_ticks_msec() - debut < 300:
+			await arbre.process_frame
+			n += 1
+		var t2 := couche.create_tween()
+		t2.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		t2.tween_property(noir, "color:a", 0.0, 0.12 if court else 0.35)
+		t2.tween_callback(couche.queue_free)
+	couche.ready.connect(aller_noir)
 
 
 ## Une position gardée dans une zone devenue tronçon d'étage (anciennes sauvegardes)
