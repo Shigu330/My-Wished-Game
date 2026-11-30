@@ -23,6 +23,7 @@ const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 const Infobulle := preload("res://scripts/interface/infobulle.gd")
+const Alterations := preload("res://scripts/interface/alterations.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Apparence", "Réserve", "Sac", "Journal", "Codex"]
@@ -953,7 +954,18 @@ func _maj_contenu() -> void:
 
 # --- Statistiques ---
 
-func _ligne_stats(cells: Array, entete := false, stat := "") -> Control:
+## Familles de stats (comme les fiches des grands RPG) : une couleur et une icône par stat.
+const FAMILLES_STATS := [
+	["VITALITÉ", "#f29a8f", ["pv_max"]],
+	["ATTAQUE", "#e2b85a", ["attaque", "magie", "precision", "critique", "degats_crit"]],
+	["DÉFENSE", "#9fe3e0", ["defense", "resistance", "esquive", "parade"]],
+	["RYTHME ET ESPRIT", "#b89cf5", ["vitesse", "volonte"]],
+]
+## Largeur des colonnes chiffrées (stat, jauge, base, équip., bonus, total, amél.) : ratios d'étirement.
+const COLONNES_STATS := [1.7, 1.5, 0.8, 0.8, 0.8, 1.0, 0.9]
+
+
+func _ligne_stats(cells: Array, entete := false, stat := "", icone: Texture2D = null, jauge: Control = null) -> Control:
 	var b: Control
 	if entete:
 		b = PanelContainer.new()
@@ -961,7 +973,7 @@ func _ligne_stats(cells: Array, entete := false, stat := "") -> Control:
 	else:
 		var bt := Button.new()
 		bt.focus_mode = Control.FOCUS_ALL
-		bt.custom_minimum_size.y = 28
+		bt.custom_minimum_size.y = 32
 		var normal := StyleBoxFlat.new()
 		normal.bg_color = Color(0, 0, 0, 0)
 		normal.border_width_bottom = 1
@@ -981,20 +993,75 @@ func _ligne_stats(cells: Array, entete := false, stat := "") -> Control:
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 8
 	h.offset_right = -8
+	h.add_theme_constant_override("separation", 6)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
 	for i in cells.size():
 		var cell: Array = cells[i]
-		var l := _label(cell[0], 12 if entete else (17 if i == 4 else 15), cell[1], "chiffres" if (entete or i > 0) else "texte")
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.size_flags_stretch_ratio = 1.6 if i == 0 else 1.0
+		var l := _label(cell[0], 11 if entete else (19 if i == 4 else (15 if i == 0 else 13)), cell[1], "chiffres" if (entete or i > 0) else "texte")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(l)
+		l.clip_text = true
+		var place: Control = l
+		if i == 0 and not entete:
+			# L'icône de la stat devant son nom.
+			var nom_h := HBoxContainer.new()
+			nom_h.add_theme_constant_override("separation", 8)
+			nom_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ic := TextureRect.new()
+			ic.texture = icone
+			ic.custom_minimum_size = Vector2(22, 22)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			nom_h.add_child(ic)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nom_h.add_child(l)
+			place = nom_h
+		place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		place.size_flags_stretch_ratio = COLONNES_STATS[mini(i + (1 if i > 0 else 0), COLONNES_STATS.size() - 1)]
+		h.add_child(place)
+		if i == 0:
+			# Colonne de la jauge (vide dans l'en-tête).
+			var j: Control = jauge if jauge != null else Control.new()
+			j.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			j.size_flags_stretch_ratio = COLONNES_STATS[1]
+			j.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(j)
 	if entete:
-		b.custom_minimum_size.y = 24
+		b.custom_minimum_size.y = 22
 	return b
+
+
+## Jauge d'une stat en trois segments : base (ivoire), équipement (or), bonus (vert ; un malus raccourcit).
+## « reference » est la valeur d'une jauge pleine.
+func _jauge_stat(o: Dictionary, reference: float) -> Control:
+	var j := Control.new()
+	j.custom_minimum_size = Vector2(60, 10)
+	j.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var parts := [[maxf(0.0, float(o.base)), Color("cfc8b6")], [maxf(0.0, float(o.equip)), Charte.couleur("or")], [maxf(0.0, float(o.bonus)), Color("9ee6b0")]]
+	var malus := minf(0.0, float(o.equip)) + minf(0.0, float(o.bonus))
+	j.draw.connect(func():
+		var hauteur := 6.0
+		var y := (j.size.y - hauteur) / 2.0
+		j.draw_rect(Rect2(0, y, j.size.x, hauteur), Color("0d1218"))
+		var x := 0.0
+		var reste := malus
+		for p in parts:
+			var v: float = p[0]
+			if reste < 0.0:
+				var r := minf(v, -reste)
+				v -= r
+				reste += r
+			var w := j.size.x * clampf(v / maxf(reference, 1.0), 0.0, 1.0)
+			w = minf(w, j.size.x - x)
+			if w > 0.0:
+				j.draw_rect(Rect2(x, y, w, hauteur), p[1])
+			x += w
+		j.draw_rect(Rect2(0, y, j.size.x, hauteur), Color(Charte.couleur("or"), 0.25), false, 1.0))
+	return j
 
 
 ## Base, équipement et bonus d'une stat : {base, equip, bonus, total}.
@@ -1022,32 +1089,70 @@ func _onglet_stats() -> void:
 	var hid := _heros_sel()
 	var am := _am_possible()
 	if am:
+		# Les points libres en grand, avec leur symbole : la première chose à voir.
 		var libres := _am_libres()
-		_contenu.add_child(_label("POINTS D'AMÉLIORATION · %d LIBRE%s SUR %d" % [libres, "S" if libres > 1 else "", _am_gagnes()], 12,
-			Charte.couleur("cristal") if libres > 0 else gris, "chiffres"))
-	# Même tableau pour un héros et une créature (mêmes règles d'amélioration).
+		var tete := HBoxContainer.new()
+		tete.add_theme_constant_override("separation", 10)
+		var coul_p := Charte.couleur("cristal") if libres > 0 else gris
+		tete.add_child(Infobulle.icone(Icones.symbole("niveau", 30, coul_p),
+			"[b]Points d'amélioration[/b]\n3 par niveau gagné. La n-ième amélioration d'une même stat coûte n points (moitié prix, arrondi au-dessus, si une Voie au rang Initié ou plus compte la stat). Tout se rend hors combat.", 30))
+		var nb := _label("%d" % libres, 30, coul_p, "chiffres")
+		tete.add_child(nb)
+		var sous := _label("POINT%s D'AMÉLIORATION LIBRE%s · %d GAGNÉS" % ["S" if libres > 1 else "", "S" if libres > 1 else "", _am_gagnes()], 12, gris, "chiffres")
+		sous.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tete.add_child(sous)
+		var legende := RichTextLabel.new()
+		legende.bbcode_enabled = true
+		legende.fit_content = true
+		legende.scroll_active = false
+		legende.autowrap_mode = TextServer.AUTOWRAP_OFF
+		legende.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		legende.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		legende.add_theme_font_size_override("normal_font_size", 12)
+		legende.text = "[right][color=#cfc8b6]■[/color] base  [color=#%s]■[/color] équipement  [color=#9ee6b0]■[/color] bonus[/right]" % Charte.couleur("or").to_html(false)
+		tete.add_child(legende)
+		_contenu.add_child(tete)
+	# Même tableau pour un héros et une créature (mêmes règles d'amélioration), rangé par familles.
 	var entete := [["STAT", gris], ["BASE", gris], ["ÉQUIP.", gris], ["BONUS", gris], ["TOTAL", gris], ["AMÉL.", gris]]
 	_contenu.add_child(_ligne_stats(entete, true))
+	# Jauges : les stats en % sur 100 (Garde sur 40, son plafond) ; les autres sur la plus forte du personnage,
+	# pour lire son profil d'un coup d'œil ; les PV sur eux-mêmes.
+	var ref_brute := 1.0
+	for s0 in ["attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
+		ref_brute = maxf(ref_brute, float(_origine(s0).total))
 	var premier: Control = null
-	for s in Combattant.ORDRE_STATS:
-		var o := _origine(s)
-		var vert := Color("9ee6b0")
-		var eteint := Color("4c5a66")
-		var rouge := Color("f29a8f")
-		var cells := [
-			[Combattant.NOMS_STATS[s], Charte.couleur("ivoire")],
-			[_txt(s, o.base), Charte.couleur("ivoire")],
-			[_txt(s, o.equip, true) if o.equip != 0.0 else "0", vert if o.equip > 0.0 else eteint],
-			[_txt(s, o.bonus, true) if o.bonus != 0.0 else "0", (vert if o.bonus > 0.0 else rouge) if o.bonus != 0.0 else eteint],
-			[_txt(s, o.total), Charte.couleur("ivoire")],
-		]
-		cells.append(_cellule_amelio(hid, s) if am else ["—", Color("4c5a66")])
-		var l := _ligne_stats(cells, false, s)
-		if am and Voies.ameliorable(s):
-			_brancher_amelio(l as Button, hid, s)
-		_contenu.add_child(l)
-		if premier == null:
-			premier = l
+	var vert := Color("9ee6b0")
+	var eteint := Color("4c5a66")
+	var rouge := Color("f29a8f")
+	for fam in FAMILLES_STATS:
+		var coul_f := Color(str(fam[1]))
+		var titre := _label(str(fam[0]), 11, coul_f.darkened(0.1), "chiffres")
+		_contenu.add_child(_espace(2))
+		_contenu.add_child(titre)
+		for s in fam[2]:
+			if not s in Combattant.ORDRE_STATS:
+				continue
+			var o := _origine(s)
+			var cells := [
+				[Combattant.NOMS_STATS[s], Charte.couleur("ivoire")],
+				[_txt(s, o.base), Color("cfc8b6")],
+				[_txt(s, o.equip, true) if o.equip != 0.0 else "·", (Charte.couleur("or") if o.equip > 0.0 else rouge) if o.equip != 0.0 else eteint],
+				[_txt(s, o.bonus, true) if o.bonus != 0.0 else "·", (vert if o.bonus > 0.0 else rouge) if o.bonus != 0.0 else eteint],
+				[_txt(s, o.total), Charte.couleur("ivoire")],
+			]
+			cells.append(_cellule_amelio(hid, s) if am else ["—", eteint])
+			var reference := ref_brute
+			if s in Combattant.STATS_PLATES:
+				reference = 40.0 if s == "parade" else (200.0 if s == "degats_crit" else 100.0)
+			elif s == "pv_max":
+				reference = maxf(1.0, float(o.total))
+			var ic := Alterations.glyphe(str(Alterations.fiche(s).get("icone", "")), 44, coul_f)
+			var l := _ligne_stats(cells, false, s, ic, _jauge_stat(o, reference))
+			if am and Voies.ameliorable(s):
+				_brancher_amelio(l as Button, hid, s)
+			_contenu.add_child(l)
+			if premier == null:
+				premier = l
 	_detail_stat(_stat_sel)
 
 
@@ -1058,7 +1163,7 @@ func _cellule_amelio(hid: String, s: String) -> Array:
 	var nb := _am_nb(s)
 	var cout := _am_cout(s)
 	var peut := cout <= _am_libres()
-	var t := ("%d · " % nb if nb > 0 else "") + "%d pt" % cout
+	var t := ("%d ▲ · " % nb if nb > 0 else "") + "+ %d pt" % cout
 	return [t, Charte.couleur("cristal") if peut else Color("4c5a66")]
 
 
@@ -2036,14 +2141,14 @@ func _onglet_sac() -> void:
 	for id in ids:
 		var o: Dictionary = table.get(id, {})
 		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else "divers")
-		var titre := _label("%s ×%d  · %s" % [o.get("nom", id), int(Partie.inventaire[id]), genre], 16,
+		var titre := _label("%s  · %s" % [o.get("nom", id), genre], 16,
 			Charte.couleur("or_pale") if o.get("quete", false) else Charte.couleur("ivoire"))
 		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		# L'icône peinte de l'objet, à gauche du nom et de la description.
 		var rang := HBoxContainer.new()
 		rang.add_theme_constant_override("separation", 10)
-		rang.add_child(Icones.case_objet(str(id), 48))
+		rang.add_child(Icones.case_objet(str(id), 48, int(Partie.inventaire[id])))
 		var textes := VBoxContainer.new()
 		textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		textes.add_theme_constant_override("separation", 2)
@@ -2412,6 +2517,20 @@ func _onglet_codex() -> void:
 		var e: String = el
 		_contenu.add_child(_bouton_ligne(Elements.nom(e), "", Elements.couleur(e), func(): pass, func(): _detail.text = _codex_element(e),
 			Icones.element(e, 18, Elements.couleur(e))))
+	# Lexique des altérations : chaque buff, débuff et statut avec son icône, sa règle chiffrée et son cumul.
+	_titre_section("LEXIQUE DES ALTÉRATIONS · %d" % Alterations.cles_lexique().size())
+	var lecture := _label(str(Donnees.valeur("alterations", "regles", {}).get("lecture", "")), 13, Charte.couleur("brume"))
+	lecture.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(lecture)
+	for k in Alterations.cles_lexique():
+		var cle_a: String = k
+		var f_a := Alterations.fiche(cle_a)
+		var ex := Alterations.exemple(cle_a)
+		var nat_a := str(f_a.get("nature", ""))
+		var bouton := _bouton_ligne(str(f_a.get("nom", cle_a)), "stat" if nat_a == "stat" else str(Donnees.valeur("alterations", "natures", {}).get(Alterations.nature(ex), {}).get("nom", "")).to_lower(),
+			Charte.couleur("ivoire"), func(): pass, func(): _detail.text = Alterations.fiche_lexique(cle_a), Alterations.texture_effet(ex, 22))
+		bouton.set_meta("cle", "alteration:" + cle_a)
+		_contenu.add_child(bouton)
 	_titre_section("RÈGLES DU PACTE")
 	for r in REGLES_CODEX:
 		var regle: Array = r
@@ -2782,7 +2901,7 @@ const REGLES_CODEX := [
 	["Dégâts", "Puissance × ATQ (ou MAG) × 2 × 30 / (30 + DÉF (ou RÉS)) × élément, puis ±5 % de hasard. Plus la défense monte, moins chaque point compte."],
 	["Critique", "Chance = CRIT de l'attaquant. Un critique multiplie les dégâts par 1 + DÉG. CRIT / 100 et fait perdre 5 de moral à la cible."],
 	["Garde", "Contre tout coup qui touche : chance = GARDE de la cible (40 % au plus) de diviser les dégâts par deux."],
-	["Réactions", "Un coup d'élément laisse sa trace 2 tours (◆Mouillé pour l'Eau, ◆Imprégné sinon). Le second élément d'une paire déclenche la réaction et efface la trace. Vent + Feu, Brasier : 50 % des dégâts du coup à chaque autre ennemi de la rangée. Vent + Eau, Orage : un éclair de Foudre (puissance 0,9). Eau + Feu, Vapeur : Précision −15 pour tous, 2 tours. Eau + Flore, Floraison : l'ennemi perd son prochain tour ; sur un allié soigné, +6 % des PV par tour pendant 3 tours. Foudre + Eau, Électrocution : Foudre (puissance 0,7) sur tous les mouillés, alliés compris. Feu + Flore, Incendie : brûlure de 3 % des PV, +2 % à chaque tour, 4 tours. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments, une fois tous les 3 de ses tours."],
+	["Réactions", "Un coup d'élément laisse sa trace 2 tours (icône à la couleur de l'élément : Mouillé pour l'Eau, Imprégné sinon). Le second élément d'une paire déclenche la réaction et efface la trace. Vent + Feu, Brasier : 50 % des dégâts du coup à chaque autre ennemi de la rangée. Vent + Eau, Orage : un éclair de Foudre (puissance 0,9). Eau + Feu, Vapeur : Précision −15 pour tous, 2 tours. Eau + Flore, Floraison : l'ennemi perd son prochain tour ; sur un allié soigné, +6 % des PV par tour pendant 3 tours. Foudre + Eau, Électrocution : Foudre (puissance 0,7) sur tous les mouillés, alliés compris. Feu + Flore, Incendie : brûlure de 3 % des PV, +2 % à chaque tour, 4 tours. Une créature de forme Alliée déclenche seule la réaction de ses deux éléments, une fois tous les 3 de ses tours."],
 	["Statuts", "Sommeil : ne joue pas, un coup le réveille. Paralysie : 50 % de chances de perdre chaque tour. Confusion : 40 % de chances qu'une attaque frappe n'importe qui, alliés compris. Silence : ni sort (magique), ni soin, ni chant ou effet ; restent les coups physiques et les actions de base. Aveuglé : Précision −30 %. Le Remède retire tous les statuts."],
 	["Alignement", "Jauge de −100 (Chaos) à +100 (Bon), Neutre entre −39 et +39. Chaos : chaque compétence de face Chaos donne de l'Emprise (1 × 100 / (100 + VOL)) ; à 25, 50 et 75, une Marque au choix parmi deux (bonus fort et défaut) ; à 100, Possédé (ATQ et MAG +20 %, 10 % de chances par tour d'agir seul). Un Rite de purification (un caché par étage) retire 25 d'Emprise. Bon : un Serment à +40, +70 et +100, bonus tant que sa règle est tenue, perdu 3 combats s'il est rompu. Neutre : pertes de Moral −10 %, une face Bon ou Chaos par combat, toutes les stats +5 % entre −20 et +20. Marchands : Bon −10 % et Offrandes, Neutre revente 40 %, Chaos Marché noir au poste de l'Empire."],
 	["Butin", "Après une victoire, chaque ennemi a une vraie chance de laisser une pièce d'équipement : 12 % pour un ennemi normal (Commune 70 %, Soignée 25 %, Rare 5 %), 100 % pour l'élite d'un groupe sévère (Soignée 55 %, Rare 35 %, Épique 10 %), une Épique garantie pour un gardien. Persévérance : chaque combat sans pièce ajoute +2 points à la chance d'un ennemi normal, jusqu'à ce qu'une pièce tombe. Le niveau des pièces suit l'étage. Soignée : stats ×1,1 et 1 affixe ; Rare : ×1,2 et 2 affixes ; Épique : ×1,3 et 3 affixes, tirés entre 50 et 100 % du plafond."],

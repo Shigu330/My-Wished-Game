@@ -1,0 +1,46 @@
+{
+	"_info": "Icônes des repères de la minicarte et de la boussole (noms de donnees/icones.json). Une entrée de carte peut donner la sienne (champ « icone »). Sinon, un lieu prend l'icône du premier mot trouvé dans son nom (minuscules, accents compris), puis celle de son type.",
+	"types": {
+		"lieu": "position-marker",
+		"passage": "exit-door",
+		"pnj": "person",
+		"ennemi": "visored-helm",
+		"ennemi_sauvage": "wolf-head"
+	},
+	"couleurs": {
+		"lieu": "cristal",
+		"passage": "or",
+		"passage_ferme": "brume",
+		"pnj": "ivoire",
+		"ennemi": "empire",
+		"ennemi_sauvage": "moral"
+	},
+	"mots": [
+		["coffre", "locked-chest"],
+		["forge", "anvil"],
+		["enclume", "anvil"],
+		["étal", "shop"],
+		["boutique", "shop"],
+		["échoppe", "shop"],
+		["marchand", "shop"],
+		["feu de camp", "campfire"],
+		["foyer", "campfire"],
+		["escalier", "stairs"],
+		["palier", "stairs"],
+		["porte", "wooden-door"],
+		["sanctuaire", "holy-symbol"],
+		["cercle du pacte", "holy-symbol"],
+		["autel", "sword-altar"],
+		["stèle", "stone-tablet"],
+		["gravé", "stone-tablet"],
+		["pierre", "stone-tablet"],
+		["traces", "footprint"],
+		["tableau", "scroll-unfurled"],
+		["poteau", "wooden-sign"],
+		["source", "drop"],
+		["vanne", "drop"],
+		["vasque", "fountain"],
+		["barge", "air-balloon"],
+		["étagère", "bookshelf"]
+	]
+}

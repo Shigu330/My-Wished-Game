@@ -113,8 +113,9 @@ static func bb_objet(id: String, taille: int) -> String:
 	return ("[img=%dx%d]%s[/img] " % [taille, taille, c]) if c != "" else ""
 
 
-## Une case d'objet : l'icône dans un petit cadre de pierre (vide et discrète s'il n'y en a pas).
-static func case_objet(id: String, taille: int) -> Control:
+## Une case d'objet : l'icône dans un petit cadre de pierre (vide et discrète s'il n'y en a pas),
+## avec la quantité en petit chiffre dans le coin si « quantite » > 0.
+static func case_objet(id: String, taille: int, quantite := 0) -> Control:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.55), Charte.couleur("pierre"), 1, 2))
@@ -128,6 +129,22 @@ static func case_objet(id: String, taille: int) -> Control:
 		t.texture = symbole("butin", taille / 2, Color(Charte.couleur("brume"), 0.35))
 		t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	p.add_child(t)
+	if quantite > 0:
+		var l := Label.new()
+		l.text = "%d" % quantite
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fs := maxi(11, int(taille * 0.34))
+		l.add_theme_font_override("font", Charte.police("chiffres"))
+		l.add_theme_font_size_override("font_size", fs)
+		l.add_theme_color_override("font_color", Charte.couleur("ivoire"))
+		l.add_theme_color_override("font_outline_color", Charte.couleur("nuit"))
+		l.add_theme_constant_override("outline_size", maxi(3, int(fs * 0.4)))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.offset_right = 2
+		l.offset_bottom = 3
+		t.add_child(l)
 	return p
 
 

@@ -13,6 +13,7 @@ extends PanelContainer
 
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
+const Reperes := preload("res://scripts/interface/reperes.gd")
 
 ## Rayon montré autour du héros dans la petite carte, en mètres.
 const RAYON := 40.0
@@ -200,7 +201,6 @@ func _dessiner() -> void:
 
 
 func _dessiner_element(e: Dictionary, o: Vector3) -> void:
-	var nuit := Charte.couleur("nuit")
 	var pos: Vector3
 	if e.has("noeud"):
 		if not is_instance_valid(e.noeud) or not e.noeud.is_inside_tree():
@@ -228,17 +228,12 @@ func _dessiner_element(e: Dictionary, o: Vector3) -> void:
 			_vue.draw_circle(p, maxf(e.rayon * _echelle, 1.0), Color((e.couleur as Color).darkened(0.1), 0.95))
 		"roche":
 			_vue.draw_circle(p, maxf(e.rayon * _echelle, 0.8), Color(e.couleur, 0.8))
-		"passage":
-			var ouvert: bool = e.get("ouvert", true)
-			_losange(p, 5.0, Charte.couleur("or") if ouvert else Charte.couleur("brume"), nuit)
-		"lieu":
-			_losange(p, 5.0, Charte.couleur("cristal"), nuit)
-		"pnj":
-			_vue.draw_circle(p, 4.0, nuit)
-			_vue.draw_circle(p, 3.0, Charte.couleur("ivoire"))
-		"ennemi":
-			_vue.draw_circle(p, 5.0, nuit)
-			_vue.draw_circle(p, 4.0, Charte.couleur("moral") if e.get("sauvage", false) else Charte.couleur("empire"))
+		"passage", "lieu", "pnj", "ennemi":
+			# De vraies icônes (coffre, forge, escalier, habitant, bête, soldat…) sur une pastille cerclée.
+			var t := (20 if grande else 17) if e.type != "pnj" else (15 if grande else 13)
+			var tex := Reperes.texture(e, t * 2)
+			if tex:
+				_vue.draw_texture_rect(tex, Rect2(p - Vector2(t, t) / 2.0, Vector2(t, t)), false)
 
 
 func _charger_image() -> void:
@@ -256,10 +251,3 @@ func _charger_image() -> void:
 	_image_rect = Rect2(float(r.get("x", 0.0)), float(r.get("z", 0.0)), float(r.get("largeur", 0.0)), float(r.get("hauteur", 0.0)))
 	if _image_rect.size.x > 0.0 and _image_rect.size.y > 0.0:
 		_image = load(base + ".jpg")
-
-
-func _losange(p: Vector2, r: float, couleur: Color, bord: Color) -> void:
-	var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)])
-	_vue.draw_colored_polygon(pts, couleur)
-	pts.append(pts[0])
-	_vue.draw_polyline(pts, bord, 1.0, true)
