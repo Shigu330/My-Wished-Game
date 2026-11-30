@@ -529,16 +529,22 @@ static func fiche(id: String) -> Dictionary:
 			_ajouter(s, float(ps.mods[s]), "passif %s" % ps.get("nom", p), pct, plates_bonus, lignes)
 	# Effets de combat des passifs (Écho, Fil de cristal…) : additionnés, lus par l'arène.
 	var speciaux := {}
+	# D'où vient chaque effet spécial et chaque bonus d'élément (« el_feu ») : affiché dans la fiche (P-69).
+	var sources := {}
+	for el0 in d.get("bonus_elements", {}):
+		_source(sources, "el_" + str(el0), float(d.bonus_elements[el0]), "de naissance")
 	for p in mes_passifs:
 		var cb: Dictionary = passif(str(p)).get("combat", {})
 		for k in cb:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb[k])
+			_source(sources, k, float(cb[k]), "passif %s" % passif(str(p)).get("nom", p))
 	# Alignement : Marques et Possession (Chaos), Serments tenus (Bon), Équilibre (Neutre).
 	var bal: Dictionary = load("res://scripts/systeme/alignement.gd").bonus(id)
 	for m in bal.mods:
 		_ajouter(str(m[0]), float(m[1]), str(m[2]), pct, plates_bonus, lignes)
 	for k in bal.speciaux:
 		speciaux[k] = float(speciaux.get(k, 0.0)) + float(bal.speciaux[k])
+		_source(sources, k, float(bal.speciaux[k]), "alignement")
 	d.speciaux = speciaux
 	d.voie = str(e.voie)
 	# Équipement.
@@ -563,6 +569,7 @@ static func fiche(id: String) -> Dictionary:
 				cb_o[AFFIXES_SPECIAUX[k]] = float(cb_o.get(AFFIXES_SPECIAUX[k], 0.0)) + float(af_o[k])
 		for k in cb_o:
 			speciaux[k] = float(speciaux.get(k, 0.0)) + float(cb_o[k])
+			_source(sources, k, float(cb_o[k]), nom_o)
 		# Affixe « Dégâts de <élément> » : bonus dans cet élément.
 		for k in af_o:
 			var el_af := element_affixe(str(k))
@@ -570,6 +577,7 @@ static func fiche(id: String) -> Dictionary:
 				var be_af: Dictionary = d.get("bonus_elements", {})
 				be_af[el_af] = float(be_af.get(el_af, 0.0)) + float(af_o[k])
 				d.bonus_elements = be_af
+				_source(sources, "el_" + el_af, float(af_o[k]), nom_o)
 		# Famille de l'arme ou de la main gauche (donnees/familles.json) : Perforation de la hache, Allonge de la lance…
 		if em in ["arme", "main_gauche"]:
 			var fam := famille(str(objet(o).get("equipement", {}).get("famille", "")))
@@ -580,8 +588,10 @@ static func fiche(id: String) -> Dictionary:
 						var be: Dictionary = d.get("bonus_elements", {})
 						be[el] = float(be.get(el, 0.0)) + float(fam.combat[k])
 						d.bonus_elements = be
+						_source(sources, "el_" + el, float(fam.combat[k]), "%s (famille %s)" % [nom_o, fam.get("nom", "")])
 				else:
 					speciaux[k] = float(speciaux.get(k, 0.0)) + float(fam.combat[k])
+					_source(sources, k, float(fam.combat[k]), "%s (famille %s)" % [nom_o, fam.get("nom", "")])
 	# Panoplies : bonus des 2 pièces. À 4 pièces, l'élément et les effets spéciaux sont dans la fiche
 	# (menu Équipe, infobulles, combat : SUIVI P-67) ; les effets de tour (repousse…), le bouclier
 	# et la jauge se posent au début du combat (arene_visuels.gd › _effets_panoplies).
@@ -594,6 +604,7 @@ static func fiche(id: String) -> Dictionary:
 		d.element_origine = "panoplie"
 	for k in pano4.speciaux:
 		speciaux[k] = float(speciaux.get(k, 0.0)) + float(pano4.speciaux[k])
+		_source(sources, k, float(pano4.speciaux[k]), "panoplie (4 pièces)")
 	# Poings nus (Ascète) : sans arme, Critique en plus.
 	if str(e.equipement.get("arme", "")) == "" and speciaux.has("poings_nus"):
 		_ajouter("critique", float(speciaux.poings_nus), "Poings nus (sans arme)", pct, plates_bonus, lignes)
@@ -605,7 +616,9 @@ static func fiche(id: String) -> Dictionary:
 		for el in load("res://scripts/creatures/creature.gd").elements(cr_h):
 			if str(el) != "neutre":
 				be_h[str(el)] = float(be_h.get(str(el), 0.0)) + sp_b
+				_source(sources, "el_" + str(el), sp_b, "spécialiste (créature liée %s)" % _nom_element(str(el)))
 		d.bonus_elements = be_h
+	d._sources = sources
 	# Arme gravée : ses attaques physiques neutres prennent l'élément du noyau.
 	d.element_arme = Artisanat.gravure(str(e.equipement.get("arme", "")))
 	# Récompenses permanentes (gardiens, quêtes) : des points ajoutés à la base.
@@ -784,6 +797,17 @@ static func basculer_besace(id: String, id_objet: String) -> bool:
 		l.append(id_objet)
 	Partie.etat_heros(id).besace = l
 	return true
+
+
+## Note d'où vient un effet (fiche complète, P-69) : sources[cle] = [[valeur, texte], …].
+static func _source(sources: Dictionary, cle: String, valeur: float, texte: String) -> void:
+	if not sources.has(cle):
+		sources[cle] = []
+	sources[cle].append([valeur, texte])
+
+
+static func _nom_element(el: String) -> String:
+	return load("res://scripts/combat/elements.gd").nom(el)
 
 
 ## « degats_feu_pct » → « feu » ; « » si ce n'est pas un affixe d'élément.

@@ -10,6 +10,7 @@ extends CanvasLayer
 signal ferme
 
 const FicheCompetence := preload("res://scripts/systeme/fiche_competence.gd")
+const EffetsSpeciaux := preload("res://scripts/systeme/effets_speciaux.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
@@ -1190,7 +1191,86 @@ func _onglet_stats() -> void:
 			_contenu.add_child(l)
 			if premier == null:
 				premier = l
+	_stats_par_element()
+	_stats_speciales()
 	_detail_stat(_stat_sel)
+
+
+## Fiche complète (SUIVI P-69) : les 7 éléments, toujours, même sans bonus. Dégâts infligés
+## (bonus d'élément) et dégâts reçus (faiblesses et résistances de ses éléments).
+func _stats_par_element() -> void:
+	var gris := Charte.couleur("brume")
+	var c = _c[_sel].c
+	_contenu.add_child(_espace(6))
+	_contenu.add_child(_ligne_stats([["PAR ÉLÉMENT", gris], ["", gris], ["", gris], ["INFLIGÉS", gris], ["REÇUS", gris], ["", gris]], true))
+	for el in Elements.NOMS:
+		if str(el) == "neutre":
+			continue
+		var bonus := float(c.bonus_elements.get(el, 0.0))
+		var recus := Elements.multiplicateur(str(el), c.elements)
+		var coul := Elements.couleur(str(el))
+		var cells := [
+			[Elements.nom(str(el)), coul.lightened(0.15)],
+			["", gris], ["", gris],
+			["%+d %%" % int(round(bonus * 100.0)) if bonus != 0.0 else "0 %", Color("9ee6b0") if bonus > 0.0 else (Color("f29a8f") if bonus < 0.0 else Color("4c5a66"))],
+			[_texte_recus(recus), Color("f29a8f") if recus > 1.0 else (Color("9ee6b0") if recus < 1.0 else Charte.couleur("ivoire"))],
+			["", gris],
+		]
+		_contenu.add_child(_ligne_stats(cells, false, "el:" + str(el), Icones.element(str(el), 44, coul)))
+
+
+## Dégâts reçus d'un élément : « ×1,5 », ou « nourri » quand le coup le soigne au lieu de le blesser.
+func _texte_recus(m: float, long := false) -> String:
+	if m < 0.0:
+		return ("ils le nourrissent : il est soigné, et sa prochaine action fait +%d %%" % int(round(float(Donnees.valeur("elements", "nourri_elan", {}).get("bonus", 0.15)) * 100.0))) if long else "nourri"
+	return "×" + ("%.1f" % m).replace(".", ",")
+
+
+## Les effets spéciaux (passifs, objets, panoplies, alignement), chacun avec sa valeur. Rien de caché.
+func _stats_speciales() -> void:
+	var gris := Charte.couleur("brume")
+	var c = _c[_sel].c
+	var cles: Array = c.speciaux.keys()
+	cles.sort_custom(func(a, b): return EffetsSpeciaux.nom(str(a)) < EffetsSpeciaux.nom(str(b)))
+	_contenu.add_child(_espace(6))
+	_contenu.add_child(_ligne_stats([["EFFETS SPÉCIAUX · %d" % cles.size(), gris], ["", gris], ["", gris], ["", gris], ["VALEUR", gris], ["", gris]], true))
+	if cles.is_empty():
+		_contenu.add_child(_label("Aucun pour l'instant : ils viennent des passifs, des objets, des panoplies et de l'alignement.", 12, gris))
+		return
+	for k in cles:
+		var v := float(c.speciaux[k])
+		_contenu.add_child(_ligne_stats([[EffetsSpeciaux.nom(str(k)), Charte.couleur("ivoire")], ["", gris], ["", gris], ["", gris],
+			[EffetsSpeciaux.valeur(str(k), v), Color("9ee6b0")], ["", gris]], false, "sp:" + str(k)))
+
+
+## Détail d'une ligne « par élément » ou « effet spécial », avec ses sources.
+func _detail_special(cle: String) -> void:
+	var c = _c[_sel].c
+	var sources: Dictionary = _c[_sel].base.get("_sources", {})
+	var ivoire := Charte.couleur("ivoire").to_html(false)
+	var brume := Charte.couleur("brume").to_html(false)
+	var t := ""
+	var src_cle := ""
+	if cle.begins_with("el:"):
+		var el := cle.trim_prefix("el:")
+		var bonus := float(c.bonus_elements.get(el, 0.0))
+		var recus := Elements.multiplicateur(el, c.elements)
+		t = "[b][color=#%s]%s[/color][/b] : ses coups de cet élément font %+d %% ; ceux qu'il reçoit de cet élément : %s (ses éléments : %s)." % [
+			Elements.couleur(el).to_html(false), Elements.nom(el), int(round(bonus * 100.0)), _texte_recus(recus, true),
+			", ".join(c.elements.map(func(x): return Elements.nom(str(x))))]
+		src_cle = "el_" + el
+	else:
+		var k := cle.trim_prefix("sp:")
+		t = "[b][color=#%s]%s %s[/color][/b] : %s." % [ivoire, EffetsSpeciaux.nom(k), EffetsSpeciaux.valeur(k, float(c.speciaux.get(k, 0.0))), EffetsSpeciaux.sens(k)]
+		src_cle = k
+	var lignes: PackedStringArray = []
+	for x in sources.get(src_cle, []):
+		lignes.append("%s par %s" % [EffetsSpeciaux.valeur(src_cle if not src_cle.begins_with("el_") else "degats_bonus", float(x[0])), str(x[1])])
+	if not lignes.is_empty():
+		t += "\n[color=#%s]%s[/color]" % [brume, " · ".join(lignes)]
+	elif cle.begins_with("el:"):
+		t += "\n[color=#%s]Aucun bonus de cet élément pour l'instant (affixes « Dégâts de … », focus en main gauche, créature liée).[/color]" % brume
+	_detail.text = t
 
 
 ## Case « AMÉL. » : nombre d'améliorations achetées et coût de la suivante.
@@ -1222,6 +1302,9 @@ func _brancher_amelio(b: Button, hid: String, s: String) -> void:
 
 
 func _detail_stat(s: String) -> void:
+	if s.begins_with("el:") or s.begins_with("sp:"):
+		_detail_special(s)
+		return
 	_stat_sel = s
 	var o := _origine(s)
 	var nom: String = Combattant.NOMS_STATS[s]
