@@ -141,7 +141,7 @@ static func lancer(parent: Node3D, acteur, cible, comp: Dictionary) -> void:
 		await _voler(parent, projectile, _centre(acteur.noeud), _centre(cible.noeud), couleur)
 	elif frappe != "":
 		var e := _effet(frappe)
-		var pos := cible.noeud.global_position if bool(e.get("sol", false)) else _centre(cible.noeud)
+		var pos: Vector3 = cible.noeud.global_position if bool(e.get("sol", false)) else _centre(cible.noeud)
 		var fx := poser(parent, frappe, pos + _recul(e, acteur, cible), couleur)
 		if fx and bool(e.get("vers_lanceur", false)):
 			fx.basis = _vers(_centre(acteur.noeud), _centre(cible.noeud)).scaled(fx.scale)
