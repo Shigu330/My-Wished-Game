@@ -95,7 +95,7 @@ static func nouvelle(id_animal: String) -> Dictionary:
 
 static func xp_pour_niveau_suivant(niveau: int) -> int:
 	var r := reglages()
-	return int(r.get("xp_base", 30)) + int(r.get("xp_par_niveau", 10)) * niveau
+	return int(r.get("xp_base", 30)) + int(r.get("xp_par_niveau", 10)) * niveau + int(r.get("xp_par_niveau_carre", 0)) * niveau * niveau
 
 
 ## Ajoute de l'expérience. Renvoie la liste des événements : {type: "niveau"|"eveil"|"forme"|"apprendre", …}.

@@ -209,6 +209,20 @@ static func combat_special(id_groupe: String, id_ennemi: String) -> bool:
 		or id_ennemi.begins_with("rare_") or id_ennemi.begins_with("chasse_") or id_ennemi.begins_with("elite_")
 
 
+## Combat automatique interdit (P-86) : contre un combat spécial ou dès qu'un gardien est en face.
+## Les outils de test qui forcent _auto directement ne passent pas par ici.
+func auto_interdit() -> bool:
+	if Partie.simulation:
+		return false
+	if combat_special(Partie.combat_groupe, Partie.combat_ennemi):
+		return true
+	return combattants.any(func(x): return x.camp == "ennemis" and not x.gardien.is_empty())
+
+
+func _auto_interdit_ici() -> bool:
+	return auto_interdit()
+
+
 ## Écho d'un gardien : la condition est-elle tenue ? Oui : Relique d'Écho (une seule fois) et succès.
 ## Renvoie la ligne à écrire au journal ("" hors Écho).
 func _resultat_echo(victoire: bool) -> String:

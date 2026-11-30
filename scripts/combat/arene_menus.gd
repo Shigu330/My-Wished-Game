@@ -341,6 +341,9 @@ func _suivre_progres_auto() -> void:
 
 
 func _basculer_auto() -> void:
+	if not _auto and auto_interdit():
+		_ecrire("[color=#%s]Combat automatique interdit ici : gardien, boss ou combat spécial, à toi de jouer.[/color]" % C_GRIS.to_html(false))
+		return
 	_auto = not _auto
 	_auto_sans_progres = 0
 	_auto_pv_min = INF

@@ -232,7 +232,8 @@ static func points_maitrise(etage: int, elite: bool, gardien: bool) -> float:
 # --- Niveaux ---
 
 static func xp_pour_niveau_suivant(n: int) -> int:
-	return int(Donnees.valeur("creatures", "xp_base", 30)) + int(Donnees.valeur("creatures", "xp_par_niveau", 10)) * n
+	return int(Donnees.valeur("creatures", "xp_base", 30)) + int(Donnees.valeur("creatures", "xp_par_niveau", 10)) * n \
+		+ int(Donnees.valeur("creatures", "xp_par_niveau_carre", 0)) * n * n
 
 
 ## Ajoute de l'expérience. Renvoie [{niveau, gains: {stat: +x}}] pour chaque niveau gagné.
