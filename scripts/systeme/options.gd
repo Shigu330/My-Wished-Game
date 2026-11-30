@@ -28,7 +28,8 @@ const DEFAUTS := {
 	"contraste_eleve": false,
 	"daltonisme": "aucun",  # aucun, protanopie, deuteranopie, tritanopie (palette des éléments)
 	"effets": 2,  # 0 = bas (ni occlusion ni éclat, végétation clairsemée), 1 = moyen, 2 = haut
-	"hud": "complet",  # interface en exploration : complet, epure, aucun
+	"hud": "complet",
+	"passer_combats_gagnes": true,  # victoire immédiate contre des ennemis ordinaires bien plus faibles  # interface en exploration : complet, epure, aucun
 	"langue": "fr",
 	"controles": {},
 }

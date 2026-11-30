@@ -170,15 +170,17 @@ func _fin_combat(victoire: bool) -> void:
 
 ## Victoire immédiate (Metaphor, DQ) : contre des ennemis ordinaires tous à 3 rangs ou plus sous
 ## l'équipe, le combat se règle d'un coup. L'XP reste réduite par l'écart : un gain de temps, rien de plus.
-## Jamais contre un gardien, un groupe « boss », ni des bêtes sauvages (qu'on voudrait peut-être apprivoiser).
+## Vaut aussi pour les bêtes sauvages ordinaires (faune, groupes « sauvage ») : bien trop faibles, elles fuient.
+## Jamais contre un gardien, un boss, un combat d'histoire (« unique »), un rôdeur, une élite (eveille_…),
+## une bête de chasse ou une bête rare. Réglage « passer_combats_gagnes » (Options) pour tout combattre.
 func _victoire_immediate() -> bool:
-	if Partie.simulation:
+	if Partie.simulation or not bool(Options.valeur("passer_combats_gagnes", true)):
+		return false
+	if combat_special(Partie.combat_groupe, Partie.combat_ennemi):
 		return false
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
-	if groupe.get("boss", false) or groupe.get("sauvage", false) or groupe.get("trophee", false):
-		return false
 	var ennemis := combattants.filter(func(x): return x.camp == "ennemis")
-	if ennemis.is_empty() or ennemis.any(func(x): return not x.gardien.is_empty() or x.sauvage):
+	if ennemis.is_empty() or ennemis.any(func(x): return not x.gardien.is_empty()):
 		return false
 	var par_rang := maxi(1, int(Rencontres.regles().get("niveaux_par_rang", 3)))
 	var rangs := int(Rencontres.regles().get("victoire_immediate_rangs", 3))
@@ -189,11 +191,22 @@ func _victoire_immediate() -> bool:
 		x.pv = 0
 		if x.noeud:
 			x.noeud.visible = false
-	_ecrire("[color=#%s]Bien plus faibles que vous, les ennemis n'osent pas se battre : victoire immédiate.[/color]" % C_OR.to_html(false))
+	var fuite := "les bêtes s'enfuient" if ennemis.all(func(x): return x.sauvage) else "les ennemis n'osent pas se battre"
+	_ecrire("[color=#%s]Bien plus faibles que vous, %s : victoire immédiate.[/color]" % [C_OR.to_html(false), fuite])
 	Journal.info("Victoire immédiate : %s (équipe niveau %d)." % [groupe.get("nom", "?"), niv_eq])
 	_maj_interface()
 	_fin_combat(true)
 	return true
+
+
+## Combat spécial : gardien, boss, combat d'histoire, rôdeur, élite, bête de chasse, bête rare ou légendaire.
+## Jamais passé d'avance (victoire immédiate).
+static func combat_special(id_groupe: String, id_ennemi: String) -> bool:
+	var g := Donnees.entree("groupes", "groupes", id_groupe)
+	if g.get("boss", false) or g.get("unique", false) or g.get("trophee", false) or g.get("rodeur", false):
+		return true
+	return id_groupe.begins_with("eveille_") or id_groupe.begins_with("legendaire_") or id_groupe.begins_with("rare_") or id_groupe.begins_with("rodeur_") \
+		or id_ennemi.begins_with("rare_") or id_ennemi.begins_with("chasse_") or id_ennemi.begins_with("elite_")
 
 
 ## Écho d'un gardien : la condition est-elle tenue ? Oui : Relique d'Écho (une seule fois) et succès.
