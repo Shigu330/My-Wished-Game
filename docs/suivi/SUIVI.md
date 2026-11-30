@@ -22,11 +22,18 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 | P-5 | N3 | démo | Lots d'images IA, un modèle par groupe (PR #24) | en attente (relecture et fusion) | PR #24 à jour avec main et fusionnée |
 | P-6 | N5 | souhaitable | Reste du lot 2 « combat lisible » : arène dans le décor, ressenti des coups, ordre des tours au survol | à faire | à écrire au moment de prendre le point |
 | P-7 | N5 | souhaitable | Lot 5 « image » de la refonte (shader commun, lumière, LUT par étage) | à faire | à écrire au moment de prendre le point |
-| P-8 | N5 | souhaitable | Reste du lot 7 de l'audit : cris des 15 animaux, transitions musicales, mesure des performances | à faire | à écrire au moment de prendre le point |
+| P-8 | N5 | souhaitable | Reste du lot 7 de l'audit : cris des 15 animaux (6 cris sur 21 au 30/11), courtes fanfares d'entrée et de sortie de combat (les fondus existent déjà dans `sons.gd`), mesure des à-coups sur les 7 étages (l'outil ne parcourt que l'étage 1) | à faire | à écrire au moment de prendre le point |
 | P-10 | N3 | démo | Parcours automatisé de la tour dans le vrai jeu (pour E-1) | à faire (après P-3 et P-4) | `tests/parcours_tour.gd` lancé avec fenêtre sur le PC : nouvelle partie, chaque zone des 7 étages visitée, chaque combat obligatoire joué en auto, l'écran de fin s'affiche ; 0 `SCRIPT ERROR` dans godot.log, une capture par zone vérifiée, sauvegarde, options et succès inchangés (empreintes) |
 | P-11 | N6 | démo | Tenues Quaternius (paysan, paysanne, rôdeur, rôdeuse) sur des PNJ des hameaux (choix de jonathan le 30/11 : PNJ, pas les héros) | fait (PR #36 ; captures `C:\MyGame\captures\tenues\` vérifiées par l'IA : tête, rien ne traverse, Idle/Walk/Run, en jeu au hameau) | des habitants des hameaux portent ces tenues sur un corps Quaternius (Universal Base Character, CC0) animé par UAL1 ; captures `tests/capture_betes.gd`-like sous 4 angles, rien ne traverse, tête présente ; licences notées |
 | P-12 | N5 | souhaitable | Masse KayKit (hammer_C) tenue par le manche : 13 réglages essayés (position, retourner, objet_rotation, prise poing), aucun correct ; la masse reste en formes simples | en attente (règle des trois échecs : revoir l'origine du modèle ou ajouter un décalage de prise le long du manche dans personnages.gd) | la main en bas du manche, tête en haut, en main et au repos, captures vérifiées |
-| P-9 | N6 | plus tard | Pêche aux Bassins, arbre complet des Voies | à faire | à écrire au moment de prendre le point |
+| P-9 | N6 | plus tard | Pêche aux Bassins, arbre complet des Voies | en attente (arbitrage de jonathan : l'audit validé le 30/11 les classait « démo ») | à écrire au moment de prendre le point |
+| P-13 | N5 | démo | Audit RPG, combat : « Faille », toucher une faiblesse recule la jauge de la cible, dans les deux sens | à faire | à écrire au moment de prendre le point ; mesure au simulateur avant et après |
+| P-14 | N5 | démo | Audit RPG, confort : « Répéter le tour » en combat (les ordres du tour précédent) | à faire | à écrire au moment de prendre le point |
+| P-15 | N6 | démo | Audit RPG, montures : monture simple pour 5 grandes espèces au stade d'Éveil (cerf, loup, sanglier, ours, aigle), hors combat seulement | à faire (après le contenu en cours) | à écrire au moment de prendre le point |
+| P-16 | N3 | démo | Audit RPG, économie : courbe de l'argent au simulateur (éclats gagnés contre prix, étage par étage) | à faire | à écrire au moment de prendre le point |
+| P-17 | N3 | démo | Audit RPG, rythme : carte du temps par section des 7 étages pendant le parcours complet (avec P-10) | à faire | à écrire au moment de prendre le point |
+| P-18 | N5 | démo | Audit RPG, équilibrage : vérifier que chacun des 7 gardiens force un choix différent (statut, élément, rangée, Moral) | à faire | à écrire au moment de prendre le point |
+| P-19 | N5 | souhaitable | Audit dossier (29/11) : la trentaine de points « mineurs » jamais repris (ex. pas d'action « Fuir », plafonds de stats, rareté sans losanges, Sorin « Le Fané » / « Brume ») | à faire | à écrire au moment de prendre le point ; les trier d'abord un par un |
 
 ## Idées à arbitrer
 
