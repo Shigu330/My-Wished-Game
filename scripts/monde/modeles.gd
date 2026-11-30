@@ -262,7 +262,7 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 					continue
 				couleur = b.albedo_color
 				texture = b.albedo_texture
-				# Le relief du modèle d'origine (carte de normales) est gardé par le toon (P-31).
+				# Le relief du modèle d'origine (carte de normales) est gardé par le toon (P-36).
 				if b.normal_enabled and b.normal_texture:
 					relief = b.normal_texture
 				# Feuillages et herbes : texture trouée, vue des deux côtés, sans contour.
@@ -271,6 +271,8 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				deux_faces = b.cull_mode == BaseMaterial3D.CULL_DISABLED or decoupe > 0.0
 			var t := ShaderMaterial.new()
 			t.shader = _deux_faces(toon) if deux_faces else toon
+			if relief:
+				t.shader = Silhouettes.avec_relief(t.shader)
 			if decoupe > 0.0:
 				t.set_shader_parameter("coupe_alpha", decoupe)
 			t.set_shader_parameter("couleur", Color(couleur.r * teinte.r, couleur.g * teinte.g, couleur.b * teinte.b, couleur.a))

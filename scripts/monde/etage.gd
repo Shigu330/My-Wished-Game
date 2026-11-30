@@ -172,10 +172,12 @@ func _creer_tour() -> void:
 		add_child(mur)
 		# Veines de cristal et contreforts sur la paroi.
 		var veine := StandardMaterial3D.new()
-		veine.albedo_color = Color(0.62, 0.89, 0.88)
+		# Lueur sourde (P-36) : à 1,3 et sous l'éclat, ces veines fines se lisaient de loin comme des traits
+		# blancs de pluie ou des rayons dans le ciel. Elles restent sous le seuil d'éclat et prennent la brume.
+		veine.albedo_color = Color(0.36, 0.62, 0.62)
 		veine.emission_enabled = true
-		veine.emission = Color(0.62, 0.89, 0.88)
-		veine.emission_energy_multiplier = 1.3
+		veine.emission = Color(0.45, 0.78, 0.78)
+		veine.emission_energy_multiplier = 0.45
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
 		var pierre := _materiau_paroi(0.85)
 		for i in 24:

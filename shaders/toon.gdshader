@@ -1,12 +1,13 @@
 // Shader toon commun : couleurs franches, ombres en deux tons au bord doux, liseré de lumière.
-// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu (P-31).
+// Appliqué à tous les modèles pour que des packs différents aient l'air du même jeu (P-36).
 shader_type spatial;
 
 #include "res://shaders/toon_lumiere.gdshaderinc"
 
 uniform vec4 couleur : source_color = vec4(1.0);
 uniform sampler2D texture_couleur : source_color, hint_default_white;
-// Relief (carte de normales, facultative) : vide = surface lisse. Suit echelle_uv comme la couleur.
+// Relief (carte de normales, facultative). Suit echelle_uv comme la couleur. Ne compte que dans la variante
+// « avec relief » (Silhouettes.avec_relief) : les maillages sans tangentes n'en ont pas besoin.
 uniform sampler2D texture_normale : hint_normal;
 uniform float force_normale : hint_range(0.0, 2.0) = 1.0;
 // Répétition de la texture (écorce de la racine maîtresse : autour × le long). 1 = telle quelle.
@@ -44,8 +45,10 @@ void fragment() {
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = max(mix(vec3(l), c, 1.0 + vivacite), vec3(0.0));
 	ALBEDO = mix(c, vec3(l) * vec3(0.98, 0.98, 0.96), gris);
+#ifdef RELIEF
 	NORMAL_MAP = texture(texture_normale, uv).rgb;
 	NORMAL_MAP_DEPTH = force_normale;
+#endif
 	// Matière mate : pas de reflet du ciel qui griserait les couleurs en vue rasante.
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

@@ -1,5 +1,5 @@
 extends RefCounted
-## Réglages d'image communs à l'exploration et aux combats (P-31, passe « dessin animé moderne ») :
+## Réglages d'image communs à l'exploration et aux combats (P-36, passe « dessin animé moderne ») :
 ## couleurs franches, lumière du jour chaude, ombres claires et froides, brume qui adoucit
 ## le lointain sans délaver le sol. Un seul endroit pour ces réglages, pour que la carte et
 ## l'arène aient la même image. Les valeurs propres à chaque étage restent dans etages.json › ambiance.
@@ -9,16 +9,16 @@ const PART_BRUME_BASSE := 0.3
 
 
 static func regler(env: Environment, amb: Dictionary) -> void:
-	# Tons : pas de courbe filmique (elle ternit les couleurs vives d'un rendu toon) ;
-	# un léger contraste et un peu plus de saturation, comme les RPG en cel-shading récents.
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 0.85
+	# Tons : courbe filmique (les faces au soleil restent claires sans brûler), puis un peu plus
+	# de saturation et de contraste, comme les RPG en cel-shading récents.
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.15
 	# Lumière ambiante venue de la voûte : elle éclaire les ombres sans les aplatir.
-	env.ambient_light_energy = 0.45
+	env.ambient_light_energy = 0.5
 	# Éclat doux sur ce qui brille (cristaux, sève, flammes).
 	env.glow_enabled = true
 	env.glow_intensity = 0.4

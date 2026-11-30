@@ -1,5 +1,5 @@
 extends SceneTree
-## Captures du rendu (passe « style anime » P-31) : mêmes points et mêmes angles avant et après,
+## Captures du rendu (passe « style anime » P-36) : mêmes points et mêmes angles avant et après,
 ## pour comparer le shader toon, l'éclairage et les post-effets.
 ## Lancer : godot --path . -s res://tests/capture_rendu.gd -- <dossier de sortie> [etage_1] [combat]
 ## Prend rendu_<point>_<angle>.png sur la carte (ou rendu_combat.png avec « combat »).

@@ -3355,7 +3355,7 @@ func _creer_decor() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.5, 0.48, 0.58)
 		env.ambient_light_energy = 0.7
-	# Même image qu'en exploration (P-31) ; la brume reste un peu plus dense pour fondre le bord du sol.
+	# Même image qu'en exploration (P-36) ; la brume reste un peu plus dense pour fondre le bord du sol.
 	var Rendu = load("res://scripts/monde/rendu.gd")
 	Rendu.regler(env, amb)
 	if id_etage == "":
