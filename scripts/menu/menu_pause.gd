@@ -42,8 +42,8 @@ func _ready() -> void:
 	var voile := TextureRect.new()
 	var grad := Gradient.new()
 	grad.set_color(0, Color(Charte.couleur("nuit"), 0.88))
-	grad.set_color(1, Color(Charte.couleur("nuit"), 0.45))
-	grad.add_point(0.38, Color(Charte.couleur("nuit"), 0.6))
+	grad.set_color(1, Color(Charte.couleur("nuit"), 0.62))
+	grad.add_point(0.38, Color(Charte.couleur("nuit"), 0.72))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.width = 256
@@ -154,7 +154,8 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 	# Le portrait : le vrai modèle du héros, sa créature en petit dans le coin.
 	var cadre := PanelContainer.new()
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(Charte.couleur("pierre"), 0.35)
+	# Fond plein : on ne voit pas le hameau à travers la carte.
+	s.bg_color = Color(Charte.couleur("pierre"), 0.97)
 	s.border_color = Color(teinte, 0.55)
 	s.border_width_top = 2
 	s.set_corner_radius_all(4)
@@ -172,16 +173,31 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 	if not cr.is_empty() and not Creature.animal(str(cr.get("animal", ""))).is_empty():
 		var fc: Dictionary = Creature.fiche_combat(cr, id, Creature.animal(str(cr.animal)).get("rangee", "avant"))
 		var cc = Combattant.creer(fc)
+		# La créature dans un médaillon à part, en bas à droite du portrait.
 		var coin := Control.new()
 		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cadre.add_child(coin)
+		var med := PanelContainer.new()
+		var sm := StyleBoxFlat.new()
+		sm.bg_color = Color(Charte.couleur("nuit"), 0.98)
+		sm.border_color = Color(Charte.couleur("cristal"), 0.6)
+		sm.set_border_width_all(1)
+		sm.set_corner_radius_all(4)
+		med.add_theme_stylebox_override("panel", sm)
+		med.clip_contents = true
+		med.anchor_left = 1.0
+		med.anchor_top = 1.0
+		med.anchor_right = 1.0
+		med.anchor_bottom = 1.0
+		med.offset_left = -92
+		med.offset_top = -80
+		med.offset_right = -6
+		med.offset_bottom = -6
+		med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coin.add_child(med)
 		var pc := Portrait3D.new()
-		pc.anchor_left = 0.5
-		pc.anchor_top = 0.66
-		pc.anchor_right = 1.0
-		pc.anchor_bottom = 1.0
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		coin.add_child(pc)
+		med.add_child(pc)
 		pc.montrer_creature(cc.modele if cc.modele != "" else cc.animal, hash(id), int(cc.stade))
 		ligne_cr = "%s · niv. %d" % [Creature.nom(cr), int(cr.get("niveau", 1))]
 	# Le bandeau : nom, niveau, PV, créature. Un clic ouvre la fiche du héros.

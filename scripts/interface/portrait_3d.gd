@@ -17,6 +17,7 @@ var _tire := false
 var _pause_auto := 0.0
 var _temps := 0.0
 var _angle_main := 0.0
+var _boite := AABB()
 
 
 func _init() -> void:
@@ -51,6 +52,7 @@ func _init() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 30.0
 	_vue.add_child(_camera)
+	resized.connect(_cadrer)
 
 
 ## Montre un héros (son apparence et son équipement visible). Rend false s'il n'a pas de modèle.
@@ -92,11 +94,24 @@ func _poser(m: Node3D, anim: String) -> bool:
 		boite = AABB(Vector3(-0.4, 0.0, -0.4), Vector3(0.8, 1.7, 0.8))
 	# Centré sur l'axe de rotation, pour qu'il tourne sur lui-même.
 	m.position -= Vector3(boite.get_center().x, 0.0, boite.get_center().z)
-	var centre := Vector3(0.0, boite.get_center().y, 0.0)
-	var rayon := maxf(boite.size.y * 0.55, maxf(boite.size.x, boite.size.z) * 0.6)
-	var dist := rayon / tan(deg_to_rad(_camera.fov * 0.5)) * 0.95
-	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon * 0.25, dist)).looking_at(centre)
+	_boite = boite
+	_cadrer()
 	return true
+
+
+## Place la caméra pour que tout le modèle tienne dans le cadre, en hauteur comme en largeur
+## (un ours dans un cadre étroit recule la caméra au lieu d'être coupé).
+func _cadrer() -> void:
+	if _boite.size.length() < 0.01:
+		return
+	var aspect := size.x / size.y if size.y > 1.0 else 1.0
+	var demi_v := tan(deg_to_rad(_camera.fov * 0.5))
+	var centre := Vector3(0.0, _boite.get_center().y, 0.0)
+	var rayon_v := maxf(_boite.size.y * 0.55, maxf(_boite.size.x, _boite.size.z) * 0.35)
+	# En largeur : la plus grande diagonale au sol, puisqu'il tourne sur lui-même.
+	var rayon_h := Vector2(_boite.size.x, _boite.size.z).length() * 0.5 * 1.05
+	var dist := maxf(rayon_v / demi_v * 0.95, rayon_h / (demi_v * aspect))
+	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon_v * 0.25, dist)).looking_at(centre)
 
 
 func _process(delta: float) -> void:
