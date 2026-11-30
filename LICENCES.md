@@ -24,6 +24,7 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | shaders/ciel_binbun/ | Shader de ciel — Godot Skies, Binbun | CC0 | [shaders/ciel_binbun/SOURCES.txt](shaders/ciel_binbun/SOURCES.txt) |
 | assets/monstres/ | Monstres 3D | CC0 | [assets/monstres/SOURCES.txt](assets/monstres/SOURCES.txt) |
 | assets/personnages/pnj/ | Habitants 3D | CC0 | [assets/personnages/pnj/SOURCES.txt](assets/personnages/pnj/SOURCES.txt) |
+| assets/personnages/quaternius/ | Habitants assemblés (corps Universal Base Characters, tenues Modular Character Outfits – Fantasy) | CC0 | [assets/personnages/quaternius/SOURCES.txt](assets/personnages/quaternius/SOURCES.txt) |
 | assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
 | assets/ui/polices/ | Polices Marcellus, Source Sans 3, Barlow Semi Condensed, Alegreya | SIL OFL 1.1 | [OFL.txt](assets/ui/polices/OFL.txt) |
 | assets/ui/objets/, assets/ui/illustrations/ | Icônes d'objets et illustrations : générées par Claude en local avec FLUX.1 [schnell] (Black Forest Labs), Z-Image-Turbo (Tongyi-MAI, Alibaba) ou Qwen-Image avec la LoRA Qwen-Image-Lightning (Alibaba, lightx2v), tous sous licence Apache 2.0 ; le modèle de chaque groupe est le champ « modele » des lots | Apache 2.0 (modèles) | [tests/ia/lot_pilote.json](tests/ia/lot_pilote.json) |
