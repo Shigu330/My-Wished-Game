@@ -42,8 +42,8 @@ func _ready() -> void:
 	var voile := TextureRect.new()
 	var grad := Gradient.new()
 	grad.set_color(0, Color(Charte.couleur("nuit"), 0.88))
-	grad.set_color(1, Color(Charte.couleur("nuit"), 0.62))
-	grad.add_point(0.38, Color(Charte.couleur("nuit"), 0.72))
+	grad.set_color(1, Color(Charte.couleur("nuit"), 0.78))
+	grad.add_point(0.38, Color(Charte.couleur("nuit"), 0.82))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.width = 256
@@ -59,6 +59,7 @@ func _ready() -> void:
 	p.anchor_bottom = 0.5
 	p.custom_minimum_size = Vector2(340, 0)
 	p.position = Vector2(56, -345)
+	p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.7), Color(Charte.couleur("pierre"), 0.98), 1, 14))
 	racine.add_child(p)
 	_panneau = p
 	var col := VBoxContainer.new()

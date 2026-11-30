@@ -102,14 +102,15 @@ func _poser(m: Node3D, anim: String) -> bool:
 ## Place la caméra pour que tout le modèle tienne dans le cadre, en hauteur comme en largeur
 ## (un ours dans un cadre étroit recule la caméra au lieu d'être coupé).
 func _cadrer() -> void:
-	if _boite.size.length() < 0.01:
+	# Taille pas encore connue (avant la mise en page) : on attendra « resized ».
+	if _boite.size.length() < 0.01 or size.x < 2.0 or size.y < 2.0:
 		return
-	var aspect := size.x / size.y if size.y > 1.0 else 1.0
+	var aspect := size.x / size.y
 	var demi_v := tan(deg_to_rad(_camera.fov * 0.5))
 	var centre := Vector3(0.0, _boite.get_center().y, 0.0)
 	var rayon_v := maxf(_boite.size.y * 0.55, maxf(_boite.size.x, _boite.size.z) * 0.35)
-	# En largeur : la plus grande diagonale au sol, puisqu'il tourne sur lui-même.
-	var rayon_h := Vector2(_boite.size.x, _boite.size.z).length() * 0.5 * 1.05
+	# En largeur : le côté le plus large (une arme peut frôler le bord quand il tourne).
+	var rayon_h := maxf(_boite.size.x, _boite.size.z) * 0.5 * 0.9
 	var dist := maxf(rayon_v / demi_v * 0.95, rayon_h / (demi_v * aspect))
 	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon_v * 0.25, dist)).looking_at(centre)
 
