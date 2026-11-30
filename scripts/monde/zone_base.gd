@@ -2474,3 +2474,43 @@ func _rodeur_zone() -> void:
 				for m in n.get_children():
 					if m is Node3D and not m is Area3D:
 						(m as Node3D).scale *= 1.4
+				_marque_rodeur(n, str(Donnees.entree("groupes", "groupes", str(r.get("groupe", ""))).get("nom", "Rôdeur")))
+
+
+## Un rôdeur se repère de loin : une aura de braise au sol, une lueur et son nom au-dessus de lui.
+func _marque_rodeur(n: Node, nom: String) -> void:
+	var braise := Color(0.95, 0.32, 0.18)
+	var aura := MeshInstance3D.new()
+	var disque := CylinderMesh.new()
+	disque.top_radius = 1.8
+	disque.bottom_radius = 1.8
+	disque.height = 0.04
+	aura.mesh = disque
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(braise, 0.28)
+	mat.emission_enabled = true
+	mat.emission = braise
+	aura.material_override = mat
+	aura.position.y = 0.05
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(aura)
+	var lueur := OmniLight3D.new()
+	lueur.light_color = braise
+	lueur.light_energy = 1.6
+	lueur.omni_range = 4.5
+	lueur.position.y = 1.2
+	n.add_child(lueur)
+	var etiquette := Label3D.new()
+	etiquette.text = nom
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.position.y = 3.2
+	etiquette.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
+	etiquette.font_size = 44
+	etiquette.outline_size = 12
+	etiquette.pixel_size = 0.006
+	etiquette.modulate = Color(1.0, 0.62, 0.45)
+	etiquette.outline_modulate = Color(0.08, 0.05, 0.05, 0.9)
+	etiquette.visibility_range_end = 30.0
+	n.add_child(etiquette)
