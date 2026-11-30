@@ -25,6 +25,7 @@ const Chasses := preload("res://scripts/systeme/chasses.gd")
 const Empire := preload("res://scripts/systeme/empire.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Terrain := preload("res://scripts/monde/terrain.gd")
+const Rencontres := preload("res://scripts/combat/rencontres.gd")
 
 
 ## Taille du terrain carré, en mètres.
@@ -1435,6 +1436,7 @@ func _chasses_zone() -> void:
 	_eclats_voie_zone()
 	_empire_zone()
 	_terrain_zone()
+	_reveil_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -2099,3 +2101,124 @@ func _enigme_vasques(id: String, e: Dictionary) -> void:
 					allumees[j] = false
 					flammes[j].visible = false
 				await _dire("Vasque : %s" % nom_marque, ["La vasque crache une fumée noire. Toutes les vasques s'éteignent."]), 1.3, 1.4)
+
+
+# --- Tour réveillée (donnees/reveil.json), une fois une fin vue ---
+
+func _reveil_zone() -> void:
+	if not Rencontres.reveil_actif():
+		return
+	var zone := _nom_zone()
+	var echos: Dictionary = Donnees.valeur("reveil", "echos", {})
+	for g in echos:
+		var e: Dictionary = echos[g]
+		if str(e.get("zone", "")) != zone:
+			continue
+		var p0: Array = e.get("pos", [0, 0])
+		var voulu := Vector3(float(p0[0]), float(e.get("y", 0.0)), float(p0[1]))
+		_echo_gardien(str(g), voulu if e.get("exact", false) else _place_terrain(voulu, 2.0))
+	var fo: Dictionary = Donnees.valeur("reveil", "fosse", {})
+	if str(fo.get("zone", "")) == zone:
+		var pf: Array = fo.get("pos", [0, 0])
+		_fosse_sans_fond(_place_terrain(Vector3(float(pf[0]), 0.0, float(pf[1])), 2.0))
+	# Cœur des racines : dans le tronçon de l'étage le plus proche de la racine maîtresse.
+	var ra: Dictionary = Donnees.valeur("reveil", "racines", {})
+	if etage_parent != null and str(etage_parent.id_etage) == str(ra.get("etage", "etage_1")):
+		var c := Etages.coeur(str(etage_parent.id_etage))
+		var proche := ""
+		var d_min := INF
+		for t in Etages.troncons(str(etage_parent.id_etage)):
+			var d := Vector2(t.origine.x - c.pos.x, t.origine.z - c.pos.z).length() if not c.is_empty() else INF
+			if d < d_min:
+				d_min = d
+				proche = str(t.id)
+		if proche == id_troncon:
+			_coeur_des_racines(int(ra.get("elements", 7)))
+
+
+## Une colonne de lumière pâle, aux couleurs d'un élément (Écho, Fosse sans fond, Cœur des racines).
+func _colonne_echo(pos: Vector3, coul: Color, hauteur := 3.2) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	add_child(n)
+	var lum := StandardMaterial3D.new()
+	lum.albedo_color = Color(coul.lightened(0.3), 0.35)
+	lum.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lum.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lum.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_piece(n, CylinderMesh, Vector3(0.7, hauteur, 0.9), Vector3(0.0, hauteur / 2.0, 0.0), lum)
+	var coeur := StandardMaterial3D.new()
+	coeur.albedo_color = coul
+	coeur.emission_enabled = true
+	coeur.emission = coul
+	coeur.emission_energy_multiplier = 1.6
+	var cristal := _piece(n, SphereMesh, Vector3(0.3, 0.45, 0.0), Vector3(0.0, 1.5, 0.0), coeur)
+	cristal.scale = Vector3(1.0, 1.5, 1.0)
+	var t := create_tween().set_loops()
+	t.tween_property(cristal, "position:y", 1.8, 1.6).set_trans(Tween.TRANS_SINE)
+	t.tween_property(cristal, "position:y", 1.5, 1.6).set_trans(Tween.TRANS_SINE)
+	var parts := EvolutionVisuel._particules(n, Vector3(0.0, 0.6, 0.0), 16, 2.0, [Color(coul, 0.8), Color(1.0, 1.0, 1.0, 0.4)], 0.07, 0.7, Vector2(0.2, 0.6))
+	parts.emitting = true
+	return n
+
+
+## Écho d'un gardien : on choisit de l'affronter ; sa condition est dite avant le combat.
+func _echo_gardien(g: String, pos: Vector3) -> void:
+	var groupe := Donnees.entree("groupes", "groupes", "echo_" + g)
+	if groupe.is_empty():
+		return
+	var apaise := str(Partie.drapeaux.get("echo_" + g, "")) == "apaise"
+	var elt := str(Donnees.entree("gardiens", "gardiens", "sort_" + g).get("element", "neutre"))
+	_colonne_echo(pos, Elements.couleur(elt).lerp(Color(0.85, 0.95, 1.0), 0.6 if apaise else 0.2))
+	_marquer_bati(pos, Vector2(1.6, 1.6), Color(0.62, 0.89, 0.88), true)
+	var nom := str(groupe.get("nom", "Écho"))
+	var cond := str(groupe.get("echo", {}).get("condition", {}).get("texte", ""))
+	_ajouter_lieu(nom, PackedStringArray(), pos + Vector3(0.0, 0.0, 1.2), "E : approcher", func():
+		if apaise or str(Partie.drapeaux.get("echo_" + g, "")) == "apaise":
+			await _dire(nom, ["L'Écho est apaisé. Il passe à travers toi comme un souvenir, sans colère."])
+			return
+		await _dire(nom, ["Une forme de lumière reprend les gestes du gardien, plus vite, plus fort. Elle ne t'a pas oublié.",
+			"Pour l'apaiser, il faut la vaincre %s. Sinon, elle se dissipe et reviendra." % cond])
+		var k := await _demander_choix(nom, "Affronter l'Écho ? Il est d'un rang au-dessus de ton équipe.", ["Affronter l'Écho", "Plus tard"], true)
+		if k == 0:
+			lancer_rencontre("echo_" + g, "echo_" + g), 1.8)
+
+
+## Fosse sans fond : des manches enchaînées, les blessures gardées ; se reposer arrête la série.
+func _fosse_sans_fond(pos: Vector3) -> void:
+	_colonne_echo(pos, Color(0.82, 0.30, 0.20), 2.6)
+	_marquer_bati(pos, Vector2(1.6, 1.6), Color(0.64, 0.23, 0.16), true)
+	_ajouter_lieu("La Fosse sans fond", PackedStringArray(), pos + Vector3(0.0, 0.0, 1.2), "E : descendre", func():
+		var m := int(Partie.drapeaux.get("fosse_sf_manche", 0))
+		var record := int(Partie.drapeaux.get("fosse_sf_record", 0))
+		await _dire("La Fosse sans fond", ["Sous l'arène, un puits de combat que l'Empire avait muré. La foule y descend encore, plus bas à chaque manche.",
+			"Les blessures restent d'une manche à l'autre. Se reposer met fin à la série. Manche suivante : %d. Record : %d." % [m + 1, record]])
+		var k := await _demander_choix("La Fosse sans fond", "Descendre pour la manche %d ?" % (m + 1), ["Descendre", "Remonter"], true)
+		if k == 0:
+			lancer_rencontre("fosse_sans_fond", "fosse_sans_fond"), 1.8)
+
+
+## Cœur des racines : sous la racine maîtresse de l'étage 1. Il ne s'ouvre qu'à une équipe
+## dont les bêtes parlent les 7 éléments (pouvoirs de terrain).
+func _coeur_des_racines(besoin: int) -> void:
+	if coeur_local == Vector3.INF:
+		return
+	if "coeur_des_racines" in Partie.ennemis_vaincus:
+		return
+	var dir := -Vector3(coeur_local.x, 0.0, coeur_local.z).normalized()
+	var pos := coeur_local + dir * (rayon_coeur + 2.5)
+	pos.y = 0.0
+	if absf(pos.x) > taille_terrain / 2.0 - 2.0 or absf(pos.z) > taille_terrain / 2.0 - 2.0:
+		return
+	_colonne_echo(pos, Color(0.36, 0.78, 0.45), 4.0)
+	_ajouter_lieu("Racine maîtresse", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : poser la main", func():
+		var parles := Terrain.elements_parles()
+		if parles.size() < besoin:
+			await _dire("Racine maîtresse", ["L'écorce bat sous ta paume, très lentement. Quelque chose écoute, tout au fond.",
+				"Tes bêtes parlent %d élément(s) sur %d. La racine attend qu'on lui parle toutes les langues de la tour." % [parles.size(), besoin]])
+			return
+		await _dire("Racine maîtresse", ["Tes bêtes parlent, chacune dans sa langue. La racine répond, et s'ouvre.",
+			"Ce qui dort sous la tour depuis les bâtisseurs se lève. Rien ne t'oblige à descendre."])
+		var k := await _demander_choix("Racine maîtresse", "Affronter le Cœur des racines ?", ["Descendre", "Plus tard"], true)
+		if k == 0:
+			lancer_rencontre("coeur_des_racines", "coeur_des_racines"), 1.8)

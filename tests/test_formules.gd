@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_contraintes()
 	_terrain()
 	_traits()
+	_reveil()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -302,3 +303,50 @@ func _traits() -> void:
 	Cr.tirer_traits(deja, de)
 	verifier("Une bête garde ses traits", deja.traits == ["vif"])
 	verifier("Description des traits lisible", Cr.description_traits(robuste).begins_with("Traits : Robuste"), Cr.description_traits(robuste))
+
+
+func _reveil() -> void:
+	var D = load("res://scripts/systeme/donnees.gd")
+	var P = load("res://scripts/systeme/partie.gd")
+	var Rc = load("res://scripts/combat/rencontres.gd")
+	var drapeaux_avant: Dictionary = P.drapeaux
+	P.drapeaux = {}
+	verifier("Tour réveillée : pas avant la fin", not Rc.reveil_actif())
+	P.drapeaux["fin_tour"] = "aube"
+	verifier("Tour réveillée : après une fin", Rc.reveil_actif())
+	P.drapeaux = drapeaux_avant
+	var manques: Array = []
+	var echos: Dictionary = D.valeur("reveil", "echos", {})
+	for g in echos:
+		var gr: Dictionary = D.entree("groupes", "groupes", "echo_" + str(g))
+		if gr.is_empty():
+			manques.append("groupe echo_" + str(g))
+			continue
+		for e in gr.get("ennemis", []):
+			if D.entree("combattants", "combattants", str(e)).is_empty():
+				manques.append(str(e))
+		var rel := str(gr.get("echo", {}).get("relique", ""))
+		if D.entree("objets", "objets", rel).is_empty():
+			manques.append(rel)
+		if not ResourceLoader.exists("res://scripts/monde/zones/%s.gd" % echos[g].zone):
+			manques.append(str(echos[g].zone))
+	verifier("Échos : 7 gardiens, groupes, combattants, reliques et zones", echos.size() == 7 and manques.is_empty(), str(manques))
+	verifier("Fosse sans fond et Cœur des racines définis", not D.entree("groupes", "groupes", "fosse_sans_fond").is_empty() and not D.entree("combattants", "combattants", "coeur_des_racines").is_empty())
+	# Anciennes sauvegardes : des traits tirés une fois, toujours les mêmes.
+	var Cr = load("res://scripts/creatures/creature.gd")
+	var heros_avant: Dictionary = P.heros
+	var portees_avant: Array = P.portees
+	var reserve_avant: Array = P.reserve
+	var tirages: Array = []
+	for i in 2:
+		var ours: Dictionary = Cr.nouvelle("ours_brun")
+		ours.niveau = 12
+		P.heros = {"kael": {"creature": ours}}
+		P.portees = []
+		P.reserve = []
+		P._traits_anciennes_creatures()
+		tirages.append(ours.get("traits", []))
+	verifier("Ancienne sauvegarde : des traits, les mêmes à chaque chargement", not tirages[0].is_empty() and tirages[0] == tirages[1], str(tirages))
+	P.heros = heros_avant
+	P.portees = portees_avant
+	P.reserve = reserve_avant

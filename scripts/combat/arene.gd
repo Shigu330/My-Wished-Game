@@ -116,6 +116,11 @@ func _boucle_combat() -> void:
 	else:
 		Sons.musique_parmi([g_mus, "combat"])
 	_ecrire("[color=#%s]Des ennemis surgissent ![/color]" % C_ENNEMI.to_html(false))
+	_echo = Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("echo", {})
+	if not _echo.is_empty():
+		_ecrire("[color=#%s]Condition de l'Écho : vaincre %s. Sinon, il se dissipe sans rien laisser.[/color]" % [C_OR.to_html(false), str(_echo.get("condition", {}).get("texte", ""))])
+	if Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("fosse_sans_fond", false):
+		_ecrire("[color=#%s]Fosse sans fond : manche %d. Les blessures restent d'une manche à l'autre.[/color]" % [C_OR.to_html(false), int(Partie.drapeaux.get("fosse_sf_manche", 0)) + 1])
 	await get_tree().create_timer(0.8).timeout
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
@@ -444,6 +449,8 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	Partie.ajouter_objet(id_objet, -1)
 	var cle_b := "%s|%s" % [acteur.id, id_objet]
 	_besace_utilises[cle_b] = int(_besace_utilises.get(cle_b, 0)) + 1
+	if acteur.camp == "heros":
+		_echo_objets += 1
 	var textes: PackedStringArray = []
 	if effet.has("soin_pct"):
 		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0))))
@@ -835,6 +842,7 @@ func _suivre_charge(cible, comp: Dictionary, montant: int) -> void:
 		cible.remove_meta("charge")
 		cible.effets = cible.effets.filter(func(e): return str(e.get("id", "")) != "charge")
 		cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
+		_echo_charges += 1
 		_bulle(cible, "Charge brisée !", C_OR, 1.4)
 		if not Partie.simulation:
 			Partie.Plateforme.debloquer_succes("charge_brisee")
@@ -861,6 +869,8 @@ func _fin_combat(victoire: bool) -> void:
 	_pacte_de_sang()
 	if victoire:
 		_garder_pv()
+	var fin_echo := _resultat_echo(victoire)
+	var fin_fosse := _resultat_fosse(victoire)
 	if Partie.simulation:
 		return
 	Sons.musique("victoire" if victoire else "defaite")
@@ -870,12 +880,18 @@ func _fin_combat(victoire: bool) -> void:
 		Partie.Plateforme.debloquer_succes("gardienne_vaincue")
 	if victoire and combattants.any(func(x): return str(x.id).get_slice("#", 0) == "champion_fosse"):
 		Partie.Plateforme.debloquer_succes("champion_fosse")
+	if victoire and combattants.any(func(x): return str(x.id).get_slice("#", 0) == "coeur_des_racines"):
+		Partie.drapeaux["titre_racines"] = true
+		Partie.Plateforme.debloquer_succes("coeur_des_racines")
 	_banniere.text = "Victoire" if victoire else "Défaite"
 	_banniere.add_theme_color_override("font_color", C_OR if victoire else C_ENNEMI)
 	_banniere.visible = true
 	_banniere.modulate.a = 0.0
 	create_tween().tween_property(_banniere, "modulate:a", 1.0, 0.4)
 	_ecrire("Le groupe l'emporte." if victoire else "Le groupe se replie au dernier refuge.")
+	for t in [fin_echo, fin_fosse]:
+		if t != "":
+			_ecrire(t)
 	await get_tree().create_timer(1.5).timeout
 	if victoire:
 		await _experience()
@@ -886,6 +902,67 @@ func _fin_combat(victoire: bool) -> void:
 		Partie.rompre_pacte(get_tree())
 		return
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+## Écho d'un gardien : la condition est-elle tenue ? Oui : Relique d'Écho (une seule fois) et succès.
+## Renvoie la ligne à écrire au journal ("" hors Écho).
+func _resultat_echo(victoire: bool) -> String:
+	if _echo.is_empty() or not victoire:
+		return ""
+	var cond: Dictionary = _echo.get("condition", {})
+	var ok := echo_tenu(cond)
+	var g := str(_echo.get("gardien", ""))
+	if not ok:
+		Journal.info("Écho %s : condition rompue (%s)." % [g, cond.get("type", "")])
+		return "[color=#%s]Condition rompue : l'Écho se dissipe sans rien laisser. Il reviendra.[/color]" % C_GRIS.to_html(false)
+	var deja := str(Partie.drapeaux.get("echo_" + g, "")) == "apaise"
+	Partie.drapeaux["echo_" + g] = "apaise"
+	var rel := str(_echo.get("relique", ""))
+	Journal.info("Écho %s apaisé (%s)." % [g, cond.get("type", "")])
+	var n := 0
+	for k in Donnees.table("groupes", "groupes"):
+		var e: Dictionary = Donnees.entree("groupes", "groupes", str(k)).get("echo", {})
+		if not e.is_empty() and str(Partie.drapeaux.get("echo_" + str(e.get("gardien", "")), "")) == "apaise":
+			n += 1
+	if n >= 7 and not Partie.simulation:
+		Partie.Plateforme.debloquer_succes("echos_apaises")
+	if deja or rel == "" or Partie.simulation:
+		return "[color=#%s]Condition tenue. L'Écho s'apaise.[/color]" % C_OR.to_html(false)
+	Partie.ajouter_objet(rel, 1)
+	return "[color=#%s]Condition tenue. L'Écho s'apaise et laisse une Relique d'Écho : %s.[/color]" % [C_OR.to_html(false), Donnees.entree("objets", "objets", rel).get("nom", rel)]
+
+
+## Condition d'un Écho (groupes.json › echo › condition) d'après ce que le combat a compté.
+func echo_tenu(cond: Dictionary) -> bool:
+	match str(cond.get("type", "")):
+		"sans_objet":
+			return _echo_objets == 0
+		"sans_soin":
+			return _echo_soins == 0
+		"sans_ko":
+			return not _echo_ko
+		"tours_max":
+			# Tours joués par l'Écho lui-même (pas ceux de l'équipe : le compte ne dépend pas de sa taille).
+			return _echo_tours <= int(cond.get("valeur", 99))
+		"briser_charge":
+			return _echo_charges >= int(cond.get("valeur", 1))
+	return true
+
+
+## Fosse sans fond : une victoire passe à la manche suivante (record gardé), une défaite remet à zéro.
+func _resultat_fosse(victoire: bool) -> String:
+	if not Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("fosse_sans_fond", false):
+		return ""
+	if not victoire:
+		Partie.drapeaux["fosse_sf_manche"] = 0
+		return ""
+	var m := int(Partie.drapeaux.get("fosse_sf_manche", 0)) + 1
+	Partie.drapeaux["fosse_sf_manche"] = m
+	var record := maxi(m, int(Partie.drapeaux.get("fosse_sf_record", 0)))
+	Partie.drapeaux["fosse_sf_record"] = record
+	if m >= int(Rencontres.regles().get("fosse_sans_fond", {}).get("succes", 10)) and not Partie.simulation:
+		Partie.Plateforme.debloquer_succes("fosse_sans_fond")
+	return "[color=#%s]Manche %d gagnée (record : %d). La suivante t'attend, sans repos.[/color]" % [C_OR.to_html(false), m, record]
 
 
 ## Contrainte du Pacte « Pacte de sang » : une bête apprivoisée à terre en fin de combat est perdue.
@@ -1739,6 +1816,8 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
 			Sons.jouer("soin")
+			if acteur.camp == "heros":
+				_echo_soins += 1
 			var soigne := _soin_recu(cible, float(r.min))
 			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
@@ -1939,6 +2018,8 @@ func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if montant <= 0:
 		return
 	_suivre_charge(cible, comp, montant)
+	if cible.camp == "heros" and not cible.invocation and not cible.vivant():
+		_echo_ko = true
 	var renvoi: float = cible.modificateur("renvoi")
 	if renvoi > 0.0 and comp.get("portee", "") == "melee" and acteur.vivant():
 		var r := int(round(montant * renvoi))
@@ -3333,8 +3414,17 @@ func _niveau_entree(e) -> int:
 func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 	var niv_eq := _niveau_equipe()
 	var entrees: Array = groupe.get("ennemis", []).map(func(e): return {"entree": e, "niveau": _niveau_entree(e)})
-	var compo := Rencontres.composer(entrees, str(groupe.get("menace", "moderee")), nb_heros, niv_eq, int(groupe.get("max", 0)))
 	var par_rang := maxi(1, int(Rencontres.regles().get("niveaux_par_rang", 3)))
+	# Fosse sans fond : à chaque manche, des combattants plus hauts et une menace qui monte.
+	var menace := str(groupe.get("menace", "moderee"))
+	var manche := int(Partie.drapeaux.get("fosse_sf_manche", 0)) + 1
+	if groupe.get("fosse_sans_fond", false):
+		menace = "severe" if manche <= 3 else "extreme"
+		entrees = entrees.map(func(x): return {"entree": x.entree, "niveau": maxi(int(x.niveau), niv_eq) + (manche - 1)})
+	var compo := Rencontres.composer(entrees, menace, nb_heros, niv_eq, int(groupe.get("max", 0)))
+	# Tour réveillée (après la fin) : les ennemis ordinaires reviennent deux rangs au-dessus de l'équipe.
+	var reveil: bool = Rencontres.reveil_actif() and not groupe.get("boss", false)
+	var rangs_reveil := int(Rencontres.regles().get("reveil", {}).get("rangs", 2))
 	var liste: Array = []
 	for ch in compo.ennemis:
 		var e = ch.entree
@@ -3343,7 +3433,33 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 		if groupe.get("niveau_fixe", false):
 			aj = 0
 		var fiches: Array
-		if e is Dictionary and e.has("animal"):
+		if reveil:
+			# Réveil : niveau de l'équipe (au moins), plus deux rangs ; le budget ne l'affaiblit plus.
+			var niv_r := maxi(int(ch.niveau), niv_eq) + rangs_reveil * par_rang
+			aj = 0
+			if e is Dictionary and e.has("animal"):
+				var er: Dictionary = e.duplicate()
+				er.niveau = niv_r
+				fiches = _fiches([er])
+			else:
+				fiches = _fiches([{"id": e.id if e is Dictionary else e, "niveau": niv_r}])
+			for d in fiches:
+				d.role = "%s · réveillé" % d.get("role", "")
+		elif groupe.has("echo") or groupe.get("fosse_sans_fond", false):
+			# Écho d'un gardien, Fosse sans fond : jamais sous le niveau de l'équipe (un rang au-dessus pour l'Écho).
+			var niv_min := niv_eq + (par_rang if groupe.has("echo") else 0)
+			var id_e = e.id if e is Dictionary else e
+			fiches = _fiches([{"id": id_e, "niveau": maxi(int(ch.niveau), niv_min)}])
+			for d in fiches:
+				var f := Rencontres.facteurs(aj)
+				for st in f:
+					if d.has(st):
+						d[st] = maxi(1, int(round(float(d[st]) * float(f[st]))))
+				if groupe.get("fosse_sans_fond", false) and manche > 1:
+					var mf := 1.0 + float(Rencontres.regles().get("fosse_sans_fond", {}).get("par_manche", 0.05)) * (manche - 1)
+					for st in ["pv_max", "attaque", "magie", "defense", "resistance"]:
+						d[st] = maxi(1, int(round(float(d[st]) * mf)))
+		elif e is Dictionary and e.has("animal"):
 			# Bête : l'ajustement change vraiment son niveau.
 			var e2: Dictionary = e.duplicate()
 			e2.niveau = maxi(1, int(ch.niveau) + aj * par_rang)
@@ -3783,6 +3899,13 @@ var _cible_actuelle = null
 var _aide: Label
 var _details := false
 var _nb_tours := 0
+## Échos des gardiens (groupes.json › echo) : de quoi juger la condition à la fin du combat.
+var _echo := {}
+var _echo_objets := 0
+var _echo_soins := 0
+var _echo_ko := false
+var _echo_charges := 0
+var _echo_tours := 0
 
 
 func _theme() -> Theme:
@@ -4467,6 +4590,8 @@ func _generer_miniatures(liste: Array = []) -> void:
 		v[1].queue_free()
 	if _actif and liste.is_empty():
 		_nb_tours -= 1
+		if _actif.camp == "ennemis" and not _actif.gardien.is_empty():
+			_echo_tours -= 1
 		_maj_ordre(_actif)
 
 
@@ -4522,6 +4647,8 @@ func _process(_delta: float) -> void:
 
 func _maj_ordre(actif) -> void:
 	_nb_tours += 1
+	if actif != null and actif.camp == "ennemis" and not actif.gardien.is_empty():
+		_echo_tours += 1
 	_ordre_apercu = false
 	if _ordre_titre:
 		_ordre_titre.text = "ORDRE"

@@ -1,0 +1,14 @@
+{
+	"_info": "La Tour réveillée (audit face aux meilleurs RPG, lot 6) : ce qui apparaît dans la tour une fois une fin vue. Échos des gardiens (groupe echo_<gardien> de groupes.json, avec sa condition et sa Relique d'Écho), la Fosse sans fond (groupes.json › fosse_sans_fond) et le Cœur des racines, sous la racine maîtresse de l'étage 1, qui ne répond qu'à une équipe dont les bêtes parlent les 7 éléments. pos = [x, z] dans la zone ; « y » pour une zone en hauteur ; exact = ne pas chercher de place libre.",
+	"echos": {
+		"mere_racine": {"zone": "montee", "pos": [-1.5, 15.0], "y": 12.0, "exact": true},
+		"ondoire": {"zone": "gouffre", "pos": [2.0, -8.0]},
+		"le_mur": {"zone": "fracture_antre", "pos": [2.0, 8.0]},
+		"molosse_de_braise": {"zone": "fournaises_fosse", "pos": [-12.0, -2.0]},
+		"haute_aile": {"zone": "vents_nid", "pos": [3.0, 6.0]},
+		"coeur_orage": {"zone": "orage_coeur", "pos": [10.0, 2.0]},
+		"ainee": {"zone": "faite_porte", "pos": [-1.0, 8.0]}
+	},
+	"fosse": {"zone": "fournaises_fosse", "pos": [-2.0, -12.0]},
+	"racines": {"etage": "etage_1", "elements": 7}
+}

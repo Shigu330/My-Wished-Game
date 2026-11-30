@@ -40,7 +40,10 @@ var CHEMIN := [["renard_sauvage", 1, 1], ["sangliers_sauvages", 2, 2], ["patroui
 	# Réactions de l'Empire (donnees/empire.json) : relève au haut des escaliers, chasseurs d'Appelés, représailles.
 	["renfort_escalier_2", 7, 7], ["renfort_escalier_3", 11, 11], ["renfort_escalier_4", 14, 14], ["renfort_escalier_5", 17, 17], ["renfort_escalier_6", 20, 20], ["renfort_escalier_7", 23, 23],
 	["chasseurs_appeles_2", 8, 8], ["chasseurs_appeles_3", 12, 12], ["chasseurs_appeles_4", 15, 15], ["chasseurs_appeles_5", 18, 18], ["chasseurs_appeles_6", 21, 21], ["chasseurs_appeles_7", 23, 23],
-	["represailles_forges", 14, 14]]
+	["represailles_forges", 14, 14],
+	# Tour réveillée (après la fin, donnees/reveil.json) : Échos des gardiens, Fosse sans fond, Cœur des racines.
+	["echo_mere_racine", 28, 28], ["echo_ondoire", 28, 28], ["echo_le_mur", 28, 28], ["echo_molosse_de_braise", 28, 28],
+	["echo_haute_aile", 28, 28], ["echo_coeur_orage", 28, 28], ["echo_ainee", 28, 28], ["fosse_sans_fond", 28, 28], ["coeur_des_racines", 30, 30]]
 func _initialize():
 	P = load("res://scripts/systeme/partie.gd"); V = load("res://scripts/systeme/voies.gd"); Cr = load("res://scripts/creatures/creature.gd")
 	R = load("res://scripts/combat/regles.gd")
@@ -189,6 +192,9 @@ func _process(_d):
 		res[cle].n += 1; res[cle].v += 1 if gagne else 0
 		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
 		res[cle].tours += arene.historique.size()
+		if gagne and not arene._echo.is_empty():
+			res[cle]["echo"] = int(res[cle].get("echo", 0)) + (1 if arene.echo_tenu(arene._echo.get("condition", {})) else 0)
+			res[cle]["nb_tours"] = int(res[cle].get("nb_tours", 0)) + arene._echo_tours
 		if OS.get_environment("SIM_FORME") != "":
 			var sigs = arene.historique.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
 			print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
@@ -210,6 +216,8 @@ func _process(_d):
 			for k in res:
 				var r = res[k]
 				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
+				if r.has("echo"):
+					print("    condition de l'Écho tenue %d/%d victoires, tours moyens %d" % [r.echo, r.v, r.nb_tours / maxi(1, r.v)])
 			quit(); return false
 		_lancer()
 	return false

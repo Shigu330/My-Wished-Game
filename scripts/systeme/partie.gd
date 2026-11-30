@@ -312,6 +312,7 @@ static func charger(forcer := false) -> void:
 	destin = int(d.get("destin", 0))
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
+	_traits_anciennes_creatures()
 	# Pièces trouvées en combat : réinscrites dans la table des objets.
 	load("res://scripts/systeme/butin.gd").enregistrer_tous()
 	_migrer_recompenses()
@@ -452,6 +453,8 @@ static func equipe_active() -> Array:
 ## Repos complet (sanctuaire, feu de camp, repli au refuge) : tout le monde retrouve ses PV.
 static func reposer() -> void:
 	pv_manquants.clear()
+	# Fosse sans fond : se reposer met fin à la série de manches.
+	drapeaux.erase("fosse_sf_manche")
 	# Les créatures portées et celles de la réserve gardent leurs blessures dans leur fiche (Relais).
 	for liste in [portees, reserve]:
 		for cr in liste:
@@ -822,3 +825,26 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 		zone = REFUGE
 		a_une_position = false
 		aller(arbre, REFUGE, "depart")
+
+
+## Sauvegardes d'avant les traits (lot 5) : chaque créature sans traits en reçoit une fois, de façon
+## déterministe (graine tirée de l'animal, du niveau et de sa place), pour que recharger ne change rien.
+static func _traits_anciennes_creatures() -> void:
+	var Cr = load("res://scripts/creatures/creature.gd")
+	var liste: Array = []
+	for id in heros:
+		var c = heros[id].get("creature", {})
+		if c is Dictionary and not c.is_empty():
+			liste.append(["heros_" + str(id), c])
+	for nom in ["portees", "reserve"]:
+		var l: Array = portees if nom == "portees" else reserve
+		for i in l.size():
+			if l[i] is Dictionary and not l[i].is_empty():
+				liste.append(["%s_%d" % [nom, i], l[i]])
+	for e in liste:
+		var c: Dictionary = e[1]
+		if c.has("traits") or not c.has("animal"):
+			continue
+		var de := RandomNumberGenerator.new()
+		de.seed = hash("%s|%s|%d" % [e[0], c.animal, int(c.get("niveau", 1))])
+		Cr.tirer_traits(c, de)
