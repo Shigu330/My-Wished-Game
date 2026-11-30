@@ -1,10 +1,11 @@
 {
-	"_doc": "Lot pilote d'images IA (FLUX.1-schnell, local). « style » est ajouté à chaque prompt du groupe. Sortie : chemin res:// en .webp (taille finale en px).",
+	"_doc": "Lot pilote d'images IA (FLUX.1-schnell, local). « style » est ajouté à chaque prompt du groupe. Sortie : chemin res:// en .webp (taille finale en px). « modele » (par groupe) : générateur local à utiliser — zimage (Z-Image-Turbo, icônes simples), qwen_lightning (Qwen-Image Lightning, illustrations et scènes complexes), qwen (30 étapes), flux (secours).",
 	"groupes": {
 		"objets": {
 			"taille": [256, 256],
 			"generation": [768, 768],
 			"dossier": "res://assets/ui/objets/",
+			"modele": "zimage",
 			"style": "fantasy RPG inventory icon, single object centered and fully visible, slight three-quarter view, hand-painted anime JRPG style, clean crisp shapes, soft warm rim light, muted natural colors with small gold accents, plain dark slate blue background (#161f29) with a soft vignette, no text, no border, no hands, no character",
 			"images": {
 				"baume": "a small round clay pot of golden honey-and-sap ointment with a cork lid tied with twine, a green leaf on the side",
@@ -25,6 +26,7 @@
 			"taille": [1280, 720],
 			"generation": [1344, 768],
 			"dossier": "res://assets/ui/illustrations/",
+			"modele": "qwen_lightning",
 			"style": "anime JRPG background painting, hand-painted, soft painterly light, rich detail, muted teal and warm gold palette, cinematic wide shot, no text, no logo, no frame",
 			"images": {
 				"titre": "inside a colossal buried tower: an underground world with a cozy hamlet of timber and stone houses nestled at the roots of a gigantic ancient tree, under a glowing faceted crystal vault that replaces the sky, soft dawn-blue light falling from the vault, grey ash motes drifting, four small young adventurer silhouettes with small animal companions on a grassy hill in the foreground right, the left third of the image calm and darker for a menu",

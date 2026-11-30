@@ -1,5 +1,5 @@
 {
-	"_doc": "Illustrations des étages 2 à 7 (l'étage 1 est dans le lot pilote). Montrées en plein écran à la première arrivée sur un étage. Même format que lot_pilote.json.",
+	"_doc": "Illustrations des étages 2 à 7 (l'étage 1 est dans le lot pilote). Montrées en plein écran à la première arrivée sur un étage. Même format que lot_pilote.json. « modele » (par groupe) : générateur local à utiliser — zimage (Z-Image-Turbo, icônes simples), qwen_lightning (Qwen-Image Lightning, illustrations et scènes complexes), qwen (30 étapes), flux (secours).",
 	"groupes": {
 		"illustrations": {
 			"taille": [
@@ -11,6 +11,7 @@
 				768
 			],
 			"dossier": "res://assets/ui/illustrations/",
+			"modele": "qwen_lightning",
 			"ordre": "style_avant",
 			"style": "anime JRPG background painting, hand-painted, underground world inside a buried tower, glowing faceted crystal vault overhead, no sky",
 			"style_suite": "soft painterly light, rich detail, muted palette with warm gold accents, cinematic wide shot, no text, no logo, no frame, no people in the foreground",
