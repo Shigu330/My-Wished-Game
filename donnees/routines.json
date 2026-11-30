@@ -26,15 +26,15 @@
 			{"vers": [7.4, 1.0], "geste": "accroupi", "duree": [3, 5], "regard": [8.6, 1.4]}
 		],
 		"Maëlle, cueilleuse": [
-			{"vers": [-6.0, 9.0], "geste": "ramasser", "duree": [3, 4], "regard": [-6.6, 9.8]},
-			{"vers": [-7.8, 7.6], "geste": "accroupi", "duree": [5, 8], "regard": [-8.6, 7.0]},
-			{"vers": [-7.2, 10.6], "geste": "ramasser", "duree": [3, 4], "regard": [-7.8, 11.4]},
-			{"vers": [-5.4, 8.2], "geste": "attendre", "duree": [3, 5], "regard": [0.0, 4.0]}
+			{"vers": [-15.0, 12.0], "geste": "ramasser", "duree": [3, 4], "regard": [-15.6, 12.8]},
+			{"vers": [-17.0, 10.6], "geste": "accroupi", "duree": [5, 8], "regard": [-17.8, 10.0]},
+			{"vers": [-13.4, 14.2], "geste": "ramasser", "duree": [3, 4], "regard": [-12.8, 15.0]},
+			{"vers": [-14.6, 11.0], "geste": "attendre", "duree": [3, 5], "regard": [-6.0, 4.0]}
 		],
 		"Mère Hulotte, l'ancienne": [
-			{"vers": [-2.5, 2.0], "geste": "attendre", "duree": [8, 12], "regard": [0.0, 0.0]},
+			{"vers": [-1.2, 2.2], "geste": "attendre", "duree": [8, 12], "regard": [0.0, 0.0]},
 			{"vers": [-2.2, -1.2], "geste": "puiser", "duree": [3, 4], "regard": [-3.0, -2.6]},
-			{"vers": [-2.5, 2.0], "geste": "discuter", "duree": [5, 8], "regard": [-4.0, 3.2]}
+			{"vers": [-1.2, 2.2], "geste": "discuter", "duree": [5, 8], "regard": [-2.5, 5.5]}
 		],
 		"Joran, frère d'Aren": {
 			"si_valeur": ["joran_aren", "rentrer"],

@@ -644,6 +644,7 @@ func _ajouter_lieu(nom: String, lignes: PackedStringArray, pos: Vector3, invite:
 	lieu.lignes = lignes
 	lieu.invite = invite
 	lieu.rayon = 2.5
+	lieu.se_tourne = false
 	lieu.action = action
 	lieu.position = pos
 	add_child(lieu)
@@ -793,6 +794,12 @@ func _ajouter_pnj(nom: String, lignes: PackedStringArray, pos: Vector3, couleur:
 	pnj.add_child(obstacle)
 	add_child(pnj)
 	carte.append({"type": "pnj", "noeud": pnj, "texte": nom, "couleur": couleur})
+	# Ses postes de travail (donnees/routines.json) : ni herbes hautes ni fleurs n'y poussent,
+	# sinon elles traversent ses jambes quand il s'accroupit.
+	for etape in Pnj.routine(nom) + [{"vers": [pos.x, pos.z]}]:
+		var v = etape.get("vers") if etape is Dictionary else null
+		if v is Array and v.size() >= 2:
+			carte.append({"type": "poste", "pos": Vector3(float(v[0]), 0.0, float(v[1])), "rayon": 1.3})
 	return pnj
 
 
@@ -1818,6 +1825,7 @@ func _lieu_discret(nom: String, lignes: PackedStringArray, pos: Vector3, invite:
 	lieu.lignes = lignes
 	lieu.invite = invite
 	lieu.rayon = rayon
+	lieu.se_tourne = false
 	lieu.action = action
 	lieu.position = pos
 	add_child(lieu)

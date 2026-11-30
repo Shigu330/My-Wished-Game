@@ -122,6 +122,12 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	var modele := scene.instantiate() as Node3D
 	if modele == null:
 		return null
+	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
+	for morceau in e.get("masquer", []):
+		var n := modele.find_child(str(morceau), true, false)
+		if n:
+			n.get_parent().remove_child(n)
+			n.free()
 	var racine := Node3D.new()
 	racine.name = nom.capitalize().replace(" ", "")
 	racine.add_child(modele)
