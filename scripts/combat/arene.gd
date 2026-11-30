@@ -3356,6 +3356,7 @@ func _creer_decor() -> void:
 	env.fog_light_color = Color(str(amb.get("brume", "#3a3542")))
 	env.fog_density = maxf(float(amb.get("brume_densite", 0.006)) * 2.5, 0.012)
 	env.fog_sky_affect = 0.3
+	Options.regler_environnement(env)
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)

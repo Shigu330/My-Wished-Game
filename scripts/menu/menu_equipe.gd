@@ -454,6 +454,13 @@ func _maj_portrait() -> void:
 	else:
 		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
+	# Titres gagnés aux Défis de Maîtrise.
+	if not e.creature and not e.has("portee"):
+		var noms_t := _noms_titres(str(e.cle))
+		if not noms_t.is_empty():
+			var ltt := _label("Titres : " + " · ".join(noms_t), 14, Charte.couleur("or_pale"))
+			ltt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_portrait.add_child(ltt)
 	# Traits individuels de la créature (et variante de pelage), s'il y en a.
 	if e.creature and _c[e.cle].has("etat"):
 		var traits := Creature.description_traits(_c[e.cle].etat)
@@ -1281,6 +1288,37 @@ func _texte_voie(id: String, k: String) -> String:
 	return t
 
 
+## Noms des titres de Défis de Maîtrise gagnés par un héros (defis.json › defis › id › titre).
+func _noms_titres(id: String) -> Array:
+	var noms: Array = []
+	for t in Voies.etat(id).get("titres", []):
+		noms.append(str(Donnees.entree("defis", "defis", str(t)).get("titre", t)))
+	return noms
+
+
+## Les titres en pastilles, chacune avec le défi qui l'a donné en infobulle.
+func _titres_defis(id: String) -> void:
+	var titres: Array = Voies.etat(id).get("titres", [])
+	if titres.is_empty():
+		return
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 6)
+	f.add_theme_constant_override("v_separation", 4)
+	f.add_child(_label("TITRES", 12, Charte.couleur("brume"), "chiffres"))
+	for t in titres:
+		var d := Donnees.entree("defis", "defis", str(t))
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.6), Color(Charte.couleur("pierre_claire"), 0.95), 1, 4))
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		var voie := str(d.get("voie", ""))
+		p.tooltip_text = "%s%s" % [str(d.get("desc", "")), ("\nDéfi de la Voie : " + str(Voies.voie(voie).get("nom", voie))) if voie != "" else ""]
+		var l := _label(str(d.get("titre", t)), 13, Charte.couleur("or_pale"), "titre")
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(l)
+		f.add_child(p)
+	_contenu.add_child(f)
+
+
 func _onglet_voies() -> void:
 	var id := _heros_sel()
 	if id == "":
@@ -1309,6 +1347,7 @@ func _onglet_voies() -> void:
 	aide.add_child(Infobulle.icone(Icones.symbole("maitrise", 16, Charte.couleur("ivoire")), "[b]Passif[/b]\nEffet permanent. Ceux de la Voie principale sont gratuits ; ceux des autres Voies coûtent des points de passif.", 16))
 	aide.add_child(_label("passif", 12, Charte.couleur("brume")))
 	_contenu.add_child(aide)
+	_titres_defis(id)
 	_titre_section("VOIES")
 	var premier: Button = null
 	for k in Voies.voies():
