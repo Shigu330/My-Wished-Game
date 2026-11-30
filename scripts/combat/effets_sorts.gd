@@ -177,7 +177,9 @@ static func _voler(parent: Node3D, cle: String, de: Vector3, a: Vector3, couleur
 	var duree := float(Donnees.valeur("effets_sorts", "reglages", {}).get("vol", 0.32))
 	var t := fx.create_tween()
 	t.tween_property(fx, "global_position", a, duree)
-	await t.finished
+	# On attend un minuteur et pas t.finished : si l'effet est libéré avant (mod, durée courte),
+	# le tween meurt sans finir et le combat resterait bloqué.
+	await fx.get_tree().create_timer(duree, false).timeout
 
 
 ## Quand le coup porte : un impact de la couleur de l'élément, et un grand impact sur un critique.

@@ -30,6 +30,7 @@ func shot(nom):
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(S + nom + ".png")
 func _suite():
+	print("capture_effets : début")
 	await create_timer(0.5).timeout
 	var cas := [["feu", {"element":"feu","nature":"magique","portee":"distance","type":"degats"}],
 		["foudre", {"element":"foudre","nature":"magique","type":"degats"}],
@@ -50,10 +51,13 @@ func _suite():
 		f.call()
 		await create_timer(0.16).timeout
 		await shot(k[0] + "_1")
-		while not fin[0]: await process_frame
+		while not fin[0] and Time.get_ticks_msec() - t0 < 3000: await process_frame
+		if not fin[0]:
+			print("BLOQUÉ : ", k[0])
 		E.impact(monde, c, comp, k[0] == "epee")
 		await create_timer(0.25).timeout
 		await shot(k[0] + "_2")
+		print("capturé : ", k[0])
 		await create_timer(1.6).timeout
 	E.soutien(monde, a, a, {"type":"soin","element":"neutre"})
 	await create_timer(0.5).timeout
