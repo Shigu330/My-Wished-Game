@@ -14,8 +14,10 @@ extends MeshInstance3D
 ##
 ## Collisions : le tissu ne traverse pas le porteur. À chaque image, des capsules suivent ses
 ## os (torse, épaules, bras, cuisses, tibias) et le shader en repousse l'étoffe, toujours par
-## l'arrière. Réglages : « corps » (multiplie tous les rayons, 1 par défaut) et « marge »
-## (mètres ajoutés à chaque rayon, 0.015 par défaut).
+## l'arrière. Les capsules du torse sont aplaties vers l'arrière (section elliptique : le dos est
+## plus près de la colonne que les flancs ne le sont), pour que la cape se pose sur le dos.
+## Réglages : « corps » (multiplie tous les rayons, 1 par défaut) et « marge » (mètres ajoutés à
+## chaque rayon, 0.015 par défaut).
 
 const SHADER_CAPE := preload("res://shaders/cape.gdshader")
 const SHADER_CONTOUR_CAPE := preload("res://shaders/cape_contour.gdshader")
@@ -33,10 +35,14 @@ var _porteur: Node3D
 var _squelette: Skeleton3D
 var _corps := 1.0
 var _marge := 0.015
-# [os de départ, os d'arrivée, rayon en mètres] ; un os absent du modèle est sauté.
+# [os de départ, os d'arrivée, rayon en mètres, rayon vers l'arrière (facultatif, = rayon sinon)] ;
+# un os absent du modèle est sauté. Torse mesuré sur Kael (maillage skinné, repos et course) :
+# dos à 0,11-0,13 m de l'axe des os, flancs à 0,13-0,15 m ; fesses à 0,12-0,13 m derrière la
+# ligne des hanches.
 const CAPSULES := [
-	["Hips", "Spine", 0.15], ["Spine", "Chest", 0.15], ["Chest", "UpperChest", 0.15],
-	["UpperChest", "Neck", 0.14], ["Chest", "Neck", 0.14],
+	["Hips", "Spine", 0.15, 0.115], ["Spine", "Chest", 0.15, 0.115], ["Chest", "UpperChest", 0.15, 0.115],
+	["UpperChest", "Neck", 0.14, 0.115], ["Chest", "Neck", 0.14, 0.115],
+	["LeftUpperLeg", "RightUpperLeg", 0.2, 0.14],
 	["LeftUpperArm", "RightUpperArm", 0.075],
 	["LeftUpperArm", "LeftLowerArm", 0.07], ["RightUpperArm", "RightLowerArm", 0.07],
 	["LeftLowerArm", "LeftHand", 0.09], ["RightLowerArm", "RightHand", 0.09],
@@ -44,7 +50,7 @@ const CAPSULES := [
 	["LeftLowerLeg", "LeftFoot", 0.065], ["RightLowerLeg", "RightFoot", 0.065],
 ]
 const CAPSULES_MAX := 16
-# Paires d'os retenues pour ce squelette : [idx a, idx b, rayon].
+# Paires d'os retenues pour ce squelette : [idx a, idx b, rayon, rayon arrière].
 var _paires: Array = []
 
 
@@ -146,7 +152,7 @@ func _preparer_collisions() -> void:
 		if _paires.size() >= CAPSULES_MAX:
 			push_warning("Cape : trop de capsules, %s→%s ignorée." % [c[0], c[1]])
 			continue
-		_paires.append([a, b, float(c[2])])
+		_paires.append([a, b, float(c[2]), float(c[3]) if c.size() > 3 else float(c[2])])
 
 
 func _collisions() -> void:
@@ -159,6 +165,8 @@ func _collisions() -> void:
 	var pa := PackedVector3Array()
 	var pb := PackedVector3Array()
 	var pr := PackedFloat32Array()
+	var prb := PackedFloat32Array()
+	prb.resize(CAPSULES_MAX)
 	pa.resize(CAPSULES_MAX)
 	pb.resize(CAPSULES_MAX)
 	pr.resize(CAPSULES_MAX)
@@ -167,6 +175,7 @@ func _collisions() -> void:
 		pa[k] = vers_cape * _squelette.get_bone_global_pose(q[0]).origin
 		pb[k] = vers_cape * _squelette.get_bone_global_pose(q[1]).origin
 		pr[k] = (float(q[2]) * _corps + _marge) / maxf(echelle, 0.0001)
+		prb[k] = (float(q[3]) * _corps + _marge) / maxf(echelle, 0.0001)
 	for mat: ShaderMaterial in [m, m.next_pass as ShaderMaterial]:
 		if mat == null:
 			continue
@@ -174,6 +183,7 @@ func _collisions() -> void:
 		mat.set_shader_parameter("capsule_a", pa)
 		mat.set_shader_parameter("capsule_b", pb)
 		mat.set_shader_parameter("capsule_r", pr)
+		mat.set_shader_parameter("capsule_rb", prb)
 
 
 ## Position d'un point du tissu (u de gauche à droite, v du col à l'ourlet), face extérieure.
