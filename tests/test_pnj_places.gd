@@ -89,7 +89,7 @@ func _verifier_zone() -> void:
 	var dedans: PackedStringArray = []
 	var noms_caches: PackedStringArray = []
 	for n in _zone.find_children("*", "Node3D", true, false):
-		if n.get_script() != Pnj or n.get("visuel") == null:
+		if n.get_script() != Pnj or not n.get("se_tourne"):  # un lieu (lettre, coffre, lit), pas un personnage
 			continue
 		_pnj_vus += 1
 		for b in batis:
