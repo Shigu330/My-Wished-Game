@@ -1,5 +1,5 @@
 extends RefCounted
-## Gestes de métier des habitants (SUIVI P-41) : puiser, ramasser, travailler à genoux, discuter,
+## Gestes de métier des habitants (SUIVI P-42) : puiser, ramasser, travailler à genoux, discuter,
 ## s'asseoir… Ce sont des animations de la bibliothèque humanoïde commune (Quaternius, CC0),
 ## ajoutées au lecteur d'animations d'un habitant la première fois qu'il en a besoin.
 ## Ça ne marche que pour les modèles importés avec la même table d'os (ual_bone_map.tres, squelette
@@ -39,7 +39,7 @@ static func _ajouter(visuel: Node, lecteur: AnimationPlayer, nom: String) -> boo
 	var squelette: Skeleton3D = null
 	# Seulement un squelette importé avec la table d'os commune (renommé « GeneralSkeleton ») :
 	# sur un autre squelette, même avec un os « Hips », les poses de repos diffèrent et le corps
-	# se tord (vu sur Mère Hulotte et Joran, P-41).
+	# se tord (vu sur Mère Hulotte et Joran, P-42).
 	for s in visuel.find_children("*", "Skeleton3D", true, false):
 		if s.name == "GeneralSkeleton" and (s as Skeleton3D).find_bone("Hips") != -1:
 			squelette = s

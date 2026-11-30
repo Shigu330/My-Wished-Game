@@ -1,5 +1,5 @@
 extends SceneTree
-## Routines des habitants (SUIVI P-41) : chaque geste de donnees/routines.json joue une animation
+## Routines des habitants (SUIVI P-42) : chaque geste de donnees/routines.json joue une animation
 ## de la bibliothèque humanoïde ; chaque habitant décrit existe dans une zone ; ses étapes sont des
 ## points libres (ni mur ni meuble solide) à moins de 8 m de sa place. Un vrai habitant du hameau,
 ## posé dans Souchebrune, marche jusqu'à sa première étape et y joue son geste de métier ; quand le

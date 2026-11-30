@@ -1,5 +1,5 @@
 extends SceneTree
-## Captures des habitants au travail (SUIVI P-41) : chaque habitant de Souchebrune (et Bastien sur
+## Captures des habitants au travail (SUIVI P-42) : chaque habitant de Souchebrune (et Bastien sur
 ## la route) à chaque étape de sa routine, de face et de trois quarts ; puis le héros qui approche
 ## (l'habitant se tourne vers lui) et une vue d'ensemble de la place.
 ## Lancer : godot --path . -s res://tests/capture_habitants.gd -- <dossier de sortie>
