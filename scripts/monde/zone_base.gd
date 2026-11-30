@@ -1009,6 +1009,64 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0, enferm
 	# Carte du sergent (Dabrel interrogé) : les coffres non ouverts des étages 1 et 2 sont sur la carte.
 	if not ouvert and Partie.inventaire.has("carte_dabrel") and load("res://scripts/systeme/butin.gd").numero_etage(Partie.zone) <= 2:
 		carte.append({"type": "lieu", "noeud": corps, "texte": "Coffre (carte du sergent)"})
+	var charniere := _caisse_coffre(corps, ouvert)
+	var col := CollisionShape3D.new()
+	var f := BoxShape3D.new()
+	f.size = Vector3(1.1, 0.8, 0.7)
+	col.shape = f
+	col.position.y = 0.4
+	corps.add_child(col)
+	add_child(corps)
+	if ouvert:
+		return corps
+	var ref := {}
+	var rendre_ouvrable := func() -> void:
+		if ref.has("lieu"):
+			return
+		ref.lieu = _lieu_du_coffre(id, pos, contenu, charniere, ref, corps)
+	if enferme:
+		corps.set_meta("liberer", rendre_ouvrable)
+	else:
+		rendre_ouvrable.call()
+	return corps
+
+
+func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: Node3D, ref: Dictionary, corps_coffre: Node3D) -> Node:
+	return _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
+		Partie.drapeaux["coffre_" + id] = true
+		Sons.jouer("coffre")
+		# Coffre vidé : il quitte la carte et la boussole (repère de la carte du sergent compris), SUIVI P-63.
+		for i in range(carte.size() - 1, -1, -1):
+			var x = carte[i]
+			if x is Dictionary and (x.get("noeud") == corps_coffre or x.get("noeud") == ref.get("lieu")):
+				carte.remove_at(i)
+		create_tween().tween_property(charniere, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
+		var gains: PackedStringArray = []
+		for o in contenu:
+			if o == "eclats":
+				Partie.ajouter_argent(int(contenu[o]))
+				gains.append("%d Éclats" % int(contenu[o]))
+			else:
+				Partie.ajouter_objet(str(o), int(contenu[o]))
+				if str(o).begins_with("pano_"):
+					var r: Array = Partie.drapeaux.get("panoplie_recues", [])
+					r.append(str(o))
+					Partie.drapeaux["panoplie_recues"] = r
+				gains.append("%s × %d" % [Donnees.entree("objets", "objets", str(o)).get("nom", o), int(contenu[o])])
+		Journal.info("Coffre %s : %s." % [id, ", ".join(gains)])
+		var Hud = load("res://scripts/interface/hud.gd")
+		if get_tree().get_first_node_in_group("hud") != null:
+			Hud.notifier(get_tree(), "Coffre : %s" % ", ".join(gains))
+		else:
+			var boite = get_tree().get_first_node_in_group("boite_dialogue")
+			if boite:
+				boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
+				await boite.termine
+		ref.lieu.queue_free(), 1.2)
+
+
+## Caisse faite de boîtes. Rend la charnière du couvercle.
+func _caisse_coffre(corps: Node3D, ouvert: bool) -> Node3D:
 	var bois := _materiau(Color(0.45, 0.30, 0.18))
 	var fer := _materiau(Color(0.36, 0.36, 0.38))
 	var caisse := MeshInstance3D.new()
@@ -1046,54 +1104,7 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0, enferm
 	couvercle.add_child(serrure)
 	if ouvert:
 		charniere.rotation.x = -1.9
-	var col := CollisionShape3D.new()
-	var f := BoxShape3D.new()
-	f.size = Vector3(1.1, 0.8, 0.7)
-	col.shape = f
-	col.position.y = 0.4
-	corps.add_child(col)
-	add_child(corps)
-	if ouvert:
-		return corps
-	var ref := {}
-	var rendre_ouvrable := func() -> void:
-		if ref.has("lieu"):
-			return
-		ref.lieu = _lieu_du_coffre(id, pos, contenu, charniere, ref)
-	if enferme:
-		corps.set_meta("liberer", rendre_ouvrable)
-	else:
-		rendre_ouvrable.call()
-	return corps
-
-
-func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: Node3D, ref: Dictionary) -> Node:
-	return _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
-		Partie.drapeaux["coffre_" + id] = true
-		Sons.jouer("coffre")
-		create_tween().tween_property(charniere, "rotation:x", -1.9, 0.5).set_trans(Tween.TRANS_BACK)
-		var gains: PackedStringArray = []
-		for o in contenu:
-			if o == "eclats":
-				Partie.ajouter_argent(int(contenu[o]))
-				gains.append("%d Éclats" % int(contenu[o]))
-			else:
-				Partie.ajouter_objet(str(o), int(contenu[o]))
-				if str(o).begins_with("pano_"):
-					var r: Array = Partie.drapeaux.get("panoplie_recues", [])
-					r.append(str(o))
-					Partie.drapeaux["panoplie_recues"] = r
-				gains.append("%s × %d" % [Donnees.entree("objets", "objets", str(o)).get("nom", o), int(contenu[o])])
-		Journal.info("Coffre %s : %s." % [id, ", ".join(gains)])
-		var Hud = load("res://scripts/interface/hud.gd")
-		if get_tree().get_first_node_in_group("hud") != null:
-			Hud.notifier(get_tree(), "Coffre : %s" % ", ".join(gains))
-		else:
-			var boite = get_tree().get_first_node_in_group("boite_dialogue")
-			if boite:
-				boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
-				await boite.termine
-		ref.lieu.queue_free(), 1.2)
+	return charniere
 
 
 ## Cristal de palier : posé à l'arrivée de chaque étage. Le toucher ouvre ce palier pour toujours,

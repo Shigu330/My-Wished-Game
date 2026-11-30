@@ -86,7 +86,10 @@ func _ready() -> void:
 		etiquette.visibility_range_end = 7.0
 		etiquette.visibility_range_end_margin = 2.0
 		etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		etiquette.no_depth_test = false
+		# Par-dessus le décor : une tente ou un mur ne coupe plus le nom en deux (SUIVI P-61).
+		etiquette.no_depth_test = true
+		etiquette.render_priority = 10
+		etiquette.outline_render_priority = 9
 		add_child(etiquette)
 
 	_invite = Label3D.new()

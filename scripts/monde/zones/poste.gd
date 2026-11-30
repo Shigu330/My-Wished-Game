@@ -202,7 +202,8 @@ func _construire_decor() -> void:
 		]), CENTRE + Vector3(-2.0, 0.0, -6.0), "E : lire la lettre" if not lettre_lue else "E : relire la lettre",
 			func(): Partie.drapeaux["lettre_poste"] = true, 1.7)
 		# Le Marché noir : un intendant de l'Empire qui vend sous le manteau, à qui penche vers le Chaos.
-		_marche_noir(CENTRE + Vector3(6.5, 0.0, 3.5))
+		# À côté de la tente rouge, pas dedans (vu en jeu par jonathan le 30/11, SUIVI P-61).
+		_marche_noir(CENTRE + Vector3(8.2, 0.0, 2.2))
 		if not Partie.drapeaux.has("sort_dabrel"):
 			_ajouter_pnj("Sergent Dabrel", PackedStringArray([
 				"Dabrel est à genoux, sans arme. Son loup gronde, attaché à un pieu.",
