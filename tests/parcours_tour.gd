@@ -12,6 +12,8 @@
 ## notés « Combat imprévu », puis le parcours reprend.
 ## Sortie dans <dossier> : une capture par tronçon (etageN_<tronçon>.png), une par combat (combat_<groupe>.png),
 ## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de godot.log).
+## Vsync coupée en mémoire et 60 images par seconde au plus : le parcours tourne à la même vitesse, PC
+## verrouillé ou non (options.json n'est jamais écrit).
 ## Garde-fous : 60 s par chargement, 90 s par combat, PARCOURS_MINUTES au total. Une défaite est notée,
 ## le combat est rejoué une fois, puis le mode dieu est activé pour la suite (noté).
 ## Partie neuve en mémoire seulement : sans_sauvegarde, emplacement 9 ; le combat automatique est forcé
@@ -111,6 +113,8 @@ func _attendre_scene(chemin: String, heros := true) -> bool:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 60000:
 		await process_frame
+		# Le jeu réapplique ses options (dont la vsync) au chargement : on la recoupe.
+		_sans_vsync()
 		var sc = current_scene
 		if sc and sc.scene_file_path == chemin and (not heros or sc.get("heros") != null):
 			await create_timer(1.0).timeout
@@ -139,7 +143,20 @@ func _niveau(niv_h: int, niv_c: int) -> void:
 	P.pv_manquants = {}
 
 
+## Session Windows verrouillée ou fenêtre en arrière-plan : la vsync s'y cale sur un affichage endormi
+## (environ 7 images par seconde, mesuré sur le PC le 30/11), et les combats ×4 dépassent leurs 90 s.
+## On coupe la vsync et on plafonne à 60 images par seconde, EN MÉMOIRE seulement (options.json n'est
+## jamais écrit). Rappelé à chaque image des attentes et des combats : le jeu réapplique ses options
+## (Outils → Options.appliquer) au chargement, ce qui remettait la vsync (mesuré au parcours du 30/11).
+func _sans_vsync() -> void:
+	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 60
+
+
 func _derouler() -> void:
+	_sans_vsync()
+	_ecrire("Vsync coupée en mémoire, 60 images par seconde au plus (fenêtre au premier plan : %s)" % str(DisplayServer.window_is_focused()))
 	var etages := [1, 2, 3, 4, 5, 6, 7]
 	if OS.get_environment("PARCOURS_ETAGES") != "":
 		etages = Array(OS.get_environment("PARCOURS_ETAGES").split(",", false)).map(func(x): return int(x))
@@ -150,6 +167,7 @@ func _derouler() -> void:
 			bloquages += 1
 			break
 		P.drapeaux["vu_etage_%d" % n] = true
+		_sans_vsync()
 		var scene := "res://scenes/etages/etage_%d.tscn" % n
 		var t0 := Time.get_ticks_msec()
 		P.a_une_position = false
@@ -276,6 +294,7 @@ func _jouer_arene(arene, t0: int, capture: String) -> Dictionary:
 		# L'arène remet sa vitesse (lue dans les options) après chaque ralenti : on remet ×4.
 		if Engine.time_scale == 1.0:
 			Engine.time_scale = 4.0
+		_sans_vsync()
 		if arene._c_au_menu != null and arene._c_au_menu != dernier:
 			dernier = arene._c_au_menu
 			arene.soumettre_action(arene._action_auto(dernier))
