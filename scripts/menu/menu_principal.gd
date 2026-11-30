@@ -80,7 +80,7 @@ func _construire() -> void:
 	_illustration()
 
 	var gauche := VBoxContainer.new()
-	gauche.position = Vector2(64, 56)
+	gauche.position = Vector2(64, 40)
 	gauche.size = Vector2(380, 620)
 	gauche.add_theme_constant_override("separation", 6)
 	add_child(gauche)
@@ -98,11 +98,11 @@ func _construire() -> void:
 	sous.add_theme_color_override("font_color", Charte.couleur("brume"))
 	gauche.add_child(sous)
 	var esp := Control.new()
-	esp.custom_minimum_size.y = 28
+	esp.custom_minimum_size.y = 14
 	gauche.add_child(esp)
 
 	_boutons = VBoxContainer.new()
-	_boutons.add_theme_constant_override("separation", 8)
+	_boutons.add_theme_constant_override("separation", 3)
 	_boutons.custom_minimum_size.x = 300
 	gauche.add_child(_boutons)
 	var dernier := Partie.dernier_emplacement()
@@ -117,6 +117,7 @@ func _construire() -> void:
 		b_cont.tooltip_text = _texte_emplacement(dernier, Partie.resume(dernier))
 	_bouton_menu("Nouvelle partie", _afficher_nouvelle_partie)
 	_bouton_menu("Charger", _afficher_charger)
+	_bouton_menu("Registre des Pactes", _afficher_registre)
 	_bouton_menu("Options", _afficher_options)
 	_bouton_menu("Mods", _afficher_mods)
 	_bouton_menu("Crédits", _afficher_credits)
@@ -127,7 +128,7 @@ func _construire() -> void:
 	pied.text = "Entrée / A : valider  ·  Échap / B : retour"
 	pied.add_theme_font_size_override("font_size", 14)
 	pied.add_theme_color_override("font_color", Charte.couleur("brume"))
-	pied.position = Vector2(64, 680)
+	pied.position = Vector2(64, 694)
 	add_child(pied)
 
 	_panneau = PanelContainer.new()
@@ -503,6 +504,70 @@ func _afficher_charger() -> void:
 	if premier:
 		premier.grab_focus.call_deferred()
 	_texte("[color=#%s]Le jeu sauvegarde tout seul à chaque passage, combat et dialogue important.[/color]" % _hex(Charte.couleur("brume")), 15)
+
+
+# --- Registre des Pactes ---
+
+## Ce que le joueur a accompli, toutes parties confondues (audit face aux meilleurs RPG, lot 7b) :
+## succès, fins vues, titres des Défis de Maîtrise, Échos apaisés, record de la Fosse sans fond.
+func _afficher_registre() -> void:
+	_vider("Registre des Pactes")
+	var brume := _hex(Charte.couleur("brume"))
+	var or_p := _hex(Charte.couleur("or_pale"))
+	var fins := {}
+	var titres := {}
+	var echos := {}
+	var record := 0
+	var parties := 0
+	for n in range(1, Partie.NB_EMPLACEMENTS + 1):
+		var r := Partie.resume(n)
+		if r.is_empty() or r.has("illisible"):
+			continue
+		parties += 1
+		var dr: Dictionary = r.get("drapeaux", {})
+		if dr.has("fin_tour"):
+			fins[str(dr.fin_tour)] = true
+		record = maxi(record, int(dr.get("fosse_sf_record", 0)))
+		for k in dr:
+			if str(k).begins_with("echo_") and str(dr[k]) == "apaise":
+				echos[str(k)] = true
+		var hs: Dictionary = r.get("heros", {})
+		for h in hs:
+			for t in (hs[h] as Dictionary).get("titres", []):
+				var nom_h := str(Donnees.entree("combattants", "combattants", str(h)).get("nom", h))
+				if not titres.has(nom_h):
+					titres[nom_h] = {}
+				titres[nom_h][str(t)] = true
+	var succes := Plateforme.succes_definis()
+	var obtenus := succes.keys().filter(func(k): return Plateforme.a_succes(str(k)))
+	_texte("%d partie%s sauvegardée%s · %d succès sur %d · %d fin%s vue%s sur 4" % [parties, "s" if parties > 1 else "", "s" if parties > 1 else "",
+		obtenus.size(), succes.size(), fins.size(), "s" if fins.size() > 1 else "", "s" if fins.size() > 1 else ""], 17)
+	_sous_titre("Fins")
+	var noms_fins := {"aube": "L'Aube", "refuge": "Le Refuge", "couronne": "La Couronne", "treve": "La Trêve"}
+	var l_fins: PackedStringArray = []
+	for f in noms_fins:
+		var vue: bool = fins.has(f) or Plateforme.a_succes("fin_" + f)
+		l_fins.append(("[color=#%s]%s[/color]" % [or_p, noms_fins[f]]) if vue else "[color=#%s]? ? ?[/color]" % brume)
+	_texte("   ".join(l_fins), 17)
+	_sous_titre("Tour réveillée")
+	_texte("Échos apaisés : %d sur 7 · Fosse sans fond, record : %d manche%s" % [echos.size(), record, "s" if record > 1 else ""], 16)
+	_sous_titre("Défis de Maîtrise")
+	if titres.is_empty():
+		_texte("[color=#%s]Aucun titre pour l'instant. Chaque Voie a deux défis, jugés à la victoire contre un gardien.[/color]" % brume, 15)
+	else:
+		var defis := Donnees.table("defis", "defis")
+		for nom_h in titres:
+			var noms: Array = (titres[nom_h] as Dictionary).keys().map(func(k): return str(defis.get(k, {}).get("titre", k)))
+			_texte("[b]%s[/b] : %s" % [nom_h, ", ".join(noms)], 16)
+	_sous_titre("Succès (%d / %d)" % [obtenus.size(), succes.size()])
+	var lignes: PackedStringArray = []
+	for k in succes:
+		var s: Dictionary = succes[k]
+		if Plateforme.a_succes(str(k)):
+			lignes.append("[color=#%s][b]%s[/b][/color]  [color=#%s]%s[/color]" % [or_p, s.get("nom", k), brume, s.get("desc", "")])
+		else:
+			lignes.append("[color=#%s]%s  ·  %s[/color]" % [brume, s.get("nom", k), s.get("desc", "")])
+	_texte("\n".join(lignes), 15)
 
 
 # --- Options ---

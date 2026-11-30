@@ -1,0 +1,19 @@
+« Free JRPG Music Pack » (12 titres + 10 boucles) — AlkaKrab — https://alkakrab.itch.io/free-12-jrpg-fantasy-tracks-game-music-pack
+Téléchargé le 2026-11-29. Licence : AlkaKrab Music License Agreement (PDF fourni avec le pack) : libre de droits, usage commercial
+permis (jeux, vidéos) ; crédit apprécié ; pas de revente, sous-licence ni redistribution des pistes seules ; open source = permission
+écrite ; pas de remix ni d'échantillonnage sans permission (coupes, fondus, volume et boucles permis).
+Fichiers : version « (Loop) » en .ogg quand elle existe (titres 3 à 12), sinon le titre complet (1 et 2). Seul le nom a changé.
+
+fichier | titre d'origine | utilisé pour (donnees/sons.json)
+immortal_dream.ogg | 1. Immortal Dream | titre
+echoes_of_the_past.ogg | 2. Echoes of The Past | fin
+whispers_beyond.ogg | 3. Whispers Beyond (Loop) | racines (étage 1)
+echoed_blades.ogg | 4. Echoed Blades (Loop) | combat
+starfall_dreams.ogg | 5. Starfall Dreams (Loop) | etage_6 (Ciel captif)
+divine_echo.ogg | 6. Divine Echo (Loop) | etage_7 (Faîte)
+eternal_mists.ogg | 7. Eternal Mists (Loop) | etage_3 (Fracture)
+azure_memories.ogg | 8. Azure Memories (Loop) | bassins (étage 2)
+frostfire_tales.ogg | 9. Frostfire Tales (Loop) | etage_4 (Fournaises)
+moonlit_journey.ogg | 10. Moonlit Journey (Loop) | hameau
+celestial_path.ogg | 11. Celestial Path (Loop) | etage_5 (Hauts-Vents)
+harmony_blades.ogg | 12. Harmony Blades (Loop) | gardien (thème par défaut des gardiens)

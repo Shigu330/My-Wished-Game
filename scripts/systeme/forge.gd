@@ -285,11 +285,17 @@ func _montrer(id: String) -> void:
 			var c := Artisanat.cout_forge(id)
 			if c.is_empty():
 				t += "[color=#%s]Cette pièce est au maximum de sa rareté.[/color]" % Charte.couleur("or").to_html(false)
-			elif int(c.niveau) > limite:
-				t += "[color=#f29a8f]%s ne sait pas forger au-delà de +%d. Un forgeron plus haut dans la tour ira plus loin.[/color]" % [nom_forgeron, limite]
+			elif not _peut_forger(c):
+				if c.get("au_dela", false):
+					t += "[color=#f29a8f]Au-delà du rang, seul un maître forgeron (forge +%d) sait encore travailler cette pièce.[/color]" % int(Artisanat.au_dela().get("forgeron_min", 10))
+				else:
+					t += "[color=#f29a8f]%s ne sait pas forger au-delà de +%d. Un forgeron plus haut dans la tour ira plus loin.[/color]" % [nom_forgeron, limite]
 			else:
+				if c.get("au_dela", false):
+					t += "[color=#%s]Au-delà du rang (+%d sur %d) : gain réduit, coût qui grimpe à chaque niveau.[/color]\n" % [Charte.couleur("cristal").to_html(false),
+						int(c.niveau) - Artisanat.forge_max_rang(id), int(Artisanat.au_dela().get("niveaux", 5))]
 				t += "[b]Forger +%d[/b] : %s\n→ %s\n\nCoût : %s" % [int(c.niveau), _stats_texte(id, Artisanat.mult_forge(id)),
-					_stats_texte(id, Artisanat.mult_forge(id) + float(Artisanat.regles("forge").get("par_niveau", 0.04))), _cout_texte(c)]
+					_stats_texte(id, Artisanat.mult_pour(id, int(c.niveau))), _cout_texte(c)]
 				var m := Artisanat.manque(c)
 				t += "\n" + ("[color=#f29a8f]Il manque : %s.[/color]" % ", ".join(m) if not m.is_empty() else "[color=#9ee6b0]Entrée : forger.[/color]")
 		1:
@@ -317,7 +323,7 @@ func _valider(id: String) -> void:
 	match _onglet:
 		0:
 			var c := Artisanat.cout_forge(id)
-			if c.is_empty() or int(c.niveau) > limite:
+			if c.is_empty() or not _peut_forger(c):
 				return
 			if Artisanat.forger(id):
 				Journal.info("Forgé : %s." % _nom_piece(id))
@@ -344,6 +350,13 @@ func _valider(id: String) -> void:
 			if n > 0:
 				Journal.info("Démonté : %s (+%d Poussière de cristal)." % [Artisanat.objet(id).get("nom", id), n])
 	_remplir()
+
+
+## Ce forgeron sait-il faire ce niveau ? Au-delà du rang, il faut un maître forgeron.
+func _peut_forger(c: Dictionary) -> bool:
+	if c.get("au_dela", false):
+		return limite >= int(Artisanat.au_dela().get("forgeron_min", 10))
+	return int(c.niveau) <= limite
 
 
 func _remplir_recettes() -> void:

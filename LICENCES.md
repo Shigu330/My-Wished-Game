@@ -1,6 +1,6 @@
 # Licences des ressources
 
-Tout ce qui n'a pas été fait pour le jeu est gratuit et sous une licence qui permet de le redistribuer, même dans un jeu vendu : CC0 (domaine public), CC-BY (crédit obligatoire), MIT ou SIL OFL. Jamais de licence NC (pas d'usage commercial) ni ND (pas de modification).
+Tout ce qui n'a pas été fait pour le jeu est gratuit et sous une licence qui permet de le redistribuer, même dans un jeu vendu : CC0 (domaine public), CC-BY (crédit obligatoire), MIT ou SIL OFL. Jamais de licence NC (pas d'usage commercial) ni ND (pas de modification). Exception : les licences « maison » ci-dessous (usage commercial permis, mais pas de redistribution des fichiers seuls).
 
 Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'origine, son auteur, son adresse et sa licence. Les crédits affichés dans le jeu sont dans donnees/credits.json.
 
@@ -26,9 +26,19 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
 | assets/ui/polices/ | Polices Marcellus, Source Sans 3, Barlow Semi Condensed, Alegreya | SIL OFL 1.1 | [OFL.txt](assets/ui/polices/OFL.txt) |
 | assets/ui/objets/, assets/ui/illustrations/ | Icônes d'objets et illustrations : générées par Claude en local avec FLUX.1 [schnell] (Black Forest Labs), Z-Image-Turbo (Tongyi-MAI, Alibaba) ou Qwen-Image avec la LoRA Qwen-Image-Lightning (Alibaba, lightx2v), tous sous licence Apache 2.0 ; le modèle de chaque groupe est le champ « modele » des lots | Apache 2.0 (modèles) | [tests/ia/lot_pilote.json](tests/ia/lot_pilote.json) |
+| assets/vfx/binbun/ | Effets de sorts et de combat (Binbun FX) | CC0 | [assets/vfx/binbun/SOURCES.txt](assets/vfx/binbun/SOURCES.txt) |
 | addons/vrm, addons/Godot-MToon-Shader | Lecture des personnages VRM | MIT | LICENSE dans chaque dossier |
 | (moteur) | Godot Engine | MIT | godotengine.org/license |
 | assets/personnages/ (héros, soldats) | Faits pour le jeu avec VRoid Studio | à nous | conditions d'utilisation de VRoid Studio : modèles utilisables dans un jeu, y compris vendu |
+
+## Licences maison (usage dans le jeu permis, fichiers non redistribuables seuls)
+
+| Dossier | Contenu | Licence | Détail |
+|---|---|---|---|
+| assets/audio/musique/alkakrab/ | 12 musiques « Free JRPG Music Pack », AlkaKrab | Music License Agreement d'AlkaKrab : libre de droits, usage commercial permis ; pas de revente, de sous-licence ni de redistribution des pistes seules ; jeu open source = permission écrite de l'auteur ; pas de remix sans permission | [assets/audio/musique/alkakrab/SOURCES.txt](assets/audio/musique/alkakrab/SOURCES.txt) |
+| assets/creatures/kobo/ | Sanglier et tanuki 3D « Low Poly Japanese Animals », Kobo Assets | Licence de la page itch : usage commercial permis, libre de droits ; pas de revente ni de redistribution des fichiers seuls | [assets/creatures/kobo/SOURCES.txt](assets/creatures/kobo/SOURCES.txt) |
+
+⚠ Si le dépôt devient public (ou le jeu open source), retirer ces dossiers du dépôt public ou demander la permission écrite des auteurs (AlkaKrab, Kobo Assets).
 
 ## Ressources CC-BY (crédit obligatoire)
 

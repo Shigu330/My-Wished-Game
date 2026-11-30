@@ -1,0 +1,96 @@
+{
+	"_info": "Rôdeurs (audit face aux meilleurs RPG, lot 7, façon FF XII) : une bête éveillée par étage, deux rangs au-dessus du niveau de fin d'étage, qui erre à découvert. On la voit, on peut l'éviter ; vaincue, son repaire livre un butin à la hauteur. Groupes rodeur_etage_N dans groupes.json.",
+	"rodeurs": {
+		"etage_1": {
+			"zone": "etang",
+			"pos": [
+				-14,
+				14
+			],
+			"groupe": "rodeur_etage_1",
+			"butin": {
+				"eclats": 250,
+				"tonique_force": 1,
+				"charme_feu": 1
+			}
+		},
+		"etage_2": {
+			"zone": "bassins_rives",
+			"pos": [
+				-16,
+				4
+			],
+			"groupe": "rodeur_etage_2",
+			"butin": {
+				"eclats": 400,
+				"tonique_vif": 1,
+				"charme_foudre": 1
+			}
+		},
+		"etage_3": {
+			"zone": "fracture_galeries",
+			"pos": [
+				14,
+				-4
+			],
+			"groupe": "rodeur_etage_3",
+			"butin": {
+				"eclats": 550,
+				"tonique_roc": 1,
+				"charme_terre": 1
+			}
+		},
+		"etage_4": {
+			"zone": "fournaises_coulees",
+			"pos": [
+				-6,
+				16
+			],
+			"groupe": "rodeur_etage_4",
+			"butin": {
+				"eclats": 700,
+				"tonique_force": 2,
+				"charme_feu": 1
+			}
+		},
+		"etage_5": {
+			"zone": "vents_quai",
+			"pos": [
+				-14,
+				-6
+			],
+			"groupe": "rodeur_etage_5",
+			"butin": {
+				"eclats": 850,
+				"tonique_vif": 2,
+				"charme_vent": 1
+			}
+		},
+		"etage_6": {
+			"zone": "orage_passerelles",
+			"pos": [
+				-14,
+				-4
+			],
+			"groupe": "rodeur_etage_6",
+			"butin": {
+				"eclats": 1000,
+				"tonique_esprit": 2,
+				"charme_foudre": 1
+			}
+		},
+		"etage_7": {
+			"zone": "faite_enclos",
+			"pos": [
+				14,
+				6
+			],
+			"groupe": "rodeur_etage_7",
+			"butin": {
+				"eclats": 1200,
+				"elixir": 1,
+				"charme_faune": 1
+			}
+		}
+	}
+}

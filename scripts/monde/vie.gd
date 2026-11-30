@@ -30,6 +30,10 @@ static func reglages(zone) -> Dictionary:
 ## etale : une étape par image (tronçon chargé en marchant), pour ne pas faire d'à-coup.
 static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 	var r := reglages(zone)
+	# Préréglage graphique : moins d'herbes et de fleurs sur les machines modestes.
+	var dens: float = load("res://scripts/systeme/options.gd").densite_vegetation()
+	for k in ["herbes", "fleurs", "plantes"]:
+		r[k] = int(round(float(r[k]) * dens))
 	var h := RandomNumberGenerator.new()
 	h.seed = graine
 	var etapes: Array = []

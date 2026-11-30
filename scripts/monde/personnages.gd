@@ -221,8 +221,64 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false)
 		var base := Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2])))
 		base = base.scaled(Vector3(e[0], e[1], e[2])) if e is Array else base.scaled(Vector3.ONE * float(e))
 		var voulu := Transform3D(base, repos.origin + Vector3(p[0], p[1], p[2]))
+		if str(acc.get("prise", "")) == "poing":
+			var t = _prise_poing(squelette, vers_racine, os, float(acc.get("le_long", 0.0)), float(acc.get("inclinaison", 45.0)))
+			if t != null:
+				voulu = t
+				# Axe de l'objet dans le repère de la main, pour que la pose redresse le poignet.
+				var axe_racine: Vector3 = -(t as Transform3D).basis.y.normalized()
+				_ajouter_pose_prise(squelette, os, (repos.basis.inverse() * axe_racine).normalized())
 		objet.transform = repos.affine_inverse() * voulu
 		attaches[os].add_child(objet)
+
+
+## Pose de prise (avant-bras relevé) sur le bras qui tient un objet « poing », une seule fois par bras.
+static func _ajouter_pose_prise(squelette: Skeleton3D, os_main: String, axe_main := Vector3.ZERO) -> void:
+	var cote := "Left" if os_main.begins_with("Left") else "Right"
+	if squelette.has_node("PosePrise" + cote):
+		return
+	var m = load("res://scripts/monde/pose_prise.gd").new()
+	m.name = "PosePrise" + cote
+	m.cote = cote
+	m.axe_main = axe_main
+	squelette.add_child(m)
+
+
+## « prise » : « poing » — l'objet passe dans le poing, quelles que soient les conventions du modèle :
+## son axe va du petit doigt vers l'index (à travers la paume), penché de « inclinaison » degrés vers
+## le coude, et son centre est à « le_long » mètres du creux de la paume le long de cet axe.
+## Tout est mesuré sur les os des doigts au repos. Rend null si le modèle n'a pas ces os.
+static func _prise_poing(squelette: Skeleton3D, vers_racine: Transform3D, os_main: String, le_long: float, inclinaison: float):
+	var cote := "Left" if os_main.begins_with("Left") else "Right"
+	var pos := func(nom: String):
+		var i := squelette.find_bone(nom)
+		return null if i == -1 else (vers_racine * squelette.get_bone_global_rest(i)).origin
+	var main = pos.call(os_main)
+	var majeur = pos.call(cote + "MiddleProximal")
+	var index = pos.call(cote + "IndexProximal")
+	var auriculaire = pos.call(cote + "LittleProximal")
+	var coude = pos.call(cote + "LowerArm")
+	if main == null or majeur == null or index == null or auriculaire == null or coude == null:
+		return null
+	# Creux de la paume : un peu avant la base du majeur, côté paume.
+	var doigts: Vector3 = (majeur - main).normalized()
+	var travers: Vector3 = (index - auriculaire).normalized()
+	var paume: Vector3 = main + (majeur - main) * 0.85
+	var vers_coude: Vector3 = (coude - main).normalized()
+	# On garde la part de « vers le coude » perpendiculaire au travers de la main.
+	vers_coude = (vers_coude - travers * vers_coude.dot(travers)).normalized()
+	var a := deg_to_rad(inclinaison)
+	var axe: Vector3 = (travers * cos(a) + vers_coude * sin(a)).normalized()
+	# Paume : décalée vers l'intérieur (côté des doigts repliés).
+	var normale: Vector3 = doigts.cross(travers).normalized()
+	paume -= normale * 0.02
+	# Le haut de l'objet (après « retourner ») part vers l'index : l'axe Y du gabarit vaut -axe.
+	var y := -axe
+	var x := y.cross(doigts).normalized()
+	if x.length() < 0.1:
+		x = y.cross(Vector3.FORWARD).normalized()
+	var z := x.cross(y).normalized()
+	return Transform3D(Basis(x, y, z), paume + axe * le_long)
 
 
 static func _objet(acc: Dictionary) -> Node3D:

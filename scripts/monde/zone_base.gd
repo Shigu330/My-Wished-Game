@@ -286,6 +286,7 @@ func _creer_ambiance() -> void:
 	env.fog_sky_affect = 0.25
 	env.fog_height = 0.8
 	env.fog_height_density = float(amb.get("brume_basse", 0.04))
+	load("res://scripts/systeme/options.gd").regler_environnement(env)
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)
@@ -1438,6 +1439,7 @@ func _chasses_zone() -> void:
 	_terrain_zone()
 	_reveil_zone()
 	_foyer_zone()
+	_rodeur_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -2455,3 +2457,61 @@ func _foyer_cour(centre: Vector3) -> void:
 		var nom: String = load("res://scripts/creatures/creature.gd").nom(c)
 		_lieu_discret(nom, PackedStringArray(["%s dort en boule dans la cour, une oreille tournée vers la porte." % nom]), p + Vector3(0.0, 0.0, 0.0), "E : regarder", Callable(), 1.6, 1.2)
 		n += 1
+
+
+## Rôdeur de l'étage (donnees/rodeurs.json) : une bête éveillée deux rangs au-dessus, qui erre à découvert.
+## Visible et évitable ; vaincue, son repaire livre un butin (coffre à sa place).
+func _rodeur_zone() -> void:
+	var t: Dictionary = Donnees.table("rodeurs", "rodeurs")
+	for id in t:
+		var r: Dictionary = t[id]
+		if str(r.get("zone", "")) != _nom_zone():
+			continue
+		var p0: Array = r.get("pos", [0, 0])
+		_elite("rodeur_" + str(id), _place_terrain(Vector3(float(p0[0]), 0.0, float(p0[1])), 2.0), str(r.get("groupe", "")), r.get("butin", {}))
+		# Plus grand que ses semblables : on le reconnaît de loin.
+		for n in get_children():
+			if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "rodeur_" + str(id):
+				for m in n.get_children():
+					if m is Node3D and not m is Area3D:
+						(m as Node3D).scale *= 1.4
+				_marque_rodeur(n, str(Donnees.entree("groupes", "groupes", str(r.get("groupe", ""))).get("nom", "Rôdeur")))
+
+
+## Un rôdeur se repère de loin : une aura de braise au sol, une lueur et son nom au-dessus de lui.
+func _marque_rodeur(n: Node, nom: String) -> void:
+	var braise := Color(0.95, 0.32, 0.18)
+	var aura := MeshInstance3D.new()
+	var disque := CylinderMesh.new()
+	disque.top_radius = 1.8
+	disque.bottom_radius = 1.8
+	disque.height = 0.04
+	aura.mesh = disque
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(braise, 0.28)
+	mat.emission_enabled = true
+	mat.emission = braise
+	aura.material_override = mat
+	aura.position.y = 0.05
+	aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(aura)
+	var lueur := OmniLight3D.new()
+	lueur.light_color = braise
+	lueur.light_energy = 1.6
+	lueur.omni_range = 4.5
+	lueur.position.y = 1.2
+	n.add_child(lueur)
+	var etiquette := Label3D.new()
+	etiquette.text = nom
+	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiquette.position.y = 3.2
+	etiquette.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
+	etiquette.font_size = 44
+	etiquette.outline_size = 12
+	etiquette.pixel_size = 0.006
+	etiquette.modulate = Color(1.0, 0.62, 0.45)
+	etiquette.outline_modulate = Color(0.08, 0.05, 0.05, 0.9)
+	etiquette.visibility_range_end = 30.0
+	n.add_child(etiquette)

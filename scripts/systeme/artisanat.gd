@@ -46,13 +46,33 @@ static func niveau_forge(id: String) -> int:
 	return int(etat(id).get("forge", 0))
 
 
+## Niveau de forge maximal : celui de la rareté, plus la forge au-delà du rang une fois la tour terminée.
 static func forge_max(id: String) -> int:
+	return forge_max_rang(id) + (int(au_dela().get("niveaux", 0)) if au_dela_ouvert() else 0)
+
+
+static func forge_max_rang(id: String) -> int:
 	return int((regles("raretes") as Dictionary).get(rarete(id), {}).get("forge_max", 3))
 
 
-## Multiplicateur des stats de base d'une pièce forgée (+4 % par niveau).
+static func au_dela() -> Dictionary:
+	return (regles("forge") as Dictionary).get("au_dela", {})
+
+
+## La forge au-delà du rang s'ouvre à la fin de la tour (une fin choisie).
+static func au_dela_ouvert() -> bool:
+	return not au_dela().is_empty() and Partie.drapeaux.has("fin_tour")
+
+
+## Multiplicateur des stats de base d'une pièce forgée (+4 % par niveau, +2 % au-delà du rang).
 static func mult_forge(id: String) -> float:
-	return 1.0 + float((regles("forge") as Dictionary).get("par_niveau", 0.04)) * niveau_forge(id)
+	return mult_pour(id, niveau_forge(id))
+
+
+static func mult_pour(id: String, niveau: int) -> float:
+	var base := mini(niveau, forge_max_rang(id))
+	var plus := maxi(0, niveau - base)
+	return 1.0 + float((regles("forge") as Dictionary).get("par_niveau", 0.04)) * base + float(au_dela().get("par_niveau", 0.02)) * plus
 
 
 ## Coût du prochain niveau : {eclats, materiaux: {id: n}, niveau}. Vide si la pièce est au maximum.
@@ -64,7 +84,16 @@ static func cout_forge(id: String) -> Dictionary:
 	var mats := {str(f.get("materiau", "poussiere_cristal")): k}
 	if k >= int(f.get("rare_des", 6)):
 		mats[str(f.get("materiau_rare", "cristal_pur"))] = 1
-	return {"niveau": k, "eclats": int(round(prix_base(id) * float(f.get("part_prix", 0.1)) * k)), "materiaux": mats}
+	var eclats := prix_base(id) * float(f.get("part_prix", 0.1)) * k
+	var plus := k - forge_max_rang(id)
+	if plus > 0:
+		# Au-delà du rang : coût multiplié à chaque niveau, et des Cristaux purs en plus.
+		var ad := au_dela()
+		eclats *= pow(float(ad.get("mult_cout", 1.6)), plus)
+		var rare := str(f.get("materiau_rare", "cristal_pur"))
+		mats[rare] = int(mats.get(rare, 0)) + int(ad.get("cristaux_par_niveau", 1)) * plus
+		return {"niveau": k, "eclats": int(round(eclats)), "materiaux": mats, "au_dela": true}
+	return {"niveau": k, "eclats": int(round(eclats)), "materiaux": mats}
 
 
 ## Ce qui manque pour payer un coût : liste de textes, vide si tout y est.
