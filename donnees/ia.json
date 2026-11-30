@@ -1,0 +1,50 @@
+{
+	"_info": "Comportement des ennemis (et des alliés joués par l'ordinateur). Chaque combattant a un profil : champ « ia » dans combattants.json, sinon par_defaut. Une action reçoit un score (dégâts attendus en part des PV restants de la cible, bonus pour achever, viser une faiblesse, soigner un allié blessé, poser un effet absent…). hasard = chance de jouer une action utile au hasard au lieu de la meilleure. Les ennemis suivent les mêmes règles que le joueur : ils ne voient que les chiffres affichés, rien n'est triché.",
+	"profils": {
+		"bete": {
+			"nom": "Instinct",
+			"hasard": 0.3,
+			"achever": 20,
+			"faiblesse": 10,
+			"soin": 0.6,
+			"effet": 0.5,
+			"preferences": {"avant": 12, "blesse": 10}
+		},
+		"soldat": {
+			"nom": "Discipline",
+			"hasard": 0.12,
+			"achever": 35,
+			"faiblesse": 20,
+			"soin": 1.0,
+			"effet": 1.0,
+			"preferences": {"blesse": 15, "soigneur": 8}
+		},
+		"tacticien": {
+			"nom": "Tactique",
+			"hasard": 0.04,
+			"achever": 50,
+			"faiblesse": 30,
+			"soin": 1.3,
+			"effet": 1.2,
+			"preferences": {"blesse": 20, "soigneur": 20, "arriere": 6}
+		},
+		"gardien": {
+			"nom": "Gardien",
+			"hasard": 0.08,
+			"achever": 40,
+			"faiblesse": 25,
+			"soin": 1.2,
+			"effet": 1.1,
+			"preferences": {"blesse": 12, "soigneur": 12}
+		}
+	},
+	"par_defaut": {"sauvage": "bete", "invocation": "bete", "gardien": "gardien", "allie": "soldat", "autre": "soldat"},
+	"charge": {
+		"_info": "Coups chargés des gardiens (inspirés des verrous de Sea of Stars). Tous les « tous_les » tours, le gardien passe son tour à charger son coup le plus fort ; au tour suivant il frappe toute l'équipe, puissance × mult. Pendant la charge, des dégâts de l'élément qui lui fait le plus mal, à hauteur de « part » de ses PV max, brisent la charge : le gardien est sonné et perd son tour. Un gardien peut changer tout cela dans combattants.json › gardien › charge (ou « charge »: false pour ne jamais charger).",
+		"tous_les": 4,
+		"premier": 3,
+		"mult": 1.6,
+		"part": 0.2,
+		"part_solo": 0.12
+	}
+}

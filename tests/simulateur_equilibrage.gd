@@ -2,7 +2,8 @@
 ## les groupes du chemin principal, avec une IA simple, 5 graines par cas (SIM_GRAINES=1000 pour 1 000 combats par cas). Ne touche pas à la sauvegarde.
 ## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
 ## SIM_CHAINE=1 : les PV restent d'un combat à l'autre, par tronçon entre deux repos (sanctuaire → Poste,
-## feu de camp → Mère-Racine), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
+## feu de camp → Mère-Racine, puis pour chaque étage 2 à 7 les deux derniers combats et le gardien ;
+## SIM_TRONCONS=3,4 pour n'en jouer que certains, comptés à partir de 1), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
 extends SceneTree
 ## Simulateur d'équilibrage : un héros seul + sa créature sur le chemin principal, IA simple.
 var P; var V; var Cr; var R
@@ -14,7 +15,14 @@ var res := {}
 var chaine := false
 var baumes := 3
 const TRONCONS := [["renard_sauvage", "sangliers_sauvages", "patrouille_imperiale", "garde_poste", "sergent_dabrel"],
-	["montee_palier_1", "montee_palier_2", "montee_palier_3", "mere_racine"]]
+	["montee_palier_1", "montee_palier_2", "montee_palier_3", "mere_racine"],
+	# Étages 2 à 7 : les deux derniers combats avant le gardien, puis le gardien, sans repos entre eux.
+	["eveille_rives", "assaut_mareuil", "ondoire"],
+	["revolte_caves", "sorin", "le_mur"],
+	["fosse_sorin", "fosse_finale", "fosse_molosse"],
+	["archivistes", "eveille_archive", "haute_aile"],
+	["eveille_station", "garnison_pompes", "coeur_orage"],
+	["garnison_qg", "ainee", "legate_morne"]]
 const SEC := {"aren": ["lame", "guerisseur"], "kael": ["rempart", "guerisseur"], "lys": ["lame", "heraut"], "sena": ["lame", "guerisseur"]}
 const HEROS := {"aren": "tortue", "kael": "renard_roux", "lys": "rainette", "sena": "aigle_royal"}
 # [groupe, niveau héros, niveau créature]
@@ -48,7 +56,10 @@ func _initialize():
 		var niv := {}
 		for c in CHEMIN: niv[c[0]] = c
 		for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
+			var choisis := []
+			for x in OS.get_environment("SIM_TRONCONS").split(",", false): choisis.append(int(x) - 1)
 			for t in TRONCONS.size():
+				if not choisis.is_empty() and not t in choisis: continue
 				for g in range(1, int(OS.get_environment("SIM_GRAINES")) + 1 if OS.get_environment("SIM_GRAINES") != "" else 6):
 					for i in TRONCONS[t].size():
 						var c = niv[TRONCONS[t][i]]
@@ -133,6 +144,8 @@ func _score(a, comp, cible) -> float:
 			if r.nourrit: return -50.0
 			var moy = (r.min + r.max) / 2.0 * r.touche / 100.0
 			if comp.get("zone", false): moy *= 1.6
+			# Gardien qui charge : un joueur attentif frappe avec l'élément qui brise la charge.
+			if cible.has_meta("charge") and str(comp.get("element", "")) == str(cible.get_meta("charge").element): moy *= 2.5
 			return moy + (30.0 if cible.pv <= r.max else 0.0)
 		"soin":
 			var manque = cible.pv_max - cible.pv
@@ -166,7 +179,8 @@ func _process(_d):
 	n += 1
 	if arene._c_au_menu != null and not arene._fini:
 		_jouer(arene._c_au_menu)
-	if arene._fini or n > 20000:
+	# Combat sans fin (repousse plus forte que les dégâts) : compté comme une défaite après 600 actions.
+	if arene._fini or n > 20000 or arene.historique.size() > 600:
 		var c = cas[idx]
 		var cle = ("%s T%d %d. %-22s niv %d" % [c[0], c[5] + 1, c[6] + 1, c[1], c[2]]) if chaine else "%s %-22s niv %d" % [c[0], c[1], c[2]]
 		var gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()

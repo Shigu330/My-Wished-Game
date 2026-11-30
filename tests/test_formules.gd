@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_soin()
 	_garde()
 	_hasard_rejouable()
+	_ia()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -135,3 +136,42 @@ func _hasard_rejouable() -> void:
 		if R.resoudre(r, g).touche:
 			touches += 1
 	verifier("Toucher à %d %% : %.1f %% sur 4 000 coups" % [int(r.touche), touches / 40.0], absf(touches / 40.0 - r.touche) < 2.5)
+
+
+## IA des ennemis (scripts/combat/ia.gd) : elle achève, vise les faiblesses, soigne, et suit son profil.
+func _ia() -> void:
+	var IA = load("res://scripts/combat/ia.gd")
+	var rng := RandomNumberGenerator.new()
+	var p_tac: Dictionary = IA.regles().get("tacticien", {})
+	verifier("IA : quatre profils dans ia.json", IA.regles().size() >= 4)
+	var a = _combattant({"attaque": 20})
+	a.camp = "ennemis"
+	var plein = _combattant({"pv_max": 200})
+	var bas = _combattant({"pv_max": 200})
+	bas.pv = 20
+	var coup := _coup(1.0)
+	verifier("IA : achever vaut plus que frapper une cible pleine",
+		IA.score(a, coup, bas, p_tac) > IA.score(a, coup, plein, p_tac))
+	var flore = _combattant({"pv_max": 200}, ["flore"])
+	var neutre = _combattant({"pv_max": 200})
+	verifier("IA : viser une faiblesse (Feu contre Flore)",
+		IA.score(a, _coup(1.0, "feu"), flore, p_tac) > IA.score(a, _coup(1.0, "feu"), neutre, p_tac))
+	var feu = _combattant({"pv_max": 200}, ["feu"])
+	verifier("IA : ne nourrit pas une cible (Vent sur Feu)", IA.score(a, _coup(1.0, "vent"), feu, p_tac) < 0.0)
+	var allie = _combattant({"pv_max": 200})
+	allie.camp = "ennemis"
+	allie.pv = 40
+	var soin := {"id": "soin", "nom": "Soin", "type": "soin", "puissance": 1.0, "element": "neutre"}
+	var allie_ok = _combattant({"pv_max": 200})
+	allie_ok.camp = "ennemis"
+	verifier("IA : soigne un allié blessé, pas un allié en forme",
+		IA.score(a, soin, allie, p_tac) > 0.0 and IA.score(a, soin, allie_ok, p_tac) == 0.0)
+	# Le tacticien choisit (presque) toujours d'achever ; la bête hésite plus souvent.
+	var opts := [{"id": "c", "comp": coup, "cible": plein, "zone": []}, {"id": "c", "comp": coup, "cible": bas, "zone": []}]
+	var achevés := 0
+	rng.seed = 7
+	for i in 1000:
+		if IA.choisir(a, opts, rng).cible == bas:
+			achevés += 1
+	verifier("IA soldat : achève la cible faible au moins 85 %% du temps (%d / 1000)" % achevés, achevés >= 850)
+	verifier("IA : le Feu brise une charge de gardien Flore", IA.faiblesse(["flore"]) == "feu")

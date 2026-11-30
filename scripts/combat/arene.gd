@@ -14,6 +14,7 @@ const Empire := preload("res://scripts/systeme/empire.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
+const IA := preload("res://scripts/combat/ia.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Options := preload("res://scripts/systeme/options.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
@@ -689,6 +690,43 @@ func _lourde(acteur, comp: Dictionary) -> void:
 
 func _tour_ennemi(c) -> void:
 	await get_tree().create_timer(0.5).timeout
+	# Un héros possédé ou confus joue au hasard (il ne se contrôle plus).
+	if c.camp == "heros" and not c.allie:
+		await _tour_aleatoire(c)
+		return
+	if not c.gardien.is_empty() and await _charge_gardien(c):
+		return
+	var options := _options_ia(c)
+	var choix := IA.choisir(c, options, rng)
+	if choix.is_empty():
+		await _tour_aleatoire(c)
+		return
+	await _executer_action(_action(c, str(choix.id), choix.cible))
+
+
+## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}].
+func _options_ia(c) -> Array:
+	var options: Array = []
+	for id in c.competences:
+		if not COMPETENCES.has(id) or _silence_bloque(c, id) or id in ["passer", "apprivoiser"]:
+			continue
+		var comp: Dictionary = _comp_de(c, str(id))
+		if comp.get("type", "") == "capture":
+			continue
+		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+		var cibles := [c] if comp.cible == "soi" else _cibles_valides(c, comp, camp)
+		for x in cibles:
+			var zone: Array = []
+			if comp.get("zone", false):
+				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
+				if comp.has("zone_rangee"):
+					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
+			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
+	return options
+
+
+## Ancien comportement : compétence et cible au hasard (possession, confusion, secours).
+func _tour_aleatoire(c) -> void:
 	var possibles: Array = c.competences.filter(func(x): return not _silence_bloque(c, x))
 	if possibles.is_empty():
 		possibles = ["attaque"] if COMPETENCES.has("attaque") else c.competences
@@ -706,6 +744,97 @@ func _tour_ennemi(c) -> void:
 		if not utiles.is_empty():
 			cibles = utiles
 	await _executer_action(_action(c, id, cibles[rng.randi_range(0, cibles.size() - 1)]))
+
+
+# --- Coups chargés des gardiens (donnees/ia.json › charge) ---
+# Le gardien passe un tour à charger son coup le plus fort, annoncé avec ses chiffres.
+# Au tour suivant, il frappe toute l'équipe (puissance × mult), sauf si des dégâts
+# de l'élément affiché ont brisé la charge entre-temps : il est alors sonné.
+
+## Gère la charge au tour du gardien. Renvoie true si le tour est pris par la charge.
+func _charge_gardien(c) -> bool:
+	var reg := IA.reglage_charge(c)
+	if reg.is_empty():
+		return false
+	if c.has_meta("charge"):
+		await _dechainer(c)
+		return true
+	var n := int(c.get_meta("tours_sans_charge", 0)) + 1
+	c.set_meta("tours_sans_charge", n)
+	var seuil := int(reg.get("premier", 3)) if not c.has_meta("deja_charge") else int(reg.get("tous_les", 4))
+	if n < seuil:
+		return false
+	var id := _coup_le_plus_fort(c)
+	if id == "":
+		return false
+	var part := float(reg.get("part_solo", reg.get("part", 0.1))) if _nb_heros() <= 1 else float(reg.get("part", 0.1))
+	var ch := {"id": id, "mult": float(reg.get("mult", 1.6)), "element": str(reg.get("element", "")),
+		"seuil": maxi(1, int(round(c.pv_max * part))), "cumul": 0}
+	c.set_meta("charge", ch)
+	# Visible partout où s'affichent les effets (fiche, liste des ennemis, étiquette) : « ⚠Charge 0/120 Feu ».
+	c.ajouter_effet({"id": "charge", "stat": "charge", "valeur": 0.0, "tours": 3, "cumul": 0, "seuil": int(ch.seuil),
+		"nom_element": Elements.nom(str(ch.element)) if str(ch.element) != "" else ""}, false)
+	c.set_meta("deja_charge", true)
+	c.set_meta("tours_sans_charge", 0)
+	var comp: Dictionary = _comp_de(c, id)
+	var el := str(ch.element)
+	_ecrire("[color=#%s][b]%s charge %s[/b] (puissance ×%s, toute l'équipe, à son prochain tour).[/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", id), str(ch.mult).replace(".", ",")])
+	if el != "":
+		_ecrire("[color=#%s]Pour briser la charge : %d dégâts %s avant son tour.[/color]" % [Elements.couleur(el).to_html(false), int(ch.seuil), Elements.nom(el)])
+	_bulle(c, "Charge !", C_ENNEMI, 1.2)
+	_secouer(c)
+	_maj_interface()
+	await get_tree().create_timer(1.2).timeout
+	return true
+
+
+func _coup_le_plus_fort(c) -> String:
+	var meilleur := ""
+	var p_max := -1.0
+	for id in c.competences:
+		var comp: Dictionary = COMPETENCES.get(id, {})
+		if comp.get("type", "") != "degats" or _silence_bloque(c, id):
+			continue
+		var p := float(comp.get("puissance", 0.0))
+		if p > p_max:
+			p_max = p
+			meilleur = str(id)
+	return meilleur
+
+
+func _dechainer(c) -> void:
+	var ch: Dictionary = c.get_meta("charge")
+	c.remove_meta("charge")
+	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "charge")
+	var comp: Dictionary = _comp_de(c, str(ch.id))
+	_ecrire("[color=#%s][b]%s déchaîne %s ![/b][/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", ch.id)])
+	_secouer(c)
+	historique.append({"acteur": combattants.find(c), "competence": str(ch.id), "cible": -1, "charge": true})
+	var camp := "ennemis" if c.camp == "heros" else "heros"
+	for x in combattants.filter(func(y): return y.camp == camp and y.vivant()):
+		if x.vivant() and c.vivant():
+			await _executer(c, str(ch.id), x, float(ch.mult), "chargé")
+
+
+## Dégâts reçus pendant une charge : ceux de l'élément affiché la brisent.
+func _suivre_charge(cible, comp: Dictionary, montant: int) -> void:
+	if not cible.has_meta("charge") or montant <= 0:
+		return
+	var ch: Dictionary = cible.get_meta("charge")
+	if str(ch.element) == "" or str(comp.get("element", "")) != str(ch.element):
+		return
+	ch.cumul = int(ch.cumul) + montant
+	for e in cible.effets:
+		if str(e.get("id", "")) == "charge":
+			e.cumul = mini(int(ch.cumul), int(ch.seuil))
+	if int(ch.cumul) >= int(ch.seuil):
+		cible.remove_meta("charge")
+		cible.effets = cible.effets.filter(func(e): return str(e.get("id", "")) != "charge")
+		cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
+		_bulle(cible, "Charge brisée !", C_OR, 1.4)
+		_ecrire("[color=#%s][b]La charge de %s est brisée ![/b] Sonné, il perd son prochain tour.[/color]" % [C_OR.to_html(false), cible.nom])
+		Sons.jouer("critique")
+
 
 
 func _verifier_fin() -> void:
@@ -1374,7 +1503,7 @@ func _effets_panoplies(c) -> void:
 		c.speciaux[k] = float(c.speciaux.get(k, 0.0)) + float(pe.speciaux[k])
 
 
-func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
+func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "écho") -> void:
 	var comp: Dictionary = _comp_de(acteur, id)
 	_alignement_action(acteur, id, comp, cible)
 	if comp.get("type", "") == "capture":
@@ -1394,7 +1523,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0) -> void:
 	if puissance_mult != 1.0:
 		comp = comp.duplicate()
 		comp.puissance = float(comp.get("puissance", 0.0)) * puissance_mult
-		comp.nom = "%s (écho)" % comp.nom
+		comp.nom = "%s (%s)" % [comp.nom, suffixe]
 	var coul := _couleur_comp(comp).to_html(false)
 	# Protéger (Rempart, face Bon) : le protecteur prend le coup à la place de l'allié.
 	if comp.type == "degats" and acteur.camp != cible.camp:
@@ -1758,6 +1887,7 @@ func _absorber(cible, montant: int) -> int:
 func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if montant <= 0:
 		return
+	_suivre_charge(cible, comp, montant)
 	var renvoi: float = cible.modificateur("renvoi")
 	if renvoi > 0.0 and comp.get("portee", "") == "melee" and acteur.vivant():
 		var r := int(round(montant * renvoi))
@@ -3432,7 +3562,9 @@ func _ressenti_coup(critique: bool) -> void:
 
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	# Le simulateur d'équilibrage tourne en accéléré : on ne lui remet pas la vitesse normale.
+	if not Partie.simulation:
+		Engine.time_scale = 1.0
 
 
 func _secouer(c) -> void:
@@ -3520,6 +3652,10 @@ func _alignement_de(c) -> String:
 
 
 func _tag_effet(e: Dictionary) -> String:
+	if e.stat == "charge":
+		if str(e.get("nom_element", "")) == "":
+			return "⚠Charge"
+		return "⚠Charge %d/%d %s" % [int(e.get("cumul", 0)), int(e.get("seuil", 0)), str(e.nom_element)]
 	if int(e.get("tours", 0)) >= 99:
 		# Effet de panoplie : tout le combat, sans compteur.
 		var nom_p: String = {"regen": "Régén", "renvoi": "Épines"}.get(e.stat, Combattant.NOMS_STATS.get(e.stat, e.stat))
