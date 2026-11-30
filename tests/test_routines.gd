@@ -1,0 +1,200 @@
+extends SceneTree
+## Routines des habitants (SUIVI P-41) : chaque geste de donnees/routines.json joue une animation
+## de la bibliothèque humanoïde ; chaque habitant décrit existe dans une zone ; ses étapes sont des
+## points libres (ni mur ni meuble solide) à moins de 8 m de sa place. Un vrai habitant du hameau,
+## posé dans Souchebrune, marche jusqu'à sa première étape et y joue son geste de métier ; quand le
+## héros approche, il s'arrête et se tourne vers lui.
+## Lancer : godot --headless --path . -s tests/test_routines.gd
+## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Ne touche ni à la sauvegarde ni aux options.
+
+const ZONES := ["res://scenes/zones/souchebrune.tscn", "res://scenes/zones/route.tscn"]
+
+var echecs: PackedStringArray = []
+var nb := 0
+var D
+var Gestes
+var Pnj
+var Pas
+var _image := 0
+var _zones: Array = []
+var _heros: CharacterBody3D = null
+
+
+func verifier(nom: String, ok: bool, detail := "") -> void:
+	nb += 1
+	print(("OK     " if ok else "ÉCHEC  ") + nom + ("" if detail == "" else "  (" + detail + ")"))
+	if not ok:
+		echecs.append(nom)
+
+
+func _initialize() -> void:
+	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
+	load("res://scripts/systeme/partie.gd")._charge = true  # pas la vraie sauvegarde : les drapeaux du test comptent
+	D = load("res://scripts/systeme/donnees.gd")
+	Gestes = load("res://scripts/monde/gestes.gd")
+	Pnj = load("res://scripts/monde/pnj.gd")
+	Pas = load("res://scripts/monde/pas.gd")
+	D.assurer()
+	var gestes: Dictionary = D.table("routines", "gestes")
+	verifier("Des gestes de métier existent", gestes.size() >= 6, str(gestes.size()))
+	for g in gestes:
+		var anim := str(Gestes.animation(g))
+		verifier("Geste « %s » : animation connue (%s)" % [g, anim], anim in Gestes.CONNUES)
+	# Les noms connus de la bibliothèque sont bien ceux du fichier importé.
+	var source = load(Gestes.ANIMATIONS)
+	var lecteur: AnimationPlayer = source.instantiate().find_child("AnimationPlayer", true, false) if source else null
+	var manquent: PackedStringArray = []
+	for a in Gestes.CONNUES:
+		if lecteur == null or not lecteur.has_animation(a):
+			manquent.append(a)
+	verifier("La bibliothèque humanoïde a toutes les animations connues", manquent.is_empty(), ", ".join(manquent))
+	if lecteur:
+		var racine := lecteur.owner if lecteur.owner else lecteur
+		racine.free()
+
+	var sources := ""
+	for f in DirAccess.get_files_at("res://scripts/monde/zones"):
+		if f.ends_with(".gd"):
+			sources += FileAccess.get_file_as_string("res://scripts/monde/zones/" + f)
+	var habitants: Dictionary = D.table("routines", "habitants")
+	verifier("Des habitants ont une routine", habitants.size() >= 5, str(habitants.size()))
+	for qui in habitants:
+		verifier("%s : existe dans une zone" % qui, sources.contains('"%s"' % qui))
+		var e = habitants[qui]
+		var etapes: Array = e.get("etapes", []) if e is Dictionary else e
+		var fautes: PackedStringArray = []
+		for x in etapes:
+			if not (x is Dictionary and x.get("vers") is Array and x.vers.size() == 2):
+				fautes.append("étape sans « vers »")
+			elif not gestes.has(str(x.get("geste", ""))):
+				fautes.append("geste inconnu « %s »" % x.get("geste", ""))
+			elif not (x.get("duree") is Array and x.duree.size() == 2 and float(x.duree[0]) > 0.0 and float(x.duree[1]) >= float(x.duree[0])):
+				fautes.append("durée invalide")
+		verifier("%s : %d étapes valides" % [qui, etapes.size()], etapes.size() >= 2 and fautes.is_empty(), ", ".join(fautes))
+
+
+func _process(delta: float) -> bool:
+	_image += 1
+	if _image == 1:
+		var Partie = load("res://scripts/systeme/partie.gd")
+		Partie.drapeaux["joran_aren"] = "rentrer"  # Joran au hameau, pour vérifier sa routine aussi
+		var faux := GDScript.new()
+		faux.source_code = "extends CharacterBody3D\nvar bloque := false\n"
+		faux.reload()
+		_heros = faux.new()
+		_heros.position = Vector3(0.0, 0.0, 500.0)  # loin de tout le monde
+		root.add_child(_heros)
+		_heros.add_to_group("heros")
+		# Les zones se construisent sur place, sans reprendre la zone de la sauvegarde.
+		load("res://scripts/monde/zone_base.gd")._demarre = true
+		for chemin in ZONES:
+			var z: Node3D = load(chemin).instantiate()
+			z.position = Vector3(200.0 * _zones.size(), 0.0, 0.0)
+			root.add_child(z)
+			_zones.append(z)
+		return false
+	if _image == 2:
+		# Chaque zone crée son héros : on les écarte, seul le faux héros du test compte.
+		for z in _zones:
+			if z.heros:
+				z.heros.remove_from_group("heros")
+				z.heros.global_position = Vector3(-500.0, 0.0, -500.0)
+	if _image < 4:
+		return false  # les corps entrent dans l'espace physique
+	if _image == 4:
+		_verifier_points()
+		_simuler()
+		print("%d tests, %d échec(s)" % [nb, echecs.size()])
+		quit(1 if echecs.size() > 0 else 0)
+	return false
+
+
+func _habitants() -> Array:
+	var l: Array = []
+	for z in _zones:
+		for n in z.find_children("*", "Node3D", true, false):
+			if n.get_script() == Pnj:
+				l.append(n)
+	return l
+
+
+func _verifier_points() -> void:
+	var avec := 0
+	for p in _habitants():
+		if p.etapes.is_empty():
+			continue
+		avec += 1
+		var fautes: PackedStringArray = []
+		var zone: Node3D = p.get_parent()
+		var ex: Array[RID] = Pas._exclus(p)
+		for x in p.etapes:
+			var local := Vector3(float(x.vers[0]), 0.0, float(x.vers[1]))
+			if local.distance_to(p._origine) > 8.0:
+				fautes.append("%s à %.1f m de sa place" % [str(x.vers), local.distance_to(p._origine)])
+			if Pas.dans_un_solide(zone.get_world_3d(), zone.to_global(local) + Vector3(0.0, 0.9, 0.0), Pas.RAYON, ex):
+				fautes.append("%s dans un solide" % str(x.vers))
+		verifier("%s : étapes libres et proches" % p.nom, fautes.is_empty(), ", ".join(fautes))
+	verifier("Habitants avec routine posés dans le hameau et sur la route", avec >= 6, str(avec))
+
+
+func _simuler() -> void:
+	var tobie = null
+	for p in _habitants():
+		if p.nom == "Tobie, bûcheron":
+			tobie = p
+	verifier("Tobie est au hameau, avec un modèle humanoïde", tobie != null and tobie.visuel != null)
+	if tobie == null:
+		return
+	var premiere: Dictionary = tobie.etapes[0]
+	var but := Vector3(float(premiere.vers[0]), tobie.position.y, float(premiere.vers[1]))
+	var marche := false
+	for i in 400:  # 20 s au plus
+		tobie._process(0.05)
+		marche = marche or tobie._joue == "Walk"
+		if not tobie._en_route:
+			break
+	verifier("Tobie marche jusqu'à sa première étape", marche and tobie.position.distance_to(but) < 0.2,
+		"%.2f m du but" % tobie.position.distance_to(but))
+	var attendu: String = "gestes/" + Gestes.animation(str(premiere.geste))
+	var lecteur: AnimationPlayer = tobie.visuel.get_meta("animations")
+	verifier("Tobie y joue son geste de métier (%s)" % attendu, tobie._joue == attendu
+		and lecteur.current_animation == attendu, "%s / %s" % [tobie._joue, lecteur.current_animation])
+	# Le geste anime vraiment le squelette (les pistes visent ses os).
+	var anim: Animation = lecteur.get_animation(attendu)
+	var vise := 0
+	for t in anim.get_track_count():
+		if lecteur.get_node(lecteur.root_node).get_node_or_null(NodePath(str(anim.track_get_path(t)).get_slice(":", 0))) is Skeleton3D:
+			vise += 1
+	verifier("Le geste vise les os du squelette", vise >= 20, "%d pistes" % vise)
+	# Le héros approche par derrière : Tobie pose son ouvrage et se tourne vers lui.
+	var derriere: Vector3 = tobie.global_position - tobie.global_transform.basis.z * 2.5
+	_heros.global_position = derriere
+	for i in 40:
+		tobie._process(0.05)
+	var vers: Vector3 = (derriere - tobie.global_position)
+	vers.y = 0.0
+	var face: Vector3 = tobie.global_transform.basis.z
+	face.y = 0.0
+	verifier("Le héros approche : Tobie se tourne vers lui", face.normalized().dot(vers.normalized()) > 0.9,
+		"%.2f" % face.normalized().dot(vers.normalized()))
+	verifier("… et pose son ouvrage", tobie._joue == "Idle", tobie._joue)
+	# Le héros s'en va : il reprend son geste.
+	_heros.global_position = Vector3(0.0, 0.0, 500.0)
+	tobie._process(0.05)
+	verifier("Le héros parti, Tobie reprend son geste", tobie._joue == attendu, tobie._joue)
+	# Le geste fini, il passe à l'étape suivante et s'y rend.
+	var avant: Vector3 = tobie.position
+	for i in 300:
+		tobie._process(0.05)
+		if tobie._etape == 1:
+			break
+	for i in 10:
+		tobie._process(0.05)
+	verifier("Le geste fini, Tobie part vers son étape suivante", tobie._etape == 1 and tobie._en_route
+		and tobie.position.distance_to(avant) > 0.1, "étape %d" % tobie._etape)
+	# Un modèle à l'autre squelette (Mère Hulotte) ne joue pas les gestes : son corps se tordrait.
+	for p in _habitants():
+		if p.nom.begins_with("Mère Hulotte"):
+			verifier("Mère Hulotte (autre squelette) refuse les gestes, garde son repos",
+				not Gestes.jouer(p.visuel, "Interact"))

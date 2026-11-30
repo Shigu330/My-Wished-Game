@@ -2,6 +2,9 @@ extends Node3D
 ## Personnage non joueur : quand le héros est proche, « interagir » lance son dialogue.
 
 const Pas := preload("res://scripts/monde/pas.gd")
+const Gestes := preload("res://scripts/monde/gestes.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Partie := preload("res://scripts/systeme/partie.gd")
 
 @export var nom := "Inconnu"
 @export var lignes: PackedStringArray = []
@@ -17,6 +20,17 @@ var errance := 0.0
 ## Le modèle 3D animé (s'il y en a un) : il marche quand il se promène.
 var visuel: Node3D = null
 var _marche := false
+## Routine de métier (donnees/routines.json › habitants) : étapes jouées en boucle.
+var etapes: Array = []
+var _etape := 0
+var _en_route := true
+var _reste := 0.0
+## Ce que joue le modèle en ce moment (« Idle », « Walk » ou « gestes/… »).
+var _joue := ""
+## Ce que le geste en cours a lancé (pour le reprendre quand le héros s'éloigne).
+var _attendu := ""
+## Distance à laquelle un habitant remarque le héros et se tourne vers lui.
+const REGARD_HEROS := 3.5
 
 ## Le HUD d'exploration affiche l'invite en bas de l'écran : plus de texte au-dessus de la tête.
 static var invites_hud := false
@@ -48,6 +62,7 @@ func _ready() -> void:
 	add_child(zone)
 	zone.body_entered.connect(_on_entree)
 	zone.body_exited.connect(_on_sortie)
+	etapes = routine(nom)
 	_ready_anim()
 
 	if hauteur_nom > 0.0:
@@ -81,6 +96,18 @@ func _ready() -> void:
 	add_child(_invite)
 
 
+## Les étapes de la routine d'un habitant, ou [] s'il n'en a pas (ou si sa condition manque).
+## Une entrée est une liste d'étapes, ou {"si_valeur": [drapeau, valeur], "etapes": [...]}.
+static func routine(qui: String) -> Array:
+	var e = Donnees.table("routines", "habitants").get(qui, [])
+	if e is Dictionary:
+		var si = e.get("si_valeur", [])
+		if si is Array and si.size() == 2 and str(Partie.drapeaux.get(str(si[0]), "")) != str(si[1]):
+			return []
+		e = e.get("etapes", [])
+	return e if e is Array else []
+
+
 func _ready_anim() -> void:
 	_anim("Idle")
 	var lecteur: AnimationPlayer = visuel.get_meta("animations") if visuel and visuel.has_meta("animations") else null
@@ -92,6 +119,7 @@ func _ready_anim() -> void:
 func _anim(role: String) -> void:
 	if visuel == null or not visuel.has_meta("animations"):
 		return
+	_joue = role
 	if visuel.has_meta("noms_animations"):
 		load("res://scripts/monde/modeles.gd").jouer(visuel, role)
 		return
@@ -101,9 +129,71 @@ func _anim(role: String) -> void:
 
 
 func _marcher(oui: bool) -> void:
-	if oui != _marche:
+	if oui != _marche or (not oui and _joue != "Idle" and _joue != ""):
 		_marche = oui
 		_anim("Walk" if oui else "Idle")
+
+
+## Joue le geste de métier (ou reste au repos si le modèle ne sait pas le faire).
+func _geste(geste: String) -> void:
+	_marche = false
+	var anim := Gestes.animation(geste)
+	if anim == "Idle" or not Gestes.jouer(visuel, anim):
+		_anim("Idle")
+	else:
+		_joue = "gestes/" + anim
+	_attendu = _joue
+
+
+func _tourner_vers(cible: Vector3, delta: float) -> void:
+	var d := cible - global_position
+	d.y = 0.0
+	if d.length() > 0.05:
+		var angle: float = atan2(d.x, d.z) - (get_parent().global_rotation.y if get_parent() is Node3D else 0.0)
+		rotation.y = lerp_angle(rotation.y, angle, minf(1.0, delta * 4.0))
+
+
+func _heros_proche() -> Node3D:
+	if _heros != null and is_instance_valid(_heros):
+		return _heros
+	var h := get_tree().get_first_node_in_group("heros") as Node3D if is_inside_tree() else null
+	if h and global_position.distance_to(h.global_position) < REGARD_HEROS:
+		return h
+	return null
+
+
+func _point(v) -> Vector3:
+	return Vector3(float(v[0]), position.y, float(v[1])) if v is Array and v.size() >= 2 else position
+
+
+## Une étape de la routine : marcher jusqu'au point, puis faire le geste un moment.
+func _routine(delta: float) -> void:
+	var e: Dictionary = etapes[_etape % etapes.size()]
+	if _en_route:
+		var d := _point(e.get("vers")) - position
+		d.y = 0.0
+		var voulu := d.normalized() * minf(0.9 * delta, d.length())
+		var fait := Vector3.ZERO if d.length() < 0.1 else Pas.avancer(self, voulu)
+		_bloque = _bloque + delta if fait.length() < voulu.length() * 0.3 else 0.0
+		if d.length() >= 0.1 and _bloque < 1.0:
+			_marcher(true)
+			rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), minf(1.0, delta * 5.0))
+			return
+		# Arrivé (ou bloqué une seconde : il fait son geste là où il est).
+		_bloque = 0.0
+		_en_route = false
+		var duree = e.get("duree", [3, 5])
+		_reste = _hasard.randf_range(float(duree[0]), float(duree[1])) if duree is Array and duree.size() == 2 else 4.0
+		_geste(str(e.get("geste", "attendre")))
+		return
+	if e.has("regard") and get_parent() is Node3D:
+		_tourner_vers((get_parent() as Node3D).to_global(_point(e.get("regard"))), delta)
+	if _joue != _attendu:
+		_geste(str(e.get("geste", "attendre")))
+	_reste -= delta
+	if _reste <= 0.0:
+		_etape = (_etape + 1) % etapes.size()
+		_en_route = true
 
 
 ## Plusieurs personnages ou lieux à portée : seul le plus proche du héros répond à la
@@ -136,6 +226,17 @@ func _process(delta: float) -> void:
 		if c is MeshInstance3D:
 			c.scale = Vector3(1.0, 1.0 + sin(_temps * 1.8 + _origine.x) * 0.018, 1.0)
 			break
+	# Le héros approche : l'habitant pose ce qu'il fait et se tourne vers lui.
+	var proche := _heros_proche()
+	if proche != null and not _parle:
+		_marcher(false)
+		_tourner_vers(proche.global_position, delta)
+		if not etapes.is_empty() and not _en_route:
+			_reste = maxf(_reste, 1.0)
+		return
+	if not etapes.is_empty() and not _parle:
+		_routine(delta)
+		return
 	if errance <= 0.0 or _parle or _heros != null:
 		_marcher(false)
 		return
