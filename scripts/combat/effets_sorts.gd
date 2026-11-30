@@ -92,17 +92,26 @@ static func _retirer_apres(fx: Node3D, duree: float) -> void:
 	var arbre := fx.get_tree()
 	if arbre == null:
 		return
-	var t := arbre.create_timer(duree, true, false, false)
-	t.timeout.connect(func():
-		if not is_instance_valid(fx):
-			return
-		if "emitting" in fx and _a_anim(fx, "close"):
-			fx.emitting = false
-			arbre.create_timer(0.6).timeout.connect(func():
-				if is_instance_valid(fx):
-					fx.queue_free())
-		else:
-			fx.queue_free())
+	# Référence faible : la lambda ne garde pas l'effet, qui peut être libéré avec l'arène avant la fin du minuteur.
+	var ref := weakref(fx)
+	arbre.create_timer(duree, true, false, false).timeout.connect(_fermer.bind(ref, arbre))
+
+
+static func _fermer(ref: WeakRef, arbre: SceneTree) -> void:
+	var fx := ref.get_ref() as Node3D
+	if fx == null or not is_instance_valid(fx):
+		return
+	if "emitting" in fx and _a_anim(fx, "close"):
+		fx.emitting = false
+		arbre.create_timer(0.6).timeout.connect(_liberer.bind(ref))
+	else:
+		fx.queue_free()
+
+
+static func _liberer(ref: WeakRef) -> void:
+	var fx := ref.get_ref() as Node
+	if fx != null and is_instance_valid(fx):
+		fx.queue_free()
 
 
 static func _centre(noeud: Node3D) -> Vector3:
