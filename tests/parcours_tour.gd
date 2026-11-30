@@ -113,6 +113,8 @@ func _attendre_scene(chemin: String, heros := true) -> bool:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 60000:
 		await process_frame
+		# Le jeu réapplique ses options (dont la vsync) au chargement : on la recoupe.
+		_sans_vsync()
 		var sc = current_scene
 		if sc and sc.scene_file_path == chemin and (not heros or sc.get("heros") != null):
 			await create_timer(1.0).timeout
@@ -144,9 +146,10 @@ func _niveau(niv_h: int, niv_c: int) -> void:
 ## Session Windows verrouillée ou fenêtre en arrière-plan : la vsync s'y cale sur un affichage endormi
 ## (environ 7 images par seconde, mesuré sur le PC le 30/11), et les combats ×4 dépassent leurs 90 s.
 ## On coupe la vsync et on plafonne à 60 images par seconde, EN MÉMOIRE seulement (options.json n'est
-## jamais écrit). Rappelé à chaque étage, au cas où les options du jeu seraient réappliquées.
+## jamais écrit). Rappelé à chaque image des attentes et des combats : le jeu réapplique ses options
+## (Outils → Options.appliquer) au chargement, ce qui remettait la vsync (mesuré au parcours du 30/11).
 func _sans_vsync() -> void:
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 60
 
@@ -291,6 +294,7 @@ func _jouer_arene(arene, t0: int, capture: String) -> Dictionary:
 		# L'arène remet sa vitesse (lue dans les options) après chaque ralenti : on remet ×4.
 		if Engine.time_scale == 1.0:
 			Engine.time_scale = 4.0
+		_sans_vsync()
 		if arene._c_au_menu != null and arene._c_au_menu != dernier:
 			dernier = arene._c_au_menu
 			arene.soumettre_action(arene._action_auto(dernier))
