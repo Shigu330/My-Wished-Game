@@ -12,6 +12,8 @@
 ## notés « Combat imprévu », puis le parcours reprend.
 ## Sortie dans <dossier> : une capture par tronçon (etageN_<tronçon>.png), une par combat (combat_<groupe>.png),
 ## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de godot.log).
+## Vsync coupée en mémoire et 60 images par seconde au plus : le parcours tourne à la même vitesse, PC
+## verrouillé ou non (options.json n'est jamais écrit).
 ## Garde-fous : 60 s par chargement, 90 s par combat, PARCOURS_MINUTES au total. Une défaite est notée,
 ## le combat est rejoué une fois, puis le mode dieu est activé pour la suite (noté).
 ## Partie neuve en mémoire seulement : sans_sauvegarde, emplacement 9 ; le combat automatique est forcé
@@ -139,7 +141,19 @@ func _niveau(niv_h: int, niv_c: int) -> void:
 	P.pv_manquants = {}
 
 
+## Session Windows verrouillée ou fenêtre en arrière-plan : la vsync s'y cale sur un affichage endormi
+## (environ 7 images par seconde, mesuré sur le PC le 30/11), et les combats ×4 dépassent leurs 90 s.
+## On coupe la vsync et on plafonne à 60 images par seconde, EN MÉMOIRE seulement (options.json n'est
+## jamais écrit). Rappelé à chaque étage, au cas où les options du jeu seraient réappliquées.
+func _sans_vsync() -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 60
+
+
 func _derouler() -> void:
+	_sans_vsync()
+	_ecrire("Vsync coupée en mémoire, 60 images par seconde au plus (fenêtre au premier plan : %s)" % str(DisplayServer.window_is_focused()))
 	var etages := [1, 2, 3, 4, 5, 6, 7]
 	if OS.get_environment("PARCOURS_ETAGES") != "":
 		etages = Array(OS.get_environment("PARCOURS_ETAGES").split(",", false)).map(func(x): return int(x))
@@ -150,6 +164,7 @@ func _derouler() -> void:
 			bloquages += 1
 			break
 		P.drapeaux["vu_etage_%d" % n] = true
+		_sans_vsync()
 		var scene := "res://scenes/etages/etage_%d.tscn" % n
 		var t0 := Time.get_ticks_msec()
 		P.a_une_position = false
