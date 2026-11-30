@@ -1,25 +1,25 @@
 {
-	"_info": "Musiques et bruitages. Chaque id renvoie à un fichier de assets/audio/musique/ ou assets/audio/effets/ (extension .ogg, .mp3 ou .wav, essayées dans cet ordre). Fichier absent = silence, sans erreur. Les mods peuvent remplacer un fichier ou changer l'id joué par un lieu. volume en dB.",
+	"_info": "Musiques et bruitages. Chaque id renvoie à un fichier de assets/audio/musique/ ou assets/audio/effets/ (extension .ogg, .mp3 ou .wav, essayées dans cet ordre). Fichier absent = silence, sans erreur. Le dossier musique/alkakrab/ contient le pack JRPG d'AlkaKrab (boucles) ; les anciens fichiers restent là pour les mods et les lieux. Les mods peuvent remplacer un fichier ou changer l'id joué par un lieu. volume en dB.",
 	"_lieux": "Musique des zones à part (hors carte d'étage) : chemin de la scène -> id de musique. Les tronçons d'un étage prennent la leur dans etages.json (« musique »).",
 	"lieux": {
 		"res://scenes/zones/montee.tscn": "montee"
 	},
 	"musiques": {
-		"titre":      {"fichier": "titre",       "volume": -4},
-		"hameau":     {"fichier": "hameau",      "volume": -6},
-		"racines":    {"fichier": "racines",     "volume": -6},
+		"titre":      {"fichier": "alkakrab/immortal_dream",       "volume": -4},
+		"hameau":     {"fichier": "alkakrab/moonlit_journey",      "volume": -6},
+		"racines":    {"fichier": "alkakrab/whispers_beyond",     "volume": -6},
 		"montee":     {"fichier": "montee",      "volume": -6},
-		"combat":     {"fichier": "combat",      "volume": -5},
-		"gardien":    {"fichier": "gardien",     "volume": -4},
+		"combat":     {"fichier": "alkakrab/echoed_blades",      "volume": -5},
+		"gardien":    {"fichier": "alkakrab/harmony_blades",     "volume": -4},
 		"victoire":   {"fichier": "victoire",    "volume": -4, "boucle": false},
 		"defaite":    {"fichier": "defaite",     "volume": -4, "boucle": false},
-		"bassins":    {"fichier": "bassins",     "volume": -6},
-		"etage_3":    {"fichier": "etage_3",     "volume": -6},
-		"etage_4":    {"fichier": "etage_4",     "volume": -6},
-		"etage_5":    {"fichier": "etage_5",     "volume": -6},
-		"etage_6":    {"fichier": "etage_6",     "volume": -6},
-		"etage_7":    {"fichier": "etage_7",     "volume": -6},
-		"fin":        {"fichier": "fin",         "volume": -4}
+		"bassins":    {"fichier": "alkakrab/azure_memories",     "volume": -6},
+		"etage_3":    {"fichier": "alkakrab/eternal_mists",     "volume": -6},
+		"etage_4":    {"fichier": "alkakrab/frostfire_tales",     "volume": -6},
+		"etage_5":    {"fichier": "alkakrab/celestial_path",     "volume": -6},
+		"etage_6":    {"fichier": "alkakrab/starfall_dreams",     "volume": -6},
+		"etage_7":    {"fichier": "alkakrab/divine_echo",     "volume": -6},
+		"fin":        {"fichier": "alkakrab/echoes_of_the_past",         "volume": -4}
 	},
 	"effets": {
 		"ui_deplacer":  {"fichier": "ui_deplacer",  "volume": -14},
