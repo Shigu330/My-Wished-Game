@@ -169,7 +169,7 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 	var p3 := Portrait3D.new()
 	p3.poids_largeur = 0.55
 	p3.recul = 1.2
-	p3.remonter = 0.08
+	p3.remonter = 0.10
 	cadre.add_child(p3)
 	p3.montrer_heros(id)
 	var cr: Dictionary = Partie.creature(id)
