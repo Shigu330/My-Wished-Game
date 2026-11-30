@@ -454,6 +454,13 @@ func _maj_portrait() -> void:
 	else:
 		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
+	# Traits individuels de la créature (et variante de pelage), s'il y en a.
+	if e.creature and _c[e.cle].has("etat"):
+		var traits := Creature.description_traits(_c[e.cle].etat)
+		if traits != "":
+			var lt := _label(traits, 14, Charte.couleur("cristal"))
+			lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_portrait.add_child(lt)
 	# Les mêmes jauges pour tous : PV (les blessures restent entre les combats), puis XP.
 	var pv := _pv(e, c.pv_max)
 	var ratio := float(pv) / float(maxi(1, c.pv_max))
@@ -1026,6 +1033,9 @@ func _onglet_evolution() -> void:
 	var a := Creature.animal(etat.animal)
 	_contenu.add_child(_label("%s · niveau %d · stade %d · affinité %s" % [a.get("nom", etat.animal), int(etat.niveau), Creature.stade(etat),
 		Elements.nom(str(a.get("affinite", "neutre")))], 14, Charte.couleur("brume")))
+	var traits_ev := Creature.description_traits(etat)
+	if traits_ev != "":
+		_contenu.add_child(_label(traits_ev, 14, Charte.couleur("cristal")))
 	var desc := _label(Creature.description_evolution(etat), 15, Charte.couleur("or_pale"))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_contenu.add_child(desc)
