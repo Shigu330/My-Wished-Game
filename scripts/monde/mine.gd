@@ -209,6 +209,7 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 	trou.scale = Vector3(rayons.x, 1.0, rayons.y)
 	trou.position = centre + Vector3(0.0, 0.03, 0.0)
 	trou.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trou.set_meta("surface_bloquante", true)
 	zone.add_child(trou)
 	var dedans := func(q: Vector3) -> bool:
 		return Vector2((q.x - centre.x) / rayons.x, (q.z - centre.z) / rayons.y).length() < 1.0

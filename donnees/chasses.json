@@ -497,10 +497,7 @@
 		},
 		"sentinelle": {
 			"zone": "gouffre",
-			"pos": [
-				-20,
-				-20
-			]
+			"pos": [-27, -16]
 		},
 		"runiste": {
 			"zone": "fracture_carreau",

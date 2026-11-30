@@ -128,8 +128,14 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		if n:
 			n.get_parent().remove_child(n)
 			n.free()
+	# « sans_surfaces » : des matières du modèle à retirer (ex. les fleurs d'un buisson, SUIVI P-76).
+	var sans: Array = e.get("sans_surfaces", [])
+	if not sans.is_empty():
+		for mi in modele.find_children("*", "MeshInstance3D", true, false):
+			_retirer_surfaces(mi as MeshInstance3D, sans)
 	var racine := Node3D.new()
 	racine.name = nom.capitalize().replace(" ", "")
+	racine.set_meta("modele", nom)  # le nom se perd entre frères homonymes ; la meta reste (tests)
 	racine.add_child(modele)
 	# On redresse d'abord (autour de X), puis on tourne vers l'avant (autour de Y).
 	modele.basis = Basis(Vector3.UP, deg_to_rad(float(e.get("rotation_y", 0.0)))) \
@@ -163,6 +169,25 @@ static var _maillages := {}
 
 ## Maillages stylisés d'un modèle, pour un MultiMesh (herbes, fleurs, lisière) :
 ## [[maillage, transformation dans le modèle], …]. Vide si le modèle manque.
+## Retire d'un maillage les surfaces dont la matière porte un de ces noms.
+static func _retirer_surfaces(mi: MeshInstance3D, noms: Array) -> void:
+	var source := mi.mesh as ArrayMesh
+	if source == null:
+		return
+	var garder: Array = []
+	for i in source.get_surface_count():
+		var mat := source.surface_get_material(i)
+		if mat == null or not mat.resource_name in noms:
+			garder.append(i)
+	if garder.size() == source.get_surface_count():
+		return
+	var neuf := ArrayMesh.new()
+	for i in garder:
+		neuf.add_surface_from_arrays(source.surface_get_primitive_type(i), source.surface_get_arrays(i))
+		neuf.surface_set_material(neuf.get_surface_count() - 1, source.surface_get_material(i))
+	mi.mesh = neuf
+
+
 static func maillages(nom: String, variante := 0, reglages := {}) -> Array:
 	var cle := "%s|%d|%s" % [nom, variante, str(reglages)]
 	if _maillages.has(cle):

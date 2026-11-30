@@ -25,6 +25,18 @@ func _ready() -> void:
 	add_to_group("heros")
 
 
+## Tourne le héros et la caméra vers « dir » (à plat), sans transition : à l'arrivée dans une zone,
+## on regarde vers l'intérieur, dos au passage d'où l'on vient (SUIVI P-73).
+func regarder_vers(dir: Vector3) -> void:
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	dir = dir.normalized()
+	if modele:
+		modele.rotation.y = atan2(dir.x, dir.z)
+	load("res://scripts/joueur/camera_suivi.gd").angle = atan2(-dir.x, -dir.z)
+
+
 func _physics_process(delta: float) -> void:
 	var entree := Input.get_vector("gauche", "droite", "haut", "bas")
 	if bloque:

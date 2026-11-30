@@ -4,6 +4,8 @@ extends "res://scripts/monde/zone_base.gd"
 ## le cristal est la sève du monde, et c'est leur machine qui a causé la Grande Cendrée.
 ## Le dilemme de l'étage se joue au cœur de l'Archive : que faire de la vérité ?
 
+## Le coffre, contre la paroi ouest : aucun rocher dessus (SUIVI P-75).
+const COFFRE := Vector3(-26.0, 0.0, -12.0)
 const Mine := preload("res://scripts/monde/mine.gd")
 const Quetes := preload("res://scripts/systeme/quetes.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
@@ -38,7 +40,7 @@ func _construire_decor() -> void:
 	_ruines()
 	for k in 28:
 		var p := Vector3(h.randf_range(-27.0, 27.0), 0.0, h.randf_range(-27.0, 27.0))
-		if sur_chemin(p, 2.5) or pres_du_coeur(p, 4.0) or p.distance_to(CERCLE) < 12.0 or p.distance_to(Vector3(-20.0, 0.0, 18.0)) < 11.0 or p.distance_to(Vector3(14.0, 0.0, 16.0)) < 8.0:
+		if sur_chemin(p, 2.5) or pres_du_coeur(p, 4.0) or p.distance_to(CERCLE) < 12.0 or p.distance_to(Vector3(-20.0, 0.0, 18.0)) < 11.0 or p.distance_to(Vector3(14.0, 0.0, 16.0)) < 8.0 or p.distance_to(COFFRE) < 3.0:
 			continue
 		if k % 3 == 0:
 			_poser("pierre_taillee", p, h.randf() * TAU)
@@ -49,7 +51,7 @@ func _construire_decor() -> void:
 	_plume("archive_plume", Vector3(-26.0, 0.0, -26.0))
 	_elite("archive_eveille", Vector3(-24.0, 0.0, 4.0), "eveille_archive", {"pano_plume_tete": 1, "grand_baume": 2, "eclats": 240, "arc_nuages": 1})
 	_gravure("archive", CERCLE + Vector3(10.0, 0.0, 0.5), -PI / 2.0)
-	_coffre("archive", Vector3(-26.0, 0.0, -12.0), {"parchemin_phenix": 1, "grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
+	_coffre("archive", COFFRE, {"parchemin_phenix": 1, "grand_baume": 2, "remede": 2, "eclats": 240}, PI / 2.0)
 	_feu_de_camp(Vector3(20.0, 0.0, 2.0))
 	_ajouter_passage(Vector3(28.5, 1.0, -6.0), Vector3(2.0, 2.0, 4.0), VEILLEURS, "depuis_archive", "Sanctuaire des Veilleurs")
 	# Le passage caché de l'étage (fragment de sceau ou créature éveillée à l'élément).

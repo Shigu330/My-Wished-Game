@@ -63,7 +63,8 @@ static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 		detail.append("%s %.1f" % [e[0], (Time.get_ticks_usec() - t0) / 1000.0])
 		if etale:
 			await zone.get_tree().process_frame
-	Journal.info("Mesure vie %s (ms) : %s." % [zone.name, ", ".join(detail)])
+	if is_instance_valid(zone):
+		Journal.info("Mesure vie %s (ms) : %s." % [zone.name, ", ".join(detail)])
 
 
 # --- Placement ---
@@ -97,7 +98,7 @@ static func _libre(zone, p: Vector3) -> bool:
 	return true
 
 
-static func _multi(zone: Node3D, mesh: Mesh, transforms: Array) -> void:
+static func _multi(zone: Node3D, mesh: Mesh, transforms: Array, retenir := false) -> void:
 	if transforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -109,6 +110,9 @@ static func _multi(zone: Node3D, mesh: Mesh, transforms: Array) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if retenir:
+		# Les places restent lisibles sans rendu (en test headless, le MultiMesh ne les garde pas).
+		mi.set_meta("exemplaires", transforms.duplicate())
 	zone.add_child(mi)
 
 
@@ -133,7 +137,7 @@ static func _multi_modele(zone: Node3D, nom: String, places: Array, reglages := 
 			var liste: Array = []
 			for t in par_variante[v]:
 				liste.append((t as Transform3D) * local)
-			_multi(zone, paire[0], liste)
+			_multi(zone, paire[0], liste, bool(reglages.get("retenir", false)))
 	return true
 
 
@@ -315,6 +319,40 @@ static func _lisiere(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> v
 	_multi(zone, cone, cones)
 	_multi(zone, cone_2, cones_2)
 	_multi(zone, roche, roches)
+
+
+## Murets de rochers le long d'un bord fermé qui donne sur un tronçon voisin (SUIVI P-74) :
+## sans eux, le mur invisible coupait un sol qui continue (« bloqué par rien »).
+## segments : [[cote, debut, fin], …] le long du bord, en mètres.
+static func murets(zone: Node3D, segments: Array) -> void:
+	if segments.is_empty():
+		return
+	var demi: float = zone.taille_terrain / 2.0
+	var h := RandomNumberGenerator.new()
+	h.seed = hash(str(zone.get("id_troncon")) + "murets")
+	var places: Array = []
+	for s in segments:
+		var k: float = float(s[1]) + 0.7
+		while k <= float(s[2]) - 0.3:
+			var t := h.randf_range(0.9, 1.3)
+			var b := Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3(t * 1.2, t, t * 1.2))
+			places.append([h.randi(), Transform3D(b, _hors(str(s[0]), demi - 0.4, k))])
+			k += 1.5
+	# Sans les modèles (fichiers LFS absents : seul le pointeur est là), rien n'est posé : on retombe sur des sphères.
+	var avant := zone.get_child_count()
+	if _multi_modele(zone, "rocher", places, {"hauteur": 1.8, "retenir": true}) and zone.get_child_count() > avant:
+		return
+	var roche := SphereMesh.new()
+	roche.radius = 0.9
+	roche.height = 1.8
+	roche.radial_segments = 8
+	roche.rings = 5
+	roche.material = Silhouettes.materiau(Color(0.46, 0.45, 0.43))
+	var liste: Array = []
+	for p in places:
+		var t2: Transform3D = p[1]
+		liste.append(Transform3D(t2.basis, t2.origin + Vector3(0.0, 0.6, 0.0)))
+	_multi(zone, roche, liste, true)
 
 
 ## Point à la distance « d » du centre, du côté « cote », décalé de « k » le long du bord.

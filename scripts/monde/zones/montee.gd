@@ -227,6 +227,14 @@ func _palier(haut: Vector3, taille: Vector2, ouvertures: Dictionary) -> void:
 		if r:
 			r.position = p
 			corps.add_child(r)
+			# Un rocher se contourne (avant : le héros le traversait, SUIVI P-75).
+			var forme := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.55
+			cyl.height = 1.0
+			forme.shape = cyl
+			forme.position = p + Vector3(0.0, 0.5, 0.0)
+			corps.add_child(forme)
 	var griffe := Modeles.instancier("racine_vive", int(haut.z), {"hauteur": 1.4})
 	if griffe:
 		griffe.position = Vector3(-(demi.x - 1.0), 0.0, demi.y - 1.0)
@@ -366,9 +374,10 @@ func _enigme_lumiere() -> void:
 			"Un voile de sève durcie ferme la rampe. Au milieu, un œil d'ambre, éteint.",
 			"Il est tourné vers les cristaux.",
 		]), sortie + Vector3(0.0, 0.0, -0.8), "E : examiner", Callable(), 3.2)
-	# La gravure des bâtisseurs, et un coffre au coin nord-est.
+	# La gravure des bâtisseurs, au coin nord-est.
 	_gravure("montee", PALIER_3 + Vector3(3.3, 0.0, -3.4), PI)
-	_coffre("montee", PALIER_3 + Vector3(3.3, 0.0, 3.4), {"pano_ecorce_bijou": 1, "bandeau_brume": 1, "infusion_sureau": 1}, PI * 1.25)
+	# Le coffre, au nord, entre le rai et la gravure : loin des cristaux et du rocher du coin (P-75).
+	_coffre("montee", PALIER_3 + Vector3(0.9, 0.0, -3.5), {"pano_ecorce_bijou": 1, "bandeau_brume": 1, "infusion_sureau": 1}, 0.0)
 	_tracer_rai()
 
 

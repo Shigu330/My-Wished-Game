@@ -101,7 +101,10 @@ func _ready() -> void:
 	_chasses_zone()
 	Vie.peupler(self, hash(scene_file_path))
 	heros = _creer_heros()
+	var arrivee_nommee := Partie.arrivee != "" and points_arrivee.has(Partie.arrivee)
 	heros.global_position = _position_depart()
+	if arrivee_nommee:
+		heros.regarder_vers(sens_arrivee(heros.global_position - global_position))
 	_creer_camera(heros)
 	_creer_minimap()
 	_creer_sauvegarde_auto()
@@ -201,6 +204,30 @@ func recharger() -> void:
 ## À redéfinir dans chaque zone : arbres, rochers, PNJ, passages.
 func _construire_decor() -> void:
 	pass
+
+
+## Sens du regard à l'arrivée en « p » (repère de la zone), SUIVI P-73 : dos au passage le plus
+## proche (porte, montée, bord ouvert) à moins de 10 m, sinon vers le centre de la zone.
+func sens_arrivee(p: Vector3) -> Vector3:
+	p.y = 0.0
+	var demi := taille_terrain / 2.0
+	var proches: Array = []
+	for x in carte:
+		if x is Dictionary and str(x.get("type", "")) == "passage" and x.get("pos") is Vector3:
+			proches.append(x.pos as Vector3)
+	for o in _ouvertures:
+		var c := float(o.centre)
+		proches.append({"nord": Vector3(c, 0.0, -demi), "sud": Vector3(c, 0.0, demi), "ouest": Vector3(-demi, 0.0, c), "est": Vector3(demi, 0.0, c)}.get(str(o.cote), Vector3.ZERO))
+	var meilleur := 10.0
+	var dir := Vector3.ZERO
+	for q in proches:
+		var d: Vector3 = p - Vector3(q.x, 0.0, q.z)
+		if d.length() < meilleur and d.length() > 0.01:
+			meilleur = d.length()
+			dir = d
+	if dir == Vector3.ZERO and p.length() > 3.0:
+		dir = -p
+	return dir.normalized() if dir != Vector3.ZERO else Vector3.ZERO
 
 
 func _position_depart() -> Vector3:
@@ -395,6 +422,14 @@ func _ajouter_bordures() -> void:
 	var demi := taille_terrain / 2.0
 	var ouvertures: Array = _ouvertures.duplicate()
 	ouvertures.append_array(_bords_partages())
+	# Dans un étage, un côté sans lisière (un tronçon voisin derrière) mais fermé : on voit le mur.
+	var sans_lisiere: Array = []
+	if etage_parent != null:
+		var ext := cotes_exterieurs()
+		for cote in ["nord", "sud", "ouest", "est"]:
+			if not cote in ext:
+				sans_lisiere.append(cote)
+	var murets: Array = []
 	for cote in ["nord", "sud", "ouest", "est"]:
 		var segments := [[-demi, demi]]
 		for o in ouvertures:
@@ -430,6 +465,9 @@ func _ajouter_bordures() -> void:
 			forme.shape = boite
 			mur.add_child(forme)
 			add_child(mur)
+			if cote in sans_lisiere:
+				murets.append([cote, seg[0], seg[1]])
+	Vie.murets(self, murets)
 
 
 ## Taille des arbres par rapport aux personnages (1 = l'ancienne taille, pensée pour des capsules).
@@ -557,11 +595,28 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	carte.append({"type": "arbre", "pos": pos, "rayon": 0.95 * taille, "couleur": _couleur_de(feuille_mat)})
 
 
+## Un rocher se contourne : on ne le traverse pas (SUIVI P-75). Les petits cailloux restent franchissables.
+func _corps_roche(pos: Vector3, rayon: float) -> void:
+	if rayon < 0.5:
+		return
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = rayon * 0.7
+	cyl.height = maxf(rayon * 1.2, 0.8)
+	forme.shape = cyl
+	forme.position.y = cyl.height / 2.0
+	corps.add_child(forme)
+	corps.position = pos
+	add_child(corps)
+
+
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 	if pres_du_coeur(pos, 2.0):
 		return
 	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
 	var modele := Modeles.instancier("rocher", graine, {"hauteur": rayon * 1.3})
+	_corps_roche(pos, rayon)
 	if modele:
 		modele.position = pos + Vector3(0.0, -0.08, 0.0)
 		modele.rotation.y = float(graine % 628) / 100.0

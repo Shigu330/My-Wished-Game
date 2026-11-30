@@ -4,6 +4,8 @@ extends "res://scripts/monde/zone_base.gd"
 ## de roche, tient la voûte sur ses épaules. Après le combat : Libérer, Honorer ou Absorber.
 ## Puis l'escalier vers l'étage 4.
 
+## Le coffre de l'antre : aucun rocher dessus (SUIVI P-75).
+const COFFRE := Vector3(16.0, 0.0, 24.0)
 const Mine := preload("res://scripts/monde/mine.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const REFUGE := "res://scenes/zones/fracture_refuge.tscn"
@@ -55,7 +57,7 @@ func _construire_decor() -> void:
 		_colonne(p, roche_mat)
 	for k in 30:
 		var p := Vector3(h.randf_range(-28.0, 28.0), 0.0, h.randf_range(-15.0, 28.0))
-		if p.distance_to(MUR) < 13.0 or pres_du_coeur(p, 3.0) or p.distance_to(ESCALIER) < 6.0:
+		if p.distance_to(MUR) < 13.0 or pres_du_coeur(p, 3.0) or p.distance_to(ESCALIER) < 6.0 or p.distance_to(COFFRE) < 4.0:
 			continue
 		if k % 3 == 0:
 			Mine.cristaux(self, p, h, Color(0.90, 0.70, 0.42), 4, 1.2, true)
@@ -69,7 +71,7 @@ func _construire_decor() -> void:
 
 	_feu_de_camp(Vector3(-5.0, 0.0, -25.0))
 	_gravure("antre", MUR + Vector3(8.0, 0.0, -7.0), -0.7)
-	_coffre("antre", Vector3(16.0, 0.0, 24.0), {"pano_roc_bijou": 1, "grand_baume": 2, "remede": 2, "eclats": 150}, -PI * 0.75)
+	_coffre("antre", COFFRE, {"pano_roc_bijou": 1, "grand_baume": 2, "remede": 2, "eclats": 150}, -PI * 0.75)
 
 	_sorin()
 	_le_mur()

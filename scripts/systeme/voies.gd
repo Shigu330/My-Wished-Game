@@ -152,6 +152,14 @@ static func nom_rang(i: int) -> String:
 	return str(rangs[i].nom) if i >= 0 and i < rangs.size() else ""
 
 
+## Niveau du héros qui manque pour le rang suivant alors que la Maîtrise y est (0 sinon).
+static func attente_niveau(id: String, id_voie: String) -> int:
+	var suiv := rang_suivant(id, id_voie)
+	if suiv.is_empty() or maitrise(id, id_voie) < float(suiv.maitrise) or niveau(id) >= int(suiv.niveau):
+		return 0
+	return int(suiv.niveau)
+
+
 ## Prochain rang : {nom, maitrise, niveau} ou {} au maximum.
 static func rang_suivant(id: String, id_voie: String) -> Dictionary:
 	var rangs: Array = regles().get("rangs", [])
