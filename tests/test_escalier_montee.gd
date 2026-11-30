@@ -1,7 +1,8 @@
 extends SceneTree
 ## Lancer : godot --path . -s res://tests/test_escalier_montee.gd
 ## Monte tout l'escalier du sommet de la Montée en marchant (touche « gauche », vers l'ouest)
-## et vérifie qu'on arrive à l'écran de fin de la démo.
+## et vérifie qu'on arrive à l'écran de fin de la démo. Demande une fenêtre : le lanceur
+## (tests/lancer_tests.gd) ne le lance qu'avec --fenetre, sur le PC. Code de sortie 1 en cas de blocage.
 var n := 0
 var P
 var max_y := 0.0
@@ -21,7 +22,8 @@ func _process(_d):
 	if sc == null: return false
 	if sc.scene_file_path.ends_with("fin_demo.tscn"):
 		print("ESCALIER OK : fin de la démo atteinte (hauteur max %.2f, image %d)" % [max_y, n])
-		quit()
+		print("1 tests OK, 0 échec(s).")
+		quit(0)
 		return false
 	if not sc.scene_file_path.ends_with("montee.tscn") or sc.heros == null: return false
 	var h = sc.heros
@@ -35,5 +37,6 @@ func _process(_d):
 		max_y = maxf(max_y, h.global_position.y)
 	if n == 400:
 		print("ESCALIER BLOQUE : pos ", h.global_position, " hauteur max %.2f" % max_y)
-		quit()
+		print("0 tests OK, 1 échec(s).")
+		quit(1)
 	return false

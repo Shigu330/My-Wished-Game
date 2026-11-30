@@ -6,12 +6,16 @@ extends SceneTree
 ## héros approche, il s'arrête et se tourne vers lui.
 ## Lancer : godot --headless --path . -s tests/test_routines.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Sans les modèles Git LFS (copie du cloud), les tests qui animent un vrai modèle sont « SAUTÉS » :
+## comptés à part, jamais réussis (voir tests/lancer_tests.gd).
 ## Ne touche ni à la sauvegarde ni aux options.
 
 const ZONES := ["res://scenes/zones/souchebrune.tscn", "res://scenes/zones/route.tscn"]
 
 var echecs: PackedStringArray = []
 var nb := 0
+var sautes := 0
+var _sans_lfs := false
 var D
 var Gestes
 var Pnj
@@ -28,6 +32,17 @@ func verifier(nom: String, ok: bool, detail := "") -> void:
 		echecs.append(nom)
 
 
+## Un test qui a besoin d'un modèle absent (pointeur Git LFS) : noté à part, ni réussi ni en échec.
+func sauter(nom: String) -> void:
+	sautes += 1
+	print("SAUTÉ  " + nom + "  (modèles Git LFS absents)")
+
+
+## Vrai si les modèles 3D ne sont que des pointeurs Git LFS (copie sans LFS, cloud).
+static func lfs_absent(chemin: String) -> bool:
+	return FileAccess.get_file_as_string(chemin).begins_with("version https://git-lfs")
+
+
 func _initialize() -> void:
 	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
 	load("res://scripts/systeme/partie.gd")._charge = true  # pas la vraie sauvegarde : les drapeaux du test comptent
@@ -36,6 +51,7 @@ func _initialize() -> void:
 	Pnj = load("res://scripts/monde/pnj.gd")
 	Pas = load("res://scripts/monde/pas.gd")
 	D.assurer()
+	_sans_lfs = lfs_absent(Gestes.ANIMATIONS)
 	var gestes: Dictionary = D.table("routines", "gestes")
 	verifier("Des gestes de métier existent", gestes.size() >= 6, str(gestes.size()))
 	for g in gestes:
@@ -48,7 +64,10 @@ func _initialize() -> void:
 	for a in Gestes.CONNUES:
 		if lecteur == null or not lecteur.has_animation(a):
 			manquent.append(a)
-	verifier("La bibliothèque humanoïde a toutes les animations connues", manquent.is_empty(), ", ".join(manquent))
+	if _sans_lfs:
+		sauter("La bibliothèque humanoïde a toutes les animations connues")
+	else:
+		verifier("La bibliothèque humanoïde a toutes les animations connues", manquent.is_empty(), ", ".join(manquent))
 	if lecteur:
 		var racine := lecteur.owner if lecteur.owner else lecteur
 		racine.free()
@@ -105,7 +124,7 @@ func _process(delta: float) -> bool:
 	if _image == 4:
 		_verifier_points()
 		_simuler()
-		print("%d tests, %d échec(s)" % [nb, echecs.size()])
+		print("%d tests, %d échec(s), %d sauté(s)" % [nb, echecs.size(), sautes])
 		quit(1 if echecs.size() > 0 else 0)
 	return false
 
@@ -139,6 +158,15 @@ func _verifier_points() -> void:
 
 
 func _simuler() -> void:
+	if _sans_lfs:
+		for nom in ["Tobie est au hameau, avec un modèle humanoïde", "Tobie marche jusqu'à sa première étape",
+				"Tobie y joue son geste de métier", "Le geste vise les os du squelette",
+				"Le héros approche : Tobie se tourne vers lui", "… et pose son ouvrage",
+				"Le héros parti, Tobie reprend son geste", "Le geste fini, Tobie part vers son étape suivante",
+				"Mère Hulotte (autre squelette) refuse les gestes, garde son repos"]:
+			sauter(nom)
+		_verifier_retours_pc()
+		return
 	var tobie = null
 	for p in _habitants():
 		if p.nom == "Tobie, bûcheron":
@@ -238,7 +266,10 @@ func _verifier_retours_pc() -> void:
 	# 3. Mère Hulotte ne porte plus d'épée nue.
 	for p in _habitants():
 		if p.nom.begins_with("Mère Hulotte"):
-			verifier("Mère Hulotte n'a plus d'épée", p.visuel != null and p.visuel.find_child("Sword", true, false) == null)
+			if _sans_lfs:
+				sauter("Mère Hulotte n'a plus d'épée")
+			else:
+				verifier("Mère Hulotte n'a plus d'épée", p.visuel != null and p.visuel.find_child("Sword", true, false) == null)
 	# 4. Joran n'est plus désaturé (sa peau virait au gris-vert).
 	verifier("Joran garde ses couleurs", float(D.entree("modeles", "modeles", "pnj_joran").get("gris", 0.0)) == 0.0)
 	# 5. Maëlle travaille loin du Foyer (mur des trophées, lit).

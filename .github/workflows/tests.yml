@@ -1,0 +1,56 @@
+# Vérification automatique des tests (SUIVI P-46, audit global A-11).
+# Lance tests/lancer_tests.gd sur chaque PR et chaque push sur main, sans Git LFS
+# (les tests qui demandent les modèles 3D sont alors notés « sautés », jamais « réussis »).
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests Godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: "4.7-stable"
+    steps:
+      - name: Récupérer le dépôt (sans LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Godot en cache
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Télécharger Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot/godot
+
+      - name: Importer les ressources
+        run: ~/godot/godot --headless --import --path . > import.log 2>&1 || (tail -50 import.log; exit 1)
+
+      - name: Lancer tous les tests
+        run: ~/godot/godot --headless --path . -s tests/lancer_tests.gd -- --rapport=rapport_tests.md
+
+      - name: Résumé
+        if: always()
+        run: |
+          if [ -f rapport_tests.md ]; then
+            echo "## Tests" >> "$GITHUB_STEP_SUMMARY"
+            cat rapport_tests.md >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -25,6 +25,7 @@ Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (READ
 ## Tests et preuves
 
 - Chaque script `tests/*.gd` donne en en-tête sa commande de lancement : `godot --headless --path . -s tests/test_formules.gd`, captures `tests/capture_*.gd`, simulateur `tests/simulateur_equilibrage.gd`.
+- Tous les tests d'un coup : `godot --headless --path . -s tests/lancer_tests.gd` (`-- --fenetre` sur le PC pour ceux qui demandent une fenêtre). La vérification GitHub « Tests » le lance sur chaque PR (c'est le « on la teste » de la règle 9). Plancher du nombre de tests par fichier : `tests/plancher_tests.json`.
 - **Les tests sont le juge.** Leur nombre ne baisse jamais. Un test modifié, retiré ou affaibli demande une raison écrite dans la PR.
 - **On vérifie soi-même chaque capture** avant de la montrer : tous les angles, aucun objet qui traverse un corps.
 - Un compte rendu distingue trois niveaux : **produit** (le code existe), **testé** (tests ou captures passés, avec le résultat) et **validé en jeu**. « Validé en jeu » veut dire que le vrai jeu a été lancé, soit par l'IA elle-même (partie automatisée ou pilotée, captures vérifiées), soit par jonathan. On note toujours qui a fait l'essai.
