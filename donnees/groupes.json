@@ -90,6 +90,9 @@
 			"menace": "faible",
 			"max": 1
 		},
+		"flore_cerfs": {"nom": "Cerfs élaphes", "couleur": "#6f8f3a", "sauvage": true, "xp": 32, "ennemis": [{"animal": "cerf_elaphe", "niveau": 4}, {"animal": "cerf_elaphe", "niveau": 3}], "menace": "moderee", "max": 2},
+		"flore_ecureuils": {"nom": "Écureuils roux", "couleur": "#c0602a", "sauvage": true, "xp": 22, "ennemis": [{"animal": "ecureuil_roux", "niveau": 3}, {"animal": "ecureuil_roux", "niveau": 2}, {"animal": "ecureuil_roux", "niveau": 2}], "menace": "faible", "max": 3},
+		"flore_paresseux": {"nom": "Paresseux des mousses", "couleur": "#7a8a4a", "sauvage": true, "xp": 30, "ennemis": [{"animal": "paresseux", "niveau": 5}], "menace": "moderee", "max": 1},
 		"sangliers_sauvages": {
 			"nom": "Sangliers sauvages",
 			"couleur": "#b34773",

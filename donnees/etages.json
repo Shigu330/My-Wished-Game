@@ -76,6 +76,60 @@
 					"ordre": 6,
 					"sol": "#4e6a48",
 					"feuilles": 0.25
+				},
+				"fourres": {
+					"nom": "Fourrés de ronces",
+					"scene": "res://scenes/zones/sauvage/etage_1_fourres.tscn",
+					"origine": [-90, 0, 30],
+					"taille": 60,
+					"ordre": 7,
+					"sol": "#4c6a3a",
+					"feuilles": 0.6
+				},
+				"taillis": {
+					"nom": "Taillis moussu",
+					"scene": "res://scenes/zones/sauvage/etage_1_taillis.tscn",
+					"origine": [-90, 0, -30],
+					"taille": 60,
+					"ordre": 8,
+					"sol": "#4f6d40",
+					"feuilles": 0.6
+				},
+				"combe": {
+					"nom": "Combe aux fougères",
+					"scene": "res://scenes/zones/sauvage/etage_1_combe.tscn",
+					"origine": [90, 0, 30],
+					"taille": 60,
+					"ordre": 9,
+					"sol": "#55743f",
+					"feuilles": 0.6
+				},
+				"vergers": {
+					"nom": "Vieux vergers",
+					"scene": "res://scenes/zones/sauvage/etage_1_vergers.tscn",
+					"origine": [90, 0, -30],
+					"taille": 60,
+					"ordre": 10,
+					"sol": "#5a7641",
+					"feuilles": 0.6
+				},
+				"aulnes": {
+					"nom": "Sous-bois d'aulnes",
+					"scene": "res://scenes/zones/sauvage/etage_1_aulnes.tscn",
+					"origine": [-30, 0, -90],
+					"taille": 60,
+					"ordre": 11,
+					"sol": "#47653a",
+					"feuilles": 0.6
+				},
+				"bosquet": {
+					"nom": "Bosquet des écureuils",
+					"scene": "res://scenes/zones/sauvage/etage_1_bosquet.tscn",
+					"origine": [30, 0, -90],
+					"taille": 60,
+					"ordre": 12,
+					"sol": "#50703c",
+					"feuilles": 0.6
 				}
 			},
 			"_doc_tour": "L'étage est un anneau autour du cœur de la tour : « coeur » est la racine maîtresse (dedans : la Montée, une scène à part), « paroi » le rayon du mur de la tour, visible au loin.",
@@ -87,7 +141,7 @@
 				],
 				"rayon": 14
 			},
-			"paroi": 128,
+			"paroi": 140,
 			"_doc_sol": "Chaque tronçon donne la couleur de son sol (« sol ») et sa part de tapis de feuilles (« feuilles », 0..1) : le sol de l'étage est continu, les couleurs se fondent près des bords."
 		},
 		"etage_2": {

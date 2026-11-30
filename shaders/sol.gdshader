@@ -9,8 +9,8 @@ uniform sampler2D feuilles : filter_linear_mipmap, repeat_enable;
 uniform vec4 couleur_defaut : source_color = vec4(0.30, 0.40, 0.25, 1.0);
 // Zones : centre (x, z) et demi-côté, couleur (a = part de tapis de feuilles, 0..1).
 uniform int nb_zones = 0;
-uniform vec4 zones_rect[8];
-uniform vec4 zones_couleur[8];
+uniform vec4 zones_rect[16];
+uniform vec4 zones_couleur[16];
 uniform float fondu = 10.0;
 uniform float echelle_grain = 2.4;
 uniform float force_grain = 0.32;

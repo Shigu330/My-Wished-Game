@@ -1,0 +1,481 @@
+{
+	"_info": "Zones sauvages (SUIVI P-30) : tronçons construits par scripts/monde/zones/sauvage.gd à partir de ces données, clé « <étage>/<tronçon> ». cellules : côté de la grille du labyrinthe ; graine : le plan (même graine = même plan) ; boucles : murs ouverts en plus de l'arbre couvrant ; murs : modèles (donnees/modeles.json) posés en rangée sur un solide continu ; pas_mur : écart entre deux modèles ; recompenses : contenu des coffres, un par impasse, dans l'ordre ; groupes : groupes d'ennemis (groupes.json), un par cellule qui n'est pas une impasse ; decor : modèles posés dans les coins des cellules ; vie : comme les zones écrites à la main (vie.gd), avec les bêtes de l'élément de l'étage (D-4).",
+	"zones": {
+		"etage_1/fourres": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Fourrés de ronces",
+			"graine": 1101,
+			"sol": "#4c6a3a",
+			"groupes": [
+				"flore_ecureuils",
+				"flore_cerfs"
+			],
+			"recompenses": [
+				{
+					"eclats": 45,
+					"baume": 1
+				},
+				{
+					"remede": 2,
+					"eclats": 30
+				},
+				{
+					"infusion_sureau": 1
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_1/taillis": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Taillis moussu",
+			"graine": 1102,
+			"sol": "#4f6d40",
+			"groupes": [
+				"flore_paresseux",
+				"flore_ecureuils"
+			],
+			"recompenses": [
+				{
+					"eclats": 50
+				},
+				{
+					"baume": 2
+				},
+				{
+					"rite_purification": 1,
+					"eclats": 20
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_1/combe": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Combe aux fougères",
+			"graine": 1103,
+			"sol": "#55743f",
+			"groupes": [
+				"flore_cerfs",
+				"flore_ecureuils"
+			],
+			"recompenses": [
+				{
+					"baume": 1,
+					"eclats": 35
+				},
+				{
+					"eclats": 60
+				},
+				{
+					"remede": 1,
+					"infusion_sureau": 1
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_1/vergers": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Vieux vergers",
+			"graine": 1104,
+			"sol": "#5a7641",
+			"groupes": [
+				"flore_paresseux",
+				"flore_cerfs"
+			],
+			"recompenses": [
+				{
+					"eclats": 55,
+					"baume": 1
+				},
+				{
+					"grand_baume": 1
+				},
+				{
+					"eclats": 40
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_1/aulnes": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Sous-bois d'aulnes",
+			"graine": 1105,
+			"sol": "#47653a",
+			"groupes": [
+				"flore_cerfs",
+				"flore_paresseux"
+			],
+			"recompenses": [
+				{
+					"eclats": 50
+				},
+				{
+					"remede": 2
+				},
+				{
+					"baume": 2,
+					"eclats": 25
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		},
+		"etage_1/bosquet": {
+			"cellules": 5,
+			"boucles": 2,
+			"murs": [
+				"buisson",
+				"buisson_roux",
+				"rocher",
+				"fougere",
+				"arbre"
+			],
+			"pas_mur": 1.8,
+			"hauteur_mur_min": 1.6,
+			"hauteur_mur_max": 2.8,
+			"epaisseur_mur": 1.6,
+			"couleur_mur": "#3d5a2c",
+			"decor": [
+				"arbre",
+				"fougere",
+				"champignons",
+				"fleurs",
+				"rocher"
+			],
+			"decor_par_cellule": 2,
+			"feuillage": "#4f6e33",
+			"nom": "Bosquet des écureuils",
+			"graine": 1106,
+			"sol": "#50703c",
+			"groupes": [
+				"flore_ecureuils",
+				"flore_ecureuils"
+			],
+			"recompenses": [
+				{
+					"eclats": 40,
+					"infusion_sureau": 1
+				},
+				{
+					"baume": 1
+				},
+				{
+					"eclats": 70
+				}
+			],
+			"vie": {
+				"herbes": 560,
+				"fleurs": 90,
+				"plantes": 40,
+				"papillons": 6,
+				"betes": 3,
+				"couleur_herbe": "#5a7a3a",
+				"faune_sol": [
+					[
+						"cerf_elaphe",
+						"proie",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					],
+					[
+						"paresseux",
+						"neutre",
+						3,
+						5
+					],
+					[
+						"ecureuil_roux",
+						"proie",
+						2,
+						4
+					]
+				],
+				"faune_air": []
+			}
+		}
+	}
+}
