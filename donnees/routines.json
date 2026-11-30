@@ -1,0 +1,52 @@
+{
+	"_doc": "Routines des habitants (P-42). « gestes » : un geste de métier et l'animation qu'il joue (bibliothèque humanoïde commune, assets/animations/UAL1_Standard.glb). « habitants » : nom affiché du personnage -> étapes jouées en boucle. Chaque étape : « vers » [x, z] (position dans la zone, à moins de 8 m de sa place), « geste », « duree » [min, max] en secondes, « regard » [x, z] facultatif (le point qu'il regarde pendant le geste). Une entrée peut aussi être {« si_valeur »: [drapeau, valeur], « etapes »: [...]} : la routine ne vaut que si le drapeau a cette valeur. Quand le héros approche, l'habitant s'arrête et se tourne vers lui. Un mod peut tout changer ici.",
+	"gestes": {
+		"attendre": {"animation": "Idle"},
+		"discuter": {"animation": "Idle_Talking"},
+		"travailler": {"animation": "Fixing_Kneeling"},
+		"puiser": {"animation": "Interact"},
+		"ramasser": {"animation": "PickUp_Table"},
+		"assis": {"animation": "Sitting_Idle"},
+		"accroupi": {"animation": "Crouch_Idle"},
+		"pousser": {"animation": "Push"},
+		"garde": {"animation": "Sword_Idle"},
+		"torche": {"animation": "Idle_Torch"}
+	},
+	"habitants": {
+		"Pernelle, marchande": [
+			{"vers": [4.0, -2.5], "geste": "discuter", "duree": [7, 11], "regard": [0.0, 0.0]},
+			{"vers": [3.9, -4.0], "geste": "ramasser", "duree": [3, 4], "regard": [3.2, -4.6]},
+			{"vers": [4.0, -2.5], "geste": "attendre", "duree": [4, 7], "regard": [0.0, 0.0]},
+			{"vers": [5.9, -1.4], "geste": "accroupi", "duree": [4, 6], "regard": [6.6, -2.0]}
+		],
+		"Tobie, bûcheron": [
+			{"vers": [7.7, 2.4], "geste": "travailler", "duree": [6, 9], "regard": [8.6, 1.6]},
+			{"vers": [7.2, 0.0], "geste": "ramasser", "duree": [3, 4], "regard": [8.2, 0.8]},
+			{"vers": [6.5, 4.0], "geste": "attendre", "duree": [3, 5], "regard": [0.0, 4.0]},
+			{"vers": [7.4, 1.0], "geste": "accroupi", "duree": [3, 5], "regard": [8.6, 1.4]}
+		],
+		"Maëlle, cueilleuse": [
+			{"vers": [-6.0, 9.0], "geste": "ramasser", "duree": [3, 4], "regard": [-6.6, 9.8]},
+			{"vers": [-7.8, 7.6], "geste": "accroupi", "duree": [5, 8], "regard": [-8.6, 7.0]},
+			{"vers": [-7.2, 10.6], "geste": "ramasser", "duree": [3, 4], "regard": [-7.8, 11.4]},
+			{"vers": [-5.4, 8.2], "geste": "attendre", "duree": [3, 5], "regard": [0.0, 4.0]}
+		],
+		"Mère Hulotte, l'ancienne": [
+			{"vers": [-2.5, 2.0], "geste": "attendre", "duree": [8, 12], "regard": [0.0, 0.0]},
+			{"vers": [-2.2, -1.2], "geste": "puiser", "duree": [3, 4], "regard": [-3.0, -2.6]},
+			{"vers": [-2.5, 2.0], "geste": "discuter", "duree": [5, 8], "regard": [-4.0, 3.2]}
+		],
+		"Joran, frère d'Aren": {
+			"si_valeur": ["joran_aren", "rentrer"],
+			"etapes": [
+				{"vers": [9.4, 0.0], "geste": "travailler", "duree": [6, 9], "regard": [9.0, 1.2]},
+				{"vers": [7.0, -1.4], "geste": "attendre", "duree": [3, 5], "regard": [0.0, 0.0]}
+			]
+		},
+		"Bastien, marchand ambulant": [
+			{"vers": [-2.0, 6.0], "geste": "discuter", "duree": [7, 11], "regard": [0.0, 0.0]},
+			{"vers": [-1.4, 6.8], "geste": "ramasser", "duree": [3, 4], "regard": [-1.0, 7.6]},
+			{"vers": [-2.4, 7.4], "geste": "accroupi", "duree": [3, 5], "regard": [-3.0, 8.4]}
+		]
+	}
+}

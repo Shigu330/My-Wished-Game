@@ -162,13 +162,13 @@ func _construire_decor() -> void:
 				"Il fend du bois devant la maison de ses parents. Ses mains ont gardé la poussière grise de la mine.",
 				"« Six ans sous la roche, et la première chose que mère m'a dite, c'est que j'avais maigri. »",
 				"« Je remonterai, un jour. Les Cavés m'attendent. Mais pas avant d'avoir réparé le toit. »",
-			]), Vector3(9.5, 0.0, 6.5), Color(0.50, 0.44, 0.38), 2.0, "pnj_joran")
+			]), Vector3(7.0, 0.0, -1.4), Color(0.50, 0.44, 0.38), 2.0, "pnj_joran")
 		"forcer":
 			_ajouter_pnj("Joran, frère d'Aren", PackedStringArray([
 				"Il est assis sur le seuil, les poignets encore marqués par la corde. Il regarde la Montée sans rien dire.",
 				"« Aren dit que c'est pour mon bien. Il le dit à chaque repas. »",
 				"« Dis-lui que je ne partirai pas. Il peut enlever la garde devant la porte. »",
-			]), Vector3(9.5, 0.0, 6.5), Color(0.50, 0.44, 0.38), 0.0, "pnj_joran")
+			]), Vector3(7.0, 0.0, -1.4), Color(0.50, 0.44, 0.38), 0.0, "pnj_joran")
 
 	# Poteau indicateur à la sortie du hameau.
 	_objet_a_lire("panneau", Vector3(-24.0, 0.0, 3.0), PI)
