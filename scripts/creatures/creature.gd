@@ -193,10 +193,10 @@ static func verifier_evolution(c: Dictionary) -> Array:
 			c.eveil = p[0][0]
 		else:
 			c.eveil = "neutre"
-		ev.append({"type": "eveil", "nom": nom(c)})
+		ev.append({"type": "eveil", "nom": nom_espece(c)})
 	if c.forme.is_empty() and c.eveil != "" and int(c.niveau) >= int(r.get("niveau_forme", 35)):
 		c.forme = calculer_forme(c)
-		ev.append({"type": "forme", "nom": nom(c)})
+		ev.append({"type": "forme", "nom": nom_espece(c)})
 	return ev
 
 
@@ -266,7 +266,26 @@ static func stade(c: Dictionary) -> int:
 	return 3 if not c.forme.is_empty() else (2 if c.eveil != "" else 1)
 
 
+## Nom affiché : celui que le joueur lui a donné (« nom_donne », menu Équipe › Renommer),
+## qui tient à travers l'Éveil et la Forme, sinon celui de son espèce et de son stade.
 static func nom(c: Dictionary) -> String:
+	var donne := str(c.get("nom_donne", ""))
+	if donne != "":
+		return donne
+	return nom_espece(c)
+
+
+## Donne un nom à une créature ; un nom vide rend le nom de son espèce.
+static func renommer(c: Dictionary, nom_saisi: String) -> void:
+	var n: String = load("res://scripts/systeme/partie.gd").nettoyer_nom(nom_saisi)
+	if n == "" or n == nom_espece(c):
+		c.erase("nom_donne")
+	else:
+		c["nom_donne"] = n
+
+
+## Nom de l'espèce au stade actuel (Spécimen, Éveil, Forme), sans le nom donné par le joueur.
+static func nom_espece(c: Dictionary) -> String:
 	var a := animal(c.animal)
 	var court: String = a.get("court", a.get("nom", c.animal))
 	if bool(a.get("unique", false)):

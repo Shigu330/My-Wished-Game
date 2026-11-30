@@ -174,7 +174,7 @@ func _construire_decor() -> void:
 	_cage()
 	var prisonnier := _prochain_appele()
 	if not Partie.drapeaux.get("appele_delivre", false) and prisonnier != "":
-		var nom_p := str(Donnees.entree("combattants", "combattants", prisonnier).get("nom", prisonnier))
+		var nom_p := Partie.nom_heros(str(prisonnier))
 		var titre_p := "%s, %s" % [nom_p, "prisonnière" if prisonnier in APPELEES else "prisonnier"]
 		if not dabrel_battu:
 			_ajouter_pnj(titre_p, PackedStringArray(_lignes_prisonnier(prisonnier) + [
@@ -376,7 +376,7 @@ func _cage() -> void:
 
 func _delivrer(id: String) -> void:
 	Partie.drapeaux["appele_delivre"] = true
-	var nom_p := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+	var nom_p := Partie.nom_heros(str(id))
 	var boite = get_tree().get_first_node_in_group("boite_dialogue")
 	if Partie.mode_solo == "seul":
 		boite.ouvrir(nom_p, PackedStringArray([
