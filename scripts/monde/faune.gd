@@ -8,6 +8,7 @@ extends Node3D
 ## De près, son nom et son niveau s'affichent au-dessus d'elle.
 
 const Modeles := preload("res://scripts/monde/modeles.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
 
 var zone: Node = null
 var id_rencontre := ""
@@ -48,10 +49,14 @@ func _jouer(role: String, vit := 1.0) -> void:
 		Modeles.jouer(modele, "Walk", 2.2)
 
 
-func _avancer(dir: Vector3, v: float, delta: float) -> void:
+## Temps passé contre un obstacle pendant la promenade (au-delà d'une seconde : point suivant).
+var _bloque := 0.0
+
+
+func _avancer(dir: Vector3, v: float, delta: float) -> bool:
 	dir.y = 0.0
 	if dir.length() < 0.01:
-		return
+		return true
 	dir = dir.normalized()
 	rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), minf(1.0, delta * 8.0))
 	var p := position + dir * v * delta
@@ -59,7 +64,10 @@ func _avancer(dir: Vector3, v: float, delta: float) -> void:
 		var demi: float = zone.taille_terrain / 2.0 - 2.0
 		p.x = clampf(p.x, -demi, demi)
 		p.z = clampf(p.z, -demi, demi)
-	position = p
+	# Pas à travers les murs, les maisons ni les rochers (SUIVI P-23).
+	var voulu := p - position
+	var fait := Pas.avancer(self, voulu, 0.3)
+	return fait.length() >= voulu.length() * 0.3
 
 
 func _process(delta: float) -> void:
@@ -115,5 +123,10 @@ func _process(delta: float) -> void:
 		_cible = (_cible + 1) % points.size()
 		_pause = _h.randf_range(2.0, 5.0)
 		return
-	_avancer(d, minf(vitesse, d.length() / maxf(delta, 0.001)), delta)
+	var passe := _avancer(d, minf(vitesse, d.length() / maxf(delta, 0.001)), delta)
+	_bloque = 0.0 if passe else _bloque + delta
+	if _bloque > 1.0:
+		_bloque = 0.0
+		_cible = (_cible + 1) % points.size()
+		_pause = _h.randf_range(1.0, 2.5)
 	_jouer("Walk")
