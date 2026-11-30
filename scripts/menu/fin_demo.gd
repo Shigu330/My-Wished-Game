@@ -279,7 +279,7 @@ static func texte_bilan() -> String:
 	lignes.append("[b][color=#%s]Le sergent Dabrel[/color][/b] : %s" % [or_pale, sorts_dabrel.get(dabrel, "laissé en paix")])
 	var noms_alignement := {"bon": "Bon", "neutre": "Neutre", "chaos": "Chaos"}
 	for id in Partie.equipe_active():
-		var nom := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
+		var nom := Partie.nom_heros(str(id))
 		var j := Partie.jauge_alignement(str(id))
 		var marque: String = " · Marque du Chaos" if Partie.etat_heros(str(id)).get("choix", {}).get("marque_chaos", false) else ""
 		lignes.append("[b][color=#%s]%s[/color][/b] : %s (%+d)%s" % [or_pale, nom, noms_alignement.get(Partie.alignement(str(id)), "Neutre"), j, marque])

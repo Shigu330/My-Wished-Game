@@ -152,7 +152,7 @@ func _epilogues() -> String:
 		var e: Dictionary = EPILOGUES.get(str(id), {})
 		if e.is_empty():
 			continue
-		var nom := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
+		var nom := Partie.nom_heros(str(id))
 		var txt: String = e.get(Partie.alignement(str(id)), e.neutre)
 		if str(id) == "aren":
 			txt = epilogue_aren(Partie.alignement("aren"))
@@ -281,7 +281,7 @@ static func texte_bilan() -> String:
 		lignes.append("[b][color=#%s]Choix[/color][/b] · %s" % [or_pale, " · ".join(d)])
 	var noms_alignement := {"bon": "Bon", "neutre": "Neutre", "chaos": "Chaos"}
 	for id in Partie.equipe_active():
-		var nom := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
+		var nom := Partie.nom_heros(str(id))
 		var j := Partie.jauge_alignement(str(id))
 		var marque: String = " · Marque du Chaos" if Partie.etat_heros(str(id)).get("choix", {}).get("marque_chaos", false) else ""
 		lignes.append("[b][color=#%s]%s[/color][/b] : %s (%+d)%s" % [or_pale, nom, noms_alignement.get(Partie.alignement(str(id)), "Neutre"), j, marque])

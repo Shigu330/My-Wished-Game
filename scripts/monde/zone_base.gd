@@ -1116,7 +1116,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 			var lignes := _replique_palier(Donnees.valeur("paliers", "solitaire", {}).get(id, {}).get(id_etage, []))
 			if lignes.is_empty():
 				continue
-			var nom := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+			var nom := Partie.nom_heros(str(id))
 			var p := _place_libre(pos + Vector3(-2.4 + 2.4 * k, 0.0, 2.6), 1.2)
 			_ajouter_pnj(nom, PackedStringArray(lignes), p, Color(0.62, 0.89, 0.88), 0.0, Personnages.apparence_combattant(id))
 			k += 1
@@ -1128,7 +1128,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 	for sc in Donnees.valeur("paliers", "compagnie", {}).get(id_etage, []):
 		var paire: Array = sc.get("paire", [])
 		if paire.all(func(x): return str(x) in eq2):
-			var noms := paire.map(func(x): return str(Donnees.entree("combattants", "combattants", str(x)).get("nom", x)))
+			var noms := paire.map(func(x): return Partie.nom_heros(str(x)))
 			var scene: Dictionary = sc
 			_ajouter_lieu("%s et %s" % noms, PackedStringArray(), _place_libre(pos + Vector3(0.0, 0.0, 2.8), 1.2), "E : écouter", func():
 				if Partie.drapeaux.get(cle, false):

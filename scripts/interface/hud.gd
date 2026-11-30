@@ -63,7 +63,8 @@ static func notifier(arbre: SceneTree, texte: String, detail := "") -> void:
 		return
 	var h = arbre.get_first_node_in_group("hud")
 	if h:
-		h.ajouter_toast(texte, detail)
+		var Partie = load("res://scripts/systeme/partie.gd")
+		h.ajouter_toast(Partie.remplacer_noms(texte), Partie.remplacer_noms(detail))
 
 
 static func mode() -> String:

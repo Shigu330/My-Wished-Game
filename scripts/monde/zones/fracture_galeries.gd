@@ -330,14 +330,14 @@ func _appele() -> void:
 	if Partie.drapeaux.get("appele_fracture", false) or prisonnier == "":
 		_ajouter_lieu("Poteau vide", PackedStringArray(["La chaîne pend dans la poussière. Quelqu'un a gratté un cercle de pierres levées sur le poteau."]), CHAINES, "E : regarder", Callable(), 2.2)
 		return
-	var nom_p := str(Donnees.entree("combattants", "combattants", prisonnier).get("nom", prisonnier))
+	var nom_p := Partie.nom_heros(str(prisonnier))
 	_ajouter_pnj("%s, enchaîné" % nom_p, PackedStringArray(), CHAINES, Color(0.5, 0.6, 0.75), 0.0, Personnages.apparence_combattant(prisonnier),
 		"E : briser la chaîne", func(): _delivrer(prisonnier))
 
 
 func _delivrer(id: String) -> void:
 	Partie.drapeaux["appele_fracture"] = true
-	var nom_p := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+	var nom_p := Partie.nom_heros(str(id))
 	if Partie.mode_solo == "seul":
 		await _dire(nom_p, [
 			"La chaîne cède au troisième coup. %s se frotte les poignets." % nom_p,

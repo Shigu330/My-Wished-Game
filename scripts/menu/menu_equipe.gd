@@ -445,6 +445,7 @@ func _maj_portrait() -> void:
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	t.add_child(ic)
 	t.add_child(_label(Elements.nom(el), 15, coul.lightened(0.15), "chiffres"))
+	_portrait.add_child(_ligne_renommer(e))
 	var rangee := "avant" if c.rangee == "avant" else "arrière"
 	var sous := ""
 	if e.has("portee"):
@@ -453,6 +454,11 @@ func _maj_portrait() -> void:
 		sous = "Créature · niveau %d · rangée %s" % [e.niveau, rangee]
 	else:
 		sous = "%s · niveau %d · rangée %s" % [str(c.role).capitalize(), e.niveau, rangee]
+	# Renommé : on garde sous les yeux ce qu'il est vraiment (espèce et stade, ou nom d'Appelé).
+	if e.creature and _c[e.cle].has("etat") and str(_c[e.cle].etat.get("nom_donne", "")) != "":
+		sous = Creature.nom_espece(_c[e.cle].etat) + " · " + sous
+	elif not e.creature and Partie.nom_heros(str(e.cle)) != Partie.nom_origine(str(e.cle)):
+		sous = "Appelé %s · %s" % [Partie.nom_origine(str(e.cle)), sous]
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	# Titres gagnés aux Défis de Maîtrise.
 	if not e.creature and not e.has("portee"):
@@ -510,7 +516,7 @@ func _maj_portrait() -> void:
 	if e.has("portee"):
 		var i_r: int = e.portee
 		for id in Partie.equipe_active():
-			var nom_h := str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))
+			var nom_h := Partie.nom_heros(str(id))
 			var bt := Button.new()
 			bt.text = "Confier à %s" % nom_h
 			bt.add_theme_font_size_override("font_size", 15)
@@ -526,6 +532,125 @@ func _maj_portrait() -> void:
 			Partie.portees.remove_at(i_r)
 			_rouvrir("Réserve"))
 		_portrait.add_child(br)
+
+
+# --- Renommer (héros, créature liée, créature portée ou en réserve) ---
+
+## Ligne « Renommer » sous le nom de la fiche : un bouton, qui devient un champ de saisie.
+func _ligne_renommer(e: Dictionary) -> Control:
+	var boite := HBoxContainer.new()
+	boite.add_theme_constant_override("separation", 6)
+	var bt := Button.new()
+	bt.name = "Renommer"
+	bt.text = "✎ Renommer"
+	bt.flat = true
+	bt.add_theme_font_size_override("font_size", 13)
+	bt.add_theme_color_override("font_color", Charte.couleur("brume"))
+	bt.add_theme_color_override("font_hover_color", Charte.couleur("ivoire"))
+	if e.creature:
+		bt.tooltip_text = "Donner un nom à cette créature (%d caractères au plus). Il tient à travers l'Éveil et la Forme ; un nom vide rend celui de son espèce." % Partie.NOM_MAX
+	else:
+		bt.tooltip_text = "Donner un nom à cet Appelé (%d caractères au plus). Les dialogues l'appelleront ainsi ; un nom vide rend le nom d'origine." % Partie.NOM_MAX
+	bt.pressed.connect(func():
+		bt.visible = false
+		boite.add_child(_editeur_nom(_nom_actuel(e), _nom_de_base(e), func(n: String) -> String: return _renommer(e, n), func(): _rouvrir_sur(e.cle))))
+	boite.add_child(bt)
+	return boite
+
+
+## Champ de saisie d'un nom : Entrée valide, Échap annule, « D'origine » efface le nom donné.
+## valider(nom) renvoie un message d'erreur, ou « » si le nom est pris.
+func _editeur_nom(actuel: String, origine: String, valider: Callable, annuler: Callable) -> Control:
+	var ligne := HBoxContainer.new()
+	ligne.name = "EditeurNom"
+	ligne.add_theme_constant_override("separation", 6)
+	ligne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var champ := LineEdit.new()
+	champ.name = "Champ"
+	champ.text = actuel
+	champ.placeholder_text = origine
+	champ.max_length = Partie.NOM_MAX
+	champ.custom_minimum_size = Vector2(170, 0)
+	champ.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	champ.select_all_on_focus = true
+	champ.add_theme_font_override("font", Charte.police("titre"))
+	champ.add_theme_font_size_override("font_size", 16)
+	ligne.add_child(champ)
+	var ok := Button.new()
+	ok.text = "Valider"
+	ok.add_theme_font_size_override("font_size", 13)
+	ligne.add_child(ok)
+	var base := Button.new()
+	base.text = "D'origine"
+	base.tooltip_text = "Rendre le nom d'origine : " + origine
+	base.add_theme_font_size_override("font_size", 13)
+	ligne.add_child(base)
+	var essayer := func(n: String):
+		var erreur: String = valider.call(n)
+		if erreur != "":
+			_detail.text = "[color=#f29a8f]%s[/color]" % erreur
+			champ.grab_focus.call_deferred()
+	champ.text_submitted.connect(func(n): essayer.call(n))
+	ok.pressed.connect(func(): essayer.call(champ.text))
+	base.pressed.connect(func(): essayer.call(""))
+	champ.gui_input.connect(func(ev: InputEvent):
+		if ev.is_action_pressed("ui_cancel"):
+			champ.accept_event()
+			annuler.call())
+	champ.grab_focus.call_deferred()
+	_detail.text = "Entrée : valider · Échap : annuler · %d caractères au plus. Un nom vide rend le nom d'origine (%s)." % [Partie.NOM_MAX, origine]
+	return ligne
+
+
+## État sauvegardé d'une créature de la fiche (liée ou portée), {} pour un héros.
+func _etat_creature(e: Dictionary) -> Dictionary:
+	if e.has("reserve"):
+		return Partie.reserve[int(e.reserve)]
+	if not e.creature:
+		return {}
+	if e.has("portee"):
+		return Partie.portees[int(e.portee)]
+	return Partie.creature(str(e.id_heros))
+
+
+func _nom_actuel(e: Dictionary) -> String:
+	var etat := _etat_creature(e)
+	if e.creature or e.has("reserve"):
+		return str(etat.get("nom_donne", ""))
+	return str(Partie.etat_heros(str(e.cle)).get("nom", ""))
+
+
+func _nom_de_base(e: Dictionary) -> String:
+	if e.creature or e.has("reserve"):
+		return Creature.nom_espece(_etat_creature(e))
+	return Partie.nom_origine(str(e.cle))
+
+
+## Applique un nom ; renvoie l'erreur à afficher, ou « » (et la fiche se rouvre, à jour).
+func _renommer(e: Dictionary, n: String) -> String:
+	if e.creature or e.has("reserve"):
+		Creature.renommer(_etat_creature(e), n)
+	else:
+		var refus := Partie.nom_refuse(str(e.cle), n)
+		if refus != "":
+			return refus
+		Partie.renommer_heros(str(e.cle), n)
+	Sons.jouer("ui_valider", 0.0)
+	if e.has("reserve"):
+		_rouvrir("Réserve")
+	else:
+		_rouvrir_sur(e.cle)
+	return ""
+
+
+## Rouvre le menu sur la même fiche et le même onglet (les noms sont recalculés partout).
+func _rouvrir_sur(cle: String) -> void:
+	var parent := get_parent()
+	var neuf = load("res://scripts/menu/menu_equipe.gd").new()
+	neuf.onglet_depart = ONGLETS[_onglet]
+	neuf.selection_depart = cle
+	queue_free()
+	parent.add_child(neuf)
 
 
 func _bouton_lien(texte: String, cle: String) -> Button:
@@ -1131,7 +1256,7 @@ func _apercu_evolution(etat: Dictionary) -> void:
 		var p := Creature.parts(copie)
 		copie.eveil = p[0][0] if not p.is_empty() and p[0][1] >= float(r.get("part_eveil", 0.4)) else "neutre"
 	copie.forme = Creature.calculer_forme(copie)
-	var t := _label("Si elle passait le cap aujourd'hui : %s. %s" % [Creature.nom(copie), Creature.description_evolution(copie)], 14, Charte.couleur("ivoire"))
+	var t := _label("Si elle passait le cap aujourd'hui : %s. %s" % [Creature.nom_espece(copie), Creature.description_evolution(copie)], 14, Charte.couleur("ivoire"))
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_contenu.add_child(t)
 	var leg := _label("Forme légendaire (%s pur, l'élément d'affinité) : %s. %s" % [Elements.nom(str(a.get("affinite", ""))),
@@ -1716,7 +1841,23 @@ func _onglet_reserve() -> void:
 				Partie.reserve.remove_at(ii)
 				_rouvrir("Réserve"),
 			func(): _detail.text = _texte_reserve(rc, pleines), Icones.element(el, 16, Elements.couleur(el)))
-		_contenu.add_child(b)
+		var rangee_r := HBoxContainer.new()
+		rangee_r.add_theme_constant_override("separation", 4)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rangee_r.add_child(b)
+		var br := Button.new()
+		br.text = "✎"
+		br.tooltip_text = "Renommer %s" % Creature.nom(rc)
+		br.flat = true
+		br.add_theme_font_size_override("font_size", 15)
+		br.add_theme_color_override("font_color", Charte.couleur("brume"))
+		var er := {"cle": "reserve_%d" % ii, "creature": true, "reserve": ii, "id_heros": ""}
+		br.pressed.connect(func():
+			br.visible = false
+			b.visible = false
+			rangee_r.add_child(_editeur_nom(_nom_actuel(er), _nom_de_base(er), func(n: String) -> String: return _renommer(er, n), func(): _rouvrir("Réserve"))))
+		rangee_r.add_child(br)
+		_contenu.add_child(rangee_r)
 		if premier == null:
 			premier = b
 	if premier:
@@ -1758,7 +1899,7 @@ func _onglet_sac() -> void:
 		var noms_b: PackedStringArray = []
 		for ob in Voies.besace(hb):
 			noms_b.append(str(table.get(ob, {}).get("nom", ob)))
-		var lb := _label("Besace de %s (%d / %d) : %s" % [Donnees.entree("combattants", "combattants", hb).get("nom", hb), noms_b.size(), int(br.get("emplacements", 6)),
+		var lb := _label("Besace de %s (%d / %d) : %s" % [Partie.nom_heros(str(hb)), noms_b.size(), int(br.get("emplacements", 6)),
 			", ".join(noms_b) if not noms_b.is_empty() else "vide, il n'aura aucun objet en combat"], 14, Charte.couleur("cristal"), "chiffres")
 		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(lb)
@@ -1796,7 +1937,7 @@ func _onglet_sac() -> void:
 		if o.get("combat", false) and hb != "":
 			var dedans := str(id) in Voies.besace(hb)
 			var objet_b: String = id
-			var nom_hb := str(Donnees.entree("combattants", "combattants", hb).get("nom", hb))
+			var nom_hb := Partie.nom_heros(str(hb))
 			var bb := _bouton_ligne("    %s la besace de %s" % ["Retirer de" if dedans else "Mettre dans", nom_hb],
 				"dans la besace" if dedans else "%d / %d" % [Voies.besace(hb).size(), int(br.get("emplacements", 6))],
 				Charte.couleur("cristal") if dedans else Charte.couleur("ivoire"),
@@ -1837,7 +1978,7 @@ func _onglet_sac() -> void:
 		if ef.has("emprise") or ef.get("serments_repares", false):
 			for h in Partie.equipe_active():
 				var hid := str(h)
-				var nom_h := str(Donnees.entree("combattants", "combattants", hid).get("nom", hid))
+				var nom_h := Partie.nom_heros(str(hid))
 				var droite := ""
 				if ef.has("emprise"):
 					if Alignement.emprise(hid) <= 0.0:
@@ -1988,10 +2129,10 @@ func _onglet_journal() -> void:
 			var dernier := ""
 			for i in range(historique.size() - 1, -1, -1):
 				var r: Dictionary = historique[i]
-				var tete := str(r.get("nom", ""))
+				var tete := Partie.remplacer_noms(str(r.get("nom", "")))
 				if str(r.get("lieu", "")) != "":
 					tete += "  ·  " + str(r.lieu)
-				var l := _label(str(r.get("texte", "")), 14, Charte.couleur("ivoire"), "histoire")
+				var l := _label(Partie.remplacer_noms(str(r.get("texte", ""))), 14, Charte.couleur("ivoire"), "histoire")
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				if tete != dernier:
 					_contenu.add_child(_espace(6))
@@ -2009,12 +2150,12 @@ func _journal_vide(t: String) -> void:
 ## Une entrée : titre, ligne d'infos (donneur, lieu), puis les notes (les anciennes grisées).
 func _note_journal(titre: String, infos: String, notes: Array, finie: bool) -> void:
 	if titre != "":
-		_contenu.add_child(_label(titre, 17, Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
+		_contenu.add_child(_label(Partie.remplacer_noms(titre), 17, Charte.couleur("brume") if finie else Charte.couleur("or_pale"), "titre"))
 	if infos != "":
 		_contenu.add_child(_label(infos, 12, Charte.couleur("brume"), "chiffres"))
 	for i in notes.size():
 		var vieille := finie or i < notes.size() - 1
-		var t := _label(str(notes[i]), 14, Charte.couleur("brume") if vieille else Charte.couleur("ivoire"), "histoire")
+		var t := _label(Partie.remplacer_noms(str(notes[i])), 14, Charte.couleur("brume") if vieille else Charte.couleur("ivoire"), "histoire")
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(t)
 	_contenu.add_child(_espace(10))

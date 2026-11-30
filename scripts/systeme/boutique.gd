@@ -273,7 +273,7 @@ func _montrer(id: String) -> void:
 			var cmp := Voies.comparer(str(h), id)
 			if cmp.is_empty():
 				continue
-			var nom_h := str(Donnees.entree("combattants", "combattants", str(h)).get("nom", h))
+			var nom_h := Partie.nom_heros(str(h))
 			var ancien := str(Voies.objet(cmp.ancien).get("nom", "rien")) if cmp.ancien != "" else "rien"
 			t += "\n%s, à la place de %s : %s" % [nom_h, ancien, Voies.texte_deltas(cmp.deltas)]
 			if cmp.perte:

@@ -184,7 +184,7 @@ func _nom_heros() -> String:
 	var eq := Partie.equipe_active()
 	if eq.is_empty():
 		return "petit"
-	return str(Donnees.entree("combattants", "combattants", str(eq[0])).get("nom", eq[0]))
+	return Partie.nom_heros(str(eq[0]))
 
 
 ## Maison creusée dans une souche géante, avec toit de mousse, porte et fenêtre éclairée.
