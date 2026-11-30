@@ -307,6 +307,8 @@ func _tour_joueur(c) -> void:
 		_fusionner(c)
 	# Combat automatique : le héros et sa créature jouent seuls (meilleure action prévue).
 	if _auto and not Partie.simulation and Partie.controleur(proprio) == "local":
+		_suivre_progres_auto()
+	if _auto and not Partie.simulation and Partie.controleur(proprio) == "local":
 		await _attendre(0.3)
 		await _executer_action(_action_auto(c))
 		return
@@ -3138,8 +3140,36 @@ func _basculer_vitesse() -> void:
 	_maj_aide()
 
 
+## Combat automatique sans issue (l'ennemi regagne tout ce qu'on lui prend, on se soigne en boucle) :
+## après AUTO_TOURS_SANS_PROGRES tours sans que les PV ennemis descendent sous leur plus bas,
+## l'automatique rend la main au joueur. Confort seulement : rien ne change dans le combat.
+const AUTO_TOURS_SANS_PROGRES := 12
+var _auto_pv_min := INF
+var _auto_sans_progres := 0
+
+
+func _suivre_progres_auto() -> void:
+	var pv := 0.0
+	for x in combattants:
+		if x.camp != "heros" and x.vivant():
+			pv += float(x.pv)
+	if pv < _auto_pv_min - 0.5:
+		_auto_pv_min = pv
+		_auto_sans_progres = 0
+		return
+	_auto_sans_progres += 1
+	if _auto_sans_progres >= AUTO_TOURS_SANS_PROGRES:
+		_auto = false
+		_auto_sans_progres = 0
+		_auto_pv_min = INF
+		_ecrire("[color=#%s]Combat automatique arrêté : l'ennemi n'a rien perdu depuis %d tours. À toi de jouer.[/color]" % [C_GRIS.to_html(false), AUTO_TOURS_SANS_PROGRES])
+		_maj_aide()
+
+
 func _basculer_auto() -> void:
 	_auto = not _auto
+	_auto_sans_progres = 0
+	_auto_pv_min = INF
 	Options.changer("combat_auto", _auto)
 	_ecrire("[color=#%s]Combat automatique : %s.[/color]" % [C_GRIS.to_html(false), "oui" if _auto else "non"])
 	_maj_aide()
