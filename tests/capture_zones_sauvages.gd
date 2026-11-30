@@ -14,6 +14,9 @@ var sauvages: Array = []
 var i_zone := 0
 var t := 0
 var cam_haut: Camera3D
+var cam_betes: Camera3D
+var betes_cible: Node3D
+var betes_recul := Vector3.ZERO
 
 
 func _initialize():
@@ -96,7 +99,8 @@ func _process(_d):
 			i_zone += 1
 			t = 0
 			return false
-		# Une place à 4,5 m de la bête, d'où rien ne cache la bête : on essaie 8 directions.
+		# Une caméra à part, à 4,5 m au plus de la bête du côté le plus dégagé, qui la suit des yeux pendant
+		# sa ronde ; le héros est caché le temps de la vue.
 		var vers := Vector3.BACK
 		var meilleur := -1.0
 		for k in 8:
@@ -105,14 +109,25 @@ func _process(_d):
 			if libre > meilleur:
 				meilleur = libre
 				vers = d
-		var pos: Vector3 = cible.global_position * Vector3(1, 0, 1) + vers * minf(4.5, maxf(meilleur - 0.5, 2.5))
-		# Un peu de côté, pour que le héros ne cache pas la bête.
-		pos += Vector3(-vers.z, 0.0, vers.x) * 1.6
-		h.global_position = Pas.place_libre(h, pos) + Vector3(0, 0.5, 0)
-		Cam.inclinaison = 22.0
-		Cam.angle = atan2(vers.x, vers.z)
+		h.global_position = Pas.place_libre(h, cible.global_position * Vector3(1, 0, 1) + vers * minf(6.5, meilleur)) + Vector3(0, 0.5, 0)
+		h.visible = false   # la vue des bêtes ne montre que les bêtes
+		cam_betes = Camera3D.new()
+		cam_betes.fov = 50.0
+		sc.add_child(cam_betes)
+		cam_betes.current = true
+		betes_cible = cible
+		betes_recul = vers * clampf(meilleur - 0.3, 2.5, 4.5) + Vector3(0, 1.8, 0)
+	if t > 170 and t < 240 and cam_betes and is_instance_valid(betes_cible):
+		# La caméra suit la bête pendant sa ronde, toujours au même recul.
+		var vise: Vector3 = betes_cible.global_position + Vector3(0, 0.5, 0)
+		cam_betes.global_position = betes_cible.global_position * Vector3(1, 0, 1) + betes_recul
+		cam_betes.look_at(vise)
 	if t == 240:
 		_capturer("%s_%s_betes.png" % [etage, z.id])
+		h.visible = true
+		if cam_betes:
+			cam_betes.queue_free()
+			cam_betes = null
 		i_zone += 1
 		t = 0
 	return false
