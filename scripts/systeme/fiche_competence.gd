@@ -21,6 +21,30 @@ static func _effets(liste: Array) -> String:
 	return ", ".join(t)
 
 
+## La compétence telle que ce combattant la lance (combat et menu Équipe, mêmes règles) :
+## « heros » = l'élément du lanceur (Évocateur, Lame-sort) ; Lame vive : l'attaque de base prend
+## l'élément du héros ; une arme gravée donne son élément aux attaques physiques neutres.
+static func pour_lanceur(acteur, id: String, comp: Dictionary) -> Dictionary:
+	if acteur == null:
+		return comp
+	var el: String = acteur.element_principal()
+	if str(comp.get("element", "")) == "heros":
+		comp = comp.duplicate(true)
+		comp.element = el
+		for e in comp.get("effets", []) + comp.get("effets_cible", []):
+			if str(e.get("element", "")) == "heros":
+				e.element = el
+				e.nom_element = load("res://scripts/combat/elements.gd").nom(el)
+	if id == "attaque" and float(acteur.speciaux.get("attaque_elementaire", 0.0)) > 0.0 and el != "neutre":
+		comp = comp.duplicate()
+		comp.element = el
+	if acteur.element_arme != "" and comp.get("type", "") == "degats" and comp.get("nature", "physique") == "physique" \
+			and str(comp.get("element", "neutre")) == "neutre":
+		comp = comp.duplicate()
+		comp.element = acteur.element_arme
+	return comp
+
+
 ## Nature et cible : la première ligne de toute fiche.
 static func genre(comp: Dictionary) -> String:
 	var g: String = {"degats": "Dégâts %s" % ("magiques (MAG contre RÉS)" if comp.get("nature", "") == "magique" else "physiques (ATQ contre DÉF)"),

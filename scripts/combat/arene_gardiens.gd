@@ -686,25 +686,7 @@ func _invoquer(source, ids: Array) -> void:
 
 ## Compétence telle que l'acteur la lance : une arme gravée donne son élément aux attaques physiques neutres.
 func _comp_de(acteur, id: String) -> Dictionary:
-	var comp: Dictionary = COMPETENCES[id]
-	# Évocateur : « heros » = l'élément du lanceur (le sort et ses marques).
-	if str(comp.get("element", "")) == "heros":
-		var el: String = acteur.element_principal()
-		comp = comp.duplicate(true)
-		comp.element = el
-		for e in comp.get("effets", []) + comp.get("effets_cible", []):
-			if str(e.get("element", "")) == "heros":
-				e.element = el
-				e.nom_element = Elements.nom(el)
-	# Lame vive (Lame-sort) : l'attaque de base prend l'élément du héros.
-	if id == "attaque" and float(acteur.speciaux.get("attaque_elementaire", 0.0)) > 0.0 and acteur.element_principal() != "neutre":
-		comp = comp.duplicate()
-		comp.element = acteur.element_principal()
-	if acteur.element_arme != "" and comp.get("type", "") == "degats" and comp.get("nature", "physique") == "physique" \
-			and str(comp.get("element", "neutre")) == "neutre":
-		comp = comp.duplicate()
-		comp.element = acteur.element_arme
-	return comp
+	return FicheCompetence.pour_lanceur(acteur, id, COMPETENCES[id])
 
 
 # --- Statuts (Règles du Pacte) : sommeil, paralysie, confusion, silence, aveuglé ---

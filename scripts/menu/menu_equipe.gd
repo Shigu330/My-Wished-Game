@@ -1312,14 +1312,16 @@ func _onglet_competences() -> void:
 	for id in toutes:
 		if id == "defendre":
 			continue
-		var comp := Donnees.entree("competences", "competences", str(id))
-		if comp.is_empty():
+		var brute := Donnees.entree("competences", "competences", str(id))
+		if brute.is_empty():
 			continue
 		var cid := str(id)
+		# Telle que ce combattant la lance : élément du héros, Lame vive, arme gravée (mêmes règles qu'en combat).
+		var comp: Dictionary = FicheCompetence.pour_lanceur(_c[_sel].c, cid, brute)
 		var rangee: bool = cid in rangees
 		var el: String = comp.get("element", "neutre")
 		var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
-		var plus_forte := _version_plus_forte(cid, toutes)
+		var plus_forte := _version_plus_forte(cid, toutes) if el == str(brute.get("element", "neutre")) else ""
 		var droite := ("rangée · " if rangee else "") + ("plus faible que %s · " % Donnees.entree("competences", "competences", plus_forte).get("nom", plus_forte) if plus_forte != "" else "") + _genre_competence(comp)
 		var b := _bouton_ligne(str(comp.get("nom", id)), droite, Color("4c5a66") if rangee else coul.lightened(0.1),
 			func():
@@ -1389,6 +1391,9 @@ func _version_plus_forte(id: String, toutes: Array) -> String:
 func _genre_competence(comp: Dictionary) -> String:
 	var genre: String = {"degats": "Dégâts %s" % ("magiques" if comp.get("nature", "") == "magique" else "physiques"),
 		"soin": "Soin", "effet": "Effet", "capture": "Apprivoiser", "passer": "Passer"}.get(str(comp.get("type", "")), "")
+	var el := str(comp.get("element", "neutre"))
+	if el != "neutre" and el != "heros" and comp.get("type", "") in ["degats", "soin"]:
+		genre += " · " + Elements.nom(el)
 	if comp.has("puissance"):
 		genre += " · ×%s" % str(comp.puissance).replace(".", ",")
 	return genre
