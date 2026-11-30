@@ -28,9 +28,9 @@
 			"modele": "res://assets/personnages/lys.vrm",
 			"couleur": "#4F6E9E",
 			"accessoires": [
-				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.3, "inclinaison": 50, "role": "arme"},
-				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 1.14, "inclinaison": 50, "partie_de": "Bâton", "role": "arme"},
-				{"nom": "Fiole d'eau", "partie_de": "Bâton", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "prise": "poing", "le_long": 1.08, "inclinaison": 50, "role": "arme"},
+				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.3, "inclinaison": 10, "role": "arme"},
+				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 1.14, "inclinaison": 10, "partie_de": "Bâton", "role": "arme"},
+				{"nom": "Fiole d'eau", "partie_de": "Bâton", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "prise": "poing", "le_long": 1.08, "inclinaison": 10, "role": "arme"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
 		},
@@ -83,8 +83,8 @@
 			{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}}
 		],
 		"arme_baton": [
-			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.3, "inclinaison": 50},
-			{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 1.14, "inclinaison": 50, "partie_de": "Bâton"}
+			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/baton.glb", "forme": {"cylindre": [0.022, 1.7]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.3, "inclinaison": 10},
+			{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 1.14, "inclinaison": 10, "partie_de": "Bâton"}
 		],
 		"arme_arc": [
 			{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/arc.glb", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35]}
