@@ -94,6 +94,27 @@ func _touche(espace: PhysicsDirectSpaceState3D, base: Transform3D, taille: Vecto
 	return noms
 
 
+## Un maillage visible (hors coffre, sol et groupes) qui entre dans le volume du coffre : son nom, ou "".
+func _decor_dans(coffre: Node, t: Transform3D, obstacles: Array) -> String:
+	var boite := t * AABB(Vector3(-0.4, 0.2, -0.2), Vector3(0.8, 0.45, 0.4))
+	for v in _zone.find_children("*", "GeometryInstance3D", true, false):
+		if v is MultiMeshInstance3D or coffre.is_ancestor_of(v) or not (v as GeometryInstance3D).is_visible_in_tree():
+			continue
+		# L'obstacle d'une niche (ronces, rocher…) cache le coffre exprès.
+		if obstacles.any(func(o): return (o as Node).is_ancestor_of(v)):
+			continue
+		if v is Label3D or v is Sprite3D or v is GPUParticles3D or v is CPUParticles3D:
+			continue
+		var bb: AABB = (v as GeometryInstance3D).global_transform * (v as VisualInstance3D).get_aabb()
+		# Le sol et les planchers (plats, sous le coffre) ne comptent pas, ni les grands volumes (salle, paroi),
+		# ni les arbres (leur boîte englobe le feuillage ; le tronc, solide, est vérifié par la physique).
+		if bb.size.y < 0.15 or bb.end.y < boite.position.y + 0.05 or bb.size.x > 12.0 or bb.size.z > 12.0 or bb.size.y > 2.5:
+			continue
+		if bb.intersects(boite):
+			return "%s à %s (%s)" % [v.name, str(bb.get_center().round()), str(v.get_parent().get_parent().name if v.get_parent().get_parent() else "")]
+	return ""
+
+
 func _verifier_zone() -> void:
 	var espace := _zone.get_world_3d().direct_space_state
 	var encastres: PackedStringArray = []
@@ -104,10 +125,12 @@ func _verifier_zone() -> void:
 			niches[n] = true
 	# Les obstacles des niches (ronces, rocher…) : tout ce qui est à moins de 2,5 m d'un coffre enfermé.
 	var obstacles: Array = []
+	var noeuds_obstacles: Array = []
 	for n in _zone.find_children("*", "CollisionObject3D", true, false):
 		for c in niches:
 			if n != c and (n as Node3D).global_position.distance_to((c as Node3D).global_position) < 2.5:
 				obstacles.append((n as CollisionObject3D).get_rid())
+				noeuds_obstacles.append(n)
 	for n in _zone.find_children("*", "StaticBody3D", true, false):
 		if not n.has_meta("coffre"):
 			continue
@@ -120,6 +143,11 @@ func _verifier_zone() -> void:
 		var touches := _touche(espace, dedans, Vector3(0.9, 0.5, 0.5), exclus)
 		if not touches.is_empty():
 			encastres.append("%s dans %s" % [n.get_meta("coffre"), ", ".join(touches.map(func(c): return "%s %s à %s" % [(c as Node).name, ",".join((c as Node).get_children().map(func(k): return k.name)), str((c as Node3D).global_position.round())]))])
+			continue
+		# Un décor visible sans collision (caillou, cristal…) dans le coffre (P-75).
+		var dans_decor := _decor_dans(n, t, noeuds_obstacles)
+		if dans_decor != "":
+			encastres.append("%s dans le décor %s" % [n.get_meta("coffre"), dans_decor])
 			continue
 		# Accès : une place de 0,8 m devant, derrière ou sur un côté, sans rien de solide.
 		var libre := false

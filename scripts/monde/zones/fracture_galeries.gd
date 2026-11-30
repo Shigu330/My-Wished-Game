@@ -261,7 +261,8 @@ func _cachot() -> void:
 	if ouvert:
 		_ajouter_lieu("Cachot ouvert", PackedStringArray(["La grille est ouverte. Sur la roche, des traits gravés à l'ongle : six ans de jours comptés."]), CACHOT + Vector3(0.0, 0.0, 4.5), "E : regarder", Callable(), 2.0)
 		return
-	_ajouter_pnj("Prisonnier du cachot", PackedStringArray(), CACHOT + Vector3(0.0, 0.0, 0.5), Color(0.50, 0.44, 0.38), 0.0, "pnj_joran",
+	# Contre la grille : on lui parle à travers les barreaux (avant, trop au fond : hors de portée, SUIVI P-83).
+	_ajouter_pnj("Prisonnier du cachot", PackedStringArray(), CACHOT + Vector3(0.0, 0.0, 2.2), Color(0.50, 0.44, 0.38), 0.0, "pnj_joran",
 		"E : parler", _parler_joran)
 
 

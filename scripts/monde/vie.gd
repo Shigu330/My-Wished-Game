@@ -63,7 +63,8 @@ static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 		detail.append("%s %.1f" % [e[0], (Time.get_ticks_usec() - t0) / 1000.0])
 		if etale:
 			await zone.get_tree().process_frame
-	Journal.info("Mesure vie %s (ms) : %s." % [zone.name, ", ".join(detail)])
+	if is_instance_valid(zone):
+		Journal.info("Mesure vie %s (ms) : %s." % [zone.name, ", ".join(detail)])
 
 
 # --- Placement ---
@@ -337,7 +338,9 @@ static func murets(zone: Node3D, segments: Array) -> void:
 			var b := Basis(Vector3.UP, h.randf() * TAU).scaled(Vector3(t * 1.2, t, t * 1.2))
 			places.append([h.randi(), Transform3D(b, _hors(str(s[0]), demi - 0.4, k))])
 			k += 1.5
-	if _multi_modele(zone, "rocher", places, {"hauteur": 1.8, "retenir": true}):
+	# Sans les modèles (fichiers LFS absents : seul le pointeur est là), rien n'est posé : on retombe sur des sphères.
+	var avant := zone.get_child_count()
+	if _multi_modele(zone, "rocher", places, {"hauteur": 1.8, "retenir": true}) and zone.get_child_count() > avant:
 		return
 	var roche := SphereMesh.new()
 	roche.radius = 0.9

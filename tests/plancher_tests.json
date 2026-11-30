@@ -1,6 +1,7 @@
 {
 	"_note": "Nombre minimal de tests par fichier (OK + échecs + sautés). Ne descend jamais : lancer_tests.gd échoue en dessous. Relever avec --monter-plancher.",
 	"planchers": {
+		"test_acces": 61,
 		"test_alignement_competences": 23,
 		"test_alterations": 25,
 		"test_apparence": 36,
@@ -8,9 +9,9 @@
 		"test_camera": 12,
 		"test_coffres": 50,
 		"test_coffres_places": 122,
-		"test_compilation": 164,
+		"test_compilation": 165,
 		"test_controles": 12,
-		"test_effets_affiches": 13,
+		"test_effets_affiches": 17,
 		"test_embrasement": 10,
 		"test_formation": 11,
 		"test_formules": 82,

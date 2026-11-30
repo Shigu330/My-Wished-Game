@@ -595,11 +595,28 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	carte.append({"type": "arbre", "pos": pos, "rayon": 0.95 * taille, "couleur": _couleur_de(feuille_mat)})
 
 
+## Un rocher se contourne : on ne le traverse pas (SUIVI P-75). Les petits cailloux restent franchissables.
+func _corps_roche(pos: Vector3, rayon: float) -> void:
+	if rayon < 0.5:
+		return
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = rayon * 0.7
+	cyl.height = maxf(rayon * 1.2, 0.8)
+	forme.shape = cyl
+	forme.position.y = cyl.height / 2.0
+	corps.add_child(forme)
+	corps.position = pos
+	add_child(corps)
+
+
 func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 	if pres_du_coeur(pos, 2.0):
 		return
 	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
 	var modele := Modeles.instancier("rocher", graine, {"hauteur": rayon * 1.3})
+	_corps_roche(pos, rayon)
 	if modele:
 		modele.position = pos + Vector3(0.0, -0.08, 0.0)
 		modele.rotation.y = float(graine % 628) / 100.0
