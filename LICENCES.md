@@ -26,6 +26,7 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
 | assets/ui/polices/ | Polices Marcellus, Source Sans 3, Barlow Semi Condensed, Alegreya | SIL OFL 1.1 | [OFL.txt](assets/ui/polices/OFL.txt) |
 | assets/ui/objets/, assets/ui/illustrations/ | Icônes d'objets et illustrations : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0) | Apache 2.0 (modèle) | [tests/ia/lot_pilote.json](tests/ia/lot_pilote.json) |
+| assets/vfx/binbun/ | Effets de sorts et de combat (Binbun FX) | CC0 | [assets/vfx/binbun/SOURCES.txt](assets/vfx/binbun/SOURCES.txt) |
 | addons/vrm, addons/Godot-MToon-Shader | Lecture des personnages VRM | MIT | LICENSE dans chaque dossier |
 | (moteur) | Godot Engine | MIT | godotengine.org/license |
 | assets/personnages/ (héros, soldats) | Faits pour le jeu avec VRoid Studio | à nous | conditions d'utilisation de VRoid Studio : modèles utilisables dans un jeu, y compris vendu |

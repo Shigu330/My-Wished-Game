@@ -1,0 +1,18 @@
+Effets visuels Binbun FX (versions gratuites) — Binbun (Binbun3D, bun3d.com) — licence CC0 1.0 (domaine public), sans attribution requise
+https://binbun3d.itch.io/battle-fx            → battle_fx/          (charge, griffe, bouclier, entaille, coup balayé)
+https://binbun3d.itch.io/electric-fx          → electric_fx/        (boule de foudre, éclair)
+https://binbun3d.itch.io/elemental-magic-fx   → elemental_magic_fx/ (zone, incantation et projectile de feu)
+https://binbun3d.itch.io/explosion-fx         → explosion_fx/       (explosions en l'air, au sol, grosse)
+https://binbun3d.itch.io/flame-fx             → flame_fx/           (feu)
+https://binbun3d.itch.io/hit-fx               → hit_fx/             (coups, impacts, gros impacts)
+https://binbun3d.itch.io/magic-projectiles-vfx → magic_projectiles/ (projectiles basic, javelin, wave ×4)
+https://binbun3d.itch.io/status-fx            → status_fx/          (bris de glace / état)
+
+Copiés depuis les archives gratuites : scènes d'effet .tscn, shaders .gdshader/.gdshaderinc, matériaux et bruits .tres,
+scripts. Les scripts communs des packs « Vol2 » (VFXControllerBB, VFXEmitterBB, VFXOmniLightBB, identiques d'un pack
+à l'autre) sont rangés une seule fois dans commun/ ; ceux du pack Magic Projectiles (vfx_controller.gd, vfx_light.gd,
+shaders et bruits partagés) sont dans magic_projectiles/commun/.
+Non copiés : scènes de démo, guy.glb et son animation, ciel HDR, suzanne.obj, damier, icônes, aperçus, licences
+d'origine, fichiers .uid et .import d'origine, sources Material Maker (.ptex).
+Modifications : chemins res:// réécrits vers assets/vfx/binbun/, uid="…" retirés des ext_resource ; le print("AA")
+de débogage du VFXControllerBB de l'Explosion FX n'est pas repris (on garde la version commune des autres packs).
