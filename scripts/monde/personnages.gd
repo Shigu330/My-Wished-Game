@@ -222,22 +222,25 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false)
 		base = base.scaled(Vector3(e[0], e[1], e[2])) if e is Array else base.scaled(Vector3.ONE * float(e))
 		var voulu := Transform3D(base, repos.origin + Vector3(p[0], p[1], p[2]))
 		if str(acc.get("prise", "")) == "poing":
-			_ajouter_pose_prise(squelette, os)
 			var t = _prise_poing(squelette, vers_racine, os, float(acc.get("le_long", 0.0)), float(acc.get("inclinaison", 45.0)))
 			if t != null:
 				voulu = t
+				# Axe de l'objet dans le repère de la main, pour que la pose redresse le poignet.
+				var axe_racine: Vector3 = -(t as Transform3D).basis.y.normalized()
+				_ajouter_pose_prise(squelette, os, (repos.basis.inverse() * axe_racine).normalized())
 		objet.transform = repos.affine_inverse() * voulu
 		attaches[os].add_child(objet)
 
 
 ## Pose de prise (avant-bras relevé) sur le bras qui tient un objet « poing », une seule fois par bras.
-static func _ajouter_pose_prise(squelette: Skeleton3D, os_main: String) -> void:
+static func _ajouter_pose_prise(squelette: Skeleton3D, os_main: String, axe_main := Vector3.ZERO) -> void:
 	var cote := "Left" if os_main.begins_with("Left") else "Right"
 	if squelette.has_node("PosePrise" + cote):
 		return
 	var m = load("res://scripts/monde/pose_prise.gd").new()
 	m.name = "PosePrise" + cote
 	m.cote = cote
+	m.axe_main = axe_main
 	squelette.add_child(m)
 
 

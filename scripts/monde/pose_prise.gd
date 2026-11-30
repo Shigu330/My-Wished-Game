@@ -9,6 +9,8 @@ var cote := "Right"
 var relevement := 0.8
 ## Bras : un peu écarté du corps pour que le bâton ne traverse pas la hanche.
 var ecart := 0.12
+## Axe de l'objet tenu, dans le repère de l'os de la main (0 = ne pas redresser le poignet).
+var axe_main := Vector3.ZERO
 
 var _bras := -1
 var _avant_bras := -1
@@ -56,3 +58,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_orienter(sq, _bras, _avant_bras, -haut + dehors * ecart + avant * 0.15)
 	# Avant-bras : relevé vers l'avant.
 	_orienter(sq, _avant_bras, _main, (-haut * (1.0 - relevement) + avant * relevement + dehors * 0.1))
+	# Poignet : l'objet tenu se redresse, presque vertical, un peu vers l'extérieur (loin du visage).
+	if axe_main != Vector3.ZERO:
+		var g := sq.get_bone_global_pose(_main)
+		var actuel := (g.basis * axe_main).normalized()
+		var voulu := (haut + dehors * 0.12 + avant * 0.06).normalized()
+		var nouvelle := Basis(Quaternion(actuel, voulu)) * g.basis
+		var base_parent := sq.get_bone_global_pose(_avant_bras).basis
+		sq.set_bone_pose_rotation(_main, (base_parent.inverse() * nouvelle).get_rotation_quaternion())
