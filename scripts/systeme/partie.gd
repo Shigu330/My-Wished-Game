@@ -270,6 +270,11 @@ static func continuer(arbre: SceneTree, n: int) -> void:
 	if drapeaux.get("pacte_rompu", false):
 		return  # Exigeant : cette partie est finie (le menu le dit).
 	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
+	# « Précédemment… » : un court rappel, posé sur la racine pour survivre au changement de scène.
+	if not simulation and arbre.root:
+		var Prec = load("res://scripts/interface/precedemment.gd")
+		var lieu := Etages.nom_lieu(zone, position, NOMS_ZONES) if a_une_position else str(NOMS_ZONES.get(zone, ""))
+		arbre.root.add_child.call_deferred(Prec.new(Prec.rappel(lieu)))
 	aller(arbre, cible, "" if a_une_position else "depart")
 
 

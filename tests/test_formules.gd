@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_traits()
 	_reveil()
 	_copies()
+	_lot7b()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -373,3 +374,75 @@ func _copies() -> void:
 	for c in [t, t + ".1", t + ".2", t + ".3"]:
 		if FileAccess.file_exists(c):
 			DirAccess.remove_absolute(c)
+
+
+## Lot 7b : rôdeurs, Défis de Maîtrise, forge au-delà du rang, victoire immédiate.
+func _lot7b() -> void:
+	var D = load("res://scripts/systeme/donnees.gd")
+	var P = load("res://scripts/systeme/partie.gd")
+	var rodeurs: Dictionary = D.valeur("rodeurs", "rodeurs", {})
+	var manques: Array = []
+	for k in rodeurs:
+		var g: Dictionary = D.entree("groupes", "groupes", str(rodeurs[k].groupe))
+		if g.is_empty() or not g.get("rodeur", false):
+			manques.append(str(rodeurs[k].groupe))
+		if not ResourceLoader.exists("res://scripts/monde/zones/%s.gd" % rodeurs[k].zone):
+			manques.append(str(rodeurs[k].zone))
+	verifier("Rôdeurs : un par étage, groupe et zone", rodeurs.size() == 7 and manques.is_empty(), str(manques))
+	verifier("Victoire immédiate : 3 rangs d'écart", int(D.valeur("groupes", "rencontres", {}).get("victoire_immediate_rangs", 0)) == 3)
+	# Défis : deux par Voie, des conditions connues.
+	var connues := ["coup", "coup_final", "soins", "encaisse", "debout", "equipe_debout", "sans_objet", "charge", "tours_max"]
+	var par_voie := {}
+	var inconnues: Array = []
+	var defis: Dictionary = D.table("defis", "defis")
+	for k in defis:
+		par_voie[str(defis[k].voie)] = int(par_voie.get(str(defis[k].voie), 0)) + 1
+		for c in defis[k].get("conditions", []):
+			if not str(c.get("type", "")) in connues:
+				inconnues.append("%s:%s" % [k, c.get("type", "")])
+	var voies: Dictionary = D.table("voies", "voies")
+	verifier("Défis de Maîtrise : deux par Voie, conditions connues", voies.keys().all(func(v): return int(par_voie.get(v, 0)) == 2) and inconnues.is_empty(), "%s %s" % [par_voie, inconnues])
+	# Jugement d'un défi, sur une arène sans scène.
+	var A = load("res://scripts/combat/arene.gd").new()
+	var h = _combattant({"pv_max": 100})
+	h.id = "kael"
+	h.camp = "heros"
+	var g2 = _combattant({"pv_max": 1000})
+	g2.id = "mere_racine"
+	g2.camp = "ennemis"
+	g2.gardien = {"charge": {}}
+	A.combattants = [h, g2]
+	A._suivre_coup(h, g2, 150, false)
+	verifier("Défi « coup » : 15 % d'un seul coup tient 12 %, pas 16 %", A.defi_tenu(h, {"type": "coup", "valeur": 12}) and not A.defi_tenu(h, {"type": "coup", "valeur": 16}))
+	verifier("Défi « coup final » : pas encore", not A.defi_tenu(h, {"type": "coup_final"}))
+	g2.pv = 0
+	A._suivre_coup(h, g2, 10, true)
+	verifier("Défi « coup final » et « charge » : le coup qui abat, la charge brisée", A.defi_tenu(h, {"type": "coup_final"}) and A.defi_tenu(h, {"type": "charge"}))
+	A._suivre_coup(g2, h, 40, false)
+	verifier("Défi « encaisse » : tous les coups reçus, debout", A.defi_tenu(h, {"type": "encaisse", "valeur": 50}) and A.defi_tenu(h, {"type": "debout"}))
+	h.pv = 0
+	A._suivre_coup(g2, h, 60, false)
+	verifier("Défi « debout » : rompu par une chute", not A.defi_tenu(h, {"type": "debout"}) and not A.defi_tenu(h, {"type": "encaisse", "valeur": 50}))
+	A.free()
+	# Forge au-delà du rang : seulement après la fin, gain réduit, coût croissant.
+	var Ar = load("res://scripts/systeme/artisanat.gd")
+	var drapeaux_avant: Dictionary = P.drapeaux
+	var artisanat_avant: Dictionary = P.artisanat
+	P.drapeaux = {}
+	P.artisanat = {}
+	var id := "epee_fer"
+	var rang: int = Ar.forge_max_rang(id)
+	verifier("Forge : pas d'au-delà avant la fin de la tour", Ar.forge_max(id) == rang)
+	P.drapeaux = {"fin_tour": "aube"}
+	verifier("Forge : +5 au-delà du rang après la fin", Ar.forge_max(id) == rang + 5)
+	Ar._etat_rw(id)["forge"] = rang
+	var c1: Dictionary = Ar.cout_forge(id)
+	Ar._etat_rw(id)["forge"] = rang + 1
+	var c2: Dictionary = Ar.cout_forge(id)
+	var gain_rang: float = Ar.mult_pour(id, rang) - Ar.mult_pour(id, rang - 1)
+	var gain_plus: float = Ar.mult_pour(id, rang + 1) - Ar.mult_pour(id, rang)
+	verifier("Forge au-delà : coût qui grimpe, Cristaux purs, gain réduit",
+		c1.get("au_dela", false) and int(c2.eclats) > int(c1.eclats) * 1.5 and int(c2.materiaux.get("cristal_pur", 0)) == 2 and gain_plus < gain_rang,
+		"%s %s %.3f %.3f" % [c1, c2, gain_rang, gain_plus])
+	P.drapeaux = drapeaux_avant
+	P.artisanat = artisanat_avant

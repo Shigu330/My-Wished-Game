@@ -1438,6 +1438,7 @@ func _chasses_zone() -> void:
 	_terrain_zone()
 	_reveil_zone()
 	_foyer_zone()
+	_rodeur_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -2455,3 +2456,21 @@ func _foyer_cour(centre: Vector3) -> void:
 		var nom: String = load("res://scripts/creatures/creature.gd").nom(c)
 		_lieu_discret(nom, PackedStringArray(["%s dort en boule dans la cour, une oreille tournée vers la porte." % nom]), p + Vector3(0.0, 0.0, 0.0), "E : regarder", Callable(), 1.6, 1.2)
 		n += 1
+
+
+## Rôdeur de l'étage (donnees/rodeurs.json) : une bête éveillée deux rangs au-dessus, qui erre à découvert.
+## Visible et évitable ; vaincue, son repaire livre un butin (coffre à sa place).
+func _rodeur_zone() -> void:
+	var t: Dictionary = Donnees.table("rodeurs", "rodeurs")
+	for id in t:
+		var r: Dictionary = t[id]
+		if str(r.get("zone", "")) != _nom_zone():
+			continue
+		var p0: Array = r.get("pos", [0, 0])
+		_elite("rodeur_" + str(id), _place_terrain(Vector3(float(p0[0]), 0.0, float(p0[1])), 2.0), str(r.get("groupe", "")), r.get("butin", {}))
+		# Plus grand que ses semblables : on le reconnaît de loin.
+		for n in get_children():
+			if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "rodeur_" + str(id):
+				for m in n.get_children():
+					if m is Node3D and not m is Area3D:
+						(m as Node3D).scale *= 1.4

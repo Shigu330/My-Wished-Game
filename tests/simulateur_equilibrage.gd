@@ -195,6 +195,10 @@ func _process(_d):
 		if gagne and not arene._echo.is_empty():
 			res[cle]["echo"] = int(res[cle].get("echo", 0)) + (1 if arene.echo_tenu(arene._echo.get("condition", {})) else 0)
 			res[cle]["nb_tours"] = int(res[cle].get("nb_tours", 0)) + arene._echo_tours
+		if gagne and arene.has_method("_defis_maitrise"):
+			if not res[cle].has("defis"): res[cle]["defis"] = {}
+			for k in arene._defis_maitrise(true):
+				res[cle].defis[k] = int(res[cle].defis.get(k, 0)) + 1
 		if OS.get_environment("SIM_FORME") != "":
 			var sigs = arene.historique.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
 			print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
@@ -218,6 +222,8 @@ func _process(_d):
 				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
 				if r.has("echo"):
 					print("    condition de l'Écho tenue %d/%d victoires, tours moyens %d" % [r.echo, r.v, r.nb_tours / maxi(1, r.v)])
+				if not r.get("defis", {}).is_empty():
+					print("    défis de Maîtrise tenus : %s" % r.defis)
 			quit(); return false
 		_lancer()
 	return false
