@@ -62,7 +62,7 @@ static func poser(parent: Node3D, cle: String, pos: Vector3, couleur: Color) -> 
 	fx.scale = Vector3.ONE * float(e.get("echelle", 1.0))
 	parent.add_child(fx)
 	fx.global_position = pos if bool(e.get("sol", false)) else pos + Vector3(0.0, float(e.get("hauteur", 0.0)), 0.0)
-	_teinter(fx, couleur)
+	_teinter(fx, couleur.darkened(clampf(float(e.get("assombrir", 0.0)), 0.0, 1.0)))
 	# Effets ponctuels (animation « main ») : on les lance ; les effets entretenus (« open ») tournent seuls.
 	if fx.has_method("play") and (_a_anim(fx, "main") or _a_anim(fx, "oneshot")):
 		fx.play()
@@ -81,6 +81,10 @@ static func _teinter(fx: Node, couleur: Color) -> void:
 	for prop in [["primary_color", couleur], ["secondary_color", clair], ["tertiary_color", sombre], ["light_color", couleur]]:
 		if prop[0] in fx:
 			fx.set(prop[0], prop[1])
+	# Shaders additifs : une lueur trop forte blanchit tout sur un sol clair.
+	var lueur := float(Donnees.valeur("effets_sorts", "reglages", {}).get("emission", 0.9))
+	if "emission" in fx and float(fx.get("emission")) > lueur:
+		fx.set("emission", lueur)
 
 
 ## Retire l'effet après sa durée : les effets entretenus se referment d'abord (emitting = false).
@@ -122,8 +126,12 @@ static func lancer(parent: Node3D, acteur, cible, comp: Dictionary) -> void:
 		var ph: Dictionary = Donnees.table("effets_sorts", "physique")
 		projectile = str(ph.get("distance", "")) if distance else ""
 		frappe = "" if distance else str(ph.get("melee_heros" if (acteur.camp == "heros" and not acteur.creature) else "melee", ""))
-	elif distance or frappe == "":
+	elif distance:
 		projectile = str(regle.get("projectile", ""))
+	elif frappe == "":
+		# Sort au corps à corps (Taille ardente…) : une frappe teintée, jamais un projectile.
+		var ph: Dictionary = Donnees.table("effets_sorts", "physique")
+		frappe = str(regle.get("melee", ph.get("melee_heros" if (acteur.camp == "heros" and not acteur.creature) else "melee", "")))
 	if projectile != "" and not _effet(projectile).is_empty():
 		var lancer_cle := str(regle.get("lancer", ""))
 		if lancer_cle != "" and not physique:
@@ -133,7 +141,22 @@ static func lancer(parent: Node3D, acteur, cible, comp: Dictionary) -> void:
 		await _voler(parent, projectile, _centre(acteur.noeud), _centre(cible.noeud), couleur)
 	elif frappe != "":
 		var e := _effet(frappe)
-		poser(parent, frappe, cible.noeud.global_position if bool(e.get("sol", false)) else _centre(cible.noeud), couleur)
+		var pos := cible.noeud.global_position if bool(e.get("sol", false)) else _centre(cible.noeud)
+		var fx := poser(parent, frappe, pos + _recul(e, acteur, cible), couleur)
+		if fx and bool(e.get("vers_lanceur", false)):
+			fx.basis = _vers(_centre(acteur.noeud), _centre(cible.noeud)).scaled(fx.scale)
+
+
+## Avance une frappe vers le lanceur (sinon elle disparaît derrière la cible).
+static func _recul(e: Dictionary, acteur, cible) -> Vector3:
+	if not bool(e.get("vers_lanceur", false)):
+		return Vector3.ZERO
+	var dir: Vector3 = acteur.noeud.global_position - cible.noeud.global_position
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return Vector3.ZERO
+	var d := float(Donnees.valeur("effets_sorts", "reglages", {}).get("recul_frappe", 0.6))
+	return dir.normalized() * minf(d, dir.length() * 0.5)
 
 
 ## Orientation : l'axe +X local (sens des effets Binbun) vers la cible.
