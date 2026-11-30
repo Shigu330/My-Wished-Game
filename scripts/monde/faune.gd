@@ -64,7 +64,7 @@ func _avancer(dir: Vector3, v: float, delta: float) -> bool:
 		var demi: float = zone.taille_terrain / 2.0 - 2.0
 		p.x = clampf(p.x, -demi, demi)
 		p.z = clampf(p.z, -demi, demi)
-	# Pas à travers les murs, les maisons ni les rochers (SUIVI P-23).
+	# Pas à travers les murs, les maisons ni les rochers (SUIVI P-25).
 	var voulu := p - position
 	var fait := Pas.avancer(self, voulu, 0.3)
 	return fait.length() >= voulu.length() * 0.3

@@ -25,6 +25,9 @@ var _indice: Label
 var _voix := ""
 var _derniere_voix := 0
 var _lignes: PackedStringArray = []
+## Nom du personnage tel qu'écrit dans les données (voix, répliques déjà lues), même si
+## le joueur a renommé cet Appelé : l'écran montre le nom donné.
+var _nom_origine := ""
 var _index := 0
 var _lettres := 0.0
 ## Animal déjà vu nommé dans la réplique : la touche « équipe » ouvre sa fiche du Codex (façon FF XVI).
@@ -101,7 +104,9 @@ func est_ouverte() -> bool:
 func ouvrir(nom: String, lignes: PackedStringArray) -> void:
 	if lignes.is_empty():
 		return
-	_nom.text = nom
+	nom = nom_origine(nom)
+	_nom_origine = nom
+	_nom.text = Partie.remplacer_noms(nom)
 	_nom.add_theme_color_override("font_color", couleur_nom(nom))
 	_voix = voix(nom)
 	noter_historique(nom, lignes)
@@ -111,16 +116,25 @@ func ouvrir(nom: String, lignes: PackedStringArray) -> void:
 	visible = true
 
 
+## Le nom d'origine d'un Appelé renommé (« Brindille » → « Lys ») ; les autres noms restent tels quels.
+static func nom_origine(nom: String) -> String:
+	for id in Partie.heros:
+		if str(Partie.heros[id].get("nom", "")) == nom:
+			return Partie.nom_origine(str(id))
+	return nom
+
+
 ## Couleur du nom : l'élément du personnage (créature liée d'un Appelé, ou charte.json
 ## › noms_elements pour les autres), l'or sinon.
 static func couleur_nom(nom: String) -> Color:
+	nom = nom_origine(nom)
 	var el := ""
 	var table: Dictionary = Donnees.valeur("charte", "noms_elements", {})
 	if table.has(nom):
 		el = str(table[nom])
 	else:
 		for id in ["aren", "kael", "lys", "sena"]:
-			if str(Donnees.entree("combattants", "combattants", id).get("nom", "")) == nom and Partie.a_une_creature(id):
+			if Partie.nom_origine(str(id)) == nom and Partie.a_une_creature(id):
 				var els: Array = Creature.elements(Partie.creature(id))
 				if not els.is_empty():
 					el = str(els[0])
@@ -152,7 +166,7 @@ static func voix(nom: String) -> String:
 
 
 func _afficher_ligne() -> void:
-	_texte.text = colorer(_lignes[_index])
+	_texte.text = colorer(Partie.remplacer_noms(_lignes[_index]))
 	_terme_codex = terme_codex(_lignes[_index])
 	_indice.text = "▼"
 	if _terme_codex != "" and InputMap.has_action("equipe"):
@@ -160,13 +174,13 @@ func _afficher_ligne() -> void:
 	_lettres = 0.0
 	_derniere_voix = 0
 	_texte.visible_characters = 0
-	_lue = deja_lue(_nom.text, _lignes[_index])
+	_lue = deja_lue(_nom_origine, _lignes[_index])
 	if _lue:
 		_indice.text = "»  " + _indice.text  # déjà lue : garder la touche fait défiler
 	if Options.vitesse_texte() <= 0.0:
 		_texte.visible_characters = -1
 		_indice.visible = true
-		marquer_lue(_nom.text, _lignes[_index])
+		marquer_lue(_nom_origine, _lignes[_index])
 		return
 	_indice.visible = false
 
@@ -201,7 +215,7 @@ func _process(delta: float) -> void:
 	if _texte.visible_characters >= _texte.get_total_character_count():
 		_texte.visible_characters = -1
 		_indice.visible = true
-		marquer_lue(_nom.text, _lignes[_index])
+		marquer_lue(_nom_origine, _lignes[_index])
 
 
 ## Touche « interagir » gardée : après un court temps, les répliques déjà lues passent vite.
@@ -251,7 +265,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _texte.visible_characters != -1:
 		_texte.visible_characters = -1  # afficher toute la réplique d'un coup
 		_indice.visible = true
-		marquer_lue(_nom.text, _lignes[_index])
+		marquer_lue(_nom_origine, _lignes[_index])
 		return
 	_index += 1
 	if _index < _lignes.size():

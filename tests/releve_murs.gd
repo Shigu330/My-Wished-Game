@@ -1,5 +1,5 @@
 extends SceneTree
-## Relevé des murs (SUIVI P-23) : dans chaque tronçon d'un étage, laisse vivre les PNJ, les rondes,
+## Relevé des murs (SUIVI P-25) : dans chaque tronçon d'un étage, laisse vivre les PNJ, les rondes,
 ## la faune et les ennemis de la carte pendant quelques secondes, et compte ceux qui finissent
 ## dans un solide (mur, maison, rocher) alors qu'ils n'y étaient pas au départ.
 ## Lancer : godot --headless --path . -s tests/releve_murs.gd -- etage_1 [secondes]

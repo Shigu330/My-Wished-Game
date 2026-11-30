@@ -2,7 +2,7 @@ extends RefCounted
 ## Pas : fait avancer un PNJ, une ronde, une bête ou un ennemi de la carte sans traverser
 ## les murs, les maisons ni les rochers (tout ce qui a un corps physique).
 ## Le héros est un CharacterBody3D et glisse déjà seul ; les autres bougeaient par
-## « position += » et passaient à travers tout (SUIVI P-23).
+## « position += » et passaient à travers tout (SUIVI P-25).
 ##
 ## On lance une sphère à hauteur de hanche dans la direction voulue : le sol, les marches basses
 ## et les pentes passent dessous, les murs l'arrêtent. Si le chemin direct est bloqué, on essaie

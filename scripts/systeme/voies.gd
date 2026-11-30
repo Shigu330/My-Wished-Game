@@ -486,6 +486,7 @@ static func fiche(id: String) -> Dictionary:
 	if d.is_empty():
 		return d
 	d.id = id
+	d.nom = Partie.nom_heros(id)
 	var e := etat(id)
 	var n := int(e.niveau)
 	d.niveau = n

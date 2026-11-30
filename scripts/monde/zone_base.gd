@@ -115,6 +115,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		ouvrir_equipe()
 
 
+## Refait le modèle du héros joué sur la carte (apparence changée au menu Équipe).
+func rafraichir_apparence_heros() -> void:
+	if heros == null or heros.modele == null:
+		return
+	var eq := Partie.equipe_active()
+	if eq.is_empty():
+		return
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true, str(eq[0]))
+	if perso == null:
+		return
+	for x in heros.modele.get_children():
+		x.queue_free()
+	heros.modele.add_child(perso)
+	heros.animations = Personnages.animations_de(perso)
+	EvolutionVisuel.marque_chaos(perso, str(eq[0]))
+
+
 func ouvrir_equipe() -> void:
 	if heros.bloque:
 		return  # dialogue ou choix en cours
@@ -942,7 +959,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 
 
 ## Ronde d'un ennemi de la carte : un aller-retour de 3 m de chaque côté, raccourci pour ne pas
-## traverser un mur, une maison ou un rocher (SUIVI P-23). Le monde physique ne voit les solides
+## traverser un mur, une maison ou un rocher (SUIVI P-25). Le monde physique ne voit les solides
 ## qu'après une image de physique : on attend avant de mesurer.
 func _ronde_ennemi(ennemi: Node3D, perso: Node3D, pos: Vector3) -> void:
 	await get_tree().physics_frame
@@ -1143,7 +1160,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 			var lignes := _replique_palier(Donnees.valeur("paliers", "solitaire", {}).get(id, {}).get(id_etage, []))
 			if lignes.is_empty():
 				continue
-			var nom := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+			var nom := Partie.nom_heros(str(id))
 			var p := _place_libre(pos + Vector3(-2.4 + 2.4 * k, 0.0, 2.6), 1.2)
 			_ajouter_pnj(nom, PackedStringArray(lignes), p, Color(0.62, 0.89, 0.88), 0.0, Personnages.apparence_combattant(id))
 			k += 1
@@ -1155,7 +1172,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 	for sc in Donnees.valeur("paliers", "compagnie", {}).get(id_etage, []):
 		var paire: Array = sc.get("paire", [])
 		if paire.all(func(x): return str(x) in eq2):
-			var noms := paire.map(func(x): return str(Donnees.entree("combattants", "combattants", str(x)).get("nom", x)))
+			var noms := paire.map(func(x): return Partie.nom_heros(str(x)))
 			var scene: Dictionary = sc
 			_ajouter_lieu("%s et %s" % noms, PackedStringArray(), _place_libre(pos + Vector3(0.0, 0.0, 2.8), 1.2), "E : écouter", func():
 				if Partie.drapeaux.get(cle, false):

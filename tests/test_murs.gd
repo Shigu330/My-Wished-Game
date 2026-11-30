@@ -1,5 +1,5 @@
 extends SceneTree
-## Murs (SUIVI P-23) : un PNJ, une ronde, une bête et la ronde d'un ennemi de la carte ne
+## Murs (SUIVI P-25) : un PNJ, une ronde, une bête et la ronde d'un ennemi de la carte ne
 ## traversent plus un mur ; ils continuent à bouger au lieu de rester collés contre lui.
 ## Lancer : godot --headless --path . -s tests/test_murs.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.

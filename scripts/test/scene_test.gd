@@ -64,7 +64,7 @@ func _construire_decor() -> void:
 
 	var pacte_fait: bool = Partie.drapeaux.get("pacte_fait", false)
 	var eq := Partie.equipe_active()
-	var nom_h := str(Donnees.entree("combattants", "combattants", str(eq[0])).get("nom", eq[0])) if not eq.is_empty() else "petit"
+	var nom_h := Partie.nom_heros(str(eq[0])) if not eq.is_empty() else "petit"
 	var plusieurs := eq.size() > 1
 	var lignes_ysolde := PackedStringArray([
 		("Vous voilà, tous les %d. Je vous ai vus grandir, et cette nuit les pierres vous ont appelés." % eq.size()) if plusieurs

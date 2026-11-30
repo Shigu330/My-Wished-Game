@@ -310,7 +310,7 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 		return "Emplacement %d · fichier illisible" % n
 	var t := int(float(r.get("temps_jeu", 0.0)))
 	var equipe: Array = r.get("equipe", [])
-	var noms := ", ".join(equipe.map(func(id): return str(Donnees.entree("combattants", "combattants", str(id)).get("nom", id))))
+	var noms := ", ".join(equipe.map(func(id): return Partie.nom_heros(str(id))))
 	var date := str(r.get("date", "")).replace("T", " ").left(16)
 	var mode := "Solitaire" if str(r.get("mode_solo", "recrutement")) == "seul" else "Compagnie"
 	if r.get("exigeant", false):
@@ -534,7 +534,7 @@ func _afficher_registre() -> void:
 		var hs: Dictionary = r.get("heros", {})
 		for h in hs:
 			for t in (hs[h] as Dictionary).get("titres", []):
-				var nom_h := str(Donnees.entree("combattants", "combattants", str(h)).get("nom", h))
+				var nom_h := Partie.nom_heros(str(h))
 				if not titres.has(nom_h):
 					titres[nom_h] = {}
 				titres[nom_h][str(t)] = true

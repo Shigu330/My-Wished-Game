@@ -304,7 +304,7 @@ func _presage() -> void:
 	if Partie.drapeaux.get("appele_bassins", false) or prisonnier == "":
 		_ajouter_lieu("Cage vide", PackedStringArray(["La cage est ouverte. Des algues sèchent sur les barreaux."]), CAGE + Vector3(0.0, 0.0, 1.6), "E : regarder", Callable(), 2.2)
 		return
-	var nom_p := str(Donnees.entree("combattants", "combattants", prisonnier).get("nom", prisonnier))
+	var nom_p := Partie.nom_heros(str(prisonnier))
 	if not Partie.drapeaux.has("dilemme_bassins"):
 		_ajouter_pnj("%s, le « présage »" % nom_p, PackedStringArray([
 			"Toi aussi, tu es monté par l'escalier ? Alors je ne suis pas fou.",
@@ -318,7 +318,7 @@ func _presage() -> void:
 
 func _delivrer(id: String) -> void:
 	Partie.drapeaux["appele_bassins"] = true
-	var nom_p := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+	var nom_p := Partie.nom_heros(str(id))
 	if Partie.mode_solo == "seul":
 		await _dire(nom_p, [
 			"Merci. Sept jours sur l'eau, j'ai cru que j'allais devenir un poisson.",
