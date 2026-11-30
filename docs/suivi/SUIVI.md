@@ -95,6 +95,7 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 | P-78 | N5 | démo | Demande de jonathan (30/11) : une icône au-dessus des PNJ qui ont une quête, qui change selon l'état (à prendre, en cours, à rendre). On montre qui a une quête, pas où aller. Rattaché à la quête principale (P-72) | à faire | à écrire au moment de prendre le point |
 | P-79 | N6 | démo | Demande de jonathan (30/11) : choisir parmi les compétences découvertes ; le tirage actuel est aléatoire (souvent 3 soins qui ne diffèrent que par l'élément) ; une bête capturée n'a presque aucune compétence. Proposition (listes par espèce, répertoire, leçons, capture complète, soins fusionnés) validée par jonathan le 30/11 (les 5 points) | à faire | à écrire au moment de prendre le point |
 | P-80 | N2 | démo | Question de jonathan (30/11, capture) : la Maîtrise Lame affiche « Initié · 462 / 240 » sans passer Maître. Cause : le rang Maître demande aussi le niveau 25, et l'écran ne le disait pas | fait (testé : `tests/test_effets_affiches.gd`, 17 tests) | quand la Maîtrise est atteinte mais pas le niveau, la ligne dit « niveau N requis » |
+| P-81 | N5 | démo | Demande de jonathan (30/11, capture) : la boussole est surchargée (coffres, feux, montées, icônes qui se chevauchent). Par défaut, n'y montrer que l'important (quêtes, objectif suivi) ; dans les Options, choisir quelles catégories d'icônes s'affichent sur la boussole et sur la carte/minicarte. Lié à P-72 et P-78 | à faire | à écrire au moment de prendre le point |
 
 ## Idées à arbitrer
 
