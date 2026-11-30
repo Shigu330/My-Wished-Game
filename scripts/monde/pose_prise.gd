@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 ## « Right » ou « Left ».
 var cote := "Right"
 ## Bras écarté du corps (degrés), pour que le bâton passe sur le côté et non devant.
-var ecart_degres := 14.0
+var ecart_degres := 18.0
 ## Avant-bras un peu plié vers l'avant (degrés).
 var pli_degres := 20.0
 ## Part du redressement du bâton (1 = toujours vertical, 0 = suit tout le bras).
@@ -77,7 +77,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if axe_main != Vector3.ZERO:
 		var g := sq.get_bone_global_pose(_main)
 		var actuel := (g.basis * axe_main).normalized()
-		var voulu := (haut + dehors * 0.15).normalized()
+		var voulu := (haut + dehors * 0.2).normalized()
 		var q := Quaternion().slerp(Quaternion(actuel, voulu), redressement)
 		var nouvelle := Basis(q) * g.basis
 		var base_parent := sq.get_bone_global_pose(_avant_bras).basis
