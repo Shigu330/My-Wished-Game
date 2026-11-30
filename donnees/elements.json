@@ -1,5 +1,11 @@
 {
 	"_info": "Éléments et leurs relations (Boussole des éléments). relations[attaque][cible] = domine, legere, neprendpas ou nourrit. Absent = normal.",
+	"_palettes_info": "Couleurs de remplacement choisies par l'option Daltonisme : chaque paire d'éléments reste distincte (écart de couleur CIELAB ≥ 18) une fois simulée la vision protanope, deutéranope ou tritanope, et les teintes restent proches de la charte.",
+	"palettes_daltonisme": {
+		"protanopie": {"feu": "#f0764f", "vent": "#88d2e8", "foudre": "#f0c63a", "eau": "#6a9cf2", "flore": "#6ac660", "terre": "#a08d7a", "faune": "#eb78a2"},
+		"deuteranopie": {"feu": "#f58340", "vent": "#7ec3d6", "foudre": "#f0c639", "eau": "#6a9cf2", "flore": "#43bf79", "terre": "#c5b26a", "faune": "#ef7fa6"},
+		"tritanopie": {"feu": "#f46944", "vent": "#76ddf4", "foudre": "#f5dd5e", "eau": "#6a98ed", "flore": "#7dab5e", "terre": "#ca9966", "faune": "#ee7fab"}
+	},
 	"elements": {
 		"neutre": {"nom": "Neutre", "couleur": "#b9b4a8"},
 		"feu":    {"nom": "Feu",    "couleur": "#f0764c"},

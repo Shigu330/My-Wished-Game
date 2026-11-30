@@ -21,6 +21,10 @@ const DEFAUTS := {
 	"vsync": true,
 	"echelle_3d": 0,  # 0 = automatique (selon l'appareil, voir plateforme.json)
 	"taille_texte": 100,
+	"vitesse_texte": 45,  # lettres par seconde dans les dialogues ; 0 = tout d'un coup
+	"contraste_eleve": false,
+	"daltonisme": "aucun",  # aucun, protanopie, deuteranopie, tritanopie (palette des éléments)
+	"effets": 2,  # 0 = bas (ni occlusion ni éclat, végétation clairsemée), 1 = moyen, 2 = haut
 	"hud": "complet",  # interface en exploration : complet, epure, aucun
 	"langue": "fr",
 	"controles": {},
@@ -30,6 +34,12 @@ const LANGUES := {"fr": "Français", "en": "English (partiel)"}
 const RESOLUTIONS := ["1280x720", "1600x900", "1920x1080", "2560x1440"]
 ## Taille de la carte des ombres selon le réglage « ombres ».
 const TAILLE_OMBRES := {1: 2048, 2: 4096}
+## Préréglages graphiques : chaque niveau fixe ces réglages d'un coup.
+const PREREGLAGES := {
+	"bas": {"echelle_3d": 75, "ombres": 0, "effets": 0},
+	"moyen": {"echelle_3d": 85, "ombres": 1, "effets": 1},
+	"haut": {"echelle_3d": 100, "ombres": 2, "effets": 2},
+}
 
 static var _valeurs := {}
 static var _lu := false
@@ -109,6 +119,7 @@ static func appliquer(fenetre: Window) -> void:
 		fenetre.scaling_3d_scale = clampf(float(valeur("echelle_3d")) / 100.0, 0.5, 1.0)
 	fenetre.content_scale_factor = clampf(float(valeur("taille_texte")) / 100.0, 1.0, 1.3)
 	TranslationServer.set_locale(str(valeur("langue")))
+	load("res://scripts/combat/elements.gd").charger()
 	load("res://scripts/systeme/donnees.gd").activer_langue(str(valeur("langue")))
 
 
@@ -138,6 +149,44 @@ static func _regler_lumiere(l) -> void:
 		l.shadow_enabled = true
 	if l is DirectionalLight3D and ombres == 1 and l.shadow_enabled:
 		l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+
+
+## Le préréglage qui correspond aux réglages actuels, ou "perso".
+static func prereglage_actuel() -> String:
+	for nom in PREREGLAGES:
+		var ok := true
+		for k in PREREGLAGES[nom]:
+			if int(valeur(k)) != int(PREREGLAGES[nom][k]):
+				ok = false
+		if ok:
+			return nom
+	return "perso"
+
+
+static func appliquer_prereglage(nom: String) -> void:
+	for k in PREREGLAGES.get(nom, {}):
+		changer(k, PREREGLAGES[nom][k])
+
+
+## Effets de rendu d'un environnement (zones, combats) selon le réglage « effets ».
+static func regler_environnement(env: Environment) -> void:
+	var e := int(valeur("effets"))
+	if e <= 1:
+		env.ssao_enabled = false
+	if e <= 0:
+		env.glow_enabled = false
+
+
+## Part de la végétation semée (herbes, fleurs, plantes) selon le réglage « effets ».
+static func densite_vegetation() -> float:
+	return [0.4, 0.7, 1.0][clampi(int(valeur("effets")), 0, 2)]
+
+
+## Lettres par seconde dans les dialogues (0 : la réplique s'affiche d'un coup).
+static func vitesse_texte() -> float:
+	if bool(valeur("animations_reduites")):
+		return 0.0
+	return float(valeur("vitesse_texte"))
 
 
 ## Multiplicateur de la caméra (rotation au stick droit / aux touches).

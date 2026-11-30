@@ -8,7 +8,25 @@ static var _polices := {}
 
 
 static func couleur(nom: String) -> Color:
-	return Donnees.couleur(Donnees.valeur("charte", "couleurs", {}).get(nom), Color.MAGENTA)
+	var c := Donnees.couleur(Donnees.valeur("charte", "couleurs", {}).get(nom), Color.MAGENTA)
+	# Contraste élevé : les textes secondaires (brume) s'éclaircissent, les fonds foncent.
+	if contraste_eleve():
+		match nom:
+			"brume":
+				c = c.lightened(0.4)
+			"pierre", "pierre_claire", "nuit":
+				c = c.darkened(0.35)
+	return c
+
+
+## Option « contraste élevé » (options.gd), lue sans créer de dépendance circulaire.
+static var _options: GDScript = null
+
+
+static func contraste_eleve() -> bool:
+	if _options == null:
+		_options = load("res://scripts/systeme/options.gd")
+	return bool(_options.valeur("contraste_eleve", false))
 
 
 static func police(role: String) -> Font:
@@ -30,7 +48,7 @@ static func police(role: String) -> Font:
 ## Cadre de pierre à coins biseautés (approché par des coins arrondis courts) et filet coloré.
 static func cadre(filet: Color, fond := Color(), epaisseur := 1, marge := 14) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = fond if fond != Color() else Color(couleur("pierre"), float(Donnees.valeur("charte", "opacite_panneau", 0.92)))
+	s.bg_color = fond if fond != Color() else Color(couleur("pierre"), 1.0 if contraste_eleve() else float(Donnees.valeur("charte", "opacite_panneau", 0.92)))
 	s.border_color = filet
 	s.set_border_width_all(epaisseur)
 	s.set_corner_radius_all(3)
