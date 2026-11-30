@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_garde()
 	_hasard_rejouable()
 	_ia()
+	_xp_ecart()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -175,3 +176,12 @@ func _ia() -> void:
 			achevés += 1
 	verifier("IA soldat : achève la cible faible au moins 85 %% du temps (%d / 1000)" % achevés, achevés >= 850)
 	verifier("IA : le Feu brise une charge de gardien Flore", IA.faiblesse(["flore"]) == "feu")
+
+
+## XP réduite contre des ennemis plus faibles (rencontres.gd › facteur_xp), jamais augmentée.
+func _xp_ecart() -> void:
+	var Rc = load("res://scripts/combat/rencontres.gd")
+	verifier("XP : même niveau, XP entière", is_equal_approx(Rc.facteur_xp(10, 10.0), 1.0))
+	verifier("XP : en retard, pas de bonus", is_equal_approx(Rc.facteur_xp(4, 12.0), 1.0))
+	verifier("XP : deux rangs d'avance, −50 %", is_equal_approx(Rc.facteur_xp(16, 10.0), 0.5))
+	verifier("XP : très loin devant, 10 % au moins", is_equal_approx(Rc.facteur_xp(60, 5.0), 0.1))
