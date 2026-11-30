@@ -175,10 +175,11 @@ func _creer_tour() -> void:
 		var veine := StandardMaterial3D.new()
 		# Lueur sourde (P-37) : à 1,3 et sous l'éclat, ces veines fines se lisaient de loin comme des traits
 		# blancs de pluie ou des rayons dans le ciel. Elles restent sous le seuil d'éclat et prennent la brume.
-		veine.albedo_color = Color(0.36, 0.62, 0.62)
+		# P-39 : encore lues comme des traits bleutés à 0,45 ; à peine plus claires que la roche.
+		veine.albedo_color = Color(0.32, 0.50, 0.50)
 		veine.emission_enabled = true
 		veine.emission = Color(0.45, 0.78, 0.78)
-		veine.emission_energy_multiplier = 0.45
+		veine.emission_energy_multiplier = 0.15
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
 		var pierre := _materiau_paroi(0.85)
 		for i in 24:
@@ -264,6 +265,9 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 		s.material = mousse
 		m.mesh = s
 		m.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.9 + Vector3(0.0, 16.0 + (i % 3) * 7.0, 0.0)
+		# Pas d'ombre : perchées à 16-30 m, elles jetaient de grosses ombres ovales sur les chemins
+		# loin du tronc, sans objet visible au-dessus (P-39).
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		corps.add_child(m)
 	var col := CollisionShape3D.new()
 	var forme := CylinderShape3D.new()

@@ -37,11 +37,15 @@ func _initialize():
 	for x in load("res://scripts/monde/etages.gd").troncons(etage):
 		if str(x.scene).contains("/sauvage/"):
 			sauvages.append(x)
-	P.aller(self, "res://scenes/etages/%s.tscn" % etage, "")
+
 
 
 func _process(_d):
 	n += 1
+	# Partie lancée à la 3e image : lancée dès _initialize, le chargement des modèles en arrière-plan
+	# peut se bloquer sur une machine lente (rendu logiciel, voir capture_rendu.gd).
+	if n == 3:
+		P.aller(self, "res://scenes/etages/%s.tscn" % etage, "")
 	var sc = current_scene
 	if sc == null or sc.get("heros") == null or n < 40:
 		return false

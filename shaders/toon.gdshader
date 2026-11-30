@@ -43,7 +43,11 @@ void fragment() {
 	}
 	vec3 c = couleur.rgb * tex.rgb * COLOR.rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
-	c = max(mix(vec3(l), c, 1.0 + vivacite), vec3(0.0));
+	// Vivacité « douce » : elle relève les couleurs ternes, presque pas celles déjà vives
+	// (sinon une texture rouge vif devient un aplat rouge pur sans détail).
+	float mx = max(c.r, max(c.g, c.b));
+	float sat = (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.0001);
+	c = max(mix(vec3(l), c, 1.0 + vivacite * (1.0 - sat)), vec3(0.0));
 	ALBEDO = mix(c, vec3(l) * vec3(0.98, 0.98, 0.96), gris);
 #ifdef RELIEF
 	NORMAL_MAP = texture(texture_normale, uv).rgb;
