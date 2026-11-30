@@ -22,6 +22,9 @@ func _ready() -> void:
 	if not def.is_empty():
 		couleur_sol = Donnees.couleur(def.get("sol"), couleur_sol)
 		vie = def.get("vie", {}).duplicate(true)
+		# Un côté collé à une autre zone mais fermé : la zone ne doit pas ouvrir un raccourci
+		# qu'un étage ferme exprès (ex. la palissade du Poste, le Nid qu'on rejoint en barge).
+		bords_fermes = def.get("bords_fermes", []).duplicate()
 	super._ready()
 
 
@@ -41,6 +44,8 @@ func _construire_decor() -> void:
 	h.seed = int(def.get("graine", 1)) * 7 + 3
 	for e in plan.fermes:
 		_mur_entre(e[0], e[1], h)
+	for cote in bords_fermes:
+		_mur_de_bord(str(cote), h)
 	_recompenses(h)
 	_ennemis(h)
 	_decor_libre(h)
@@ -49,11 +54,24 @@ func _construire_decor() -> void:
 ## Un mur entre deux cellules voisines : une rangée de décor (haie, rochers, murs) posée sur
 ## un solide continu, pour qu'aucun interstice ne laisse passer.
 func _mur_entre(a: Vector2i, b: Vector2i, h: RandomNumberGenerator) -> void:
-	var ca := centre_cellule(a)
-	var cb := centre_cellule(b)
-	var milieu := (ca + cb) / 2.0
-	var horizontal := a.y == b.y   # voisins gauche-droite : le mur va du nord au sud
-	var longueur := cote_cellule + 1.0
+	# Voisins gauche-droite : le mur va du nord au sud.
+	_mur((centre_cellule(a) + centre_cellule(b)) / 2.0, a.y == b.y, cote_cellule + 1.0, h)
+
+
+## Un bord fermé (voir bords_fermes) : la même rangée que les murs du labyrinthe, sur tout le côté.
+func _mur_de_bord(cote: String, h: RandomNumberGenerator) -> void:
+	var demi := taille_terrain / 2.0
+	var retrait := float(def.get("epaisseur_mur", 1.6)) / 2.0 + 0.5
+	match cote:
+		"nord": _mur(Vector3(0.0, 0.0, -demi + retrait), false, taille_terrain, h)
+		"sud": _mur(Vector3(0.0, 0.0, demi - retrait), false, taille_terrain, h)
+		"ouest": _mur(Vector3(-demi + retrait, 0.0, 0.0), true, taille_terrain, h)
+		"est": _mur(Vector3(demi - retrait, 0.0, 0.0), true, taille_terrain, h)
+
+
+## Une rangée de décor sur un solide continu, centrée en « milieu » ; « horizontal » : elle va
+## du nord au sud (sinon d'ouest en est).
+func _mur(milieu: Vector3, horizontal: bool, longueur: float, h: RandomNumberGenerator) -> void:
 	var epaisseur := float(def.get("epaisseur_mur", 1.6))
 	var corps := StaticBody3D.new()
 	corps.position = milieu
