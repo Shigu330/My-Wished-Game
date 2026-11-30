@@ -23,6 +23,7 @@ const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 const Infobulle := preload("res://scripts/interface/infobulle.gd")
+const Sons := preload("res://scripts/systeme/sons.gd")
 
 const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
@@ -224,7 +225,9 @@ func _carte(e: Dictionary) -> Button:
 	b.add_theme_stylebox_override("hover", survol)
 	b.add_theme_stylebox_override("pressed", on)
 	b.add_theme_stylebox_override("focus", focus)
-	b.pressed.connect(func(): _choisir(e.cle))
+	b.pressed.connect(func():
+		Sons.jouer("ui_valider", 0.0)
+		_choisir(e.cle))
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_left = 22 if lie else 10
@@ -1171,7 +1174,9 @@ func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callab
 	for etat in ["focus", "hover", "pressed"]:
 		bt.add_theme_stylebox_override(etat, on)
 	bt.focus_entered.connect(survol)
+	bt.focus_entered.connect(func(): Sons.jouer("ui_deplacer", 0.0))
 	bt.mouse_entered.connect(func(): bt.grab_focus())
+	bt.pressed.connect(func(): Sons.jouer("ui_valider", 0.0))
 	bt.pressed.connect(action)
 	var h := HBoxContainer.new()
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

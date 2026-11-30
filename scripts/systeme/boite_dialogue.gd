@@ -13,6 +13,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Options := preload("res://scripts/systeme/options.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
+const Controles := preload("res://scripts/systeme/controles.gd")
 
 var _nom: Label
 var _texte: RichTextLabel
@@ -22,6 +23,8 @@ var _derniere_voix := 0
 var _lignes: PackedStringArray = []
 var _index := 0
 var _lettres := 0.0
+## Animal déjà vu nommé dans la réplique : la touche « équipe » ouvre sa fiche du Codex (façon FF XVI).
+var _terme_codex := ""
 
 
 func _ready() -> void:
@@ -143,6 +146,10 @@ static func voix(nom: String) -> String:
 
 func _afficher_ligne() -> void:
 	_texte.text = colorer(_lignes[_index])
+	_terme_codex = terme_codex(_lignes[_index])
+	_indice.text = "▼"
+	if _terme_codex != "" and InputMap.has_action("equipe"):
+		_indice.text = "%s : Codex · %s      ▼" % [Controles.touche("equipe"), Donnees.entree("animaux", "animaux", _terme_codex).get("nom", _terme_codex)]
 	_lettres = 0.0
 	_derniere_voix = 0
 	_texte.visible_characters = 0
@@ -166,7 +173,30 @@ func _process(delta: float) -> void:
 		_indice.visible = true
 
 
+## Le premier animal déjà vu (bestiaire) dont la réplique dit le nom ou le nom court, ou "".
+static func terme_codex(ligne: String) -> String:
+	var bas := ligne.to_lower()
+	for id in Partie.bestiaire:
+		var a := Donnees.entree("animaux", "animaux", str(id))
+		for mot in [str(a.get("nom", "")), str(a.get("court", ""))]:
+			if mot.length() < 3:
+				continue
+			var re := RegEx.create_from_string("(?<![\\p{L}])%s(?![\\p{L}])" % mot.to_lower())
+			if re.search(bas):
+				return str(id)
+	return ""
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if visible and _terme_codex != "" and InputMap.has_action("equipe") and event.is_action_pressed("equipe"):
+		get_viewport().set_input_as_handled()
+		var arbre := get_tree()
+		if arbre.current_scene:
+			var menu = load("res://scripts/menu/menu_equipe.gd").new()
+			menu.onglet_depart = "Codex"
+			menu.set("_codex_fiche", _terme_codex)
+			arbre.current_scene.add_child(menu)
+		return
 	if not visible or not event.is_action_pressed("interagir"):
 		return
 	get_viewport().set_input_as_handled()

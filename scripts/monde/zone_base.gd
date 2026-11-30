@@ -277,8 +277,10 @@ func _creer_ambiance() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(amb.get("brume", "#b3bdcc")))
 	env.fog_light_energy = 0.9
-	env.fog_density = float(amb.get("brume_densite", 0.006))
-	env.fog_aerial_perspective = 0.35
+	# Lot 3 : brume par défaut plus légère, et perspective aérienne plus forte (le lointain prend la teinte
+	# de la voûte au lieu d'un gris plat) : la racine maîtresse et la paroi restent lisibles en caméra basse.
+	env.fog_density = float(amb.get("brume_densite", 0.0035))
+	env.fog_aerial_perspective = 0.6
 	env.fog_sky_affect = 0.25
 	env.fog_height = 0.8
 	env.fog_height_density = float(amb.get("brume_basse", 0.04))
