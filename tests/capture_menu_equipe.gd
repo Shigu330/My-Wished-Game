@@ -125,7 +125,7 @@ func _process(_d):
 			m._maj_portrait()
 	if n == 840:
 		_photo("apparence_menu")
-		# Lexique des altérations (P-26) : la fiche de la Brûlure ouverte.
+		# Lexique des altérations (P-29) : la fiche de la Brûlure ouverte.
 		m = _menu_ouvert(sc)
 		if m:
 			m._codex_fiche = ""
