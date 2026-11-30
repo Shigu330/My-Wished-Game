@@ -5,6 +5,7 @@ extends Node3D
 
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Personnages := preload("res://scripts/monde/personnages.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
 
 const PORTEE := 6.5
 const ANGLE := deg_to_rad(38.0)
@@ -28,6 +29,7 @@ var _alerte: Label3D = null
 var _lance := false
 var _heros: Node3D = null
 var _t := 0.0
+var _bloque := 0.0
 
 
 func _ready() -> void:
@@ -120,7 +122,14 @@ func _process(delta: float) -> void:
 			_pause = pause_coins
 		else:
 			var dir := d.normalized()
-			position += dir * minf(vitesse * delta, d.length())
+			var voulu := dir * minf(vitesse * delta, d.length())
+			var fait := Pas.avancer(self, voulu)
+			# Un solide entre deux points de la ronde : après une seconde, il passe au point suivant.
+			_bloque = _bloque + delta if fait.length() < voulu.length() * 0.3 else 0.0
+			if _bloque > 1.0:
+				_bloque = 0.0
+				_cible = (_cible + 1) % points.size()
+				_pause = pause_coins
 			var vise := atan2(-dir.x, -dir.z)
 			rotation.y = lerp_angle(rotation.y, vise, minf(1.0, delta * 6.0))
 			_jouer("Walk")
