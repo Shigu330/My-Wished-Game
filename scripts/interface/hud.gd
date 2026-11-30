@@ -18,6 +18,7 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Pnj := preload("res://scripts/monde/pnj.gd")
+const Reperes := preload("res://scripts/interface/reperes.gd")
 
 ## Un lieu est « vu » (donc sur la boussole) quand le héros passe à moins de cette distance.
 const DISTANCE_DECOUVERTE := 14.0
@@ -211,11 +212,11 @@ func _dessiner_boussole() -> void:
 		var x := l / 2.0 + rel / DEMI_CHAMP * l / 2.0
 		var a := _fondu(rel)
 		var c := Vector2(x, y_rep)
-		if r.type == "passage":
-			var p := PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0)])
-			_boussole.draw_colored_polygon(p, Color(Charte.couleur("or"), a))
-		else:
-			_boussole.draw_arc(c, 4.5, 0, TAU, 16, Color(Charte.couleur("or_pale"), a), 1.6, true)
+		# La même icône que sur la carte (coffre, escalier, sanctuaire…), plus grande droit devant.
+		var t := 18.0 + 4.0 * (1.0 - clampf(absf(rel) / DEMI_CHAMP, 0.0, 1.0))
+		var tex := Reperes.texture(r, 48)
+		if tex:
+			_boussole.draw_texture_rect(tex, Rect2(c - Vector2(t, t) / 2.0, Vector2(t, t)), false, Color(1, 1, 1, a))
 		if absf(rel) < proche_rel:
 			proche_rel = absf(rel)
 			proche_txt = str(r.texte)
@@ -261,7 +262,7 @@ func _actualiser_reperes() -> void:
 					continue
 				connus[cle] = true
 				change = true
-			_reperes.append({"pos": pos, "texte": e.get("texte", ""), "type": e.type})
+			_reperes.append({"pos": pos, "texte": e.get("texte", ""), "type": e.type, "ouvert": e.get("ouvert", true), "icone": e.get("icone", "")})
 	if change:
 		Partie.drapeaux["lieux_connus"] = connus
 

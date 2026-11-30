@@ -2,7 +2,7 @@ extends SceneTree
 ## Captures du menu Équipe : portrait 3D d'un héros, de sa créature, l'onglet Voies,
 ## le bestiaire du Codex et la fiche d'un animal (Stats, Compétences).
 ## Lancer : godot --path . -s res://tests/capture_menu_equipe.gd -- <dossier de sortie>
-## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences (.png). Ne touche pas à la sauvegarde.
+## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences, codex_lexique (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -81,6 +81,17 @@ func _process(_d):
 			for v in ["Résumé", "Éveils"]:
 				m._codex_vue = v
 				m._maj_contenu()
+			# Lexique des altérations : la fiche de la Brûlure ouverte.
+			m._codex_fiche = ""
+			m._maj_contenu()
+	if n == 470 and m:
+		for b in m._contenu.get_children():
+			if str(b.get_meta("cle", "")) == "alteration:brulure":
+				b.grab_focus()
+				b.mouse_entered.emit()
+				b.focus_entered.emit()
+	if n == 520:
+		_photo("codex_lexique")
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false
