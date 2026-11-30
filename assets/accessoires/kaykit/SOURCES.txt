@@ -3,12 +3,11 @@
 sans modification. Placés dans donnees/apparences.json (accessoires des héros et équipement_visible).
 
 fichier | utilisé pour
-sword_A.gltf | Épée (Dabrel, équipement « épée »)
+sword_B.gltf | Épée (Dabrel, équipement « épée ») — sword_A est l'épée d'entraînement en bois, non utilisée
 sword_C.gltf | Sabre de Kael (lame fine)
 axe_A.gltf | Hachette (Aren, équipement « hache »)
 staff_B.gltf | Bâton de Lys (équipement « bâton »)
 bow_A_withString.gltf | Arc court de Sena (équipement « arc »)
 spear_A.gltf | Lance (soldats, équipement « lance »)
-shield_A.gltf | Bouclier rond (Aren, main gauche « bouclier »)
 hammer_C.gltf | Masse (équipement « masse »)
 dagger_A.gltf | Dague (équipement « dague »)
