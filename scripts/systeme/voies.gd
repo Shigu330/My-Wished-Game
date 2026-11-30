@@ -582,10 +582,18 @@ static func fiche(id: String) -> Dictionary:
 						d.bonus_elements = be
 				else:
 					speciaux[k] = float(speciaux.get(k, 0.0)) + float(fam.combat[k])
-	# Panoplies : bonus des 2 pièces (l'effet des 4 pièces se joue en combat).
+	# Panoplies : bonus des 2 pièces. À 4 pièces, l'élément et les effets spéciaux sont dans la fiche
+	# (menu Équipe, infobulles, combat : SUIVI P-67) ; les effets de tour (repousse…), le bouclier
+	# et la jauge se posent au début du combat (arene_visuels.gd › _effets_panoplies).
 	for p in Artisanat.panoplies_portees(e.equipement):
 		for s in p.fiche.get("deux", {}):
 			_ajouter(str(s).trim_suffix("_pct"), float(p.fiche.deux[s]), "panoplie %s (%d pièces)" % [p.fiche.get("nom", p.id), p.nb], pct, plates_bonus, lignes)
+	var pano4 := Artisanat.effets_combat(e.equipement)
+	if str(pano4.element) != "":
+		d.elements = [str(pano4.element)]
+		d.element_origine = "panoplie"
+	for k in pano4.speciaux:
+		speciaux[k] = float(speciaux.get(k, 0.0)) + float(pano4.speciaux[k])
 	# Poings nus (Ascète) : sans arme, Critique en plus.
 	if str(e.equipement.get("arme", "")) == "" and speciaux.has("poings_nus"):
 		_ajouter("critique", float(speciaux.poings_nus), "Poings nus (sans arme)", pct, plates_bonus, lignes)

@@ -14,14 +14,11 @@ func _effets_panoplies(c) -> void:
 	var pe := Artisanat.effets_combat(Voies.etat(str(c.id)).get("equipement", {}))
 	for e in pe.effets:
 		c.ajouter_effet(e, false)
-	if str(pe.element) != "":
-		c.elements = [pe.element]
+	# L'élément et les effets spéciaux des 4 pièces sont déjà dans la fiche du héros (Voies.fiche).
 	if float(pe.bouclier_pct) > 0.0:
 		c.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(c.pv_max * float(pe.bouclier_pct) / 100.0), "tours": 999}, false)
 	if float(pe.jauge) > 0.0:
 		c.set_meta("jauge_panoplie", float(pe.jauge))
-	for k in pe.speciaux:
-		c.speciaux[k] = float(c.speciaux.get(k, 0.0)) + float(pe.speciaux[k])
 
 
 # --- Visuels 3D ---
