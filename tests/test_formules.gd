@@ -390,6 +390,17 @@ func _lot7b() -> void:
 			manques.append(str(rodeurs[k].zone))
 	verifier("Rôdeurs : un par étage, groupe et zone", rodeurs.size() == 7 and manques.is_empty(), str(manques))
 	verifier("Victoire immédiate : 3 rangs d'écart", int(D.valeur("groupes", "rencontres", {}).get("victoire_immediate_rangs", 0)) == 3)
+	# P-80 : la victoire immédiate vaut aussi contre la faune et les bêtes sauvages ordinaires,
+	# jamais contre un combat spécial ; un réglage permet de tout combattre.
+	var AG = load("res://scripts/combat/arene_gardiens.gd")
+	verifier("Victoire immédiate : faune et bêtes sauvages ordinaires permises",
+		not AG.combat_special("flore_cerfs", "fourres_0") and not AG.combat_special("loutres_sauvages", "x") and not AG.combat_special("faune_loutre_7", "faune_123"))
+	verifier("Victoire immédiate : jamais gardien, histoire, rôdeur, élite, chasse, bête rare, légendaire",
+		AG.combat_special("mere_racine", "x") and AG.combat_special("sergent_dabrel", "x") and AG.combat_special("rodeur_etage_1", "x")
+		and AG.combat_special("eveille_bois", "x") and AG.combat_special("chasse_ecorce_tete", "chasse_ecorce_tete") and AG.combat_special("rare_x", "rare_x")
+		and AG.combat_special("legendaire_vouivre", "x"))
+	verifier("Victoire immédiate : réglage « passer_combats_gagnes » (oui par défaut)",
+		bool(load("res://scripts/systeme/options.gd").DEFAUTS.get("passer_combats_gagnes", false)))
 	# Défis : deux par Voie, des conditions connues.
 	var connues := ["coup", "coup_final", "soins", "encaisse", "debout", "equipe_debout", "sans_objet", "charge", "tours_max"]
 	var par_voie := {}
