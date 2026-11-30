@@ -1002,6 +1002,14 @@ static func terminer_combat(arbre: SceneTree, victoire: bool) -> void:
 
 ## Sauvegardes d'avant les traits (lot 5) : chaque créature sans traits en reçoit une fois, de façon
 ## déterministe (graine tirée de l'animal, du niveau et de sa place), pour que recharger ne change rien.
+## Une compétence apprise sans place libre : au répertoire seulement (avec ses points d'élément).
+static func _au_repertoire(Cr, c: Dictionary, id: String) -> void:
+	var actives: Array = c.competences
+	c.competences = []
+	Cr.apprendre(c, id)
+	c.competences = actives
+
+
 static func _traits_anciennes_creatures() -> void:
 	var Cr = load("res://scripts/creatures/creature.gd")
 	var liste: Array = []
@@ -1014,6 +1022,19 @@ static func _traits_anciennes_creatures() -> void:
 		for i in l.size():
 			if l[i] is Dictionary and not l[i].is_empty():
 				liste.append(["%s_%d" % [nom, i], l[i]])
+	# Compétences (P-79) : les créatures d'avant les listes par espèce apprennent ce que leur liste
+	# leur aurait appris jusqu'à leur niveau (rien ne se perd, l'actif ne change que s'il reste de la place).
+	for e in liste:
+		var c0: Dictionary = e[1]
+		if c0.has("animal") and not c0.has("repertoire"):
+			Cr.repertoire(c0)
+			var maxi := int(Cr.reglages().get("max_competences", 6))
+			for x in Cr.liste_apprentissage(str(c0.animal)):
+				if int(x[0]) <= int(c0.get("niveau", 1)) and not x[1] in c0.repertoire:
+					if c0.competences.size() < maxi:
+						Cr.apprendre(c0, x[1])
+					else:
+						_au_repertoire(Cr, c0, x[1])
 	for e in liste:
 		var c: Dictionary = e[1]
 		if c.has("traits") or not c.has("animal"):

@@ -801,7 +801,7 @@ func _experience() -> void:
 					g.append("%s %+d" % [Combattant.NOMS_STATS.get(st, st), cumul[st]])
 			t += "\n    [color=#%s]%s · +%d points d'amélioration[/color]" % [gris, ", ".join(g), nb_niv * int(Voies.regles_amelio().get("par_niveau", 3))]
 		lignes.append(t)
-	var a_apprendre: Array = []  # [id_heros, …] une entrée par compétence à choisir
+	var a_apprendre: Array = []  # [[id_heros, id_competence], …] une entrée par compétence apprise
 	for c in combattants:
 		if not c.creature:
 			continue
@@ -819,7 +819,7 @@ func _experience() -> void:
 					if ev.type == "forme":
 						Partie.Plateforme.debloquer_succes("troisieme_forme")
 				"apprendre":
-					a_apprendre.append(c.maitre)
+					a_apprendre.append([c.maitre, str(ev.get("id", ""))])
 		var t := Icones.bb("faune", 16, Elements.couleur("faune")) + "[b]%s[/b] " % avant
 		if int(etat.niveau) > niv_avant:
 			t += Icones.bb("niveau", 16, C_OR) + "[color=#%s][b]niv %d → %d[/b][/color]" % [or_h, niv_avant, int(etat.niveau)]
@@ -830,9 +830,12 @@ func _experience() -> void:
 			t += " [color=#%s](+%d XP, −%d %%)[/color]" % [gris, xp_c, int(round((1.0 - f_xp_c) * 100.0))]
 		for x in extra:
 			t += "  " + x
-		var n_app := a_apprendre.count(c.maitre)
-		if n_app > 0:
-			t += "  " + Icones.bb("apprendre", 16, Charte.couleur("cristal")) + "[color=#%s]%d compétence%s à choisir[/color]" % [Charte.couleur("cristal").to_html(false), n_app, "s" if n_app > 1 else ""]
+		var noms_app: PackedStringArray = []
+		for x in a_apprendre:
+			if x[0] == c.maitre:
+				noms_app.append(str(COMPETENCES.get(x[1], {}).get("nom", x[1])))
+		if not noms_app.is_empty():
+			t += "  " + Icones.bb("apprendre", 16, Charte.couleur("cristal")) + "[color=#%s]apprend %s[/color]" % [Charte.couleur("cristal").to_html(false), ", ".join(noms_app)]
 		lignes.append(t)
 	if lignes.size() == 1 and eclats == 0:
 		return  # rien à montrer
@@ -845,43 +848,46 @@ func _experience() -> void:
 	_bouton("Continuer", C_TEXTE, func(): _choix_fin.emit(""))
 	_focus_premier()
 	await _choix_fin
-	for id_heros in a_apprendre:
-		await _choisir_competence(id_heros)
+	for x in a_apprendre:
+		await _choisir_competence(x[0], x[1])
 
 
-## La créature d'un héros choisit une compétence parmi trois propositions.
-func _choisir_competence(id_heros: String) -> void:
+## La créature apprend la compétence de sa liste (P-79). S'il reste une place, elle devient active ;
+## sinon on choisit laquelle laisse sa place, en voyant le détail de chacune comparé à la nouvelle.
+## Ce qui n'est pas actif reste au répertoire (menu Équipe › Créature).
+func _choisir_competence(id_heros: String, choisi: String) -> void:
 	var etat := Partie.creature(id_heros)
-	var props := Creature.propositions(etat, 3, rng)
-	if props.is_empty():
+	var neuve: Dictionary = COMPETENCES.get(choisi, {})
+	if etat.is_empty() or neuve.is_empty() or choisi in Creature.repertoire(etat):
+		return
+	if etat.competences.size() < int(Creature.reglages().get("max_competences", 6)):
+		Creature.apprendre(etat, choisi)
+		Journal.info("%s apprend %s." % [Creature.nom(etat), choisi])
 		return
 	_vider_menu()
-	_titre_menu.text = "%s apprend…" % Creature.nom(etat)
-	for id in props:
-		var comp: Dictionary = COMPETENCES.get(id, {})
-		if comp.is_empty():
-			continue
-		var b := _bouton_competence(comp, func(): _choix_fin.emit(id), "", id)
-		b.focus_entered.connect(func(): _montrer_fiche(_fiche_competence(null, comp) + "\n\n" + _texte_points(etat, id)))
-	_bouton("Passer", C_GRIS, func(): _choix_fin.emit(""))
+	_titre_menu.text = "%s apprend %s · oublier quelle compétence ?" % [Creature.nom(etat), str(neuve.get("nom", choisi))]
+	var texte_neuve := "[b]Nouvelle : %s[/b]\n%s\n\n%s" % [str(neuve.get("nom", choisi)), _fiche_competence(null, neuve), _texte_points(etat, choisi)]
+	_montrer_fiche(texte_neuve, true)
+	for id in etat.competences:
+		var ancienne: Dictionary = COMPETENCES.get(id, {})
+		var idc: String = id
+		var b := _bouton_competence(ancienne, func(): _choix_fin.emit(idc), "", idc)
+		b.focus_entered.connect(func(): _montrer_fiche(_comparer_competences(ancienne, neuve, choisi), true))
+		b.mouse_entered.connect(func(): _montrer_fiche(_comparer_competences(ancienne, neuve, choisi), true))
+	var garder := _bouton("Garder les anciennes (la nouvelle va au répertoire)", C_GRIS, func(): _choix_fin.emit(""))
+	garder.focus_entered.connect(func(): _montrer_fiche(texte_neuve, true))
 	_focus_premier()
-	var choisi: String = await _choix_fin
-	if choisi == "":
-		return
-	if etat.competences.size() >= int(Creature.reglages().get("max_competences", 6)):
-		_vider_menu()
-		_titre_menu.text = "Oublier quelle compétence ?"
-		for id in etat.competences:
-			_bouton(COMPETENCES.get(id, {}).get("nom", id), C_TEXTE, func(): _choix_fin.emit(id))
-		_bouton("Garder les anciennes", C_GRIS, func(): _choix_fin.emit(""))
-		_focus_premier()
-		var oubli: String = await _choix_fin
-		if oubli == "":
-			return
-		Creature.apprendre(etat, choisi, oubli)
-	else:
-		Creature.apprendre(etat, choisi)
-	Journal.info("%s apprend %s." % [Creature.nom(etat), choisi])
+	var oubli: String = await _choix_fin
+	# Rien ne se perd : l'oubliée comme la refusée restent au répertoire.
+	Creature.apprendre(etat, choisi, oubli)
+	Journal.info("%s apprend %s%s." % [Creature.nom(etat), choisi, (" à la place de " + oubli) if oubli != "" else " (au répertoire)"])
+
+
+## Côte à côte : la compétence qui laisserait sa place et la nouvelle.
+func _comparer_competences(ancienne: Dictionary, neuve: Dictionary, id_neuve: String) -> String:
+	var gris := C_GRIS.to_html(false)
+	return "[b]Laisser sa place : %s[/b]\n%s\n\n[b]Pour : %s[/b]\n%s\n\n[color=#%s]L'oubliée reste au répertoire : on la remet active hors combat (menu Équipe › Créature).[/color]" % [
+		str(ancienne.get("nom", "?")), _fiche_competence(null, ancienne), str(neuve.get("nom", id_neuve)), _fiche_competence(null, neuve), gris]
 
 
 ## Effet d'une compétence sur l'évolution : parts d'éléments avant et après.
