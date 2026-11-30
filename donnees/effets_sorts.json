@@ -1,0 +1,36 @@
+{
+	"_doc": "Effets visuels des compétences en combat (Binbun FX, CC0, assets/vfx/binbun/). Par élément : « projectile » (sorts et tirs à distance, il vole du lanceur à la cible), « frappe » (à la cible, pour le corps à corps ou à la place du projectile), « impact » (quand le coup porte). « critique » s'ajoute sur un coup critique. Chaque effet : scene, echelle, duree (s, puis il est retiré), hauteur (m au-dessus du sol), sol (posé aux pieds). Les couleurs suivent l'élément. Un mod peut tout remplacer ; une scène absente ne joue rien.",
+	"reglages": {"vol": 0.32, "hauteur_cible": 0.9},
+	"effets": {
+		"feu_projectile": {"scene": "res://assets/vfx/binbun/elemental_magic_fx/effects/projectile/vfx_fire_projectile_01.tscn", "echelle": 0.35, "duree": 0.9},
+		"feu_lancer": {"scene": "res://assets/vfx/binbun/elemental_magic_fx/effects/cast/vfx_fire_cast_01.tscn", "echelle": 0.25, "duree": 0.8},
+		"foudre_eclair": {"scene": "res://assets/vfx/binbun/electric_fx/effects/zap/vfx_zap_lightning_01.tscn", "echelle": 0.45, "duree": 1.0, "sol": true},
+		"eau_vague": {"scene": "res://assets/vfx/binbun/magic_projectiles/effects/mprojectile_wave/mprojectile_wave_vfx_01.tscn", "echelle": 0.6, "duree": 0.7},
+		"vent_trait": {"scene": "res://assets/vfx/binbun/magic_projectiles/effects/mprojectile_basic/mprojectile_basic_vfx_02.tscn", "echelle": 0.6, "duree": 0.7},
+		"vent_souffle": {"scene": "res://assets/vfx/binbun/explosion_fx/effects/air/vfx_air_explosion_01.tscn", "echelle": 0.22, "duree": 1.1, "sol": true},
+		"terre_seisme": {"scene": "res://assets/vfx/binbun/explosion_fx/effects/ground/vfx_ground_explosion_01.tscn", "echelle": 0.25, "duree": 1.2, "sol": true},
+		"flore_javelot": {"scene": "res://assets/vfx/binbun/magic_projectiles/effects/mprojectile_javelin/mprojectile_javelin_vfx_01.tscn", "echelle": 0.6, "duree": 0.7},
+		"faune_griffe": {"scene": "res://assets/vfx/binbun/battle_fx/effects/claw/vfx_blank_claw.tscn", "echelle": 0.45, "duree": 0.6},
+		"magie_trait": {"scene": "res://assets/vfx/binbun/magic_projectiles/effects/mprojectile_basic/mprojectile_basic_vfx_01.tscn", "echelle": 0.6, "duree": 0.7},
+		"fleche": {"scene": "res://assets/vfx/binbun/magic_projectiles/effects/mprojectile_javelin/mprojectile_javelin_vfx_03.tscn", "echelle": 0.45, "duree": 0.6},
+		"taille": {"scene": "res://assets/vfx/binbun/battle_fx/effects/slash/vfx_blank_slash.tscn", "echelle": 0.4, "duree": 0.7},
+		"coup": {"scene": "res://assets/vfx/binbun/battle_fx/effects/swing/vfx_blank_swing.tscn", "echelle": 0.45, "duree": 0.5},
+		"impact": {"scene": "res://assets/vfx/binbun/hit_fx/effects/impact/vfx_impact_01.tscn", "echelle": 0.35, "duree": 0.9},
+		"impact_magie": {"scene": "res://assets/vfx/binbun/hit_fx/effects/hit/vfx_hit_02.tscn", "echelle": 0.4, "duree": 0.9},
+		"critique": {"scene": "res://assets/vfx/binbun/hit_fx/effects/big_impact/vfx_big_impact_01.tscn", "echelle": 0.45, "duree": 1.1},
+		"bouclier": {"scene": "res://assets/vfx/binbun/battle_fx/effects/shield/vfx_blank_shield_01.tscn", "echelle": 0.45, "duree": 1.1, "sol": true},
+		"charge": {"scene": "res://assets/vfx/binbun/battle_fx/effects/charge/vfx_blank_charge.tscn", "echelle": 0.4, "duree": 1.2, "sol": true}
+	},
+	"elements": {
+		"feu": {"projectile": "feu_projectile", "lancer": "feu_lancer", "frappe": "", "impact": "impact"},
+		"foudre": {"projectile": "", "frappe": "foudre_eclair", "impact": "impact_magie"},
+		"eau": {"projectile": "eau_vague", "frappe": "", "impact": "impact_magie"},
+		"vent": {"projectile": "vent_trait", "frappe": "vent_souffle", "impact": ""},
+		"terre": {"projectile": "", "frappe": "terre_seisme", "impact": "impact"},
+		"flore": {"projectile": "flore_javelot", "frappe": "", "impact": "impact_magie"},
+		"faune": {"projectile": "", "frappe": "faune_griffe", "impact": "impact"},
+		"neutre": {"projectile": "magie_trait", "frappe": "", "impact": "impact"}
+	},
+	"physique": {"distance": "fleche", "melee_heros": "taille", "melee": "coup"},
+	"soutien": {"soin": "bouclier", "relever": "bouclier", "effet_allie": "bouclier", "effet_ennemi": "charge"}
+}

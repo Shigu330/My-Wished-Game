@@ -45,6 +45,7 @@ const C_GRIS := Color("93a0ab")         # brume
 const C_ALLIE := Color("9fe3e0")        # cristal
 const C_ENNEMI := Color("d9505e")       # sang impérial
 const C_MORAL := Color("e2b85a")
+const EffetsSorts := preload("res://scripts/combat/effets_sorts.gd")
 const C_BUFF := Color("9ee6b0")
 const C_DEBUFF := Color("f29a8f")
 const C_FUSION := Color("54d8f2")      # cristal vif : jauge et fusion
@@ -1778,6 +1779,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 	match comp.type:
 		"degats":
 			await _elan(acteur, cible)
+			await EffetsSorts.lancer(self, acteur, cible, comp)
 			var res := Regles.resoudre(r, rng)
 			if not res.touche and not r.nourrit:
 				if await _proposer_fortune(acteur, "%s rate %s avec %s." % [acteur.nom, cible.nom, comp.nom]):
@@ -1859,6 +1861,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 					_bulle(cible, "CRITIQUE", C_OR, 0.9)
 				_bulle(cible, texte, col, 0.0, str(comp.get("element", "neutre")))
 				_secouer(cible)
+				EffetsSorts.impact(self, cible, comp, res.critique)
 				_ressenti_coup(res.critique)
 				if res.critique:
 					cible.perdre_moral(5.0)
@@ -1933,6 +1936,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
 			Sons.jouer("soin")
+			EffetsSorts.soutien(self, acteur, cible, comp)
 			if acteur.camp == "heros":
 				_echo_soins += 1
 			var soigne := _soin_recu(cible, float(r.min))
@@ -1971,6 +1975,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), r.min])
 		"relever":
 			Sons.jouer("soin")
+			EffetsSorts.soutien(self, acteur, cible, comp)
 			cible.pv = maxi(1, int(round(cible.pv_max * float(comp.get("pv_pct", 30)) / 100.0)))
 			cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
 			cible.moral = maxf(cible.moral, 50.0)
@@ -1992,6 +1997,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
 		"effet":
 			Sons.jouer("effet")
+			EffetsSorts.soutien(self, acteur, cible, comp)
 			var textes: PackedStringArray = []
 			if comp.has("absorption"):
 				# Rune d'absorption : l'équipe boit l'élément de cette cible.
