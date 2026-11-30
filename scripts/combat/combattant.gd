@@ -63,6 +63,9 @@ var eveil := ""
 var stade := 1  # créature : 1 Spécimen, 2 Éveil, 3 Forme (apparence en combat)
 var animal := ""
 var enfui := false
+## Traits individuels (traits.json) et variante de pelage d'une bête : gardés quand on l'apprivoise.
+var traits: Array = []
+var variante := ""
 ## Créatures : niveau et héros lié.
 var creature := false
 var niveau := 1

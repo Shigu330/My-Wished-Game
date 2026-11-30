@@ -1,0 +1,28 @@
+{
+	"_info": "Traits individuels des créatures (audit face aux meilleurs RPG, lot 5) : deux bêtes de la même espèce ne sont plus identiques, comme les natures de Pokémon ou les traits de Temtem. Tirés quand une bête sauvage entre en combat (on les voit avant de l'apprivoiser, elle les garde) et à la création de la créature du Pacte. Les stats en % multiplient la stat ; précision, esquive, critique et dégâts critiques s'ajoutent en points. Les traits rares n'apparaissent que sur les bêtes déjà éveillées. Les ennemis sauvages en ont aussi : rien ne devient plus facile.",
+	"regles": {"second_trait": 0.2, "rare_si_eveillee": 0.25, "variante": 0.01},
+	"variantes": {
+		"claire": {"nom": "Pelage clair", "eclaircir": 0.38},
+		"sombre": {"nom": "Pelage sombre", "assombrir": 0.45}
+	},
+	"traits": {
+		"robuste": {"nom": "Robuste", "stats": {"pv_max": 0.06}},
+		"costaud": {"nom": "Costaud", "stats": {"attaque": 0.06}},
+		"tenace": {"nom": "Tenace", "stats": {"defense": 0.06}},
+		"serein": {"nom": "Serein", "stats": {"resistance": 0.06}},
+		"ruse": {"nom": "Rusé", "stats": {"magie": 0.06}},
+		"vif": {"nom": "Vif", "stats": {"vitesse": 0.05}},
+		"nerveux": {"nom": "Nerveux", "stats": {"vitesse": 0.07, "defense": -0.04}},
+		"temeraire": {"nom": "Téméraire", "stats": {"attaque": 0.08, "defense": -0.05}},
+		"prudent": {"nom": "Prudent", "stats": {"defense": 0.07, "attaque": -0.04}},
+		"reveur": {"nom": "Rêveur", "stats": {"magie": 0.08, "vitesse": -0.04}},
+		"placide": {"nom": "Placide", "stats": {"pv_max": 0.08, "vitesse": -0.04}},
+		"precis": {"nom": "Précis", "stats": {"precision": 4}},
+		"leste": {"nom": "Leste", "stats": {"esquive": 3}},
+		"feroce": {"nom": "Féroce", "stats": {"critique": 3}},
+		"colosse": {"nom": "Colosse", "rare": true, "stats": {"pv_max": 0.12, "defense": 0.06}},
+		"foudroyant": {"nom": "Foudroyant", "rare": true, "stats": {"vitesse": 0.1, "critique": 3}},
+		"sage": {"nom": "Sage", "rare": true, "stats": {"magie": 0.1, "resistance": 0.06}},
+		"implacable": {"nom": "Implacable", "rare": true, "stats": {"attaque": 0.1, "degats_crit": 10}}
+	}
+}
