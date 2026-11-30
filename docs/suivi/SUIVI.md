@@ -16,13 +16,14 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 | ID | Nature | Classe | Résultat attendu | État | Fait quand… / preuve |
 |---|---|---|---|---|---|
 | P-1 | N6 | démo | Effets de sorts Binbun FX en combat | fait | branche `effets-binbun` fusionnée ; essai E-2 |
-| P-2 | N6 | démo | Musiques JRPG Alkakrab (titre, étages, hameaux, combat, gardiens, fin) | fait | commit 454cefc ; essai E-2 |
+| P-2 | N6 | démo | Musiques JRPG Alkakrab (titre, étages, hameaux, combat, gardiens, fin) | en cours (les 12 .ogg sont poussés depuis le PC) | réglages, crédits et licence : commit 454cefc ; fait quand les 12 fichiers sont sur `main` (vérifié par `git ls-remote` + LFS), le menu titre et une zone jouent leur musique en boucle sans erreur dans l'export ; essai E-2 |
 | P-3 | N6 | démo | Animaux Kobo à la place des créatures IA correspondantes | à faire | chaque animal remplacé se voit sur la carte et dans l'arène (captures vérifiées sous tous les angles), licence notée dans `SOURCES.txt` |
 | P-4 | N6 | démo | Armes KayKit et tenues Quaternius des héros | à faire | les 4 héros portent leur arme en main et dans le dos sans traverser le corps (captures `tests/capture_arme.gd`), licences notées |
 | P-5 | N3 | démo | Lots d'images IA, un modèle par groupe (PR #24) | en attente (relecture et fusion) | PR #24 à jour avec main et fusionnée |
 | P-6 | N5 | souhaitable | Reste du lot 2 « combat lisible » : arène dans le décor, ressenti des coups, ordre des tours au survol | à faire | à écrire au moment de prendre le point |
 | P-7 | N5 | souhaitable | Lot 5 « image » de la refonte (shader commun, lumière, LUT par étage) | à faire | à écrire au moment de prendre le point |
 | P-8 | N5 | souhaitable | Reste du lot 7 de l'audit : cris des 15 animaux, transitions musicales, mesure des performances | à faire | à écrire au moment de prendre le point |
+| P-10 | N3 | démo | Parcours automatisé de la tour dans le vrai jeu (pour E-1) | à faire (après P-3 et P-4) | `tests/parcours_tour.gd` lancé avec fenêtre sur le PC : nouvelle partie, chaque zone des 7 étages visitée, chaque combat obligatoire joué en auto, l'écran de fin s'affiche ; 0 `SCRIPT ERROR` dans godot.log, une capture par zone vérifiée, sauvegarde, options et succès inchangés (empreintes) |
 | P-9 | N6 | plus tard | Pêche aux Bassins, arbre complet des Voies | à faire | à écrire au moment de prendre le point |
 
 ## Idées à arbitrer
@@ -39,7 +40,7 @@ L'IA joue chaque essai d'abord elle-même dans le vrai jeu et note sa preuve. jo
 | ID | Version (commit ou export) | Prérequis → geste → résultat attendu | Essai de l'IA (preuve) | Ressenti de jonathan | État |
 |---|---|---|---|---|---|
 | E-1 | export actuel sur le PC | nouvelle partie → jouer la tour de l'étage 1 à la fin de l'étage 7 → aucun plantage ni blocage, la fin s'affiche selon les choix | | | à faire |
-| E-2 | export actuel sur le PC | un combat à l'étage 1, puis un combat de gardien → les effets de sorts s'affichent sur la bonne cible, et la musique change entre exploration, combat et gardien | | | à faire |
+| E-2 | export actuel sur le PC | un combat à l'étage 1, puis un combat de gardien → les effets de sorts s'affichent sur la bonne cible, et la musique change entre exploration, combat et gardien | 30/11, IA, 6332f71 : effets OK (combat Kael + renard contre la Mère-Racine, fini en 47 s, 0 erreur ; Taille ardente = entaille devant la cible, Flammèche = projectile du renard ; captures `C:\MyGame\captures\effets\v2\combat_01-08` et `capture_effets` v3, 9 éléments, 0 blocage). Musique : à faire une fois P-2 fini | | en cours |
 
 **Plafond** : PR de contenu fusionnées et pas encore essayées en jeu (ni par l'IA, ni par jonathan) : **2** sur 8 (P-1, P-2).
 
