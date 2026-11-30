@@ -15,9 +15,13 @@ func _initialize() -> void:
 	var fichiers: PackedStringArray = []
 	_lister("res://scripts", fichiers)
 	_lister("res://tests", fichiers)
+	var moi: String = get_script().resource_path
 	for f in fichiers:
+		# Pas soi-même (on ne recharge pas le script qui tourne) ; une copie neuve, sans reload() sur un script en usage.
+		if f == moi:
+			continue
 		var s = ResourceLoader.load(f, "GDScript", ResourceLoader.CACHE_MODE_IGNORE)
-		if s is GDScript and (s as GDScript).reload() == OK and (s as GDScript).can_instantiate():
+		if s is GDScript and (s as GDScript).can_instantiate():
 			ok += 1
 		else:
 			echecs.append(f)
