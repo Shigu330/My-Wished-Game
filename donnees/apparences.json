@@ -94,7 +94,7 @@
 			{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "prise": "poing", "le_long": 1.2, "inclinaison": 10, "partie_de": "Lance"}
 		],
 		"arme_masse": [
-			{"nom": "Manche de masse", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/hammer_C.gltf", "forme": {"boite": [0.05, 0.05, 0.6]}, "couleur": "#5A4632", "position": [-0.05, 0.0, 0.16], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
+			{"nom": "Manche de masse", "os": "RightHand", "forme": {"boite": [0.05, 0.05, 0.6]}, "couleur": "#5A4632", "position": [-0.05, 0.0, 0.16], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
 			{"nom": "Tête de masse", "partie_de": "Manche de masse", "os": "RightHand", "forme": {"sphere": [0.05]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [0.19, 0.1, -0.09], "rotation": [100, 0, 0]}}
 		],
 		"arme_dague": [
