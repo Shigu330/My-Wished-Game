@@ -106,18 +106,18 @@ static func nom_ajustement(ajustement: int) -> String:
 
 
 ## Expérience réduite contre des ennemis plus faibles (comme Pokémon ou Dragon Quest) :
-## −part_par_rang par rang d'avance sur le niveau moyen des ennemis, jamais sous « min ».
+## −part_par_palier par palier d'avance (niveaux_par_palier niveaux) sur le niveau moyen des ennemis, jamais sous « min ».
 ## Aucun bonus quand on est en retard : le jeu ne rattrape pas un groupe sous-niveau.
 ## Réglages : groupes.json › rencontres › xp_ecart.
 static func facteur_xp(niveau: int, niveau_ennemis: float) -> float:
 	var r: Dictionary = regles().get("xp_ecart", {})
 	if r.is_empty():
 		return 1.0
-	var par_rang := maxf(1.0, float(regles().get("niveaux_par_rang", 3)))
-	var avance := floorf((float(niveau) - niveau_ennemis) / par_rang)
+	var palier := maxf(1.0, float(r.get("niveaux_par_palier", regles().get("niveaux_par_rang", 3))))
+	var avance := floorf((float(niveau) - niveau_ennemis) / palier)
 	if avance <= 0.0:
 		return 1.0
-	return maxf(float(r.get("min", 0.1)), 1.0 - float(r.get("part_par_rang", 0.25)) * avance)
+	return clampf(1.0 - float(r.get("part_par_palier", r.get("part_par_rang", 0.25))) * avance, float(r.get("min", 0.1)), 1.0)
 
 
 ## Tour réveillée : la tour a été terminée (une fin vue), ses ennemis ordinaires montent de deux rangs.

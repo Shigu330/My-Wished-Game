@@ -486,7 +486,7 @@ func _maj_aide() -> void:
 	if _aide:
 		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet · %s : vitesse ×%d · %s : auto %s" % [
 			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte"),
-			Controles.touche("vitesse_combat"), _vitesse(), Controles.touche("combat_auto"), "oui" if _auto else "non"]
+			Controles.touche("vitesse_combat"), _vitesse(), Controles.touche("combat_auto"), "interdit" if _auto_interdit_ici() else ("oui" if _auto else "non")]
 
 
 func _creer_fiche_cible(parent: Control) -> void:
@@ -1074,3 +1074,8 @@ func _attendre(secondes: float, toujours := true, physique := false, sans_echell
 	await get_tree().create_timer(secondes, toujours, physique, sans_echelle).timeout
 	if not is_inside_tree():
 		await tree_entered
+
+
+## Talon : redéfini dans arene_gardiens.gd (combat automatique interdit, P-86).
+func _auto_interdit_ici() -> bool:
+	return false

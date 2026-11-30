@@ -7,11 +7,11 @@
 		"sena"
 	],
 	"rencontres": {
-		"victoire_immediate_rangs": 3,
+		"victoire_immediate_rangs": 2,
 		"reveil": {"_info": "Tour réveillée (après la fin) : les ennemis ordinaires (pas les gardiens) prennent au moins le niveau de l'équipe, plus « rangs » rangs, sans être affaiblis par le budget.", "rangs": 2},
 		"fosse_sans_fond": {"_info": "Fosse sans fond (après la fin) : chaque manche monte d'un niveau et de « par_manche » sur les stats ; succès à la manche « succes ».", "par_manche": 0.05, "succes": 10},
 		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut environ 8 % du budget (25 % dans le JDR d'origine) : avec les Voies, l'équipement et sa créature, un héros seul pèse plus qu'un personnage de JDR (réglé au simulateur, novembre 2026).",
-		"heros_de_reference": 4, "xp_ecart": {"_info": "XP réduite pour un héros ou une créature en avance sur le niveau moyen des ennemis : −part_par_rang par rang d'avance (un rang = niveaux_par_rang niveaux), jamais sous min. Pas de bonus en retard.", "part_par_rang": 0.25, "min": 0.1},
+		"heros_de_reference": 4, "xp_ecart": {"_info": "XP réduite pour un héros ou une créature en avance sur le niveau moyen des ennemis : −part_par_palier par palier d'avance (un palier = niveaux_par_palier niveaux), jamais sous min. Pas de bonus en retard. Réglé « encore plus dur » par jonathan (30/11, P-87) : −34 % par niveau d'avance, 0 XP dès 3 niveaux.", "niveaux_par_palier": 1, "part_par_palier": 0.34, "min": 0.0}, "xp_faune": {"_info": "XP de la faune qui se promène sur la carte (vie.gd) : base + par_niveau × niveau, × eveille pour une bête éveillée. Divisée par 4 le 30/11 (P-87) : 85 bêtes aux étages 1 et 2 donnaient plus d'XP que toute l'histoire.", "base": 2, "par_niveau": 1, "eveille": 1.5},
 		"niveaux_par_rang": 3,
 		"budget": {"trivial": [40, 4], "faible": [60, 6], "moderee": [80, 7], "severe": [120, 10], "extreme": [160, 13]},
 		"cout_par_ecart": {
@@ -48,13 +48,13 @@
 		}
 	},
 	"groupes": {
-		"rodeur_etage_1": {"nom": "Rôdeur : Gullinbursti", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 300, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "sanglier", "niveau": 12, "eveil": "feu"}]},
-		"rodeur_etage_2": {"nom": "Rôdeur : Narkē", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 380, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "anguille_electrique", "niveau": 16, "eveil": "foudre"}]},
-		"rodeur_etage_3": {"nom": "Rôdeur : Tarasque", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 440, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "pangolin", "niveau": 19, "eveil": "terre"}]},
-		"rodeur_etage_4": {"nom": "Rôdeur : Bœuf du Soleil", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 500, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "taureau", "niveau": 22, "eveil": "feu"}]},
-		"rodeur_etage_5": {"nom": "Rôdeur : Hræsvelgr", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 560, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "aigle_royal", "niveau": 25, "eveil": "vent"}]},
-		"rodeur_etage_6": {"nom": "Rôdeur : Égide d'Amalthée", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 620, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "bouc", "niveau": 28, "eveil": "foudre"}]},
-		"rodeur_etage_7": {"nom": "Rôdeur : Ungnyeo", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 680, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "ours_brun", "niveau": 31, "eveil": "faune"}]},
+		"rodeur_etage_1": {"nom": "Rôdeur : Gullinbursti", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 150, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "sanglier", "niveau": 12, "eveil": "feu"}]},
+		"rodeur_etage_2": {"nom": "Rôdeur : Narkē", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 190, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "anguille_electrique", "niveau": 16, "eveil": "foudre"}]},
+		"rodeur_etage_3": {"nom": "Rôdeur : Tarasque", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 220, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "pangolin", "niveau": 19, "eveil": "terre"}]},
+		"rodeur_etage_4": {"nom": "Rôdeur : Bœuf du Soleil", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 250, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "taureau", "niveau": 22, "eveil": "feu"}]},
+		"rodeur_etage_5": {"nom": "Rôdeur : Hræsvelgr", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 280, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "aigle_royal", "niveau": 25, "eveil": "vent"}]},
+		"rodeur_etage_6": {"nom": "Rôdeur : Égide d'Amalthée", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 310, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "bouc", "niveau": 28, "eveil": "foudre"}]},
+		"rodeur_etage_7": {"nom": "Rôdeur : Ungnyeo", "couleur": "#7a3b2e", "menace": "extreme", "max": 1, "xp": 340, "niveau_fixe": true, "rodeur": true, "ennemis": [{"animal": "ours_brun", "niveau": 31, "eveil": "faune"}]},
 		"echo_mere_racine": {"nom": "Écho de la Mère-Racine", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_mere_racine"], "echo": {"gardien": "mere_racine", "condition": {"type": "sans_objet", "texte": "sans utiliser d'objet"}, "relique": "echo_graine"}},
 		"echo_ondoire": {"nom": "Écho d'Ondoire", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_ondoire"], "echo": {"gardien": "ondoire", "condition": {"type": "tours_max", "valeur": 24, "texte": "avant son 25e tour"}, "relique": "echo_larme"}},
 		"echo_le_mur": {"nom": "Écho du Mur", "couleur": "#9fd8e0", "menace": "extreme", "max": 1, "xp": 520, "boss": true, "ennemis": ["echo_le_mur"], "echo": {"gardien": "le_mur", "condition": {"type": "sans_ko", "texte": "sans que personne ne tombe"}, "relique": "echo_pierre"}},

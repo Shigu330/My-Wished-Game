@@ -189,8 +189,9 @@ func _xp_ecart() -> void:
 	var Rc = load("res://scripts/combat/rencontres.gd")
 	verifier("XP : même niveau, XP entière", is_equal_approx(Rc.facteur_xp(10, 10.0), 1.0))
 	verifier("XP : en retard, pas de bonus", is_equal_approx(Rc.facteur_xp(4, 12.0), 1.0))
-	verifier("XP : deux rangs d'avance, −50 %", is_equal_approx(Rc.facteur_xp(16, 10.0), 0.5))
-	verifier("XP : très loin devant, 10 % au moins", is_equal_approx(Rc.facteur_xp(60, 5.0), 0.1))
+	# Règle changée par P-87 (jonathan, « encore plus dur ») : −34 % par niveau d'avance, 0 dès 3 niveaux.
+	verifier("XP : deux niveaux d'avance, −68 %", is_equal_approx(Rc.facteur_xp(12, 10.0), 0.32))
+	verifier("XP : très loin devant, rien", is_equal_approx(Rc.facteur_xp(60, 5.0), 0.0))
 
 
 ## Contraintes du Pacte (donnees/contraintes.json) : chacune a son succès, et le Pacte de sang limite les captures.
@@ -389,7 +390,18 @@ func _lot7b() -> void:
 		if not ResourceLoader.exists("res://scripts/monde/zones/%s.gd" % rodeurs[k].zone):
 			manques.append(str(rodeurs[k].zone))
 	verifier("Rôdeurs : un par étage, groupe et zone", rodeurs.size() == 7 and manques.is_empty(), str(manques))
-	verifier("Victoire immédiate : 3 rangs d'écart", int(D.valeur("groupes", "rencontres", {}).get("victoire_immediate_rangs", 0)) == 3)
+	# P-87 (« encore plus dur », jonathan 30/11) : l'XP tombe à 0 dès 3 niveaux d'avance, la victoire
+	# immédiate vient donc à 2 rangs (6 niveaux) au lieu de 3 : un combat qui ne rapporte plus rien.
+	verifier("Victoire immédiate : 2 rangs d'écart (P-87)", int(D.valeur("groupes", "rencontres", {}).get("victoire_immediate_rangs", 0)) == 2)
+	var Vo = load("res://scripts/systeme/voies.gd")
+	var Cre = load("res://scripts/creatures/creature.gd")
+	var Re = load("res://scripts/combat/rencontres.gd")
+	verifier("Courbe d'XP P-87 : 50 + 35n + 3n² (88 au niveau 1, 700 au niveau 10)", Vo.xp_pour_niveau_suivant(1) == 88 and Vo.xp_pour_niveau_suivant(10) == 700, "%d, %d" % [Vo.xp_pour_niveau_suivant(1), Vo.xp_pour_niveau_suivant(10)])
+	verifier("Courbe d'XP : la même pour les créatures", Cre.xp_pour_niveau_suivant(1) == 88 and Cre.xp_pour_niveau_suivant(20) == Vo.xp_pour_niveau_suivant(20))
+	verifier("XP en avance : −34 % par niveau, 0 dès 3 niveaux", is_equal_approx(Re.facteur_xp(10, 10.0), 1.0) and is_equal_approx(Re.facteur_xp(11, 10.0), 0.66)
+		and Re.facteur_xp(13, 10.0) == 0.0 and Re.facteur_xp(20, 10.0) == 0.0 and is_equal_approx(Re.facteur_xp(8, 10.0), 1.0), "%.2f %.2f" % [Re.facteur_xp(11, 10.0), Re.facteur_xp(13, 10.0)])
+	verifier("XP de la faune divisée (niv. 4 : 6 XP, éveillée 9)", load("res://scripts/monde/vie.gd")._xp_faune(4, false) == 6 and load("res://scripts/monde/vie.gd")._xp_faune(4, true) == 9)
+	verifier("Rôdeurs : XP divisée par deux (150 à 340)", int(D.entree("groupes", "groupes", "rodeur_etage_1").get("xp", 0)) == 150 and int(D.entree("groupes", "groupes", "rodeur_etage_7").get("xp", 0)) == 340)
 	# P-80 : la victoire immédiate vaut aussi contre la faune et les bêtes sauvages ordinaires,
 	# jamais contre un combat spécial ; un réglage permet de tout combattre.
 	var AG = load("res://scripts/combat/arene_gardiens.gd")
@@ -399,6 +411,15 @@ func _lot7b() -> void:
 		AG.combat_special("mere_racine", "x") and AG.combat_special("sergent_dabrel", "x") and AG.combat_special("rodeur_etage_1", "x")
 		and AG.combat_special("eveille_bois", "x") and AG.combat_special("chasse_ecorce_tete", "chasse_ecorce_tete") and AG.combat_special("rare_x", "rare_x")
 		and AG.combat_special("legendaire_vouivre", "x"))
+	# P-86 : combat automatique interdit contre tous les gardiens, boss, rôdeurs, chasses et combats d'histoire.
+	var permis: Array = []
+	for k in D.table("groupes", "groupes"):
+		var gr: Dictionary = D.entree("groupes", "groupes", str(k))
+		if (gr.get("boss", false) or gr.get("unique", false) or gr.get("rodeur", false) or gr.get("trophee", false) or str(k).begins_with("chasse_")) and not AG.combat_special(str(k), str(k)):
+			permis.append(str(k))
+	verifier("Auto interdit : chaque gardien, boss, rôdeur, chasse et combat d'histoire est un combat spécial", permis.is_empty(), str(permis))
+	var src_arene := FileAccess.get_file_as_string("res://scripts/combat/arene.gd") + FileAccess.get_file_as_string("res://scripts/combat/arene_menus.gd")
+	verifier("Auto interdit : coupé au début du combat et refusé à la touche", src_arene.count("auto_interdit()") >= 2)
 	verifier("Victoire immédiate : réglage « passer_combats_gagnes » (oui par défaut)",
 		bool(load("res://scripts/systeme/options.gd").DEFAUTS.get("passer_combats_gagnes", false)))
 	# Défis : deux par Voie, des conditions connues.

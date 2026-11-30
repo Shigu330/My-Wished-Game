@@ -417,6 +417,13 @@ const FAUNE_AIR := [["chouette_effraie", "neutre", 3, 6], ["martinet_noir", "pro
 const PART_EVEILLES := 0.1
 
 
+## XP d'une bête de la faune (groupes.json › rencontres › xp_faune).
+static func _xp_faune(niveau: int, eveille: bool) -> int:
+	var r: Dictionary = Donnees.valeur("groupes", "rencontres", {}).get("xp_faune", {})
+	var xp := float(r.get("base", 6)) + float(r.get("par_niveau", 4)) * niveau
+	return maxi(1, int(xp * (float(r.get("eveille", 1.5)) if eveille else 1.0)))
+
+
 ## Une bête sauvage : elle se promène, et la toucher lance le combat (on peut l'apprivoiser).
 ## Les insectes restent du décor ; tout le reste se combat.
 static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant: bool) -> void:
@@ -457,7 +464,7 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 			bete["eveil"] = "flore"
 		Donnees.ajouter("groupes", "groupes", groupe, {
 			"nom": "%s sauvage" % nom, "couleur": "#5fa356" if eveille else "#b07a3a", "sauvage": true, "niveau_fixe": true,
-			"xp": int((6 + 4 * niveau) * (1.5 if eveille else 1.0)), "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
+			"xp": _xp_faune(niveau, eveille), "menace": "faible" if niveau <= 2 else "moderee", "max": 1,
 			"ennemis": [bete],
 		})
 	var b := Node3D.new()

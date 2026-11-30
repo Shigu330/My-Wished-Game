@@ -36,7 +36,7 @@ func _construire() -> void:
 	_choix("Interface en exploration", "hud", [["complet", "Complète"], ["epure", "Épurée (sans boussole, carte ni équipe)"], ["aucun", "Aucune (seulement les invites d'action)"]])
 	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
 	_choix("Vitesse du texte des dialogues", "vitesse_texte", [[25, "Lente"], [45, "Normale"], [90, "Rapide"], [0, "Instantanée"]])
-	_case("Passer les combats gagnés d'avance (ennemis ordinaires 9 niveaux ou plus sous l'équipe)", "passer_combats_gagnes")
+	_case("Passer les combats gagnés d'avance (ennemis ordinaires 6 niveaux ou plus sous l'équipe)", "passer_combats_gagnes")
 	_case("Contraste élevé (textes plus clairs, fonds opaques)", "contraste_eleve")
 	_choix("Couleurs des éléments (daltonisme)", "daltonisme", [["aucun", "Normales"], ["protanopie", "Protanopie (rouge)"], ["deuteranopie", "Deutéranopie (vert)"], ["tritanopie", "Tritanopie (bleu)"]])
 	# Une langue est proposée dès qu'une traduction existe (res://traductions ou un mod).
