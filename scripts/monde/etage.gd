@@ -172,14 +172,11 @@ func _creer_tour() -> void:
 			mur.add_child(col)
 		add_child(mur)
 		# Veines de cristal et contreforts sur la paroi.
-		var veine := StandardMaterial3D.new()
-		# Lueur sourde (P-37) : à 1,3 et sous l'éclat, ces veines fines se lisaient de loin comme des traits
-		# blancs de pluie ou des rayons dans le ciel. Elles restent sous le seuil d'éclat et prennent la brume.
-		# P-39 : encore lues comme des traits bleutés à 0,45 ; à peine plus claires que la roche.
-		veine.albedo_color = Color(0.32, 0.50, 0.50)
-		veine.emission_enabled = true
-		veine.emission = Color(0.45, 0.78, 0.78)
-		veine.emission_energy_multiplier = 0.15
+		# Sans lueur et dans la roche (P-39 puis P-40) : même faible, l'émission et leurs 30 cm en avant
+		# de la paroi les faisaient lire comme des traits cyan de pluie. Ce sont des strates de la même
+		# pierre, un peu plus froides, enfoncées dans la paroi.
+		var veine := _materiau_paroi() as StandardMaterial3D
+		veine.albedo_color = Color(0.30, 0.37, 0.39)
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
 		var pierre := _materiau_paroi(0.85)
 		for i in 24:
@@ -201,7 +198,7 @@ func _creer_tour() -> void:
 			bv.material = veine
 			v.mesh = bv
 			var a2 := a + TAU / 48.0
-			v.position = centre + Vector3(cos(a2), 0.0, sin(a2)) * (rayon_paroi - 0.3) + Vector3(0.0, bv.size.y / 2.0 + 4.0, 0.0)
+			v.position = centre + Vector3(cos(a2), 0.0, sin(a2)) * (rayon_paroi - 0.08) + Vector3(0.0, bv.size.y / 2.0 + 4.0, 0.0)
 			v.rotation.y = -a2 + PI / 2.0
 			v.rotation.z = (i % 5 - 2) * 0.08
 			add_child(v)
