@@ -206,8 +206,9 @@ static func dernier_emplacement() -> int:
 
 
 static func effacer_emplacement(n: int) -> void:
-	if FileAccess.file_exists(fichier(n)):
-		DirAccess.remove_absolute(fichier(n))
+	for c in [fichier(n)] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [fichier(n), i]):
+		if FileAccess.file_exists(c):
+			DirAccess.remove_absolute(c)
 
 
 static func _reprendre_ancien_fichier() -> void:
@@ -280,7 +281,7 @@ static func charger(forcer := false) -> void:
 	if not FileAccess.file_exists(fichier()):
 		return
 	reinitialiser()
-	var d = JSON.parse_string(FileAccess.get_file_as_string(fichier()))
+	var d = _lire_sauvegarde(fichier())
 	if not d is Dictionary:
 		Journal.erreur("Sauvegarde illisible : " + fichier())
 		return
@@ -327,7 +328,9 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	a_une_position = true
 	if sans_sauvegarde:
 		return
-	var f := FileAccess.open(fichier(), FileAccess.WRITE)
+	# On écrit d'abord dans un fichier à part : une coupure en pleine écriture ne casse rien.
+	var cible := fichier()
+	var f := FileAccess.open(cible + ".tmp", FileAccess.WRITE)
 	if f == null:
 		Journal.erreur("Sauvegarde impossible : " + error_string(FileAccess.get_open_error()))
 		return
@@ -363,7 +366,40 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"triche_active": triche_active,
 	}, "\t"))
 	f.close()
-	Plateforme.sauvegarde_ecrite(fichier())
+	_tourner_copies(cible)
+	if FileAccess.file_exists(cible):
+		DirAccess.remove_absolute(cible)
+	DirAccess.rename_absolute(cible + ".tmp", cible)
+	Plateforme.sauvegarde_ecrite(cible)
+
+
+## Trois copies de secours (.1 la plus récente, .3 la plus ancienne). Elles ne servent qu'à relire
+## une sauvegarde abîmée : on ne choisit pas d'y revenir (le mode Exigeant reste sans retour).
+const NB_COPIES := 3
+
+
+static func _tourner_copies(chemin: String) -> void:
+	if not FileAccess.file_exists(chemin):
+		return
+	for i in range(NB_COPIES, 1, -1):
+		if FileAccess.file_exists("%s.%d" % [chemin, i - 1]):
+			if FileAccess.file_exists("%s.%d" % [chemin, i]):
+				DirAccess.remove_absolute("%s.%d" % [chemin, i])
+			DirAccess.rename_absolute("%s.%d" % [chemin, i - 1], "%s.%d" % [chemin, i])
+	DirAccess.copy_absolute(chemin, chemin + ".1")
+
+
+## Contenu lisible d'une sauvegarde : le fichier, sinon la copie de secours la plus récente qui se lit.
+static func _lire_sauvegarde(chemin: String):
+	for c in [chemin] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [chemin, i]):
+		if not FileAccess.file_exists(c):
+			continue
+		var d = JSON.parse_string(FileAccess.get_file_as_string(c))
+		if d is Dictionary:
+			if c != chemin:
+				Journal.erreur("Sauvegarde abîmée : reprise depuis la copie de secours " + c.get_file())
+			return d
+	return null
 
 
 ## Convertit une ancienne sauvegarde vers le format actuel.
