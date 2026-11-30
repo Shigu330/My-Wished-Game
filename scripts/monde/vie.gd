@@ -416,6 +416,9 @@ const PART_EVEILLES := 0.1
 static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant: bool) -> void:
 	var id := "faune_%d" % h.randi()
 	var liste: Array = r.get("faune_air" if volant else "faune_sol", FAUNE_AIR if volant else FAUNE_SOL)
+	# Une liste vide : aucune bête de ce genre ici (ex. pas d'oiseau de l'élément de l'étage).
+	if liste.is_empty():
+		return
 	var choix: Array = liste[h.randi() % liste.size()]
 	var animal: String = choix[0]
 	var temperament: String = choix[1] if choix.size() > 1 else "neutre"
