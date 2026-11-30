@@ -6,7 +6,8 @@
 		"rare_des": 6,
 		"materiau": "poussiere_cristal",
 		"materiau_rare": "cristal_pur",
-		"prix_minimum": 100
+		"prix_minimum": 100,
+		"au_dela": {"_info": "Forge au-delà du rang (lot 7b) : une fois la tour terminée, le maître forgeron (forge +10) pousse toute pièce de 5 niveaux de plus que sa rareté. Gain réduit, coût en Éclats multiplié à chaque niveau, et des Cristaux purs. De quoi dépenser les Éclats de fin de partie sans rendre le jeu facile.", "niveaux": 5, "par_niveau": 0.02, "mult_cout": 1.6, "cristaux_par_niveau": 1, "forgeron_min": 10}
 	},
 	"remodelage": {
 		"part_prix": 0.2,

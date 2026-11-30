@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_to_group("arene")
 	if not Partie.simulation:
 		_auto = bool(Options.valeur("combat_auto", false))
-		Engine.time_scale = 2.0 if bool(Options.valeur("combat_x2", false)) else 1.0
+		Engine.time_scale = float(_vitesse())
 	tree_exiting.connect(func(): if not Partie.simulation: Engine.time_scale = 1.0)
 	graine = Partie.combat_graine if Partie.combat_graine != 0 else randi()
 	Partie.combat_graine = 0
@@ -122,6 +122,8 @@ func _boucle_combat() -> void:
 	if Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("fosse_sans_fond", false):
 		_ecrire("[color=#%s]Fosse sans fond : manche %d. Les blessures restent d'une manche à l'autre.[/color]" % [C_OR.to_html(false), int(Partie.drapeaux.get("fosse_sf_manche", 0)) + 1])
 	await get_tree().create_timer(0.8).timeout
+	if _victoire_immediate():
+		return
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
 		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
@@ -871,6 +873,7 @@ func _fin_combat(victoire: bool) -> void:
 		_garder_pv()
 	var fin_echo := _resultat_echo(victoire)
 	var fin_fosse := _resultat_fosse(victoire)
+	var fin_defis := _defis_maitrise(victoire)
 	if Partie.simulation:
 		return
 	Sons.musique("victoire" if victoire else "defaite")
@@ -889,7 +892,7 @@ func _fin_combat(victoire: bool) -> void:
 	_banniere.modulate.a = 0.0
 	create_tween().tween_property(_banniere, "modulate:a", 1.0, 0.4)
 	_ecrire("Le groupe l'emporte." if victoire else "Le groupe se replie au dernier refuge.")
-	for t in [fin_echo, fin_fosse]:
+	for t in [fin_echo, fin_fosse] + fin_defis:
 		if t != "":
 			_ecrire(t)
 	await get_tree().create_timer(1.5).timeout
@@ -902,6 +905,34 @@ func _fin_combat(victoire: bool) -> void:
 		Partie.rompre_pacte(get_tree())
 		return
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+## Victoire immédiate (Metaphor, DQ) : contre des ennemis ordinaires tous à 3 rangs ou plus sous
+## l'équipe, le combat se règle d'un coup. L'XP reste réduite par l'écart : un gain de temps, rien de plus.
+## Jamais contre un gardien, un groupe « boss », ni des bêtes sauvages (qu'on voudrait peut-être apprivoiser).
+func _victoire_immediate() -> bool:
+	if Partie.simulation:
+		return false
+	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
+	if groupe.get("boss", false) or groupe.get("sauvage", false) or groupe.get("trophee", false):
+		return false
+	var ennemis := combattants.filter(func(x): return x.camp == "ennemis")
+	if ennemis.is_empty() or ennemis.any(func(x): return not x.gardien.is_empty() or x.sauvage):
+		return false
+	var par_rang := maxi(1, int(Rencontres.regles().get("niveaux_par_rang", 3)))
+	var rangs := int(Rencontres.regles().get("victoire_immediate_rangs", 3))
+	var niv_eq := _niveau_equipe()
+	if ennemis.any(func(x): return int(x.niveau) > niv_eq - rangs * par_rang):
+		return false
+	for x in ennemis:
+		x.pv = 0
+		if x.noeud:
+			x.noeud.visible = false
+	_ecrire("[color=#%s]Bien plus faibles que vous, les ennemis n'osent pas se battre : victoire immédiate.[/color]" % C_OR.to_html(false))
+	Journal.info("Victoire immédiate : %s (équipe niveau %d)." % [groupe.get("nom", "?"), niv_eq])
+	_maj_interface()
+	_fin_combat(true)
+	return true
 
 
 ## Écho d'un gardien : la condition est-elle tenue ? Oui : Relique d'Écho (une seule fois) et succès.
@@ -947,6 +978,92 @@ func echo_tenu(cond: Dictionary) -> bool:
 		"briser_charge":
 			return _echo_charges >= int(cond.get("valeur", 1))
 	return true
+
+
+## Défis de Maîtrise : suivi par combattant (coups, soins, dégâts reçus, chutes, charges brisées).
+func _suivi_de(c) -> Dictionary:
+	var id := str(c.id)
+	if not _suivi.has(id):
+		_suivi[id] = {"coup_pct": 0.0, "soins": 0, "recu": 0, "tombe": false, "charges": 0, "coup_final": false}
+	return _suivi[id]
+
+
+func _suivre_coup(acteur, cible, montant: int, charge_brisee: bool) -> void:
+	var a := _suivi_de(acteur)
+	if not cible.gardien.is_empty():
+		a.coup_pct = maxf(float(a.coup_pct), 100.0 * montant / maxf(1.0, float(cible.pv_max)))
+		if not cible.vivant():
+			a.coup_final = true
+	if charge_brisee:
+		a.charges += 1
+	if cible.camp == "heros":
+		var b := _suivi_de(cible)
+		b.recu += montant
+		if not cible.vivant():
+			b.tombe = true
+
+
+## Une condition de défi (defis.json) tenue par ce combattant ? Jugée à la victoire contre un gardien.
+func defi_tenu(c, cond: Dictionary) -> bool:
+	var s := _suivi_de(c)
+	var allies := combattants.filter(func(x): return x.camp == "heros" and not x.invocation)
+	match str(cond.get("type", "")):
+		"coup":
+			return float(s.coup_pct) >= float(cond.get("valeur", 100))
+		"coup_final":
+			return bool(s.coup_final)
+		"soins":
+			var pv_eq := 0
+			for x in allies:
+				pv_eq += int(x.pv_max)
+			return 100.0 * int(s.soins) / maxf(1.0, pv_eq) >= float(cond.get("valeur", 100))
+		"encaisse":
+			var total := 0
+			for x in allies:
+				total += int(_suivi_de(x).recu)
+			return total > 0 and not s.tombe and c.vivant() and 100.0 * int(s.recu) / total >= float(cond.get("valeur", 100))
+		"debout":
+			return not s.tombe and c.vivant()
+		"equipe_debout":
+			return not _echo_ko and allies.all(func(x): return x.vivant())
+		"sans_objet":
+			return _echo_objets == 0
+		"charge":
+			return int(s.charges) >= int(cond.get("valeur", 1))
+		"tours_max":
+			return _echo_tours <= int(cond.get("valeur", 99))
+	return false
+
+
+## Juge les défis de Maîtrise des héros à la victoire contre un gardien. Récompense : un titre (Voies.etat › titres).
+## Renvoie les lignes à écrire au journal de combat.
+func _defis_maitrise(victoire: bool) -> Array:
+	var lignes: Array = []
+	if not victoire or not combattants.any(func(x): return x.camp == "ennemis" and not x.gardien.is_empty()):
+		return lignes
+	var defis := Donnees.table("defis", "defis")
+	for c in combattants:
+		if c.camp != "heros" or c.creature or c.invocation or str(c.voie) == "":
+			continue
+		for k in defis:
+			var d: Dictionary = defis[k]
+			if str(d.get("voie", "")) != str(c.voie):
+				continue
+			var conds: Array = d.get("conditions", [])
+			if conds.is_empty() or not conds.all(func(cond): return defi_tenu(c, cond)):
+				continue
+			if Partie.simulation:
+				lignes.append(str(k))
+				continue
+			var e := Voies.etat(str(c.id))
+			var titres: Array = e.get("titres", [])
+			if str(k) in titres:
+				continue
+			titres.append(str(k))
+			e["titres"] = titres
+			Journal.info("Défi de Maîtrise : %s gagne le titre « %s »." % [c.nom, d.get("titre", k)])
+			lignes.append("[color=#%s]Défi de Maîtrise tenu : %s gagne le titre « %s ».[/color]" % [C_OR.to_html(false), c.nom, d.get("titre", k)])
+	return lignes
 
 
 ## Fosse sans fond : une victoire passe à la manche suivante (record gardé), une défaite remet à zéro.
@@ -1819,6 +1936,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			if acteur.camp == "heros":
 				_echo_soins += 1
 			var soigne := _soin_recu(cible, float(r.min))
+			_suivi_de(acteur).soins += mini(soigne, cible.pv_max - cible.pv)
 			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
 			cible.pv = mini(cible.pv_max, cible.pv + soigne)
 			_bulle(cible, "+%d" % soigne, C_BUFF)
@@ -2017,9 +2135,11 @@ func _absorber(cible, montant: int) -> int:
 func _apres_coup(acteur, cible, comp: Dictionary, montant: int) -> void:
 	if montant <= 0:
 		return
+	var charges_avant := _echo_charges
 	_suivre_charge(cible, comp, montant)
 	if cible.camp == "heros" and not cible.invocation and not cible.vivant():
 		_echo_ko = true
+	_suivre_coup(acteur, cible, montant, _echo_charges > charges_avant)
 	var renvoi: float = cible.modificateur("renvoi")
 	if renvoi > 0.0 and comp.get("portee", "") == "melee" and acteur.vivant():
 		var r := int(round(montant * renvoi))
@@ -2994,11 +3114,20 @@ var _auto := false
 var _besace_utilises := {}
 
 
+## Vitesse du combat : ×1, ×2 ou ×4 (option « combat_vitesse » ; l'ancienne « combat_x2 » vaut ×2).
+func _vitesse() -> int:
+	# « combat_x2 » reste maître (case du menu Options) : décochée, ×1 ; cochée, ×2 ou ×4.
+	if not bool(Options.valeur("combat_x2", false)):
+		return 1
+	return 4 if int(Options.valeur("combat_vitesse", 2)) == 4 else 2
+
+
 func _basculer_vitesse() -> void:
-	var x2 := not bool(Options.valeur("combat_x2", false))
-	Options.changer("combat_x2", x2)
-	Engine.time_scale = 2.0 if x2 else 1.0
-	_ecrire("[color=#%s]Vitesse du combat : ×%d.[/color]" % [C_GRIS.to_html(false), 2 if x2 else 1])
+	var v: int = {1: 2, 2: 4, 4: 1}.get(_vitesse(), 1)
+	Options.changer("combat_vitesse", v)
+	Options.changer("combat_x2", v >= 2)
+	Engine.time_scale = float(v)
+	_ecrire("[color=#%s]Vitesse du combat : ×%d.[/color]" % [C_GRIS.to_html(false), v])
 	_maj_aide()
 
 
@@ -3736,8 +3865,8 @@ func _ressenti_coup(critique: bool) -> void:
 		_arret_en_cours = true
 		Engine.time_scale = 0.05
 		await get_tree().create_timer(0.11 if critique else 0.05, true, false, true).timeout
-		# On reprend à la vitesse choisie (×2 compris).
-		Engine.time_scale = 2.0 if bool(Options.valeur("combat_x2", false)) else 1.0
+		# On reprend à la vitesse choisie (×2 ou ×4 compris).
+		Engine.time_scale = float(_vitesse())
 		_arret_en_cours = false
 	if critique and _camera and not bool(Options.valeur("tremblements_reduits")):
 		var base := _camera.position
@@ -3906,6 +4035,8 @@ var _echo_soins := 0
 var _echo_ko := false
 var _echo_charges := 0
 var _echo_tours := 0
+## Défis de Maîtrise (donnees/defis.json) : ce que chaque combattant a fait, par id.
+var _suivi := {}
 
 
 func _theme() -> Theme:
@@ -4244,7 +4375,7 @@ func _maj_aide() -> void:
 	if _aide:
 		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet · %s : vitesse ×%d · %s : auto %s" % [
 			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte"),
-			Controles.touche("vitesse_combat"), 2 if bool(Options.valeur("combat_x2", false)) else 1, Controles.touche("combat_auto"), "oui" if _auto else "non"]
+			Controles.touche("vitesse_combat"), _vitesse(), Controles.touche("combat_auto"), "oui" if _auto else "non"]
 
 
 func _creer_fiche_cible(parent: Control) -> void:
