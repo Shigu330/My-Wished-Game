@@ -8,7 +8,7 @@
 	],
 	"rencontres": {
 		"_info": "Budget de menace inspiré des JDR sur table (Pathfinder 2e). budget : [valeur pour heros_de_reference héros, ajout par héros en plus ou en moins]. Un héros compte avec sa créature. cout_par_ecart : prix d'un ennemi selon son écart de rang avec l'équipe (niveau moyen des créatures ; un rang = niveaux_par_rang niveaux). Ennemi trop cher : affaibli (-1 rang), voire très affaibli (-2) ; budget restant : élite (+1). Une bête change vraiment de niveau, un combattant reçoit les facteurs ci-dessous. L'ajout par héros vaut environ 8 % du budget (25 % dans le JDR d'origine) : avec les Voies, l'équipement et sa créature, un héros seul pèse plus qu'un personnage de JDR (réglé au simulateur, novembre 2026).",
-		"heros_de_reference": 4,
+		"heros_de_reference": 4, "xp_ecart": {"_info": "XP réduite pour un héros ou une créature en avance sur le niveau moyen des ennemis : −part_par_rang par rang d'avance (un rang = niveaux_par_rang niveaux), jamais sous min. Pas de bonus en retard.", "part_par_rang": 0.25, "min": 0.1},
 		"niveaux_par_rang": 3,
 		"budget": {"trivial": [40, 4], "faible": [60, 6], "moderee": [80, 7], "severe": [120, 10], "extreme": [160, 13]},
 		"cout_par_ecart": {

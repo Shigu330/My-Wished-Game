@@ -986,18 +986,19 @@
 			],
 			"rangee": "avant",
 			"niveau": 20,
-			"pv_max": 2400,
-			"attaque": 44,
+			"pv_max": 2800,
+			"attaque": 52,
 			"defense": 15,
-			"magie": 38,
+			"magie": 46,
 			"resistance": 18,
-			"vitesse": 18,
+			"vitesse": 20,
 			"volonte": 55,
 			"competences": [
 				"serres_tempete",
 				"bourrasque"
 			],
 			"gardien": {
+				"charge": {"mult": 1.8},
 				"hauteur_nom": 3.6,
 				"phases": [
 					{
@@ -1160,10 +1161,10 @@
 			],
 			"rangee": "avant",
 			"niveau": 23,
-			"pv_max": 2600,
-			"attaque": 36,
+			"pv_max": 3100,
+			"attaque": 44,
 			"defense": 20,
-			"magie": 44,
+			"magie": 54,
 			"resistance": 20,
 			"vitesse": 14,
 			"volonte": 60,
@@ -1172,6 +1173,7 @@
 				"marteau_piston"
 			],
 			"gardien": {
+				"charge": {"mult": 1.8},
 				"hauteur_nom": 4.0,
 				"phases": [
 					{
@@ -1339,10 +1341,10 @@
 				"faune"
 			],
 			"rangee": "avant",
-			"pv_max": 3000,
-			"attaque": 44,
+			"pv_max": 3500,
+			"attaque": 54,
 			"defense": 20,
-			"magie": 40,
+			"magie": 50,
 			"resistance": 22,
 			"vitesse": 15,
 			"volonte": 60,
@@ -1352,6 +1354,7 @@
 				"souffle_premier"
 			],
 			"gardien": {
+				"charge": {"mult": 1.8},
 				"hauteur_nom": 4.4,
 				"phases": [
 					{
@@ -1410,10 +1413,10 @@
 				"faune"
 			],
 			"rangee": "avant",
-			"pv_max": 3450,
-			"attaque": 50,
+			"pv_max": 4000,
+			"attaque": 60,
 			"defense": 20,
-			"magie": 46,
+			"magie": 56,
 			"resistance": 22,
 			"vitesse": 16,
 			"volonte": 60,
@@ -1423,6 +1426,7 @@
 				"souffle_premier"
 			],
 			"gardien": {
+				"charge": {"mult": 1.8},
 				"hauteur_nom": 4.4,
 				"phases": [
 					{

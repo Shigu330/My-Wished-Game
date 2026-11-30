@@ -1294,6 +1294,14 @@ func _experience() -> void:
 	if ligne_butin != "":
 		lignes.append(ligne_butin)
 	var pts := Voies.points_maitrise(_numero_etage(), elite, gardien)
+	# Niveau moyen des ennemis (sans les renforts invoqués) : sert à réduire l'XP d'un groupe en avance.
+	var niv_ennemis := 0.0
+	var nb_ennemis := 0
+	for x in combattants:
+		if x.camp == "ennemis" and not x.invocation:
+			niv_ennemis += float(x.niveau)
+			nb_ennemis += 1
+	niv_ennemis = niv_ennemis / maxf(1.0, float(nb_ennemis))
 	for c in combattants:
 		if c.creature or c.allie or c.camp != "heros" or Donnees.entree("combattants", "combattants", c.id).is_empty():
 			continue
@@ -1301,7 +1309,9 @@ func _experience() -> void:
 		var niv_avant := int(e.niveau)
 		var cumul := {}
 		var nb_niv := 0
-		for niv in Voies.gagner_xp(c.id, xp):
+		var f_xp := Rencontres.facteur_xp(niv_avant, niv_ennemis)
+		var xp_h := int(round(xp * f_xp))
+		for niv in Voies.gagner_xp(c.id, xp_h):
 			if nb_niv == 0:
 				Sons.jouer("niveau", 0.0)
 			nb_niv += 1
@@ -1314,6 +1324,8 @@ func _experience() -> void:
 		else:
 			t += "niv %d" % int(e.niveau)
 		t += " [color=#%s]· XP %d/%d[/color]" % [gris, int(e.xp), Voies.xp_pour_niveau_suivant(int(e.niveau))]
+		if f_xp < 1.0:
+			t += " [color=#%s](+%d XP, −%d %% : en avance sur ces ennemis)[/color]" % [gris, xp_h, int(round((1.0 - f_xp) * 100.0))]
 		for m in Voies.gagner_maitrise(c.id, pts):
 			var v := Voies.voie(m.voie)
 			var suiv := Voies.rang_suivant(c.id, m.voie)
@@ -1340,7 +1352,9 @@ func _experience() -> void:
 		var avant := Creature.nom(etat)
 		var niv_avant := int(etat.niveau)
 		var extra: PackedStringArray = []
-		for ev in Creature.gagner_xp(etat, xp):
+		var f_xp_c := Rencontres.facteur_xp(niv_avant, niv_ennemis)
+		var xp_c := int(round(xp * f_xp_c))
+		for ev in Creature.gagner_xp(etat, xp_c):
 			match ev.type:
 				"eveil", "forme":
 					extra.append(Icones.bb("evolution", 16, C_OR) + "[color=#%s][b]devient %s ![/b][/color]" % [or_h, ev.nom])
@@ -1353,6 +1367,8 @@ func _experience() -> void:
 		else:
 			t += "niv %d" % int(etat.niveau)
 		t += " [color=#%s]· XP %d/%d[/color]" % [gris, int(etat.xp), Creature.xp_pour_niveau_suivant(int(etat.niveau))]
+		if f_xp_c < 1.0:
+			t += " [color=#%s](+%d XP, −%d %%)[/color]" % [gris, xp_c, int(round((1.0 - f_xp_c) * 100.0))]
 		for x in extra:
 			t += "  " + x
 		var n_app := a_apprendre.count(c.maitre)
