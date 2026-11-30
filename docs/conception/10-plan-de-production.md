@@ -290,6 +290,21 @@ Le risque numéro un est le périmètre : 21 créatures × éveils × 15 formes 
 | Performance Godot (3D + 8 combattants + Android) | Moyenne | Budget polygones par type, mesure d'images/s à chaque jalon ; Android traité après la version Windows. |
 | Perte de motivation sur un projet long | Moyenne | Une build jouable toutes les 4 à 6 semaines ; démo publique tôt pour avoir des retours réels. |
 
+## Audit face aux meilleurs RPG (novembre 2026)
+
+Audit validé par jonathan le 30 novembre 2026 (page « Pacte de Cendre face aux grands RPG »). Règle ferme : la difficulté de base ne baisse jamais ; le confort oui, la facilité non.
+
+**Dans la démo, par lots :** IA des ennemis par profils et coups chargés des gardiens ; simulateur sur les 7 étages et XP réduite selon l'écart de niveau ; Contraintes du Pacte et succès ; pouvoirs de terrain des 7 éléments et une énigme par étage ; traits individuels des créatures ; la Tour réveillée (fin de partie : étages +2 rangs, Échos des gardiens, Fosse sans fond, super-boss secret) ; Foyer minimal à Souchebrune, cris des animaux, confort (copies de secours, ×4, répéter le tour).
+
+**Plus tard (vision) :**
+- Fin de partie : nouvelles zones du réveil, New Game+ « Le Pacte renouvelé ».
+- Mode Récit plus doux, jamais par défaut, seulement après le contenu dur, sans Échos ni succès de défi.
+- Montures : nage, planage, escalade ; véhicules (barge, esquif volant) dans le Dehors.
+- Le Foyer complet : pièces, meubles libres, mods, maison partagée en coopération.
+- Techniques à deux héros ; approche des bêtes hors combat ; transmission de compétences ; Voies secrètes par région.
+- Actions sur les PNJ selon la Voie ; jeu de cartes des créatures ; liens entre Appelés.
+- Bande-son originale avec un leitmotiv.
+
 ## Sources
 
 - [Godot Showcase : Cassette Beasts](https://godotengine.org/article/godot-showcase-cassette-beasts/) (Godot, 2023)
