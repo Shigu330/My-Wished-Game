@@ -286,6 +286,7 @@ func _creer_ambiance() -> void:
 	env.fog_sky_affect = 0.25
 	env.fog_height = 0.8
 	env.fog_height_density = float(amb.get("brume_basse", 0.04))
+	load("res://scripts/systeme/options.gd").regler_environnement(env)
 	var monde := WorldEnvironment.new()
 	monde.environment = env
 	add_child(monde)

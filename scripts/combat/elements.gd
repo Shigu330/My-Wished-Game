@@ -19,6 +19,11 @@ static func charger() -> void:
 		var e: Dictionary = Donnees.entree("elements", "elements", id)
 		NOMS[id] = e.get("nom", id)
 		COULEURS[id] = Donnees.couleur(e.get("couleur"), Color(0.75, 0.75, 0.75))
+	# Option Daltonisme : une palette où chaque paire d'éléments reste distincte.
+	var dalto := str(load("res://scripts/systeme/options.gd").valeur("daltonisme", "aucun"))
+	var palette: Dictionary = Donnees.table("elements", "palettes_daltonisme").get(dalto, {})
+	for id in palette:
+		COULEURS[id] = Donnees.couleur(palette[id], COULEURS.get(id, Color(0.75, 0.75, 0.75)))
 	var points := Donnees.table("elements", "points")
 	var rel := Donnees.table("elements", "relations")
 	for att in rel:
@@ -37,6 +42,8 @@ static func nom(e: String) -> String:
 
 
 static func couleur(e: String) -> Color:
+	if COULEURS.is_empty():
+		charger()
 	return COULEURS.get(e, Color(0.75, 0.75, 0.75))
 
 

@@ -23,16 +23,21 @@ func _construire() -> void:
 		remove_child(e)
 		e.queue_free()
 	_sous_titre("Graphismes")
+	_prereglage()
 	if not Plateforme.est_mobile():
 		_case("Plein écran", "plein_ecran")
 		_choix("Taille de la fenêtre", "resolution", Options.RESOLUTIONS.map(func(r): return [r, r.replace("x", " × ")]))
 	_case("Synchronisation verticale (évite les déchirures d'image)", "vsync")
 	_choix("Images par seconde (limite)", "images_max", [[30, "30"], [60, "60"], [120, "120"], [144, "144"], [0, "Sans limite"]])
-	_choix("Qualité 3D", "echelle_3d", [[0, "Automatique"], [100, "100 %"], [85, "85 %"], [75, "75 %"], [50, "50 % (appareils modestes)"]])
-	_choix("Ombres", "ombres", [[2, "Nettes"], [1, "Légères"], [0, "Aucune (appareils modestes)"]])
+	_choix("Qualité 3D", "echelle_3d", [[0, "Automatique"], [100, "100 %"], [85, "85 %"], [75, "75 %"], [50, "50 % (appareils modestes)"]], [], true)
+	_choix("Ombres", "ombres", [[2, "Nettes"], [1, "Légères"], [0, "Aucune (appareils modestes)"]], [], true)
+	_choix("Effets et végétation", "effets", [[2, "Hauts (occlusion, éclat, végétation dense)"], [1, "Moyens (sans occlusion)"], [0, "Bas (végétation clairsemée)"]], [], true)
 	_sous_titre("Interface et confort")
 	_choix("Interface en exploration", "hud", [["complet", "Complète"], ["epure", "Épurée (sans boussole, carte ni équipe)"], ["aucun", "Aucune (seulement les invites d'action)"]])
 	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
+	_choix("Vitesse du texte des dialogues", "vitesse_texte", [[25, "Lente"], [45, "Normale"], [90, "Rapide"], [0, "Instantanée"]])
+	_case("Contraste élevé (textes plus clairs, fonds opaques)", "contraste_eleve")
+	_choix("Couleurs des éléments (daltonisme)", "daltonisme", [["aucun", "Normales"], ["protanopie", "Protanopie (rouge)"], ["deuteranopie", "Deutéranopie (vert)"], ["tritanopie", "Tritanopie (bleu)"]])
 	# Une langue est proposée dès qu'une traduction existe (res://traductions ou un mod).
 	var Donnees = load("res://scripts/systeme/donnees.gd")
 	var langues := Options.LANGUES.duplicate()
@@ -142,7 +147,31 @@ func _case(texte: String, cle: String) -> void:
 	add_child(c)
 
 
-func _choix(texte: String, cle: String, valeurs: Array, inactifs: Array = []) -> void:
+## Préréglage graphique : Bas, Moyen ou Haut règle d'un coup la qualité 3D, les ombres et les effets.
+func _prereglage() -> void:
+	var noms := [["bas", "Bas (appareils modestes)"], ["moyen", "Moyen"], ["haut", "Haut"], ["perso", "Personnalisé"]]
+	var l := _ligne()
+	var lab := Label.new()
+	lab.text = "Préréglage"
+	lab.custom_minimum_size.x = 300
+	l.add_child(lab)
+	var o := OptionButton.new()
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var actuel := Options.prereglage_actuel()
+	for i in noms.size():
+		o.add_item(noms[i][1], i)
+		if noms[i][0] == actuel:
+			o.select(i)
+	o.set_item_disabled(noms.size() - 1, true)
+	o.item_selected.connect(func(i):
+		Options.appliquer_prereglage(noms[i][0])
+		_appliquer()
+		_construire.call_deferred())
+	o.mouse_entered.connect(func(): o.grab_focus())
+	l.add_child(o)
+
+
+func _choix(texte: String, cle: String, valeurs: Array, inactifs: Array = [], maj_prereglage := false) -> void:
 	var l := _ligne()
 	var lab := Label.new()
 	lab.text = texte
@@ -159,7 +188,9 @@ func _choix(texte: String, cle: String, valeurs: Array, inactifs: Array = []) ->
 			o.select(i)
 	o.item_selected.connect(func(i):
 		Options.changer(cle, valeurs[i][0])
-		_appliquer())
+		_appliquer()
+		if maj_prereglage:
+			_construire.call_deferred())
 	o.mouse_entered.connect(func(): o.grab_focus())
 	l.add_child(o)
 

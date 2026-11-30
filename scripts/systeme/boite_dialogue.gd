@@ -6,7 +6,11 @@ extends CanvasLayer
 
 signal termine
 
-const VITESSE_LETTRES := 45.0  # lettres par seconde
+## Garder « interagir » appuyé fait défiler vite les répliques déjà lues (pas les nouvelles).
+const ATTENTE_DEFILEMENT := 0.35
+const PAS_DEFILEMENT := 0.09
+## Répliques déjà lues gardées dans la sauvegarde (empreintes), au plus :
+const MAX_LUES := 6000
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
@@ -25,6 +29,8 @@ var _index := 0
 var _lettres := 0.0
 ## Animal déjà vu nommé dans la réplique : la touche « équipe » ouvre sa fiche du Codex (façon FF XVI).
 var _terme_codex := ""
+var _lue := false
+var _tenu := 0.0
 
 
 func _ready() -> void:
@@ -120,12 +126,13 @@ static func couleur_nom(nom: String) -> Color:
 					el = str(els[0])
 	if el == "" or el == "neutre":
 		return Charte.couleur("or")
-	return Donnees.couleur(Donnees.entree("elements", "elements", el).get("couleur"), Charte.couleur("or"))
+	return load("res://scripts/combat/elements.gd").couleur(el)
 
 
 ## Mots d'élément colorés (« Feu », « Eau »…), et crochets neutralisés pour le BBCode.
 static func colorer(ligne: String) -> String:
 	var t := ligne.replace("[", "[lb]")
+	var Elements = load("res://scripts/combat/elements.gd")
 	for id in Donnees.table("elements", "elements"):
 		if id == "neutre":
 			continue
@@ -134,7 +141,7 @@ static func colorer(ligne: String) -> String:
 		if mot == "":
 			continue
 		var re := RegEx.create_from_string("(?<![\\p{L}])(%s)(?![\\p{L}])" % mot)
-		t = re.sub(t, "[color=#%s]$1[/color]" % Donnees.couleur(e.get("couleur"), Color.WHITE).to_html(false), true)
+		t = re.sub(t, "[color=#%s]$1[/color]" % Elements.couleur(str(id)).to_html(false), true)
 	return t
 
 
@@ -153,22 +160,63 @@ func _afficher_ligne() -> void:
 	_lettres = 0.0
 	_derniere_voix = 0
 	_texte.visible_characters = 0
-	if bool(Options.valeur("animations_reduites")):
+	_lue = deja_lue(_nom.text, _lignes[_index])
+	if _lue:
+		_indice.text = "»  " + _indice.text  # déjà lue : garder la touche fait défiler
+	if Options.vitesse_texte() <= 0.0:
 		_texte.visible_characters = -1
 		_indice.visible = true
+		marquer_lue(_nom.text, _lignes[_index])
 		return
 	_indice.visible = false
 
 
-func _process(delta: float) -> void:
-	if not visible or _texte.visible_characters == -1:
+static func _empreinte(nom: String, ligne: String) -> String:
+	return str(hash(nom + "|" + ligne))
+
+
+static func deja_lue(nom: String, ligne: String) -> bool:
+	return Partie.drapeaux.get("repliques_lues", {}).has(_empreinte(nom, ligne))
+
+
+static func marquer_lue(nom: String, ligne: String) -> void:
+	var lues: Dictionary = Partie.drapeaux.get("repliques_lues", {})
+	if lues.size() >= MAX_LUES:
 		return
-	_lettres += VITESSE_LETTRES * delta
+	lues[_empreinte(nom, ligne)] = 1
+	Partie.drapeaux["repliques_lues"] = lues
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_defilement(delta)
+	if _texte.visible_characters == -1:
+		return
+	_lettres += Options.vitesse_texte() * delta
 	_texte.visible_characters = int(_lettres)
 	if _voix != "" and _texte.visible_characters - _derniere_voix >= 4:
 		_derniere_voix = _texte.visible_characters
 		Sons.jouer(_voix, 0.1, "Interface")
 	if _texte.visible_characters >= _texte.get_total_character_count():
+		_texte.visible_characters = -1
+		_indice.visible = true
+		marquer_lue(_nom.text, _lignes[_index])
+
+
+## Touche « interagir » gardée : après un court temps, les répliques déjà lues passent vite.
+## On s'arrête sur une réplique nouvelle et sur la dernière (rien ne se ferme tout seul).
+func _defilement(delta: float) -> void:
+	if not InputMap.has_action("interagir") or not Input.is_action_pressed("interagir"):
+		_tenu = 0.0
+		return
+	_tenu += delta
+	if _tenu < ATTENTE_DEFILEMENT or not _lue or _index >= _lignes.size() - 1:
+		return
+	_tenu = ATTENTE_DEFILEMENT - PAS_DEFILEMENT
+	_index += 1
+	_afficher_ligne()
+	if _lue:
 		_texte.visible_characters = -1
 		_indice.visible = true
 
@@ -203,6 +251,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _texte.visible_characters != -1:
 		_texte.visible_characters = -1  # afficher toute la réplique d'un coup
 		_indice.visible = true
+		marquer_lue(_nom.text, _lignes[_index])
 		return
 	_index += 1
 	if _index < _lignes.size():
