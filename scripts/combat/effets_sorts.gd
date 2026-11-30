@@ -93,7 +93,7 @@ static func _retirer_apres(fx: Node3D, duree: float) -> void:
 	if arbre == null:
 		return
 	# Référence faible : la lambda ne garde pas l'effet, qui peut être libéré avec l'arène avant la fin du minuteur.
-	var ref := weakref(fx)
+	var ref: WeakRef = weakref(fx)
 	arbre.create_timer(duree, true, false, false).timeout.connect(_fermer.bind(ref, arbre))
 
 
