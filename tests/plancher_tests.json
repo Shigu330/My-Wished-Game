@@ -9,7 +9,7 @@
 		"test_camera": 12,
 		"test_coffres": 50,
 		"test_coffres_places": 122,
-		"test_compilation": 165,
+		"test_compilation": 166,
 		"test_controles": 12,
 		"test_effets_affiches": 17,
 		"test_embrasement": 10,
@@ -21,6 +21,7 @@
 		"test_murs_invisibles": 32,
 		"test_noms": 44,
 		"test_pnj_places": 122,
+		"test_recoltes": 37,
 		"test_routines": 47,
 		"test_troncons": 4,
 		"test_zones_sauvages": 169

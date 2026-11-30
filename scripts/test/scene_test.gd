@@ -169,9 +169,11 @@ func _construire_decor() -> void:
 
 ## Un buisson de sureau : on y cueille une baie (une seule fois).
 func _sureau(p: Vector3, id_lieu: String) -> void:
-	_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
+	# En fleurs tant qu'on peut y cueillir ; un buisson nu une fois cueilli (SUIVI P-76).
 	if Quetes.ramasse(id_lieu):
+		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		return
+	var fleuri := _poser("buisson_fleuri", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 	var grappes := Node3D.new()
 	grappes.position = p
 	var mat := StandardMaterial3D.new()
@@ -194,6 +196,9 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 	ref.lieu = _ajouter_lieu("Sureau", PackedStringArray(), p, "E : cueillir", func():
 		await Quetes.ramasser(self, id_lieu, "baie_sureau", 1, "Une grappe de baies noires, bien mûres.")
 		grappes.queue_free()
+		if is_instance_valid(fleuri):
+			fleuri.queue_free()
+		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		ref.lieu.queue_free(), 1.5)
 
 

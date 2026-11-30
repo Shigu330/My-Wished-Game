@@ -75,6 +75,15 @@
    "hauteur": 0.9
   },
   "buisson": {
+   "_doc": "Le buisson du décor, sans ses fleurs : une plante en fleurs se cueille (buisson_fleuri, SUIVI P-76).",
+   "fichiers": [
+    "res://assets/decors/nature_mk/Bush_Common_Flowers.gltf"
+   ],
+   "sans_surfaces": ["Flowers"],
+   "hauteur": 0.9
+  },
+  "buisson_fleuri": {
+   "_doc": "Réservé aux buissons qu'on cueille (sureau) : une plante en fleurs se récolte (SUIVI P-76, tests/test_recoltes.gd).",
    "fichiers": [
     "res://assets/decors/nature_mk/Bush_Common_Flowers.gltf"
    ],
