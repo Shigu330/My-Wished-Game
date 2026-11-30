@@ -1,5 +1,5 @@
 {
- "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
+ "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. masquer : noms de morceaux du modèle à retirer (une arme qu'un habitant paisible ne doit pas porter). ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
  "modeles": {
   "arbre": {
    "fichiers": [
@@ -718,6 +718,9 @@
    "fichiers": [
     "res://assets/personnages/pnj/hooded_adventurer.glb"
    ],
+   "masquer": [
+    "Sword"
+   ],
    "hauteur": 1.6,
    "centrer": true,
    "teinte": [
@@ -922,8 +925,7 @@
     "res://assets/personnages/pnj/man_in_long_sleeves.glb"
    ],
    "hauteur": 1.84,
-   "centrer": true,
-   "gris": 0.3
+   "centrer": true
   },
   "molosse_de_braise": {
    "fichiers": [

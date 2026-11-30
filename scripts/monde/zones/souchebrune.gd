@@ -152,7 +152,7 @@ func _construire_decor() -> void:
 		return "" if Quetes.finie("baies_pernelle") else "L'enclume, c'est pour les gens d'ici. Rends-moi service d'abord.")
 	_ajouter_pnj("Tobie, bûcheron", PackedStringArray(), Vector3(6.5, 0.0, 4.0), Color(0.40, 0.50, 0.35), 3.0, "pnj_tobie",
 		"E : parler", func(): await Quetes.parler(self, "hache_tobie", "Tobie"))
-	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray(), Vector3(-6.0, 0.0, 9.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle",
+	_ajouter_pnj("Maëlle, cueilleuse", PackedStringArray(), Vector3(-15.0, 0.0, 12.0), Color(0.60, 0.45, 0.45), 2.5, "pnj_maelle",
 		"E : parler", func(): await _maelle())
 
 	# Joran, s'il est rentré au hameau (Aren l'a ramené, de gré ou de force).

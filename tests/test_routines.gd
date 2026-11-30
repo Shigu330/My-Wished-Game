@@ -198,3 +198,54 @@ func _simuler() -> void:
 		if p.nom.begins_with("Mère Hulotte"):
 			verifier("Mère Hulotte (autre squelette) refuse les gestes, garde son repos",
 				not Gestes.jouer(p.visuel, "Interact"))
+	_verifier_retours_pc()
+
+
+## Retours du PC sur la PR #64 : rien ne doit revenir.
+func _verifier_retours_pc() -> void:
+	var Vie = load("res://scripts/monde/vie.gd")
+	var z0: Node3D = _zones[0]
+	# 1. Les postes des habitants restent nus : ni herbes hautes ni fleurs dans leurs jambes.
+	var postes := 0
+	var pousse: PackedStringArray = []
+	for p in _habitants():
+		for x in p.etapes:
+			var local := Vector3(float(x.vers[0]), 0.0, float(x.vers[1]))
+			postes += 1
+			if Vie._libre(p.get_parent(), local):
+				pousse.append("%s %s" % [p.nom.get_slice(",", 0), str(x.vers)])
+	verifier("Aucune plante ne pousse sur un poste d'habitant (%d postes)" % postes, postes >= 15 and pousse.is_empty(), ", ".join(pousse))
+	# 2. Un lieu (lit, panneau) ne se tourne pas vers le héros ; les noms gardent leur taille à l'écran.
+	var lit = null
+	var grands: PackedStringArray = []
+	for n in z0.find_children("*", "Node3D", true, false):
+		if n.get_script() == Pnj:
+			if n.nom == "Lit de paille":
+				lit = n
+			for e in n.get_children():
+				if e is Label3D and e.text == n.nom and not e.fixed_size:
+					grands.append(n.nom)
+	verifier("Les noms des habitants et des lieux ont une taille fixe à l'écran", grands.is_empty(), ", ".join(grands))
+	if lit:
+		var avant: float = lit.rotation.y
+		_heros.global_position = lit.global_position + Vector3(1.5, 0.0, 0.5)
+		for i in 20:
+			lit._process(0.05)
+		_heros.global_position = Vector3(0.0, 0.0, 500.0)
+		verifier("Un lieu (Lit de paille) ne se tourne pas vers le héros", is_equal_approx(lit.rotation.y, avant))
+	else:
+		verifier("Le Lit de paille est au hameau", false)
+	# 3. Mère Hulotte ne porte plus d'épée nue.
+	for p in _habitants():
+		if p.nom.begins_with("Mère Hulotte"):
+			verifier("Mère Hulotte n'a plus d'épée", p.visuel != null and p.visuel.find_child("Sword", true, false) == null)
+	# 4. Joran n'est plus désaturé (sa peau virait au gris-vert).
+	verifier("Joran garde ses couleurs", float(D.entree("modeles", "modeles", "pnj_joran").get("gris", 0.0)) == 0.0)
+	# 5. Maëlle travaille loin du Foyer (mur des trophées, lit).
+	for p in _habitants():
+		if p.nom.begins_with("Maëlle"):
+			var loin := true
+			for x in p.etapes:
+				if Vector2(float(x.vers[0]) + 5.0, float(x.vers[1]) - 9.0).length() < 4.0:
+					loin = false
+			verifier("Maëlle travaille loin du Foyer", loin)
