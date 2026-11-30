@@ -28,7 +28,7 @@
 			"modele": "res://assets/personnages/lys.vrm",
 			"couleur": "#4F6E9E",
 			"accessoires": [
-				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10, "role": "arme"},
+				{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "objet_echelle": 0.8, "inclinaison": 10, "role": "arme"},
 				{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.64, "inclinaison": 10, "partie_de": "Bâton", "role": "arme"},
 				{"nom": "Fiole d'eau", "partie_de": "Bâton", "os": "RightHand", "forme": {"sphere": [0.045]}, "couleur": "#6A9CF2", "brille": true, "prise": "poing", "le_long": 0.58, "inclinaison": 10, "role": "arme"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
@@ -83,7 +83,7 @@
 			{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}}
 		],
 		"arme_baton": [
-			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "inclinaison": 10},
+			{"nom": "Bâton", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/staff_B.gltf", "forme": {"cylindre": [0.022, 1.5]}, "couleur": "#C8B28A", "prise": "poing", "le_long": -0.13, "objet_rotation": [0, 180, 0], "objet_echelle": 0.8, "inclinaison": 10},
 			{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.64, "inclinaison": 10, "partie_de": "Bâton"}
 		],
 		"arme_arc": [
