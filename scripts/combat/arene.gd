@@ -3354,13 +3354,14 @@ func _creer_decor() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.5, 0.48, 0.58)
 		env.ambient_light_energy = 0.7
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_hdr_threshold = 1.1
-	env.fog_enabled = true
+	# Même image qu'en exploration (P-31) ; la brume reste un peu plus dense pour fondre le bord du sol.
+	var Rendu = load("res://scripts/monde/rendu.gd")
+	Rendu.regler(env, amb)
+	if id_etage == "":
+		env.ambient_light_energy = 0.7
 	env.fog_light_color = Color(str(amb.get("brume", "#3a3542")))
-	env.fog_density = maxf(float(amb.get("brume_densite", 0.006)) * 2.5, 0.012)
+	env.fog_density = maxf(float(amb.get("brume_densite", 0.006)) * 1.6, 0.008)
+	env.fog_height_density = 0.0
 	env.fog_sky_affect = 0.3
 	Options.regler_environnement(env)
 	var monde := WorldEnvironment.new()
@@ -3368,9 +3369,7 @@ func _creer_decor() -> void:
 	add_child(monde)
 	var soleil := DirectionalLight3D.new()
 	soleil.rotation_degrees = Vector3(-55.0, 25.0, 0.0)
-	soleil.light_color = Color(str(amb.get("soleil", "#ffedd1")))
-	soleil.light_energy = float(amb.get("soleil_energie", 1.0))
-	soleil.shadow_enabled = true
+	Rendu.regler_soleil(soleil, amb)
 	add_child(soleil)
 	# Le sol de la zone tout autour, puis l'aire du combat, un peu plus claire et tassée.
 	var autour := MeshInstance3D.new()

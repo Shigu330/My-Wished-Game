@@ -4,6 +4,8 @@
 // palette de la charte, plus de grandes taches de couleur pour casser l'uniformité.
 shader_type spatial;
 
+#include "res://shaders/toon_lumiere.gdshaderinc"
+
 uniform sampler2D herbe : filter_linear_mipmap, repeat_enable;
 uniform sampler2D feuilles : filter_linear_mipmap, repeat_enable;
 uniform vec4 couleur_defaut : source_color = vec4(0.30, 0.40, 0.25, 1.0);
@@ -14,9 +16,6 @@ uniform vec4 zones_couleur[8];
 uniform float fondu = 10.0;
 uniform float echelle_grain = 2.4;
 uniform float force_grain = 0.32;
-uniform vec4 teinte_ombre : source_color = vec4(0.42, 0.40, 0.58, 1.0);
-uniform float seuil_ombre : hint_range(0.0, 1.0) = 0.5;
-uniform float douceur : hint_range(0.0, 0.2) = 0.02;
 
 varying vec3 monde;
 
@@ -58,10 +57,4 @@ void fragment() {
 	sol = mix(sol, humus, zone_feuilles);
 	sol *= mix(0.9, 1.1, smoothstep(0.2, 0.6, tache));
 	ALBEDO = sol;
-}
-
-void light() {
-	float ndl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	float eclaire = smoothstep(seuil_ombre - douceur, seuil_ombre + douceur, ndl * ATTENUATION);
-	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI;
 }

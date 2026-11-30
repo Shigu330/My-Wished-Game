@@ -28,8 +28,17 @@ static func materiau(couleur: Color, contour := true) -> ShaderMaterial:
 	if contour:
 		var c := ShaderMaterial.new()
 		c.shader = fixe(SHADER_CONTOUR)
+		teinter_contour(c, couleur)
 		m.next_pass = c
 	return m
+
+
+## Le contour prend une version sombre de la couleur de la matière (P-31) plutôt qu'un noir pur.
+static func teinter_contour(c: ShaderMaterial, couleur: Color, texture: Texture2D = null) -> void:
+	c.set_shader_parameter("couleur", couleur)
+	if texture:
+		c.set_shader_parameter("texture_couleur", texture)
+	c.set_shader_parameter("part_matiere", 0.7)
 
 
 static var _fixes := {}

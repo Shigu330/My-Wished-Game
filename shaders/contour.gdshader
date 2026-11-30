@@ -3,7 +3,14 @@ shader_type spatial;
 render_mode unshaded, cull_front;
 
 uniform vec4 couleur_contour : source_color = vec4(0.08, 0.07, 0.10, 1.0);
-uniform float epaisseur : hint_range(0.0, 0.1) = 0.025;
+uniform float epaisseur : hint_range(0.0, 0.1) = 0.02;
+// Le trait prend une version sombre de la couleur de la matière (comme un dessin animé moderne)
+// plutôt qu'un noir pur : « couleur » et « texture_couleur » sont celles du matériau toon.
+uniform vec4 couleur : source_color = vec4(1.0);
+uniform sampler2D texture_couleur : source_color, hint_default_white;
+uniform vec2 echelle_uv = vec2(1.0, 1.0);
+uniform float part_matiere : hint_range(0.0, 1.0) = 0.0;
+uniform float assombri : hint_range(0.0, 1.0) = 0.3;
 
 void vertex() {
 	// Épaisseur constante dans le monde, quelle que soit l'échelle du modèle.
@@ -27,5 +34,6 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = couleur_contour.rgb;
+	vec3 matiere = couleur.rgb * texture(texture_couleur, UV * echelle_uv).rgb * assombri;
+	ALBEDO = mix(couleur_contour.rgb, matiere, part_matiere);
 }

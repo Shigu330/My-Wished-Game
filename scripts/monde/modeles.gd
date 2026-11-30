@@ -251,6 +251,7 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				continue
 			var couleur := Color.WHITE
 			var texture: Texture2D = null
+			var relief: Texture2D = null
 			var decoupe := 0.0
 			var deux_faces := false
 			if source is BaseMaterial3D:
@@ -261,6 +262,9 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 					continue
 				couleur = b.albedo_color
 				texture = b.albedo_texture
+				# Le relief du modèle d'origine (carte de normales) est gardé par le toon (P-31).
+				if b.normal_enabled and b.normal_texture:
+					relief = b.normal_texture
 				# Feuillages et herbes : texture trouée, vue des deux côtés, sans contour.
 				if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and texture:
 					decoupe = b.alpha_scissor_threshold if b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.5
@@ -274,9 +278,12 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				t.set_shader_parameter("gris", gris)
 			if texture:
 				t.set_shader_parameter("texture_couleur", texture)
+			if relief:
+				t.set_shader_parameter("texture_normale", relief)
 			if contour and decoupe <= 0.0:
 				var c := ShaderMaterial.new()
 				c.shader = ligne
+				Silhouettes.teinter_contour(c, t.get_shader_parameter("couleur"), texture)
 				t.next_pass = c
 			_materiaux[cle] = t
 			m.set_surface_override_material(s, t)
