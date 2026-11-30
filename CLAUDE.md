@@ -27,7 +27,7 @@ Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (READ
 - Chaque script `tests/*.gd` donne en en-tête sa commande de lancement : `godot --headless --path . -s tests/test_formules.gd`, captures `tests/capture_*.gd`, simulateur `tests/simulateur_equilibrage.gd`.
 - **Les tests sont le juge.** Leur nombre ne baisse jamais. Un test modifié, retiré ou affaibli demande une raison écrite dans la PR.
 - **On vérifie soi-même chaque capture** avant de la montrer : tous les angles, aucun objet qui traverse un corps.
-- Un compte rendu distingue trois niveaux : **produit** (le code existe), **testé** (tests ou captures passés, avec le résultat) et **validé en jeu**. « Validé en jeu » ne s'écrit que sur un retour de jonathan.
+- Un compte rendu distingue trois niveaux : **produit** (le code existe), **testé** (tests ou captures passés, avec le résultat) et **validé en jeu**. « Validé en jeu » veut dire que le vrai jeu a été lancé, soit par l'IA elle-même (partie automatisée ou pilotée, captures vérifiées), soit par jonathan. On note toujours qui a fait l'essai.
 
 ## Méthode de travail
 
@@ -43,8 +43,8 @@ Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (READ
    Un lot (une PR) ne traite qu'une seule nature. On ne passe à la nature suivante que si les précédentes n'ont plus de travail faisable sans un essai de jonathan.
 3. **Un seul contenu en cours à la fois** (un étage, les montures, un pack de ressources…), sauf lien réel entre deux contenus. Il reste en cours tant que ses corrections et ses essais en jeu ne sont pas finis. Seule exception : une dérogation datée de jonathan.
 4. **« Fait quand… » est écrit avant de coder**, pour chaque point : la situation, le geste, ce qu'on doit observer, plus le test ou la capture attendue. Un point n'est fait que si ce critère est rempli.
-5. **Les essais en jeu sont numérotés** `E-…`, avec le prérequis, le geste et le résultat attendu. On les regroupe en séances de 15 à 20 minutes. jonathan répond « ok E-3 », « pas ok E-3 : … » ou « pas pu E-3 », et la réponse est notée tout de suite avec la version.
-6. **Plafond** : au-delà de 8 PR de contenu qu'il n'a pas essayées en jeu, on ne fait plus que des corrections et des outils jusqu'à sa prochaine séance d'essais.
+5. **Les essais en jeu sont numérotés** `E-…`, avec le prérequis, le geste et le résultat attendu. **L'IA les joue d'abord elle-même** dans le vrai jeu et note le résultat avec ses preuves. jonathan garde les essais de **ressenti** (plaisir, difficulté, rythme, beauté), en courtes séances de 15 à 20 minutes. Il répond « ok E-3 », « pas ok E-3 : … » ou « pas pu E-3 », et la réponse est notée tout de suite avec la version. Son avis l'emporte toujours sur celui de l'IA.
+6. **Plafond** : au-delà de 8 PR de contenu que personne n'a essayées en jeu (ni l'IA, ni jonathan), on ne fait plus que des corrections et des outils jusqu'à ce que ces essais soient faits. Le ressenti de jonathan ne bloque pas le travail.
 7. **Trois échecs** : après trois corrections ratées du même problème, on revoit les preuves avant de toucher encore au code. On note le point bloqué et on passe au suivant, sans rien laisser de cassé.
 8. **Changer une règle** : on donne le pour et le contre, on redit ce qu'on a compris, et on n'écrit la règle qu'après le oui de jonathan. Une règle ne vit qu'à un seul endroit.
 9. **PR** : on fait une PR par lot. On la met à jour avec `main` et on la teste, puis on la fusionne si elle ne casse rien. Ensuite on fait mettre à jour l'export sur le PC (`C:\MyGame`). Un seul fil à la fois modifie `C:\MyGame`, et une seule génération IA à la fois tourne sur sa carte graphique.

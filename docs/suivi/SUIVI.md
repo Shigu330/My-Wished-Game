@@ -32,16 +32,16 @@ Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieur
 
 Les idées validées pour « plus tard » avant ce fichier sont dans la mémoire du projet (vision, `vision-plus-tard-audit`). On les rattache ici quand elles reviennent.
 
-## Essais en jeu (par jonathan)
+## Essais en jeu
 
-Une séance dure 15 à 20 minutes, et les essais sont groupés par lieu. Il suffit de répondre « ok E-n », « pas ok E-n : … » ou « pas pu E-n ».
+L'IA joue chaque essai d'abord elle-même dans le vrai jeu et note sa preuve. jonathan juge le ressenti en séances de 15 à 20 minutes, groupées par lieu. Il lui suffit de répondre « ok E-n », « pas ok E-n : … » ou « pas pu E-n ». Son avis l'emporte toujours.
 
-| ID | Version (commit ou export) | Prérequis → geste → résultat attendu | Réponse de jonathan | État |
-|---|---|---|---|---|
-| E-1 | export actuel sur le PC | nouvelle partie → jouer la tour de l'étage 1 à la fin de l'étage 7 → aucun plantage ni blocage, la fin s'affiche selon les choix | | à faire |
-| E-2 | export actuel sur le PC | un combat à l'étage 1, puis un combat de gardien → les effets de sorts s'affichent sur la bonne cible, et la musique change entre exploration, combat et gardien | | à faire |
+| ID | Version (commit ou export) | Prérequis → geste → résultat attendu | Essai de l'IA (preuve) | Ressenti de jonathan | État |
+|---|---|---|---|---|---|
+| E-1 | export actuel sur le PC | nouvelle partie → jouer la tour de l'étage 1 à la fin de l'étage 7 → aucun plantage ni blocage, la fin s'affiche selon les choix | | | à faire |
+| E-2 | export actuel sur le PC | un combat à l'étage 1, puis un combat de gardien → les effets de sorts s'affichent sur la bonne cible, et la musique change entre exploration, combat et gardien | | | à faire |
 
-**Plafond** : PR de contenu fusionnées depuis la dernière séance d'essais : **2** sur 8 (P-1, P-2).
+**Plafond** : PR de contenu fusionnées et pas encore essayées en jeu (ni par l'IA, ni par jonathan) : **2** sur 8 (P-1, P-2).
 
 ## Décisions
 
@@ -50,3 +50,4 @@ Les décisions de conception déjà prises sont dans `docs/conception/` et dans 
 | ID | Date et auteur | Décision | Remplace |
 |---|---|---|---|
 | D-1 | 30/11, jonathan | Appliquer au projet 9 idées de la méthode Tensho : CLAUDE.md, « fait quand », essais E-, plan et idées numérotés, trois échecs, natures et un seul contenu en cours, plafond d'essais, tests juges, règles changées seulement sur accord | — |
+| D-2 | 30/11, jonathan | Les essais en jeu faits par l'IA dans le vrai jeu comptent comme validation et pour le plafond. jonathan garde le ressenti, et son avis l'emporte. | D-1 en partie (« validé en jeu » réservé à jonathan) |
