@@ -73,10 +73,12 @@ static func fixe(shader: Shader) -> Shader:
 
 static func lumineux(couleur: Color, energie := 1.6) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = couleur
+	# Une part de la couleur vient de la lumière du décor (faces plus ou moins éclairées) et l'émission
+	# reste modérée : à pleine émission, un cristal devenait un bloc blanc pur sans modelé (P-39).
+	m.albedo_color = couleur * 0.55
 	m.emission_enabled = true
 	m.emission = couleur
-	m.emission_energy_multiplier = energie
+	m.emission_energy_multiplier = energie * 0.6
 	return m
 
 

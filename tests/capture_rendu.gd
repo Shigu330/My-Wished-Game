@@ -14,8 +14,8 @@ var temps := 0.0
 var prise := -1
 var debut := 0
 var images := 0
-# Départ du héros, poste impérial, cœur du bois, route.
-const POINTS := [Vector3.INF, Vector3(30, 0, 18), Vector3(-30, 0, 70), Vector3(12, 0, -48)]
+# Départ du héros (hameau), sanctuaire du hameau, clairière des cerfs, Poste impérial (hors des rochers et des bêtes).
+const POINTS := [Vector3.INF, Vector3(33, 0, 24), Vector3(-30, 0, 70), Vector3(18, 0, -42)]
 # [inclinaison, angle en degrés relatif à la direction du centre]
 const ANGLES := [[45.0, 0.0], [20.0, 0.0], [32.0, 140.0]]
 const ATTENTE := 1.2  # secondes de jeu entre le placement et la capture

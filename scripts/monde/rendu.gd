@@ -16,7 +16,7 @@ static func regler(env: Environment, amb: Dictionary) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.15
+	env.adjustment_saturation = 1.08
 	# Lumière ambiante venue de la voûte : elle éclaire les ombres sans les aplatir.
 	env.ambient_light_energy = 0.5
 	# Éclat doux sur ce qui brille (cristaux, sève, flammes).
@@ -33,7 +33,8 @@ static func regler(env: Environment, amb: Dictionary) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(str(amb.get("brume", "#b3bdcc")))
 	env.fog_light_energy = 0.9
-	env.fog_density = float(amb.get("brume_densite", 0.0035)) * 0.8
+	# Moins dense : vu de haut, la brume voilait tout le lointain d'un blanc laiteux.
+	env.fog_density = float(amb.get("brume_densite", 0.0035)) * 0.6
 	env.fog_aerial_perspective = 0.75
 	env.fog_sky_affect = 0.2
 	env.fog_height = 0.6
