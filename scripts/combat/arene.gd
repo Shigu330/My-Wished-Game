@@ -4975,10 +4975,11 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 
 ## Attente du combat. Si l'arène a quitté l'arbre (retour au monde, menu, outil), la coroutine
 ## s'arrête ici pour de bon : elle attend un retour qui ne vient pas et meurt avec l'arène.
-func _attendre(secondes: float) -> void:
+## Mêmes paramètres que SceneTree.create_timer (ignore_time_scale sert pendant le ralenti des coups).
+func _attendre(secondes: float, toujours := true, physique := false, sans_echelle := false) -> void:
 	if not is_inside_tree():
 		await tree_entered
 		return
-	await get_tree().create_timer(secondes).timeout
+	await get_tree().create_timer(secondes, toujours, physique, sans_echelle).timeout
 	if not is_inside_tree():
 		await tree_entered
