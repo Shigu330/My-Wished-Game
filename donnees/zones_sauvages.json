@@ -78,7 +78,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_1/taillis": {
 			"cellules": 5,
@@ -156,7 +156,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_1/combe": {
 			"cellules": 5,
@@ -238,7 +238,7 @@
 			"bords_fermes": [
 				"nord"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_1/vergers": {
 			"cellules": 5,
@@ -319,7 +319,7 @@
 			"bords_fermes": [
 				"sud"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_1/aulnes": {
 			"cellules": 5,
@@ -397,7 +397,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_1/bosquet": {
 			"cellules": 5,
@@ -475,7 +475,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_2/roselieres": {
 			"cellules": 5,
@@ -559,7 +559,7 @@
 			"bords_fermes": [
 				"nord"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_2/cressonniere": {
 			"cellules": 5,
@@ -642,7 +642,7 @@
 			"bords_fermes": [
 				"sud"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_2/joncs": {
 			"cellules": 5,
@@ -723,7 +723,7 @@
 					]
 				]
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_2/saulaie": {
 			"cellules": 5,
@@ -803,7 +803,7 @@
 					]
 				]
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_3/eboulis": {
 			"cellules": 5,
@@ -879,7 +879,7 @@
 				"couleur_feuillage": "#5e5850",
 				"couleur_feuillage_2": "#6a645a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_3/crevasses": {
 			"cellules": 5,
@@ -954,7 +954,7 @@
 				"couleur_feuillage": "#5e5850",
 				"couleur_feuillage_2": "#6a645a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_3/filons": {
 			"cellules": 5,
@@ -1030,7 +1030,7 @@
 				"couleur_feuillage": "#5e5850",
 				"couleur_feuillage_2": "#6a645a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_3/terriers": {
 			"cellules": 5,
@@ -1105,7 +1105,7 @@
 				"couleur_feuillage": "#5e5850",
 				"couleur_feuillage_2": "#6a645a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_4/scories": {
 			"cellules": 5,
@@ -1181,7 +1181,7 @@
 				"couleur_feuillage": "#4a403c",
 				"couleur_feuillage_2": "#564a44"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_4/brasiers": {
 			"cellules": 5,
@@ -1256,7 +1256,7 @@
 				"couleur_feuillage": "#4a403c",
 				"couleur_feuillage_2": "#564a44"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_4/cendrier": {
 			"cellules": 5,
@@ -1332,7 +1332,7 @@
 				"couleur_feuillage": "#4a403c",
 				"couleur_feuillage_2": "#564a44"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_4/fumerolles": {
 			"cellules": 5,
@@ -1408,7 +1408,7 @@
 				"couleur_feuillage": "#4a403c",
 				"couleur_feuillage_2": "#564a44"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_5/corniches": {
 			"cellules": 5,
@@ -1487,7 +1487,7 @@
 			"bords_fermes": [
 				"nord"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_5/eperons": {
 			"cellules": 5,
@@ -1566,7 +1566,7 @@
 			"bords_fermes": [
 				"sud"
 			],
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_5/cols": {
 			"cellules": 5,
@@ -1641,7 +1641,7 @@
 				],
 				"couleur_feuillage": "#56704a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_5/aires": {
 			"cellules": 5,
@@ -1717,7 +1717,7 @@
 				],
 				"couleur_feuillage": "#56704a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_6/bobines": {
 			"cellules": 5,
@@ -1792,7 +1792,7 @@
 				"couleur_feuillage": "#55585e",
 				"couleur_feuillage_2": "#60636a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_6/conduits": {
 			"cellules": 5,
@@ -1866,7 +1866,7 @@
 				"couleur_feuillage": "#55585e",
 				"couleur_feuillage_2": "#60636a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_6/relais": {
 			"cellules": 5,
@@ -1941,7 +1941,7 @@
 				"couleur_feuillage": "#55585e",
 				"couleur_feuillage_2": "#60636a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_6/ferrailles": {
 			"cellules": 5,
@@ -2016,7 +2016,7 @@
 				"couleur_feuillage": "#55585e",
 				"couleur_feuillage_2": "#60636a"
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_7/hautes_herbes": {
 			"cellules": 5,
@@ -2091,7 +2091,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_7/tanieres": {
 			"cellules": 5,
@@ -2165,7 +2165,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_7/pierres_levees": {
 			"cellules": 5,
@@ -2240,7 +2240,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		},
 		"etage_7/sentes": {
 			"cellules": 5,
@@ -2315,7 +2315,7 @@
 				],
 				"faune_air": []
 			},
-			"largeur_mur_max": 3.0
+			"largeur_mur_max": 2.4
 		}
 	}
 }

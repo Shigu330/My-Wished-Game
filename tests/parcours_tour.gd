@@ -168,6 +168,15 @@ func _derouler() -> void:
 
 ## Chaque tronçon d'etages.json : téléportation à son origine, attente du chargement, capture, musique.
 func _visiter(n: int, scene: String) -> void:
+	# Pendant la visite, toucher un ennemi de la carte ne lance pas de combat : le héros est posé au
+	# centre de chaque tronçon, parfois sur la ronde d'une patrouille (Poste impérial) ou d'une bête.
+	# Les combats du chemin sont joués à part, par _combat.
+	P.sans_rencontres = true
+	await _visiter_troncons(n, scene)
+	P.sans_rencontres = false
+
+
+func _visiter_troncons(n: int, scene: String) -> void:
 	for t in E.troncons("etage_%d" % n):
 		var sc = current_scene
 		if sc == null or sc.scene_file_path != scene or sc.get("heros") == null:

@@ -92,7 +92,7 @@ func _construire_decor() -> void:
 	var sanct := SANCTUAIRE
 	for i in 6:
 		var a := TAU * i / 6.0
-		if _poser("rocher", sanct + Vector3(cos(a) * 1.5, 0.0, sin(a) * 1.5), a, {"hauteur": 0.8 + (i % 2) * 0.35}):
+		if _poser("rocher", sanct + Vector3(cos(a) * 1.5, 0.0, sin(a) * 1.5), a, {"hauteur": 0.8 + (i % 2) * 0.35}, true):
 			continue
 		var pierre := MeshInstance3D.new()
 		var b := BoxMesh.new()
