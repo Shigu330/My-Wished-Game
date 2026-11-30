@@ -91,6 +91,9 @@ static func _libre(zone, p: Vector3) -> bool:
 			"arbre", "roche":
 				if Vector2(p.x - c.x, p.z - c.z).length() < float(e.rayon) * 0.6:
 					return false
+			"poste":
+				if Vector2(p.x - c.x, p.z - c.z).length() < float(e.rayon):
+					return false
 	return true
 
 

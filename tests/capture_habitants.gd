@@ -2,7 +2,7 @@ extends SceneTree
 ## Captures des habitants au travail (SUIVI P-42) : chaque habitant de Souchebrune (et Bastien sur
 ## la route) à chaque étape de sa routine, de face et de trois quarts ; puis le héros qui approche
 ## (l'habitant se tourne vers lui) et une vue d'ensemble de la place.
-## Lancer : godot --path . -s res://tests/capture_habitants.gd -- <dossier de sortie>
+## Lancer : godot --path . -s res://tests/capture_habitants.gd -- <dossier de sortie> [tobie joran …]
 ## Prend habitant_<nom>_<étape>_<angle>.png, habitant_<nom>_heros.png et habitants_place.png.
 ## Ne touche ni à la sauvegarde ni aux options.
 
@@ -18,6 +18,11 @@ var temps := 0.0
 var prise := 0
 var cle_zone := ""
 var restantes: Array = []
+## Noms courts à capturer (ex. « tobie joran ») ; vide : tous.
+var seulement: PackedStringArray = []
+var _f_dir: Array = []
+var _dir := Vector3.FORWARD
+var _recul := 3.4
 
 
 func _initialize() -> void:
@@ -25,6 +30,7 @@ func _initialize() -> void:
 	if args.size() > 0:
 		sortie = args[0].trim_suffix("/") + "/"
 	DirAccess.make_dir_recursive_absolute(sortie)
+	seulement = args.slice(1)
 	P = load("res://scripts/systeme/partie.gd")
 	P._charge = true
 	P.sans_sauvegarde = true
@@ -54,7 +60,8 @@ func _zone_suivante() -> void:
 func _habitants() -> Array:
 	var l: Array = []
 	for n in zone.find_children("*", "Node3D", true, false):
-		if n.get_script() == load("res://scripts/monde/pnj.gd") and not n.etapes.is_empty():
+		if n.get_script() == load("res://scripts/monde/pnj.gd") and not n.etapes.is_empty() \
+				and (seulement.is_empty() or _court(n.nom) in seulement):
 			l.append(n)
 	return l
 
@@ -76,8 +83,14 @@ func _process(delta: float) -> bool:
 				for angle in [0.0, 55.0]:
 					file.append([p, i, angle])
 			file.append([p, -1, 0.0])
-		if cle_zone == "souchebrune":
+		if cle_zone == "souchebrune" and seulement.is_empty():
 			file.append([null, -2, 0.0])
+		if file.is_empty():
+			if restantes.is_empty():
+				quit(0)
+				return true
+			_zone_suivante()
+			return false
 		prise = 1
 		_placer(file[0])
 		temps = 0.0
@@ -137,15 +150,62 @@ func _suivre(f: Array) -> void:
 	var dir := face.normalized().rotated(Vector3.UP, deg_to_rad(f[2]))
 	if f[1] == -1:
 		dir = (p.global_transform.basis.z + p.global_transform.basis.x).normalized()
-	# Un angle dégagé : rien (maison, étal) entre la caméra et l'habitant.
-	var torse: Vector3 = p.global_position + Vector3(0.0, 1.2, 0.0)
-	var espace := zone.get_world_3d().direct_space_state
-	for essai in [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 150.0, -150.0, 180.0]:
-		var d := dir.rotated(Vector3.UP, deg_to_rad(essai))
-		var q := PhysicsRayQueryParameters3D.create(torse, torse + d * 3.6 + Vector3(0.0, 0.3, 0.0))
-		q.exclude = [p.find_children("*", "StaticBody3D", false, false)[0].get_rid()] if not p.find_children("*", "StaticBody3D", false, false).is_empty() else []
-		if espace.intersect_ray(q).is_empty():
-			dir = d
-			break
-	cam.global_position = p.global_position + dir * 3.4 + Vector3(0.0, 1.5, 0.0)
+	# Un angle dégagé : rien (maison, étal, feuillage, lampadaire) entre la caméra et l'habitant.
+	# Cherché une fois par prise : les obstacles sans collision se voient à leur boîte englobante.
+	if _f_dir != f:
+		_f_dir = f
+		_dir = dir
+		# Chaque angle (et deux reculs) reçoit un score : visées bouchées, caméra dans un objet.
+		var obstacles := _obstacles(p)
+		var meilleur := INF
+		for recul in [3.4, 2.4]:
+			for essai in [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 150.0, -150.0, 180.0]:
+				var d := dir.rotated(Vector3.UP, deg_to_rad(essai))
+				var oeil: Vector3 = p.global_position + d * recul + Vector3(0.0, 1.5, 0.0)
+				var score := 0.0
+				for bo in obstacles:
+					var b := bo as AABB
+					if b.grow(0.25).has_point(oeil):
+						score += 3.0
+					# Trois visées : la tête, le torse et les genoux.
+					for h in [1.6, 1.0, 0.4]:
+						var cible: Vector3 = p.global_position + Vector3(0.0, h, 0.0) + d * 0.45
+						if b.intersects_segment(oeil, cible) != null:
+							score += 1.0
+				# Les murs et les meubles solides (collisions), même faits d'un seul gros maillage.
+				var espace := zone.get_world_3d().direct_space_state
+				var sphere := PhysicsShapeQueryParameters3D.new()
+				var forme := SphereShape3D.new()
+				forme.radius = 0.3
+				sphere.shape = forme
+				sphere.transform = Transform3D(Basis(), oeil)
+				if not espace.intersect_shape(sphere, 1).is_empty():
+					score += 3.0
+				for h in [1.6, 1.0, 0.4]:
+					var q := PhysicsRayQueryParameters3D.create(oeil, p.global_position + Vector3(0.0, h, 0.0) + d * 0.45)
+					if not espace.intersect_ray(q).is_empty():
+						score += 1.0
+				score += 0.3 if recul < 3.0 else 0.0
+				if score < meilleur:
+					meilleur = score
+					_dir = d
+					_recul = recul
+	dir = _dir
+	cam.global_position = p.global_position + dir * _recul + Vector3(0.0, 1.5, 0.0)
 	cam.look_at(p.global_position + Vector3(0.0, 0.9, 0.0))
+
+
+## Boîtes englobantes (dans le monde) de tout ce qui peut boucher la vue, sauf l'habitant
+## lui-même, l'herbe, les fleurs et les textes.
+func _obstacles(p: Node3D) -> Array:
+	var l: Array = []
+	for n in zone.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g is Label3D or g is MultiMeshInstance3D or not g.is_visible_in_tree() or p.is_ancestor_of(g):
+			continue
+		var b: AABB = g.global_transform * g.get_aabb()
+		if b.size.y > 0.5 and b.size.length() < 40.0:
+			l.append(b)
+	if zone.heros:
+		l.append(AABB(zone.heros.global_position + Vector3(-0.35, 0.0, -0.35), Vector3(0.7, 1.8, 0.7)))
+	return l

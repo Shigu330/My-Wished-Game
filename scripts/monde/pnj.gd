@@ -31,6 +31,10 @@ var _joue := ""
 var _attendu := ""
 ## Distance à laquelle un habitant remarque le héros et se tourne vers lui.
 const REGARD_HEROS := 3.5
+## Taille des noms à l'écran (Label3D à taille fixe).
+const PIXEL_FIXE := 0.0011
+## Faux pour un lieu (lit, panneau, coffre) : il ne se tourne pas vers le héros.
+var se_tourne := true
 
 ## Le HUD d'exploration affiche l'invite en bas de l'écran : plus de texte au-dessus de la tête.
 static var invites_hud := false
@@ -73,7 +77,9 @@ func _ready() -> void:
 		etiquette.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
 		etiquette.font_size = 34
 		etiquette.outline_size = 10
-		etiquette.pixel_size = 0.006
+		# Taille fixe à l'écran : de près, le nom ne couvre plus les habitants (vu au PC, PR #64).
+		etiquette.fixed_size = true
+		etiquette.pixel_size = PIXEL_FIXE
 		etiquette.modulate = Color(0.96, 0.93, 0.84)
 		etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
 		# Seulement de près (moins de 7 m) : de loin, les noms faisaient un fouillis à l'écran.
@@ -227,7 +233,7 @@ func _process(delta: float) -> void:
 			c.scale = Vector3(1.0, 1.0 + sin(_temps * 1.8 + _origine.x) * 0.018, 1.0)
 			break
 	# Le héros approche : l'habitant pose ce qu'il fait et se tourne vers lui.
-	var proche := _heros_proche()
+	var proche := _heros_proche() if se_tourne else null
 	if proche != null and not _parle:
 		_marcher(false)
 		_tourner_vers(proche.global_position, delta)
