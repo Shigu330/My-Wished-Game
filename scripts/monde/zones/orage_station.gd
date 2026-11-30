@@ -14,7 +14,7 @@ const STATION := Vector3(12.0, 0.0, -8.0)
 
 func _init() -> void:
 	couleur_sol = Color(0.43, 0.43, 0.46)
-	vie = {"herbes": 0, "fleurs": 0, "plantes": 0, "papillons": 0, "lucioles": 6, "betes": 0, "oiseaux": 1,
+	vie = {"couleur_feuillage": Color(0.34, 0.35, 0.38), "couleur_feuillage_2": Color(0.40, 0.41, 0.44), "herbes": 0, "fleurs": 0, "plantes": 0, "papillons": 0, "lucioles": 6, "betes": 0, "oiseaux": 1,
 		"faune_air": [["milan_noir", "neutre", 20, 21]]}
 	points_arrivee["depart"] = Vector3(8.0, 1.0, 26.0)
 	points_arrivee["depuis_passerelles"] = Vector3(8.0, 1.0, 26.0)

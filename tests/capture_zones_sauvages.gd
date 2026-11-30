@@ -1,6 +1,7 @@
 extends SceneTree
 ## Captures des zones sauvages (SUIVI P-30) : pour chaque tronçon sauvage d'un étage, une vue de
-## haut (tout le labyrinthe) et une vue de jeu au sol, depuis une impasse.
+## haut (tout le labyrinthe), une vue de jeu au sol depuis une impasse, et une vue rapprochée
+## du premier groupe de bêtes (placement et échelle des monstres).
 ## Lancer : godot --path . -s res://tests/capture_zones_sauvages.gd -- <dossier de sortie> [etage_1]
 ## Ne touche ni à la sauvegarde ni aux options.
 var n := 0
@@ -72,6 +73,25 @@ func _process(_d):
 			Cam.angle = atan2(-dir.x, -dir.z)
 	if t == 170:
 		_capturer("%s_%s_sol.png" % [etage, z.id])
+		# Les bêtes : le héros à 4 m du premier groupe de la zone, caméra tournée vers lui.
+		var zone = sc.get("_charges").get(z.id) if sc.get("_charges") else null
+		var cible: Node3D = null
+		if zone:
+			for e in zone.get_children():
+				if e is Node3D and str(e.get_meta("id_ennemi", "")).begins_with("sauv_"):
+					cible = e
+					break
+		if cible == null:
+			i_zone += 1
+			t = 0
+			return false
+		var vers: Vector3 = (zone.global_position - cible.global_position) * Vector3(1, 0, 1)
+		vers = vers.normalized() if vers.length() > 0.1 else Vector3.BACK
+		h.global_position = cible.global_position + vers * 4.0 + Vector3(0, 0.5, 0)
+		Cam.inclinaison = 22.0
+		Cam.angle = atan2(vers.x, vers.z)
+	if t == 240:
+		_capturer("%s_%s_betes.png" % [etage, z.id])
 		i_zone += 1
 		t = 0
 	return false

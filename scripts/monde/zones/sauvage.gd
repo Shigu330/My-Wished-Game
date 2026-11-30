@@ -12,6 +12,8 @@ const Labyrinthe := preload("res://scripts/monde/labyrinthe.gd")
 var def: Dictionary = {}
 ## Le plan tiré de la graine (voir labyrinthe.gd), gardé pour les tests.
 var plan: Dictionary = {}
+## Décor haut, tenu hors des impasses (voir _decor_libre).
+const DECOR_HAUT := ["arbre", "pin", "arbre_mort", "arbre_tordu", "pilier"]
 ## Côté d'une cellule, en mètres.
 var cote_cellule := 12.0
 
@@ -94,6 +96,13 @@ func _mur(milieu: Vector3, horizontal: bool, longueur: float, h: RandomNumberGen
 		var reglages := {"hauteur": h.randf_range(float(def.get("hauteur_mur_min", 1.6)), float(def.get("hauteur_mur_max", 2.6)))}
 		var m := Modeles.instancier(sorte, h.randi(), reglages)
 		if m:
+			# Un modèle mis à la hauteur du mur peut devenir trop large (buisson géant, rocher qui
+			# déborde sur le chemin) : on le ramène à la largeur permise, au besoin plus bas.
+			var taille: Vector3 = m.get_meta("taille", Vector3.ZERO)
+			var large := maxf(taille.x, taille.z)
+			var permis := float(def.get("largeur_mur_max", epaisseur + 1.4))
+			if large > permis:
+				m.scale = Vector3.ONE * permis / large
 			m.position = decale + Vector3(0.0, -0.05, 0.0)
 			m.rotation.y = h.randf() * TAU
 			corps.add_child(m)
@@ -153,6 +162,9 @@ func _decor_libre(h: RandomNumberGenerator) -> void:
 				var coin := Vector3((1 if h.randf() < 0.5 else -1) * cote_cellule * 0.3, 0.0, (1 if h.randf() < 0.5 else -1) * cote_cellule * 0.3)
 				var pos := centre_cellule(c) + coin
 				var sorte: String = str(sortes[h.randi_range(0, sortes.size() - 1)])
+				# Rien de haut dans une impasse : la caméra s'y retourne vers le coffre.
+				if c in plan.impasses and sorte in DECOR_HAUT:
+					continue
 				if sorte == "arbre":
 					var tronc := _materiau(Color(0.40, 0.30, 0.22))
 					var feuille := _materiau(Donnees.couleur(def.get("feuillage"), Color(0.32, 0.45, 0.25)))
