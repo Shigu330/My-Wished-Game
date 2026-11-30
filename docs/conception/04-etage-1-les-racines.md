@@ -192,69 +192,9 @@ Le lore prévoit qu'on commence avec un, deux, trois ou quatre héros. Le Cercle
 
 ## Le jeu s'adapte au nombre de héros
 
-Chaque héros vient avec sa créature. La difficulté se règle sur le nombre de héros actifs, et non sur le nombre de joueurs. Les règles restent visibles en jeu, avec les vrais chiffres.
+Chaque héros vient avec sa créature. La difficulté se règle sur le nombre de paires héros + créature actives, et non sur le nombre de joueurs. Les règles restent visibles en jeu, avec les vrais chiffres.
 
-Héros actifs
-
-Combattants alliés
-
-PV des ennemis
-
-Ennemis par groupe
-
-PV du gardien
-
-Actions du gardien
-
-1 (solo au début)
-
-2
-
-× 0,40
-
-1 ou 2
-
-× 0,35
-
-1 par tour
-
-2
-
-4
-
-× 0,65
-
-2 ou 3
-
-× 0,60
-
-1 par tour
-
-3
-
-6
-
-× 0,85
-
-3 ou 4
-
-× 0,80
-
-2 par tour
-
-4
-
-8
-
-× 1,00
-
-4 à 6
-
-× 1,00
-
-2 par tour
-
-Valeurs de départ, à régler en jouant. Les groupes et les gardiens sont écrits pour 4 héros, et le jeu les réduit. Exemple : en solo, la patrouille impériale n'a que l'éclaireur et son loup de cendre.
+Arbitrage du 29/11 : un « budget de menace » (inspiré de Pathfinder 2e, `donnees/groupes.json` › rencontres) choisit combien d'ennemis et de quel rang. Chaque menace (triviale, faible, modérée, sévère, extrême) a un budget pour 4 héros, plus ou moins environ 8 % par héros en plus ou en moins. Un ennemi trop cher pour le budget est affaibli d'un ou deux rangs ; s'il reste du budget, il devient élite. Les PV des ennemis ne sont pas réduits, et un héros seul reçoit un bonus. Exemple : en solo, la patrouille impériale n'a que l'éclaireur et son loup de cendre.
 
 - Pour la Mère-Racine en solo : pas de 2e racine, et la repousse passe de 5 % à 3 % par tour. Le joueur seul garde quand même la leçon des éléments.
 - L'expérience gagnée par créature est la même quel que soit le nombre de héros. Personne ne monte plus vite parce qu'il joue seul.

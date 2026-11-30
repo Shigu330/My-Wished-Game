@@ -2,7 +2,8 @@ extends SceneTree
 ## Captures de l'interface d'exploration (HUD), pour comparer avant et après.
 ## Lancer : godot --path . -s res://tests/capture_hud.gd -- <dossier de sortie>
 ## Arrive sur l'étage 1, se place près d'un habitant, blesse un peu l'équipe, suit une quête,
-## puis prend deux images : hud_pres_pnj.png et hud_toast.png (une notification d'objet).
+## puis prend hud_pres_pnj.png, hud_toast.png (une notification d'objet), hud_horizon.png, journal.png
+## et carte_grande.png (la grande carte et ses icônes de repères).
 ## Ne touche pas à la sauvegarde du joueur.
 var n := 0
 var P
@@ -82,6 +83,27 @@ func _process(_d):
 			m._choisir_onglet(m.ONGLETS.find("Journal"))
 	if n == 400:
 		root.get_viewport().get_texture().get_image().save_png(sortie + "journal.png")
+		for x in sc.get_children():
+			if x.get_script() and str(x.get_script().resource_path).ends_with("menu_equipe.gd"):
+				x.fermer()
+	if n == 410:
+		# La grande carte (touche « carte ») : icônes des lieux, passages, habitants et ennemis.
+		var mm = _trouver(root, "minimap.gd")
+		if mm:
+			mm.grande = true
+			mm._disposer()
+	if n == 450:
+		root.get_viewport().get_texture().get_image().save_png(sortie + "carte_grande.png")
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false
+
+
+func _trouver(noeud: Node, script: String) -> Node:
+	if noeud.get_script() and str(noeud.get_script().resource_path).ends_with(script):
+		return noeud
+	for c in noeud.get_children():
+		var r := _trouver(c, script)
+		if r:
+			return r
+	return null

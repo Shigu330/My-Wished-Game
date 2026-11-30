@@ -85,6 +85,10 @@ static func _teinter(fx: Node, couleur: Color) -> void:
 	var lueur := float(Donnees.valeur("effets_sorts", "reglages", {}).get("emission", 0.9))
 	if "emission" in fx and float(fx.get("emission")) > lueur:
 		fx.set("emission", lueur)
+	# Lumière des effets : plafonnée (énergie 5 d'origine, trop forte sur un sol clair).
+	var lumiere := float(Donnees.valeur("effets_sorts", "reglages", {}).get("lumiere", 2.0))
+	if "light_energy" in fx and float(fx.get("light_energy")) > lumiere:
+		fx.set("light_energy", lumiere)
 
 
 ## Retire l'effet après sa durée : les effets entretenus se referment d'abord (emitting = false).

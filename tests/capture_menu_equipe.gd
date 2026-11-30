@@ -3,7 +3,7 @@ extends SceneTree
 ## le bestiaire du Codex et la fiche d'un animal (Stats, Compétences).
 ## Lancer : godot --path . -s res://tests/capture_menu_equipe.gd -- <dossier de sortie>
 ## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences,
-## renommer_saisie, renommer_creature, renommer_heros (.png). Ne touche pas à la sauvegarde.
+## renommer_saisie, renommer_creature, renommer_heros, apparence_menu, codex_lexique (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -116,6 +116,28 @@ func _process(_d):
 			m._choisir("kael")
 	if n == 760:
 		_photo("renommer_heros")
+		# Apparence (P-24) : quelques couleurs choisies, l'onglet ouvert sur Kael.
+		var choix := {"cheveux": "noir", "yeux": "ambre", "haut": "sapin", "cape": "nuit"}
+		for partie in choix:
+			P.changer_apparence("kael", partie, choix[partie])
+		if m:
+			m._choisir_onglet(m.ONGLETS.find("Apparence"))
+			m._maj_portrait()
+	if n == 840:
+		_photo("apparence_menu")
+		# Lexique des altérations (P-29) : la fiche de la Brûlure ouverte.
+		m = _menu_ouvert(sc)
+		if m:
+			m._codex_fiche = ""
+			m._choisir_onglet(m.ONGLETS.find("Codex"))
+	if n == 850 and m:
+		for b in m._contenu.get_children():
+			if str(b.get_meta("cle", "")) == "alteration:brulure":
+				b.grab_focus()
+				b.mouse_entered.emit()
+				b.focus_entered.emit()
+	if n == 900:
+		_photo("codex_lexique")
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false

@@ -23,7 +23,7 @@ static func materiau_sol(zones: Array, defaut: Color, grain := {}) -> ShaderMate
 	m.set_shader_parameter("couleur_defaut", defaut)
 	var rects := PackedVector4Array()
 	var couleurs := PackedVector4Array()
-	for z in zones.slice(0, 8):
+	for z in zones.slice(0, 16):
 		var c: Vector2 = z.centre
 		rects.append(Vector4(c.x, c.y, float(z.demi), 0.0))
 		# Les tableaux d'uniformes ne sont pas convertis : on passe la couleur en linéaire.

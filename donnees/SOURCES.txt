@@ -1,0 +1,6 @@
+Ressources tierces rangées dans donnees/ (le reste du dossier est fait pour le jeu).
+
+icones.json — 66 icônes vectorielles (tracés SVG recolorables) de game-icons.net, dépôt github.com/game-icons/icons
+  Auteurs : Lorc (lorcblog.blogspot.com), Delapouite (delapouite.com), Carl Olsen, Sbed (opengameart.org/content/95-game-icons) — licence CC BY 3.0 ; Zeromancer — CC0.
+  Le dossier et le nom d'origine de chaque icône sont dans son champ « source ». Seul changement : la couleur blanche remplacée par « C » et le carré noir de fond retiré.
+  Crédit dans le jeu : donnees/credits.json, section « Icônes ».

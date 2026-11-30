@@ -27,6 +27,7 @@ var COMPETENCES := {}
 # Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json).
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
+const Alterations := preload("res://scripts/interface/alterations.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
@@ -556,7 +557,7 @@ func _menu_objets(c) -> void:
 	for entree in _objets_combat(c):
 		var id: String = entree[0]
 		var o: Dictionary = entree[2]
-		var b := _bouton(o.get("nom", id), C_TEXTE, func(): _menu_cibles_objet(c, id), "×%d" % entree[1])
+		var b := _bouton(o.get("nom", id), C_TEXTE, func(): _menu_cibles_objet(c, id), "×%d" % entree[1], "", Icones.objet(id))
 		b.focus_entered.connect(func(): _montrer_fiche("[b]%s[/b]\n%s\n\nPrend le tour du héros." % [o.get("nom", id), o.get("desc", "")]))
 	_retour = func(): _menu_competences(c)
 	_bouton("← Retour", C_GRIS, func(): _menu_competences(c))
@@ -785,8 +786,8 @@ func _charge_gardien(c) -> bool:
 	var ch := {"id": id, "mult": float(reg.get("mult", 1.6)), "element": str(reg.get("element", "")),
 		"seuil": maxi(1, int(round(c.pv_max * part))), "cumul": 0}
 	c.set_meta("charge", ch)
-	# Visible partout où s'affichent les effets (fiche, liste des ennemis, étiquette) : « ⚠Charge 0/120 Feu ».
-	c.ajouter_effet({"id": "charge", "stat": "charge", "valeur": 0.0, "tours": 3, "cumul": 0, "seuil": int(ch.seuil),
+	# Visible partout où s'affichent les effets : icône à la couleur de l'élément, chiffre = dégâts qui manquent pour la briser.
+	c.ajouter_effet({"id": "charge", "stat": "charge", "valeur": 0.0, "tours": 3, "cumul": 0, "seuil": int(ch.seuil), "element": str(ch.element),
 		"nom_element": Elements.nom(str(ch.element)) if str(ch.element) != "" else ""}, false)
 	c.set_meta("deja_charge", true)
 	c.set_meta("tours_sans_charge", 0)
@@ -3310,8 +3311,8 @@ func _fiche_combattant(c) -> String:
 		t += "\n[color=#%s]Aucun effet actif.[/color]" % C_GRIS.to_html(false)
 	else:
 		for e in c.effets:
-			var col := (C_BUFF if e.valeur > 0.0 else C_DEBUFF).to_html(false)
-			t += "\n[color=#%s]• %s[/color]" % [col, Combattant.texte_effet(e)]
+			var col := Alterations.couleur(e).to_html(false)
+			t += "\n%s[color=#%s]%s[/color]" % [Alterations.bb(e, 16), col, Combattant.texte_effet(e)]
 	return t
 
 
@@ -3937,7 +3938,7 @@ func _bulle(c, texte: String, couleur: Color, hauteur := 0.0, element := "") -> 
 	t.chain().tween_callback(b.queue_free)
 
 
-## Étiquette courte d'un effet pour le dessus de la tête : « ▲ATQ 3 ».
+## Texte court d'un effet pour les bulles qui s'envolent quand il est posé : « ▲ATQ 3 ».
 ## Apparence d'une créature évoluée : plus grande, et son pelage prend la couleur de son élément.
 func _reglages_stade(c, nom_modele: String) -> Dictionary:
 	if c.stade < 2:
@@ -4030,6 +4031,7 @@ var _cible_pv: Label
 var _cible_barre: ProgressBar
 var _cible_barre_style: StyleBoxFlat
 var _cible_res: HFlowContainer
+var _cible_alterations: HFlowContainer
 var _cible_actuelle = null
 var _aide: Label
 var _details := false
@@ -4416,6 +4418,10 @@ func _creer_fiche_cible(parent: Control) -> void:
 	_cible_barre = b[0]
 	_cible_barre_style = b[1]
 	v.add_child(_cible_barre)
+	_cible_alterations = HFlowContainer.new()
+	_cible_alterations.add_theme_constant_override("h_separation", 3)
+	_cible_alterations.add_theme_constant_override("v_separation", 3)
+	v.add_child(_cible_alterations)
 	_cible_res = HFlowContainer.new()
 	_cible_res.add_theme_constant_override("h_separation", 5)
 	_cible_res.add_theme_constant_override("v_separation", 4)
@@ -4452,6 +4458,7 @@ func _maj_cible(c) -> void:
 	_cible_barre.max_value = c.pv_max
 	_cible_barre.value = c.pv
 	_cible_barre_style.bg_color = _couleur_pv(float(c.pv) / float(c.pv_max))
+	_maj_alterations(_cible_alterations, c, 28)
 	for x in _cible_res.get_children():
 		x.queue_free()
 	var rien := true
@@ -4488,15 +4495,10 @@ func _creer_ligne_ennemi(c) -> Control:
 	nom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nom.clip_text = true
 	h.add_child(nom)
-	var effets := RichTextLabel.new()
-	effets.bbcode_enabled = true
-	effets.fit_content = true
-	effets.scroll_active = false
-	effets.autowrap_mode = TextServer.AUTOWRAP_OFF
-	effets.custom_minimum_size.x = 90
-	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	effets.add_theme_font_size_override("normal_font_size", 11)
-	effets.add_theme_font_size_override("bold_font_size", 11)
+	# Altérations : une icône par effet, le chiffre dessus, tout le détail au survol.
+	var effets := HBoxContainer.new()
+	effets.add_theme_constant_override("separation", 2)
+	effets.alignment = BoxContainer.ALIGNMENT_END
 	h.add_child(effets)
 	var pv := _label("", 13, C_GRIS, "chiffres")
 	h.add_child(pv)
@@ -4566,16 +4568,11 @@ func _creer_membre(c) -> Control:
 		bf[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bf[0].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		fl.add_child(bf[0])
-	var effets := RichTextLabel.new()
-	effets.bbcode_enabled = true
-	effets.fit_content = true
-	effets.scroll_active = false
-	effets.autowrap_mode = TextServer.AUTOWRAP_OFF
-	effets.clip_contents = true
-	effets.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	effets.add_theme_font_size_override("normal_font_size", 11)
-	effets.add_theme_font_size_override("bold_font_size", 11)
-	v.add_child(effets)
+	# Altérations : une icône par effet, le chiffre dessus, tout le détail au survol (sur la ligne du nom).
+	var effets := HBoxContainer.new()
+	effets.add_theme_constant_override("separation", 3)
+	haut.add_child(effets)
+	haut.move_child(effets, haut.get_child_count() - 2)
 	_cartes[c] = {"panneau": p, "style": style, "barre": b[0], "remplissage": b[1], "pv": pv, "effets": effets,
 		"moral": bm[0], "moral_txt": mo}
 	if fo:
@@ -4584,16 +4581,72 @@ func _creer_membre(c) -> Control:
 	return p
 
 
+## Refait les icônes d'altérations d'une carte, seulement si quelque chose a changé.
+func _maj_alterations(boite: Container, c, taille: int) -> void:
+	var moral: String = c.etat_moral() if c.vivant() else "normal"
+	var sig := Alterations.signature(c.effets, moral)
+	if str(boite.get_meta("signature", "#")) == sig:
+		return
+	boite.set_meta("signature", sig)
+	for x in boite.get_children():
+		x.queue_free()
+	for g in Alterations.groupes(c.effets, moral):
+		boite.add_child(Alterations.case(g, taille))
+	boite.visible = boite.get_child_count() > 0 or boite is HBoxContainer
+
+
+## Les mêmes icônes au-dessus du nom flottant (combattant actif et cible), avec leur chiffre :
+## la rangée 2D est dessinée dans un petit SubViewport affiché par un Sprite3D tourné vers la caméra.
+func _maj_alterations_3d(c) -> void:
+	if c.noeud == null or c.etiquette == null:
+		return
+	var moral: String = c.etat_moral() if c.vivant() else "normal"
+	var sig := Alterations.signature(c.effets, moral)
+	var sp: Sprite3D = c.etiquette.get_node_or_null("Alterations")
+	if sp != null and str(sp.get_meta("signature", "#")) == sig:
+		return
+	if sp == null:
+		var vp := SubViewport.new()
+		vp.name = "Vue"
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.gui_disable_input = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		sp = Sprite3D.new()
+		sp.name = "Alterations"
+		sp.add_child(vp)
+		sp.texture = vp.get_texture()
+		sp.pixel_size = 0.0075
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.no_depth_test = true
+		sp.render_priority = 2
+		sp.offset = Vector2(0, 0)
+		sp.position.y = 0.36
+		c.etiquette.add_child(sp)
+	sp.set_meta("signature", sig)
+	var vue: SubViewport = sp.get_node("Vue")
+	for x in vue.get_children():
+		x.free()
+	var gs := Alterations.groupes(c.effets, moral)
+	sp.visible = not gs.is_empty()
+	if gs.is_empty():
+		return
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	for g in gs:
+		h.add_child(Alterations.case(g, 40))
+	vue.add_child(h)
+	vue.size = Vector2i(gs.size() * 44 + 8, 52)
+	h.position = Vector2(4, 6)
+	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _maj_interface() -> void:
 	for c in combattants:
 		# Étiquette 3D : nom, PV, effets.
 		if c.etiquette:
-			var tags: PackedStringArray = []
-			for e in c.effets:
-				tags.append(_tag_effet(e))
-			if c.etat_moral() != "normal":
-				tags.append(_texte_moral(c.etat_moral()).to_upper())
-			c.etiquette.text = c.nom + ("\n" + "  ".join(tags) if not tags.is_empty() else "")
+			c.etiquette.text = c.nom
+			_maj_alterations_3d(c)
 			# Seulement le combattant qui agit et la cible visée : à huit, les noms se chevauchaient.
 			c.etiquette.visible = c.vivant() and (c == _actif or c == _cible_actuelle)
 		var carte: Dictionary = _cartes.get(c, {})
@@ -4612,18 +4665,7 @@ func _maj_interface() -> void:
 			var en_fusion := _fusions.has(str(c.id))
 			(carte.fusion as ProgressBar).value = (carte.fusion as ProgressBar).max_value if en_fusion else fu
 			(carte.fusion_txt as Label).text = str(_fusions[str(c.id)].nom) if en_fusion else ("Fusion prête" if fu >= (carte.fusion as ProgressBar).max_value else "Fusion %d %%" % int(fu))
-		var morceaux: PackedStringArray = []
-		var etat_m: String = c.etat_moral()
-		if etat_m != "normal" and c.vivant():
-			morceaux.append("[color=#%s]%s[/color]" % [C_DEBUFF.to_html(false), _texte_moral(etat_m)])
-		for e in c.effets:
-			var coul := (C_FUSION if e.stat == "fusion" else (C_DEBUFF if Combattant.negatif(e) else C_BUFF)).to_html(false)
-			morceaux.append("[color=#%s]%s[/color]" % [coul, _tag_effet(e)])
-		if carte.get("ennemi", false):
-			(carte.effets as RichTextLabel).text = "[right]%s[/right]" % " ".join(morceaux)
-		else:
-			(carte.effets as RichTextLabel).text = " ".join(morceaux)
-			(carte.effets as RichTextLabel).visible = not morceaux.is_empty()
+		_maj_alterations(carte.effets, c, 20 if carte.get("ennemi", false) else (18 if c.creature else 22))
 		var style: StyleBoxFlat = carte.style
 		var actif: bool = c == _actif and not _fini
 		style.bg_color = Color(C_ALLIE, 0.12 if actif else 0.0)
