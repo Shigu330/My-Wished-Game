@@ -276,7 +276,7 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 			if decoupe > 0.0:
 				t.set_shader_parameter("coupe_alpha", decoupe)
 				# Feuillages : passage ombre/lumière large, pour que chaque bouquet de feuilles prenne
-				# du modelé (sinon une texture d'une seule couleur devient un aplat, P-38).
+				# du modelé (sinon une texture d'une seule couleur devient un aplat, P-39).
 				t.set_shader_parameter("douceur", 0.2)
 				t.set_shader_parameter("seuil_ombre", 0.58)
 			t.set_shader_parameter("couleur", Color(couleur.r * teinte.r, couleur.g * teinte.g, couleur.b * teinte.b, couleur.a))
