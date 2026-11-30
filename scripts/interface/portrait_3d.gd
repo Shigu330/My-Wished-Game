@@ -18,6 +18,11 @@ var _pause_auto := 0.0
 var _temps := 0.0
 var _angle_main := 0.0
 var _boite := AABB()
+## Recul de la caméra (1 = au plus juste ; plus grand = plus de marge autour du modèle).
+var recul := 1.0
+## Part de la largeur du modèle prise en compte (moins de 1 : on accepte qu'une arme frôle le bord
+## pour que le personnage remplisse la hauteur d'un cadre étroit).
+var poids_largeur := 1.0
 
 
 func _init() -> void:
@@ -110,8 +115,8 @@ func _cadrer() -> void:
 	var centre := Vector3(0.0, _boite.get_center().y, 0.0)
 	var rayon_v := maxf(_boite.size.y * 0.55, maxf(_boite.size.x, _boite.size.z) * 0.35)
 	# En largeur : le côté le plus large (une arme peut frôler le bord quand il tourne).
-	var rayon_h := maxf(_boite.size.x, _boite.size.z) * 0.5 * 0.9
-	var dist := maxf(rayon_v / demi_v * 0.95, rayon_h / (demi_v * aspect))
+	var rayon_h := maxf(_boite.size.x, _boite.size.z) * 0.5 * 0.9 * poids_largeur
+	var dist := maxf(rayon_v / demi_v * 0.95, rayon_h / (demi_v * aspect)) * recul
 	_camera.transform = Transform3D(Basis(), centre + Vector3(0.0, rayon_v * 0.25, dist)).looking_at(centre)
 
 
