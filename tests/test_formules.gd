@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_hasard_rejouable()
 	_ia()
 	_xp_ecart()
+	_contraintes()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -185,3 +186,25 @@ func _xp_ecart() -> void:
 	verifier("XP : en retard, pas de bonus", is_equal_approx(Rc.facteur_xp(4, 12.0), 1.0))
 	verifier("XP : deux rangs d'avance, −50 %", is_equal_approx(Rc.facteur_xp(16, 10.0), 0.5))
 	verifier("XP : très loin devant, 10 % au moins", is_equal_approx(Rc.facteur_xp(60, 5.0), 0.1))
+
+
+## Contraintes du Pacte (donnees/contraintes.json) : chacune a son succès, et le Pacte de sang limite les captures.
+func _contraintes() -> void:
+	var P = load("res://scripts/systeme/partie.gd")
+	var D = load("res://scripts/systeme/donnees.gd")
+	var table: Dictionary = D.table("contraintes", "contraintes")
+	var succes: Dictionary = D.table("succes", "succes")
+	verifier("Contraintes : cinq règles", table.size() == 5)
+	verifier("Contraintes : chacune a un succès défini", table.values().all(func(c): return succes.has(str(c.get("succes", "")))))
+	verifier("Succès : une trentaine", succes.size() >= 30)
+	var avant: Array = P.contraintes
+	var drapeaux_avant: Dictionary = P.drapeaux
+	P.contraintes = []
+	P.drapeaux = {}
+	verifier("Sans contrainte : capture permise", P.capture_refusee() == "")
+	P.contraintes = ["pacte_de_sang"]
+	verifier("Pacte de sang : première bête de l'étage permise", P.capture_refusee() == "")
+	P.drapeaux["capture_etage_%d" % P._etage_actuel()] = true
+	verifier("Pacte de sang : deuxième bête refusée", P.capture_refusee() != "")
+	P.contraintes = avant
+	P.drapeaux = drapeaux_avant

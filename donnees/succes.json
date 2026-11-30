@@ -1,11 +1,125 @@
 {
-	"_info": "Succès du jeu. Le même identifiant servira pour Steam ou les stores mobiles.",
+	"_info": "Succès du jeu. Le même identifiant servira pour Steam ou les stores mobiles. Les succès « contrainte_* » se débloquent en terminant la tour avec la Contrainte du Pacte correspondante (contraintes.json).",
 	"succes": {
-		"pacte_scelle": {"nom": "Lien du Cercle", "desc": "Sceller le pacte avec une créature."},
-		"premiere_victoire": {"nom": "Premier sang", "desc": "Gagner un premier combat."},
-		"premiere_capture": {"nom": "Main tendue", "desc": "Apprivoiser une bête sauvage."},
-		"premiere_evolution": {"nom": "Éveil", "desc": "Voir une créature évoluer."},
-		"gardienne_vaincue": {"nom": "Racines profondes", "desc": "Vaincre la Mère-Racine."},
-		"fin_demo": {"nom": "Les Bassins en vue", "desc": "Monter l'escalier de l'étage 1."}
+		"pacte_scelle": {
+			"nom": "Lien du Cercle",
+			"desc": "Sceller le pacte avec une créature."
+		},
+		"premiere_victoire": {
+			"nom": "Premier sang",
+			"desc": "Gagner un premier combat."
+		},
+		"premiere_capture": {
+			"nom": "Main tendue",
+			"desc": "Apprivoiser une bête sauvage."
+		},
+		"premiere_evolution": {
+			"nom": "Éveil",
+			"desc": "Voir une créature évoluer."
+		},
+		"gardienne_vaincue": {
+			"nom": "Racines profondes",
+			"desc": "Vaincre un gardien."
+		},
+		"fin_demo": {
+			"nom": "Les Bassins en vue",
+			"desc": "Monter l'escalier de l'étage 1."
+		},
+		"charge_brisee": {
+			"nom": "Briseur de charges",
+			"desc": "Briser le coup chargé d'un gardien."
+		},
+		"premiere_fusion": {
+			"nom": "Un seul souffle",
+			"desc": "Fusionner un héros et sa créature en combat."
+		},
+		"troisieme_forme": {
+			"nom": "Forme accomplie",
+			"desc": "Mener une créature jusqu'à sa Forme (stade 3)."
+		},
+		"menagerie": {
+			"nom": "Ménagerie",
+			"desc": "Avoir 8 bêtes apprivoisées en même temps (portées et réserve)."
+		},
+		"premiere_chasse": {
+			"nom": "Première piste",
+			"desc": "Rapporter une première proie au tableau de chasse."
+		},
+		"tableau_complet": {
+			"nom": "Tableau complet",
+			"desc": "Rapporter les 28 proies des tableaux de chasse."
+		},
+		"voie_secrete": {
+			"nom": "Le Bâtisseur",
+			"desc": "Trouver la Voie secrète."
+		},
+		"champion_fosse": {
+			"nom": "Champion de la Fosse",
+			"desc": "Vaincre le maître de l'arène des Fournaises."
+		},
+		"fin_aube": {
+			"nom": "L'Aube",
+			"desc": "Terminer la tour sur la fin de l'Aube."
+		},
+		"fin_refuge": {
+			"nom": "Le Refuge",
+			"desc": "Terminer la tour sur la fin du Refuge."
+		},
+		"fin_couronne": {
+			"nom": "La Couronne",
+			"desc": "Terminer la tour sur la fin de la Couronne."
+		},
+		"fin_treve": {
+			"nom": "La Trêve",
+			"desc": "Terminer la tour sur la fin de la Trêve."
+		},
+		"tous_liberes": {
+			"nom": "Sept fois libres",
+			"desc": "Libérer les sept gardiens."
+		},
+		"tous_honores": {
+			"nom": "Sept fois honorés",
+			"desc": "Honorer les sept gardiens."
+		},
+		"tous_absorbes": {
+			"nom": "Sept fois absorbés",
+			"desc": "Absorber les sept gardiens."
+		},
+		"tour_solitaire": {
+			"nom": "Seul au sommet",
+			"desc": "Terminer la tour en Solitaire."
+		},
+		"tour_exigeante": {
+			"nom": "Pacte tenu",
+			"desc": "Terminer la tour en mode Exigeant."
+		},
+		"tour_sans_mort": {
+			"nom": "Personne ne tombe",
+			"desc": "Terminer la tour en Exigeant sans qu'aucun héros ne meure."
+		},
+		"contrainte_cendre": {
+			"nom": "Cendre",
+			"desc": "Terminer la tour avec la Contrainte Cendre."
+		},
+		"contrainte_sans_repli": {
+			"nom": "Sans repli",
+			"desc": "Terminer la tour avec la Contrainte Sans repli."
+		},
+		"contrainte_pacte_de_sang": {
+			"nom": "Pacte de sang",
+			"desc": "Terminer la tour avec la Contrainte Pacte de sang."
+		},
+		"contrainte_marchands_fermes": {
+			"nom": "Marchands fermés",
+			"desc": "Terminer la tour avec la Contrainte Marchands fermés."
+		},
+		"contrainte_fortune_eteinte": {
+			"nom": "Fortune éteinte",
+			"desc": "Terminer la tour avec la Contrainte Fortune éteinte."
+		},
+		"toutes_contraintes": {
+			"nom": "Le Pacte de Cendre",
+			"desc": "Terminer la tour en Exigeant avec les cinq Contraintes."
+		}
 	}
 }

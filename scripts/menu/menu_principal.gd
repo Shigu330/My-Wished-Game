@@ -314,6 +314,9 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 	var mode := "Solitaire" if str(r.get("mode_solo", "recrutement")) == "seul" else "Compagnie"
 	if r.get("exigeant", false):
 		mode += " · Exigeant, Destin %d" % int(r.get("destin", 0))
+	var nb_c := (r.get("contraintes", []) as Array).size()
+	if nb_c > 0:
+		mode += " · %d contrainte%s" % [nb_c, "s" if nb_c > 1 else ""]
 	if r.get("pacte_rompu", false):
 		return "Emplacement %d · Pacte rompu (Exigeant) · %s · %dh%02d · %s" % [n, noms, t / 3600, (t / 60) % 60, date]
 	return "Emplacement %d · %s · %s · %dh%02d · %s · %s" % [n, str(r.get("lieu", Partie.NOMS_ZONES.get(str(r.get("zone", "")), "?"))),
@@ -326,6 +329,7 @@ var _np_emplacement := 0
 var _np_mode := "recrutement"
 var _np_heros := ""
 var _np_exigeant := false
+var _np_contraintes: Array = []
 
 
 func _afficher_nouvelle_partie(focus := "") -> void:
@@ -372,6 +376,25 @@ func _afficher_nouvelle_partie(focus := "") -> void:
 			Charte.marquer_choisi(bd)
 		else:
 			Charte.marquer_autre(bd)
+	_sous_titre("Contraintes du Pacte (facultatif)")
+	_texte("[color=#%s]Des règles plus dures, à cocher maintenant ou jamais. Chacune a son succès.[/color]" % _hex(Charte.couleur("brume")), 15)
+	var contraintes := Donnees.table("contraintes", "contraintes")
+	for idc in contraintes:
+		var ct: Dictionary = contraintes[idc]
+		var coche: bool = idc in _np_contraintes
+		var cle_c: String = "contrainte_" + str(idc)
+		var bc := _bouton("%s %s%s\n%s" % ["☑" if coche else "☐", ct.get("nom", idc), "   · cochée" if coche else "", ct.get("desc", "")], func():
+			if idc in _np_contraintes:
+				_np_contraintes.erase(idc)
+			else:
+				_np_contraintes.append(idc)
+			_afficher_nouvelle_partie(cle_c))
+		bc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bc.set_meta("cle", cle_c)
+		if coche:
+			Charte.marquer_choisi(bc)
+		else:
+			Charte.marquer_autre(bc)
 	_sous_titre("Ton Appelé")
 	var depart: Array = Donnees.valeur("groupes", "equipe_depart", [])
 	if _np_heros == "" and not depart.is_empty():
@@ -443,7 +466,7 @@ func _afficher_nouvelle_partie(focus := "") -> void:
 		var intro = load("res://scripts/menu/intro.gd").new()
 		add_child(intro)
 		await intro.fini
-		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros, _np_exigeant))
+		Partie.nouvelle_partie(get_tree(), _np_emplacement, _np_mode, _np_heros, _np_exigeant, _np_contraintes.duplicate()))
 	# Le curseur reste sur l'option qu'on vient de choisir (sinon il saute au bouton du bas).
 	var cible: Control = go
 	if focus != "":
