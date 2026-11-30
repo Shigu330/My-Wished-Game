@@ -6,6 +6,7 @@ extends SceneTree
 ## Ne touche ni à la sauvegarde ni aux options.
 var n := 0
 var P
+var Pas = preload("res://scripts/monde/pas.gd")
 var Cam
 var sortie := "user://"
 var etage := "etage_1"
@@ -63,12 +64,22 @@ func _process(_d):
 	if t == 100:
 		_capturer("%s_%s_haut.png" % [etage, z.id])
 		cam_haut.queue_free()
-		# Au sol : le héros dans la première impasse, caméra basse vers le centre de la zone.
+		# Au sol : le héros dans la première impasse, tourné vers son coffre, la caméra derrière
+		# lui dans le passage par où l'on entre (jamais contre les murs du cul-de-sac).
 		var zone = sc.get("_charges").get(z.id) if sc.get("_charges") else null
 		if zone and zone.get("plan") and not zone.plan.get("impasses", []).is_empty():
-			var c: Vector3 = zone.centre_cellule(zone.plan.impasses[0])
-			h.global_position = z.origine + c + Vector3(1.5, 0.5, 1.5)
-			var dir: Vector3 = (-c).normalized() if c.length() > 0.1 else Vector3.FORWARD
+			var c: Vector2i = zone.plan.impasses[0]
+			var entree := c
+			for e in zone.plan.ouverts:
+				if e[0] == c:
+					entree = e[1]
+				elif e[1] == c:
+					entree = e[0]
+			var pc: Vector3 = zone.centre_cellule(c)
+			var dir: Vector3 = (pc - zone.centre_cellule(entree)).normalized()
+			# Un peu de côté, pour que le héros ne cache pas le coffre.
+			var cote := Vector3(-dir.z, 0.0, dir.x)
+			h.global_position = z.origine + pc - dir * 3.5 + cote * 1.6 + Vector3(0, 0.5, 0)
 			Cam.inclinaison = 30.0
 			Cam.angle = atan2(-dir.x, -dir.z)
 	if t == 170:
@@ -85,9 +96,19 @@ func _process(_d):
 			i_zone += 1
 			t = 0
 			return false
-		var vers: Vector3 = (zone.global_position - cible.global_position) * Vector3(1, 0, 1)
-		vers = vers.normalized() if vers.length() > 0.1 else Vector3.BACK
-		h.global_position = cible.global_position + vers * 4.0 + Vector3(0, 0.5, 0)
+		# Une place à 4,5 m de la bête, d'où rien ne cache la bête : on essaie 8 directions.
+		var vers := Vector3.BACK
+		var meilleur := -1.0
+		for k in 8:
+			var d := Vector3(cos(TAU * k / 8.0), 0.0, sin(TAU * k / 8.0))
+			var libre: float = Pas.portee(h, cible.global_position * Vector3(1, 0, 1) + d * 1.2, d, 6.0)
+			if libre > meilleur:
+				meilleur = libre
+				vers = d
+		var pos: Vector3 = cible.global_position * Vector3(1, 0, 1) + vers * minf(4.5, maxf(meilleur - 0.5, 2.5))
+		# Un peu de côté, pour que le héros ne cache pas la bête.
+		pos += Vector3(-vers.z, 0.0, vers.x) * 1.6
+		h.global_position = Pas.place_libre(h, pos) + Vector3(0, 0.5, 0)
 		Cam.inclinaison = 22.0
 		Cam.angle = atan2(vers.x, vers.z)
 	if t == 240:
