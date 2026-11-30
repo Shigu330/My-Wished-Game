@@ -50,6 +50,8 @@ func _initialize():
 
 func _process(_d):
 	n += 1
+	if n == 35:
+		_diagnostic()
 	for i in VUES.size():
 		if n == 40 + i * 30:
 			var a := deg_to_rad(float(VUES[i][1]))
@@ -60,3 +62,24 @@ func _process(_d):
 	if n > 55 + VUES.size() * 30:
 		quit()
 	return false
+
+
+## Où sont la main, l'attache et l'arme (pour régler les prises sans deviner).
+func _diagnostic() -> void:
+	var sqs := modele.find_children("*", "Skeleton3D", true, false)
+	print("DIAG squelettes : ", sqs.map(func(x): return str(modele.get_path_to(x)) + " (" + str(x.get_bone_count()) + " os)"))
+	for sq in sqs:
+		var i: int = sq.find_bone("RightHand")
+		if i == -1:
+			continue
+		print("DIAG ", modele.get_path_to(sq), " RightHand pose monde = ", (sq.global_transform * sq.get_bone_global_pose(i)).origin,
+			" repos = ", (sq.global_transform * sq.get_bone_global_rest(i)).origin, " echelle squelette = ", sq.global_transform.basis.get_scale())
+	for a in modele.find_children("*", "BoneAttachment3D", true, false):
+		print("DIAG attache ", a.name, " os=", a.bone_name, " parent=", modele.get_path_to(a.get_parent()), " monde=", a.global_position,
+			" externe=", a.use_external_skeleton)
+		for c in a.get_children():
+			if c is Node3D:
+				print("DIAG    objet ", c.name, " monde=", c.global_position, " axeY=", c.global_transform.basis.y.normalized())
+	var lecteur = load("res://scripts/monde/personnages.gd").animations_de(modele)
+	if lecteur:
+		print("DIAG animation ", lecteur.current_animation, " racine=", lecteur.root_node, " en cours=", lecteur.is_playing())
