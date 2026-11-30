@@ -14,6 +14,8 @@ var def: Dictionary = {}
 var plan: Dictionary = {}
 ## Décor haut, tenu hors des impasses (voir _decor_libre).
 const DECOR_HAUT := ["arbre", "pin", "arbre_mort", "arbre_tordu", "pilier"]
+## Décor qui arrête le héros, les PNJ et les bêtes (les herbes, fleurs et cailloux non).
+const DECOR_SOLIDE := ["rocher", "rocher_anguleux", "pilier", "gravats", "pierre_taillee"]
 ## Côté d'une cellule, en mètres.
 var cote_cellule := 12.0
 
@@ -60,10 +62,17 @@ func _mur_entre(a: Vector2i, b: Vector2i, h: RandomNumberGenerator) -> void:
 	_mur((centre_cellule(a) + centre_cellule(b)) / 2.0, a.y == b.y, cote_cellule + 1.0, h)
 
 
+## Épaisseur du solide d'un mur : celle des données, au moins la largeur permise des modèles
+## (largeur_mur_max), pour qu'aucun rocher ni buisson ne dépasse sur le chemin, où une bête ou le
+## héros sembleraient monter dessus.
+func _epaisseur() -> float:
+	return maxf(float(def.get("epaisseur_mur", 1.6)), float(def.get("largeur_mur_max", 2.4)))
+
+
 ## Un bord fermé (voir bords_fermes) : la même rangée que les murs du labyrinthe, sur tout le côté.
 func _mur_de_bord(cote: String, h: RandomNumberGenerator) -> void:
 	var demi := taille_terrain / 2.0
-	var retrait := float(def.get("epaisseur_mur", 1.6)) / 2.0 + 0.5
+	var retrait := _epaisseur() / 2.0 + 0.5
 	match cote:
 		"nord": _mur(Vector3(0.0, 0.0, -demi + retrait), false, taille_terrain, h)
 		"sud": _mur(Vector3(0.0, 0.0, demi - retrait), false, taille_terrain, h)
@@ -74,7 +83,7 @@ func _mur_de_bord(cote: String, h: RandomNumberGenerator) -> void:
 ## Une rangée de décor sur un solide continu, centrée en « milieu » ; « horizontal » : elle va
 ## du nord au sud (sinon d'ouest en est).
 func _mur(milieu: Vector3, horizontal: bool, longueur: float, h: RandomNumberGenerator) -> void:
-	var epaisseur := float(def.get("epaisseur_mur", 1.6))
+	var epaisseur := _epaisseur()
 	var corps := StaticBody3D.new()
 	corps.position = milieu
 	var col := CollisionShape3D.new()
@@ -100,7 +109,7 @@ func _mur(milieu: Vector3, horizontal: bool, longueur: float, h: RandomNumberGen
 			# déborde sur le chemin) : on le ramène à la largeur permise, au besoin plus bas.
 			var taille: Vector3 = m.get_meta("taille", Vector3.ZERO)
 			var large := maxf(taille.x, taille.z)
-			var permis := float(def.get("largeur_mur_max", epaisseur + 1.4))
+			var permis := epaisseur
 			if large > permis:
 				m.scale = Vector3.ONE * permis / large
 			m.position = decale + Vector3(0.0, -0.05, 0.0)
@@ -155,6 +164,13 @@ func _decor_libre(h: RandomNumberGenerator) -> void:
 	if sortes.is_empty():
 		return
 	var par_cellule := int(def.get("decor_par_cellule", 2))
+	# Les impasses (coffres) et la cellule par où l'on y entre : la caméra y passe.
+	var pres_coffres: Array = plan.impasses.duplicate()
+	for e in plan.ouverts:
+		if e[0] in plan.impasses and not e[1] in pres_coffres:
+			pres_coffres.append(e[1])
+		elif e[1] in plan.impasses and not e[0] in pres_coffres:
+			pres_coffres.append(e[0])
 	for y in plan.n:
 		for x in plan.n:
 			var c := Vector2i(x, y)
@@ -163,11 +179,25 @@ func _decor_libre(h: RandomNumberGenerator) -> void:
 				var pos := centre_cellule(c) + coin
 				var sorte: String = str(sortes[h.randi_range(0, sortes.size() - 1)])
 				# Rien de haut dans une impasse : la caméra s'y retourne vers le coffre.
-				if c in plan.impasses and sorte in DECOR_HAUT:
+				if c in pres_coffres and sorte in DECOR_HAUT:
 					continue
 				if sorte == "arbre":
 					var tronc := _materiau(Color(0.40, 0.30, 0.22))
 					var feuille := _materiau(Donnees.couleur(def.get("feuillage"), Color(0.32, 0.45, 0.25)))
 					_ajouter_arbre(pos, h.randf_range(0.9, 1.3), tronc, feuille)
 				else:
-					_poser(sorte, pos, h.randf() * TAU, {}, false)
+					var n := _poser(sorte, pos, h.randf() * TAU, {}, sorte in DECOR_SOLIDE)
+					# Un arbre du catalogue : seul son tronc arrête le héros.
+					if n and sorte in DECOR_HAUT and not sorte in DECOR_SOLIDE:
+						var corps := n as StaticBody3D
+						if corps == null:
+							corps = StaticBody3D.new()
+							corps.position = pos
+							add_child(corps)
+						var col := CollisionShape3D.new()
+						var tronc := CylinderShape3D.new()
+						tronc.radius = 0.35
+						tronc.height = 2.0
+						col.shape = tronc
+						col.position.y = 1.0
+						corps.add_child(col)

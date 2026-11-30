@@ -164,6 +164,14 @@ static var pv_manquants := {}
 static var triche_active := OS.is_debug_build()
 static var dieu := false  # les héros ne perdent pas de PV
 static var sans_rencontres := false  # toucher un ennemi ne lance pas de combat
+## Répit à la sortie d'un combat (SUIVI P-38) : jusqu'à cet instant (ms), aucune rencontre ne se
+## lance ; le temps de voir où l'on est avant qu'une bête ou une ronde ne réengage.
+static var repit_jusqu := 0
+const REPIT_MS := 3000
+
+
+static func en_repit() -> bool:
+	return Time.get_ticks_msec() < repit_jusqu
 static var sans_sauvegarde := false  # outils de mesure et tests : ne jamais écrire la sauvegarde du joueur
 
 # --- Combat en cours ---

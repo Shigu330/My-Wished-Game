@@ -80,6 +80,7 @@ func reprendre_apres_combat() -> void:
 		heros.global_position = Partie.position + Vector3(0.0, 0.3, 0.0)
 	heros.velocity = Vector3.ZERO
 	heros.bloque = false
+	Partie.repit_jusqu = Time.get_ticks_msec() + Partie.REPIT_MS
 	if heros.camera:
 		heros.camera.make_current()
 	for id in _charges.keys():
