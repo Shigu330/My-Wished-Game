@@ -14,7 +14,7 @@ static func etage(id: String) -> Dictionary:
 	return etages().get(id, {})
 
 
-## Tronçons d'un étage, triés par « ordre » : [{id, nom, scene, origine: Vector3, taille}].
+## Tronçons d'un étage, triés par « ordre » : [{id, nom, scene, origine: Vector3, taille, ordre, sol, feuilles, musique}].
 static func troncons(id_etage: String) -> Array:
 	var liste: Array = []
 	var t: Dictionary = etage(id_etage).get("troncons", {})
@@ -30,6 +30,7 @@ static func troncons(id_etage: String) -> Array:
 			"ordre": int(e.get("ordre", 99)),
 			"sol": Color.html(str(e.get("sol", "#5c7a4c"))),
 			"feuilles": float(e.get("feuilles", 0.0)),
+			"musique": str(e.get("musique", "")),
 		})
 	liste.sort_custom(func(a, b): return a.ordre < b.ordre)
 	return liste
