@@ -3,13 +3,11 @@ extends SceneTree
 ## Lancer : godot --path . -s res://tests/capture_charge.gd -- <dossier de sortie>
 ## Combat automatique contre la Mère-Racine (Kael et son renard, niveau 6) ; prend charge.png
 ## quand la charge est annoncée, puis charge_brisee.png ou charge_dechainee.png, et quitte.
-## Ne touche pas à la sauvegarde ; remet les options comme avant.
+## Ne touche ni à la sauvegarde ni aux options : le combat automatique est forcé en mémoire.
 var n := 0
 var P
-var O
 var sortie := "user://"
 var vu_charge := -1
-var options_avant := {}
 
 
 func _initialize():
@@ -18,11 +16,6 @@ func _initialize():
 		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
 	DirAccess.make_dir_recursive_absolute(sortie)
 	P = load("res://scripts/systeme/partie.gd")
-	O = load("res://scripts/systeme/options.gd")
-	for k in ["combat_auto", "combat_x2"]:
-		options_avant[k] = O.valeur(k, false)
-	O.changer("combat_auto", true)
-	O.changer("combat_x2", false)
 	var Creature = load("res://scripts/creatures/creature.gd")
 	var V = load("res://scripts/systeme/voies.gd")
 	P._charge = true
@@ -38,8 +31,6 @@ func _initialize():
 
 
 func _finir() -> void:
-	for k in options_avant:
-		O.changer(k, options_avant[k])
 	quit()
 
 
@@ -48,6 +39,10 @@ func _process(_d):
 	var arene = get_first_node_in_group("arene")
 	if arene == null:
 		return false
+	if not arene._auto:
+		arene._auto = true
+		if arene._c_au_menu != null:
+			arene.soumettre_action(arene._action_auto(arene._c_au_menu))
 	var gardien = null
 	for c in arene.combattants:
 		if not c.gardien.is_empty():
