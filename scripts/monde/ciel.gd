@@ -10,8 +10,10 @@ const CODE := """
 shader_type sky;
 uniform vec3 haut : source_color = vec3(0.4, 0.55, 0.74);
 uniform vec3 horizon : source_color = vec3(0.78, 0.8, 0.8);
-uniform vec3 sol_haut : source_color = vec3(0.7, 0.72, 0.7);
-uniform vec3 sol_bas : source_color = vec3(0.3, 0.33, 0.3);
+// Sous l'horizon : la roche autour de la tour enterrée, sombre (un gris clair y faisait un « vide blanc »
+// au bord du monde, vu de haut).
+uniform vec3 sol_haut : source_color = vec3(0.24, 0.23, 0.22);
+uniform vec3 sol_bas : source_color = vec3(0.10, 0.10, 0.10);
 uniform vec3 cristal : source_color = vec3(0.62, 0.89, 0.88);
 uniform float facettes = 0.1;
 uniform float pale = 0.0;
@@ -32,7 +34,9 @@ void sky() {
 	if (d.y >= 0.0) {
 		c = mix(horizon, haut, pow(clamp(d.y, 0.0, 1.0), 0.6));
 		vec2 p = d.xz / (d.y + 0.35) * 1.7;
-		float force = facettes * (0.35 + 0.65 * (1.0 - d.y)) * (1.0 - pale * 0.7);
+		// Les facettes s'effacent près de l'horizon : écrasées par la perspective, leurs arêtes
+		// y faisaient des traits clairs qui convergeaient dans le ciel.
+		float force = facettes * smoothstep(0.08, 0.35, d.y) * (1.0 - pale * 0.7);
 		c += cristal * bord_hex(p) * force;
 		if (LIGHT0_ENABLED) {
 			c += LIGHT0_COLOR * pow(max(dot(d, LIGHT0_DIRECTION), 0.0), 48.0) * 0.35;
