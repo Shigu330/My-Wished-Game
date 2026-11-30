@@ -845,7 +845,7 @@ func surprise_contre(_id: String) -> bool:
 ## Une bête de la faune touche le héros : combat contre elle (false si impossible pour l'instant).
 func lancer_rencontre(id: String, groupe: String) -> bool:
 	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
-	if h == null or Partie.sans_rencontres or h.bloque or get_tree().paused:
+	if h == null or Partie.sans_rencontres or Partie.en_repit() or h.bloque or get_tree().paused:
 		return false
 	h.bloque = true
 	Partie.combat_surprise = false
@@ -926,7 +926,7 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	else:
 		_ronde_ennemi(ennemi, perso, pos)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
-		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres:
+		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres and not Partie.en_repit():
 			var ronde: Tween = ennemi.get_meta("ronde", null)
 			if ronde:
 				ronde.kill()
