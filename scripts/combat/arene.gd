@@ -154,7 +154,8 @@ func _boucle_combat() -> void:
 		_ecrire("[color=#%s]Attaque surprise ! Le groupe frappe le premier.[/color]" % C_OR.to_html(false))
 	for c in combattants:
 		if c.camp == "heros" and not c.creature:
-			fortune[str(c.id)] = 1
+			# Contrainte du Pacte « Fortune éteinte » : aucun point de Fortune.
+			fortune[str(c.id)] = 0 if Partie.contrainte("fortune_eteinte") else 1
 		elif c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
 			var vus: Array = Partie.drapeaux.get("codex_ennemis", [])
 			var base := str(c.id).get_slice("#", 0)
@@ -527,6 +528,9 @@ func _reste_besace(c, id_objet: String) -> int:
 ## Objets de la besace du héros utilisables maintenant : [[id, quantité, fiche], …].
 func _objets_combat(c) -> Array:
 	var liste: Array = []
+	# Contrainte du Pacte « Sans repli » : aucun objet en combat.
+	if Partie.contrainte("sans_repli"):
+		return liste
 	var table := Donnees.table("objets", "objets")
 	for id in Voies.besace(str(c.id)):
 		var o: Dictionary = table.get(id, {})
@@ -832,6 +836,8 @@ func _suivre_charge(cible, comp: Dictionary, montant: int) -> void:
 		cible.effets = cible.effets.filter(func(e): return str(e.get("id", "")) != "charge")
 		cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
 		_bulle(cible, "Charge brisée !", C_OR, 1.4)
+		if not Partie.simulation:
+			Partie.Plateforme.debloquer_succes("charge_brisee")
 		_ecrire("[color=#%s][b]La charge de %s est brisée ![/b] Sonné, il perd son prochain tour.[/color]" % [C_OR.to_html(false), cible.nom])
 		Sons.jouer("critique")
 
@@ -852,6 +858,7 @@ func _fin_combat(victoire: bool) -> void:
 	_fini = true
 	for id in _fusions.keys():
 		_fin_fusion(str(id))
+	_pacte_de_sang()
 	if victoire:
 		_garder_pv()
 	if Partie.simulation:
@@ -861,6 +868,8 @@ func _fin_combat(victoire: bool) -> void:
 	_anneau_actif.visible = false
 	if victoire and combattants.any(func(x): return not x.gardien.is_empty()):
 		Partie.Plateforme.debloquer_succes("gardienne_vaincue")
+	if victoire and combattants.any(func(x): return str(x.id).get_slice("#", 0) == "champion_fosse"):
+		Partie.Plateforme.debloquer_succes("champion_fosse")
 	_banniere.text = "Victoire" if victoire else "Défaite"
 	_banniere.add_theme_color_override("font_color", C_OR if victoire else C_ENNEMI)
 	_banniere.visible = true
@@ -877,6 +886,27 @@ func _fin_combat(victoire: bool) -> void:
 		Partie.rompre_pacte(get_tree())
 		return
 	Partie.terminer_combat(get_tree(), victoire)
+
+
+## Contrainte du Pacte « Pacte de sang » : une bête apprivoisée à terre en fin de combat est perdue.
+## La créature du Pacte de chaque héros n'est jamais perdue : elle reprend sa place si elle était dans les portées.
+func _pacte_de_sang() -> void:
+	if not Partie.contrainte("pacte_de_sang") or Partie.simulation:
+		return
+	for c in combattants:
+		if not c.creature or c.camp != "heros" or c.allie or c.vivant() or c.enfui:
+			continue
+		var etat := Partie.creature(str(c.maitre))
+		if not bool(etat.get("apprivoisee", false)):
+			continue
+		var remplacante := {}
+		for i in Partie.portees.size():
+			if not bool(Partie.portees[i].get("apprivoisee", false)):
+				remplacante = Partie.portees[i]
+				Partie.portees.remove_at(i)
+				break
+		Partie.etat_heros(str(c.maitre)).creature = remplacante
+		_ecrire("[color=#%s][b]Pacte de sang :[/b] %s est perdu.[/color]" % [C_ENNEMI.to_html(false), c.nom])
 
 
 ## Mode Exigeant : un héros à terre meurt pour de bon, sauf si un point de Destin le retient.
@@ -1359,6 +1389,8 @@ func _experience() -> void:
 				"eveil", "forme":
 					extra.append(Icones.bb("evolution", 16, C_OR) + "[color=#%s][b]devient %s ![/b][/color]" % [or_h, ev.nom])
 					Partie.Plateforme.debloquer_succes("premiere_evolution")
+					if ev.type == "forme":
+						Partie.Plateforme.debloquer_succes("troisieme_forme")
 				"apprendre":
 					a_apprendre.append(c.maitre)
 		var t := Icones.bb("faune", 16, Elements.couleur("faune")) + "[b]%s[/b] " % avant
@@ -2366,6 +2398,8 @@ func _fusionner(h) -> void:
 	var cr = _creature_de(h)
 	if cr == null:
 		return
+	if not Partie.simulation:
+		Partie.Plateforme.debloquer_succes("premiere_fusion")
 	var cle := _cle_fusion(h, cr)
 	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
 	if f.is_empty():
@@ -3324,6 +3358,13 @@ func _composer_ennemis(groupe: Dictionary, nb_heros: float) -> Array:
 	# Gardiens absorbés : l'Empire, aux abois, devient brutal (donnees/empire.json › brutal).
 	if Empire.rendre_brutal(groupe, liste):
 		Journal.info("Empire brutal (%d gardien(s) absorbé(s)) : %s." % [Empire.niveau_brutal(), groupe.get("nom", "?")])
+	# Contrainte du Pacte « Cendre » : tous les ennemis, gardiens compris, en version élite.
+	if Partie.contrainte("cendre"):
+		var el: Dictionary = Donnees.valeur("contraintes", "elite", {})
+		for d in liste:
+			for st in el:
+				if d.has(st):
+					d[st] = maxi(1, int(round(float(d[st]) * float(el[st]))))
 	# Bête de chasse (donnees/chasses.json) : le chef du groupe est un mini-boss, plus coriace, qui porte le nom de la chasse.
 	if groupe.get("trophee", false) and not liste.is_empty():
 		var chef: Dictionary = liste[0]
@@ -4603,6 +4644,8 @@ func _apercu_cible(c, cible, comp: Dictionary, r: Dictionary) -> void:
 				"PV perdus %d %%" % int(round(r.get("part_pv", 0.0) * 100.0)))
 			_apercu_ligne("Sceau", "%+d" % int(r.get("bonus_sceau", 0)), C_TEXTE,
 				"à mains nues" if str(r.get("sceau", "")) == "" else str(Donnees.entree("objets", "objets", str(r.sceau)).get("nom", "")))
+			if str(r.get("refus", "")) != "":
+				_apercu_ligne("Refus", "0 %", C_DEBUFF, str(r.refus))
 		"effet":
 			for e in comp.get("effets", []):
 				_apercu_ligne("Effet", Combattant.texte_effet(e), C_BUFF if float(e.get("valeur", 0.0)) >= 0.0 else C_DEBUFF)

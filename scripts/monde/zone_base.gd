@@ -1622,6 +1622,9 @@ func _recompense_chasse(id: String) -> void:
 	if Chasses.etat(id) != "en_cours":
 		return
 	var gains := Chasses.recompenser(id)
+	Partie.Plateforme.debloquer_succes("premiere_chasse")
+	if Chasses.toutes().keys().all(func(k): return Chasses.etat(str(k)) == "finie"):
+		Partie.Plateforme.debloquer_succes("tableau_complet")
 	Journal.info("Chasse %s finie : %s." % [id, ", ".join(gains)])
 	await get_tree().create_timer(0.8).timeout
 	Sons.jouer("coffre")
@@ -1749,6 +1752,7 @@ func _stele_voie_secrete(lieu: String, pos: Vector3) -> void:
 				return
 			Partie.ajouter_objet(obj, 1)
 			Partie.drapeaux["voie_secrete_" + str(k)] = true
+			Partie.Plateforme.debloquer_succes("voie_secrete")
 			Sons.jouer("coffre")
 			Journal.info("Voie secrète trouvée : %s." % k)
 			await _dire("Stèle des bâtisseurs", ["Une plaque de cristal gravée de gestes : des mains qui parlent à la pierre, et la pierre qui se lève.",

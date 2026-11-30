@@ -27,6 +27,10 @@ var _sel := ""
 
 
 static func ouvrir(parent: Node, id: String) -> void:
+	# Contrainte du Pacte « Marchands fermés » : aucune boutique ne traite avec le groupe.
+	if load("res://scripts/systeme/partie.gd").contrainte("marchands_fermes"):
+		load("res://scripts/interface/hud.gd").notifier(parent.get_tree(), "Marchands fermés", "Le Pacte l'interdit : pas d'achat ni de revente. La forge reste ouverte.")
+		return
 	var b = load("res://scripts/systeme/boutique.gd").new()
 	b.id_boutique = id
 	parent.add_child(b)

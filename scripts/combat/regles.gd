@@ -120,6 +120,11 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 				float(cap.get("min", 5)), float(cap.get("max", 95)))
 			if r.get("unique", false) and not r.epreuve_ok:
 				r.touche = 0.0
+			# Contrainte du Pacte « Pacte de sang » : une seule bête par étage.
+			var refus := str(load("res://scripts/systeme/partie.gd").capture_refusee())
+			if refus != "":
+				r.touche = 0.0
+				r.refus = refus
 		"soin":
 			r.att = a.stat("magie")
 			r.bonus = float(a.bonus_elements.get(comp.get("element", "neutre"), 0.0)) + a.modificateur("nourri")

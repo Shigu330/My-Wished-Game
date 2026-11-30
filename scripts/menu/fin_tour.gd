@@ -70,6 +70,26 @@ var _pages: Array = []
 var _page := 0
 
 
+## Succès de fin de tour : la fin vue, les sorts des gardiens, le mode, les Contraintes du Pacte.
+func _succes_de_fin(fin: String) -> void:
+	var Pf = Partie.Plateforme
+	Pf.debloquer_succes("fin_" + fin)
+	for s in [["libere", "tous_liberes"], ["honore", "tous_honores"], ["absorbe", "tous_absorbes"]]:
+		if Partie.compter_sorts(s[0]) >= Partie.SORTS_GARDIENS.size():
+			Pf.debloquer_succes(s[1])
+	if Partie.mode_solo == "seul":
+		Pf.debloquer_succes("tour_solitaire")
+	if Partie.exigeant:
+		Pf.debloquer_succes("tour_exigeante")
+		if not Partie.drapeaux.keys().any(func(k): return str(k).begins_with("mort_")):
+			Pf.debloquer_succes("tour_sans_mort")
+	var table := Donnees.table("contraintes", "contraintes")
+	for idc in Partie.contraintes:
+		Pf.debloquer_succes(str(table.get(idc, {}).get("succes", "")))
+	if Partie.exigeant and table.keys().all(func(k): return k in Partie.contraintes):
+		Pf.debloquer_succes("toutes_contraintes")
+
+
 func _ready() -> void:
 	Sons.musique("fin")
 	get_tree().paused = false
@@ -81,6 +101,7 @@ func _ready() -> void:
 	Partie.drapeaux["fin_tour"] = fin
 	Partie.drapeaux["fin_demo"] = true
 	Partie.Plateforme.debloquer_succes("fin_demo")
+	_succes_de_fin(fin)
 	_ambiance()
 	_dehors()
 	_camera = Camera3D.new()

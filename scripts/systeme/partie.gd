@@ -119,6 +119,8 @@ static var artisanat: Dictionary = {}
 ## Mode Exigeant (Règles du Pacte) : choisi au début seulement. Un héros à terre en fin de combat meurt
 ## pour de bon, sauf si un point de Destin le retient ; une défaite sans Destin rompt le Pacte (fin de la partie).
 static var exigeant := false
+## Contraintes du Pacte cochées en début de partie (donnees/contraintes.json), ex. ["cendre", "sans_repli"].
+static var contraintes: Array = []
 static var destin := 0
 const DESTIN_DEPART := 3
 const DESTIN_MAX := 5
@@ -226,6 +228,7 @@ static func reinitialiser() -> void:
 	portees = []
 	artisanat = {}
 	exigeant = false
+	contraintes = []
 	destin = 0
 	bestiaire = {}
 	argent = 0
@@ -245,11 +248,12 @@ static func reinitialiser() -> void:
 
 
 ## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
-static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "", mode_exigeant := false) -> void:
+static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "", mode_exigeant := false, liste_contraintes: Array = []) -> void:
 	reinitialiser()
 	emplacement = n
 	mode_solo = mode
 	exigeant = mode_exigeant
+	contraintes = liste_contraintes.duplicate()
 	destin = DESTIN_DEPART if mode_exigeant else 0
 	if id_heros != "":
 		equipe = [id_heros]
@@ -304,6 +308,7 @@ static func charger(forcer := false) -> void:
 	portees = d.get("portees", [])
 	artisanat = d.get("artisanat", {})
 	exigeant = bool(d.get("exigeant", false))
+	contraintes = d.get("contraintes", [])
 	destin = int(d.get("destin", 0))
 	bestiaire = d.get("bestiaire", {})
 	heros = d.get("heros", {})
@@ -346,6 +351,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"portees": portees,
 		"artisanat": artisanat,
 		"exigeant": exigeant,
+		"contraintes": contraintes,
 		"destin": destin,
 		"pacte_rompu": bool(drapeaux.get("pacte_rompu", false)),
 		"bestiaire": bestiaire,
@@ -566,9 +572,31 @@ static func voir_animal(id: String) -> void:
 			bestiaire[id]["lieux"] = l
 
 
+## Contrainte du Pacte active dans cette partie ?
+static func contrainte(id: String) -> bool:
+	return id in contraintes
+
+
+## Pacte de sang : une seule bête apprivoisée par étage. Renvoie le texte du refus, ou "".
+static func capture_refusee() -> String:
+	if contrainte("pacte_de_sang") and bool(drapeaux.get("capture_etage_%d" % _etage_actuel(), false)):
+		return "Pacte de sang : une bête a déjà été apprivoisée à cet étage."
+	return ""
+
+
+static func _etage_actuel() -> int:
+	var z := combat_retour_zone if combat_retour_zone != "" else zone
+	var id := Etages.etage_de_scene(z)
+	if id == "":
+		id = str(Etages.troncon_de_scene(z).get("etage", ""))
+	return maxi(1, int(id.get_slice("_", 1))) if id != "" else 1
+
+
 ## Une capture va avec les créatures portées s'il reste une place, sinon dans la réserve.
 ## Rend « portees » ou « reserve ».
 static func capturer(creature_capturee: Dictionary) -> String:
+	creature_capturee["apprivoisee"] = true
+	drapeaux["capture_etage_%d" % _etage_actuel()] = true
 	var ou := "portees" if portees.size() < MAX_PORTEES else "reserve"
 	if ou == "portees":
 		portees.append(creature_capturee)
@@ -577,6 +605,8 @@ static func capturer(creature_capturee: Dictionary) -> String:
 	voir_animal(creature_capturee.animal)
 	bestiaire[creature_capturee.animal].captures = int(bestiaire[creature_capturee.animal].get("captures", 0)) + 1
 	Plateforme.debloquer_succes("premiere_capture")
+	if portees.filter(func(x): return x is Dictionary and bool(x.get("apprivoisee", false))).size() + reserve.filter(func(x): return x is Dictionary and bool(x.get("apprivoisee", false))).size() >= 8:
+		Plateforme.debloquer_succes("menagerie")
 	return ou
 
 

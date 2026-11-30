@@ -1,0 +1,31 @@
+{
+	"_info": "Contraintes du Pacte (inspirées des Draconian Quests de Dragon Quest XI) : des règles plus dures, à cocher en début de partie seulement, cumulables avec Normal ou Exigeant. Elles ne rendent jamais le jeu plus facile. Chacune a son succès, débloqué en terminant la tour avec elle (succes.json).",
+	"contraintes": {
+		"cendre": {
+			"nom": "Cendre",
+			"desc": "Tous les ennemis arrivent en version élite : PV +30 %, ATQ et MAG +15 %, DÉF et RÉS +10 %. Les gardiens aussi.",
+			"succes": "contrainte_cendre"
+		},
+		"sans_repli": {
+			"nom": "Sans repli",
+			"desc": "Aucun objet en combat. Les objets restent utilisables hors combat.",
+			"succes": "contrainte_sans_repli"
+		},
+		"pacte_de_sang": {
+			"nom": "Pacte de sang",
+			"desc": "Une seule bête apprivoisée par étage. Une bête apprivoisée à terre à la fin d'un combat est perdue (la créature du Pacte de chaque héros n'est pas concernée).",
+			"succes": "contrainte_pacte_de_sang"
+		},
+		"marchands_fermes": {
+			"nom": "Marchands fermés",
+			"desc": "Les boutiques restent fermées : ni achat ni revente. La forge, le butin et l'artisanat restent ouverts.",
+			"succes": "contrainte_marchands_fermes"
+		},
+		"fortune_eteinte": {
+			"nom": "Fortune éteinte",
+			"desc": "Pas de point de Fortune : aucun jet ne se relance.",
+			"succes": "contrainte_fortune_eteinte"
+		}
+	},
+	"elite": {"pv_max": 1.3, "attaque": 1.15, "magie": 1.15, "defense": 1.1, "resistance": 1.1}
+}
