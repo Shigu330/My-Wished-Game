@@ -518,6 +518,130 @@ static func etat_heros(id: String) -> Dictionary:
 	return heros[id]
 
 
+## Longueur maximale d'un nom donné par le joueur (héros ou créature).
+const NOM_MAX := 16
+
+
+## Nom d'un combattant : celui que le joueur a donné à son héros (menu Équipe › Renommer),
+## sinon celui des données. Marche pour n'importe quel identifiant de combattants.json.
+static func nom_heros(id: String) -> String:
+	var donne := str(heros.get(id, {}).get("nom", ""))
+	if donne != "":
+		return donne
+	return nom_origine(id)
+
+
+## Nom d'origine (données) d'un combattant, même s'il a été renommé.
+static func nom_origine(id: String) -> String:
+	return str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+
+
+## Raison de refuser un nom pour ce héros (« » s'il convient) : deux Appelés ne portent
+## jamais le même nom, sinon les dialogues ne sauraient plus qui parle.
+static func nom_refuse(id: String, nom: String) -> String:
+	nom = nettoyer_nom(nom)
+	if nom == "":
+		return ""
+	for autre in Donnees.table("voies", "heros"):
+		autre = str(autre)
+		if autre != id and (nom.to_lower() == nom_heros(autre).to_lower() or nom.to_lower() == nom_origine(autre).to_lower()):
+			return "Ce nom est déjà celui d'un autre Appelé."
+	# Ni celui d'un personnage qui parle (PNJ, ennemi nommé) : on ne saurait plus qui parle.
+	var connus: Array = Donnees.valeur("sons", "voix", {}).keys()
+	for c in Donnees.table("combattants", "combattants"):
+		if str(c) != id:
+			connus.append(str(Donnees.entree("combattants", "combattants", str(c)).get("nom", "")))
+	for n in connus:
+		if str(n).to_lower() == nom.to_lower():
+			return "Ce nom est déjà celui d'un personnage du Reliquaire."
+	return ""
+
+
+## Donne un nom à un héros ; un nom vide (ou égal à l'origine) rend le nom d'origine.
+## Renvoie false si le nom est refusé (voir nom_refuse).
+static func renommer_heros(id: String, nom: String) -> bool:
+	if nom_refuse(id, nom) != "":
+		return false
+	nom = nettoyer_nom(nom)
+	var e := etat_heros(id)
+	if nom == "" or nom == nom_origine(id):
+		e.erase("nom")
+	else:
+		e["nom"] = nom
+	_regex_noms = null
+	return true
+
+
+## Nom saisi par le joueur, rendu sûr : espaces en trop, caractères de contrôle et crochets
+## (BBCode) retirés, NOM_MAX caractères au plus.
+static func nettoyer_nom(nom: String) -> String:
+	var t := ""
+	for i in nom.length():
+		var ch := nom.substr(i, 1)
+		if ch.unicode_at(0) < 32 or ch in ["[", "]", "{", "}", "<", ">", "|"]:
+			continue
+		t += ch
+	t = " ".join(t.split(" ", false)).strip_edges()
+	return t.substr(0, NOM_MAX).strip_edges()
+
+
+static var _regex_noms: RegEx = null
+static var _noms_remplaces := {}
+
+
+## Remplace, dans un texte (dialogue, journal…), le nom d'origine de chaque héros renommé
+## par le nom que le joueur lui a donné. Mots entiers seulement (« Lys » mais pas « Lyset »).
+static func remplacer_noms(texte: String) -> String:
+	var table := {}
+	for id in heros:
+		var donne := str(heros[id].get("nom", "")) if heros[id] is Dictionary else ""
+		if donne != "":
+			table[nom_origine(str(id))] = donne
+	if table.is_empty():
+		return texte
+	if _regex_noms == null or _noms_remplaces != table:
+		var motifs: Array = table.keys().map(func(n): return _echapper_regex(str(n)))
+		_regex_noms = RegEx.create_from_string("(?<![\\p{L}\\p{N}])(%s)(?![\\p{L}\\p{N}])" % "|".join(motifs))
+		_noms_remplaces = table
+	var r := ""
+	var debut := 0
+	for m in _regex_noms.search_all(texte):
+		r += texte.substr(debut, m.get_start() - debut) + str(table.get(m.get_string(1), m.get_string(1)))
+		debut = m.get_end()
+	return r + texte.substr(debut)
+
+
+static func _echapper_regex(t: String) -> String:
+	var r := ""
+	for i in t.length():
+		var ch := t.substr(i, 1)
+		if ch in ["\\", ".", "+", "*", "?", "(", ")", "[", "]", "{", "}", "^", "$", "|", "-"]:
+			r += "\\"
+		r += ch
+	return r
+
+
+## Apparence choisie pour un héros (menu Équipe › Apparence) : {partie: id de couleur, casque: false}.
+## Vide = l'apparence d'origine. Voir apparences.json › personnalisation et Personnages.teindre().
+static func apparence_heros(id: String) -> Dictionary:
+	var a = heros.get(id, {}).get("apparence", {}) if heros.get(id) is Dictionary else {}
+	return a if a is Dictionary else {}
+
+
+## Change une partie de l'apparence ; valeur « » (ou null) rend celle d'origine.
+static func changer_apparence(id: String, partie: String, valeur) -> void:
+	var e := etat_heros(id)
+	var a: Dictionary = e.get("apparence", {})
+	if valeur == null or str(valeur) == "" or (partie == "casque" and valeur == true):
+		a.erase(partie)
+	else:
+		a[partie] = valeur
+	if a.is_empty():
+		e.erase("apparence")
+	else:
+		e["apparence"] = a
+
+
 ## Qui contrôle ce héros : « local » ou l'identifiant d'un joueur en ligne.
 static func controleur(id_heros: String) -> String:
 	return str(heros.get(id_heros, {}).get("joueur", "local"))

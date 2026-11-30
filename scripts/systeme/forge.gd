@@ -155,7 +155,7 @@ func _pieces() -> Array:
 
 
 func _nom_heros(h: String) -> String:
-	return str(Donnees.entree("combattants", "combattants", h).get("nom", h.capitalize()))
+	return Partie.nom_heros(str(h))
 
 
 func _nom_piece(id: String) -> String:

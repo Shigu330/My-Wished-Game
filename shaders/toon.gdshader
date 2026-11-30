@@ -43,5 +43,7 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
 	float eclaire = smoothstep(seuil_ombre - douceur, seuil_ombre + douceur, ndl * ATTENUATION);
-	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI;
+	// Lumières ponctuelles : rien hors de portée (ATTENUATION = 0). Sans ce facteur, la teinte d'ombre
+	// recevait la lumière partout dans ses grappes : grande nappe colorée en blocs (boule rouge du feu).
+	DIFFUSE_LIGHT += mix(teinte_ombre.rgb, vec3(1.0), eclaire) * LIGHT_COLOR / PI * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION);
 }

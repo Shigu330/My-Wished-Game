@@ -2,7 +2,8 @@ extends SceneTree
 ## Captures du menu Équipe : portrait 3D d'un héros, de sa créature, l'onglet Voies,
 ## le bestiaire du Codex et la fiche d'un animal (Stats, Compétences).
 ## Lancer : godot --path . -s res://tests/capture_menu_equipe.gd -- <dossier de sortie>
-## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences, codex_lexique (.png). Ne touche pas à la sauvegarde.
+## Prend equipe_heros, equipe_creature, voies, codex, codex_stats, codex_competences,
+## renommer_saisie, renommer_creature, renommer_heros, apparence_menu, codex_lexique (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -81,20 +82,72 @@ func _process(_d):
 			for v in ["Résumé", "Éveils"]:
 				m._codex_vue = v
 				m._maj_contenu()
-			# Lexique des altérations : la fiche de la Brûlure ouverte.
+			# Renommer (P-23) : la saisie ouverte sur la fiche de Kael.
 			m._codex_fiche = ""
-			m._maj_contenu()
-	if n == 470 and m:
+			m._choisir("kael")
+			m._choisir_onglet(0)
+	if n == 500 and m:
+		var bt = m.find_child("Renommer", true, false)
+		if bt:
+			bt.pressed.emit()
+	if n == 540 and m:
+		var champ = m.find_child("Champ", true, false)
+		if champ:
+			champ.text = "Tison"
+		_photo("renommer_saisie")
+		if champ:
+			champ.text_submitted.emit("Tison")
+	if n == 580:
+		m = _menu_ouvert(sc)
+		if m:
+			m._choisir("creature_kael")
+	if n == 620 and m:
+		var bt2 = m.find_child("Renommer", true, false)
+		if bt2:
+			bt2.pressed.emit()
+	if n == 640 and m:
+		var champ2 = m.find_child("Champ", true, false)
+		if champ2:
+			champ2.text_submitted.emit("Grisonne")
+	if n == 700:
+		m = _menu_ouvert(sc)
+		_photo("renommer_creature")
+		if m:
+			m._choisir("kael")
+	if n == 760:
+		_photo("renommer_heros")
+		# Apparence (P-24) : quelques couleurs choisies, l'onglet ouvert sur Kael.
+		var choix := {"cheveux": "noir", "yeux": "ambre", "haut": "sapin", "cape": "nuit"}
+		for partie in choix:
+			P.changer_apparence("kael", partie, choix[partie])
+		if m:
+			m._choisir_onglet(m.ONGLETS.find("Apparence"))
+			m._maj_portrait()
+	if n == 840:
+		_photo("apparence_menu")
+		# Lexique des altérations (P-26) : la fiche de la Brûlure ouverte.
+		m = _menu_ouvert(sc)
+		if m:
+			m._codex_fiche = ""
+			m._choisir_onglet(m.ONGLETS.find("Codex"))
+	if n == 850 and m:
 		for b in m._contenu.get_children():
 			if str(b.get_meta("cle", "")) == "alteration:brulure":
 				b.grab_focus()
 				b.mouse_entered.emit()
 				b.focus_entered.emit()
-	if n == 520:
+	if n == 900:
 		_photo("codex_lexique")
 		print("CAPTURE OK : ", sortie)
 		quit()
 	return false
+
+
+func _menu_ouvert(sc: Node):
+	for x in sc.get_children():
+		if x.get_script() and str(x.get_script().resource_path).ends_with("menu_equipe.gd") and not x.is_queued_for_deletion():
+			return x
+	return null
 
 
 func _photo(nom: String) -> void:

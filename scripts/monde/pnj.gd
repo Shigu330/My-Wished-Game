@@ -1,6 +1,8 @@
 extends Node3D
 ## Personnage non joueur : quand le héros est proche, « interagir » lance son dialogue.
 
+const Pas := preload("res://scripts/monde/pas.gd")
+
 @export var nom := "Inconnu"
 @export var lignes: PackedStringArray = []
 @export var rayon := 2.0
@@ -26,6 +28,7 @@ var _but := Vector3.ZERO
 var _pause := 0.0
 var _parle := false
 var _temps := 0.0
+var _bloque := 0.0
 var _hasard := RandomNumberGenerator.new()
 
 
@@ -149,7 +152,15 @@ func _process(delta: float) -> void:
 		_but = _origine + Vector3(cos(a), 0.0, sin(a)) * _hasard.randf_range(0.5, errance)
 		return
 	_marcher(true)
-	position += d.normalized() * minf(0.9 * delta, d.length())
+	var voulu := d.normalized() * minf(0.9 * delta, d.length())
+	var fait := Pas.avancer(self, voulu)
+	# Un mur, une maison ou un rocher barre le chemin : après une demi-seconde, il s'arrête
+	# et choisit un autre but.
+	_bloque = _bloque + delta if fait.length() < voulu.length() * 0.3 else 0.0
+	if _bloque > 0.5:
+		_bloque = 0.0
+		_but = position
+		return
 	rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), minf(1.0, delta * 5.0))
 
 

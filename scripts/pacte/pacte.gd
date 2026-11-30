@@ -56,7 +56,7 @@ func _deroule() -> void:
 		var fiches: Array = depart.map(func(id): return Donnees.entree("combattants", "combattants", id))
 		var choix_h = await _ecran("Le Cercle du Pacte", "Qui entre dans le cercle ?",
 			"Tu voyages seul : choisis le héros que tu incarnes. Il répondra aux questions de conscience, puis choisira l'animal qui marchera à ses côtés.",
-			depart.map(func(id): return "%s — %s" % [Donnees.entree("combattants", "combattants", id).get("nom", id), q.get(id, {}).get("titre", "")]),
+			depart.map(func(id): return "%s — %s" % [Partie.nom_heros(str(id)), q.get(id, {}).get("titre", "")]),
 			fiches.map(func(f): return Elements.couleur((f.get("elements", ["neutre"]) as Array)[0])),
 			func(i): return _fiche_heros(depart[i]))
 		Partie.equipe = [depart[choix_h]]

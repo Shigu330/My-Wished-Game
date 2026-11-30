@@ -12,6 +12,7 @@ const BoiteDialogue := preload("res://scripts/systeme/boite_dialogue.gd")
 const Pnj := preload("res://scripts/monde/pnj.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
 const Outils := preload("res://scripts/systeme/outils.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
@@ -112,6 +113,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	if InputMap.has_action("equipe") and event.is_action_pressed("equipe"):
 		get_viewport().set_input_as_handled()
 		ouvrir_equipe()
+
+
+## Refait le modèle du héros joué sur la carte (apparence changée au menu Équipe).
+func rafraichir_apparence_heros() -> void:
+	if heros == null or heros.modele == null:
+		return
+	var eq := Partie.equipe_active()
+	if eq.is_empty():
+		return
+	var perso: Node3D = Personnages.creer(Personnages.apparence_combattant(str(eq[0])), true, str(eq[0]))
+	if perso == null:
+		return
+	for x in heros.modele.get_children():
+		x.queue_free()
+	heros.modele.add_child(perso)
+	heros.animations = Personnages.animations_de(perso)
+	EvolutionVisuel.marque_chaos(perso, str(eq[0]))
 
 
 func ouvrir_equipe() -> void:
@@ -921,29 +939,55 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	ennemi.add_child(zone_contact)
 	add_child(ennemi)
 	carte.append({"type": "ennemi", "noeud": ennemi, "texte": nom, "sauvage": bool(infos.get("sauvage", false))})
-	var ronde := create_tween().set_loops()
 	if immobile:
 		# Un gardien ne fait pas de ronde : il respire, lentement.
-		ronde.tween_property(visuel, "scale", Vector3(1.0, 1.02, 1.0), 2.5).set_trans(Tween.TRANS_SINE)
-		ronde.tween_property(visuel, "scale", Vector3.ONE, 2.5).set_trans(Tween.TRANS_SINE)
+		var souffle := create_tween().set_loops()
+		souffle.tween_property(visuel, "scale", Vector3(1.0, 1.02, 1.0), 2.5).set_trans(Tween.TRANS_SINE)
+		souffle.tween_property(visuel, "scale", Vector3.ONE, 2.5).set_trans(Tween.TRANS_SINE)
+		ennemi.set_meta("ronde", souffle)
 	else:
-		if perso:
-			# Le modèle se tourne dans le sens de sa ronde.
-			ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
-		ronde.tween_property(ennemi, "position:x", pos.x + 3.0, 2.0).set_trans(Tween.TRANS_SINE)
-		if perso:
-			ronde.tween_callback(func(): perso.rotation.y = -PI / 2.0)
-		ronde.tween_property(ennemi, "position:x", pos.x - 3.0, 4.0).set_trans(Tween.TRANS_SINE)
-		if perso:
-			ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
-		ronde.tween_property(ennemi, "position:x", pos.x, 2.0).set_trans(Tween.TRANS_SINE)
+		_ronde_ennemi(ennemi, perso, pos)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
 		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres:
-			ronde.kill()
+			var ronde: Tween = ennemi.get_meta("ronde", null)
+			if ronde:
+				ronde.kill()
 			zone_contact.set_deferred("monitoring", false)
 			heros.bloque = true
 			Partie.combat_surprise = surprise_contre(id)
 			Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, id, groupe))
+
+
+## Ronde d'un ennemi de la carte : un aller-retour de 3 m de chaque côté, raccourci pour ne pas
+## traverser un mur, une maison ou un rocher (SUIVI P-25). Le monde physique ne voit les solides
+## qu'après une image de physique : on attend avant de mesurer.
+func _ronde_ennemi(ennemi: Node3D, perso: Node3D, pos: Vector3) -> void:
+	await get_tree().physics_frame
+	if not is_instance_valid(ennemi) or not ennemi.is_inside_tree() or ennemi.has_meta("ronde"):
+		return
+	# Posé contre un tronc ou un mur : on le décale vers la place libre la plus proche.
+	var libre := Pas.place_libre(ennemi, ennemi.global_position)
+	if not libre.is_equal_approx(ennemi.global_position):
+		ennemi.global_position = libre
+		pos = ennemi.position
+	var axe := global_transform.basis * Vector3.RIGHT
+	var droite := Pas.portee(ennemi, ennemi.global_position, axe, 3.0)
+	var gauche := Pas.portee(ennemi, ennemi.global_position, -axe, 3.0)
+	ennemi.set_meta("ronde_portee", [gauche, droite])
+	if droite + gauche < 0.5:
+		return
+	var ronde := create_tween().set_loops()
+	ennemi.set_meta("ronde", ronde)
+	if perso:
+		# Le modèle se tourne dans le sens de sa ronde.
+		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
+	ronde.tween_property(ennemi, "position:x", pos.x + droite, maxf(0.3, 2.0 * droite / 3.0)).set_trans(Tween.TRANS_SINE)
+	if perso:
+		ronde.tween_callback(func(): perso.rotation.y = -PI / 2.0)
+	ronde.tween_property(ennemi, "position:x", pos.x - gauche, maxf(0.3, 2.0 * (droite + gauche) / 3.0)).set_trans(Tween.TRANS_SINE)
+	if perso:
+		ronde.tween_callback(func(): perso.rotation.y = PI / 2.0)
+	ronde.tween_property(ennemi, "position:x", pos.x, maxf(0.3, 2.0 * gauche / 3.0)).set_trans(Tween.TRANS_SINE)
 
 
 # --- Secrets : gravures des bâtisseurs et coffres ---
@@ -1116,7 +1160,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 			var lignes := _replique_palier(Donnees.valeur("paliers", "solitaire", {}).get(id, {}).get(id_etage, []))
 			if lignes.is_empty():
 				continue
-			var nom := str(Donnees.entree("combattants", "combattants", id).get("nom", id))
+			var nom := Partie.nom_heros(str(id))
 			var p := _place_libre(pos + Vector3(-2.4 + 2.4 * k, 0.0, 2.6), 1.2)
 			_ajouter_pnj(nom, PackedStringArray(lignes), p, Color(0.62, 0.89, 0.88), 0.0, Personnages.apparence_combattant(id))
 			k += 1
@@ -1128,7 +1172,7 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 	for sc in Donnees.valeur("paliers", "compagnie", {}).get(id_etage, []):
 		var paire: Array = sc.get("paire", [])
 		if paire.all(func(x): return str(x) in eq2):
-			var noms := paire.map(func(x): return str(Donnees.entree("combattants", "combattants", str(x)).get("nom", x)))
+			var noms := paire.map(func(x): return Partie.nom_heros(str(x)))
 			var scene: Dictionary = sc
 			_ajouter_lieu("%s et %s" % noms, PackedStringArray(), _place_libre(pos + Vector3(0.0, 0.0, 2.8), 1.2), "E : écouter", func():
 				if Partie.drapeaux.get(cle, false):
