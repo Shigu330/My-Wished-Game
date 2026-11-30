@@ -1437,6 +1437,7 @@ func _chasses_zone() -> void:
 	_empire_zone()
 	_terrain_zone()
 	_reveil_zone()
+	_foyer_zone()
 	for id in Chasses.de_la_zone(_nom_zone()):
 		if Chasses.etat(id) != "en_cours":
 			continue
@@ -2222,3 +2223,214 @@ func _coeur_des_racines(besoin: int) -> void:
 		var k := await _demander_choix("Racine maîtresse", "Affronter le Cœur des racines ?", ["Descendre", "Plus tard"], true)
 		if k == 0:
 			lancer_rencontre("coeur_des_racines", "coeur_des_racines"), 1.8)
+
+
+# --- Le Foyer (donnees/foyer.json) : la Maison des Appelés qui se remplit toute seule ---
+
+func _foyer_zone() -> void:
+	var f: Dictionary = Donnees.table("foyer", "lieux")
+	if f.is_empty() or str(Donnees.valeur("foyer", "zone", "")) != _nom_zone():
+		return
+	var m: Array = Donnees.valeur("foyer", "maison", [0, 0])
+	var maison := Vector3(float(m[0]), 0.0, float(m[1]))
+	var at := func(cle: String, rayon: float) -> Vector3:
+		var p: Array = f.get(cle, [0, 0])
+		return _place_libre(maison + Vector3(float(p[0]), 0.0, float(p[1])), rayon)
+	_foyer_trophees(at.call("trophees", 1.4))
+	_foyer_reliques(at.call("reliques", 1.4))
+	_foyer_lit(at.call("lit", 1.2))
+	_foyer_coffre(at.call("coffre", 1.2))
+	_foyer_cour(maison + Vector3(float(f.get("cour", [0, -9])[0]), 0.0, float(f.get("cour", [0, -9])[1])))
+	var rescapes: Dictionary = Donnees.valeur("foyer", "rescapes", {})
+	for id in rescapes:
+		var r: Dictionary = rescapes[id]
+		if r.has("si") and not bool(Partie.drapeaux.get(str(r.si), false)):
+			continue
+		if r.has("sauf") and bool(Partie.drapeaux.get(str(r.sauf), false)):
+			continue
+		if r.has("egal") and str(Partie.drapeaux.get(str(r.egal[0]), "")) != str(r.egal[1]):
+			continue
+		var p: Array = r.get("pos", [0, 0])
+		_ajouter_pnj(str(r.get("nom", id)), PackedStringArray(r.get("lignes", [])), _place_libre(maison + Vector3(float(p[0]), 0.0, float(p[1])), 1.4),
+			Donnees.couleur(str(r.get("couleur", "#888888"))), 1.5)
+
+
+## État du Foyer dans la sauvegarde : {coffre: {objet: n}, poses: [], ameliorations: {}}.
+static func etat_foyer() -> Dictionary:
+	var e = Partie.drapeaux.get("foyer", {})
+	if not e is Dictionary:
+		e = {}
+	for k in ["coffre", "ameliorations"]:
+		if not e.get(k) is Dictionary:
+			e[k] = {}
+	if not e.get("poses") is Array:
+		e["poses"] = []
+	Partie.drapeaux["foyer"] = e
+	return e
+
+
+## Le mur des trophées : une plaque par bête de chasse rapportée (donnees/chasses.json).
+func _foyer_trophees(pos: Vector3) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	var bois := _materiau(Color(0.40, 0.28, 0.17))
+	_piece(corps, BoxMesh, Vector3(2.6, 1.8, 0.15), Vector3(0.0, 1.3, 0.0), bois)
+	for x in [-1.1, 1.1]:
+		_piece(corps, BoxMesh, Vector3(0.15, 2.2, 0.15), Vector3(x, 1.1, 0.05), bois)
+	var col := CollisionShape3D.new()
+	var bf := BoxShape3D.new()
+	bf.size = Vector3(2.6, 2.2, 0.3)
+	col.shape = bf
+	col.position.y = 1.1
+	corps.add_child(col)
+	var finies: Array = []
+	for id in Chasses.toutes():
+		if Chasses.etat(str(id)) == "finie":
+			finies.append(str(id))
+	finies.sort()
+	for i in mini(finies.size(), 28):
+		var c := Chasses.chasse(finies[i])
+		var mat := _materiau(Elements.couleur(str(c.get("element", "neutre"))))
+		_piece(corps, BoxMesh, Vector3(0.24, 0.24, 0.05), Vector3(-1.05 + (i % 7) * 0.35, 2.0 - (i / 7) * 0.4, -0.1), mat)
+	var noms: PackedStringArray = []
+	for id in finies:
+		noms.append(str(Chasses.chasse(id).get("nom", id)))
+	_ajouter_lieu("Mur des trophées", PackedStringArray(), pos + Vector3(0.0, 0.0, -1.0), "E : regarder", func():
+		if noms.is_empty():
+			await _dire("Mur des trophées", ["Une planche vide, avec des clous qui attendent. Les tableaux de chasse des étages diront quoi y pendre."])
+		else:
+			await _dire("Mur des trophées", ["%d trophée(s) sur %d : %s." % [noms.size(), Chasses.toutes().size(), ", ".join(noms)]]), 1.6)
+
+
+## L'étagère des Reliques : celles des gardiens et des Échos que l'équipe possède.
+func _foyer_reliques(pos: Vector3) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	var bois := _materiau(Color(0.36, 0.25, 0.16))
+	for y in [0.5, 1.1, 1.7]:
+		_piece(corps, BoxMesh, Vector3(2.0, 0.08, 0.5), Vector3(0.0, y, 0.0), bois)
+	for x in [-0.95, 0.95]:
+		_piece(corps, BoxMesh, Vector3(0.1, 1.9, 0.5), Vector3(x, 0.95, 0.0), bois)
+	var col := CollisionShape3D.new()
+	var bf := BoxShape3D.new()
+	bf.size = Vector3(2.0, 1.9, 0.5)
+	col.shape = bf
+	col.position.y = 0.95
+	corps.add_child(col)
+	var reliques: Array = []
+	var V = load("res://scripts/systeme/voies.gd")
+	for id in Donnees.table("objets", "objets"):
+		var o: Dictionary = Donnees.entree("objets", "objets", str(id))
+		if not (o.has("relique_de") or o.get("relique_echo", false)):
+			continue
+		var a := int(Partie.inventaire.get(str(id), 0)) > 0
+		for h in Partie.equipe_active():
+			if str(id) in (V.etat(str(h)).get("equipement", {}) as Dictionary).values():
+				a = true
+		if a:
+			reliques.append(o)
+	for i in mini(reliques.size(), 15):
+		var lum := StandardMaterial3D.new()
+		var c := Color(0.62, 0.89, 0.88) if reliques[i].get("relique_echo", false) else Color(0.94, 0.78, 0.42)
+		lum.albedo_color = c
+		lum.emission_enabled = true
+		lum.emission = c
+		lum.emission_energy_multiplier = 1.2
+		_piece(corps, SphereMesh, Vector3(0.09, 0.12, 0.0), Vector3(-0.75 + (i % 5) * 0.37, 0.66 + (i / 5) * 0.6, 0.0), lum)
+	var noms: PackedStringArray = []
+	for o in reliques:
+		noms.append(str(o.get("nom", "?")))
+	_ajouter_lieu("Étagère des Reliques", PackedStringArray(), pos + Vector3(0.0, 0.0, -1.0), "E : regarder", func():
+		if noms.is_empty():
+			await _dire("Étagère des Reliques", ["Trois planches vides. Ce que les gardiens laissent derrière eux trouvera sa place ici."])
+		else:
+			await _dire("Étagère des Reliques", ["%d Relique(s) : %s." % [noms.size(), ", ".join(noms)]]), 1.6)
+
+
+## Le lit : on s'y repose comme au refuge, et la partie est sauvegardée.
+func _foyer_lit(pos: Vector3) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	_piece(corps, BoxMesh, Vector3(1.0, 0.35, 2.0), Vector3(0.0, 0.18, 0.0), _materiau(Color(0.42, 0.30, 0.19)))
+	_piece(corps, BoxMesh, Vector3(0.9, 0.12, 1.85), Vector3(0.0, 0.41, 0.0), _materiau(Color(0.78, 0.70, 0.50)))
+	_piece(corps, BoxMesh, Vector3(0.6, 0.12, 0.35), Vector3(0.0, 0.52, 0.7), _materiau(Color(0.88, 0.85, 0.76)))
+	var col := CollisionShape3D.new()
+	var bf := BoxShape3D.new()
+	bf.size = Vector3(1.0, 0.6, 2.0)
+	col.shape = bf
+	col.position.y = 0.3
+	corps.add_child(col)
+	_ajouter_lieu("Lit de paille", PackedStringArray([
+		"De la paille fraîche, une couverture qui sent la fumée. Chez toi.",
+		"Le groupe dort quelques heures. Les blessures se referment. La partie est sauvegardée.",
+	]), pos + Vector3(0.0, 0.0, -1.4), "E : dormir", func():
+		Partie.reposer()
+		Partie.sauver(chemin_scene(), heros.global_position), 1.0)
+
+
+## Le coffre de rangement : déposer ou reprendre des objets (rangés dans drapeaux.foyer.coffre).
+func _foyer_coffre(pos: Vector3) -> void:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	add_child(corps)
+	_piece(corps, BoxMesh, Vector3(1.2, 0.7, 0.75), Vector3(0.0, 0.35, 0.0), _materiau(Color(0.34, 0.24, 0.15)))
+	_piece(corps, BoxMesh, Vector3(1.24, 0.08, 0.79), Vector3(0.0, 0.66, 0.0), _materiau(Color(0.30, 0.30, 0.32)))
+	var col := CollisionShape3D.new()
+	var bf := BoxShape3D.new()
+	bf.size = Vector3(1.2, 0.8, 0.75)
+	col.shape = bf
+	col.position.y = 0.4
+	corps.add_child(col)
+	_ajouter_lieu("Coffre du Foyer", PackedStringArray(), pos + Vector3(0.0, 0.0, -1.0), "E : ouvrir", func():
+		var e := etat_foyer()
+		var k := await _demander_choix("Coffre du Foyer", "%d objet(s) rangé(s)." % (e.coffre as Dictionary).size(), ["Déposer un objet", "Reprendre un objet"], true)
+		if k < 0:
+			return
+		var source: Dictionary = Partie.inventaire if k == 0 else e.coffre
+		# Les objets de quête (sans prix ni équipement) restent dans le sac : une quête en a besoin.
+		var ids: Array = source.keys().filter(func(x): return int(source[x]) > 0 and (k == 1 or Donnees.entree("objets", "objets", str(x)).has("prix") or Donnees.entree("objets", "objets", str(x)).has("equipement")))
+		ids.sort()
+		if ids.is_empty():
+			await _dire("Coffre du Foyer", ["Rien à déposer." if k == 0 else "Le coffre est vide."])
+			return
+		ids = ids.slice(0, 12)
+		var opts: Array = ids.map(func(x): return "%s × %d" % [Donnees.entree("objets", "objets", str(x)).get("nom", x), int(source[x])])
+		var j := await _demander_choix("Coffre du Foyer", "Déposer (toute la pile) :" if k == 0 else "Reprendre (toute la pile) :", opts, true)
+		if j < 0 or j >= ids.size():
+			return
+		var id := str(ids[j])
+		var n := int(source[id])
+		if k == 0:
+			Partie.ajouter_objet(id, -n)
+			e.coffre[id] = int(e.coffre.get(id, 0)) + n
+		else:
+			e.coffre.erase(id)
+			Partie.ajouter_objet(id, n)
+		Sons.jouer("coffre"), 1.0)
+
+
+## La cour : les créatures de la réserve y dorment (6 au plus).
+func _foyer_cour(centre: Vector3) -> void:
+	var n := 0
+	for c in Partie.reserve:
+		if not c is Dictionary or c.is_empty() or n >= 6:
+			continue
+		var a := TAU * n / 6.0
+		var p := _place_libre(centre + Vector3(cos(a), 0.0, sin(a)) * 3.0, 1.2)
+		var reglages := {}
+		if str(c.get("variante", "")) != "":
+			var Cr = load("res://scripts/creatures/creature.gd")
+			reglages = Cr.reglages_variante(str(c.variante), Modeles.entree(str(c.animal)).get("teinte", [1.0, 1.0, 1.0]))
+		var bete := Modeles.instancier(str(c.animal), hash(str(c.animal) + str(n)), reglages)
+		if bete == null:
+			continue
+		bete.position = p
+		bete.rotation.y = a + PI
+		add_child(bete)
+		Modeles.jouer(bete, "Idle")
+		var nom: String = load("res://scripts/creatures/creature.gd").nom(c)
+		_lieu_discret(nom, PackedStringArray(["%s dort en boule dans la cour, une oreille tournée vers la porte." % nom]), p + Vector3(0.0, 0.0, 0.0), "E : regarder", Callable(), 1.6, 1.2)
+		n += 1
