@@ -1,5 +1,5 @@
 {
-	"_doc": "Toutes les icônes d'objets (sauf celles du lot pilote). Même format que lot_pilote.json. Regénérer une icône : la retirer d'assets/ui/objets/ et relancer. « ordre » = style_avant : le style va AVANT la description (CLIP ne lit que 77 jetons). Le détail du rendu (lumière douce dorée, vignette, pas de mains) est dans « style_suite », ajouté à la fin.",
+	"_doc": "Toutes les icônes d'objets (sauf celles du lot pilote). Même format que lot_pilote.json. Regénérer une icône : la retirer d'assets/ui/objets/ et relancer. « ordre » = style_avant : le style va AVANT la description (CLIP ne lit que 77 jetons). Le détail du rendu (lumière douce dorée, vignette, pas de mains) est dans « style_suite », ajouté à la fin. « modele » (par groupe) : générateur local à utiliser — zimage (Z-Image-Turbo, icônes simples), qwen_lightning (Qwen-Image Lightning, illustrations et scènes complexes), qwen (30 étapes), flux (secours).",
 	"groupes": {
 		"objets": {
 			"taille": [
@@ -11,6 +11,7 @@
 				768
 			],
 			"dossier": "res://assets/ui/objets/",
+			"modele": "zimage",
 			"style": "RPG item icon, hand-painted anime JRPG style, single object centered, dark slate blue background, no text",
 			"images": {
 				"infusion_sureau": "a steaming clay cup of dark purple elderberry infusion with a few elderflowers and berries beside it",

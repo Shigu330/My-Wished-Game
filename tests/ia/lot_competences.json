@@ -1,5 +1,5 @@
 {
-	"_doc": "Icônes des compétences, colorées selon leur élément (« heros » = l'élément du héros, rendu en cristal blanc irisé). Même format que lot_objets.json.",
+	"_doc": "Icônes des compétences, colorées selon leur élément (« heros » = l'élément du héros, rendu en cristal blanc irisé). Même format que lot_objets.json. « modele » (par groupe) : générateur local à utiliser — zimage (Z-Image-Turbo, icônes simples), qwen_lightning (Qwen-Image Lightning, illustrations et scènes complexes), qwen (30 étapes), flux (secours).",
 	"groupes": {
 		"competences": {
 			"taille": [
@@ -11,6 +11,7 @@
 				768
 			],
 			"dossier": "res://assets/ui/competences/",
+			"modele": "zimage",
 			"ordre": "style_avant",
 			"style": "RPG skill icon, hand-painted anime JRPG style, one bold central motif, dark slate blue background, no text",
 			"style_suite": "dynamic composition, soft glow, clean readable silhouette at small size, subtle vignette, no border, no letters, no UI frame",
