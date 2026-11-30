@@ -1,0 +1,50 @@
+# CLAUDE.md — Pacte de Cendre
+
+RPG 3D au tour par tour sous Godot 4.7 (GDScript). Démo gratuite pour Windows sur itch.io : la première tour enterrée, ses 7 étages et toutes les mécaniques de base.
+Le propriétaire, jonathan, est francophone. Il ne code pas et ne modélise pas : l'IA fait tout le travail et lui décide, joue et teste.
+Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (README en index), dans `docs/suivi/SUIVI.md` (plan, idées, essais) et dans la mémoire du projet Claude.
+
+## Règles du jeu (à respecter partout)
+
+- Tout est en français : textes, commits, comptes rendus.
+- **La difficulté de base ne baisse jamais.** Le confort, oui ; la facilité, non. Les tutoriels se font « à la dure » : jamais de main tenue, de pop-up bloquante ni de combat guidé.
+- Les stats sont complètes et transparentes : rien de caché, de vrais pourcentages, jamais de dés.
+- **Les tours sont enterrées** : on monte de l'étage 1 jusqu'au sommet pour sortir à la surface, le Dehors.
+- Le clavier utilise les touches physiques, affichées selon la disposition (ZQSD en AZERTY), sans doublon W/Z.
+- Ressources gratuites seulement, sous licence claire (CC0 de préférence). Chaque fichier a sa ligne dans le `SOURCES.txt` de son dossier, et les crédits vont dans `donnees/credits.json` (voir `LICENCES.md`). Jamais de fichier piraté ni extrait d'un autre jeu.
+- Les données sont moddables (`donnees/*.json`, `traductions/`, `mod://`). On ajoute du contenu par les données plutôt que dans le code.
+
+## Pièges techniques
+
+- Ne pas modifier `project.godot` sans raison : jonathan a une conversion 4.7 locale.
+- `trait` est un mot réservé en GDScript.
+- Les `.glb`, `.vrm`, `.png`… passent par Git LFS, et LFS est bloqué depuis le cloud. On met les petites images en exception dans `.gitattributes`, sinon on les fait pousser par le PC. Après chaque push, vérifier avec `git ls-remote`.
+- Dans les `.import` suivis, toujours mettre `gltf/embedded_image_handling=3`.
+- Les outils de test n'écrivent jamais `options.json` ni la vraie sauvegarde (`Partie.sans_sauvegarde = true`).
+
+## Tests et preuves
+
+- Chaque script `tests/*.gd` donne en en-tête sa commande de lancement : `godot --headless --path . -s tests/test_formules.gd`, captures `tests/capture_*.gd`, simulateur `tests/simulateur_equilibrage.gd`.
+- **Les tests sont le juge.** Leur nombre ne baisse jamais. Un test modifié, retiré ou affaibli demande une raison écrite dans la PR.
+- **On vérifie soi-même chaque capture** avant de la montrer : tous les angles, aucun objet qui traverse un corps.
+- Un compte rendu distingue trois niveaux : **produit** (le code existe), **testé** (tests ou captures passés, avec le résultat) et **validé en jeu**. « Validé en jeu » ne s'écrit que sur un retour de jonathan.
+
+## Méthode de travail
+
+1. **Noter avant de faire.** Une demande ou un bug devient un point `P-…` du plan (`docs/suivi/SUIVI.md`). Une idée sans demande de la faire va dans les idées `I-…`. Une idée redite est rattachée à la première et comptée, jamais ajoutée en double. On dit à jonathan en une ligne où elle va : dans la démo ou plus tard.
+2. **Natures, dans cet ordre de priorité :**
+   1. sauvegardes et données (perte de sauvegarde, mods, licences) ;
+   2. corrections (plantage, bug vu en jeu, test rouge, capture fausse) ;
+   3. outils (tests, captures, simulateur, export) ;
+   4. dette (code mort, documents périmés) ;
+   5. amélioration d'un contenu existant ;
+   6. nouveau contenu.
+
+   Un lot (une PR) ne traite qu'une seule nature. On ne passe à la nature suivante que si les précédentes n'ont plus de travail faisable sans un essai de jonathan.
+3. **Un seul contenu en cours à la fois** (un étage, les montures, un pack de ressources…), sauf lien réel entre deux contenus. Il reste en cours tant que ses corrections et ses essais en jeu ne sont pas finis. Seule exception : une dérogation datée de jonathan.
+4. **« Fait quand… » est écrit avant de coder**, pour chaque point : la situation, le geste, ce qu'on doit observer, plus le test ou la capture attendue. Un point n'est fait que si ce critère est rempli.
+5. **Les essais en jeu sont numérotés** `E-…`, avec le prérequis, le geste et le résultat attendu. On les regroupe en séances de 15 à 20 minutes. jonathan répond « ok E-3 », « pas ok E-3 : … » ou « pas pu E-3 », et la réponse est notée tout de suite avec la version.
+6. **Plafond** : au-delà de 8 PR de contenu qu'il n'a pas essayées en jeu, on ne fait plus que des corrections et des outils jusqu'à sa prochaine séance d'essais.
+7. **Trois échecs** : après trois corrections ratées du même problème, on revoit les preuves avant de toucher encore au code. On note le point bloqué et on passe au suivant, sans rien laisser de cassé.
+8. **Changer une règle** : on donne le pour et le contre, on redit ce qu'on a compris, et on n'écrit la règle qu'après le oui de jonathan. Une règle ne vit qu'à un seul endroit.
+9. **PR** : on fait une PR par lot. On la met à jour avec `main` et on la teste, puis on la fusionne si elle ne casse rien. Ensuite on fait mettre à jour l'export sur le PC (`C:\MyGame`). Un seul fil à la fois modifie `C:\MyGame`, et une seule génération IA à la fois tourne sur sa carte graphique.

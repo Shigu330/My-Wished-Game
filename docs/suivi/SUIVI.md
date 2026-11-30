@@ -1,0 +1,52 @@
+# Suivi du projet : plan, idées, essais
+
+Ce fichier est tenu par l'IA. Les règles sont dans `CLAUDE.md` (« Méthode de travail »). Les identifiants ne changent jamais, même une fois le point fermé.
+Avant de modifier ce fichier, on le relit sur `main` à jour, parce que plusieurs fils peuvent y écrire.
+
+**Natures**, dans l'ordre de priorité : N1 sauvegardes et données · N2 corrections · N3 outils · N4 dette · N5 amélioration · N6 nouveau contenu.
+**Classes** : démo (indispensable pour la démo) · souhaitable · plus tard (hors démo, voir la vision).
+**États** : à faire · en cours · en attente (de quoi ?) · fait (avec sa preuve : PR, test, capture, essai E-…).
+
+## Contenu en cours
+
+**Intégration des packs itch restants** (ordre validé par jonathan le 30/11 : effets, musiques, Kobo, armes et tenues). Aucun autre contenu ne s'ouvre avant que celui-ci soit fini : corrections et essais en jeu compris.
+
+## Plan
+
+| ID | Nature | Classe | Résultat attendu | État | Fait quand… / preuve |
+|---|---|---|---|---|---|
+| P-1 | N6 | démo | Effets de sorts Binbun FX en combat | fait | branche `effets-binbun` fusionnée ; essai E-2 |
+| P-2 | N6 | démo | Musiques JRPG Alkakrab (titre, étages, hameaux, combat, gardiens, fin) | fait | commit 454cefc ; essai E-2 |
+| P-3 | N6 | démo | Animaux Kobo à la place des créatures IA correspondantes | à faire | chaque animal remplacé se voit sur la carte et dans l'arène (captures vérifiées sous tous les angles), licence notée dans `SOURCES.txt` |
+| P-4 | N6 | démo | Armes KayKit et tenues Quaternius des héros | à faire | les 4 héros portent leur arme en main et dans le dos sans traverser le corps (captures `tests/capture_arme.gd`), licences notées |
+| P-5 | N3 | démo | Lots d'images IA, un modèle par groupe (PR #24) | en attente (relecture et fusion) | PR #24 à jour avec main et fusionnée |
+| P-6 | N5 | souhaitable | Reste du lot 2 « combat lisible » : arène dans le décor, ressenti des coups, ordre des tours au survol | à faire | à écrire au moment de prendre le point |
+| P-7 | N5 | souhaitable | Lot 5 « image » de la refonte (shader commun, lumière, LUT par étage) | à faire | à écrire au moment de prendre le point |
+| P-8 | N5 | souhaitable | Reste du lot 7 de l'audit : cris des 15 animaux, transitions musicales, mesure des performances | à faire | à écrire au moment de prendre le point |
+| P-9 | N6 | plus tard | Pêche aux Bassins, arbre complet des Voies | à faire | à écrire au moment de prendre le point |
+
+## Idées à arbitrer
+
+| ID | Idée | Origine et nombre de mentions | Arbitrage |
+|---|---|---|---|
+
+Les idées validées pour « plus tard » avant ce fichier sont dans la mémoire du projet (vision, `vision-plus-tard-audit`). On les rattache ici quand elles reviennent.
+
+## Essais en jeu (par jonathan)
+
+Une séance dure 15 à 20 minutes, et les essais sont groupés par lieu. Il suffit de répondre « ok E-n », « pas ok E-n : … » ou « pas pu E-n ».
+
+| ID | Version (commit ou export) | Prérequis → geste → résultat attendu | Réponse de jonathan | État |
+|---|---|---|---|---|
+| E-1 | export actuel sur le PC | nouvelle partie → jouer la tour de l'étage 1 à la fin de l'étage 7 → aucun plantage ni blocage, la fin s'affiche selon les choix | | à faire |
+| E-2 | export actuel sur le PC | un combat à l'étage 1, puis un combat de gardien → les effets de sorts s'affichent sur la bonne cible, et la musique change entre exploration, combat et gardien | | à faire |
+
+**Plafond** : PR de contenu fusionnées depuis la dernière séance d'essais : **2** sur 8 (P-1, P-2).
+
+## Décisions
+
+Les décisions de conception déjà prises sont dans `docs/conception/` et dans la mémoire du projet. Les nouvelles décisions de méthode ou de portée sont notées ici, datées, avec leur auteur.
+
+| ID | Date et auteur | Décision | Remplace |
+|---|---|---|---|
+| D-1 | 30/11, jonathan | Appliquer au projet 9 idées de la méthode Tensho : CLAUDE.md, « fait quand », essais E-, plan et idées numérotés, trois échecs, natures et un seul contenu en cours, plafond d'essais, tests juges, règles changées seulement sur accord | — |
