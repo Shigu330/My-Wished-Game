@@ -23,6 +23,9 @@ static func reglages(zone) -> Dictionary:
 	var propres: Dictionary = zone.get("vie") if zone.get("vie") is Dictionary else {}
 	for k in propres:
 		r[k] = propres[k]
+		# Données JSON (zones sauvages, mods) : une couleur arrive en texte « #rrggbb ».
+		if str(k).begins_with("couleur") and r[k] is String and Color.html_is_valid(r[k]):
+			r[k] = Color.html(r[k])
 	return r
 
 

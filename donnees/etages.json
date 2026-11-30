@@ -154,11 +154,15 @@
 				"rives": {"nom": "Rives du Bas", "scene": "res://scenes/zones/bassins_rives.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#5d7a5a", "feuilles": 0.05},
 				"mareuil": {"nom": "Mareuil, village des Mareux", "scene": "res://scenes/zones/mareuil.tscn", "musique": "hameau", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#6b7a5c", "feuilles": 0.05},
 				"lacs": {"nom": "Lacs en escalier", "scene": "res://scenes/zones/bassins_lacs.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#56705a", "feuilles": 0.05},
-				"gouffre": {"nom": "Gouffre d'Ondoire", "scene": "res://scenes/zones/gouffre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b5f5c", "feuilles": 0.0}
+				"gouffre": {"nom": "Gouffre d'Ondoire", "scene": "res://scenes/zones/gouffre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b5f5c", "feuilles": 0.0},
+				"roselieres": {"nom": "Roselières", "scene": "res://scenes/zones/sauvage/etage_2_roselieres.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#53705a", "feuilles": 0.6},
+				"cressonniere": {"nom": "Cressonnière", "scene": "res://scenes/zones/sauvage/etage_2_cressonniere.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#4f6c58", "feuilles": 0.6},
+				"joncs": {"nom": "Jonchaie", "scene": "res://scenes/zones/sauvage/etage_2_joncs.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#55725a", "feuilles": 0.6},
+				"saulaie": {"nom": "Saulaie noyée", "scene": "res://scenes/zones/sauvage/etage_2_saulaie.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#4d6a55", "feuilles": 0.6}
 			},
 			"_doc_coeur": "Au cœur des Bassins, une colonne d'eau tombe du plafond dans un puits sans fond (type « cascade »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "cascade"},
-			"paroi": 128
+			"paroi": 140
 		},
 		"etage_3": {
 			"nom": "Étage 3 · La Fracture",
@@ -170,11 +174,15 @@
 				"carreau": {"nom": "Carreau de la mine", "scene": "res://scenes/zones/fracture_carreau.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#5c5650", "feuilles": 0.0},
 				"galeries": {"nom": "Galeries de cristal", "scene": "res://scenes/zones/fracture_galeries.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#45403d", "feuilles": 0.0},
 				"refuge": {"nom": "Refuge des Cavés", "scene": "res://scenes/zones/fracture_refuge.tscn", "musique": "hameau", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#514b45", "feuilles": 0.0},
-				"antre": {"nom": "Antre du Mur", "scene": "res://scenes/zones/fracture_antre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b4540", "feuilles": 0.0}
+				"antre": {"nom": "Antre du Mur", "scene": "res://scenes/zones/fracture_antre.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#4b4540", "feuilles": 0.0},
+				"eboulis": {"nom": "Éboulis", "scene": "res://scenes/zones/sauvage/etage_3_eboulis.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#4e4842", "feuilles": 0.0},
+				"crevasses": {"nom": "Crevasses", "scene": "res://scenes/zones/sauvage/etage_3_crevasses.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#4a443f", "feuilles": 0.0},
+				"filons": {"nom": "Filons morts", "scene": "res://scenes/zones/sauvage/etage_3_filons.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#514a43", "feuilles": 0.0},
+				"terriers": {"nom": "Terriers", "scene": "res://scenes/zones/sauvage/etage_3_terriers.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#4c4640", "feuilles": 0.0}
 			},
 			"_doc_coeur": "Au cœur de la Fracture, un gouffre fendu jusqu'au fond de la tour, d'où monte une colonne de cristal ambré (type « fracture »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "fracture"},
-			"paroi": 128
+			"paroi": 140
 		},
 		"etage_4": {
 			"nom": "Étage 4 · Les Fournaises",
@@ -186,11 +194,15 @@
 				"forges": {"nom": "Forges des Braisiers", "scene": "res://scenes/zones/fournaises_forges.tscn", "musique": "hameau", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#4d4440", "feuilles": 0.0},
 				"coulees": {"nom": "Coulées ardentes", "scene": "res://scenes/zones/fournaises_coulees.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#3f3734", "feuilles": 0.0},
 				"fosse": {"nom": "La Fosse", "scene": "res://scenes/zones/fournaises_fosse.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#544840", "feuilles": 0.0},
-				"cheminee": {"nom": "Grande Cheminée", "scene": "res://scenes/zones/fournaises_cheminee.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#463e3a", "feuilles": 0.0}
+				"cheminee": {"nom": "Grande Cheminée", "scene": "res://scenes/zones/fournaises_cheminee.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#463e3a", "feuilles": 0.0},
+				"scories": {"nom": "Champ de scories", "scene": "res://scenes/zones/sauvage/etage_4_scories.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#433a36", "feuilles": 0.0},
+				"brasiers": {"nom": "Brasiers", "scene": "res://scenes/zones/sauvage/etage_4_brasiers.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#463a34", "feuilles": 0.0},
+				"cendrier": {"nom": "Cendrier", "scene": "res://scenes/zones/sauvage/etage_4_cendrier.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#403835", "feuilles": 0.0},
+				"fumerolles": {"nom": "Fumerolles", "scene": "res://scenes/zones/sauvage/etage_4_fumerolles.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#45403a", "feuilles": 0.0}
 			},
 			"_doc_coeur": "Au cœur des Fournaises, un lac de lave d'où monte une colonne de fumée et d'étincelles (type « fournaise »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "fournaise"},
-			"paroi": 128
+			"paroi": 140
 		},
 		"etage_5": {
 			"nom": "Étage 5 · Les Hauts-Vents",
@@ -202,11 +214,15 @@
 				"quai": {"nom": "Quai des nuées", "scene": "res://scenes/zones/vents_quai.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#7c8a6a", "feuilles": 0.05},
 				"veilleurs": {"nom": "Sanctuaire des Veilleurs", "scene": "res://scenes/zones/vents_veilleurs.tscn", "musique": "hameau", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#7a8a70", "feuilles": 0.05},
 				"archive": {"nom": "Archive des bâtisseurs", "scene": "res://scenes/zones/vents_archive.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#80827a", "feuilles": 0.02},
-				"nid": {"nom": "Nid de Haute-Aile", "scene": "res://scenes/zones/vents_nid.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#8a8676", "feuilles": 0.0}
+				"nid": {"nom": "Nid de Haute-Aile", "scene": "res://scenes/zones/vents_nid.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#8a8676", "feuilles": 0.0},
+				"corniches": {"nom": "Corniches", "scene": "res://scenes/zones/sauvage/etage_5_corniches.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#7e8470", "feuilles": 0.3},
+				"eperons": {"nom": "Éperons", "scene": "res://scenes/zones/sauvage/etage_5_eperons.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#7a806e", "feuilles": 0.3},
+				"cols": {"nom": "Cols venteux", "scene": "res://scenes/zones/sauvage/etage_5_cols.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#808672", "feuilles": 0.3},
+				"aires": {"nom": "Aires des aigles", "scene": "res://scenes/zones/sauvage/etage_5_aires.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#7c826c", "feuilles": 0.3}
 			},
 			"_doc_coeur": "Au cœur des Hauts-Vents, un puits de nuages où tourne un cyclone qui monte jusqu'au plafond (type « tourbillon »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "tourbillon"},
-			"paroi": 128
+			"paroi": 140
 		},
 		"etage_6": {
 			"nom": "Étage 6 · Le Ciel captif",
@@ -218,11 +234,15 @@
 				"passerelles": {"nom": "Passerelles de l'orage", "scene": "res://scenes/zones/orage_passerelles.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#64646c", "feuilles": 0.0},
 				"station": {"nom": "Station de Hesk", "scene": "res://scenes/zones/orage_station.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#606068", "feuilles": 0.0},
 				"pompes": {"nom": "Les Pompes", "scene": "res://scenes/zones/orage_pompes.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#5c5c64", "feuilles": 0.0},
-				"coeur": {"nom": "Cœur de l'orage", "scene": "res://scenes/zones/orage_coeur.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#585864", "feuilles": 0.0}
+				"coeur": {"nom": "Cœur de l'orage", "scene": "res://scenes/zones/orage_coeur.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#585864", "feuilles": 0.0},
+				"bobines": {"nom": "Bobines", "scene": "res://scenes/zones/sauvage/etage_6_bobines.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#5a5a62", "feuilles": 0.0},
+				"conduits": {"nom": "Conduits", "scene": "res://scenes/zones/sauvage/etage_6_conduits.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#56565e", "feuilles": 0.0},
+				"relais": {"nom": "Relais", "scene": "res://scenes/zones/sauvage/etage_6_relais.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#5c5c64", "feuilles": 0.0},
+				"ferrailles": {"nom": "Ferrailles", "scene": "res://scenes/zones/sauvage/etage_6_ferrailles.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#58585f", "feuilles": 0.0}
 			},
 			"_doc_coeur": "Au cœur du Ciel captif, le cœur de la tour lui-même : une sphère d'orage prise dans un pylône de cuivre, que les pompes de l'Empire saignent (type « orage »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "orage"},
-			"paroi": 128
+			"paroi": 140
 		},
 		"etage_7": {
 			"nom": "Étage 7 · Le Faîte",
@@ -233,11 +253,15 @@
 				"village": {"nom": "Village du Faîte", "scene": "res://scenes/zones/faite_village.tscn", "origine": [30, 0, 30], "taille": 60, "ordre": 1, "sol": "#7c8a52", "feuilles": 0.4},
 				"enclos": {"nom": "Les Enclos", "scene": "res://scenes/zones/faite_enclos.tscn", "origine": [30, 0, -30], "taille": 60, "ordre": 2, "sol": "#76824e", "feuilles": 0.3},
 				"qg": {"nom": "Quartier de la Légate", "scene": "res://scenes/zones/faite_qg.tscn", "origine": [-30, 0, -30], "taille": 60, "ordre": 3, "sol": "#6e7450", "feuilles": 0.2},
-				"porte": {"nom": "La Porte", "scene": "res://scenes/zones/faite_porte.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#7a8456", "feuilles": 0.3}
+				"porte": {"nom": "La Porte", "scene": "res://scenes/zones/faite_porte.tscn", "origine": [-30, 0, 30], "taille": 60, "ordre": 4, "sol": "#7a8456", "feuilles": 0.3},
+				"hautes_herbes": {"nom": "Hautes herbes", "scene": "res://scenes/zones/sauvage/etage_7_hautes_herbes.tscn", "origine": [-90, 0, 30], "taille": 60, "ordre": 5, "sol": "#76824e", "feuilles": 0.6},
+				"tanieres": {"nom": "Tanières", "scene": "res://scenes/zones/sauvage/etage_7_tanieres.tscn", "origine": [-90, 0, -30], "taille": 60, "ordre": 6, "sol": "#70804a", "feuilles": 0.6},
+				"pierres_levees": {"nom": "Pierres levées", "scene": "res://scenes/zones/sauvage/etage_7_pierres_levees.tscn", "origine": [90, 0, 30], "taille": 60, "ordre": 7, "sol": "#7a8652", "feuilles": 0.6},
+				"sentes": {"nom": "Sentes des troupeaux", "scene": "res://scenes/zones/sauvage/etage_7_sentes.tscn", "origine": [90, 0, -30], "taille": 60, "ordre": 8, "sol": "#74804c", "feuilles": 0.6}
 			},
 			"_doc_coeur": "Au cœur du Faîte, le sommet vivant : une colline d'herbe haute et de pierres levées où dorment les troupeaux (type « faite »).",
 			"coeur": {"pos": [0, 0, 0], "rayon": 12, "type": "faite"},
-			"paroi": 128
+			"paroi": 140
 		}
 
 	}
