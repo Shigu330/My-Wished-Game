@@ -732,22 +732,25 @@
   },
   "pnj_tobie": {
    "fichiers": [
-    "res://assets/personnages/pnj/farmer.glb"
+    "res://assets/personnages/quaternius/pnj_tobie.glb"
    ],
+   "contour": false,
    "hauteur": 1.82,
    "centrer": true
   },
   "pnj_bastien": {
    "fichiers": [
-    "res://assets/personnages/pnj/adventurer_2.glb"
+    "res://assets/personnages/quaternius/pnj_bastien.glb"
    ],
+   "contour": false,
    "hauteur": 1.78,
    "centrer": true
   },
   "pnj_pernelle": {
    "fichiers": [
-    "res://assets/personnages/pnj/woman_in_dress.glb"
+    "res://assets/personnages/quaternius/pnj_pernelle.glb"
    ],
+   "contour": false,
    "hauteur": 1.66,
    "centrer": true
   },
@@ -765,15 +768,11 @@
   },
   "pnj_maelle": {
    "fichiers": [
-    "res://assets/personnages/pnj/woman.glb"
+    "res://assets/personnages/quaternius/pnj_maelle.glb"
    ],
+   "contour": false,
    "hauteur": 1.62,
-   "centrer": true,
-   "teinte": [
-    0.95,
-    0.9,
-    0.8
-   ]
+   "centrer": true
   },
   "fleurs_violettes": {
    "fichiers": [

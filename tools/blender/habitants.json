@@ -1,0 +1,28 @@
+{
+	"_info": "Recettes des habitants assemblés par tools/blender/assembler_habitant.py. « sources » : dossiers d'extraction des packs sur le PC de développement (hors dépôt). « elargir » : agrandissement de la tenue en % sur épaules et hanches (tenues Regular sur corps Superhero homme, plus large).",
+	"sources": {
+		"corps": {
+			"Male": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
+			"Female": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Female_FullBody.gltf"
+		},
+		"peaux": {
+			"Male": {
+				"Light": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Textures/T_Superhero_Male_Ligh.png",
+				"Dark": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Textures/T_Superhero_Male_Dark.png"
+			},
+			"Female": {
+				"Light": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Textures/T_Superhero_Female_Light_BaseColor.png",
+				"Dark": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Base Characters/Textures/T_Superhero_Female_Dark_BaseColor.png"
+			}
+		},
+		"tenues": "C:/MyGame/sources/itch/quaternius_outfits_fantasy/extrait/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits",
+		"cheveux": "C:/MyGame/sources/itch/quaternius_base/extrait/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)",
+		"animations": "C:/MyGame/My-Wished-Game/assets/animations/UAL1_Standard.glb"
+	},
+	"habitants": {
+		"pnj_tobie": {"sexe": "Male", "peau": "Light", "tenue": "Male_Peasant", "cheveux": ["Hair_SimpleParted", "Hair_Beard"], "couleur_cheveux": [0.42, 0.30, 0.20], "pieds_couverts": true, "elargir": 0},
+		"pnj_pernelle": {"sexe": "Female", "peau": "Dark", "tenue": "Female_Peasant", "cheveux": ["Hair_Buns"], "couleur_cheveux": [0.55, 0.27, 0.14], "pieds_couverts": true, "elargir": 0},
+		"pnj_maelle": {"sexe": "Female", "peau": "Light", "tenue": "Female_Ranger", "cheveux": ["Hair_Long"], "couleur_cheveux": [0.86, 0.70, 0.45], "pieds_couverts": true, "elargir": 0},
+		"pnj_bastien": {"sexe": "Male", "peau": "Dark", "tenue": "Male_Ranger", "cheveux": ["Hair_Buzzed"], "couleur_cheveux": [0.16, 0.12, 0.10], "pieds_couverts": true, "elargir": 0}
+	}
+}

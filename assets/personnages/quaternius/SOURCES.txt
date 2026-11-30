@@ -1,0 +1,18 @@
+Habitants assemblés à partir de deux packs gratuits de Quaternius — licence CC0 1.0 (domaine public), sans attribution requise.
+- « Universal Base Characters [Standard] » — https://quaternius.itch.io/universal-base-characters (téléchargé le 2026-11-30, 0 €) :
+  corps Superhero_Male_FullBody et Superhero_Female_FullBody, peaux Light et Dark, coiffures « Rigged to Head Bone ».
+- « Modular Character Outfits – Fantasy [Standard] » — https://quaternius.itch.io/modular-character-outfits-fantasy (téléchargé le 2026-11-29) :
+  tenues Male_Peasant, Female_Peasant, Female_Ranger, Male_Ranger.
+- Animations Idle, Walk, Run : « Universal Animation Library » (UAL1) — Quaternius — CC0 — déjà dans assets/animations/.
+
+Assemblage par tools/blender/assembler_habitant.py (recette tools/blender/habitants.json), Blender 5.3 en ligne de commande :
+le corps est découpé sous les vêtements (sommets dont le poids dominant > 50 % va à un os couvert), la tenue et les
+cheveux sont rattachés au même squelette (65 os UAL), les cheveux sont teintés, les textures ramenées à 1024 px,
+et Idle_Loop, Walk_Loop, Jog_Fwd_Loop d'UAL1 sont ajoutées sous les noms Idle, Walk, Run (rotations seules, plus la
+position du bassin).
+
+fichier | tenue | corps et peau | cheveux | utilisé pour
+pnj_tobie.glb | Male_Peasant | Superhero homme, Light | Hair_SimpleParted + Hair_Beard, brun | Tobie, bûcheron (Souchebrune)
+pnj_pernelle.glb | Female_Peasant | Superhero femme, Dark | Hair_Buns, auburn | Pernelle, marchande (Souchebrune)
+pnj_maelle.glb | Female_Ranger (capuche) | Superhero femme, Light | Hair_Long, blond | Maëlle, cueilleuse (Souchebrune)
+pnj_bastien.glb | Male_Ranger (capuche) | Superhero homme, Dark | Hair_Buzzed, noir | Bastien (rescapé du Foyer)
