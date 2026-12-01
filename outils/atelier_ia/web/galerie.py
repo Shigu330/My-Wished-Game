@@ -355,24 +355,58 @@ def filtrer(elems, type_=None, statut=None, texte=None, etage=None, outil=None, 
 
 
 def vignette(f):
-    """Miniature JPEG 256 px, en cache (le nom dépend du chemin et de la date du fichier)."""
-    if not f or not dans(f, NUIT, PROJETS) or not os.path.exists(f):  # confiné AVANT de toucher au disque
-        return None
-    if not dans(f, NUIT, PROJETS):
-        return None
+    """Miniature JPEG 256 px, en cache (le nom dépend du chemin et de la date du fichier) ; None si impossible."""
+    return vignette_ou_raison(f)[0]
+
+
+def vignette_ou_raison(f):
+    """(chemin de la miniature, None) ou (None, pourquoi il n'y en a pas)."""
+    if not f or not dans(f, NUIT, PROJETS):  # confiné AVANT de toucher au disque
+        return None, "fichier hors des dossiers de l'Atelier"
+    if not os.path.exists(f):
+        return None, "fichier absent : " + os.path.basename(f)
     h = hashlib.md5(f"{f}|{os.path.getmtime(f)}".encode()).hexdigest()
     sortie = os.path.join(VIGNETTES, h + ".jpg")
     if not os.path.exists(sortie):
+        tmp = f"{sortie}.{os.getpid()}.{threading.get_ident()}.tmp"
         try:
+            os.makedirs(VIGNETTES, exist_ok=True)
             with Image.open(f) as im:
                 im = im.convert("RGB")
                 im.thumbnail((256, 256))
-                tmp = f"{sortie}.{threading.get_ident()}.tmp"
                 im.save(tmp, "JPEG", quality=82)
+        except (OSError, ValueError) as e:
+            _retirer(tmp)
+            return None, f"image illisible : {type(e).__name__} : {e}"
+        try:
             os.replace(tmp, sortie)  # d'un coup : deux pages qui demandent la même vignette ne se gênent pas
-        except (OSError, ValueError):
-            return None
-    return sortie
+        except OSError as e:
+            # Sous Windows, remplacer un fichier qu'une autre requête est en train d'envoyer est refusé : si la
+            # vignette est déjà là (faite par l'autre requête), c'est elle qu'on sert, au lieu d'une case blanche.
+            _retirer(tmp)
+            if not os.path.exists(sortie):
+                return None, f"vignette non écrite : {type(e).__name__} : {e}"
+    return sortie, None
+
+
+def _retirer(f):
+    try:
+        os.remove(f)
+    except OSError:
+        pass
+
+
+def sans_vignette(projet=None):
+    """Éléments de la Galerie dont la vignette ne peut pas être faite, avec la raison (diagnostic)."""
+    out = []
+    for e in elements(projet):
+        f = unquote(str(e.get("vignette") or "").partition("?f=")[2])
+        if not f:
+            continue
+        _, raison = vignette_ou_raison(f)
+        if raison:
+            out.append({"cle": e["cle"], "titre": e["titre"], "fichier": f, "raison": raison})
+    return out
 
 
 def relancer(projet, cle, prompt, origine="page"):

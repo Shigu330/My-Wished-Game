@@ -23,7 +23,7 @@ import time
 import traceback
 
 from . import projets, registre, simulation
-from .config import C
+from .config import C, separateurs
 from .stockage import lire_json, modifier_json
 
 FICHIER = os.path.join(C["projets"], "reglages.json")
@@ -122,17 +122,32 @@ def regler(valeurs, auteur=""):
     return reglages()
 
 
+def fichiers_locaux(fiche):
+    """Où sont, sur ce PC, le programme, les poids et le projecteur d'images du modèle local : ({nom: chemin},
+    [noms introuvables]). config.json peut les remplacer (vision_programme, vision_poids, vision_projecteur) :
+    changer de version du modèle ou du moteur ne demande pas de toucher à modeles.json."""
+    def chemin(cle):
+        v = separateurs(str(C.get("vision_" + cle) or fiche.get(cle) or ""))
+        return v if not v or os.path.isabs(v) else os.path.join(C["local"], v)
+    f = {cle: chemin(cle) for cle in ("programme", "poids", "projecteur")}
+    return f, [cle for cle, v in f.items() if not v or not os.path.isfile(v)]
+
+
 def modele_local():
-    """(identifiant, fiche) du modèle de vision local utilisable, ou (None, raison)."""
-    if simulation.active():
+    """(identifiant, fiche) du modèle de vision local utilisable, ou (None, raison). En simulation le modèle est
+    simulé, sauf si la configuration demande le vrai lanceur (simulation_vision_locale = « reel », pour les tests)."""
+    if simulation.active() and C.get("simulation_vision_locale") != "reel":
         return ("vision_simulee", {"nom": "vision simulée", "moteur": "simulation"}) \
             if C.get("simulation_vision_locale") else (None, "modèle local non installé (simulation)")
     ident = registre.recommande("vision")
     if not ident:
-        fiches = registre.du_type("vision")
-        return None, ("modèle local non installé : " + next(iter(fiches.values())).get("forces", "")
-                      if fiches else "aucun modèle de vision local dans modeles.json")
-    return ident, registre.entree(ident)
+        return None, "aucun modèle de vision local disponible dans modeles.json"
+    fiche = registre.entree(ident)
+    chemins, manquants = fichiers_locaux(fiche)
+    if manquants:
+        return None, ("modèle local non installé sur ce PC : " + ", ".join(
+            f"{cle} introuvable ({chemins[cle] or 'chemin non donné'})" for cle in manquants))
+    return ident, fiche
 
 
 def etat():
@@ -275,14 +290,38 @@ def _sujet(t):
     return str(sujet or q.get("description") or q.get("prompt_brut") or r.get("prompt") or t.get("titre") or "")[:600]
 
 
-def _contexte(t, images):
+PROJET_DU_JEU = "pacte_de_cendre"  # la grille du contrôle (credits_api) est écrite pour ce projet
+
+
+def regles_du_projet(p, type_="", images=()):
+    """Ce que le contrôleur doit savoir du projet et de l'Atelier pour ne pas inventer de défauts : le style du
+    PROJET (la grille commune parle du jeu, elle ne vaut pas pour « Essais libres »), et ce qui est voulu."""
+    r = []
+    if p and p.get("id") != PROJET_DU_JEU:
+        blocs = projets.prompts_bruts(p).get("blocs")
+        style = str((blocs if isinstance(blocs, dict) else {}).get("style") or "").strip()
+        r.append(f"Ce résultat appartient au projet « {p.get('nom') or p.get('id')} », qui n'est PAS le jeu Pacte de "
+                 "Cendre : ne juge ni le style anime ni les règles du monde de ce jeu. "
+                 + (f"Style demandé pour ce projet : {style[:300]}." if style
+                    else "Aucun style n'est imposé : juge la qualité, pas le style."))
+    if type_ not in ("sol", "audio"):
+        r.append("Le fond blanc uni est voulu (l'Atelier travaille sur fond blanc) : ce n'est pas un défaut.")
+    if any(os.path.splitext(os.path.basename(str(f)))[0] == "reference" for f in images) and len(images) > 1:
+        r.append("L'image de référence doit montrer le sujet seul et entier, sans sol, sans décor et sans ombre "
+                 "portée : un sol ou un décor dans la référence est un défaut à signaler.")
+    return " ".join(r)
+
+
+def _contexte(t, images, p=None):
     noms = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in images)
     genre = {"image": "image générée", "sol": "texture de sol répétable (la seconde image la montre posée 3 × 3 : "
              "chercher les coutures)", "modele3d": "modèle 3D", "tout_en_un": "modèle 3D d'un sujet du jeu",
              "squelette": "modèle 3D avec squelette", "parties": "modèle 3D découpé en parties"}.get(t["type"], t["type"])
+    if p is not None and p.get("id") != PROJET_DU_JEU:
+        genre = genre.replace(" d'un sujet du jeu", "")
     return (f"Résultat de l'Atelier IA : {genre}. Images montrées : {noms}."
             + (" La première est l'image de référence, les autres sont des vues du modèle 3D." if "reference" in noms
-               and len(images) > 1 else ""))
+               and len(images) > 1 else "") + " " + regles_du_projet(p, t["type"], images)).strip()
 
 
 # ------------------------------------------------------------------ le contrôle
@@ -419,7 +458,7 @@ def _boucle():
 def _controler_travail(t):
     reglage = reglages()["controle"]
     p = projets.charger(t["projet"])
-    verdicts = [controler(p, cle, images, _sujet(t), _contexte(t, images), t["id"], reglage, force=False,
+    verdicts = [controler(p, cle, images, _sujet(t), _contexte(t, images, p), t["id"], reglage, force=False,
                           temoins=temoins(t.get("resultat"), images))
                 for cle, images in cibles(t["type"], t.get("resultat"))]
     from . import file

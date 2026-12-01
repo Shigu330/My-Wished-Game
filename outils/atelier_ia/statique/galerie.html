@@ -177,7 +177,7 @@ function filtrer() {
   const frag = document.createDocumentFragment();
   visibles.forEach((x, i) => {
     const d = document.createElement('div'); d.className = 'el';
-    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
+    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
       `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small></div>`;
     d.onclick = () => ouvrir(i);
     frag.appendChild(d);
@@ -185,6 +185,15 @@ function filtrer() {
   g.appendChild(frag);
   $('vide').hidden = visibles.length > 0;
   compter();
+}
+
+// Une vignette qui ne vient pas : un second essai (elle était peut-être en cours de fabrication), puis une case
+// « pas d'aperçu » avec la raison au survol, jamais une case blanche sans explication.
+function vignetteRatee(img) {
+  if (!img.dataset.essai) { img.dataset.essai = '1'; setTimeout(() => { img.src = img.src.split('&essai=')[0] + '&essai=' + Date.now(); }, 1500); return; }
+  const d = document.createElement('div'); d.className = 'son'; d.style.fontSize = '13px'; d.textContent = 'pas d\'aperçu';
+  fetch(img.src).then(r => r.json()).then(j => { d.title = j.detail || ''; }).catch(() => {});
+  img.replaceWith(d);
 }
 
 // Orientation : chaque modèle est tourné (attribut orientation de model-viewer = roulis, tangage, lacet ; appliqué

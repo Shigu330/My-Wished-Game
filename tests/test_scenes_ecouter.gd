@@ -85,14 +85,20 @@ func _process(_d: float) -> bool:
 			h._actualiser_action()
 			verifier("Le HUD montre « Écouter · Aren et Kael »", str(h._action_texte.text) == "Écouter · %s et %s" % [P.nom_heros("aren"), P.nom_heros("kael")], str(h._action_texte.text))
 		verifier("Le HUD prend les invites : pas d'invite 3D en double", Pnj.invites_hud)
-		_lieu.get_parent()._dissiper_spectres(_lieu)
+		# Écouter pour de vrai : l'action du lieu (celle que lance Interagir).
+		_lieu.action.call()
 		n = 0
 	if _etape == 1 and n == 70:
 		_etape = 2
 		verifier("Écouter dissipe les formes spectrales", _spectres(_lieu).is_empty() and _lieu.get_node_or_null("TitreScene") == null)
 		verifier("Le lieu reste (on peut encore lui parler)", is_instance_valid(_lieu))
+		verifier("La scène est notée comme vue", P.drapeaux.get("scene_palier_etage_2", false))
+		var b = get_first_node_in_group("boite_dialogue")
+		verifier("La scène se joue (dialogue ouvert)", b != null and b.est_ouverte())
+		if b:
+			b.visible = false
+			b.termine.emit()
 		# Changement de zone : le nouveau HUD arrive avant que l'ancien parte.
-		P.drapeaux["scene_palier_etage_2"] = true
 		var z2: Node3D = load("res://scenes/etages/etage_2.tscn").instantiate()
 		root.add_child(z2)
 		_zone.queue_free()
