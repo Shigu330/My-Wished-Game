@@ -80,8 +80,8 @@ def test_chaque_resultat_porte_son_verdict(atelier):
         cles.append(v["cle"])
     assert cles[0].startswith("image:") and cles[1].startswith("sol:") and cles[2].startswith("3d:")
     # Un modèle 3D est montré par son image de référence et ses quatre vues.
-    vues = atelier.appel("GET", "/api/controles")[cles[2]]["empreinte"]
-    assert [x.split(":")[0] for x in vues.split("|")] == ["reference.png", "face.png", "dos.png", "profil.png", "dessus.png"]
+    assert atelier.appel("GET", "/api/controles")[cles[2]]["images"] == [
+        "reference.png", "face.png", "dos.png", "profil.png", "dessus.png"]
     apres = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]
     assert apres["appels"] == avant + 4 and apres["depense"] > 0, "chaque contrôle est compté dans l'enveloppe"
     # Le journal des crédits simulés reste dans le dossier d'essai, jamais dans le dépôt ni dans le vrai mois.
@@ -105,6 +105,35 @@ def test_refaire_une_brique_ne_repaie_pas_le_controle_du_modele(atelier):
     assert t2["controle"]["vision"]["demande"] == t["id"], "le verdict gardé est celui du premier contrôle"
     assert t2["controle"]["vision"]["empreinte"] == date["empreinte"]
     assert atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == avant
+    # Refaire la FORME, c'est un autre modèle : il est regardé de nouveau.
+    forme = attendre_vision(atelier, atelier.reussir("tout_en_un", reprendre=ident, etapes=["3d"], suite=False,
+                                                     params={"graine": 5})["id"])
+    assert forme["controle"]["vision"]["demande"] == forme["id"], "la forme refaite est regardée"
+    avant = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
+    with open(forme["resultat"]["glb"], "ab") as f:  # le faux moteur rend toujours la même forme : on la marque
+        f.write(b"    ")
+    t3 = attendre_vision(atelier, atelier.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)["id"])
+    assert t3["controle"]["vision"]["demande"] == t3["id"] and t3["controle"]["vision"]["empreinte"] != date["empreinte"]
+    assert atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == avant + 1
+
+
+def test_empreinte_par_le_contenu_pas_par_la_date(tmp_path):
+    """Sous Windows, le test ci-dessus échouait : les vues d'un sujet sont recalculées à chaque passage, leur date
+    changeait, et le modèle était contrôlé (et payé) de nouveau alors que rien n'avait changé."""
+    from noyau import vision
+    a = tmp_path / "face.png"
+    a.write_bytes(b"une vue")
+    avant = vision._empreinte([str(a)])
+    os.utime(a, (1, 1))
+    assert vision._empreinte([str(a)]) == avant, "même contenu, autre date : même empreinte"
+    a.write_bytes(b"une autre vue")
+    assert vision._empreinte([str(a)]) != avant
+    assert vision._empreinte([str(tmp_path / "absente.png")]) == "absente.png:absent"
+    glb, ref = tmp_path / "m.glb", tmp_path / "reference.png"
+    glb.write_bytes(b"glb"), ref.write_bytes(b"ref")
+    r = {"cle": "3d:m", "glb": str(glb), "reference": str(ref)}
+    assert vision.temoins(r, [str(a)]) == [str(ref), str(glb)], "un modèle 3D se reconnaît à son fichier, pas à ses vues"
+    assert vision.temoins({"images": [str(a)]}, [str(a)]) == [str(a)]
 
 
 def test_controler_maintenant_un_element(atelier):

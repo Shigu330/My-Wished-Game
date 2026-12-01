@@ -61,7 +61,8 @@ def faire(t, p):
     verdict = vision.noter(p, q["cle"], dict(v, fait=True, fournisseur="local", modele=fiche.get("nom") or ident,
                                              cout=0.0, demande=q.get("pour") or "", demande_controle=t["id"],
                                              reglage=vision.reglages()["controle"],
-                                             empreinte=vision._empreinte(images)))
+                                             images=[os.path.basename(f) for f in images],
+                                             empreinte=q.get("empreinte") or vision._empreinte(images)))
     if q.get("pour"):
         file.noter_vision(q["pour"], [q["cle"]] if not file.cles_vision(q["pour"]) else None)
     return {"vision": verdict, "cle": q["cle"]}, "Contrôle local : " + vision.resume(verdict)

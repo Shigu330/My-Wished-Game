@@ -12,6 +12,7 @@ Le contrôle se fait APRÈS le travail, à part : il ne retarde aucune demande e
 l'API, il part tout de suite (il n'utilise pas la carte). Par le modèle local, c'est une demande « controle_vision »
 de la file, servie après tout le reste : la carte reste à un seul modèle à la fois. Chaque élément de la Galerie porte
 ensuite sa note et ses défauts, ou « non contrôlé » avec la raison (`controles.json` du projet)."""
+import hashlib
 import os
 import queue
 import sys
@@ -145,16 +146,28 @@ def controles(p):
     return v if isinstance(v, dict) else {}
 
 
-def _empreinte(images):
-    """Ce qui a été regardé : si un fichier change (élément refait), l'ancien verdict ne vaut plus."""
+def _empreinte(fichiers):
+    """Ce qui a été regardé, par son CONTENU : si un fichier change (élément refait), l'ancien verdict ne vaut plus ;
+    s'il est seulement réécrit à l'identique (vues recalculées à chaque passage), il vaut toujours."""
     out = []
-    for f in images:
+    for f in fichiers:
         try:
-            s = os.stat(f)
-            out.append(f"{os.path.basename(f)}:{s.st_size}:{int(s.st_mtime)}")
+            h = hashlib.sha1()
+            with open(f, "rb") as fic:
+                for bloc in iter(lambda: fic.read(1 << 20), b""):
+                    h.update(bloc)
+            out.append(f"{os.path.basename(str(f))}:{h.hexdigest()[:16]}")
         except OSError:
             out.append(os.path.basename(str(f)) + ":absent")
     return "|".join(out)
+
+
+def temoins(r, images):
+    """Les fichiers qui disent si un résultat a changé. Pour un modèle 3D : le modèle lui-même et son image de
+    référence (ses vues sont recalculées à chaque passage, même quand on ne refait que ses sons)."""
+    if isinstance(r, dict) and str(r.get("cle") or "").startswith("3d:") and os.path.isfile(str(r.get("glb") or "")):
+        return [f for f in (r.get("reference"), r["glb"]) if f and os.path.isfile(str(f))]
+    return list(images)
 
 
 def noter(p, cle, verdict):
@@ -235,13 +248,14 @@ def _contexte(t, images):
 
 
 # ------------------------------------------------------------------ le contrôle
-def controler(p, cle, images, description="", contexte="", demande="", reglage=None, force=True):
+def controler(p, cle, images, description="", contexte="", demande="", reglage=None, force=True, temoins=None):
     """Contrôle un élément maintenant et range le verdict. Ne lève jamais d'exception.
     Rend le verdict : {fait, ok, note, defauts, resume, fournisseur, modele, cout} ou {fait: False, raison, cause}.
     Sans `force`, un élément déjà contrôlé dont les fichiers n'ont pas changé garde son verdict (refaire seulement
     les sons d'un sujet ne repaie pas le contrôle de son modèle)."""
     reglage = reglage or reglages()["controle"]
-    base = {"demande": demande, "empreinte": _empreinte(images), "reglage": reglage}
+    base = {"demande": demande, "empreinte": _empreinte(temoins or images), "reglage": reglage,
+            "images": [os.path.basename(str(f)) for f in images]}
     if not force and reglage != "desactive":
         ancien = controles(p).get(cle)
         if isinstance(ancien, dict) and ancien.get("fait") and ancien.get("empreinte") == base["empreinte"]:
@@ -256,7 +270,7 @@ def controler(p, cle, images, description="", contexte="", demande="", reglage=N
             if c is None:
                 v = {"fait": False, "raison": _credits["raison"], "cause": "module_absent"}
             else:
-                _local.cible = {"projet": p["id"], "cle": cle, "demande": demande}
+                _local.cible = {"projet": p["id"], "cle": cle, "demande": demande, "empreinte": base["empreinte"]}
                 try:
                     v = c.controle_visuel([str(f) for f in images], description, usage=USAGES["controle"],
                                           contexte=contexte, mode=MODE_CREDITS[reglage])
@@ -282,7 +296,8 @@ def _controle_local(images, description="", usage="", contexte=""):
     from . import file
     numero = file.ajouter("controle_vision", "Contrôle par vision : " + cible["cle"],
                           {"images": [str(i) for i in images], "description": description, "contexte": contexte,
-                           "cle": cible["cle"], "pour": cible.get("demande") or "", "modele_vision": ident},
+                           "cle": cible["cle"], "pour": cible.get("demande") or "", "modele_vision": ident,
+                           "empreinte": cible.get("empreinte") or ""},
                           cible["projet"], "Atelier")
     return {"fait": False, "raison": f"en file : le modèle local passera après les travaux (demande {numero})",
             "cause": "en_file", "demande_controle": numero}
@@ -313,7 +328,8 @@ def _boucle():
 def _controler_travail(t):
     reglage = reglages()["controle"]
     p = projets.charger(t["projet"])
-    verdicts = [controler(p, cle, images, _sujet(t), _contexte(t, images), t["id"], reglage, force=False)
+    verdicts = [controler(p, cle, images, _sujet(t), _contexte(t, images), t["id"], reglage, force=False,
+                          temoins=temoins(t.get("resultat"), images))
                 for cle, images in cibles(t["type"], t.get("resultat"))]
     if verdicts:
         from . import file
