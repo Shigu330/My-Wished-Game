@@ -1,0 +1,34 @@
+{
+	"_note": "Détection de la faune de la carte, par espèce (SUIVI P-90). vue : portée en mètres et demi-angle du cône en degrés (180 = tout autour) ; de dos, hors du cône, la bête ne voit rien. ouie : portée quand le héros court ; « ouie_marche » de cette portée quand il marche ; rien s'il est immobile. odorat : portée tout autour (pas de vent). Le contact lance toujours le combat. Plancher de difficulté : de face, un prédateur voit au moins à 7,5 m et une proie à 6 m.",
+	"regles": {
+		"ouie_marche": 0.5,
+		"vitesse_course": 3.0,
+		"vitesse_immobile": 0.2,
+		"plancher_vue_predateur": 7.5,
+		"plancher_vue_autre": 6.0
+	},
+	"defaut": {"vue": 7.5, "angle": 60, "ouie": 4.0, "odorat": 0.0},
+	"especes": {
+		"renard_roux": {"vue": 8.0, "angle": 70, "ouie": 6.0, "odorat": 3.0},
+		"milan_noir": {"vue": 12.0, "angle": 80, "ouie": 3.0, "odorat": 0.0},
+		"taureau": {"vue": 7.5, "angle": 75, "ouie": 4.0, "odorat": 3.0},
+		"aigle_royal": {"vue": 14.0, "angle": 80, "ouie": 3.0, "odorat": 0.0},
+		"martinet_noir": {"vue": 8.0, "angle": 90, "ouie": 3.0, "odorat": 0.0},
+		"chouette_effraie": {"vue": 9.0, "angle": 55, "ouie": 9.0, "odorat": 0.0},
+		"hermine": {"vue": 6.0, "angle": 80, "ouie": 6.0, "odorat": 4.0},
+		"bouc": {"vue": 8.0, "angle": 140, "ouie": 5.0, "odorat": 3.0},
+		"anguille_electrique": {"vue": 6.0, "angle": 60, "ouie": 2.0, "odorat": 0.0},
+		"loutre": {"vue": 6.0, "angle": 70, "ouie": 5.0, "odorat": 4.0},
+		"rainette": {"vue": 6.0, "angle": 90, "ouie": 3.0, "odorat": 0.0},
+		"heron_cendre": {"vue": 10.0, "angle": 80, "ouie": 3.0, "odorat": 0.0},
+		"cerf_elaphe": {"vue": 8.0, "angle": 140, "ouie": 7.0, "odorat": 5.0},
+		"paresseux": {"vue": 6.0, "angle": 60, "ouie": 2.0, "odorat": 2.0},
+		"ecureuil_roux": {"vue": 7.0, "angle": 100, "ouie": 5.0, "odorat": 0.0},
+		"tortue": {"vue": 6.0, "angle": 70, "ouie": 2.0, "odorat": 3.0},
+		"blaireau": {"vue": 6.0, "angle": 60, "ouie": 4.0, "odorat": 6.0},
+		"pangolin": {"vue": 6.0, "angle": 60, "ouie": 4.0, "odorat": 6.0},
+		"loup_gris": {"vue": 9.0, "angle": 75, "ouie": 6.0, "odorat": 5.0},
+		"ours_brun": {"vue": 7.5, "angle": 60, "ouie": 5.0, "odorat": 6.0},
+		"sanglier": {"vue": 7.5, "angle": 50, "ouie": 5.0, "odorat": 4.0}
+	}
+}

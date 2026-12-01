@@ -14,6 +14,8 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Butin := preload("res://scripts/systeme/butin.gd")
+const Qualite := preload("res://scripts/systeme/qualite.gd")
+const Infobulle := preload("res://scripts/interface/infobulle.gd")
 
 var id_boutique := ""
 var _vente := false
@@ -228,13 +230,21 @@ func _remplir() -> void:
 		var o := objet(str(id))
 		var prix := prix_revente(id) if _vente else prix_achat(id)
 		var b := Button.new()
+		var equipe: Array = Partie.equipe_active()
+		Infobulle.sur_bouton(b, Infobulle.objet(str(id), str(equipe[0]) if not equipe.is_empty() else ""), Qualite.couleur(str(id)))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%s   ·   %s   ·   possédé : %d" % [o.get("nom", id), ("%d Éclats" % prix) if _vente else nom_monnaie(prix), int(Partie.inventaire.get(id, 0))]
+		var ilvl := Qualite.ilvl(str(id))
+		b.text = "%s%s  ·  %s  ·  possédé %d" % [o.get("nom", id), ("  ·  ilvl %d" % ilvl) if ilvl >= 0 else "",
+			("%d Éclats" % prix) if _vente else nom_monnaie(prix), int(Partie.inventaire.get(id, 0))]
 		b.icon = Icones.objet(str(id))
 		b.add_theme_constant_override("icon_max_width", 40)
 		b.custom_minimum_size.y = 46
+		# Le nom prend la couleur de sa qualité ; grisé (mais teinté) si on n'a pas de quoi payer.
+		var qc := Qualite.couleur(str(id))
 		if not _vente and solde() < prix:
-			b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.7))
+			qc = Color(qc.lerp(Charte.couleur("brume"), 0.6), 0.7)
+		for etat in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+			b.add_theme_color_override(etat, qc if etat == "font_color" else qc.lightened(0.15))
 		b.focus_entered.connect(func():
 			_sel = id
 			_montrer(id))
@@ -252,7 +262,9 @@ func _montrer(id: String) -> void:
 	var o := objet(id)
 	var t: String = Icones.bb_objet(id, 112)
 	t = ("[center]%s[/center]\n" % t) if t != "" else ""
-	t += "[b]%s[/b]\n\n%s\n\n" % [o.get("nom", id), o.get("desc", "")]
+	var ilvl := Qualite.ilvl(id)
+	t += "[b][color=#%s]%s[/color][/b]\n[color=#%s]%s[/color]%s\n\n%s\n\n" % [Qualite.hexa(id), o.get("nom", id), Qualite.hexa(id), Qualite.nom(id),
+		(" · ilvl %d (%s)" % [ilvl, Qualite.detail_ilvl(id)]) if ilvl >= 0 else "", o.get("desc", "")]
 	if _vente:
 		t += "Revente : [b]%d Éclats[/b] (%d %% du prix de %d)." % [prix_revente(id), int(round(part_revente() * 100.0)), int(o.get("prix", 0))]
 	else:

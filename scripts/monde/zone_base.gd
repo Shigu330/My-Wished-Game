@@ -906,9 +906,9 @@ func surprise_contre(_id: String) -> bool:
 
 ## Une bête de la faune touche le héros : combat contre elle (false si impossible pour l'instant).
 func lancer_rencontre(id: String, groupe: String) -> bool:
-	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
-	if h == null or Partie.sans_rencontres or Partie.en_repit() or h.bloque or get_tree().paused:
+	if not rencontre_possible():
 		return false
+	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
 	h.bloque = true
 	Partie.combat_surprise = false
 	Partie.lancer_combat(get_tree(), chemin_scene(), h.global_position, id, groupe)
@@ -989,14 +989,46 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	else:
 		_ronde_ennemi(ennemi, perso, pos)
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
-		if corps_touche.is_in_group("heros") and heros and not Partie.sans_rencontres and not Partie.en_repit():
-			var ronde: Tween = ennemi.get_meta("ronde", null)
-			if ronde:
-				ronde.kill()
-			zone_contact.set_deferred("monitoring", false)
-			heros.bloque = true
-			Partie.combat_surprise = surprise_contre(id)
-			Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, id, groupe))
+		if corps_touche.is_in_group("heros"):
+			_contact_ennemi(ennemi, zone_contact, id, groupe))
+
+
+## Le héros touche un ennemi de la carte : le contact lance toujours le combat (SUIVI P-89).
+## Si une rencontre est impossible pour l'instant (répit d'après combat, dialogue, pause, rencontres
+## coupées), on attend : le combat part dès que c'est permis, si le héros touche toujours l'ennemi.
+## Avant, le contact était perdu : le héros restait collé à l'ennemi sans combat (body_entered ne se
+## redéclenche pas tant qu'on ne ressort pas de la zone).
+func _contact_ennemi(ennemi: Node3D, zone_contact: Area3D, id: String, groupe: String) -> void:
+	if zone_contact.has_meta("contact_en_attente"):
+		return
+	zone_contact.set_meta("contact_en_attente", true)
+	while not rencontre_possible():
+		if not is_inside_tree() or not is_instance_valid(zone_contact) or not zone_contact.is_inside_tree():
+			if is_instance_valid(zone_contact):
+				zone_contact.remove_meta("contact_en_attente")
+			return
+		await get_tree().physics_frame
+	if not is_instance_valid(zone_contact):
+		return
+	zone_contact.remove_meta("contact_en_attente")
+	if not zone_contact.is_inside_tree() or not zone_contact.monitoring or not zone_contact.overlaps_body(heros):
+		return
+	if is_instance_valid(ennemi) and ennemi.has_meta("ronde"):
+		var ronde: Tween = ennemi.get_meta("ronde")
+		if ronde:
+			ronde.kill()
+	zone_contact.set_deferred("monitoring", false)
+	heros.bloque = true
+	Partie.combat_surprise = surprise_contre(id)
+	Partie.lancer_combat(get_tree(), chemin_scene(), heros.global_position, id, groupe)
+
+
+## Une rencontre peut-elle se lancer maintenant ? (même règle pour la faune, les rondes et les ennemis de la carte)
+func rencontre_possible() -> bool:
+	if not is_inside_tree():
+		return false
+	var h: Node = heros if heros != null else get_tree().get_first_node_in_group("heros")
+	return h != null and not Partie.sans_rencontres and not Partie.en_repit() and not h.bloque and not get_tree().paused
 
 
 ## Ronde d'un ennemi de la carte : un aller-retour de 3 m de chaque côté, raccourci pour ne pas
@@ -2506,6 +2538,7 @@ func _foyer_lit(pos: Vector3) -> void:
 		"De la paille fraîche, une couverture qui sent la fumée. Chez toi.",
 		"Le groupe dort quelques heures. Les blessures se referment. La partie est sauvegardée.",
 	]), pos + Vector3(0.0, 0.0, -1.4), "E : dormir", func():
+		Partie.drapeaux["a_dormi_foyer"] = true
 		Partie.reposer()
 		Partie.sauver(chemin_scene(), heros.global_position), 1.0)
 

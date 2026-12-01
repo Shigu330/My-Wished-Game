@@ -28,6 +28,10 @@ Chaque dossier a son fichier SOURCES.txt avec, pour chaque fichier, son nom d'or
 | assets/textures/sol/ | Textures de sol | CC0 | [assets/textures/sol/SOURCES.txt](assets/textures/sol/SOURCES.txt) |
 | assets/ui/polices/ | Polices Marcellus, Source Sans 3, Barlow Semi Condensed, Alegreya | SIL OFL 1.1 | [OFL.txt](assets/ui/polices/OFL.txt) |
 | assets/ui/objets/, assets/ui/illustrations/ | Icônes d'objets et illustrations : générées par Claude en local avec FLUX.1 [schnell] (Black Forest Labs), Z-Image-Turbo (Tongyi-MAI, Alibaba) ou Qwen-Image avec la LoRA Qwen-Image-Lightning (Alibaba, lightx2v), tous sous licence Apache 2.0 ; le modèle de chaque groupe est le champ « modele » des lots | Apache 2.0 (modèles) | [tests/ia/lot_pilote.json](tests/ia/lot_pilote.json) |
+| assets/ui/competences/ | Icônes des compétences : générées par Claude en local avec Z-Image-Turbo (Tongyi-MAI, Alibaba), sous licence Apache 2.0 ; prompts et modèle dans les lots | Apache 2.0 (modèle), images à nous | [assets/ui/competences/SOURCES.txt](assets/ui/competences/SOURCES.txt) |
+| assets/ui/marque/ | Écran de démarrage, composé pour le jeu (police Marcellus, SIL OFL) | à nous | [assets/ui/marque/SOURCES.txt](assets/ui/marque/SOURCES.txt) |
+| assets/cartes/ | Cartes des étages, rendues par le moteur depuis les niveaux du jeu (tests/generer_cartes.gd) | à nous | [assets/cartes/SOURCES.txt](assets/cartes/SOURCES.txt) |
+| assets/animations/ | Animations Universal Animation Library (Standard), Quaternius ; table des os faite pour le jeu | CC0 | [assets/animations/SOURCES.txt](assets/animations/SOURCES.txt) |
 | donnees/icones.json | Icônes des altérations, des stats et des repères — game-icons.net (Lorc, Delapouite, Carl Olsen, Sbed ; Zeromancer) | CC BY 3.0, CC0 | [donnees/SOURCES.txt](donnees/SOURCES.txt) |
 | assets/vfx/binbun/ | Effets de sorts et de combat (Binbun FX) | CC0 | [assets/vfx/binbun/SOURCES.txt](assets/vfx/binbun/SOURCES.txt) |
 | addons/vrm, addons/Godot-MToon-Shader | Lecture des personnages VRM | MIT | LICENSE dans chaque dossier |

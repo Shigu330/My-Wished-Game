@@ -1,0 +1,9 @@
+Icônes des compétences (241 fichiers .webp), faites pour le jeu.
+
+Générées par Claude en local, sur le PC du projet, avec Z-Image-Turbo (Tongyi-MAI, Alibaba),
+modèle sous licence Apache 2.0 : les images produites appartiennent au projet.
+Les prompts, la taille (192 × 192, générées en 768 × 768) et le modèle de chaque groupe sont dans
+tests/ia/lot_competences.json (champ « modele » : zimage).
+Tranches du 29/11 et du 30/11 (commits « IA : icônes de compétences, tranche 1/5 » à « 5/5 »,
+puis rune_de_garde refaite le 30/11).
+Licence : à nous. Aucune image d'un autre jeu ni d'un auteur tiers n'a servi d'entrée.

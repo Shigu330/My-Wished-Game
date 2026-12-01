@@ -35,6 +35,14 @@ func _initialize() -> void:
 		if _options.has("seul") and nom != _options.seul:
 			continue
 		var chemin: String = DOSSIER.path_join(fichier)
+		# Un test qui ne pose pas Partie.sans_sauvegarde peut écrire la partie du joueur (SUIVI AU-0) :
+		# il n'est pas lancé, et le lanceur échoue.
+		if not protege_sauvegarde(chemin):
+			echecs.append("%s (ne pose pas Partie.sans_sauvegarde = true : jamais lancé)" % nom)
+			lignes.append([nom, "ÉCHEC : ne pose pas sans_sauvegarde", 0, 1, 0, 0.0])
+			total.echecs += 1
+			print("%-32s %s" % [nom, "ÉCHEC : ne pose pas Partie.sans_sauvegarde = true"])
+			continue
 		var sans_fenetre := _sans_fenetre(chemin)
 		if not sans_fenetre and not fenetre:
 			lignes.append([nom, "à lancer avec fenêtre (--fenetre, sur le PC)", 0, 0, 0, 0.0])
@@ -84,6 +92,13 @@ func _fichiers() -> PackedStringArray:
 			l.append(f)
 	l.sort()
 	return l
+
+
+## Le test pose-t-il « sans_sauvegarde = true » (Partie) dans son code ? Sinon il risque d'écrire
+## la vraie sauvegarde, et ses copies de secours, à la place du joueur.
+static func protege_sauvegarde(chemin: String) -> bool:
+	var re := RegEx.create_from_string("(?m)^[^#\\n]*sans_sauvegarde\\s*=\\s*true")
+	return re.search(FileAccess.get_file_as_string(chemin)) != null
 
 
 ## Un test se lance sans fenêtre si la ligne « ## Lancer : » de son en-tête contient --headless.

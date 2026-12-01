@@ -517,6 +517,7 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 	b.set("groupe", groupe)
 	b.set("points", points)
 	b.set("temperament", temperament)
+	b.set("espece", animal)
 	b.set("vole", volant)
 	b.set("vitesse", 1.8 if volant else (1.4 if temperament != "predateur" else 1.7))
 	# Nom et niveau, lisibles de près seulement.
