@@ -36,9 +36,46 @@ var _lance := false
 var _t := 0.0
 
 
+## Distance de contact (centre à centre, à plat) : au moins CONTACT, plus pour une grande bête dont le
+## corps toucherait le héros avant que les centres soient à 1,1 m (SUIVI P-89 : ours, loups, taureaux
+## collés au héros sans combat).
+var contact := CONTACT
+const RAYON_HEROS := 0.4
+
+
 func _ready() -> void:
 	_h.randomize()
 	_pause = _h.randf_range(0.0, 3.0)
+	# Plafond : une boîte de maillage mal réglée ne doit pas lancer un combat à 4 m.
+	contact = clampf(demi_longueur(modele, self) + RAYON_HEROS, CONTACT, 2.6)
+
+
+## Plus grande demi-étendue à plat (x ou z) des maillages du modèle, dans le repère de « repere ».
+static func demi_longueur(m: Node3D, repere: Node3D) -> float:
+	if m == null or repere == null:
+		return 0.0
+	var demi := 0.0
+	var inv := repere.global_transform.affine_inverse() if repere.is_inside_tree() else Transform3D.IDENTITY
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var gi := mi as MeshInstance3D
+		if gi.mesh == null:
+			continue
+		var t: Transform3D = (inv * gi.global_transform) if repere.is_inside_tree() else _vers(gi, repere)
+		var boite: AABB = t * gi.mesh.get_aabb()
+		for v in [boite.position, boite.end]:
+			demi = maxf(demi, maxf(absf(v.x), absf(v.z)))
+	return demi
+
+
+## Transformation de « n » dans le repère d'un ancêtre « repere », hors de l'arbre.
+static func _vers(n: Node3D, repere: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var x: Node = n
+	while x != null and x != repere:
+		if x is Node3D:
+			t = (x as Node3D).transform * t
+		x = x.get_parent()
+	return t
 
 
 func _jouer(role: String, vit := 1.0) -> void:
@@ -82,7 +119,7 @@ func _process(delta: float) -> void:
 	if _heros != null:
 		ecart = global_position - _heros.global_position
 		ecart.y = 0.0
-		if ecart.length() < CONTACT and zone and zone.has_method("lancer_rencontre"):
+		if ecart.length() < contact and zone and zone.has_method("lancer_rencontre"):
 			if zone.lancer_rencontre(id_rencontre, groupe):
 				_lance = true
 				_jouer("Idle")
