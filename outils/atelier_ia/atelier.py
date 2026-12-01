@@ -32,6 +32,10 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       (l'avis de Claude, noté sous son nom ; « valide » est réservé à jonathan : --auteur jonathan ne sert qu'à
        transmettre un oui qu'il a écrit dans la conversation, avec sa phrase en --note)
   atelier.py prompts [--projet ID] [--mettre fichier.json]
+  atelier.py reglages [--controle api|local|desactive] [--prompts api|desactive]
+      (contrôle par vision de chaque résultat et descriptions traduites ; crédits restants, modèle local)
+  atelier.py controles [--projet ID] [--defauts]             (note et défauts de chaque élément, ou la raison)
+  atelier.py controle <cle> [--projet ID]                    (regarder de nouveau un élément de la Galerie)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -228,7 +232,7 @@ def _un(pos, quoi):
 
 COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
-             "prompts", "arreter", "redemarrer")
+             "prompts", "reglages", "controles", "controle", "arreter", "redemarrer")
 
 
 def cli(argv):
@@ -370,6 +374,17 @@ def cli(argv):
         if o.get("mettre"):
             return sortir(appel("PUT", "/api/prompts" + q_projet, _lire_json(o["mettre"])), lisible)
         return sortir(appel("GET", "/api/prompts" + q_projet), lisible)
+    if cmd == "reglages":
+        voulu = {k: o[k] for k in ("controle", "prompts") if k in o}
+        if voulu:
+            return sortir(appel("PUT", "/api/reglages", dict(voulu, auteur=o.get("auteur", "Claude"))), lisible)
+        return sortir(appel("GET", "/api/reglages"), lisible)
+    if cmd == "controles":
+        q = urlencode(dict({k: o[k] for k in ("projet",) if k in o}, **({"defauts": 1} if o.get("defauts") else {})))
+        return sortir(appel("GET", "/api/controles?" + q), lisible)
+    if cmd == "controle":
+        cle = _un(pos, "la clé de Galerie (colonne « cle » de « atelier.py galerie »)")
+        return sortir(appel("POST", "/api/controles", {"projet": o.get("projet"), "cle": cle}, delai=180), lisible)
     if cmd in ("arreter", "redemarrer"):
         r = appel("POST", "/api/arret", {"mode": "maintenant" if o.get("maintenant") else "apres",
                                          "redemarrer": cmd == "redemarrer"})

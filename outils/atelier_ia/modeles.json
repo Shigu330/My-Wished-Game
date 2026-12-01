@@ -1,5 +1,5 @@
 {
- "_doc": "Registre des modèles d'IA de l'Atelier. Ajouter un modèle = ajouter une entrée ici (et, s'il demande une nouvelle façon de tourner, un « moteur » dans travaux/). Champs : nom, type (image, modele3d, squelette, musique, bruitage), moteur (code qui le fait tourner), licence, venv (dossier dans local\\), vram_go (pic mesuré, null = pas encore mesuré), temps_moyen_s (mis à jour tout seul après chaque travail), mesures (nombre de travaux mesurés), disponible, recommande (un par type), forces (une ligne affichée dans l'onglet).",
+ "_doc": "Registre des modèles d'IA de l'Atelier. Ajouter un modèle = ajouter une entrée ici (et, s'il demande une nouvelle façon de tourner, un « moteur » dans travaux/). Champs : nom, type (image, modele3d, squelette, musique, bruitage, parties, vision), moteur (code qui le fait tourner), licence, venv (dossier dans local\\), vram_go (pic mesuré, null = pas encore mesuré), temps_moyen_s (mis à jour tout seul après chaque travail), mesures (nombre de travaux mesurés), disponible, recommande (un par type), forces (une ligne affichée dans l'onglet).",
  "modeles": {
   "qwen_precis": {
    "nom": "Qwen-Image Lightning (précis)",
@@ -130,6 +130,21 @@
    "disponible": true,
    "recommande": false,
    "forces": "Complète chaque partie d’une découpe (Blender) : ce qui était caché par le corps est redessiné."
+  },
+  "qwen3_vl_8b": {
+   "nom": "Qwen3-VL 8B (contrôle par vision local)",
+   "type": "vision",
+   "moteur": "qwen3_vl",
+   "licence": "Apache 2.0 (dépôt QwenLM/Qwen3-VL ; fiche des poids à relire au moment de l'installation)",
+   "venv": "venv_vision",
+   "depot": "Qwen/Qwen3-VL-8B-Instruct",
+   "dossier_poids": "Qwen3-VL-8B-Instruct",
+   "vram_go": null,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": false,
+   "recommande": true,
+   "forces": "Pas encore installé : attend l'accord écrit de jonathan à la session du PC. Regarde plusieurs images à la fois, sans crédit API."
   },
   "quaternius": {
    "nom": "Squelettes Quaternius (Blender)",

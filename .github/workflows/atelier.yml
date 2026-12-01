@@ -6,11 +6,13 @@ on:
   pull_request:
     paths:
       - "outils/atelier_ia/**"
+      - "outils/credits_api/**"
       - ".github/workflows/atelier.yml"
   push:
     branches: [main]
     paths:
       - "outils/atelier_ia/**"
+      - "outils/credits_api/**"
       - ".github/workflows/atelier.yml"
   workflow_dispatch:
 

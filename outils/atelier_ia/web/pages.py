@@ -323,6 +323,12 @@ def document(f: str):
             "td{border:1px solid #444;padding:4px 8px}h1,h2,h3{color:#f0c070}</style>" + corps + "</html>")
 
 
+@routeur.get("/reglages", response_class=HTMLResponse)
+def page_reglages():
+    """Contrôle par vision et prompts : API, modèle local ou désactivé ; crédits restants (données : /api/reglages)."""
+    return _page("reglages.html")
+
+
 @routeur.get("/journal", response_class=HTMLResponse)
 def page_journal():
     """État, travaux en échec et journal du serveur : ce que montrait la fenêtre console (données : /api/journal)."""

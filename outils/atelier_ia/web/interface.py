@@ -207,7 +207,7 @@ def construire(quitter):
                                       "element": elem, "etage": etage})
                 sons = "\n".join(f"{s['nom']} | {s['prompt']} | {s['duree']}" for s in plan["sons"])
                 return (plan["etapes"], plan["squelette"], plan["modele_3d"], f"*{plan['raison_squelette']}*", sons,
-                        t_teu.prompt_de(plan, projets.charger(p)) if desc else "",
+                        t_teu.prompt_de(plan, projets.charger(p), traduire=True) if desc else "",
                         f"Temps estimé : **~{plan['estimation_s'] // 60} min**", True)
             entrees_crit = [u_desc, u_nature, u_mouv, u_taille, u_elem, u_etage, projet]
             u_propose = gr.State(False)  # vrai une fois « Proposer les étapes » cliqué : les champs ci-dessus comptent

@@ -29,7 +29,7 @@ import time
 import traceback
 import uuid
 
-from . import controle, journal, materiel, outils, projets, registre, simulation
+from . import controle, journal, materiel, outils, projets, registre, simulation, vision
 from .config import C
 from .outils import IMAGES, SANS_FENETRE
 from .stockage import ecrire_json, lire_json
@@ -39,8 +39,9 @@ FICHIER_STOP = os.path.join(C["projets"], "STOP")
 TYPE_MODELE = {"image": "image", "sol": "image", "modele3d": "modele3d", "squelette": "squelette",
                "musique": "musique", "bruitage": "bruitage",
                "parties": "parties"}  # type de travail -> type de modèle du registre
-ORIGINES = ("page", "Claude", "nuit", "lot")
-PRIORITE = {"page": 0, "Claude": 1, "lot": 2, "nuit": 2}  # plus petit = servi d'abord
+ORIGINES = ("page", "Claude", "nuit", "lot", "Atelier")
+# Plus petit = servi d'abord. « Atelier » : ses propres tâches de fond (contrôle par vision local), après tout le reste.
+PRIORITE = {"page": 0, "Claude": 1, "lot": 2, "nuit": 2, "Atelier": 3}
 FINAUX = ("fini", "échec", "annulé")
 REPRISES_MAX = 2
 
@@ -374,6 +375,51 @@ def relancer(ident):
     return ident
 
 
+def noter_vision(ident, cles=None):
+    """Le verdict du contrôle par vision arrive après la fin de la demande : il est recopié dans son contrôle (et
+    dans ses alertes s'il a trouvé des défauts), pour que le suivi d'un lot et la ligne de commande le voient.
+    `cles` : les éléments de la Galerie que la demande a produits (retenus pour les passages suivants). Les verdicts
+    sont relus dans `controles.json` du projet, seule source : l'ordre d'arrivée ne peut pas les mélanger."""
+    with verrou:
+        t = next((x for x in travaux if x["id"] == ident), None)
+        if t is None:
+            return False
+        c = dict(t.get("controle") or {"ok": True, "alertes": [], "details": {}})
+        cles = list(cles or c.get("vision_cles") or [])
+        if not cles:
+            return False
+        try:
+            vus = vision.controles(projets.charger(t["projet"]))
+        except Exception:
+            return False
+        verdicts = [vus[k] for k in cles if isinstance(vus.get(k), dict)]
+        if not verdicts:
+            return False
+        c["vision_cles"] = cles
+        c["vision"] = verdicts[0] if len(verdicts) == 1 else {
+            "fait": any(v.get("fait") for v in verdicts), "elements": verdicts,
+            "ok": all(v.get("ok", True) for v in verdicts if v.get("fait"))}
+        mauvais = [v for v in verdicts if v.get("fait") and v.get("ok") is False]
+        alertes = [a for a in c.get("alertes", []) if not a.startswith("vision : ")]
+        avait = len(alertes) != len(c.get("alertes", []))
+        c["alertes"] = alertes + ["vision : " + (f"{v.get('cle')} : " if len(verdicts) > 1 else "") + vision.resume(v)
+                                  + " · " + " ; ".join(v.get("defauts") or [])[:300] for v in mauvais]
+        if mauvais:
+            c["ok"] = False
+        elif avait and not alertes:
+            c["ok"] = True  # un nouveau regard ne trouve plus rien, et rien d'autre n'était signalé
+        t["controle"] = c
+        sauver()
+        _signaler()
+    return True
+
+
+def cles_vision(ident):
+    with verrou:
+        t = next((x for x in travaux if x["id"] == ident), None)
+        return list(((t or {}).get("controle") or {}).get("vision_cles") or [])
+
+
 def echecs(nombre=20):
     """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge)."""
     with verrou:
@@ -635,6 +681,11 @@ def _executer(t):
                 _actifs.pop(ident, None)
                 sauver()
                 _signaler()
+            if final["etat"] == "fini":  # contrôle par vision : à part, il ne retient ni ne casse la demande
+                try:
+                    vision.apres_travail(dict(t))
+                except Exception:
+                    traceback.print_exc()
 
 
 def _besoin_carte(t):

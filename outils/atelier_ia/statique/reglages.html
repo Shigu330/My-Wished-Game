@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Réglages — Atelier IA</title>
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060;--v:#5bb37a;--r:#d05a52}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 "Segoe UI",sans-serif}
+main{max-width:860px;margin:auto;padding:14px 18px 40px}
+h1{font-size:22px;margin:4px 0 2px;color:var(--or)}h2{font-size:16px;margin:0 0 6px;color:var(--or)}
+.sous{color:var(--doux);margin-bottom:14px}a{color:var(--or)}
+section{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+select{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:6px 10px;font:inherit;min-width:340px}
+.note{color:var(--doux);font-size:13.5px;margin:6px 0 0}.ok{color:var(--v)}.alerte{color:var(--r)}
+</style></head>
+<body><main>
+<h1>Réglages de l'Atelier</h1>
+<div class="sous">Ce qui se fait avec les crédits API, avec le modèle local de la carte graphique, ou pas du tout.
+ <a href="/tableau">Tableau de bord</a> · <a href="/galerie">Galerie</a> · <a href="/journal">Journal</a></div>
+<div id="zones"></div>
+<section><h2>Modèle local</h2><div id="local" class="note">…</div></section>
+<div id="msg" class="note"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const AIDE = {
+  controle: "Après chaque génération, un modèle regarde le résultat (l'image, ou les vues du modèle 3D) et note ses défauts. Le verdict s'affiche dans la Galerie. Il ne remplace pas ton avis : toi seul valides.",
+  prompts: "Ta description en français est traduite en anglais avant d'être envoyée au modèle d'image. Éteint au départ : à comparer d'abord sur quelques sujets. Sans crédit, la description part telle quelle, comme aujourd'hui."
+};
+function dessiner(d) {
+  const z = $('zones'); z.textContent = '';
+  Object.keys(d.noms).forEach(k => {
+    const s = document.createElement('section'), h = document.createElement('h2'), sel = document.createElement('select');
+    h.textContent = d.noms[k]; s.appendChild(h);
+    Object.entries(d.choix).filter(([v]) => (d.choix_de[k] || []).includes(v)).forEach(([v, texte]) => { const o = document.createElement('option'); o.value = v; o.textContent = texte; sel.appendChild(o); });
+    sel.value = d.reglages[k];
+    sel.onchange = () => enregistrer({[k]: sel.value});
+    s.appendChild(sel);
+    const aide = document.createElement('div'); aide.className = 'note'; aide.textContent = AIDE[k] || ''; s.appendChild(aide);
+    const c = document.createElement('div'); c.className = 'note';
+    const u = (d.credits.usages || {})[k];
+    if (!d.credits.module) { c.className = 'note alerte'; c.textContent = 'Crédits API : ' + (d.credits.raison || 'module introuvable') + '.'; }
+    else if (u) c.textContent = `Crédits API de cet usage ce mois-ci : ${u.depense ?? 0} $ dépensés sur ${u.plafond} $ (${u.appels ?? 0} appels). Encore utilisable : ${u.disponible} $` + (u.disponible > u.plafond - (u.depense ?? 0) + 0.005 ? ' (avec la réserve des usages prioritaires).' : '.') + (d.credits.simulation ? ' MODE SIMULATION : rien n\'est réellement dépensé.' : '') + (d.credits.actif === false ? ' Tous les appels sont coupés.' : '');
+    s.appendChild(c);
+    z.appendChild(s);
+  });
+  const l = $('local');
+  l.className = 'note ' + (d.local.disponible ? 'ok' : '');
+  l.textContent = d.local.disponible ? `Installé : ${d.local.nom}. Il passe par la file de la carte graphique, après les travaux.` : (d.local.raison || 'non installé') + ' Tant qu\'il manque, le réglage « local » laisse les résultats « non contrôlés », et le réglage « API » s\'arrête quand l\'enveloppe est vide.';
+}
+async function charger() { dessiner(await (await fetch('/api/reglages')).json()); }
+async function enregistrer(valeurs) {
+  const r = await fetch('/api/reglages', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(valeurs)});
+  const j = await r.json().catch(() => ({}));
+  $('msg').textContent = r.ok ? 'Enregistré.' : 'Refusé : ' + (j.detail || r.status);
+  if (r.ok) dessiner(j);
+}
+charger();
+</script></body></html>

@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from PIL.PngImagePlugin import PngInfo
 
-from noyau import file, projets, registre, simulation
+from noyau import file, projets, registre, simulation, vision
 from noyau.config import C
 from noyau.outils import IMAGES, ecrire_infos, horodate
 
@@ -49,15 +49,15 @@ def format_de(nom):
     return FORMATS.get(NOMS_FORMATS.get(nom, nom), FORMATS["carre"])
 
 
-def prompt_image(p, desc, fmt):
-    return (desc or "").strip() + format_de(fmt)[2]
+def prompt_image(p, desc, fmt, traduire=False):
+    return vision.sujet_anglais((desc or "").strip(), "", appeler=traduire) + format_de(fmt)[2]
 
 
 def faire_image(t, p):
     q = t["params"]
     w, h, _ = format_de(q.get("format", "carre"))
     desc = q.get("description", "")
-    prompt = q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"))
+    prompt = q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"), traduire=True)
     neg = q.get("eviter") or projets.prompts(p).get("negatif_image", "")
     dossier = os.path.join(p["resultats"], "images")
     nombre = max(1, int(q.get("nombre", 1) or 1))
