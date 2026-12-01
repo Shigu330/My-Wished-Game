@@ -2,8 +2,12 @@
 Usage : blender -b --factory-startup --python-exit-code 1 -P animations.py -- modele.glb rapport.json
             [--reference animal.glb] [--images 8]
 
-Le sol est le plan z = 0 du fichier (là où le jeu pose le modèle). Pour chaque animation, sur N images :
-  sol     : enfoncement le plus fort sous le sol, en part de la hauteur du modèle au repos ;
+Le sol est le bas du modèle au repos : c'est là que le jeu le pose (il prend la boîte des maillages au repos), même
+quand la pose de repos est au-dessus du zéro du fichier (raton : « repos_sol »). Pour chaque animation, sur N images :
+  sol     : enfoncement le plus fort sous le sol, en part de la hauteur du modèle au repos, sans ce que la queue
+            fait toute seule (chaque sommet est pris à sa place la plus haute, queue animée ou os « Tail… » au
+            repos) : c'est ce que font le corps et les pattes ;
+  queue   : enfoncement le plus fort de la vraie pose, queue comprise (plus grand que « sol » : c'est la queue) ;
   flotte  : écart au sol le plus petit (un modèle qui ne touche jamais le sol pendant toute l'animation) ;
   decolle : écart au sol le plus grand (hauteur d'un saut : une information, pas un défaut) ;
   etire   : part des arêtes étirées de plus de 3 fois leur longueur au repos, à la pire image ;
@@ -62,6 +66,8 @@ def mesurer(fichier):
     bpy.context.view_layer.update()
     repos = points()
     haut = float(repos[:, 2].max() - repos[:, 2].min()) or 1.0
+    sol = float(repos[:, 2].min())
+    os_queue = [pb for pb in arm.pose.bones if pb.name.startswith("Tail")]
     long_repos = np.linalg.norm(repos[aretes[:, 0]] - repos[aretes[:, 1]], axis=1) + 1e-9
     arm.data.pose_position = "POSE"
     if not arm.animation_data:
@@ -78,14 +84,23 @@ def mesurer(fichier):
         if getattr(act, "slots", None) and len(act.slots):
             arm.animation_data.action_slot = act.slots[0]
         debut, fin = act.frame_range
-        m = {"sol": 0.0, "flotte": None, "decolle": 0.0, "etire": 0.0, "image_sol": int(debut), "image_etire": int(debut)}
+        m = {"sol": 0.0, "queue": 0.0, "flotte": None, "decolle": 0.0, "etire": 0.0, "image_sol": int(debut),
+             "image_etire": int(debut)}
         for k in range(N):
             image = int(round(debut + (fin - debut) * k / max(N - 1, 1)))
             scene.frame_set(image)
             p = points()
-            bas = float(p[:, 2].min()) / haut
             rapport = np.linalg.norm(p[aretes[:, 0]] - p[aretes[:, 1]], axis=1) / long_repos
             etire = float((rapport > 3).mean())
+            m["queue"] = max(m["queue"], -(float(p[:, 2].min()) - sol) / haut)
+            z = p[:, 2]
+            if os_queue:  # chaque sommet à sa place la plus haute, queue animée ou queue au repos : le corps
+                for pb in os_queue:
+                    pb.location, pb.scale = (0, 0, 0), (1, 1, 1)
+                    pb.rotation_quaternion, pb.rotation_euler = (1, 0, 0, 0), (0, 0, 0)
+                bpy.context.view_layer.update()
+                z = np.maximum(z, points()[:, 2])
+            bas = (float(z.min()) - sol) / haut
             if -bas > m["sol"]:
                 m["sol"], m["image_sol"] = -bas, image
             m["flotte"] = max(0.0, bas) if m["flotte"] is None else min(m["flotte"], max(0.0, bas))
@@ -102,7 +117,7 @@ if reference:
 with open(fichier_rapport, "w", encoding="utf-8") as f:
     json.dump(rapport, f, ensure_ascii=False, indent=1)
 for nom, m in rapport["animations"].items():
-    print(f"{nom:22s} sous le sol {m['sol'] * 100:5.1f} %  flotte {m['flotte'] * 100:5.1f} %  décolle "
+    print(f"{nom:22s} sous le sol {m['sol'] * 100:5.1f} %  queue {m['queue'] * 100:5.1f} %  flotte {m['flotte'] * 100:5.1f} %  décolle "
           f"{m['decolle'] * 100:5.1f} %  arêtes étirées {m['etire'] * 100:5.2f} %")
 if rapport.get("erreur"):
     raise SystemExit("ERREUR ANIMATIONS : " + rapport["erreur"])

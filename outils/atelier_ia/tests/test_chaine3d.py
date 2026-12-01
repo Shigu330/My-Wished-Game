@@ -248,6 +248,26 @@ def test_la_commande_du_squelette(blender_note):
     assert "sens tête / queue non vérifié" in modele3d.alertes_rig(rapport)[0]
 
 
+def test_les_options_et_l_alerte_de_l_ajustement(blender_note):
+    """Le squelette est ajusté aux pattes du modèle et recalé au sol sans rien demander ; les deux se coupent. Quand
+    les pattes ne se lisent pas sur le modèle, la demande le dit."""
+    modele3d, etat, d = blender_note
+    glb, sortie = simulation.ecrire_glb(str(d / "modele.glb")), str(d / "modele_anime.glb")
+    modele3d.riguer(glb, "fox", sortie, lacet=0)
+    assert "--sans-ajustement" not in etat["commandes"][0] and "--sans-recalage" not in etat["commandes"][0]
+    del etat["commandes"][:]
+    modele3d.riguer(glb, "fox", sortie, lacet=0, ajuster=False, recaler=False)
+    assert etat["commandes"][0][-2:] == ["--sans-ajustement", "--sans-recalage"]
+    assert modele3d.alertes_rig({"ajustement": {"methode": "pattes", "pattes": [0.3, 0.4]}, "etirement": 1.0}) == []
+    assert modele3d.alertes_rig({"ajustement": {"methode": "boite", "raison": "squelette : pas de pieds trouvés"}}) == []
+    assert modele3d.alertes_rig({"ajustement": {"methode": "boite", "raison": "modèle : corps au ras du sol"}}) == [
+        "squelette : pattes non lues sur le modèle (corps au ras du sol) : squelette posé sans être ajusté à ses "
+        "pattes, regarde les animations de près"]
+    # Le réglage arrive parfois en texte (ligne de commande, formulaire) : « faux », « non », 0 coupent aussi.
+    assert [modele3d.voulu(v) for v in (None, "", True, "oui", "vrai", 1)] == [True] * 6
+    assert [modele3d.voulu(v) for v in (False, "faux", "Faux", "non", "false", "0", 0)] == [False] * 7
+
+
 def test_le_squelette_essaie_d_autres_queues(blender_note):
     """Contrôler, corriger, recontrôler (P-124) : si les animations font moins bien que l'animal d'origine, les autres
     étendues de queue qui déforment peu le modèle sont essayées, et la plus juste est gardée (le blaireau de jonathan
@@ -494,3 +514,15 @@ def test_les_alertes_des_animations():
     assert modele3d.alertes_animations({"non_mesure": "Blender introuvable"}) == ["animations : non mesurées (Blender introuvable)"]
     assert modele3d.alertes_animations(None) == [] and modele3d.alertes_animations({}) == []
     assert modele3d.alertes_rig({"sens": {"verifie": True}, "etirement": 1.0, "mesures_animations": mauvais})[0] == sol
+    # Un saut ne touche pas le sol, exprès : ce n'est pas une alerte (le recalage au sol garde sa hauteur).
+    saut = {"animations": {"Gallop_Jump": {"sol": 0.0, "flotte": 0.07, "etire": 0.0}, "Jump_Loop": {"sol": 0.0, "flotte": 0.3, "etire": 0.0}}}
+    assert modele3d.alertes_animations(saut) == []
+    # La queue qui passe sous le sol alors que le corps est juste : dit à part, et seulement si elle dépasse à la fois
+    # le corps et la queue de l'animal d'origine.
+    ref_q = {"animations": {"Walk": {"sol": 0.01, "queue": 0.02}, "Attack": {"sol": 0.0, "queue": 0.30}}}
+    queue = {"animations": {"Walk": {"sol": 0.02, "queue": 0.19, "flotte": 0.0, "etire": 0.0},
+                            "Attack": {"sol": 0.02, "queue": 0.33, "flotte": 0.0, "etire": 0.0},
+                            "Death": {"sol": 0.02, "queue": 0.058, "flotte": 0.0, "etire": 0.0}}, "reference": ref_q}
+    assert modele3d.alertes_animations(queue) == [
+        "animations : la queue passe sous le sol (Walk 19 %, en part de la hauteur) : le corps et les pattes sont "
+        "justes, c'est la queue du modèle qui est plus basse que celle du squelette"]

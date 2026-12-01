@@ -190,7 +190,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
                 raise ValueError(f"{k} doit être un nombre (reçu : {params[k]!r})")
             if k in BORNES and not BORNES[k][0] <= params[k] <= BORNES[k][1]:
                 raise ValueError(f"{k} doit être entre {BORNES[k][0]} et {BORNES[k][1]} (reçu : {params[k]})")
-    for k in ("froid", "bouclable"):
+    for k in ("froid", "bouclable", "ajuster"):
         if isinstance(params.get(k), str):
             params[k] = params[k].lower() in ("1", "true", "oui", "vrai")
     if params.get("ident") and not re.fullmatch(r"[\w.-]{1,80}", str(params["ident"])):

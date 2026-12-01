@@ -26,6 +26,7 @@ QUEUE_GAIN_MIN = 0.02  # … et n'est gardé que s'il fait vraiment mieux (2 % d
 SOL_MAX = 0.05     # enfoncement sous le sol en plus de celui de l'animal d'origine dans la même animation
 FLOTTE_MAX = 0.05  # écart au sol qui ne se referme jamais pendant l'animation
 ETIRE_MAX = 0.01   # part d'arêtes étirées de plus de 3 fois, en plus de celle de l'animal d'origine
+QUEUE_SOL_MAX = 0.10  # queue sous le sol, en plus du corps et de la queue de l'animal d'origine (le corps, lui, est juste)
 # Squelettes Quaternius (fichiers <rig>\<id>_copie.glb) : libellé -> identifiant.
 SQUELETTES = {"Aucun (statique)": "", "Renard (petit quadrupède, longue queue)": "fox", "Loup": "wolf",
               "Cerf (bois)": "stag", "Biche / chèvre": "deer", "Raton / blaireau (petit, trapu)": "raccoon",
@@ -140,11 +141,22 @@ def lacet_connu(glb, image="", origine=""):
     return None, ""
 
 
-def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=False):
+def voulu(valeur, defaut=True):
+    """Un réglage oui / non venu d'une demande : absent = le défaut ; « faux », « non », 0, false = non."""
+    if valeur is None or valeur == "":
+        return defaut
+    if isinstance(valeur, str):
+        return valeur.strip().lower() not in ("0", "false", "faux", "non", "no")
+    return bool(valeur)
+
+
+def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=False, ajuster=True, recaler=True):
     """Pose un squelette. Quaternius = Blender (processeur) ; UniRig = modèle d'IA (carte graphique).
     `lacet` : sens du modèle (voir lacet_connu) ; sans lui, le sens tête / queue n'est que supposé et le rapport le
-    dit. `retourner` : demi-tour demandé (l'animal marchait à reculons). Rend le rapport du rig : {sens, etirement,
-    poids, materiaux, os, animations} ({} pour UniRig)."""
+    dit. `retourner` : demi-tour demandé (l'animal marchait à reculons). `ajuster` : le squelette est ajusté aux
+    pattes du modèle (sinon le modèle est déformé pour tenir dans la boîte du squelette, l'ancienne façon) ;
+    `recaler` : les animations sont recalées au sol. Rend le rapport du rig : {sens, ajustement, etirement, poids,
+    sol, fidelite, mesures_animations, materiaux, os, animations} ({} pour UniRig)."""
     if os.path.abspath(glb) == os.path.abspath(sortie):
         raise ValueError("squelette : le fichier de sortie est le modèle lu (il serait écrasé par son propre rig)")
     rapport = sortie[:-4] + "_rig.json"
@@ -166,7 +178,8 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
         if not os.path.exists(sortie):
             raise RuntimeError("squelette : " + out[-300:])
         return {}
-    r = _riguer_blender(source, glb, sortie, rapport, "auto", lacet, retourner)
+    options = ([] if ajuster else ["--sans-ajustement"]) + ([] if recaler else ["--sans-recalage"])
+    r = _riguer_blender(source, glb, sortie, rapport, "auto", lacet, retourner, options)
     # Contrôler, corriger, recontrôler (P-124, P-129) : si les animations font moins bien que l'animal d'origine du
     # squelette, les autres étendues de queue qui déforment peu le modèle sont essayées, et celle dont les animations
     # sont les plus justes est gardée. Un défaut que l'animal d'origine a aussi (raton qui flotte au repos) ne se
@@ -180,7 +193,7 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
             essai = sortie[:-4] + f"_essai_{q}.glb"
             fichiers = [essai, essai[:-4] + "_rig.json", essai[:-4] + "_animations.json"]
             try:
-                r2 = _riguer_blender(source, glb, essai, fichiers[1], q, lacet, retourner)
+                r2 = _riguer_blender(source, glb, essai, fichiers[1], q, lacet, retourner, options)
             except RuntimeError as err:
                 essais.append({"queue": q, "etirement": e, "erreur": str(err)[:200]})
                 _effacer(*fichiers)
@@ -197,14 +210,14 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
     return r
 
 
-def _riguer_blender(source, glb, sortie, rapport, queue, lacet, retourner):
+def _riguer_blender(source, glb, sortie, rapport, queue, lacet, retourner, options=()):
     """Un passage du script du squelette puis la mesure de ses animations. Rend le rapport ; lève si le rig échoue."""
     _effacer(sortie, rapport)
     with file.processeur():
         # « auto » : les translations des animations prennent l'échelle de l'armature lue dans le fichier (P-124).
         out = blender(RIGGER, source, glb, sortie, "0", "auto", "auto", queue,
                       "--rapport", rapport, *(["--lacet", lacet] if lacet is not None else []),
-                      *(["--retourner"] if retourner else []))
+                      *(["--retourner"] if retourner else []), *options)
     if "RIG OK" not in out or not os.path.exists(sortie):
         erreur = re.findall(r"ERREUR RIG : (.+)", out)
         _effacer(sortie, sauf=glb)  # un fichier écrit avant une erreur ne passe pas pour un squelette réussi
@@ -258,6 +271,10 @@ def alertes_rig(rapport):
     if isinstance(e, (int, float)) and e > 0 and not 1 / ETIREMENT_MAX <= e <= ETIREMENT_MAX:
         alertes.append(f"squelette : modèle {'étiré' if e > 1 else 'tassé'} en longueur (× {e:.2f}) pour tenir sur ce "
                        "squelette : essaie un squelette d'une autre taille")
+    ajustement = rapport.get("ajustement") or {}
+    if ajustement.get("methode") == "boite" and str(ajustement.get("raison", "")).startswith("modèle"):
+        alertes.append("squelette : pattes non lues sur le modèle (" + ajustement["raison"].split(" : ", 1)[-1]
+                       + ") : squelette posé sans être ajusté à ses pattes, regarde les animations de près")
     methode = str((rapport.get("poids") or {}).get("methode") or "")
     if "repli" in methode or "os le plus proche" in methode:
         alertes.append(f"squelette : poids automatiques en échec, remplacés ({methode}) : les déformations sont à "
@@ -273,12 +290,14 @@ def alertes_animations(mesures):
     if mesures.get("non_mesure"):
         return ["animations : non mesurées (" + str(mesures["non_mesure"]) + ")"]
     ref = (mesures.get("reference") or {}).get("animations") or {}
-    sol, flotte, etire = [], [], []
+    sol, queue, flotte, etire = [], [], [], []
     for nom, m in (mesures.get("animations") or {}).items():
         r = ref.get(nom) or {}
         if m.get("sol", 0) - r.get("sol", 0) > SOL_MAX:
             sol.append((m["sol"], nom))
-        if (m.get("flotte") or 0) > FLOTTE_MAX:
+        if m.get("queue", 0) - max(m.get("sol", 0), r.get("queue", 0)) > QUEUE_SOL_MAX:
+            queue.append((m["queue"], nom))
+        if (m.get("flotte") or 0) > FLOTTE_MAX and "jump" not in nom.lower():  # un saut ne touche pas le sol, exprès
             flotte.append((m["flotte"], nom))
         if m.get("etire", 0) - r.get("etire", 0) > ETIRE_MAX:
             etire.append((m["etire"], nom))
@@ -290,6 +309,9 @@ def alertes_animations(mesures):
     if sol:
         alertes.append(f"animations : le corps passe sous le sol ({liste(sol)}, en part de la hauteur) : le squelette "
                        "n'a pas les proportions du modèle, essaie-en un autre")
+    if queue:
+        alertes.append(f"animations : la queue passe sous le sol ({liste(queue)}, en part de la hauteur) : le corps et "
+                       "les pattes sont justes, c'est la queue du modèle qui est plus basse que celle du squelette")
     if flotte:
         alertes.append(f"animations : le modèle ne touche pas le sol ({liste(flotte)}, en part de la hauteur)")
     if etire:
@@ -455,7 +477,8 @@ def faire_modele3d(t, p, progression=None):
             rig = os.path.join(d, "modele_anime.glb")
             m_rig = registre.verifier("squelette", q.get("modele_squelette"))
             lacet, _ = lacet_connu(final, image_sens)
-            rapport = riguer(final, q["squelette"], rig, registre.entree(m_rig)["moteur"], lacet, bool(q.get("retourner")))
+            rapport = riguer(final, q["squelette"], rig, registre.entree(m_rig)["moteur"], lacet, bool(q.get("retourner")),
+                             ajuster=voulu(q.get("ajuster")))
             return rig, " + UniRig" if m_rig == "unirig" else " + rig Quaternius", alertes_rig(rapport)
         pose = list(file.etape(t, "squelette", poser_squelette))
         final, suffixe = pose[0], pose[1]
@@ -497,7 +520,8 @@ def faire_squelette(t, p):
             lacet = float(q["lacet"])
         else:
             lacet, _ = lacet_connu(src, "", origine=q["glb"])
-        return riguer(src, q["squelette"], sortie, registre.entree(t["modele"])["moteur"], lacet, bool(q.get("retourner")))
+        return riguer(src, q["squelette"], sortie, registre.entree(t["modele"])["moteur"], lacet, bool(q.get("retourner")),
+                      ajuster=voulu(q.get("ajuster")))
     rapport = file.etape(t, "squelette", poser)
     mini = miniature(sortie, os.path.join(d, "vues"))
     return {"glb": sortie, "miniature": mini, "rig": rapport, "alertes": alertes_rig(rapport)}, "squelette " + q["squelette"]

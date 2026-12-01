@@ -5,7 +5,7 @@ ou avec le module « bpy » de Python :
     python blender_essais.py -- <commande> ...
 
 Commandes :
-  animal sortie.glb [--lacet 0] [--maillages 1] [--finesse 1] [--finesse-corps 1]
+  animal sortie.glb [--lacet 0] [--maillages 1] [--finesse 1] [--finesse-corps 1] [--pattes 0.40] [--queue-au-sol]
                     [--yeux sombres|masque|clairs|aucun] [--eclairage dessus|cote]
                     [--parties] [--normales]
       Un quadrupède de boules et de cylindres, texturé (pelage brun, yeux, truffe, sabots). Son avant regarde −Y de
@@ -16,14 +16,24 @@ Commandes :
         --yeux masque : bandeau sombre sur les yeux (blaireau) ; clairs : yeux clairs, bouche sombre
         --eclairage   : éclairage « cuit » dans la texture (dessus : ventre sombre ; cote : un flanc sombre)
         --parties     : un matériau par partie (corps, yeux, sabots), comme après la découpe
+        --pattes h    : hauteur des pattes (0,40 par défaut ; 0,12 : un animal bas sur pattes, comme le blaireau)
+        --queue-au-sol : la queue descend jusqu'au sol, dans l'axe du corps (elle ne doit pas être prise pour des pieds)
         --normales    : le matériau porte aussi une carte de normales (pour vérifier qu'elle n'est pas repeinte)
-  squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds]
+  squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds] [--pattes] [--jarret] [--repos 0.30]
       Un squelette de quadrupède bâti comme ceux de Quaternius : armature à l'échelle 100 et tournée, maillage
       d'origine attaché, deux animations dont une avec des translations.
         --doubles : chaque animation existe deux fois (« Idle » et « AnimalArmature|Idle »), comme dans le jeu
         --pieds   : comme le renard et le loup de Quaternius, les pieds sont des os à part (sans parent), animés par
                     des déplacements : « Walk » lève le pied avant gauche de 0,30. Deux animations de plus :
                     « Attack » (une seule patte a des clés) et « Couche » (corps et pied droit déplacés tout du long)
+        --pattes  : le maillage d'origine a quatre pattes (sans cela, c'est une boule : ni pieds ni ventre à lire,
+                    et le script du squelette garde l'ancienne façon de poser le modèle). Avec --pieds, deux
+                    animations de plus : « Accroupi » (le corps descend de 0,40, pieds en place), « Plane » (tout
+                    l'animal reste 0,30 au-dessus du sol), « Jump » (comme « Plane », sous un nom de saut) et
+                    « Queue » (seule la queue descend, de 2,5 : très loin sous le sol)
+        --jarret  : le bas des pattes arrière part de 0,30 derrière le pied (jarret du cerf, derrière ses sabots)
+        --repos d : la pose de repos est d au-dessus du zéro du fichier (comme le raton de Quaternius) ; « Idle » y
+                    reste, « Couche » descend dessous
   mesurer fichier.glb rapport.json
       Mesures d'un GLB : objets, matériaux, os (au repos), place de chaque os au milieu de chaque animation
       (« poses » : un os sans clé y vaut sa pose de repos, comme dans le jeu), sommets sans poids, sommets qui ne
@@ -193,13 +203,18 @@ def animal(sortie):
                               depth=axe.length, matrix=Matrix.Translation((a + b) / 2) @ rot)
         marquer()
 
-    boule((0, 0, 0.47), (0.24, 0.50, 0.23), f=finesse_corps)      # 1 corps
-    boule((0, -0.62, 0.64), (0.16, 0.19, 0.15), 32, 22)           # 2 tête (museau vers −Y)
-    cylindre((0, 0.46, 0.50), (0, 0.86, 0.44), 0.05, 0.02)        # 3 queue
+    # --pattes h : hauteur des pattes (0,40 par défaut). Plus courtes, tout le corps descend d'autant (blaireau).
+    bas = option("--pattes", 0.40) - 0.40
+    boule((0, 0, 0.47 + bas), (0.24, 0.50, 0.23), f=finesse_corps)      # 1 corps
+    boule((0, -0.62, 0.64 + bas), (0.16, 0.19, 0.15), 32, 22)           # 2 tête (museau vers −Y)
+    if option("--queue-au-sol", False):
+        cylindre((0, 0.46, 0.50 + bas), (0, 0.95, 0.03), 0.05, 0.03)    # 3 queue qui traîne au sol, dans l'axe
+    else:
+        cylindre((0, 0.46, 0.50 + bas), (0, 0.86, 0.44 + bas), 0.05, 0.02)  # 3 queue
     for x, y in ((0.14, -0.30), (-0.14, -0.30), (0.14, 0.30), (-0.14, 0.30)):
-        cylindre((x, y, 0.0), (x, y, 0.40), 0.055, 0.065)         # 4 à 7 pattes
+        cylindre((x, y, 0.0), (x, y, 0.40 + bas), 0.055, 0.065)         # 4 à 7 pattes
     for x in (0.09, -0.09):
-        cylindre((x, -0.56, 0.75), (x * 1.2, -0.55, 0.90), 0.04, 0.0, 8)  # 8 et 9 oreilles (point le plus haut)
+        cylindre((x, -0.56, 0.75 + bas), (x * 1.2, -0.55, 0.90 + bas), 0.04, 0.0, 8)  # 8 et 9 oreilles (le plus haut)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new("animal")
     bm.to_mesh(mesh)
@@ -284,12 +299,15 @@ def squelette(sortie):
         OS += [("FrontUpperLeg" + cote, "Back", (x, -0.45, 0.95), (x, -0.45, 0.48)),
                ("FrontLowerLeg" + cote, "FrontUpperLeg" + cote, (x, -0.45, 0.48), (x, -0.45, 0.0)),
                ("BackUpperLeg" + cote, "Body", (x, 0.45, 0.95), (x, 0.45, 0.48)),
-               ("BackLowerLeg" + cote, "BackUpperLeg" + cote, (x, 0.45, 0.48), (x, 0.45, 0.0))]
+               ("BackLowerLeg" + cote, "BackUpperLeg" + cote,
+                (x, 0.75 if option("--jarret", False) else 0.45, 0.48), (x, 0.45, 0.0))]
         if option("--pieds", False):  # os à part, comme les « IKFrontLeg » de Quaternius
             OS += [("FrontFoot" + cote, None, (x, -0.45, 0.10), (x, -0.60, 0.02))]
 
+    repos = option("--repos", 0.0)  # pose de repos au-dessus du zéro du fichier
+
     def monde(p):
-        return Vector((p[0], p[1] * -sens, p[2]))
+        return Vector((p[0], p[1] * -sens, p[2] + repos))
     arm_d = bpy.data.armatures.new("AnimalArmature")
     arm = bpy.data.objects.new("AnimalArmature", arm_d)
     bpy.context.scene.collection.objects.link(arm)
@@ -308,8 +326,21 @@ def squelette(sortie):
 
     # Maillage d'origine de l'animal : une boîte arrondie du museau à la racine de la queue, poids = os le plus proche.
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0,
-                              matrix=Matrix.Translation(monde((0, -0.25, 0.70))) @ Matrix.Diagonal((0.30, 0.90, 0.70, 1.0)))
+    if option("--pattes", False):  # un corps porté par quatre pattes hautes, une tête, une queue
+        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0,
+                                  matrix=Matrix.Translation(monde((0, 0.0, 1.00))) @ Matrix.Diagonal((0.28, 0.70, 0.22, 1.0)))
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1.0,
+                                  matrix=Matrix.Translation(monde((0, -0.85, 1.25))) @ Matrix.Diagonal((0.16, 0.28, 0.15, 1.0)))
+        bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=1.0,
+                                  matrix=Matrix.Translation(monde((0, 1.05, 0.98))) @ Matrix.Diagonal((0.05, 0.48, 0.05, 1.0)))
+        for x in (0.2, -0.2):
+            for y in (-0.45, 0.45):
+                bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=True, segments=10, radius1=0.07, radius2=0.08,
+                                      depth=0.95, matrix=Matrix.Translation(monde((x, y, 0.475))))
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    else:
+        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0,
+                                  matrix=Matrix.Translation(monde((0, -0.25, 0.70))) @ Matrix.Diagonal((0.30, 0.90, 0.70, 1.0)))
     mesh = bpy.data.meshes.new("Animal")
     bm.to_mesh(mesh)
     bm.free()
@@ -371,6 +402,27 @@ def squelette(sortie):
                         pb = arm.pose.bones[os_nom]
                         pb.location = tuple(pb.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, -0.004, 0.0)))
                         pb.keyframe_insert("location", frame=image_)
+            piste = arm.animation_data.nla_tracks.new()
+            piste.name = nom
+            piste.strips.new(nom, 1, action)
+            arm.animation_data.action = None
+            for pb in arm.pose.bones:
+                pb.location = (0, 0, 0)
+                pb.rotation_quaternion = (1, 0, 0, 0)
+    if option("--pieds", False) and option("--pattes", False):
+        # « Accroupi » : le corps descend de 0,40 au milieu, les pieds ne bougent pas (l'animal haut sur pattes ne
+        # touche pas le sol). « Plane » : tout l'animal est 0,30 au-dessus du sol du début à la fin. « Jump » : le
+        # même mouvement sous un nom de saut.
+        # « Queue » : seule la queue descend (de 2,5 au milieu) ; le corps et les pattes ne bougent pas.
+        for nom in ("Accroupi", "Plane", "Jump", "Queue"):
+            action = bpy.data.actions.new(nom)
+            arm.animation_data.action = action
+            for image_ in (1, 10, 20):
+                for os_nom in {"Accroupi": ("Body",), "Queue": ("Tail1",)}.get(nom, ("Body", "FrontFoot.L", "FrontFoot.R")):
+                    dz = {"Accroupi": 0.004, "Queue": 0.025}[nom] * (image_ == 10) if nom in ("Accroupi", "Queue") else -0.003
+                    pb = arm.pose.bones[os_nom]
+                    pb.location = tuple(pb.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, -dz, 0.0)))
+                    pb.keyframe_insert("location", frame=image_)
             piste = arm.animation_data.nla_tracks.new()
             piste.name = nom
             piste.strips.new(nom, 1, action)
