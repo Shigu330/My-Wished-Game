@@ -15,6 +15,8 @@ var etape := 0
 var images := 0
 var loin: Area3D
 var pres: Area3D
+var depart := Vector3.ZERO
+var corps_ennemi: Node3D
 
 
 func _initialize() -> void:
@@ -61,6 +63,46 @@ func _process(_d: float) -> bool:
 			pres = _zone_contact(heros.global_position)
 			loin = _zone_contact(heros.global_position + Vector3(20, 0, 0))
 			P.combat_ennemi = ""
+			depart = heros.global_position
+			# P-118 : un ennemi de la carte à 3 m devant le héros, pendant le répit ; le héros marche vers lui.
+			P.repit_jusqu = Time.get_ticks_msec() + 60000
+			zone._ajouter_ennemi("test_corps", zone.to_local(depart + Vector3(0, 0, -3)), "flore_cerfs")
+			etape = 10
+			images = 0
+		10:
+			if images < 5:
+				return false
+			corps_ennemi = null
+			for n in zone.get_children():
+				if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "test_corps":
+					corps_ennemi = n
+			verifier("P-118 : l'ennemi de la carte a un corps solide", corps_ennemi != null and corps_ennemi.get_node_or_null("Corps") is AnimatableBody3D)
+			if corps_ennemi == null:
+				_fin()
+				return false
+			if corps_ennemi.has_meta("ronde"):
+				corps_ennemi.get_meta("ronde").kill()
+			heros.regarder_vers(corps_ennemi.global_position - heros.global_position)
+			Input.action_press("haut")
+			etape = 11
+			images = 0
+		11:
+			if images < 90:
+				return false
+			Input.action_release("haut")
+			var e: Vector3 = corps_ennemi.global_position - heros.global_position
+			e.y = 0.0
+			var r: float = (corps_ennemi.get_node("Corps").get_child(0).shape as CylinderShape3D).radius
+			verifier("P-118 : pendant le répit, le héros reste au bord du corps (pas de traversée)", e.length() >= r + 0.3, "%.2f m, rayon %.2f" % [e.length(), r])
+			verifier("P-118 : pendant le répit, pas de combat malgré le contact", P.combat_ennemi == "" and not heros.bloque, P.combat_ennemi)
+			var zc: Area3D = null
+			for c in corps_ennemi.get_children():
+				if c is Area3D:
+					zc = c
+			verifier("P-118 : au bord du corps, le héros est bien dans la zone de contact", zc != null and zc.overlaps_body(heros))
+			corps_ennemi.queue_free()
+			heros.global_position = depart
+			heros.velocity = Vector3.ZERO
 			P.repit_jusqu = 0
 			etape = 1
 			images = 0
