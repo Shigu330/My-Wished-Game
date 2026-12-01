@@ -293,6 +293,14 @@ func _creer_suivi() -> void:
 func _actualiser_suivi() -> void:
 	var id := str(Partie.drapeaux.get("quete_suivie", ""))
 	var Quetes = load("res://scripts/systeme/quetes.gd")
+	# Le fil principal se suit comme une quête (texte seul, sans flèche) : SUIVI P-72.
+	if id == "principale":
+		var e: Dictionary = load("res://scripts/systeme/principale.gd").courante()
+		_suivi.visible = not e.is_empty()
+		if not e.is_empty():
+			_suivi_titre.text = "Fil principal · " + str(e.get("titre", ""))
+			_suivi_texte.text = Partie.remplacer_noms(str(e.get("journal", "")))
+		return
 	if id == "" or Quetes.etat(id) != "en_cours":
 		_suivi.visible = false
 		return
@@ -529,8 +537,17 @@ func ajouter_toast(texte: String, detail := "") -> void:
 
 # --- Mise à jour et disposition ---
 
+## Le fil principal (SUIVI P-72) est vérifié une fois par seconde : une étape remplie se valide seule.
+var _fil_attente := 1.0
+
+
 func _process(delta: float) -> void:
 	_temps += delta
+	_fil_attente -= delta
+	if _fil_attente <= 0.0:
+		_fil_attente = 1.0
+		if not Partie.simulation:
+			load("res://scripts/systeme/principale.gd").avancer(get_tree())
 	var ok := source != null and is_instance_valid(source) and source.get("heros") != null
 	var m := mode()
 	var dialogue: bool = ok and source.heros.bloque
