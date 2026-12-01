@@ -2538,6 +2538,7 @@ func _foyer_lit(pos: Vector3) -> void:
 		"De la paille fraîche, une couverture qui sent la fumée. Chez toi.",
 		"Le groupe dort quelques heures. Les blessures se referment. La partie est sauvegardée.",
 	]), pos + Vector3(0.0, 0.0, -1.4), "E : dormir", func():
+		Partie.drapeaux["a_dormi_foyer"] = true
 		Partie.reposer()
 		Partie.sauver(chemin_scene(), heros.global_position), 1.0)
 

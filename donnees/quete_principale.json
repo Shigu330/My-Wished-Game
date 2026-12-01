@@ -1,0 +1,85 @@
+{
+	"_info": "Fil principal (SUIVI P-72) : des étapes dans l'ordre, qui font découvrir les contenus sans tenir la main. Pas de marqueur ni de flèche : l'étape en cours est notée en tête du journal (onglet Quêtes) et se valide toute seule quand sa condition est remplie (notification qui ne bloque pas). indices : pnj (début du nom, avant la virgule) → répliques dites avant les siennes tant que l'étape est en cours. condition : {type, ...} parmi capture (au_moins), besace, rangee, forge (au_moins), drapeau (cle, valeur facultative), gardien (etage 1 à 7), secondaire, reserve (au_moins). Aucune récompense de puissance. Un mod peut ajouter, retirer ou réordonner des étapes.",
+	"etapes": [
+		{
+			"id": "compagnon",
+			"titre": "Un compagnon de route",
+			"journal": "Mère Hulotte dit qu'une bête sauvage qui faiblit peut choisir de suivre l'Appelé. Il faudrait en convaincre une.",
+			"condition": {"type": "capture", "au_moins": 1},
+			"indices": {
+				"Mère Hulotte": ["Les bêtes du bois ne se donnent pas. Une bête qui a perdu le combat, parfois, choisit de suivre celui qui l'a vaincue. Pas avant."],
+				"Tobie": ["Les cerfs de la clairière, on ne les attrape pas : on les épuise d'abord. Après, c'est eux qui décident."]
+			}
+		},
+		{
+			"id": "besace",
+			"titre": "La besace",
+			"journal": "En combat, on ne sort que ce qu'on a mis dans sa besace. Pernelle conseille d'y glisser de quoi se soigner.",
+			"condition": {"type": "besace"},
+			"indices": {
+				"Pernelle": ["Un baume au fond du sac, ça ne sert à rien en plein combat. Mets-le dans ta besace, là où ta main le trouve."]
+			}
+		},
+		{
+			"id": "rangee",
+			"titre": "Trouver sa place",
+			"journal": "Devant, on protège ; derrière, on est protégé. Chacun doit choisir sa rangée.",
+			"condition": {"type": "rangee"},
+			"indices": {
+				"Mère Hulotte": ["Le bouclier devant, le bâton derrière. Une troupe qui ne sait pas où se tenir se fait tailler en pièces."]
+			}
+		},
+		{
+			"id": "forge",
+			"titre": "Le métal parle",
+			"journal": "Pernelle a une enclume derrière son étal. Une pièce forgée tient mieux qu'une pièce neuve.",
+			"condition": {"type": "forge", "au_moins": 1},
+			"indices": {
+				"Pernelle": ["Mon enclume ne fait pas de miracles, mais un fer reforgé coupe mieux. Il faut de la poussière de cristal : on en tire en démontant ce qui ne sert plus."]
+			}
+		},
+		{
+			"id": "mere_racine",
+			"titre": "La Mère-Racine",
+			"journal": "La Mère-Racine garde l'escalier, tout en haut de la Montée. On entre dans la racine du côté du Poste de l'Empire.",
+			"condition": {"type": "gardien", "etage": 1},
+			"indices": {
+				"Mère Hulotte": ["La Montée est dans la racine maîtresse, et on y entre du côté de l'Empire. Ce qui t'attend en haut souffre. Ne l'oublie pas."]
+			}
+		},
+		{
+			"id": "foyer",
+			"titre": "Le Foyer",
+			"journal": "La Maison des Appelés, au hameau, garde un lit pour nous. Y dormir soigne et met la partie à l'abri.",
+			"condition": {"type": "drapeau", "cle": "a_dormi_foyer"},
+			"indices": {
+				"Mère Hulotte": ["La Maison des Appelés t'attend, au bout de la grand-rue. Un lit, un coffre, et ceux que tu sauveras viendront y vivre."],
+				"Maëlle": ["Tu as une mine à faire peur. La Maison des Appelés a un lit, tu sais."]
+			}
+		},
+		{
+			"id": "secondaire",
+			"titre": "Une seconde Voie",
+			"journal": "Bastien dit qu'on peut suivre deux Voies à la fois : la seconde donne une part de sa Maîtrise.",
+			"condition": {"type": "secondaire"},
+			"indices": {
+				"Bastien": ["Une seule Voie, c'est un seul outil. Ouvre-en une seconde, même petite : la Maîtrise s'y partage, et un jour ça te sauve."]
+			}
+		},
+		{
+			"id": "reserve",
+			"titre": "La réserve",
+			"journal": "On ne peut pas emmener toutes les bêtes. Celles qui attendent vont à la réserve, dans la cour de la Maison.",
+			"condition": {"type": "reserve", "au_moins": 1},
+			"indices": {
+				"Maëlle": ["Les bêtes que tu n'emmènes pas, mets-les à la réserve. Elles gardent la cour de la Maison des Appelés."]
+			}
+		},
+		{"id": "ondoire", "titre": "Le gardien de l'étage 2", "journal": "Ondoire garde l'escalier des Bassins, au fond du Gouffre.", "condition": {"type": "gardien", "etage": 2}},
+		{"id": "mur", "titre": "Le gardien de l'étage 3", "journal": "Le Mur garde l'escalier de la Fracture, dans son antre.", "condition": {"type": "gardien", "etage": 3}},
+		{"id": "molosse", "titre": "Le gardien de l'étage 4", "journal": "Le Molosse de braise garde l'escalier des Fournaises.", "condition": {"type": "gardien", "etage": 4}},
+		{"id": "haute_aile", "titre": "Le gardien de l'étage 5", "journal": "Haute-Aile garde l'escalier des Hauts-Vents.", "condition": {"type": "gardien", "etage": 5}},
+		{"id": "coeur_orage", "titre": "Le gardien de l'étage 6", "journal": "Cœur-d'Orage garde l'escalier du Ciel captif.", "condition": {"type": "gardien", "etage": 6}},
+		{"id": "ainee", "titre": "Le gardien de l'étage 7", "journal": "L'Aînée garde le Faîte, le sommet de la tour. Au-dessus, le Dehors.", "condition": {"type": "gardien", "etage": 7}}
+	]
+}

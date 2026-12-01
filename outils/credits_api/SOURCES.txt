@@ -1,0 +1,2 @@
+Tous les fichiers de ce dossier sont écrits pour le projet (code original, aucune ressource extérieure).
+Tarifs de bareme.json : grille publique de l'API Claude d'Anthropic (03/11/2026).

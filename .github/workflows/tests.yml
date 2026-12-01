@@ -26,6 +26,9 @@ jobs:
         with:
           lfs: false
 
+      - name: Tests Python (crédits API, sans réseau)
+        run: cd outils && python3 -m unittest credits_api.tests.test_credits_api -v
+
       - name: Godot en cache
         id: cache-godot
         uses: actions/cache@v4
