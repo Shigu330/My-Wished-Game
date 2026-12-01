@@ -157,7 +157,13 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		modele.position.x -= boite.get_center().x
 		modele.position.z -= boite.get_center().z
 	racine.set_meta("taille", boite.size)
+	# Centre au sol (pivot de la chute de secours, SUIVI P-99).
+	racine.set_meta("centre", Vector3.ZERO if bool(e.get("centrer", false)) else Vector3(boite.get_center().x, 0.0, boite.get_center().z))
 	var lecteur := _animations(modele, e.get("animations", {}))
+	# « sans_animations » : des rôles du pack à ne pas jouer (ex. une Death qui enfonce la bête dans le sol).
+	var noms_gardes: Dictionary = racine.get_meta("noms_animations", {})
+	for role in e.get("sans_animations", []):
+		noms_gardes.erase(str(role))
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 		jouer(racine, "Idle")
@@ -216,16 +222,60 @@ static func nb_variantes(nom: String) -> int:
 
 
 ## Joue une animation par son rôle (Idle, Walk, Run, Attack, Hit, Death). Rend vrai si elle existe.
+## Sans Death jouable, la bête tombe sur le flanc et reste posée au sol (chute de secours, SUIVI P-99).
 static func jouer(racine: Node, role: String, vitesse := 1.0) -> bool:
-	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine and racine.has_meta("animations") else null
-	if lecteur == null:
+	if racine == null:
 		return false
+	if racine.has_meta("chute") and role != "Death":
+		_relever(racine)
+	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
 	var noms: Dictionary = racine.get_meta("noms_animations", {})
 	var nom := str(noms.get(role, ""))
-	if nom == "" or not lecteur.has_animation(nom):
-		return false
+	if lecteur == null or nom == "" or not lecteur.has_animation(nom):
+		return role == "Death" and _chute(racine)
 	lecteur.play(nom, 0.2, vitesse)
 	return true
+
+
+## Chute de secours : la bête bascule de 85° sur son côté le plus étroit, autour de son centre au sol,
+## et se relève d'autant qu'il faut pour rester posée (rien sous le sol, rien qui disparaît).
+const ANGLE_CHUTE := 85.0
+static func _chute(racine: Node) -> bool:
+	if not racine is Node3D or not racine.has_meta("taille") or racine.get_child_count() == 0 or not racine.is_inside_tree():
+		return false
+	if racine.has_meta("chute"):
+		return true
+	var modele := racine.get_child(0) as Node3D
+	if modele == null:
+		return false
+	var t: Vector3 = racine.get_meta("taille")
+	var pivot: Vector3 = racine.get_meta("centre", Vector3.ZERO)
+	var depart := modele.transform
+	racine.set_meta("chute", depart)
+	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
+	if lecteur:
+		lecteur.pause()
+	# Sur le flanc (autour de Z) si la bête est plus étroite que longue, sinon en avant (autour de X).
+	var axe := Vector3.BACK if t.x <= t.z else Vector3.RIGHT
+	var demi := (t.x if t.x <= t.z else t.z) / 2.0
+	var tw := racine.create_tween()
+	racine.set_meta("chute_tween", tw)
+	tw.tween_method(func(p: float) -> void:
+		var a := deg_to_rad(ANGLE_CHUTE) * p
+		modele.transform = Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, demi * sin(a), 0.0)) \
+			* Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart,
+		0.0, 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	return true
+
+
+## Après une chute de secours (la bête revient : Destin, nouvelle partie), on la remet debout.
+static func _relever(racine: Node) -> void:
+	var tw = racine.get_meta("chute_tween", null)
+	if tw is Tween and (tw as Tween).is_valid():
+		(tw as Tween).kill()
+	(racine.get_child(0) as Node3D).transform = racine.get_meta("chute")
+	racine.remove_meta("chute")
+	racine.remove_meta("chute_tween")
 
 
 ## Trouve l'AnimationPlayer du modèle et associe les rôles (Idle, Walk…) à ses animations.
