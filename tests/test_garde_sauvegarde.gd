@@ -29,6 +29,13 @@ func _initialize() -> void:
 	_ecrire(essai, "extends SceneTree\nfunc _initialize():\n\tload(\"res://scripts/systeme/partie.gd\").sans_sauvegarde = true\n")
 	verifier("Une vraie garde est acceptée", L.protege_sauvegarde(essai))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(essai))
+	# P-120 : sous la garde, Partie.charger() ne lit rien (même forcé) : l'état posé par le test reste.
+	var P = load("res://scripts/systeme/partie.gd")
+	P.zone = "res://zone_temoin.tscn"
+	P.charger(true)
+	verifier("P-120 : sous la garde, Partie.charger() ne lit pas la sauvegarde du joueur", P.zone == "res://zone_temoin.tscn", P.zone)
+	verifier("P-120 : la garde est vérifiée avant toute lecture dans charger()",
+		FileAccess.get_file_as_string("res://scripts/systeme/partie.gd").contains("\tif sans_sauvegarde:\n\t\treturn\n\t_reprendre_ancien_fichier()"))
 	verifier("Le lanceur refuse de lancer un test sans garde",
 		FileAccess.get_file_as_string("res://tests/lancer_tests.gd").contains("if not protege_sauvegarde(chemin):"))
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
