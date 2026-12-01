@@ -1,0 +1,156 @@
+{
+ "ident": "tout_2026-12-01_14-04-28",
+ "plan": {
+  "criteres": {
+   "nature": "animal",
+   "mouvement": "quadrupede",
+   "taille": "petit",
+   "element": "",
+   "etage": "1",
+   "description": "blaireau"
+  },
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition",
+   "sons",
+   "icone",
+   "carte"
+  ],
+  "squelette": "fox",
+  "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+  "animations": true,
+  "sons": [
+   {
+    "nom": "cri",
+    "prompt": "The call of a small wild creature, natural animal vocalization (blaireau)",
+    "duree": 2.0
+   },
+   {
+    "nom": "cri_attaque",
+    "prompt": "The aggressive growl and roar of a small wild creature attacking, short (blaireau)",
+    "duree": 1.5
+   }
+  ],
+  "categorie": "creature",
+  "hauteur": 0.4,
+  "modele_image": "qwen_precis",
+  "modele_3d": "spar3d",
+  "modele_squelette": "quaternius",
+  "modele_son": "stable_audio_open",
+  "modele_icone": "qwen_precis",
+  "comparer": "blaireau",
+  "estimation_s": 710,
+  "graine": 1361413147
+ },
+ "etapes": {
+  "prompt": {
+   "prompt": "a European badger with black and white striped face and grey body, standing on all four legs in a natural walking stance, seen from the side at three-quarters, full body, single subject centered and fully visible, three-quarter front view, anime cel-shaded 3D game asset render, clean flat colors, soft simple shading, plain pure white background, no ground, no shadow, no text",
+   "garde": true
+  },
+  "image": {
+   "reference": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\reference.png",
+   "garde": true
+  },
+  "3d": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\modele_anime.glb",
+   "chaine": "existant (3d:blaireau)",
+   "garde": true
+  },
+  "squelette": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\modele_anime.glb",
+   "squelette": "fox"
+  },
+  "parties": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\modele_parties.glb",
+   "parties": {
+    "sabots": 915,
+    "yeux": 14,
+    "corps": 19015
+   },
+   "lacet": 179.5,
+   "categorie": "quadrupede",
+   "outil": "Blender (découpe par couleur)"
+  },
+  "finition": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\modele_anime_jeu.glb",
+   "hd": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\modele_anime.glb",
+   "rapport": {
+    "triangles": 8048,
+    "sommets": 9145,
+    "materiaux": 1,
+    "textures": [
+     {
+      "nom": "Image_0",
+      "taille": [
+       1024,
+       1024
+      ]
+     },
+     {
+      "nom": "modele_anime_jeu_normales",
+      "taille": [
+       1024,
+       1024
+      ]
+     }
+    ],
+    "os": 52,
+    "memoire_mo": 11.3,
+    "budget_triangles": [
+     8000,
+     12000
+    ],
+    "categorie": "creature",
+    "badge": "vert"
+   },
+   "avant": 20078
+  },
+  "sons": {
+   "sons": [
+    {
+     "nom": "cri",
+     "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\son_cri.wav",
+     "prompt": "The call of a small wild creature, natural animal vocalization (blaireau)",
+     "graine": 1361413147
+    },
+    {
+     "nom": "cri_attaque",
+     "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\son_cri_attaque.wav",
+     "prompt": "The aggressive growl and roar of a small wild creature attacking, short (blaireau)",
+     "graine": 1361413148
+    }
+   ]
+  },
+  "icone": {
+   "icone": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\icone.png",
+   "prompt": "game inventory icon of blaireau, , game inventory icon, single subject centered and large, bold readable silhouette, clean toon shading, plain flat light background",
+   "graine": 1361413147
+  },
+  "carte": {
+   "nom": "Blaireau",
+   "texte": "Animal quadrupède de petite taille. On le rencontre à l'étage 1. Blaireau.",
+   "propose": true,
+   "ident": "tout_2026-12-01_14-04-28"
+  }
+ },
+ "projet": "pacte_de_cendre",
+ "source": "3d:blaireau",
+ "versions": {
+  "squelette": [
+   {
+    "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\versions\\squelette_1\\modele_anime.glb",
+    "squelette": "existant",
+    "garde": true,
+    "date": "2026-12-01_14-04-38",
+    "_origines": {
+     "modele_anime.glb": "modele_anime.glb"
+    }
+   }
+  ]
+ },
+ "miniature": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\vues\\miniature.png",
+ "fini": true
+}
