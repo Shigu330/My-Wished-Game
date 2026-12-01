@@ -1,0 +1,15 @@
+{
+	"_info": "Auto-équiper (menu Équipe › Équipement) : poids de chaque stat de la fiche pour juger une tenue, selon le rôle de la Voie principale et la rangée. Score = somme des stats × poids du rôle × poids de la rangée, + bonus par panoplie à 4 pièces (ses effets de combat ne sont pas des stats). Les pièces maudites ne sont jamais proposées. Un aperçu montre tous les changements avant de valider. Un mod peut changer ces poids.",
+	"poids": {"pv_max": 0.1, "attaque": 1.0, "defense": 1.0, "magie": 1.0, "resistance": 1.0, "vitesse": 2.0, "precision": 0.5, "esquive": 0.8, "critique": 0.8, "degats_crit": 0.2, "parade": 0.6, "volonte": 0.5},
+	"roles": {
+		"tank": {"pv_max": 1.6, "defense": 1.6, "resistance": 1.4, "parade": 1.5, "attaque": 0.6, "magie": 0.4},
+		"dégâts": {"attaque": 1.5, "magie": 1.5, "critique": 1.4, "degats_crit": 1.4, "precision": 1.2, "defense": 0.6, "resistance": 0.6},
+		"soin": {"magie": 1.6, "volonte": 1.5, "resistance": 1.2, "vitesse": 1.2, "attaque": 0.3},
+		"soutien": {"vitesse": 1.5, "volonte": 1.4, "magie": 1.2, "esquive": 1.1, "attaque": 0.6}
+	},
+	"rangees": {
+		"avant": {"pv_max": 1.2, "defense": 1.2, "parade": 1.2},
+		"arriere": {"pv_max": 0.9, "defense": 0.8, "esquive": 1.1, "resistance": 1.1}
+	},
+	"panoplie_4": 25.0
+}
