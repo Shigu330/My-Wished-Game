@@ -154,13 +154,13 @@ Icônes et cadres
 - Animations courtes de 120 à 180 ms. Le curseur pulse doucement. Tout reste lisible si les animations sont coupées.
 - Le focus est toujours visible, au clavier comme à la manette.
 
-**Panneau standard**Filet or ancien
+**Panneau standard** : Filet or ancien
 
-**Panneau actif**Filet cristal, celui où l'on agit
+**Panneau actif** : Filet cristal, celui où l'on agit
 
-**Fiche ennemie**Filet sang impérial
+**Fiche ennemie** : Filet sang impérial
 
-**Compétence Feu**Le filet prend la couleur de l'élément
+**Compétence Feu** : Le filet prend la couleur de l'élément
 
 Maquette · 1920 × 1080
 
@@ -170,11 +170,11 @@ Le joueur choisit Braise vive pour Kael. Avant de valider, il voit tout : chance
 
 158FEU ×1,5
 
-**Les Racines**Lisière des fourrés · tour 4
+**Les Racines** : Lisière des fourrés · tour 4
 
 Ordre KS1ARoÉKS2A
 
-**Sanglier des fourrés**Niv 6
+**Sanglier des fourrés** : Niv 6
 
 *\[Schéma : voir le PDF ou la version HTML\]*
 
