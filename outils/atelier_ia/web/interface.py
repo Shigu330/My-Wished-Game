@@ -194,11 +194,12 @@ def construire(quitter):
                 u_raison = gr.Markdown("")
                 u_sons = gr.Textbox(label="Sons (un par ligne : nom | prompt anglais | durée en s)", lines=3)
                 u_prompt = gr.Textbox(label="Prompt de l'image de référence (modifiable ; vide = automatique)", lines=2)
-                u_parties = gr.Checkbox(label="Par parties (yeux, cornes, sabots… séparés) — préparé, pas encore activé",
-                                        interactive=False)
+                gr.Markdown("*Par parties* : coche l'étape « Parties (yeux, sabots, bois…) » ci-dessus (découpe Blender ; "
+                            "PartCrafter s'y ajoutera une fois installé).")
                 u_estim = gr.Markdown("")
             u_go = gr.Button("Lancer le Tout-en-un", variant="primary")
             u_statut = gr.Markdown("")
+            u_suivi = gr.Markdown("")  # avancement du dernier Tout-en-un du projet, puis lien vers le résultat réuni
 
             def proposer(desc, nat, mouv, taille, elem, etage, p):
                 plan = t_teu.choisir({"description": desc, "nature": nat, "mouvement": mouv, "taille": taille,
@@ -471,6 +472,25 @@ def construire(quitter):
                     r["sol"].get("apercu_3x3"), r["modele3d"].get("glb"), r["modele3d"].get("miniature"),
                     r["squelette"].get("glb"), r["squelette"].get("miniature"), r["musique"].get("son"),
                     r["bruitage"].get("son"))
+        def suivi_teu(p):
+            ts = [t for t in file.etat_file(p, limite=20) if t["type"] == "tout_en_un"]
+            if not ts:
+                return ""
+            lignes = []
+            for t in ts[:4]:
+                r = t.get("resultat") if isinstance(t.get("resultat"), dict) else {}
+                if t["etat"] == "en cours":
+                    lignes.append(f"▶ **{t['titre']}** — {t.get('etape') or 'démarrage'} "
+                                  f"({int(100 * (t.get('progression') or 0))} %, encore ~{t.get('reste_s', 0) // 60 + 1} min)")
+                elif t["etat"] == "en attente":
+                    lignes.append(f"… **{t['titre']}** — en attente (n° {t.get('position')})")
+                elif t["etat"] == "fini" and r.get("page"):
+                    lignes.append(f"✓ **{t['titre']}** — [voir le résultat réuni (3D animée, image, sons, icône, fiche)]"
+                                  f"({r['page']})")
+                elif t["etat"] == "échec":
+                    lignes.append(f"✗ **{t['titre']}** — {t.get('message', '')[:120]}")
+            return "#### Derniers Tout-en-un\n" + "\n\n".join(lignes)
+        gr.Timer(5.0).tick(suivi_teu, projet, u_suivi)
         sorties = [file_t, occupe, i_res, s_tex, s_norm, s_3x3, m_vue, m_mini, q_vue, q_mini, mu_son, b_son]
         gr.Timer(3.0).tick(rafraichir, projet, sorties)
         gr.Timer(20.0).tick(lambda p: histo(projets.charger(p), "images"), projet, i_histo)
