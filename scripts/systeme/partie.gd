@@ -1046,3 +1046,15 @@ static func _traits_anciennes_creatures() -> void:
 		var de := RandomNumberGenerator.new()
 		de.seed = hash("%s|%s|%d" % [e[0], c.animal, int(c.get("niveau", 1))])
 		Cr.tirer_traits(c, de)
+
+
+## Temps par lieu, du plus long au plus court : « Bois de Cendre 9 min · Combats 12 min · … ».
+static func texte_temps_sections() -> String:
+	var cles: Array = temps_sections.keys()
+	cles.sort_custom(func(a, b): return float(temps_sections[a]) > float(temps_sections[b]))
+	var parts: PackedStringArray = []
+	for k in cles:
+		var s := int(temps_sections[k])
+		if s >= 30:
+			parts.append("%s %d min" % [k, int(round(s / 60.0))])
+	return " · ".join(parts)

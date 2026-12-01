@@ -122,11 +122,11 @@ Dans le groupe, ton rôle est de…
 - 0 NeutreFaire marcher le plan.
 - −1 ChaosFaire s'effondrer l'ennemi avant qu'il comprenne.
 
-**+2 ou +3 · Bon**Il donne : vrais soins, barrières, protection. Fiable, sans contrepartie.
+**+2 ou +3 · Bon** : Il donne : vrais soins, barrières, protection. Fiable, sans contrepartie.
 
-**−1 à +1 · Neutre**Il équilibre : effets sur la durée, échanges, ripostes, conditions.
+**−1 à +1 · Neutre** : Il équilibre : effets sur la durée, échanges, ripostes, conditions.
 
-**−2 ou −3 · Chaos**Il prend : drain, sacrifice, malédictions. Plus fort, mais avec un prix.
+**−2 ou −3 · Chaos** : Il prend : drain, sacrifice, malédictions. Plus fort, mais avec un prix.
 
 Avec trois réponses à +1/0/−1, environ la moitié des combinaisons tombent en Neutre et un quart dans chaque extrême. C'est voulu : Bon et Chaos demandent des choix nets.
 
@@ -179,7 +179,7 @@ Les 21 animaux de départ, avec leur justification, leurs sept éveils et leur f
 
 ### Renard roux
 
-Affinité FeuRôle conseillé : Attaque
+Affinité Feu · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -191,29 +191,29 @@ En Finlande, les aurores boréales s'appellent « les feux du renard » : sa que
 
 Pente de stats
 
-Magie +10 %Défense −10 %
+Magie +10 % · Défense −10 %
 
 Stade 2 · les sept éveils
 
-Feu · affinitéRenard de braise
+Feu · affinité : Renard de braise
 
-VentRenard des bises
+Vent : Renard des bises
 
-FoudreRenard fulgurant
+Foudre : Renard fulgurant
 
-EauRenard des brumes
+Eau : Renard des brumes
 
-FloreRenard-fougère
+Flore : Renard-fougère
 
-TerreRenard d'ocre
+Terre : Renard d'ocre
 
-FauneGrand renard à trois queues
+Faune : Grand renard à trois queues
 
-Forme légendaire · Feu pur**Renard aux neuf queues**Neuf queues de flamme qui dessinent une aurore au-dessus du combat.
+Forme légendaire · Feu pur : **Renard aux neuf queues** : Neuf queues de flamme qui dessinent une aurore au-dessus du combat.
 
 ### Milan noir
 
-Affinité FeuRôle conseillé : Attaque
+Affinité Feu · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -225,29 +225,29 @@ Les peuples aborigènes racontaient ces « oiseaux pyromanes » bien avant que l
 
 Pente de stats
 
-Vitesse +10 %PV −10 %
+Vitesse +10 % · PV −10 %
 
 Stade 2 · les sept éveils
 
-Feu · affinitéMilan tison
+Feu · affinité : Milan tison
 
-VentMilan des hauteurs
+Vent : Milan des hauteurs
 
-FoudreMilan-éclair
+Foudre : Milan-éclair
 
-EauMilan pêcheur
+Eau : Milan pêcheur
 
-FloreMilan des cimes
+Flore : Milan des cimes
 
-TerreMilan des falaises
+Terre : Milan des falaises
 
-FauneGrand milan
+Faune : Grand milan
 
-Forme légendaire · Feu pur**Voleur de feu**Il porte une branche ardente dans ses serres et sème le feu sur toute la rangée.
+Forme légendaire · Feu pur : **Voleur de feu** : Il porte une branche ardente dans ses serres et sème le feu sur toute la rangée.
 
 ### Taureau
 
-Affinité FeuRôle conseillé : Tank
+Affinité Feu · Rôle conseillé : Tank
 
 Dans la nature
 
@@ -259,29 +259,29 @@ Dans la légende de la Toison d'or, les taureaux de Colchide ont des sabots de b
 
 Pente de stats
 
-PV +10 %Vitesse −10 %
+PV +10 % · Vitesse −10 %
 
 Stade 2 · les sept éveils
 
-Feu · affinitéTaureau d'airain
+Feu · affinité : Taureau d'airain
 
-VentTaureau des steppes
+Vent : Taureau des steppes
 
-FoudreTaureau-tonnerre
+Foudre : Taureau-tonnerre
 
-EauTaureau des fleuves
+Eau : Taureau des fleuves
 
-FloreTaureau des prés
+Flore : Taureau des prés
 
-TerreTaureau de granit
+Terre : Taureau de granit
 
-FauneAurochs
+Faune : Aurochs
 
-Forme légendaire · Feu pur**Taureau de Colchide**Corps de bronze, souffle de flammes, sabots qui font trembler le sol.
+Forme légendaire · Feu pur : **Taureau de Colchide** : Corps de bronze, souffle de flammes, sabots qui font trembler le sol.
 
 ### Aigle royal
 
-Affinité VentRôle conseillé : Attaque
+Affinité Vent · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -293,29 +293,29 @@ Oiseau du roi des dieux chez les Grecs et les Romains, messager du ciel dans pre
 
 Pente de stats
 
-Force +10 %PV −10 %
+Force +10 % · PV −10 %
 
 Stade 2 · les sept éveils
 
-FeuAigle solaire
+Feu : Aigle solaire
 
-Vent · affinitéAigle des crêtes
+Vent · affinité : Aigle des crêtes
 
-FoudreAigle-tonnerre
+Foudre : Aigle-tonnerre
 
-EauAigle des mers
+Eau : Aigle des mers
 
-FloreAigle des forêts
+Flore : Aigle des forêts
 
-TerreAigle des pierres
+Terre : Aigle des pierres
 
-FauneAigle de Haast
+Faune : Aigle de Haast
 
-Forme légendaire · Vent pur**Roc**L'oiseau géant des contes, capable d'emporter un éléphant. Son ombre couvre la rangée ennemie.
+Forme légendaire · Vent pur : **Roc** : L'oiseau géant des contes, capable d'emporter un éléphant. Son ombre couvre la rangée ennemie.
 
 ### Martinet noir
 
-Affinité VentRôle conseillé : Soutien
+Affinité Vent · Rôle conseillé : Soutien
 
 Dans la nature
 
@@ -327,29 +327,29 @@ On le croyait sans pattes. Les blasons médiévaux en ont tiré la merlette, ois
 
 Pente de stats
 
-Vitesse +10 %Défense −10 %
+Vitesse +10 % · Défense −10 %
 
 Stade 2 · les sept éveils
 
-FeuMartinet des cendres
+Feu : Martinet des cendres
 
-Vent · affinitéMartinet sans-pattes
+Vent · affinité : Martinet sans-pattes
 
-FoudreMartinet-étincelle
+Foudre : Martinet-étincelle
 
-EauMartinet des cascades
+Eau : Martinet des cascades
 
-FloreMartinet des feuilles
+Flore : Martinet des feuilles
 
-TerreMartinet des falaises
+Terre : Martinet des falaises
 
-FauneMartinet géant
+Faune : Martinet géant
 
-Forme légendaire · Vent pur**Apode éternel**Ne touche jamais le sol : immunisé aux effets de terrain, joue toujours parmi les premiers.
+Forme légendaire · Vent pur : **Apode éternel** : Ne touche jamais le sol : immunisé aux effets de terrain, joue toujours parmi les premiers.
 
 ### Chouette effraie
 
-Affinité VentRôle conseillé : Soutien
+Affinité Vent · Rôle conseillé : Soutien
 
 Dans la nature
 
@@ -361,29 +361,29 @@ Compagne de la déesse de la sagesse chez les Grecs ; ailleurs, messagère des e
 
 Pente de stats
 
-Esprit +10 %Force −10 %
+Esprit +10 % · Force −10 %
 
 Stade 2 · les sept éveils
 
-FeuEffraie des braises
+Feu : Effraie des braises
 
-Vent · affinitéEffraie silencieuse
+Vent · affinité : Effraie silencieuse
 
-FoudreEffraie spectrale
+Foudre : Effraie spectrale
 
-EauEffraie des brumes
+Eau : Effraie des brumes
 
-FloreEffraie des ruines
+Flore : Effraie des ruines
 
-TerreEffraie des cavernes
+Terre : Effraie des cavernes
 
-FauneGrand-duc
+Faune : Grand-duc
 
-Forme légendaire · Vent pur**Messagère d'Athéna**Voit tout : révèle les stats complètes et les intentions des ennemis.
+Forme légendaire · Vent pur : **Messagère d'Athéna** : Voit tout : révèle les stats complètes et les intentions des ennemis.
 
 ### Hermine
 
-Affinité FoudreRôle conseillé : Attaque
+Affinité Foudre · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -395,29 +395,29 @@ Au Japon, la bête-tonnerre tombe du ciel avec l'éclair ; on la représente sou
 
 Pente de stats
 
-Vitesse +10 %PV −10 %
+Vitesse +10 % · PV −10 %
 
 Stade 2 · les sept éveils
 
-FeuHermine de braise
+Feu : Hermine de braise
 
-VentHermine des bourrasques
+Vent : Hermine des bourrasques
 
-Foudre · affinitéHermine-éclair
+Foudre · affinité : Hermine-éclair
 
-EauHermine des rives
+Eau : Hermine des rives
 
-FloreHermine des haies
+Flore : Hermine des haies
 
-TerreHermine des terriers
+Terre : Hermine des terriers
 
-FauneGlouton
+Faune : Glouton
 
-Forme légendaire · Foudre pur**Bête-tonnerre**Tombe avec la foudre, frappe deux fois par tour quand le ciel est chargé.
+Forme légendaire · Foudre pur : **Bête-tonnerre** : Tombe avec la foudre, frappe deux fois par tour quand le ciel est chargé.
 
 ### Bouc
 
-Affinité FoudreRôle conseillé : Tank
+Affinité Foudre · Rôle conseillé : Tank
 
 Dans la nature
 
@@ -429,29 +429,29 @@ Le dieu du tonnerre nordique voyage sur un char tiré par deux boucs. Il les man
 
 Pente de stats
 
-PV +10 %Magie −10 %
+PV +10 % · Magie −10 %
 
 Stade 2 · les sept éveils
 
-FeuBouc de soufre
+Feu : Bouc de soufre
 
-VentBouc des crêtes
+Vent : Bouc des crêtes
 
-Foudre · affinitéBouc-tonnerre
+Foudre · affinité : Bouc-tonnerre
 
-EauBouc des cascades
+Eau : Bouc des cascades
 
-FloreBouc des alpages
+Flore : Bouc des alpages
 
-TerreBouquetin de granit
+Terre : Bouquetin de granit
 
-FauneMarkhor
+Faune : Markhor
 
-Forme légendaire · Foudre pur**Bouc du char**Une fois par combat, revient à la vie avec 30 % de ses PV.
+Forme légendaire · Foudre pur : **Bouc du char** : Une fois par combat, revient à la vie avec 30 % de ses PV.
 
 ### Anguille électrique
 
-Affinité FoudreRôle conseillé : Attaque
+Affinité Foudre · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -463,29 +463,29 @@ Les médecins antiques utilisaient les poissons électriques contre les maux de 
 
 Pente de stats
 
-Magie +10 %Défense −10 %
+Magie +10 % · Défense −10 %
 
 Stade 2 · les sept éveils
 
-FeuAnguille ardente
+Feu : Anguille ardente
 
-VentAnguille volante
+Vent : Anguille volante
 
-Foudre · affinitéAnguille-dynamo
+Foudre · affinité : Anguille-dynamo
 
-EauAnguille des abysses
+Eau : Anguille des abysses
 
-FloreAnguille des roseaux
+Flore : Anguille des roseaux
 
-TerreAnguille des grottes
+Terre : Anguille des grottes
 
-FauneMurène géante
+Faune : Murène géante
 
-Forme légendaire · Foudre pur**Serpent d'éclair**Nage dans l'air comme dans l'eau ; ses décharges sautent d'un ennemi mouillé à l'autre.
+Forme légendaire · Foudre pur : **Serpent d'éclair** : Nage dans l'air comme dans l'eau ; ses décharges sautent d'un ennemi mouillé à l'autre.
 
 ### Loutre
 
-Affinité EauRôle conseillé : Soutien
+Affinité Eau · Rôle conseillé : Soutien
 
 Dans la nature
 
@@ -497,29 +497,29 @@ Dans les mythes nordiques, un être changé en loutre est tué, et sa famille ex
 
 Pente de stats
 
-Vitesse +10 %PV −10 %
+Vitesse +10 % · PV −10 %
 
 Stade 2 · les sept éveils
 
-FeuLoutre des sources chaudes
+Feu : Loutre des sources chaudes
 
-VentLoutre des écumes
+Vent : Loutre des écumes
 
-FoudreLoutre crépitante
+Foudre : Loutre crépitante
 
-Eau · affinitéLoutre des marées
+Eau · affinité : Loutre des marées
 
-FloreLoutre des nénuphars
+Flore : Loutre des nénuphars
 
-TerreLoutre des galets
+Terre : Loutre des galets
 
-FauneLoutre géante
+Faune : Loutre géante
 
-Forme légendaire · Eau pur**Loutre d'or**Chaque victoire rapporte plus de butin ; elle protège l'allié qu'elle tient par la patte.
+Forme légendaire · Eau pur : **Loutre d'or** : Chaque victoire rapporte plus de butin ; elle protège l'allié qu'elle tient par la patte.
 
 ### Rainette
 
-Affinité EauRôle conseillé : Soin
+Affinité Eau · Rôle conseillé : Soin
 
 Dans la nature
 
@@ -531,29 +531,29 @@ Dans de nombreuses cultures, les grenouilles appellent la pluie. En Égypte, une
 
 Pente de stats
 
-Esprit +10 %Force −10 %
+Esprit +10 % · Force −10 %
 
 Stade 2 · les sept éveils
 
-FeuRainette braise
+Feu : Rainette braise
 
-VentRainette planeuse
+Vent : Rainette planeuse
 
-FoudreRainette des orages
+Foudre : Rainette des orages
 
-Eau · affinitéRainette des pluies
+Eau · affinité : Rainette des pluies
 
-FloreRainette des feuilles
+Flore : Rainette des feuilles
 
-TerreCrapaud de pierre
+Terre : Crapaud de pierre
 
-FauneGrenouille-taureau
+Faune : Grenouille-taureau
 
-Forme légendaire · Eau pur**Mère des pluies**Fait tomber une pluie douce qui soigne toute l'équipe à chaque tour.
+Forme légendaire · Eau pur : **Mère des pluies** : Fait tomber une pluie douce qui soigne toute l'équipe à chaque tour.
 
 ### Héron cendré
 
-Affinité EauRôle conseillé : Attaque
+Affinité Eau · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -565,29 +565,29 @@ Le Bennu, héron sacré d'Égypte, renaissait avec la crue du Nil. Les Grecs en 
 
 Pente de stats
 
-Force +10 %Défense −10 %
+Force +10 % · Défense −10 %
 
 Stade 2 · les sept éveils
 
-FeuHéron de braise
+Feu : Héron de braise
 
-VentHéron des vents
+Vent : Héron des vents
 
-FoudreHéron-éclair
+Foudre : Héron-éclair
 
-Eau · affinitéHéron des lagunes
+Eau · affinité : Héron des lagunes
 
-FloreHéron des roselières
+Flore : Héron des roselières
 
-TerreHéron des grèves
+Terre : Héron des grèves
 
-FauneBec-en-sabot
+Faune : Bec-en-sabot
 
-Forme légendaire · Eau pur**Bennu**Héron de la crue. Une fois par combat, renaît de l'eau avec la moitié de ses PV.
+Forme légendaire · Eau pur : **Bennu** : Héron de la crue. Une fois par combat, renaît de l'eau avec la moitié de ses PV.
 
 ### Cerf élaphe
 
-Affinité FloreRôle conseillé : Soin
+Affinité Flore · Rôle conseillé : Soin
 
 Dans la nature
 
@@ -599,29 +599,29 @@ Le dieu cornu des Celtes portait des bois de cerf et régnait sur la forêt. Le 
 
 Pente de stats
 
-Esprit +10 %Défense −10 %
+Esprit +10 % · Défense −10 %
 
 Stade 2 · les sept éveils
 
-FeuCerf de l'aube
+Feu : Cerf de l'aube
 
-VentCerf des landes
+Vent : Cerf des landes
 
-FoudreCerf foudroyant
+Foudre : Cerf foudroyant
 
-EauCerf des gués
+Eau : Cerf des gués
 
-Flore · affinitéCerf sylvestre
+Flore · affinité : Cerf sylvestre
 
-TerreCerf de pierre
+Terre : Cerf de pierre
 
-FauneMégacéros
+Faune : Mégacéros
 
-Forme légendaire · Flore pur**Cerf blanc**Ses bois fleurissent : soins sur toute la rangée et retrait d'une altération par tour.
+Forme légendaire · Flore pur : **Cerf blanc** : Ses bois fleurissent : soins sur toute la rangée et retrait d'une altération par tour.
 
 ### Paresseux
 
-Affinité FloreRôle conseillé : Tank
+Affinité Flore · Rôle conseillé : Tank
 
 Dans la nature
 
@@ -633,29 +633,29 @@ En Amazonie, on parle du Mapinguari, géant velu de la forêt que certains rappr
 
 Pente de stats
 
-PV +10 %Vitesse −10 %
+PV +10 % · Vitesse −10 %
 
 Stade 2 · les sept éveils
 
-FeuParesseux braise
+Feu : Paresseux braise
 
-VentParesseux des cimes
+Vent : Paresseux des cimes
 
-FoudreParesseux chargé
+Foudre : Paresseux chargé
 
-EauParesseux nageur
+Eau : Paresseux nageur
 
-Flore · affinitéParesseux-mousse
+Flore · affinité : Paresseux-mousse
 
-TerreParesseux terrestre
+Terre : Paresseux terrestre
 
-FauneMégathérium
+Faune : Mégathérium
 
-Forme légendaire · Flore pur**Mapinguari**Gardien de la forêt : encaisse les coups de la rangée et repousse de 8 % de ses PV par tour.
+Forme légendaire · Flore pur : **Mapinguari** : Gardien de la forêt : encaisse les coups de la rangée et repousse de 8 % de ses PV par tour.
 
 ### Écureuil roux
 
-Affinité FloreRôle conseillé : Soutien
+Affinité Flore · Rôle conseillé : Soutien
 
 Dans la nature
 
@@ -667,29 +667,29 @@ Dans les mythes nordiques, un écureuil court sans cesse le long de l'arbre-mond
 
 Pente de stats
 
-Vitesse +10 %PV −10 %
+Vitesse +10 % · PV −10 %
 
 Stade 2 · les sept éveils
 
-FeuÉcureuil de braise
+Feu : Écureuil de braise
 
-VentÉcureuil volant
+Vent : Écureuil volant
 
-FoudreÉcureuil-étincelle
+Foudre : Écureuil-étincelle
 
-EauÉcureuil des rives
+Eau : Écureuil des rives
 
-Flore · affinitéÉcureuil des chênes
+Flore · affinité : Écureuil des chênes
 
-TerreÉcureuil des terriers
+Terre : Écureuil des terriers
 
-FauneÉcureuil géant
+Faune : Écureuil géant
 
-Forme légendaire · Flore pur**Coureur de l'arbre-monde**Transmet un ordre : un allié rejoue immédiatement.
+Forme légendaire · Flore pur : **Coureur de l'arbre-monde** : Transmet un ordre : un allié rejoue immédiatement.
 
 ### Tortue
 
-Affinité TerreRôle conseillé : Tank
+Affinité Terre · Rôle conseillé : Tank
 
 Dans la nature
 
@@ -701,29 +701,29 @@ En Inde, en Chine et chez plusieurs peuples d'Amérique, le monde repose sur le 
 
 Pente de stats
 
-Défense +10 %Vitesse −10 %
+Défense +10 % · Vitesse −10 %
 
 Stade 2 · les sept éveils
 
-FeuTortue de braise
+Feu : Tortue de braise
 
-VentTortue des dunes
+Vent : Tortue des dunes
 
-FoudreTortue-paratonnerre
+Foudre : Tortue-paratonnerre
 
-EauTortue des mers
+Eau : Tortue des mers
 
-FloreTortue-îlot
+Flore : Tortue-îlot
 
-Terre · affinitéTortue de granit
+Terre · affinité : Tortue de granit
 
-FauneTortue alligator
+Faune : Tortue alligator
 
-Forme légendaire · Terre pur**Tortue-Monde**Porte la rangée avant sur sa carapace : les alliés devant elle subissent 25 % de dégâts en moins.
+Forme légendaire · Terre pur : **Tortue-Monde** : Porte la rangée avant sur sa carapace : les alliés devant elle subissent 25 % de dégâts en moins.
 
 ### Blaireau
 
-Affinité TerreRôle conseillé : Attaque
+Affinité Terre · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -735,29 +735,29 @@ Au Japon, le blaireau métamorphe trompe les voyageurs en prenant d'autres visag
 
 Pente de stats
 
-Force +10 %Vitesse −10 %
+Force +10 % · Vitesse −10 %
 
 Stade 2 · les sept éveils
 
-FeuBlaireau charbon
+Feu : Blaireau charbon
 
-VentBlaireau des landes
+Vent : Blaireau des landes
 
-FoudreBlaireau crépitant
+Foudre : Blaireau crépitant
 
-EauBlaireau des berges
+Eau : Blaireau des berges
 
-FloreBlaireau des racines
+Flore : Blaireau des racines
 
-Terre · affinitéBlaireau de roche
+Terre · affinité : Blaireau de roche
 
-FauneRatel
+Faune : Ratel
 
-Forme légendaire · Terre pur**Blaireau aux cent visages**Copie la dernière compétence utilisée par un ennemi.
+Forme légendaire · Terre pur : **Blaireau aux cent visages** : Copie la dernière compétence utilisée par un ennemi.
 
 ### Pangolin
 
-Affinité TerreRôle conseillé : Soin
+Affinité Terre · Rôle conseillé : Soin
 
 Dans la nature
 
@@ -769,29 +769,29 @@ En Chine, on le croyait capable de percer les montagnes et de voyager sous la te
 
 Pente de stats
 
-Défense +10 %Force −10 %
+Défense +10 % · Force −10 %
 
 Stade 2 · les sept éveils
 
-FeuPangolin de bronze
+Feu : Pangolin de bronze
 
-VentPangolin roulant
+Vent : Pangolin roulant
 
-FoudrePangolin-aimant
+Foudre : Pangolin-aimant
 
-EauPangolin des rivières
+Eau : Pangolin des rivières
 
-FlorePangolin pomme-de-pin
+Flore : Pangolin pomme-de-pin
 
-Terre · affinitéPangolin de fer
+Terre · affinité : Pangolin de fer
 
-FaunePangolin géant
+Faune : Pangolin géant
 
-Forme légendaire · Terre pur**Perce-montagne**Ses écailles se détachent et deviennent des barrières sur tous les alliés.
+Forme légendaire · Terre pur : **Perce-montagne** : Ses écailles se détachent et deviennent des barrières sur tous les alliés.
 
 ### Loup gris
 
-Affinité FauneRôle conseillé : Soutien
+Affinité Faune · Rôle conseillé : Soutien
 
 Dans la nature
 
@@ -803,29 +803,29 @@ Une louve nourrit les fondateurs de Rome ; dans le Nord, un loup géant doit dé
 
 Pente de stats
 
-Force +10 %Esprit −10 %
+Force +10 % · Esprit −10 %
 
 Stade 2 · les sept éveils
 
-FeuLoup de braise
+Feu : Loup de braise
 
-VentLoup des steppes
+Vent : Loup des steppes
 
-FoudreLoup-tonnerre
+Foudre : Loup-tonnerre
 
-EauLoup des fjords
+Eau : Loup des fjords
 
-FloreLoup des forêts
+Flore : Loup des forêts
 
-TerreLoup des cavernes
+Terre : Loup des cavernes
 
-Faune · affinitéLoup sinistre
+Faune · affinité : Loup sinistre
 
-Forme légendaire · Faune pur**Loup dévoreur**Hurlement de meute : +15 % de Force à toute l'équipe, et sa morsure avale les bonus ennemis.
+Forme légendaire · Faune pur : **Loup dévoreur** : Hurlement de meute : +15 % de Force à toute l'équipe, et sa morsure avale les bonus ennemis.
 
 ### Ours brun
 
-Affinité FauneRôle conseillé : Tank
+Affinité Faune · Rôle conseillé : Tank
 
 Dans la nature
 
@@ -837,29 +837,29 @@ Les guerriers-fauves nordiques portaient une peau d'ours pour combattre. Une dé
 
 Pente de stats
 
-PV +10 %Vitesse −10 %
+PV +10 % · Vitesse −10 %
 
 Stade 2 · les sept éveils
 
-FeuOurs de braise
+Feu : Ours de braise
 
-VentOurs des hauts plateaux
+Vent : Ours des hauts plateaux
 
-FoudreOurs-tonnerre
+Foudre : Ours-tonnerre
 
-EauOurs pêcheur
+Eau : Ours pêcheur
 
-FloreOurs des forêts
+Flore : Ours des forêts
 
-TerreOurs des cavernes
+Terre : Ours des cavernes
 
-Faune · affinitéOurs kodiak
+Faune · affinité : Ours kodiak
 
-Forme légendaire · Faune pur**Ours-guerrier**Sous 50 % de PV, entre en furie : +30 % de Force et ne peut plus tomber sous 1 PV pendant 2 tours.
+Forme légendaire · Faune pur : **Ours-guerrier** : Sous 50 % de PV, entre en furie : +30 % de Force et ne peut plus tomber sous 1 PV pendant 2 tours.
 
 ### Sanglier
 
-Affinité FauneRôle conseillé : Attaque
+Affinité Faune · Rôle conseillé : Attaque
 
 Dans la nature
 
@@ -871,25 +871,25 @@ Le sanglier d'or d'un dieu nordique éclairait la nuit de ses soies ; le sanglie
 
 Pente de stats
 
-Force +10 %Esprit −10 %
+Force +10 % · Esprit −10 %
 
 Stade 2 · les sept éveils
 
-FeuSanglier de braise
+Feu : Sanglier de braise
 
-VentSanglier des landes
+Vent : Sanglier des landes
 
-FoudreSanglier fulgurant
+Foudre : Sanglier fulgurant
 
-EauSanglier des fanges
+Eau : Sanglier des fanges
 
-FloreSanglier des chênaies
+Flore : Sanglier des chênaies
 
-TerreSanglier de pierre
+Terre : Sanglier de pierre
 
-Faune · affinitéEntélodonte
+Faune · affinité : Entélodonte
 
-Forme légendaire · Faune pur**Sanglier d'or**Ses soies brillent : charge qui traverse toute la rangée et aveugle les ennemis touchés.
+Forme légendaire · Faune pur : **Sanglier d'or** : Ses soies brillent : charge qui traverse toute la rangée et aveugle les ennemis touchés.
 
 Les évolutions
 
@@ -925,11 +925,11 @@ L'alignement et les rôles
 
 ## Le même rôle, trois façons de le tenir
 
-**Bon donne**Effets directs et sûrs. Plafond plus bas, aucun prix à payer.
+**Bon donne** : Effets directs et sûrs. Plafond plus bas, aucun prix à payer.
 
-**Neutre équilibre**Effets sur la durée ou sous condition. Le plus souple.
+**Neutre équilibre** : Effets sur la durée ou sous condition. Le plus souple.
 
-**Chaos prend**Plafond le plus haut, mais coûte des PV ou demande une cible ennemie.
+**Chaos prend** : Plafond le plus haut, mais coûte des PV ou demande une cible ennemie.
 
 P = puissance de la compétence (stat du héros × niveau de la compétence). Les chiffres sont des points de départ pour l'équilibrage.
 

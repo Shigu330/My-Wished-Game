@@ -4,7 +4,7 @@ config_version=5
 
 [application]
 
-config/name="Le Pacte De Cendre"
+config/name="Pacte de Cendre"
 config/description="RPG 3D original : héros, jobs et créatures liées."
 config/icon="res://icon.png"
 config/use_custom_user_dir=true

@@ -111,13 +111,13 @@ Cible en rangée arrière (mêlée) La Garde de la cible se déclenche
 
 Bonus de l'exemple : affinité Vent +10 % et héros spécialiste Vent +10 %.
 
-Touche**85 %**
+Touche : **85 %**
 
-Dégâts**60–67**
+Dégâts : **60–67**
 
-Critique**8 %**
+Critique : **8 %**
 
-Moyenne attendue**56**
+Moyenne attendue : **56**
 
 Blessure grave possible**Oui, sur critique**
 
@@ -171,9 +171,9 @@ L'alignement
 
 Le questionnaire du Bestiaire donne le point de départ (score × 20 : de −60 à +60). Les grands choix du récit le déplacent ensuite de 5 à 15 points.
 
-−100−400+40+100
+−100 · −40 · 0 · +40 · +100
 
-ChaosNeutreBon
+Chaos · Neutre · Bon
 
 ### Chaos L'Emprise
 

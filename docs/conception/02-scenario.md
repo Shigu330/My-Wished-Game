@@ -256,7 +256,7 @@ Personnages principaux
 
 Ils ont tous environ dix-huit ans et sont nés à Souchebrune. Chacun a son propre fil, avec un temps fort sur un étage et trois épilogues selon sa jauge. Les rôles, éléments et titres sont ceux déjà dans le jeu.
 
-**Aren**Le Rempart · tank · Terre
+**Aren** : Le Rempart · tank · Terre
 
 Fils du bûcheron du hameau. Calme, lent à parler, il porte la famille depuis que son frère Joran est parti par la Montée. Il a peur de perdre encore quelqu'un.
 
@@ -264,7 +264,7 @@ Fils du bûcheron du hameau. Calme, lent à parler, il porte la famille depuis q
 
 Bon : il laisse Joran mener les Cavés, et part l'esprit léger.Neutre : il ramène Joran à Souchebrune et devient le mur du hameau.Chaos : il ne lâche plus personne, et sa protection devient une prison.
 
-**Kael**La Lame · dégâts · Feu
+**Kael** : La Lame · dégâts · Feu
 
 Fille d'une chasseuse tuée par les éclaireurs l'hiver dernier, ce qui a été le premier signe de l'Empire au hameau. Rapide, en colère, drôle quand elle ne se bat pas. Elle veut être assez forte pour que ça n'arrive plus.
 
@@ -272,7 +272,7 @@ Fille d'une chasseuse tuée par les éclaireurs l'hiver dernier, ce qui a été 
 
 Bon : elle choisit pour qui se battre, et forme les Forgerons à se défendre.Neutre : elle devient la meilleure lame de la tour, sans plus.Chaos : elle devient ce qu'elle haïssait, et l'Empire voudrait l'enrôler.
 
-**Sena**Le Sage · soutien · Vent
+**Sena** : Le Sage · soutien · Vent
 
 Élève de Mère Hulotte, l'ancienne qui garde les contes. Il lit l'écriture des bâtisseurs mieux que personne. Curieux, poli, un peu trop sûr d'avoir raison.
 
@@ -280,7 +280,7 @@ Bon : elle choisit pour qui se battre, et forme les Forgerons à se défendre.Ne
 
 Bon : il écrit la vraie histoire et l'enseigne à toute la tour.Neutre : il rejoint les Veilleurs et garde le savoir.Chaos : il veut finir l'œuvre des bâtisseurs, en mieux. Il fait peur.
 
-**Lys**La Guérisseuse · soin · Eau
+**Lys** : La Guérisseuse · soin · Eau
 
 Apprentie du sanctuaire, elle soigne depuis l'enfance. Douce, têtue, elle ne supporte pas qu'on souffre devant elle. Elle sent le bois mourir avant tout le monde.
 
@@ -351,19 +351,19 @@ Les fins
 
 La fin de la tour suit le sort le plus fréquent parmi les sept gardiens (en coop, chaque gardien compte selon le vote du groupe). En cas d'égalité, c'est le sort de l'Aînée qui tranche. Toutes les fins se terminent sur la Porte ouverte et l'écran « Le Dehors ».
 
-Majorité Libérer**L'Aube**
+Majorité Libérer : **L'Aube**
 
 La tour s'ouvre en grand. Les Aubrins sortent avec les héros, les gardiens libérés volent et marchent avec eux. La promesse des bâtisseurs est tenue.
 
 Dans le Dehors : on commence avec un peuple en marche et un camp à protéger. Les gardiens sont des alliés.
 
-Majorité Honorer**Le Refuge**
+Majorité Honorer : **Le Refuge**
 
 La Porte se referme derrière les héros. La tour reste un refuge fort et bien gardé. Les Appelés partent seuls, avec les fragments de sceau qui leur permettent de rentrer.
 
 Dans le Dehors : la tour est une base imprenable où l'on revient se reposer.
 
-Majorité Absorber**La Couronne de cendre**
+Majorité Absorber : **La Couronne de cendre**
 
 Les héros boivent le cœur de la tour. Elle s'éteint derrière eux, et son peuple les suit par peur ou les maudit. Les Appelés sont devenus ce que craignait l'Empire : une arme vivante.
 
