@@ -40,7 +40,9 @@ def ecrire_config(dossier, port, **plus):
          "jeton_hf_fichier": "${base}\\hf_token.txt", "jeu_galerie": "${nuit}\\jeu_galerie", "depot_jeu": DEPOT,
          "navigateur": "", "hote": "127.0.0.1", "port": port, "veille_secondes": 600,
          "verrou_atelier": "${local}\\outil_images\\generation_en_cours.lock",
-         "verrou_nuit": "${base}\\generation_en_cours.lock", "projet_defaut": "pacte_de_cendre", "simulation": True}
+         "verrou_nuit": "${base}\\generation_en_cours.lock", "projet_defaut": "pacte_de_cendre", "simulation": True,
+         # Le contrôle par vision local attend 20 s de file calme sur le PC (P-119) ; les essais n'attendent pas.
+         "vision_file_vide_s": 0}
     c.update(plus)
     f = os.path.join(dossier, "config.json")
     with open(f, "w", encoding="utf-8") as fic:

@@ -88,6 +88,16 @@ def _dossiers_captures(p):
     return [d for s in config_tableau(p)["sections"] if s["type"] == "captures" for d in s.get("dossiers", [])]
 
 
+def _carte_graphique():
+    """L'occupation de la carte (P-119) : sur la dernière période de travail (un lot, du premier travail à la file
+    vide) et depuis le démarrage, avec l'heure de fin de la file."""
+    r = file.resume()
+    o = r["occupation"]
+    fin = r.get("fin_de_la_file_s")
+    return {"periode": o.get("periode"), "taux": o.get("taux"), "cedees": o.get("cedees", 0),
+            "fin_de_la_file_s": fin, "fin_heure": time.strftime("%H:%M", time.localtime(time.time() + fin)) if fin else None}
+
+
 def _section(p, s, k):
     t = s["type"]
     if t == "file":
@@ -97,7 +107,8 @@ def _section(p, s, k):
                              "fin_estimee_s": x.get("fin_estimee_s"), "message": (x.get("message") or "")[:100],
                              "alertes": (x.get("controle") or {}).get("alertes", []),
                              "sur_la_carte": bool(x.get("sur_la_carte"))}
-                            for x in f[:20]]}
+                            for x in f[:20]],
+                "carte": _carte_graphique()}
     if t == "validation":
         v = projets.validation(p)
         n = {}

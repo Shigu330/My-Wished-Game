@@ -28,6 +28,11 @@ class Interrompu(Exception):
     """L'Atelier s'arrête : le travail est rendu à la file et reprendra au prochain démarrage."""
 
 
+class Cede(Exception):
+    """Une tâche de fond (contrôle par vision local) rend la carte à une demande plus prioritaire : elle retourne
+    dans la file, sans compter comme une reprise, et repassera quand la file sera de nouveau calme (P-119)."""
+
+
 # ------------------------------------------------------------------ programmes lancés (pour pouvoir les arrêter)
 _processus = {}  # identifiant de demande -> ensemble des processus en cours pour elle
 _annulees = {}  # identifiant de demande -> exception à lever (Annule ou Interrompu)
