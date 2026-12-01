@@ -16,7 +16,18 @@ const RAYON := 0.35
 ## Distance gardée entre le marcheur et le mur.
 const MARGE := 0.06
 
+## Le relief (relief.gd) n'est pas un mur : on le suit par la hauteur, sans le heurter.
+const COUCHE_RELIEF := 512
+const MASQUE := 0xFFFFFFFF & ~COUCHE_RELIEF
+
 static var _formes := {}
+static var _relief: GDScript = null
+
+
+static func _hauteur(p: Vector3) -> float:
+	if _relief == null:
+		_relief = load("res://scripts/monde/relief.gd")
+	return _relief.hauteur_monde(p)
 
 
 static func _forme(rayon: float) -> SphereShape3D:
@@ -35,6 +46,7 @@ static func libre(monde: World3D, depart: Vector3, deplacement: Vector3, rayon :
 	q.shape = _forme(rayon)
 	q.transform = Transform3D(Basis(), depart + Vector3(0.0, HAUTEUR, 0.0))
 	q.motion = deplacement
+	q.collision_mask = MASQUE
 	q.collide_with_areas = false
 	q.collide_with_bodies = true
 	q.exclude = exclus
@@ -92,7 +104,10 @@ static func _essai(noeud: Node3D, monde: World3D, vers_global: Basis, morceau: V
 	if dans_un_solide(monde, noeud.global_position + vers_global * pas_local, rayon, ex) \
 			and not dans_un_solide(monde, noeud.global_position, rayon, ex):
 		return Vector3.ZERO
+	# Sur un relief, le marcheur monte et descend avec le sol (sans rien changer ailleurs).
+	var avant := _hauteur(noeud.global_position)
 	noeud.position += pas_local
+	noeud.position.y += _hauteur(noeud.global_position) - avant
 	return pas_local
 
 
@@ -103,6 +118,7 @@ static func dans_un_solide(monde: World3D, pos: Vector3, rayon := RAYON, exclus:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _forme(rayon * 0.9)
 	q.transform = Transform3D(Basis(), pos + Vector3(0.0, HAUTEUR, 0.0))
+	q.collision_mask = MASQUE
 	q.collide_with_areas = false
 	q.exclude = exclus
 	return not monde.direct_space_state.intersect_shape(q, 1).is_empty()

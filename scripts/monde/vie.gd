@@ -75,6 +75,9 @@ static func _point_libre(zone, h: RandomNumberGenerator, marge := 2.0) -> Vector
 	for essai in 12:
 		var p := Vector3(h.randf_range(-demi, demi), 0.0, h.randf_range(-demi, demi))
 		if _libre(zone, p):
+			# Sur un relief, le point est posé sur le sol.
+			if zone.has_method("hauteur_locale"):
+				p.y = zone.hauteur_locale(p)
 			return p
 	return Vector3(INF, 0, INF)
 
