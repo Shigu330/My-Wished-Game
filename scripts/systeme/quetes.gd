@@ -1,6 +1,7 @@
 extends RefCounted
-## Quêtes courtes (donnees/quetes.json). Pas de flèche ni de marqueur : le donneur dit ce
-## qu'il veut, le journal (menu Équipe, onglet Journal) note ce qu'on a entendu.
+## Quêtes courtes (donnees/quetes.json). Pas de flèche : le donneur dit ce qu'il veut, le journal
+## (menu Équipe, onglet Journal) note ce qu'on a entendu, et une marque au-dessus de lui dit seulement
+## qu'il a quelque chose (marque(), SUIVI P-78).
 ## État d'une quête : Partie.drapeaux["quete_<id>"] = "" | "en_cours" | "finie".
 ## Usage, dans l'action d'un PNJ : await Quetes.parler(self, "baies_pernelle", "Pernelle, marchande")
 
@@ -37,6 +38,49 @@ static func journal() -> Array:
 			return a.etat != "finie"
 		return a.ordre > b.ordre)
 	return liste
+
+
+## La marque au-dessus d'un PNJ (début de son nom, avant la virgule) : « rendre » (il attend ce qu'on a),
+## « prendre » (un service à demander), « en_cours » (il attend encore), « fil » (il a un mot sur l'étape
+## en cours du fil principal) ou "" (rien). On montre qui, jamais où aller.
+static func marque(nom_pnj: String) -> String:
+	var court := nom_pnj.get_slice(",", 0).strip_edges()
+	if court == "":
+		return ""
+	var prio := {"": 0, "en_cours": 1, "prendre": 2, "rendre": 3}
+	var m := ""
+	for id in Donnees.table("quetes", "quetes"):
+		var q := quete(str(id))
+		if str(q.get("donneur", "")).get_slice(",", 0).strip_edges() != court or _muet(q):
+			continue
+		var ici := ""
+		match etat(str(id)):
+			"":
+				# Une quête confiée par quelqu'un d'autre (debut vide) ne se prend pas chez lui.
+				if not (q.get("debut", []) as Array).is_empty() and (not q.has("suite_de") or finie(str(q.suite_de))):
+					ici = "prendre"
+			"en_cours":
+				ici = "rendre" if (q.get("objectif", {}) as Dictionary).has("objet") and objectif_rempli(str(id)) else "en_cours"
+		if int(prio[ici]) > int(prio[m]):
+			m = ici
+	if m == "" and not load("res://scripts/systeme/principale.gd").indice(nom_pnj).is_empty():
+		m = "fil"
+	return m
+
+
+## Le style d'une marque : {signe, couleur, texte} (donnees/quetes.json › marques).
+static func style_marque(m: String) -> Dictionary:
+	return (Donnees.valeur("quetes", "marques", {}) as Dictionary).get(m, {})
+
+
+## Un drapeau de « sauf » fait taire le donneur (il refuse de parler de sa quête).
+static func _muet(q: Dictionary) -> bool:
+	var sauf: Dictionary = q.get("sauf", {})
+	for cle in sauf:
+		var v := str(Partie.drapeaux.get(str(cle), ""))
+		if (str(sauf[cle]) == "*" and v != "") or (v != "" and v == str(sauf[cle])):
+			return true
+	return false
 
 
 static func objectif_rempli(id: String) -> bool:
