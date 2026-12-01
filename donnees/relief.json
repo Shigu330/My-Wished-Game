@@ -1,25 +1,511 @@
 {
-	"_doc": "Relief sculpté des zones (scripts/monde/relief.gd, SUIVI P-110). Une entrée par zone, au nom de son script et de sa scène (ex. « clairiere »). Coordonnées locales à la zone, en mètres, le nord vers -Z. « formes » : colline ou creux (en cloche, « hauteur » négative pour un creux), plateau (dessus plat) ; « rayon » (et « rayon_z » pour une forme allongée). « bruit » : petites ondulations (amplitude en m, fréquence). « bord » : sur cette distance, le sol revient à plat vers les bords (raccord sans marche avec les tronçons voisins). « plat » : lieux mis à plat (stèle, porte…) ; les bâtiments le sont toujours. « roche » et « humide » : couleurs des talus et du fond des creux. Pentes à garder sous 30° (tests/test_relief.gd le vérifie).",
+	"_doc": "Relief sculpté des zones (scripts/monde/relief.gd, SUIVI P-110). Une entrée par zone, au nom de sa scène (ex. « clairiere », « etage_1_combe »). Coordonnées locales à la zone, en mètres, le nord vers -Z. « formes » : colline ou creux (en cloche, « hauteur » négative pour un creux), plateau (dessus plat) ; « rayon » (et « rayon_z » pour une forme allongée). « bruit » : petites ondulations (amplitude en m, fréquence). « bord » : sur cette distance, le sol revient à plat vers les bords (raccord sans marche avec les tronçons voisins). « plat » : lieux mis à plat (stèle, porte…) ; les bâtiments et les eaux le sont aussi, sauf « aplanir_bati » : false (labyrinthes : leurs murs suivent alors le sol). « roche » et « humide » : couleurs des talus et du fond des creux. Pentes à garder sous 30° (tests/test_relief.gd le vérifie).",
 	"zones": {
 		"clairiere": {
 			"graine": 707,
-			"bruit": {"amplitude": 0.35, "frequence": 0.07},
+			"bruit": {
+				"amplitude": 0.35,
+				"frequence": 0.07
+			},
 			"bord": 7.0,
 			"roche": "#6c6b62",
 			"humide": "#3f4f2a",
 			"formes": [
-				{"type": "creux", "pos": [0, 3], "rayon": 15, "rayon_z": 13, "hauteur": -0.9},
-				{"type": "colline", "pos": [-18, -7], "rayon": 9, "rayon_z": 10, "hauteur": 2.0},
-				{"type": "colline", "pos": [15, -15], "rayon": 8, "hauteur": 1.9},
-				{"type": "plateau", "pos": [17, 15], "rayon": 9, "rayon_z": 8, "hauteur": 1.4, "dessus": 0.3},
-				{"type": "colline", "pos": [-15, 15], "rayon": 7, "hauteur": 1.5},
-				{"type": "colline", "pos": [5, 22], "rayon": 6, "rayon_z": 5, "hauteur": 1.2},
-				{"type": "creux", "pos": [9, 6], "rayon": 3.5, "hauteur": -0.4}
+				{
+					"type": "creux",
+					"pos": [
+						0,
+						3
+					],
+					"rayon": 15,
+					"rayon_z": 13,
+					"hauteur": -0.9
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-18,
+						-7
+					],
+					"rayon": 9,
+					"rayon_z": 10,
+					"hauteur": 2.0
+				},
+				{
+					"type": "colline",
+					"pos": [
+						15,
+						-15
+					],
+					"rayon": 8,
+					"hauteur": 1.9
+				},
+				{
+					"type": "plateau",
+					"pos": [
+						17,
+						15
+					],
+					"rayon": 9,
+					"rayon_z": 8,
+					"hauteur": 1.4,
+					"dessus": 0.3
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-15,
+						15
+					],
+					"rayon": 7,
+					"hauteur": 1.5
+				},
+				{
+					"type": "colline",
+					"pos": [
+						5,
+						22
+					],
+					"rayon": 6,
+					"rayon_z": 5,
+					"hauteur": 1.2
+				},
+				{
+					"type": "creux",
+					"pos": [
+						9,
+						6
+					],
+					"rayon": 3.5,
+					"hauteur": -0.4
+				}
 			],
 			"plat": [
-				{"pos": [0, 6], "rayon": 2.2, "marge": 2.5},
-				{"pos": [-20, -20], "rayon": 2.5, "marge": 4.0},
-				{"pos": [-9, -6], "rayon": 1.0, "marge": 3.5}
+				{
+					"pos": [
+						0,
+						6
+					],
+					"rayon": 2.2,
+					"marge": 2.5
+				},
+				{
+					"pos": [
+						-20,
+						-20
+					],
+					"rayon": 2.5,
+					"marge": 4.0
+				},
+				{
+					"pos": [
+						-9,
+						-6
+					],
+					"rayon": 1.0,
+					"marge": 3.5
+				}
+			]
+		},
+		"souchebrune": {
+			"graine": 31,
+			"bruit": {
+				"amplitude": 0.25,
+				"frequence": 0.06
+			},
+			"bord": 7.0,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						20,
+						-21
+					],
+					"rayon": 7,
+					"hauteur": 1.3
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-21,
+						20
+					],
+					"rayon": 7,
+					"hauteur": 1.1
+				},
+				{
+					"type": "colline",
+					"pos": [
+						21,
+						-4
+					],
+					"rayon": 4.5,
+					"hauteur": 0.7
+				}
+			]
+		},
+		"scene_test": {
+			"graine": 13,
+			"bruit": {
+				"amplitude": 0.4,
+				"frequence": 0.06
+			},
+			"bord": 7.0,
+			"roche": "#625f56",
+			"humide": "#36442a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						-15,
+						-13
+					],
+					"rayon": 8,
+					"hauteur": 1.9
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-14,
+						14
+					],
+					"rayon": 7,
+					"hauteur": 1.4
+				},
+				{
+					"type": "creux",
+					"pos": [
+						14,
+						13
+					],
+					"rayon": 6,
+					"hauteur": -0.7
+				},
+				{
+					"type": "colline",
+					"pos": [
+						16,
+						-15
+					],
+					"rayon": 6,
+					"hauteur": 1.2
+				},
+				{
+					"type": "creux",
+					"pos": [
+						-8,
+						0
+					],
+					"rayon": 4,
+					"hauteur": -0.4
+				}
+			]
+		},
+		"route": {
+			"graine": 57,
+			"bruit": {
+				"amplitude": 0.3,
+				"frequence": 0.05
+			},
+			"bord": 7.0,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						-16,
+						0
+					],
+					"rayon": 7,
+					"rayon_z": 13,
+					"hauteur": 1.8
+				},
+				{
+					"type": "creux",
+					"pos": [
+						15,
+						-14
+					],
+					"rayon": 8,
+					"hauteur": -0.8
+				},
+				{
+					"type": "colline",
+					"pos": [
+						15,
+						16
+					],
+					"rayon": 6,
+					"hauteur": 0.9
+				}
+			]
+		},
+		"poste": {
+			"graine": 91,
+			"bruit": {
+				"amplitude": 0.2,
+				"frequence": 0.05
+			},
+			"bord": 7.0,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						-19,
+						-18
+					],
+					"rayon": 6,
+					"hauteur": 1.4
+				},
+				{
+					"type": "colline",
+					"pos": [
+						20,
+						-19
+					],
+					"rayon": 6,
+					"hauteur": 1.2
+				},
+				{
+					"type": "creux",
+					"pos": [
+						21,
+						13
+					],
+					"rayon": 5,
+					"hauteur": -0.5
+				}
+			]
+		},
+		"etang": {
+			"graine": 23,
+			"bruit": {
+				"amplitude": 0.25,
+				"frequence": 0.06
+			},
+			"bord": 7.0,
+			"roche": "#6c6b62",
+			"humide": "#34462c",
+			"formes": [
+				{
+					"type": "creux",
+					"pos": [
+						2,
+						6
+					],
+					"rayon": 15,
+					"rayon_z": 12,
+					"hauteur": -0.9
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-17,
+						-17
+					],
+					"rayon": 7,
+					"hauteur": 1.5
+				},
+				{
+					"type": "colline",
+					"pos": [
+						-17,
+						20
+					],
+					"rayon": 6,
+					"hauteur": 1.2
+				},
+				{
+					"type": "colline",
+					"pos": [
+						22,
+						-2
+					],
+					"rayon": 5,
+					"hauteur": 0.8
+				}
+			]
+		},
+		"etage_1_fourres": {
+			"graine": 101,
+			"bruit": {
+				"amplitude": 0.9,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						-15,
+						15
+					],
+					"rayon": 8,
+					"hauteur": 1.1
+				},
+				{
+					"type": "creux",
+					"pos": [
+						15,
+						-12
+					],
+					"rayon": 7,
+					"hauteur": -0.6
+				}
+			]
+		},
+		"etage_1_taillis": {
+			"graine": 102,
+			"bruit": {
+				"amplitude": 0.9,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						14,
+						14
+					],
+					"rayon": 8,
+					"hauteur": 1.0
+				},
+				{
+					"type": "creux",
+					"pos": [
+						-14,
+						-10
+					],
+					"rayon": 7,
+					"hauteur": -0.6
+				}
+			]
+		},
+		"etage_1_combe": {
+			"graine": 103,
+			"bruit": {
+				"amplitude": 0.5,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "creux",
+					"pos": [
+						0,
+						0
+					],
+					"rayon": 22,
+					"hauteur": -1.4
+				}
+			]
+		},
+		"etage_1_vergers": {
+			"graine": 104,
+			"bruit": {
+				"amplitude": 0.9,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						-14,
+						-14
+					],
+					"rayon": 9,
+					"hauteur": 1.0
+				},
+				{
+					"type": "colline",
+					"pos": [
+						15,
+						12
+					],
+					"rayon": 7,
+					"hauteur": 0.8
+				}
+			]
+		},
+		"etage_1_aulnes": {
+			"graine": 105,
+			"bruit": {
+				"amplitude": 0.9,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "creux",
+					"pos": [
+						-10,
+						10
+					],
+					"rayon": 9,
+					"hauteur": -0.6
+				},
+				{
+					"type": "colline",
+					"pos": [
+						14,
+						-14
+					],
+					"rayon": 8,
+					"hauteur": 0.9
+				}
+			]
+		},
+		"etage_1_bosquet": {
+			"graine": 106,
+			"bruit": {
+				"amplitude": 0.9,
+				"frequence": 0.045
+			},
+			"bord": 7.0,
+			"aplanir_bati": false,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{
+					"type": "colline",
+					"pos": [
+						0,
+						-14
+					],
+					"rayon": 9,
+					"hauteur": 1.1
+				},
+				{
+					"type": "creux",
+					"pos": [
+						12,
+						14
+					],
+					"rayon": 7,
+					"hauteur": -0.6
+				}
 			]
 		}
 	}

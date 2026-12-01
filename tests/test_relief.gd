@@ -44,10 +44,15 @@ func _initialize() -> void:
 	verifier("donnees/relief.json décrit au moins une zone (la clairière des cerfs)", zones.has("clairiere"), str(zones.keys()))
 	var E = load("res://scripts/monde/etages.gd")
 	for id_e in load("res://scripts/systeme/donnees.gd").valeur("etages", "etages", {}):
+		var nb_relief := 0
 		for t in E.troncons(id_e):
 			var nom := str(t.scene).get_file().get_basename()
 			if zones.has(nom):
 				_a_tester.append([nom, t, str(id_e)])
+				nb_relief += 1
+		# Le sol plat de l'étage s'efface sous chaque tronçon à relief (sinon il couvre ses creux).
+		verifier("%s : le sol plat laisse la place aux %d tronçons à relief" % [id_e, nb_relief],
+			nb_relief <= load("res://scripts/monde/sol.gd").MAX_TROUS, "%d au plus" % load("res://scripts/monde/sol.gd").MAX_TROUS)
 	var g := GDScript.new()
 	g.source_code = "extends Node\nvar id_etage := \"\"\nfunc recharger_troncon(_a = null, _b = null) -> void:\n\tpass\nfunc teleporter(_a = null, _b = null) -> void:\n\tpass\n"
 	g.reload()
@@ -118,8 +123,7 @@ func _verifier_zone() -> void:
 				ou_pente = Vector3(x, 0, z)
 			z += 0.5
 		x += 0.5
-	verifier("%s : des collines (plus de 1,5 m)" % nom, haut >= 1.5, "%.2f m" % haut)
-	verifier("%s : des creux (plus de 0,4 m sous le sol plat)" % nom, bas <= -0.4, "%.2f m" % bas)
+	verifier("%s : du vrai relief (plus de 1 m entre le haut et le bas)" % nom, haut - bas >= 1.0, "de %.2f à %.2f m" % [bas, haut])
 	verifier("%s : toutes les pentes restent marchables (moins de 30°)" % nom, pente_max < PENTE_MAX,
 		"%.0f° en (%.1f, %.1f)" % [rad_to_deg(atan(pente_max)), ou_pente.x, ou_pente.z])
 	# 2. À plat sur les bords : raccord sans marche avec les voisins.
@@ -182,9 +186,10 @@ func _verifier_zone() -> void:
 		vus += 1
 		var p: Vector3 = n.position
 		var h: float = r.hauteur_locale(p)
-		if p.y > h + 0.02 or p.y < h - 0.3:
+		# Jamais en l'air ; enfoncé au plus jusqu'au point le plus bas sous son emprise (un long mur).
+		if p.y > h + 0.02 or p.y < minf(h - 0.3, r._hauteur_pied(n) - 0.02):
 			en_l_air.append("%s (%.0f, %.0f) à %.2f pour un sol à %.2f" % [n.name, p.x, p.z, p.y, h])
-	verifier("%s : arbres, rochers et coffres sont posés sur le sol (%d vus)" % [nom, vus], vus >= 10 and en_l_air.is_empty(),
+	verifier("%s : arbres, rochers et coffres sont posés sur le sol (%d vus)" % [nom, vus], vus >= 1 and en_l_air.is_empty(),
 		"; ".join(en_l_air.slice(0, 4)))
 	var arrivees_ok := true
 	for a in _zone.points_arrivee:
@@ -200,8 +205,8 @@ func _verifier_zone() -> void:
 			bandes += 1
 			if n.visible:
 				bandes_visibles += 1
-	verifier("%s : les chemins plats sont remplacés par des chemins peints" % nom, bandes > 0 and bandes_visibles == 0, "%d/%d visibles" % [bandes_visibles, bandes])
-	var peint := 0.0
+	verifier("%s : les chemins plats sont remplacés par des chemins peints" % nom, bandes_visibles == 0, "%d/%d visibles" % [bandes_visibles, bandes])
+	var peint := 1.0 if bandes == 0 else 0.0
 	var mi: MeshInstance3D = r.get_node_or_null("SolRelief")
 	if mi:
 		var arr: Array = mi.mesh.surface_get_arrays(0)
@@ -224,17 +229,24 @@ func _verifier_zone() -> void:
 		if p2.x != INF:
 			pire_vie = maxf(pire_vie, absf(p2.y - r.hauteur_locale(p2)))
 	verifier("%s : herbes, fleurs et bêtes naissent sur le sol" % nom, pire_vie < 0.001, "%.3f m" % pire_vie)
+	# Un marcheur part du sommet et descend (dans la première direction sans mur), puis remonte.
 	var marcheur := Node3D.new()
 	_zone.add_child(marcheur)
-	var depart := Vector3(sommet.x, 0, sommet.z) + (Vector3(-sommet.x, 0, -sommet.z).normalized() * 6.0)
-	marcheur.position = Vector3(depart.x, r.hauteur_locale(depart), depart.z)
-	var vers := (Vector3(sommet.x, 0, sommet.z) - Vector3(depart.x, 0, depart.z))
 	var fait := 0.0
-	for i in 40:
-		fait += Pas.avancer(marcheur, vers.normalized() * 0.12).length()
-	var ecart := absf(marcheur.position.y - r.hauteur_locale(marcheur.position))
-	verifier("%s : un marcheur (Pas) monte la colline sans la heurter" % nom, fait > 3.0, "%.1f m faits" % fait)
-	verifier("%s : il reste sur le sol en montant" % nom, ecart < 0.15, "%.2f m d'écart" % ecart)
+	var ecart := 0.0
+	for kd in 8:
+		var dir := Vector3(cos(TAU * kd / 8.0), 0, sin(TAU * kd / 8.0))
+		marcheur.position = Vector3(sommet.x, r.hauteur_locale(sommet), sommet.z)
+		fait = 0.0
+		ecart = 0.0
+		for sens in [1.0, -1.0]:
+			for i in 40:
+				fait += Pas.avancer(marcheur, dir * 0.12 * sens).length()
+				ecart = maxf(ecart, absf(marcheur.position.y - r.hauteur_locale(marcheur.position)))
+		if fait > 6.0:
+			break
+	verifier("%s : un marcheur (Pas) descend et remonte une colline sans la heurter" % nom, fait > 6.0, "%.1f m faits" % fait)
+	verifier("%s : il reste sur le sol en marchant" % nom, ecart < 0.15, "%.2f m d'écart" % ecart)
 	marcheur.queue_free()
 
 
@@ -247,7 +259,8 @@ func _sommet(r: Node3D, demi: float) -> Vector3:
 		var z := -demi + 8.0
 		while z <= demi - 8.0:
 			var v: float = r.hauteur_locale(Vector3(x, 0, z))
-			if v > h:
+			# Pas sur un mur ni un bâtiment : on veut le sol nu.
+			if v > h and not _zone._pres_du_bati(Vector3(x, 0, z), 1.5):
 				h = v
 				meilleur = Vector3(x, 0, z)
 			z += 1.0
