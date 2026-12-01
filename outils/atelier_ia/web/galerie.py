@@ -222,7 +222,8 @@ def _elements(p):
     out = []
 
     def ajouter(cle, type_, titre, etage, outil, vignette, glb="", actuel="", reference="", anime=False, audio="",
-                extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone=""):
+                extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone="",
+                archive=None):
         v = valid.get(cle, {})
         out.append({"cle": cle, "type": type_, "titre": titre, "etage": etage, "outil": outil,
                     "vignette": "/galerie/vignette?f=" + quote(vignette) if vignette else "", "glb": glb,
@@ -232,6 +233,7 @@ def _elements(p):
                     "orient": orients.get(chemin_de(glb)), "orient_actuel": orients.get(chemin_de(actuel)),
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
                     "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
+                    "archive": archive,
                     "vision": vus.get(cle) if type_ != "audio" else None,
                     "vision_resume": vision.resume(vus.get(cle)) if type_ != "audio" else "",
                     "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
@@ -241,8 +243,20 @@ def _elements(p):
         if not isinstance(e, dict):  # une ligne abîmée du catalogue ne vide pas toute la Galerie
             continue
         f = e.get("fichier") or ""
-        if not isinstance(f, str) or not os.path.exists(f):
+        # Modèle rangé (noyau/archives.py) : l'élément reste dans la Galerie, avec son image de référence et son
+        # avis, sans modèle à montrer ; « 3D archivée, à refaire ».
+        archive = e.get("archive") if isinstance(e.get("archive"), dict) else None
+        if not isinstance(f, str) or not (os.path.exists(f) or archive):
             continue
+        if os.path.exists(f):
+            archive = None
+
+        def modele_ou_image(reference):
+            """(modèle à montrer, image plein cadre, animé) : le modèle s'il est là, sinon son image de référence."""
+            if archive:
+                return {"glb": "", "extra": url(reference) if os.path.exists(reference) else "", "anime": False,
+                        "archive": archive}
+            return {"glb": url(f), "anime": bool(e.get("anime"))}
         comparer = e.get("comparer") or ""
         if e.get("tout_en_un"):
             r = lire_json(e["tout_en_un"], {})
@@ -251,8 +265,9 @@ def _elements(p):
             son = (et.get("sons", {}).get("sons") or [{}])[0].get("fichier", "")
             titre = et.get("carte", {}).get("nom") or (e.get("prompt") or k)[:60]
             ajouter("3d:" + k, "tout-en-un", titre, r.get("plan", {}).get("criteres", {}).get("etage", ""),
-                    e.get("outil", ""), os.path.join(d, "vues", "miniature.png"), url(f), act.get(comparer, ""),
-                    url(os.path.join(d, "reference.png")), bool(e.get("anime")), audio=url(son),
+                    e.get("outil", ""), os.path.join(d, "vues", "miniature.png"), actuel=act.get(comparer, ""),
+                    reference=url(os.path.join(d, "reference.png")), audio=url(son),
+                    **modele_ou_image(os.path.join(d, "reference.png")),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
                     icone=url(et.get("icone", {}).get("icone", "")))
@@ -260,8 +275,9 @@ def _elements(p):
         if k.startswith("atelier_") or e.get("projet"):
             d = os.path.join(res, "modeles", k)
             ajouter("3d:" + k, "atelier", (e.get("prompt") or k)[:60], ETAGE_DE.get(comparer, ""), e.get("outil", ""),
-                    os.path.join(d, "vues", "miniature.png"), url(f), act.get(comparer, ""),
-                    url(os.path.join(d, "reference.png")), bool(e.get("anime")), prompt=e.get("prompt", ""),
+                    os.path.join(d, "vues", "miniature.png"), actuel=act.get(comparer, ""),
+                    reference=url(os.path.join(d, "reference.png")),
+                    **modele_ou_image(os.path.join(d, "reference.png")), prompt=e.get("prompt", ""),
                     graine=e.get("graine", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), version_de=e.get("version_de", ""))
             continue
@@ -278,9 +294,12 @@ def _elements(p):
             type_ = e.get("categorie", "creature").replace("creature", "créature").replace("decor", "décor")
         etage = GARDIENS.get(k) or ETAGE_DE.get(base, "")
         ajouter("3d:" + k, type_, k.replace("_", " "), etage, e.get("outil", "").replace("Qwen-Image + ", ""),
-                os.path.join(NUIT, "miniatures", k + ".png"), url(f), act.get(base, ""),
-                url(os.path.join(NUIT, "images", "creature" if e.get("categorie") == "creature" else "decor", k + ".png")),
-                bool(e.get("anime")), prompt=nuit.get(k, {}).get("prompt", ""), graine=7,
+                os.path.join(NUIT, "miniatures", k + ".png"), actuel=act.get(base, ""),
+                reference=url(os.path.join(NUIT, "images", "creature" if e.get("categorie") == "creature" else "decor",
+                                           k + ".png")),
+                **modele_ou_image(os.path.join(NUIT, "images", "creature" if e.get("categorie") == "creature"
+                                               else "decor", k + ".png")),
+                prompt=nuit.get(k, {}).get("prompt", ""), graine=7,
                 modele="Qwen-Image Lightning", chaine="triposg")
     if nuit_ok:
         for f in sorted(glob.glob(os.path.join(NUIT, "comparatif_3d", "*_*.glb"))):
@@ -331,7 +350,7 @@ def _elements(p):
                 extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120], prompt=v.get("description", ""))
     par_base = {}
     for e in out:
-        if e["version_de"]:
+        if e["version_de"] and not e["archive"]:  # une version rangée aux archives n'a plus de modèle à comparer
             par_base.setdefault(e["version_de"], []).append({"cle": e["cle"], "glb": e["glb"], "boite": e["boite"],
                                                               "orient": e["orient"], "vignette": e["vignette"],
                                                               "anime": e["anime"]})

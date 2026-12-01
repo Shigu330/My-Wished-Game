@@ -103,6 +103,8 @@ def page_tout_en_un(ident: str, projet: str = ""):
     plan = r.get("plan", {})
     c = plan.get("criteres", {})
     glb = tout_en_un.glb_final(et) or ""
+    if not os.path.isfile(glb):
+        glb = ""  # modèle rangé aux archives (noyau/archives.py) : rien à montrer tant que la 3D n'est pas refaite
     elem = galerie.element(p["id"], "3d:" + ident) or {}
     donnees_page = {"ident": ident, "projet": p["id"], "glb": galerie.url(glb), "anime": bool(et.get("squelette", {}).get("glb")),
                     "reference": galerie.url(et.get("image", {}).get("reference", "")),
@@ -118,11 +120,19 @@ def page_tout_en_un(ident: str, projet: str = ""):
                     "statut": elem.get("statut", "à juger"), "note": elem.get("note", ""),
                     "etapes_faites": list(et), "noms_etapes": tout_en_un.NOMS_ETAPES,
                     # Écran « Travailler les briques » : état brut de chaque brique, ses versions et son avis.
-                    "briques": {k: _urls(v) for k, v in et.items()},
-                    "versions": {k: [_urls(x) for x in v] for k, v in r.get("versions", {}).items()},
+                    "briques": {k: _sans_modele_range(_urls(v)) for k, v in et.items()},
+                    "versions": {k: [_sans_modele_range(_urls(x)) for x in v] for k, v in r.get("versions", {}).items()},
+                    "archive": (et.get("3d") or {}).get("archivee"),
                     "avis": {c.split("#", 1)[1]: v for c, v in projets.validation(p).items() if c.startswith(f"3d:{ident}#")},
                     "squelettes": modele3d.SQUELETTES, "source": r.get("source", "")}
     return _page("tout_en_un.html").replace("/*DONNEES*/null", _json_dans_page(donnees_page))
+
+
+def _sans_modele_range(brique):
+    """Une brique rangée aux archives n'a plus de modèle : la page ne tente pas de l'afficher."""
+    if isinstance(brique, dict) and brique.get("archivee"):
+        return dict(brique, glb="")
+    return brique
 
 
 def _urls(x):

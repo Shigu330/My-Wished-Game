@@ -26,7 +26,7 @@ Ce que montrait l'ancienne fenêtre noire se lit dans le site, page **Journal** 
 | `atelier.py` | Point d'entrée : le serveur (sans argument), ou la ligne de commande (sous-commandes, voir « Pour Claude »). |
 | `config.json` | Tous les chemins. Aucun chemin n'est écrit en dur dans le code. Le jeton Hugging Face n'y est jamais : seulement le chemin de son fichier. |
 | `modeles.json` | Registre des modèles d'IA : nom, type, licence, venv, VRAM, temps moyen mesuré, recommandé, forces. Pour ajouter un modèle, on ajoute une entrée. |
-| `noyau/` | `config` (configuration), `stockage` (écritures JSON sûres : jamais de fichier à moitié écrit), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique : jeton de la carte graphique, priorités, reprise, arrêt propre), `journal` (un journal par demande), `controle` (contrôle automatique de chaque résultat), `vision` (contrôle par vision et descriptions traduites, par le module commun des crédits API ou par un modèle local : voir « Contrôle par vision »), `simulation` (faux moteurs pour les tests), `materiel` (VRAM, réglage automatique), `outils`. |
+| `noyau/` | `config` (configuration), `stockage` (écritures JSON sûres : jamais de fichier à moitié écrit), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique : jeton de la carte graphique, priorités, reprise, arrêt propre), `journal` (un journal par demande), `controle` (contrôle automatique de chaque résultat), `vision` (contrôle par vision et descriptions traduites, par le module commun des crédits API ou par un modèle local : voir « Contrôle par vision »), `simulation` (faux moteurs pour les tests), `materiel` (VRAM, réglage automatique), `archives` (rangement des anciens modèles 3D, copie vérifiée d'abord), `outils`. |
 | `travaux/` | Une fonction par type de demande : `image` (image, sol), `modele3d` (3D, squelette, finition), `audio` (musique, bruitage), `tout_en_un`, `controle_vision` (le contrôle par le modèle local, créé par l'Atelier seulement). |
 | `vision/` | `vision_locale.py` : le lanceur du modèle de vision local (Qwen3-VL au format GGUF, lancé par llama.cpp ; aucun venv). Il bâtit la commande de `llama-mtmd-cli` et lit le verdict à la fin de sa sortie. |
 | `web/` | `api` (API JSON `/api`), `galerie`, `pages` (Tout-en-un, comparaison, documents, visionneuse), `tableau` (tableau de bord), `interface` (onglets Gradio). |
@@ -185,6 +185,7 @@ Notes sur ces commandes :
 - `journal <id>` montre tout ce que la demande a fait (programmes lancés, sorties, erreurs). C'est la première chose à lire après un échec.
 - `annuler <id>` marche aussi sur une demande en cours : son programme est arrêté.
 - `arreter` et `redemarrer` laissent finir les travaux commencés ; avec `--maintenant`, ils sont interrompus et reprendront. Un fichier `STOP` posé dans le dossier des projets fait la même chose sans ligne de commande.
+- `archiver-3d <inventaire.csv>` range les modèles 3D déjà faits (voir « Ranger les anciens modèles 3D »). `--essai` dit ce qui serait fait sans rien toucher ; `--remettre` remet les copies en place. Le code de retour vaut 1 s'il y a des refus.
 - `lot …\file_nuit.json` convertit les sujets restants de l'ancienne file de nuit en demandes de la file unique, avec l'origine « nuit ».
 
 ### API (même serveur, JSON)
@@ -206,6 +207,7 @@ Notes sur ces commandes :
 | `POST /api/lots {demandes: […], projet}` · `GET /api/lots/<lot>` · `DELETE /api/lots/<lot>` | Lot « tout ou rien » · son bilan · annuler ce qu'il en reste. |
 | `GET /api/suivi?depuis=<version>&attente=<s>&projet=` | Suivi en direct : la réponse arrive dès que la file change (ou au bout de `attente` secondes). Plus besoin d'interroger en boucle. |
 | `POST /api/arret {mode: "apres" ou "maintenant", redemarrer}` | Arrêt propre, ou redémarrage. |
+| `POST /api/archives/3d {inventaire, essai, remettre}` | Range les anciens modèles 3D d'après l'inventaire de leurs copies (ou les remet en place). Rend le bilan : `retires` ou `remis`, `refus` avec la raison, `compte`, `galerie`, `sujets`, `trace`. Les éléments rangés ont `archive: {date, copie}` et `glb: ""` dans `GET /api/galerie`. |
 | `GET /api/comparaisons/<groupe>` · `POST …/garder {id}` | Résultats côte à côte · garder un résultat : il est validé, les autres sont rejetés. |
 | `GET /api/galerie?projet&type&statut&texte&etage&outil&trop_lourd` | Éléments de la Galerie, avec statut, note et rapport de performance. |
 | `GET /galerie/sans_vignette?projet` | Diagnostic : les éléments dont la vignette ne peut pas être faite, avec la raison (fichier absent, image illisible…). Une vignette refusée répond 404 avec cette raison ; la page réessaie une fois puis affiche « pas d'aperçu ». |
@@ -280,6 +282,18 @@ L'ordre d'un sujet est : forme 3D, parties (yeux, sabots, bois), squelette, fini
 - **Finition.** Les petites parties (yeux, sabots) gardent tous leurs triangles tant qu'elles tiennent dans 30 % du budget ; la tête est mieux servie que le corps. L'éclairage cuit n'est retiré que de la texture de couleur. Le modèle détaillé reste à côté du modèle léger (`…_jeu.glb`).
 - Les scripts Blender sont ceux de l'Atelier (`externes/rig/rigger.py`, `parties/parties_blender.py`, `finition/finition_jeu.py`), mis à jour avec lui. Chacun finit par « RIG OK », « PARTIES OK » ou « FINITION OK » : sans ce mot, la demande échoue et ne laisse pas de fichier.
 - Limites connues (suite dans le SUIVI, P-124) : les squelettes sont ceux de quadrupèdes, et un squelette aux proportions éloignées du modèle (renard sur un blaireau) donne des animations bizarres.
+
+### Ranger les anciens modèles 3D (pour les refaire)
+
+Les modèles faits avant la chaîne 3D corrigée se rangent au lieu de s'effacer : rien n'est retiré sans une copie vérifiée, et tout se remet en place.
+
+1. **Copie** (faite une fois, à la main) : chaque `.glb` est copié dans un dossier d'archive, avec un `inventaire.csv` (UTF-8, séparateur « ; ») qui donne au moins `chemin_origine`, `chemin_archive` (absolu, ou relatif au dossier qui contient `archives\`), `sha256`, `copie_verifiee` et `a_garder_en_place` (oui / non).
+2. **Rangement** : `python atelier.py archiver-3d <inventaire.csv> --essai`, lire le bilan, puis la même commande sans `--essai`. Pour chaque ligne, le fichier d'origine n'est retiré que si sa copie est là, a l'empreinte notée, et si l'original n'a pas changé depuis la copie.
+3. **Jamais retirés** : ce qui est marqué « à garder en place », ce qu'une demande en cours ou en attente lit, ce qui est hors des dossiers de l'Atelier, les squelettes et les modèles du jeu. Chaque refus est dans le bilan (`refus`), avec sa raison : `copie absente`, `copie différente`, `modifié depuis la copie`, `copie non vérifiée`, `dans la file`, `hors de l'Atelier`.
+4. **Ce que devient un sujet rangé** : il garde son image de référence, ses prompts, sa graine, ses sons, son icône, sa fiche et son avis. Ses briques 3D (modèle, parties, squelette, finition) sont notées `archivee` dans `resultat.json`. La Galerie le montre avec son image et « 3D archivée, à refaire ». Sur sa page, refaire la brique « Modèle 3D » avec la suite repart de l'image de référence ; les autres briques 3D ne se refont pas seules tant que le modèle manque.
+5. **Remettre** : `python atelier.py archiver-3d <inventaire.csv> --remettre` recopie chaque modèle à sa place et retire les marques.
+
+Lance le rangement quand la file est vide. Chaque rangement laisse sa trace dans `nuit_3d\archivages\`. Le code est dans `noyau/archives.py`.
 
 ### Tests et mode simulation
 
