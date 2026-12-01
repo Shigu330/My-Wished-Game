@@ -105,6 +105,32 @@
    "recommande": false,
    "forces": "Pas encore installé : la compilation de ses extensions CUDA bute sur torch 2.11 sous Windows."
   },
+  "partcrafter": {
+   "nom": "PartCrafter (modèle déjà en parties)",
+   "type": "parties",
+   "moteur": "partcrafter",
+   "licence": "MIT",
+   "venv": "venv_partcrafter",
+   "vram_go": null,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": true,
+   "recommande": true,
+   "forces": "Une image -> 2 à 16 parties séparées (géométrie seule) ; sert aussi à « Régénérer avec un prompt » une partie."
+  },
+  "holopart": {
+   "nom": "HoloPart (compléter les parties)",
+   "type": "parties",
+   "moteur": "holopart",
+   "licence": "MIT",
+   "venv": "venv_holopart",
+   "vram_go": null,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": true,
+   "recommande": false,
+   "forces": "Complète chaque partie d’une découpe (Blender) : ce qui était caché par le corps est redessiné."
+  },
   "quaternius": {
    "nom": "Squelettes Quaternius (Blender)",
    "type": "squelette",
