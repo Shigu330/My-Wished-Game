@@ -18,6 +18,7 @@ const DEFAUTS := {
 	"sensibilite_souris": 100,
 	"inverser_camera_x": false,
 	"inverser_camera_y": false,
+	"marche_bascule": false,  # touche « Marcher » : false = maintenir, true = un appui bascule marche/course
 	"animations_reduites": false,
 	"tremblements_reduits": false,
 	"symboles_elements": true,
