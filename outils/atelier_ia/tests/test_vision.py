@@ -532,7 +532,8 @@ def test_rejouer_les_cas_du_pc(tmp_path):
     cmd = [sys.executable, os.path.join(ATELIER, "vision", "vision_locale.py"),
            "--programme", os.path.join(ATELIER, "tests", "faux_llama.py"), "--poids", str(tmp_path / "poids.gguf"),
            "--projecteur", str(tmp_path / "projecteur.gguf"), "--cas", str(cas)]
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, FAUX_LLAMA_TRACE=str(trace)))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")  # sous Windows, la sortie serait en cp1252
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=dict(env, FAUX_LLAMA_TRACE=str(trace)))
     assert r.returncode == 0, r.stdout + r.stderr
     assert "grand_duc : local 3/10 (le modèle disait 10) · API 5 · écart 2 · PASSE" in r.stdout
     assert "fouine : local 5/10 (le modèle disait 9) · API 4 · écart 1 · PASSE" in r.stdout
@@ -543,7 +544,7 @@ def test_rejouer_les_cas_du_pc(tmp_path):
     # Un modèle qui voit la mauvaise espèce sans le dire (« espece_conforme » vrai) ne passe pas le cas.
     (cas / "grand_duc" / "reponse.json").write_text(json.dumps(dict(vu="une chouette", espece_conforme=True,
                                                                     defauts=["plumage terne"], note=6)), encoding="utf-8")
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=env)
     assert r.returncode == 1 and "grand_duc : local 6/10" in r.stdout and "NE PASSE PAS" in r.stdout
     assert "3 cas sur 4 passent" in r.stdout
 

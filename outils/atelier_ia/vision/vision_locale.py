@@ -196,7 +196,8 @@ def main(argv):
     def lancer_modele(imgs, description):
         r = subprocess.run(commande(option("--programme"), option("--poids"), option("--projecteur"), imgs,
                                     consigne(SYSTEME_ESSAI, description)),
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env=dict(os.environ, PYTHONIOENCODING="utf-8"))  # sortie lue en UTF-8, même sous Windows
         return r.stdout
     if option("--cas"):
         lignes = rejouer_cas(option("--cas"), lancer_modele)
