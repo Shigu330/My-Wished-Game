@@ -290,6 +290,10 @@ static func charger(forcer := false) -> void:
 	if _charge and not forcer:
 		return
 	_charge = true
+	# Tests et outils de mesure (SUIVI P-120) : ils ne lisent jamais la sauvegarde du joueur. Avant, une
+	# zone créée par un test suivait sa sauvegarde (sur le PC, la partie de jonathan) et changeait de scène.
+	if sans_sauvegarde:
+		return
 	_reprendre_ancien_fichier()
 	if not FileAccess.file_exists(fichier()):
 		return
