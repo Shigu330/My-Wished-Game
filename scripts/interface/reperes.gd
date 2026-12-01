@@ -35,6 +35,12 @@ static func icone(e: Dictionary) -> String:
 
 
 static func couleur(e: Dictionary) -> Color:
+	# Un PNJ qui a une marque de quête (SUIVI P-78) prend la couleur de sa marque.
+	var m := _marque(e)
+	if m != "":
+		var c := str(load("res://scripts/systeme/quetes.gd").style_marque(m).get("couleur", ""))
+		if c != "":
+			return Color.html(c)
 	var nom := str(Donnees.valeur("reperes", "couleurs", {}).get(genre(e), "cristal"))
 	return Color(nom) if nom.begins_with("#") else Charte.couleur(nom)
 
@@ -57,3 +63,43 @@ static func texture(e: Dictionary, taille: int) -> Texture2D:
 		tex = ImageTexture.create_from_image(img)
 	_cache[k] = tex
 	return tex
+
+
+## La marque de quête d'un PNJ de la carte (« », « prendre », « rendre »…).
+static func _marque(e: Dictionary) -> String:
+	if str(e.get("type", "")) != "pnj":
+		return ""
+	var n = e.get("noeud")
+	if n == null or not is_instance_valid(n):
+		return ""
+	return str(n.get("marque_etat") if n.get("marque_etat") != null else "")
+
+
+## Catégorie d'un repère (SUIVI P-81) : quetes, sorties, services, coffres, lectures, habitants, betes, autres.
+static func categorie(e: Dictionary) -> String:
+	match str(e.get("type", "lieu")):
+		"pnj":
+			return "quetes" if _marque(e) != "" else "habitants"
+		"ennemi":
+			return "betes"
+		"passage":
+			return "sorties"
+	return str((Donnees.valeur("reperes", "categories_icones", {}) as Dictionary).get(icone(e), "autres"))
+
+
+## Les catégories qu'on peut montrer ou cacher : [{id, nom, boussole, carte}].
+static func categories() -> Array:
+	return Donnees.valeur("reperes", "categories", [])
+
+
+## Les catégories montrées sur « boussole » ou « carte » : le choix des Options, sinon celui des données.
+static func montrees(ou: String) -> Array:
+	var choix = load("res://scripts/systeme/options.gd").valeur(ou + "_reperes", null)
+	if choix is Array:
+		return choix
+	return categories().filter(func(c): return bool(c.get(ou, true))).map(func(c): return str(c.id))
+
+
+## Ce repère se montre-t-il sur « boussole » ou « carte » ?
+static func montre(e: Dictionary, ou: String) -> bool:
+	return montrees(ou).has(categorie(e))
