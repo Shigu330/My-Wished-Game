@@ -3211,7 +3211,8 @@ func _codex_resume(id: String, f: Dictionary) -> void:
 	var t := "%s\n\n[color=#%s][i]%s[/i][/color]\n\n" % [f.get("nature", ""), gris, f.get("legende", "")]
 	t += "[b]Vu à[/b] : %s\n" % (", ".join(PackedStringArray(lieux)) if not lieux.is_empty() else "[color=#%s]lieu non noté[/color]" % gris)
 	t += "[b]Apprivoisés[/b] : %d\n" % _captures(id)
-	t += "[b]Rangée[/b] : %s" % ("avant" if str(f.get("rangee", "avant")) == "avant" else "arrière")
+	t += "[b]Rangée[/b] : %s\n" % ("avant" if str(f.get("rangee", "avant")) == "avant" else "arrière")
+	t += load("res://scripts/monde/detection.gd").texte_codex(id)
 	_texte_long(t)
 
 
