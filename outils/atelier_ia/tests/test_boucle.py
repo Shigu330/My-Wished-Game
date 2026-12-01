@@ -224,3 +224,84 @@ def test_la_boucle_suit_le_controle_par_vision_sans_credit(atelier_neuf):
                   criteres=dict(NAIN, description="un lynx, défaut simulé"))
     essai, = sujet_de(t)["etapes"]["image"]["essais"]
     assert essai["ok"] and essai["note"] is None and essai["controle"].startswith("bords seulement : contrôle par vision désactivé")
+
+
+# ------------------------------------------------------------------ P-129 étape 2 : ce que le PC a vu le 01/12
+def test_les_bords_fond_gris_sol_clair_et_aile_coupee(tmp_path):
+    """Trois cas vus sur le PC à V39 : un fond gris en dégradé était dit « sujet qui touche le haut » ; un sable clair
+    sous un renard des sables passait pour du fond ; une aile coupée sur 23,9 % d'un bord passait aussi."""
+    gris = lambda d: [d.rectangle([0, y, 1024, y + 8], fill=(int(140 + 70 * y / 1024),) * 3) for y in range(0, 1024, 8)]
+    b = controle.bords(fabriquer(tmp_path, "fond_gris", gris))
+    assert not b["ok"] and len(b["alertes"]) == 1 and "le fond n'est pas blanc" in b["alertes"][0], b
+    assert "touche le bord" not in b["alertes"][0]
+    b = controle.bords(fabriquer(tmp_path, "gris_en_haut", lambda d: [
+        d.rectangle([0, y, 1024, y + 8], fill=(int(min(250, 150 + 300 * y / 1024)),) * 3) for y in range(0, 1024, 8)]))
+    assert not b["ok"] and "le fond n'est pas blanc" in b["alertes"][0], b
+    # Un sable très clair : assez clair et assez peu teinté pour passer pour du fond, mais pas comme le reste du fond.
+    b = controle.bords(fabriquer(tmp_path, "sable", lambda d: d.rectangle([0, 940, 1023, 1023], fill=(238, 226, 204))))
+    assert not b["ok"] and "sol clair en bas" in b["alertes"][0] and b["mesures"]["sol_clair"] > 0.9, b
+    assert controle.bords(fabriquer(tmp_path, "blanc_casse", lambda d: d.rectangle([0, 0, 1023, 1023], fill=(250, 246, 238))
+                                    ))["ok"], "un fond blanc cassé partout n'est pas un sol"
+    # Un fond en dégradé qui se teinte peu à peu vers le bas (bleuté) n'est pas un sol.
+    bleute = lambda d: [d.rectangle([0, y, 1024, y + 8], fill=(int(235 - 40 * y / 1024), int(238 - 30 * y / 1024),
+                                                               int(240 - 20 * y / 1024))) for y in range(0, 1024, 8)]
+    assert controle.bords(fabriquer(tmp_path, "degrade_bleute", bleute))["ok"]
+    # Une aile coupée par le bord de droite sur un cinquième de sa hauteur.
+    b = controle.bords(fabriquer(tmp_path, "aile", lambda d: d.rectangle([700, 400, 1023, 605], fill=(120, 80, 50))))
+    assert not b["ok"] and "touche le bord de droite" in b["alertes"][0] and 0.15 < b["mesures"]["cotes"]["droite"] < 0.25, b
+    # Des pieds posés au bord du bas, étroits : toujours acceptés.
+    assert controle.bords(fabriquer(tmp_path, "pieds", lambda d: d.rectangle([440, 600, 560, 1023], fill=(90, 60, 40))))["ok"]
+
+
+def test_un_defaut_est_bloquant_ou_mineur():
+    """Le contrôleur marque chaque défaut ; sans marque, ses mots le classent ; sinon c'est la note qui tranche."""
+    assert boucle.gravite("[BLOQUANT] mauvaise espèce : hirondelle au lieu d'un martinet") == (
+        "bloquant", "mauvaise espèce : hirondelle au lieu d'un martinet")
+    assert boucle.gravite(" [mineur] : ombre légère sous le sujet") == ("mineur", "ombre légère sous le sujet")
+    assert boucle.gravite("le sujet est coupé par le bord droit")[0] == "bloquant"
+    assert boucle.gravite("une patte en trop à l'arrière")[0] == "bloquant"
+    assert boucle.gravite("texture un peu floue sur le flanc")[0] == "inconnu"
+    assert "[BLOQUANT]" in boucle.GRAVITE and "[MINEUR]" in boucle.GRAVITE and "espèce" in boucle.GRAVITE
+
+
+def test_un_defaut_mineur_n_empeche_pas_la_3d_un_defaut_bloquant_si(atelier_neuf):
+    """Vu sur le PC à V54 : la boucle refusait 10 images sur 10 pour des défauts mineurs (ailes ouvertes, ombre
+    légère), alors que 8 étaient bonnes pour la 3D. Et la référence d'un martinet était une hirondelle : une
+    mauvaise espèce doit arrêter la 3D, même avec une bonne note."""
+    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
+    t = s.reussir("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image", "3d", "carte"]},
+                  criteres=dict(NAIN, description="un héron, petit défaut simulé"))
+    sj = sujet_de(t)
+    essai, = sj["etapes"]["image"]["essais"]
+    assert essai["ok"] and essai["note"] == 5 and len(essai["mineurs"]) == 2 and essai["consignes"] == [], essai
+    assert essai["defauts"] == essai["mineurs"] and not essai["defauts"][0].startswith("["), "les marques sont retirées"
+    assert "refusee" not in sj["etapes"]["image"] and "3d" in sj["etapes"], "l'image part en 3D du premier coup"
+    t = s.demander("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image", "3d", "carte"]},
+                   criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse"))
+    sj = sujet_de(t)
+    essais = sj["etapes"]["image"]["essais"]
+    assert t["etat"] == "fini" and len(essais) == 3 and "3d" not in sj["etapes"]
+    assert all(not e["ok"] and e["note"] == 7 and e["bords_ok"] for e in essais), essais
+    assert essais[0]["defauts"][0].startswith("mauvaise espèce") and essais[0]["mineurs"] == ["ombre légère sous le sujet"]
+    refus = sj["etapes"]["image"]["refusee"]
+    assert "mauvaise espèce" in refus and "ombre légère" not in refus, refus
+
+
+def test_un_modele_perime_n_est_pas_recontrole(tmp_path):
+    """Vu sur le PC à V54 : en refaisant seulement l'image de 10 sujets, 10 contrôles de modèle sont repartis, l'ancien
+    modèle jugé face à la nouvelle image. Un modèle marqué périmé n'est plus une cible du contrôle."""
+    from noyau import vision
+    d = tmp_path / "sujet"
+    (d / "vues").mkdir(parents=True)
+    for v in ("face", "dos", "profil", "dessus"):
+        Image.new("RGB", (32, 32), "white").save(str(d / "vues" / f"{v}.png"))
+    Image.new("RGB", (32, 32), "white").save(str(d / "reference.png"))
+    fiche = d / "tout_en_un.json"
+    r = {"cle": "3d:essai", "dossier": str(d), "resultat": str(fiche), "reference": str(d / "reference.png")}
+    fiche.write_text(json.dumps({"etapes": {"image": {}, "3d": {"glb": "modele.glb"}}}), encoding="utf-8")
+    assert not vision.modele_perime(r) and [c for c, _ in vision.cibles("tout_en_un", r)] == ["3d:essai"]
+    fiche.write_text(json.dumps({"etapes": {"image": {}, "3d": {"glb": "modele.glb", "perime": "bâtie sur l'ancienne "
+                                                               "version de « image » : à refaire"}}}), encoding="utf-8")
+    assert vision.modele_perime(r) and vision.cibles("tout_en_un", r) == []
+    assert not vision.modele_perime({"cle": "3d:autre", "resultat": str(d / "absent.json")})
