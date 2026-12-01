@@ -1,7 +1,14 @@
 {
-	"_doc": "Quêtes courtes, sans flèche ni marqueur : le journal note ce qu'on a entendu. objectif : {objet, nombre} (pris à la fin) ou {question, reponses, bonne} (on répond au donneur). recompense : {eclats, objets: {id: n}}. Les lignes « debut », « rappel », « fin » et « apres » sont dites par le donneur.",
+	"_doc": "Quêtes courtes, sans flèche : le journal note ce qu'on a entendu, et une marque au-dessus du donneur dit seulement qu'il a quelque chose (SUIVI P-78), jamais où aller. objectif : {objet, nombre} (pris à la fin) ou {question, reponses, bonne} (on répond au donneur). recompense : {eclats, objets: {id: n}}. Les lignes « debut », « rappel », « fin » et « apres » sont dites par le donneur. suite_de : la quête qui doit être finie avant (pas de marque « à prendre » d'ici là). sauf : {drapeau: valeur} qui fait taire le donneur (« * » : n'importe quelle valeur). marques : signe et couleur de chaque état (prendre, en_cours, rendre, fil pour un PNJ qui parle de l'étape en cours du fil principal).",
+	"marques": {
+		"prendre": {"signe": "!", "couleur": "#f2c14e", "texte": "a un service à demander"},
+		"rendre": {"signe": "?", "couleur": "#f2c14e", "texte": "attend ce que tu as"},
+		"en_cours": {"signe": "?", "couleur": "#9aa3ad", "texte": "attend encore"},
+		"fil": {"signe": "…", "couleur": "#e6d3a0", "texte": "a un mot sur le fil principal"}
+	},
 	"quetes": {
 		"remede_dabrel": {
+			"suite_de": "fleur_maelle",
 			"nom": "La fièvre du prisonnier",
 			"donneur": "Maëlle",
 			"debut": [
@@ -226,6 +233,7 @@
 			}
 		},
 		"plumes_migrateurs": {
+			"sauf": {"dilemme_vents": "pomper"},
 			"nom": "Les plumes d'or",
 			"donneur": "Aïla, dernière Veilleuse",
 			"debut": [
@@ -259,6 +267,7 @@
 			}
 		},
 		"releves_hesk": {
+			"sauf": {"dilemme_orage": "*"},
 			"nom": "Les relevés de Hesk",
 			"donneur": "Hesk, ingénieure des pompes",
 			"debut": [
