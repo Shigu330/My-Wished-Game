@@ -7,7 +7,7 @@ Le jeu est pensé pour être modifié par la communauté. Les données (élémen
 Le jeu cherche les mods dans deux dossiers :
 
 - `mods/` à côté de l'exécutable du jeu ;
-- le dossier utilisateur du jeu, sous-dossier `mods/` (sous Windows : `%APPDATA%\Godot\app_userdata\<nom du jeu>\mods`).
+- le dossier utilisateur du jeu, sous-dossier `mods/` (sous Windows : `%APPDATA%\Pacte de Cendre\mods`).
 
 Chaque mod est un dossier :
 
