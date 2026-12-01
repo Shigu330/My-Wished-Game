@@ -2,7 +2,7 @@ class_name Journal
 extends RefCounted
 ## Journal du jeu : écrit dans user://logs/jeu.log (le précédent est gardé dans
 ## jeu.precedent.log) et garde les dernières lignes pour la console.
-## Sous Windows : %APPDATA%/Godot/app_userdata/<projet>/logs/.
+## Sous Windows : %APPDATA%/Pacte de Cendre/logs/.
 ## Godot écrit aussi ses propres erreurs dans logs/godot.log au même endroit.
 
 const DOSSIER := "user://logs"
