@@ -749,3 +749,66 @@ def test_les_alertes_des_animations():
     assert modele3d.alertes_animations(queue) == [
         "animations : la queue passe sous le sol (Walk 19 %, en part de la hauteur) : le corps et les pattes sont "
         "justes, c'est la queue du modèle qui est plus basse que celle du squelette"]
+
+
+def test_le_sens_mesure_par_le_script_du_dos_passe_avant_la_silhouette(blender_note, monkeypatch, tmp_path):
+    """Les modèles SPAR3D du PC avaient leurs vues « face » et « dos » échangées (01/12) : le sens lu par la seule
+    silhouette se trompait d'un demi-tour. Quand le script du dos a mesuré l'avant du modèle (plan de symétrie, côté
+    de la caméra de l'image) et le dit sûr, c'est ce sens qui sert ; une correction faite à la main passe devant ;
+    un sens pas sûr (image de profil) laisse l'ancienne façon."""
+    modele3d, _, d = blender_note
+    from noyau.config import C
+    from noyau.stockage import ecrire_json
+    monkeypatch.setitem(C, "nuit", str(tmp_path / "nuit"))
+    os.makedirs(C["nuit"])
+    cache, manuel = os.path.join(C["nuit"], "orientations.json"), os.path.join(C["nuit"], "orientations_manuelles.json")
+    glb, image, appels = simulation.ecrire_glb(str(d / "modele.glb")), str(d / "reference.png"), []
+    with open(image, "wb") as f:
+        f.write(b"png")
+    rapport = modele3d.restes_du_dos(glb)[2]
+
+    def orienter(fichier, image="", avant=None):  # comme orientations.py : --avant passe avant la silhouette
+        appels.append((fichier, image, avant))
+        ecrire_json(cache, {fichier: {"lacet": avant, "source": "image", "par": "symétrie"} if avant is not None
+                            else {"lacet": 20.0, "source": "image"}})
+    monkeypatch.setattr(modele3d, "orienter", orienter)
+    assert modele3d.avant_du_dos(glb) is None and modele3d.avant_du_dos("") is None
+    assert modele3d.lacet_connu(glb, image) == (20.0, "image") and appels == [(glb, image, None)]
+    # Le dos est mesuré : l'avant du modèle est à 141 degrés, loin de ce que disait la silhouette.
+    ecrire_json(rapport, {"fait": True, "avant": {"lacet": 141.0, "symetrie": 0.44, "angle_camera": 60.0, "sur": True}})
+    assert modele3d.avant_du_dos(glb) == 141.0
+    assert modele3d.lacet_connu(glb, image) == (141.0, "image") and appels[-1] == (glb, "", 141.0)
+    assert modele3d.lacet_connu(glb, image) == (141.0, "image") and len(appels) == 2, "déjà noté : pas recalculé"
+    # Une nouvelle mesure (dos repeint depuis une autre image) change le sens : il est noté de nouveau.
+    ecrire_json(rapport, {"fait": True, "avant": {"lacet": -39.0, "sur": True}})
+    assert modele3d.lacet_connu(glb, "") == (-39.0, "image") and appels[-1] == (glb, "", -39.0)
+    # Image de profil, ou dos pas mesuré : le sens du script n'est pas pris, la silhouette reprend la main.
+    for pas_sur in ({"fait": True, "avant": {"lacet": -39.0, "sur": False}}, {"fait": False, "non_fait": "aucun sujet",
+                                                                              "avant": {"lacet": 5.0, "sur": True}}):
+        ecrire_json(rapport, pas_sur)
+        assert modele3d.avant_du_dos(glb) is None
+        assert modele3d.lacet_connu(glb, image) == (20.0, "image") and appels[-1] == (glb, image, None)
+    # Sans image, un sens « par symétrie » resté dans le cache n'est plus celui de la mesure : il est recalculé.
+    ecrire_json(cache, {glb: {"lacet": -39.0, "source": "image", "par": "symétrie"}})
+    assert modele3d.lacet_connu(glb, "") == (20.0, "image") and appels[-1] == (glb, "", None)
+    # La correction faite à la main dans la Galerie passe devant la mesure.
+    ecrire_json(rapport, {"fait": True, "avant": {"lacet": 141.0, "sur": True}})
+    ecrire_json(manuel, {glb: {"lacet": 90.0}})
+    assert modele3d.lacet_connu(glb, image) == (90.0, "manuel")
+
+
+def test_orientations_note_l_avant_mesure(tmp_path):
+    """orientations.py --avant : le sens mesuré par le script du dos est rangé tel quel dans le cache de la Galerie
+    (source « image », par « symétrie »), sans caler de silhouette."""
+    import subprocess
+    import sys
+    from conftest import ecrire_config, port_libre
+    config = ecrire_config(str(tmp_path), port_libre())
+    glb = simulation.ecrire_glb(str(tmp_path / "modele.glb"))
+    r = subprocess.run([sys.executable, os.path.join(ATELIER, "orientations.py"), "--fichier", glb, "--avant", "141.04"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
+                       env=dict(os.environ, ATELIER_CONFIG=config, PYTHONIOENCODING="utf-8"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    with open(os.path.join(str(tmp_path), "nuit_3d", "orientations.json"), encoding="utf-8") as f:
+        note = json.load(f)[glb]
+    assert note == {"tangage": 0.0, "lacet": 141.0, "source": "image", "par": "symétrie"}, note

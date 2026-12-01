@@ -66,6 +66,16 @@ def restes_du_dos(glb):
     return [glb[:-4] + suffixe for suffixe in ("_avant_dos.glb", "_dos.glb", "_dos.json")]
 
 
+def avant_du_dos(glb):
+    """Sens du modèle mesuré par le script du dos (plan de symétrie du modèle, du côté de la caméra de l'image) :
+    lacet à la façon d'orientations.py, ou None (dos pas mesuré, ou image de profil : sens pas sûr)."""
+    r = lire_json(restes_du_dos(glb)[2], {}) if glb and glb.lower().endswith(".glb") else {}
+    avant = r.get("avant") if isinstance(r, dict) and r.get("fait") else None
+    if isinstance(avant, dict) and avant.get("sur") and isinstance(avant.get("lacet"), (int, float)):
+        return float(avant["lacet"])
+    return None
+
+
 def _effacer(*fichiers, sauf=""):
     """Retire les sorties d'un essai précédent AVANT de lancer un programme : si le programme échoue sans rien écrire,
     un vieux fichier ne passe pas pour le nouveau résultat."""
@@ -248,9 +258,9 @@ def alertes_dos(r):
 def lacet_connu(glb, image="", origine=""):
     """Sens du modèle : (lacet en degrés, d'où il vient), ou (None, "") si rien ne le dit. Convention
     d'orientations.py : la rotation autour de la verticale qui amène l'avant du modèle vers +Z.
-    Dans l'ordre : correction faite à la main dans la Galerie sur le modèle d'origine, modèle du jeu, puis silhouette
-    du modèle calée sur son image de référence. Un sens déduit d'un ancien squelette ne compte pas (il a pu être
-    posé à l'envers), le lacet 0 « par défaut » non plus."""
+    Dans l'ordre : correction faite à la main dans la Galerie sur le modèle d'origine, modèle du jeu, avant mesuré
+    par le script du dos (avant_du_dos), puis silhouette du modèle calée sur son image de référence. Un sens déduit
+    d'un ancien squelette ne compte pas (il a pu être posé à l'envers), le lacet 0 « par défaut » non plus."""
     if simulation.active():
         return simulation.lacet(origine or glb, image)
     for fichier in dict.fromkeys(f for f in (origine, glb) if f):
@@ -260,7 +270,11 @@ def lacet_connu(glb, image="", origine=""):
         cache = os.path.join(C["nuit"], "orientations.json")
         connu = lire_json(cache, {}).get(fichier) or {}
         perime = bool(connu) and os.path.exists(fichier) and os.path.getmtime(fichier) > os.path.getmtime(cache)
-        if (image and os.path.exists(image)) or not connu or perime:
+        avant = avant_du_dos(fichier)
+        if avant is not None:
+            if perime or connu.get("par") != "symétrie" or connu.get("lacet") != round(avant, 1):
+                orienter(fichier, avant=avant)
+        elif (image and os.path.exists(image)) or not connu or perime or connu.get("par") == "symétrie":
             # recalculé avec l'image : elle a pu changer depuis le dernier calcul. Sans image, on garde ce qui est
             # déjà connu (un recalcul à l'aveugle remplacerait un sens lu sur l'image par le lacet 0 par défaut),
             # sauf si le modèle a été remplacé depuis : le sens connu était celui de l'ancien.
@@ -450,13 +464,16 @@ def alertes_animations(mesures):
     return alertes
 
 
-def miniature(glb, dossier):
+def miniature(glb, dossier, lacet=None):
+    """Les quatre vues de contrôle (face, dos, profil, dessus) et leur planche. `lacet` (voir lacet_connu) : le sens
+    d'un modèle SANS squelette ; sans lui, l'avant est supposé en +Z, ce qui n'est vrai que d'un modèle animé par
+    l'Atelier (un SPAR3D brut regarde ailleurs : ses vues « face » et « dos » étaient échangées)."""
     _effacer(*(os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus", "miniature")))
     with file.processeur():
         if simulation.active():
-            simulation.miniature(glb, dossier)
+            simulation.miniature(glb, dossier, lacet)
         else:
-            blender(MINIATURE, glb, dossier, delai=900)
+            blender(MINIATURE, glb, dossier, *(["--lacet", lacet] if lacet is not None else []), delai=900)
     vues = [os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus")]
     if not all(os.path.exists(v) for v in vues):
         return None
@@ -528,16 +545,18 @@ def decouper(glb, d, plan, reference=""):
             "categorie": cat, "outil": "Blender (découpe par couleur)", "notes": notes}
 
 
-def orienter(glb, image=""):
-    """Axe avant du nouveau modèle (orientations.py), tout de suite, pour que la Galerie le montre de face."""
+def orienter(glb, image="", avant=None):
+    """Axe avant du nouveau modèle (orientations.py), tout de suite, pour que la Galerie le montre de face.
+    `avant` : le sens déjà mesuré par le script du dos (avant_du_dos), qui passe avant la silhouette."""
     if simulation.active():
         return
     with file.processeur():
         lancer([C["python_outils"], os.path.join(ICI, "orientations.py"), "--fichier", glb]
-               + (["--image", image] if image and os.path.exists(image) else []), 600)
+               + (["--image", image] if image and os.path.exists(image) else [])
+               + (["--avant", str(avant)] if avant is not None else []), 600)
 
 
-def au_catalogue(p, ident, glb, q, nom_chaine, moteur, anime, image="", **plus):
+def au_catalogue(p, ident, glb, q, nom_chaine, moteur, anime, image="", avant=None, **plus):
     """Copie le modèle final dans la galerie du projet et écrit (ou remplace) sa fiche du catalogue 3D."""
     os.makedirs(p["galerie_modeles"], exist_ok=True)
     dst = os.path.join(p["galerie_modeles"], ident + ".glb")
@@ -552,7 +571,7 @@ def au_catalogue(p, ident, glb, q, nom_chaine, moteur, anime, image="", **plus):
     def poser(c):
         c[ident] = fiche
     modifier_json(p["catalogue_3d"], {}, poser)
-    orienter(dst, image)
+    orienter(dst, image, None if anime else avant)  # un modèle animé a le sens de son squelette, plus celui du brut
     return dst
 
 
@@ -598,6 +617,7 @@ def faire_modele3d(t, p, progression=None):
     # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant. Processeur seulement, la carte est déjà rendue.
     dos = file.etape(t, "dos", lambda: resume_dos(peindre_dos(final, image_lue(d, ref), q.get("dos"),
                                                               sujet=q.get("description", ""))))
+    brut = final  # le modèle sans squelette : c'est son sens que le script du dos a mesuré
     # Le sens du modèle (où est la tête) se lit sur l'image qui a servi à le faire, détourée si elle existe.
     image_sens = next((x for x in (os.path.join(d, "forme.glb.rgba.png"), ref) if os.path.exists(x)), "")
     # Bords de l'image de référence (P-128) : un cadre, un décor ou un sol finissent dans le modèle. Ici, seulement
@@ -629,14 +649,14 @@ def faire_modele3d(t, p, progression=None):
         final = file.etape(t, "finition", finition)
         nom += " + finition jeu"
     annoncer("miniatures et Galerie")
-    mini = miniature(final, os.path.join(d, "vues"))
+    mini = miniature(final, os.path.join(d, "vues"), None if avec_rig else avant_du_dos(brut))
     ecrire_infos(os.path.join(d, "description"), {"Description": q.get("description", ""), "Chaine": nom,
                                                   "Modele_id": t["modele"], "Squelette": q.get("squelette", ""),
                                                   "Graine": q.get("graine"), "Prompt": prompt or q.get("description", ""),
                                                   "Version_de": q.get("version_de", ""), "Projet": p["id"],
                                                   "Comparaison": t.get("comparaison") or ""})
     galerie = au_catalogue(p, ident, final, dict(q, prompt_brut=prompt or q.get("prompt_brut", "")), nom, t["modele"],
-                           avec_rig, image_sens)
+                           avec_rig, image_sens, avant=avant_du_dos(brut))
     return {"glb": final, "reference": ref, "miniature": mini, "galerie": galerie, "cle": "3d:" + ident,
             "prompt": prompt or q.get("prompt_brut", ""), "alertes": alertes, "dos": dos}, nom
 
