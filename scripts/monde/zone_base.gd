@@ -1320,8 +1320,18 @@ func _scene_a_ecouter(ids: Array, titre: String, pos: Vector3, action: Callable)
 	var n := ids.size()
 	for i in n:
 		var corps: Node3D = Personnages.creer(Personnages.apparence_combattant(str(ids[i])), true)
-		if corps == null:
-			continue
+		# Sans modèle (fichier absent) : une silhouette simple, pour que la scène se voie quand même.
+		if corps == null or corps.find_children("*", "GeometryInstance3D", true, false).is_empty():
+			if corps:
+				corps.free()
+			corps = Node3D.new()
+			var forme := MeshInstance3D.new()
+			var capsule := CapsuleMesh.new()
+			capsule.radius = 0.3
+			capsule.height = 1.7
+			forme.mesh = capsule
+			forme.position.y = 0.85
+			corps.add_child(forme)
 		corps.name = "Spectre_%s" % str(ids[i])
 		corps.add_to_group("spectre")
 		# En demi-cercle, tournés l'un vers l'autre.
