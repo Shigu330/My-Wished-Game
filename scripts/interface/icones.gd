@@ -113,17 +113,28 @@ static func bb_objet(id: String, taille: int) -> String:
 	return ("[img=%dx%d]%s[/img] " % [taille, taille, c]) if c != "" else ""
 
 
-## Une case d'objet : l'icône dans un petit cadre de pierre (vide et discrète s'il n'y en a pas),
-## avec la quantité en petit chiffre dans le coin si « quantite » > 0.
-static func case_objet(id: String, taille: int, quantite := 0) -> Control:
+## Une case d'objet : l'icône dans un cadre de la couleur de sa qualité (donnees/qualites.json), sur un fond
+## teinté de cette couleur (vide et discrète s'il n'y a pas d'icône), avec la quantité en petit chiffre dans le
+## coin si « quantite » > 0. Avec « texte_bb », survoler la case ouvre cette infobulle encadrée.
+static func case_objet(id: String, taille: int, quantite := 0, texte_bb := "") -> Control:
+	var Qualite = load("res://scripts/systeme/qualite.gd")
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.55), Charte.couleur("pierre"), 1, 2))
+	var qc: Color = Qualite.couleur(id)
+	var fond: Color = Charte.couleur("pierre").lerp(qc, 0.16)
+	var cadre := Charte.cadre(qc, fond, 2 if Qualite.rang(id) >= 2 else 1, 2)
+	p.add_theme_stylebox_override("panel", cadre)
+	p.set_meta("qualite", Qualite.de(id))
 	var t := TextureRect.new()
+	if texte_bb != "":
+		t.set_script(load("res://scripts/interface/infobulle.gd"))
+		t.set("bb", texte_bb)
+		t.set("bordure", qc)
+		t.tooltip_text = " "
 	t.custom_minimum_size = Vector2(taille, taille)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.mouse_filter = Control.MOUSE_FILTER_PASS if texte_bb != "" else Control.MOUSE_FILTER_IGNORE
 	t.texture = objet(id)
 	if t.texture == null:
 		t.texture = symbole("butin", taille / 2, Color(Charte.couleur("brume"), 0.35))

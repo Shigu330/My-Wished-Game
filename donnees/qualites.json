@@ -1,0 +1,11 @@
+{
+	"_info": "Qualité des objets, à la façon des RPG : couleur de la bordure de l'icône, du fond et du nom, partout (sac, équipement, boutiques, forge, butin). La qualité d'une pièce est sa « rarete » (objets.json › equipement). Un objet de quête prend « quete », les autres objets « commun ». ilvl (niveau d'objet) = niveau de la pièce + bonus de sa qualité + son niveau de forge. rang : ordre de tri (1 = la plus basse). Un mod peut changer les couleurs, les noms et les bonus.",
+	"qualites": {
+		"commun": {"nom": "Commun", "couleur": "#c9ced6", "rang": 1, "ilvl": 0},
+		"soigne": {"nom": "Soigné", "couleur": "#5fd36e", "rang": 2, "ilvl": 2},
+		"rare": {"nom": "Rare", "couleur": "#4f9ef5", "rang": 3, "ilvl": 4},
+		"epique": {"nom": "Épique", "couleur": "#b57af2", "rang": 4, "ilvl": 6},
+		"relique": {"nom": "Relique", "couleur": "#f2a03d", "rang": 5, "ilvl": 8},
+		"quete": {"nom": "Objet de quête", "couleur": "#e6d3a0", "rang": 0, "ilvl": 0}
+	}
+}

@@ -11,6 +11,8 @@ const Charte := preload("res://scripts/systeme/charte.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Artisanat := preload("res://scripts/systeme/artisanat.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
+const Qualite := preload("res://scripts/systeme/qualite.gd")
+const Infobulle := preload("res://scripts/interface/infobulle.gd")
 
 const ONGLETS := ["Forger", "Remodeler", "Graver", "Démonter", "Recettes"]
 const RARETES_ORDRE := {"commun": 0, "soigne": 1, "rare": 2, "epique": 3, "relique": 4}
@@ -171,10 +173,18 @@ func _vider() -> void:
 		x.queue_free()
 
 
-func _ligne(texte: String, focus: Callable, action: Callable, grise := false) -> Button:
+## Une ligne de la liste. Avec « id_objet », le nom prend la couleur de sa qualité et le survol ouvre son infobulle.
+func _ligne(texte: String, focus: Callable, action: Callable, grise := false, id_objet := "") -> Button:
 	var b := Button.new()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.text = texte
+	if id_objet != "":
+		var equipe: Array = Partie.equipe_active()
+		Infobulle.sur_bouton(b, Infobulle.objet(id_objet, str(equipe[0]) if not equipe.is_empty() else ""), Qualite.couleur(id_objet))
+		var qc := Qualite.couleur(id_objet)
+		b.add_theme_color_override("font_color", qc)
+		for etat in ["font_hover_color", "font_focus_color", "font_pressed_color"]:
+			b.add_theme_color_override(etat, qc.lightened(0.15))
 	if grise:
 		b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.75))
 	b.focus_entered.connect(focus)
@@ -214,10 +224,10 @@ func _remplir() -> void:
 	for p in pieces:
 		var id: String = p.id
 		var droite := ("porté par %s" % p.porteur) if p.porteur != "" else "dans le sac ×%d" % int(Partie.inventaire.get(id, 0))
-		var b := _ligne("%s   ·   %s" % [_nom_piece(id), droite], func():
+		var b := _ligne("%s   ·   ilvl %d   ·   %s" % [_nom_piece(id), Qualite.ilvl(id), droite], func():
 			_sel = id
 			_confirmer = ""
-			_montrer(id), func(): _valider(id))
+			_montrer(id), func(): _valider(id), false, id)
 		if premier == null:
 			premier = b
 		if id == _sel:
@@ -266,8 +276,9 @@ func _montrer(id: String) -> void:
 	var o := Artisanat.objet(id)
 	var eq := Artisanat.equipement(id)
 	var rar := str(eq.get("rarete", "commun"))
-	var t := "[b]%s[/b]\n[color=#%s]%s · niveau d'objet %d · forge +%d / +%d[/color]\n\n" % [_nom_piece(id), Charte.couleur("brume").to_html(false),
-		Voies.RARETES.get(rar, rar), int(eq.get("niveau", 1)), Artisanat.niveau_forge(id), Artisanat.forge_max(id)]
+	var t := "[b][color=#%s]%s[/color][/b]\n[color=#%s]%s[/color][color=#%s] · %s · ilvl %d (%s) · forge +%d / +%d[/color]\n\n" % [Qualite.hexa(id), _nom_piece(id),
+		Qualite.hexa(id), Qualite.nom(id), Charte.couleur("brume").to_html(false), str(Voies.RARETES.get(rar, rar)).get_slice(" · ", 1),
+		Qualite.ilvl(id), Qualite.detail_ilvl(id), Artisanat.niveau_forge(id), Artisanat.forge_max(id)]
 	t += "Stats de base : %s\n" % _stats_texte(id, Artisanat.mult_forge(id))
 	var af := Artisanat.affixes(id)
 	if not af.is_empty():

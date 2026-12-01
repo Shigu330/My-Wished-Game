@@ -12,6 +12,8 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 
 ## Texte BBCode affiché au survol.
 var bb := ""
+## Couleur du cadre de l'infobulle (or par défaut ; la couleur de qualité pour un objet).
+var bordure := Color(0, 0, 0, 0)
 
 
 ## Une icône carrée de « taille » pixels avec son infobulle. Grisée si « eteinte ».
@@ -93,13 +95,18 @@ static func _faces(id: String, id_heros: String) -> String:
 
 
 func _make_custom_tooltip(_for_text: String) -> Object:
-	if bb == "":
+	return panneau(bb, bordure)
+
+
+## Le cadre d'une infobulle : fond sombre, filet de couleur (or si « filet » est transparent), texte BBCode.
+static func panneau(texte_bb: String, filet := Color(0, 0, 0, 0)) -> Control:
+	if texte_bb == "":
 		return null
 	var p := PanelContainer.new()
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color("0f161d")
-	s.border_color = Color(Charte.couleur("or"), 0.6)
-	s.set_border_width_all(1)
+	s.border_color = Color(Charte.couleur("or"), 0.6) if filet.a == 0.0 else filet
+	s.set_border_width_all(1 if filet.a == 0.0 else 2)
 	s.set_corner_radius_all(6)
 	s.set_content_margin_all(10)
 	p.add_theme_stylebox_override("panel", s)
@@ -111,6 +118,139 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.add_theme_font_size_override("normal_font_size", 14)
 	r.add_theme_font_size_override("bold_font_size", 16)
-	r.text = bb
+	r.text = texte_bb
 	p.add_child(r)
 	return p
+
+
+## Donne une infobulle encadrée à un bouton (avant de l'ajouter à l'arbre) : le bouton prend le script
+## bouton_infobulle.gd, qui garde son texte, son icône et ses signaux.
+static func sur_bouton(b: Button, texte_bb: String, filet := Color(0, 0, 0, 0)) -> Button:
+	if texte_bb == "":
+		return b
+	if b.get_script() == null:
+		b.set_script(load("res://scripts/interface/bouton_infobulle.gd"))
+	b.set("bb", texte_bb)
+	b.set("bordure", filet)
+	b.tooltip_text = " "
+	return b
+
+
+# --- Objets ---
+
+const NOMS_STATS := {"pv_max": "PV", "attaque": "Attaque", "defense": "Défense", "magie": "Magie", "resistance": "Résistance",
+	"vitesse": "Vitesse", "precision": "Précision", "esquive": "Esquive", "critique": "Critique", "degats_crit": "Dégâts critiques",
+	"parade": "Garde", "volonte": "Volonté"}
+
+
+## Fiche complète d'un objet en BBCode : nom de la couleur de sa qualité, qualité et ilvl (avec le calcul),
+## type, une stat par ligne (base, forge et affixe de la même stat regroupés), propriété, panoplie,
+## comparaison avec la pièce portée par le héros « id_heros » (dans l'emplacement « em » s'il est donné), description.
+static func objet(id: String, id_heros := "", em := "") -> String:
+	var Qualite = load("res://scripts/systeme/qualite.gd")
+	var V = load("res://scripts/systeme/voies.gd")
+	var A = load("res://scripts/systeme/artisanat.gd")
+	var o: Dictionary = Donnees.entree("objets", "objets", id)
+	if o.is_empty():
+		return id
+	var q: String = Qualite.hexa(id)
+	var gris := _hex(Charte.couleur("brume"))
+	var vert := "9ee6b0"
+	var rouge := "f29a8f"
+	var eq: Dictionary = o.get("equipement", {})
+	var nom: String = V.nom_piece(id) if not eq.is_empty() else str(o.get("nom", id))
+	var t := Icones.bb_objet(id, 56) + "[b][color=#%s]%s[/color][/b]\n" % [q, nom]
+	if eq.is_empty():
+		var genre := "Objet de quête" if o.get("quete", false) else ("Utilisable en combat (prend le tour)" if o.get("combat", false) else "Objet")
+		t += "[color=#%s]%s[/color] · [color=#%s]%s[/color]\n" % [q, Qualite.nom(id), gris, genre]
+	else:
+		t += "[color=#%s]%s[/color] · [b]ilvl %d[/b] [color=#%s](%s)[/color]\n" % [q, Qualite.nom(id), Qualite.ilvl(id), gris, Qualite.detail_ilvl(id)]
+		var genre2 := str(V.NOMS_FAMILLES.get(str(eq.get("famille", eq.get("poids", ""))), ""))
+		var place := str(V.NOMS_EMPLACEMENTS.get(str(eq.get("emplacement", "")), str(eq.get("emplacement", "")).capitalize()))
+		if str(eq.get("emplacement", "")) == "accessoire":
+			place = "Accessoire"
+		var morceaux: PackedStringArray = []
+		for x in [place, genre2, "2 mains" if int(eq.get("mains", 1)) == 2 else "", str(eq.get("element", "")).capitalize()]:
+			if x != "" and not x in morceaux:
+				morceaux.append(x)
+		t += "[color=#%s]%s[/color]\n" % [gris, " · ".join(morceaux)]
+		t += _lignes_stats(id, eq, A, V)
+		var nf: int = A.niveau_forge(id)
+		if nf > 0:
+			t += "[color=#%s]Forgée +%d : stats de base ×%s[/color]\n" % [gris, nf, str(snappedf(A.mult_forge(id), 0.01)).replace(".", ",")]
+	if str(o.get("propriete", "")) != "":
+		t += "[color=#%s]Propriété : %s[/color]\n" % [_hex(Charte.couleur("cristal")), o.propriete]
+	if o.get("maudit", false):
+		t += "[color=#d9505e]Maudit : un bonus très fort et un défaut.[/color]\n"
+	var pano := str(o.get("panoplie", ""))
+	if pano != "":
+		var n := 0
+		if id_heros != "":
+			for e2 in V.EMPLACEMENTS:
+				if str(V.objet(str(V.etat(id_heros).equipement.get(e2, ""))).get("panoplie", "")) == pano:
+					n += 1
+		t += "\n" + V.texte_panoplie(pano, n) + "\n"
+	if not eq.is_empty() and id_heros != "" and id_heros in Partie.equipe_active():
+		var ems: Array = V.emplacements_de(id)
+		if not ems.is_empty():
+			var e3: String = em if em in ems else str(V.comparer(id_heros, id).get("emplacement", ems[0]))
+			var porte := str(V.etat(id_heros).equipement.get(e3, ""))
+			t += "\n[b]%s[/b]" % Partie.nom_heros(id_heros)
+			if porte == id:
+				t += " [color=#%s]la porte.[/color]\n" % gris
+			else:
+				var ancien: String = ("[color=#%s]%s[/color]" % [Qualite.hexa(porte), V.nom_piece(porte)]) if porte != "" else "rien"
+				t += " [color=#%s]porte %s[/color]\n" % [gris, ancien]
+				t += "Si tu la portes : %s\n" % V.texte_deltas(V.comparer_sur(id_heros, id, e3))
+			if not V.manie(id_heros, id):
+				t += "[color=#%s]Hors de sa Voie principale : −15 %% des stats de base.[/color]\n" % rouge
+	if str(o.get("desc", "")) != "":
+		t += "\n[i][color=#%s]%s[/color][/i]" % [gris, o.desc]
+	return t.strip_edges()
+
+
+## Une ligne par stat : la base (forgée), les mods et les affixes de la même stat sur la même ligne.
+static func _lignes_stats(id: String, eq: Dictionary, A, V) -> String:
+	var plates := {}
+	var pct := {}
+	var detail := {}
+	var mult: float = A.mult_forge(id)
+	for s in eq.get("stats", {}):
+		plates[s] = float(plates.get(s, 0.0)) + float(eq.stats[s]) * mult
+		(detail.get_or_add(s, []) as Array).append("base")
+	var affixes: Dictionary = A.affixes(id)
+	var speciales := {}
+	for src_nom in ["mods", "affixes"]:
+		var src: Dictionary = eq.get("mods", {}) if src_nom == "mods" else affixes
+		for k in src:
+			var cle := str(k)
+			if V.AFFIXES_SPECIAUX.has(cle) or V.element_affixe(cle) != "":
+				speciales[cle] = float(src[k])
+				continue
+			var st := cle.trim_suffix("_pct")
+			if cle.ends_with("_pct"):
+				pct[st] = float(pct.get(st, 0.0)) + float(src[k])
+			else:
+				plates[st] = float(plates.get(st, 0.0)) + float(src[k])
+			if src_nom == "affixes":
+				(detail.get_or_add(st, []) as Array).append("affixe")
+	var t := ""
+	for st in V.STATS:
+		if not plates.has(st) and not pct.has(st):
+			continue
+		var morceaux: PackedStringArray = []
+		if plates.has(st):
+			morceaux.append(V._fmt(st, float(plates[st]), true))
+		if pct.has(st):
+			morceaux.append("%+d %% de la stat" % int(round(float(pct[st]) * 100.0)))
+		var neg := float(plates.get(st, 0.0)) < 0.0 or float(pct.get(st, 0.0)) < 0.0
+		var origine := ""
+		var d: Array = detail.get(st, [])
+		if d.has("base") and d.has("affixe"):
+			origine = " [color=#%s](base + affixe)[/color]" % _hex(Charte.couleur("brume"))
+		t += "[color=#%s]%s %s[/color]%s\n" % ["f29a8f" if neg else "ece6d6", NOMS_STATS.get(st, st), " et ".join(morceaux), origine]
+	for cle in speciales:
+		var nom_a := str(A.regles("affixes").get(cle, {}).get("nom", cle.trim_suffix("_pct").capitalize()))
+		var v := float(speciales[cle])
+		t += "[color=#ece6d6]%s %s[/color]\n" % [nom_a, ("%+d %%" % int(round(v * 100.0))) if cle.ends_with("_pct") else ("%+d" % int(round(v)))]
+	return t
