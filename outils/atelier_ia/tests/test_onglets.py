@@ -3,11 +3,14 @@ depuis la page, passe par la file, et le test ouvre LE RÉSULTAT LUI-MÊME (l'im
 lieu de se contenter d'un « fini »."""
 import json
 import os
+import shutil
 import wave
 from urllib.parse import quote
 
+import pytest
 from PIL import Image
 
+from conftest import Refus
 from noyau import controle, simulation
 
 PAGE = {"origine": "page"}
@@ -218,6 +221,66 @@ def test_galerie_validation_et_historique(atelier):
     assert t2["etat"] == "fini" and t2["params"]["version_de"] == cle
     versions = next(e for e in galerie(atelier) if e["cle"] == cle)["versions"]
     assert [v["cle"] for v in versions] == [t2["cle_galerie"]]
+
+
+# ------------------------------------------------------------------ Galerie : vignettes (cases blanches vues sur le PC)
+def test_vignette_impossible_dit_pourquoi(atelier_neuf):
+    """Une vignette qui ne peut pas être faite répond 404 AVEC la raison, sans que le navigateur garde ce refus ;
+    /galerie/sans_vignette donne la liste de ces éléments (diagnostic)."""
+    import urllib.error
+    import urllib.request
+    s = atelier_neuf().demarrer()
+    t = s.reussir("image", **PAGE, params={"description": "une lanterne"})
+    e = next(x for x in galerie(s) if x["cle"] == t["cle_galerie"])
+    assert s.appel("GET", e["vignette"], brut=True)[:2] == b"\xff\xd8"
+    assert s.appel("GET", "/galerie/sans_vignette?projet=pacte_de_cendre") == []
+    with open(t["resultat"]["images"][0], "wb") as f:  # l'image est abîmée (écriture coupée, disque plein…)
+        f.write(b"\x89PNG\r\n\x1a\n" + b"coupee")
+    with pytest.raises(urllib.error.HTTPError) as refus:
+        urllib.request.urlopen(f"http://127.0.0.1:{s.port}{e['vignette']}", timeout=10)
+    assert refus.value.code == 404 and refus.value.headers["Cache-Control"] == "no-store"
+    assert "image illisible" in json.loads(refus.value.read())["detail"]
+    liste = s.appel("GET", "/galerie/sans_vignette?projet=pacte_de_cendre")
+    assert [x["cle"] for x in liste] == [e["cle"]] and "image illisible" in liste[0]["raison"]
+    assert liste[0]["fichier"].endswith(os.path.basename(t["resultat"]["images"][0]))
+    with pytest.raises(Refus) as hors:
+        s.appel("GET", "/galerie/vignette?f=/etc/passwd", brut=True)
+    assert hors.value.code == 404 and "hors des dossiers" in hors.value.detail
+    page = s.page("/galerie")
+    assert 'onerror="vignetteRatee(this)"' in page and "pas d\\'aperçu" in page, "la page remplace la case blanche"
+
+
+def test_vignette_demandee_deux_fois_en_meme_temps(tmp_path, monkeypatch):
+    """Sous Windows, remplacer une vignette qu'une autre requête est en train d'envoyer est refusé : on sert celle
+    qui est déjà là au lieu de ne rien répondre (case blanche), et aucun fichier provisoire ne traîne."""
+    from web import galerie as g
+    monkeypatch.setattr(g, "NUIT", str(tmp_path))
+    monkeypatch.setattr(g, "VIGNETTES", str(tmp_path / "vignettes"))  # dossier pas encore créé
+    image = str(tmp_path / "a.png")
+    Image.new("RGB", (600, 300), (200, 30, 30)).save(image)
+    vrai = os.replace
+    etat = {"autre_requete": True}
+
+    def remplacer(source, cible):
+        if etat["autre_requete"]:
+            shutil.copyfile(source, cible)  # l'autre requête a fini la même vignette juste avant
+        raise PermissionError(13, "Accès refusé", cible)
+    monkeypatch.setattr(g.os, "replace", remplacer)
+    v, raison = g.vignette_ou_raison(image)
+    assert raison is None and os.path.isfile(v) and Image.open(v).size == (256, 128)
+    assert os.listdir(tmp_path / "vignettes") == [os.path.basename(v)], "pas de fichier .tmp oublié"
+    # Refus sans vignette déjà faite : la raison est rendue, pas une image cassée.
+    os.remove(v)
+    etat["autre_requete"] = False
+    v, raison = g.vignette_ou_raison(image)
+    assert v is None and "vignette non écrite" in raison and "PermissionError" in raison
+    assert os.listdir(tmp_path / "vignettes") == [] and g.vignette(image) is None
+    # Sans gêne : la vignette est faite, puis resservie depuis le cache.
+    monkeypatch.setattr(g.os, "replace", vrai)
+    v, raison = g.vignette_ou_raison(image)
+    assert raison is None and g.vignette(image) == v
+    assert g.vignette_ou_raison(str(tmp_path / "absente.png")) == (None, "fichier absent : absente.png")
+    assert g.vignette_ou_raison("/etc/passwd")[1] == "fichier hors des dossiers de l'Atelier"
 
 
 # ------------------------------------------------------------------ onglet Prompts

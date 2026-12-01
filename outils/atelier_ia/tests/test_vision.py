@@ -300,6 +300,179 @@ def test_sans_modele_local_non_controle_avec_la_raison(atelier_neuf):
     assert not [x for x in s.appel("GET", "/api/file") if x["type"] == "controle_vision"]
 
 
+# ------------------------------------------------------------------ le vrai lanceur du modèle local (llama.cpp)
+def atelier_llama(atelier_neuf, tmp_path, **config):
+    """Un Atelier dont le modèle local passe par le VRAI lanceur (vision/vision_locale.py + travaux/controle_vision.py),
+    avec un faux « llama-mtmd-cli » (tests/faux_llama.py) à la place du programme : tout sauf le modèle est réel."""
+    fichiers = {}
+    for cle in ("poids", "projecteur"):
+        fichiers[cle] = str(tmp_path / (cle + ".gguf"))
+        with open(fichiers[cle], "wb") as fic:
+            fic.write(b"GGUF")
+    reglages_ = dict(simulation_vision_locale="reel", vision_programme=os.path.join(ATELIER, "tests", "faux_llama.py"),
+                     vision_poids=fichiers["poids"], vision_projecteur=fichiers["projecteur"])
+    reglages_.update(config)
+    s = atelier_neuf(**reglages_)
+    s.env["FAUX_LLAMA_TRACE"] = str(tmp_path / "trace_llama.jsonl")
+    return s
+
+
+def trace_llama(s):
+    try:
+        with open(s.env["FAUX_LLAMA_TRACE"], encoding="utf-8") as fic:
+            return [json.loads(ligne) for ligne in fic if ligne.strip()]
+    except OSError:
+        return []
+
+
+def test_controle_local_par_le_vrai_lanceur(atelier_neuf, tmp_path):
+    """Réglage « local » : le programme du modèle est lancé une fois par contrôle, avec les images du résultat, la
+    grille du contrôle et les réglages mesurés sur le PC ; sa réponse (un objet JSON au milieu de ses messages)
+    devient le verdict, sans aucun crédit."""
+    s = atelier_llama(atelier_neuf, tmp_path).demarrer()
+    local = s.appel("GET", "/api/reglages")["local"]
+    assert local["disponible"] and "Qwen3-VL" in local["nom"], local
+    regler(s, controle="local")
+    t = attendre_vision(s, s.reussir("image", description="un héron cendré")["id"], lambda v: v.get("fait"))
+    v = t["controle"]["vision"]
+    assert v["ok"] and v["note"] == 8 and v["fournisseur"] == "local" and v["cout"] == 0 and "Qwen3-VL" in v["modele"]
+    assert v["resume"] == "Rien à signaler sur 1 image(s)."
+    assert element(s, v["cle"])["vision_resume"] == "8/10"
+    appel, = trace_llama(s)
+    assert len(appel["images"]) == 1 and os.path.isabs(appel["images"][0])
+    o = appel["options"]
+    assert o[o.index("-ngl") + 1] == "99" and o[o.index("-c") + 1] == "8192" and "--no-warmup" in o
+    assert o[o.index("-m") + 1].endswith("poids.gguf") and o[o.index("--mmproj") + 1].endswith("projecteur.gguf")
+    texte = appel["texte"]
+    assert "un héron cendré" in texte, "la description demandée est donnée au modèle, accents compris"
+    assert "Le fond blanc uni est voulu" in texte, "sinon le modèle local signale le fond blanc comme un défaut"
+    assert '"note"' in texte and texte.rstrip().endswith("}."), "le format de réponse demandé clôt la consigne"
+    # Un défaut vu par le modèle local : signalé comme par l'API, le résultat reste (à juger par jonathan).
+    t = attendre_vision(s, s.demander("image", description="un héron, défaut simulé")["id"], lambda v: v.get("fait"))
+    v = t["controle"]["vision"]
+    assert not v["ok"] and v["note"] == 4 and v["defauts"] == ["patte avant gauche en double (vue de face)"]
+    assert t["etat"] == "fini" and t["controle"]["alertes"][0].startswith("vision : 4/10 · 1 défaut")
+    carte = s.appel("GET", "/api/sante")["simulation_carte"]
+    assert carte["max"] == 1, "le modèle de vision et une génération ne tiennent jamais la carte ensemble"
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0, "aucun crédit dépensé"
+
+
+def test_controle_local_reponse_illisible_ou_programme_plante(atelier_neuf, tmp_path):
+    """Le modèle répond sans note, ou le programme s'arrête sur une erreur : « non contrôlé » avec la fin de ce
+    qu'il a écrit, jamais un verdict inventé."""
+    s = atelier_llama(atelier_neuf, tmp_path).demarrer()
+    regler(s, controle="local")
+    for description, indice in (("un pic vert, vision en panne", "Je ne peux pas répondre"),
+                                ("un pic noir, vision plantée", "CUDA error: out of memory")):
+        t = attendre_vision(s, s.reussir("image", description=description)["id"],
+                            lambda v: v.get("cause") == "local_erreur")
+        v = t["controle"]["vision"]
+        assert not v["fait"] and "pas de verdict lisible" in v["raison"] and indice in v["raison"], v
+        assert t["controle"]["ok"], "ne pas avoir pu contrôler n'est pas un défaut"
+        assert element(s, v["cle"])["vision_resume"].startswith("non contrôlé : contrôle local en échec")
+
+
+def test_modele_local_incomplet_dit_quel_fichier_manque(atelier_neuf, tmp_path):
+    """Un fichier du modèle manque sur le PC (poids pas encore téléchargés, moteur déplacé) : la page des réglages
+    et la Galerie disent lequel et où il est attendu, et rien n'est mis dans la file."""
+    s = atelier_llama(atelier_neuf, tmp_path, vision_poids=str(tmp_path / "pas_la.gguf")).demarrer()
+    local = s.appel("GET", "/api/reglages")["local"]
+    assert not local["disponible"] and "poids introuvable" in local["raison"] and "pas_la.gguf" in local["raison"]
+    assert "programme" not in local["raison"] and "projecteur" not in local["raison"]
+    regler(s, controle="local")
+    t = attendre_vision(s, s.reussir("image", description="un grèbe")["id"])
+    v = t["controle"]["vision"]
+    assert not v["fait"] and v["cause"] == "local_absent" and "pas_la.gguf" in v["raison"]
+    assert not [x for x in s.appel("GET", "/api/file") if x["type"] == "controle_vision"] and not trace_llama(s)
+
+
+def test_fiche_du_modele_local_dans_le_registre():
+    """La fiche de modeles.json décrit ce qui est installé sur le PC : chemins relatifs au dossier « local »
+    (config.json peut les remplacer), licences écrites, modèle recommandé pour le contrôle."""
+    from noyau import registre, vision
+    from noyau.config import C
+    assert registre.recommande("vision") == "qwen3_vl_8b"
+    fiche = registre.entree("qwen3_vl_8b")
+    assert fiche["moteur"] == "llama_cpp" and "Apache" in fiche["licence"] and "MIT" in fiche["licence"]
+    chemins, manquants = vision.fichiers_locaux(fiche)
+    assert set(chemins) == {"programme", "poids", "projecteur"} == set(manquants), "rien n'est installé ici"
+    for cle, attendu in (("programme", "llama-mtmd-cli.exe"), ("poids", "Q4_K_M.gguf"), ("projecteur", "F16.gguf")):
+        assert chemins[cle].startswith(C["local"] + os.sep) and chemins[cle].endswith(attendu), chemins[cle]
+        assert "\\" not in chemins[cle].replace(C["local"], "") or os.sep == "\\"
+
+
+def test_lanceur_local_lit_la_reponse_du_modele():
+    """vision_locale.py seul (sans serveur) : la commande de llama.cpp et la lecture de sa sortie."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("vl", os.path.join(ATELIER, "vision", "vision_locale.py"))
+    vl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vl)
+    cmd = vl.commande("llama-mtmd-cli.exe", "m.gguf", "p.gguf", ["a.png", "b.png"], "regarde")
+    assert cmd[:5] == ["llama-mtmd-cli.exe", "-m", "m.gguf", "--mmproj", "p.gguf"]
+    assert cmd[5:11] == ["--image", "a.png", "--image", "b.png", "-p", "regarde"] and cmd[11:] == vl.OPTIONS
+    assert vl.commande("x.exe", "m", "p", [], "t", ["-c", 4096])[-2:] == ["-c", "4096"], "options de la fiche"
+    consigne = vl.consigne("  Grille.  ", "un renard", "Le fond blanc uni est voulu.")
+    assert consigne.startswith("Grille.\n") and "Description demandée : un renard" in consigne
+    assert consigne.index("Contexte : Le fond blanc") < consigne.index('{"ok"')
+    # La réponse arrive après les messages du programme, parfois dans ```json, parfois suivie d'autres accolades.
+    sortie = ('llama_model_loader: kv {general.name = x}\nmain: {"note": "ceci est un message"\n'
+              'Voici :\n```json\n{"ok": false, "note": 3, "defauts": ["œil manquant", 7], "resume": "Un œil."}\n```\n'
+              'llama_perf: {total} = 8 s\n')
+    assert vl.verdict_de(sortie) == {"ok": False, "note": 3, "defauts": ["œil manquant", "7"], "resume": "Un œil."}
+    # Deux objets : c'est le DERNIER qui porte une note (le modèle se reprend parfois).
+    assert vl.verdict_de('{"note": 2, "ok": false}\npuis\n{"note": 9, "ok": true}')["note"] == 9
+    # Note écrite en texte, hors bornes, ou sans « ok » : ramenée à un verdict propre.
+    assert vl.verdict_de('{"note": "7", "defauts": []}') == {"ok": True, "note": 7, "defauts": [], "resume": ""}
+    assert vl.verdict_de('{"note": 14}')["note"] == 10 and vl.verdict_de('{"note": 6.6}')["note"] == 7
+    assert vl.verdict_de('{"note": 9, "defauts": ["une couture"]}')["ok"] is False, "un défaut sans « ok » : pas ok"
+    # Pas de JSON mais une note écrite : on la prend ; rien du tout : erreur, jamais un verdict inventé.
+    assert vl.verdict_de("Je dirais 6/10 pour ce modèle.") == {"ok": False, "note": 6, "defauts": [], "resume": ""}
+    for illisible in ("", "Je ne peux pas répondre.", '{"ok": true}', '{"note": true}', '{"note": null}'):
+        with pytest.raises(ValueError):
+            vl.verdict_de(illisible)
+
+
+def test_le_controle_juge_selon_le_projet(atelier_neuf, tmp_path):
+    """La grille du contrôle est écrite pour le jeu. Pour un autre projet (« Essais libres »), le contrôleur reçoit
+    le style de CE projet et l'ordre de ne pas juger celui du jeu ; il sait aussi que le fond blanc est voulu et
+    qu'une image de référence ne doit montrer ni sol ni décor (défauts vus sur le PC le 01/12)."""
+    s = atelier_llama(atelier_neuf, tmp_path).demarrer()
+    regler(s, controle="local")
+    fait = lambda v: v.get("fait")
+
+    def texte_du_controle(type_, **corps):
+        avant = len(trace_llama(s))
+        t = attendre_vision(s, s.reussir(type_, **corps)["id"], fait)
+        appels = trace_llama(s)[avant:]
+        assert len(appels) == 1, appels
+        return t, appels[0]["texte"]
+    autre, jeu = "n'est PAS le jeu Pacte de Cendre", "Le fond blanc uni est voulu"
+    _, texte = texte_du_controle("image", description="un renard roux")
+    assert autre not in texte and jeu in texte, "dans le projet du jeu, la grille du jeu vaut telle quelle"
+    _, texte = texte_du_controle("image", projet="essais_libres", description="un renard des sables")
+    assert "« Essais libres », qui " + autre in texte and "Aucun style n'est imposé" in texte and jeu in texte
+    s.appel("PUT", "/api/prompts?projet=essais_libres", {"bloc:style": "aquarelle douce"})
+    t, texte = texte_du_controle("image", projet="essais_libres", description="un fennec")
+    assert "Style demandé pour ce projet : aquarelle douce." in texte and "Aucun style" not in texte
+    # Le bouton « Contrôler » de la Galerie donne les mêmes règles.
+    avant = len(trace_llama(s))
+    s.clic("/api/controles", {"cle": t["controle"]["vision"]["cle"], "projet": "essais_libres"})
+    limite = time.time() + 30
+    while len(trace_llama(s)) == avant:
+        assert time.time() < limite, "le contrôle demandé depuis la Galerie n'est pas parti"
+        time.sleep(0.05)
+    texte = trace_llama(s)[-1]["texte"]
+    assert "Élément de la Galerie" in texte and autre in texte and "aquarelle douce" in texte and jeu in texte
+    # Un sol n'a pas de fond blanc ; un modèle 3D est montré avec sa référence, qui doit être sans sol ni décor.
+    _, texte = texte_du_controle("sol", description="mousse")
+    assert jeu not in texte and "coutures" in texte
+    _, texte = texte_du_controle("tout_en_un", projet="essais_libres", criteres=LOUP)
+    assert "un sol ou un décor dans la référence est un défaut à signaler" in texte and autre in texte
+    assert "sujet du jeu" not in texte.split("Contexte : ")[1], "hors du jeu, le sujet n'est pas « un sujet du jeu »"
+    _, texte = texte_du_controle("tout_en_un", criteres=LOUP)
+    assert "modèle 3D d'un sujet du jeu" in texte and autre not in texte
+
+
 # ------------------------------------------------------------------ enveloppe vide
 def test_enveloppe_vide_bascule_sur_le_modele_local(atelier_neuf, tmp_path):
     """Réglage « API », enveloppe du mois vide : le module des crédits refuse l'appel, le modèle local prend le relais."""
