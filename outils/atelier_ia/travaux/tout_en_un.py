@@ -25,6 +25,8 @@ ELEMENTS_EN = {"feu": "fire, embers and flames", "eau": "water, flowing droplets
                "vent": "wind, swirling air", "foudre": "lightning, crackling sparks", "flore": "leaves, vines and flowers",
                "faune": "wild fur and feathers", "glace": "ice and frost", "ombre": "shadow and dark mist",
                "lumiere": "radiant light"}
+FEMININ = ("une ", "forgeronne", "naine", "guerrière", "reine", "prêtresse", "fille", "femme", "sorcière", "chasseuse",
+           "marchande", "gardienne", "elfe ")
 ETAPES = ("prompt", "image", "3d", "parties", "squelette", "finition", "sons", "icone", "carte")
 NOMS_ETAPES = {"prompt": "Prompt", "image": "Image de référence", "3d": "Modèle 3D texturé",
                "parties": "Parties (yeux, sabots, bois…)",
@@ -45,19 +47,35 @@ def _squelette(nature, mouvement, taille):
     return "", "ce déplacement n'a pas encore de squelette — modèle statique"
 
 
-def _sons(nature, mouvement, element, description):
+def _sons(nature, mouvement, element, description, taille="moyen"):
+    """Sons proposés selon la NATURE (règle de jonathan) : un humain a une VOIX (sons vocaux sans paroles), un animal
+    ou une créature a un CRI (et un cri d'attaque), un objet inanimé a un BRUITAGE (SFX), une plante ou un
+    élémentaire a une AMBIANCE. Prompts en anglais court, à la manière conseillée par Stable Audio Open
+    (« The sound of … ») ; la description française reste entre parenthèses pour garder le sujet."""
     el = ELEMENTS_EN.get(element, "")
+    gros = {"petit": "small", "moyen": "medium-sized", "grand": "large", "gigantesque": "huge"}.get(taille, "")
+    sujet = f"({description})" if description else ""
     if nature == "humain":
-        return [{"nom": "voix", "prompt": f"short non-verbal human vocal sound, effort grunt and breath, no words, "
-                                          f"game character, {description}", "duree": 1.5}]
-    if nature == "animal":
-        return [{"nom": "cri", "prompt": f"animal call of {description}, natural creature vocalization", "duree": 2.0},
-                {"nom": "cri_attaque", "prompt": f"aggressive attack roar of {description}, short and fierce", "duree": 1.5}]
+        femme = any(m in description.lower() + " " for m in FEMININ)
+        qui = "a woman" if femme else "a man"
+        return [{"nom": "voix_effort", "prompt": f"The sound of {qui} making a short effort grunt and breath, "
+                                                 f"non-verbal, no words, game character voice {sujet}", "duree": 1.5},
+                {"nom": "voix_douleur", "prompt": f"The sound of {qui} making a short pained exclamation, non-verbal, "
+                                                  f"no words {sujet}", "duree": 1.2}]
+    if nature == "animal" or (nature == "elementaire" and mouvement != "immobile"):
+        bete = "bird" if mouvement == "volant" else "creature"
+        cri = "screech" if mouvement == "volant" else "call"
+        attaque = "fierce screech" if mouvement == "volant" else "aggressive growl and roar"
+        el_txt = f", with {el}" if el and nature == "elementaire" else ""
+        return [{"nom": "cri", "prompt": f"The {cri} of a {gros} wild {bete}{el_txt}, natural animal vocalization {sujet}",
+                 "duree": 2.0},
+                {"nom": "cri_attaque", "prompt": f"The {attaque} of a {gros} wild {bete} attacking, short {sujet}",
+                 "duree": 1.5}]
     if nature == "objet":
-        return [{"nom": "effet", "prompt": f"sound effect of {description} being used or moved, foley", "duree": 2.0}]
-    return [{"nom": "ambiance", "prompt": f"magical ambience of {el or description}, soft elemental hum, loopable",
-             "duree": 6.0}]
-
+        return [{"nom": "bruitage", "prompt": f"The sound of an object being picked up, moved and set down, foley "
+                                              f"sound effect {sujet}", "duree": 2.0}]
+    return [{"nom": "ambiance", "prompt": f"Soft magical ambience of {el or 'rustling leaves and gentle wind'}, "
+                                          f"calm elemental hum, loopable {sujet}", "duree": 6.0}]
 
 def choisir(criteres):
     """Plan proposé (modifiable avant le lancement) à partir des critères du formulaire."""
@@ -72,7 +90,7 @@ def choisir(criteres):
     return {"criteres": {"nature": nature, "mouvement": mouvement, "taille": taille, "element": element,
                          "etage": criteres.get("etage", ""), "description": desc},
             "etapes": etapes, "squelette": sq, "raison_squelette": raison, "animations": bool(sq),
-            "sons": _sons(nature, mouvement, element, desc), "categorie": categorie,
+            "sons": _sons(nature, mouvement, element, desc, taille), "categorie": categorie,
             "hauteur": TAILLES.get(taille, ("", 1.0))[1],
             "modele_image": registre.recommande("image"), "modele_3d": registre.recommande("modele3d"),
             "modele_squelette": registre.recommande("squelette"), "modele_son": registre.recommande("bruitage"),
@@ -88,8 +106,6 @@ def estimer(etapes, n_sons=1):
     return round(sum(t.get(e, 30) for e in etapes) + 90)  # + miniatures et chargements
 
 
-FEMININ = ("une ", "forgeronne", "naine", "guerrière", "reine", "prêtresse", "fille", "femme", "sorcière", "chasseuse",
-           "marchande", "gardienne", "elfe ")
 
 
 def categorie_prompt(c):

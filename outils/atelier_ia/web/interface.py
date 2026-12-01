@@ -192,7 +192,7 @@ def construire(quitter):
                                        value="", label="Squelette")
                     u_m3d = gr.Dropdown(choix_modeles("modele3d"), value=registre.recommande("modele3d"), label="Modèle 3D")
                 u_raison = gr.Markdown("")
-                u_sons = gr.Textbox(label="Sons (un par ligne : nom | prompt anglais | durée en s)", lines=3)
+                u_sons = gr.Textbox(label="Sons, choisis selon la nature : VOIX pour un humain, CRI (et cri d'attaque) pour un animal ou une créature, BRUITAGE pour un objet, AMBIANCE pour une plante — un par ligne : nom | prompt anglais | durée en s", lines=3)
                 u_prompt = gr.Textbox(label="Prompt de l'image de référence (modifiable ; vide = automatique)", lines=2)
                 gr.Markdown("*Par parties* : coche l'étape « Parties (yeux, sabots, bois…) » ci-dessus (découpe Blender ; "
                             "PartCrafter s'y ajoutera une fois installé).")
