@@ -421,7 +421,7 @@ func _choisir_onglet(i: int) -> void:
 		var t := "Échap ou %s : fermer · %s / Maj+%s : onglet suivant / précédent" % [Controles.touche("equipe"), Controles.touche("carte"), Controles.touche("carte")]
 		if not groupe:
 			t += " · %s / %s : personnage précédent / suivant · survoler une ligne : son détail en bas" % [
-				OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(KEY_Q)), OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(KEY_E))]
+				Controles.touche("personnage_precedent"), Controles.touche("personnage_suivant")]
 		_aide.text = t
 	_maj_contenu()
 
@@ -1909,7 +1909,7 @@ func _onglet_voies() -> void:
 	aide.add_theme_constant_override("separation", 6)
 	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("or_pale")), "[b]Voie principale[/b] (Entrée ou clic)\nSes stats, ses passifs gratuits et toute la Maîtrise gagnée.", 16))
 	aide.add_child(_label("principale", 12, Charte.couleur("brume")))
-	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("cristal")), "[b]Voie secondaire[/b] (clic droit ou S)\nSes compétences seulement, et 25 %% de la Maîtrise. Places : %d." % nb, 16))
+	aide.add_child(Infobulle.icone(Icones.symbole("rang", 16, Charte.couleur("cristal")), "[b]Voie secondaire[/b] (clic droit ou %s)\nSes compétences seulement, et 25 %% de la Maîtrise. Places : %d." % [Controles.touche("voie_secondaire"), nb], 16))
 	aide.add_child(_label("secondaire · %d / %d" % [(e.secondaires as Array).size(), nb], 12, Charte.couleur("brume")))
 	aide.add_child(Infobulle.icone(Icones.symbole("maitrise", 16, Charte.couleur("ivoire")), "[b]Passif[/b]\nEffet permanent. Ceux de la Voie principale sont gratuits ; ceux des autres Voies coûtent des points de passif.", 16))
 	aide.add_child(_label("passif", 12, Charte.couleur("brume")))
@@ -1954,7 +1954,7 @@ func _onglet_voies() -> void:
 		b.set_meta("cle", "voie_" + kk)
 		b.gui_input.connect(func(ev):
 			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
-				ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_S)
+				ev is InputEventKey and not ev.echo and ev.is_action_pressed("voie_secondaire"))
 			if sec:
 				b.accept_event()
 				if not Voies.basculer_secondaire(id, kk):
@@ -3505,10 +3505,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("equipe") or event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		fermer()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_Q, KEY_E] \
-			and not ONGLETS[_onglet] in GROUPE and _emplacement_choisi == "":
+	elif (event.is_action_pressed("personnage_precedent") or event.is_action_pressed("personnage_suivant")) \
+			and not event.is_echo() and not ONGLETS[_onglet] in GROUPE and _emplacement_choisi == "":
 		get_viewport().set_input_as_handled()
-		_personnage_suivant(-1 if event.physical_keycode == KEY_Q else 1)
+		_personnage_suivant(-1 if event.is_action_pressed("personnage_precedent") else 1)
 	elif event.is_action_pressed("carte"):
 		var sens := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 		var i := _onglet

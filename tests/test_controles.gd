@@ -15,6 +15,7 @@ func _initialize() -> void:
 	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
 	_defauts()
 	_remappage()
+	_menu_equipe()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:
 		print("  ÉCHEC : ", e)
@@ -74,3 +75,27 @@ func _remappage() -> void:
 	var jonathan := {"camera_droite": 69, "camera_gauche": 81, "interagir": 70}
 	verifier("Ses réglages donnent les touches par défaut", C.touches_de("interagir", jonathan) == C.ACTIONS.interagir.touches
 		and C.touches_de("camera_droite", jonathan) == [KEY_E] and C.touches_de("camera_gauche", jonathan) == [KEY_Q])
+
+
+## Menu Équipe (SUIVI P-104) : personnage précédent / suivant et Voie secondaire sont des actions remappables.
+func _menu_equipe() -> void:
+	verifier("Personnage précédent : Q par défaut", C.ACTIONS.has("personnage_precedent") and C.ACTIONS.personnage_precedent.touches == [KEY_Q])
+	verifier("Personnage suivant : E par défaut", C.ACTIONS.has("personnage_suivant") and C.ACTIONS.personnage_suivant.touches == [KEY_E])
+	verifier("Voie secondaire : S par défaut", C.ACTIONS.has("voie_secondaire") and C.ACTIONS.voie_secondaire.touches == [KEY_S])
+	C.installer(true)
+	verifier("La touche physique E déclenche « personnage suivant »", InputMap.event_is_action(_touche(KEY_E), "personnage_suivant"))
+	verifier("Remappable : personnage suivant sur R", C.touches_de("personnage_suivant", {"personnage_suivant": KEY_R}) == [KEY_R])
+	# Dans le menu, pas deux actions du menu sur la même touche.
+	var menu := ["personnage_precedent", "personnage_suivant", "voie_secondaire", "equipe", "carte", "pause"]
+	var vues := {}
+	var doublons: PackedStringArray = []
+	for a in menu:
+		for t in C.ACTIONS[a].touches:
+			if vues.has(t):
+				doublons.append("%s/%s" % [vues[t], a])
+			vues[t] = a
+	verifier("Aucune touche partagée dans le menu Équipe", doublons.is_empty(), ", ".join(doublons))
+	var src := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	verifier("Le menu Équipe ne lit plus Q, E ni S en dur",
+		not src.contains("physical_keycode in [KEY_Q, KEY_E]") and not src.contains("physical_keycode == KEY_S")
+		and not src.contains("keyboard_get_label_from_physical(KEY_Q)"))
