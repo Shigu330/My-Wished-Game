@@ -986,6 +986,20 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 		corps.mesh = capsule
 		corps.position.y = 0.75
 		ennemi.add_child(corps)
+	# Un corps solide (SUIVI P-118) : pendant le répit ou un dialogue, le héros ne traverse plus le
+	# modèle ; il reste au bord, dans la zone de contact, et le combat part dès que c'est permis.
+	var rayon_corps := _rayon_corps(perso if perso else visuel, ennemi)
+	var corps_solide := AnimatableBody3D.new()
+	corps_solide.name = "Corps"
+	var forme_corps := CollisionShape3D.new()
+	var cylindre := CylinderShape3D.new()
+	cylindre.radius = rayon_corps
+	cylindre.height = 1.6
+	forme_corps.shape = cylindre
+	forme_corps.position.y = 0.8
+	corps_solide.add_child(forme_corps)
+	ennemi.add_child(corps_solide)
+	rayon_contact = maxf(rayon_contact, rayon_corps + RAYON_CONTACT_MARGE)
 	var zone_contact := Area3D.new()
 	var forme := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -1007,6 +1021,15 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	zone_contact.body_entered.connect(func(corps_touche: Node3D) -> void:
 		if corps_touche.is_in_group("heros"):
 			_contact_ennemi(ennemi, zone_contact, id, groupe))
+
+
+## Rayon du corps solide d'un ennemi de la carte : la moitié de la largeur de son modèle, entre 0,35 et 0,8 m.
+const RAYON_CONTACT_MARGE := 0.6
+static func _rayon_corps(modele: Node3D, repere: Node3D) -> float:
+	if modele == null:
+		return 0.35
+	var demi: float = load("res://scripts/monde/faune.gd").demi_longueur(modele, repere)
+	return clampf(demi * 0.6, 0.35, 0.8)
 
 
 ## Le héros touche un ennemi de la carte : le contact lance toujours le combat (SUIVI P-89).
