@@ -45,8 +45,8 @@
 				{"nom": "Lunettes, verre gauche", "os": "Head", "forme": {"tore": [0.022, 0.028]}, "couleur": "#C9A961", "position": [0.034, 0.065, 0.095], "rotation": [90, 0, 0]},
 				{"nom": "Lunettes, verre droit", "os": "Head", "forme": {"tore": [0.022, 0.028]}, "couleur": "#C9A961", "position": [-0.034, 0.065, 0.095], "rotation": [90, 0, 0]},
 				{"nom": "Lunettes, pont", "os": "Head", "forme": {"boite": [0.016, 0.005, 0.005]}, "couleur": "#C9A961", "position": [0.0, 0.068, 0.097]},
-				{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/kaykit/bow_A_withString.gltf", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35], "role": "arme"},
-				{"nom": "Étui à rouleaux", "os": "Hips", "forme": {"cylindre": [0.04, 0.26]}, "couleur": "#A88B62", "position": [-0.17, 0.0, -0.02], "rotation": [0, 0, 12]},
+				{"nom": "Flûte", "os": "RightHand", "forme": {"cylindre": [0.014, 0.32]}, "couleur": "#C8B28A", "position": [-0.03, 0.0, 0.1], "rotation": [90, 0, 0], "repos": {"os": "Hips", "position": [-0.17, 0.0, 0.03], "rotation": [0, 0, 12]}, "role": "arme"},
+				{"nom": "Étui à rouleaux", "os": "Hips", "forme": {"cylindre": [0.04, 0.26]}, "couleur": "#A88B62", "position": [0.15, -0.03, -0.11], "rotation": [0, 0, -12]},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
 			]
 		},
