@@ -5,7 +5,9 @@ rotation.y = atan2(dir.x, dir.z), donc un modèle regarde +Z).
 Sources, dans l'ordre :
   1. « manuel »    : corrigé à la main dans la Galerie (boutons ↺ / ↻), nuit_3d\\orientations_manuelles.json ;
   2. « jeu »       : modèle actuel du jeu -> rotation_x / rotation_y de son entrée dans modeles.json ;
-  3. « image »     : la silhouette du modèle est calée sur l'image de référence (vue 3/4 avant, comme
+  3. « image »     : l'avant mesuré par le script du dos quand il existe (--avant : plan de symétrie du modèle, du
+                     côté de la caméra de l'image ; « par » : « symétrie ») ; sinon
+                     la silhouette du modèle est calée sur l'image de référence (vue 3/4 avant, comme
                      projeter_texture.py) ; l'avant est le bout de l'axe long tourné vers la caméra de l'image
                      (ou, pour un modèle trapu, la direction de la caméra elle-même, arrondie à 45°) ;
   4. « squelette » : os Head / Neck contre os Tail / Back / Body, faute d'image (le rig automatique s'est
@@ -137,6 +139,7 @@ def par_image(mesh, image, G=160):
 
 
 _IMAGES_FORCEES = {}
+_AVANTS = {}  # {fichier: lacet} donné avec --avant : l'avant mesuré par le script du dos (plan de symétrie et caméra)
 
 
 def image_de(f):
@@ -161,10 +164,12 @@ def image_de(f):
 
 
 def estimer(f, jeu):
-    import trimesh
     if f in jeu:
         t, l = jeu[f]
         return {"tangage": t, "lacet": l, "source": "jeu"}
+    if f in _AVANTS:  # mesuré sur le modèle lui-même, avec la caméra de l'image : plus sûr que la silhouette seule
+        return {"tangage": 0.0, "lacet": round(_AVANTS[f], 1), "source": "image", "par": "symétrie"}
+    import trimesh
     scene = trimesh.load(f, force="scene")
     # L'image passe avant le squelette : le rig automatique a parfois posé le squelette à l'envers sur le maillage
     # (tête du squelette côté queue : renard, cerf, biche), alors que la silhouette suit le maillage lui-même.
@@ -211,6 +216,8 @@ if __name__ == "__main__":
         f = sys.argv[sys.argv.index("--fichier") + 1]
         if "--image" in sys.argv:
             _IMAGES_FORCEES[f] = sys.argv[sys.argv.index("--image") + 1]
+        if "--avant" in sys.argv:
+            _AVANTS[f] = float(sys.argv[sys.argv.index("--avant") + 1])
         _noter(f, None)
         print(calculer([f]).get(f))
         sys.exit(0)

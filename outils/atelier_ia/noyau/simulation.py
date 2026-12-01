@@ -263,8 +263,9 @@ def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
     ecrire_json(rapport, r)
 
 
-def miniature(glb, dossier):
-    """Quatre fausses vues (face, dos, profil, dessus) : même format que le rendu Blender."""
+def miniature(glb, dossier, lacet=None):
+    """Quatre fausses vues (face, dos, profil, dessus) : même format que le rendu Blender. Le sens reçu est écrit
+    sur chaque vue."""
     from PIL import Image, ImageDraw
     _attendre(0.5)
     os.makedirs(dossier, exist_ok=True)
@@ -273,7 +274,7 @@ def miniature(glb, dossier):
         img = Image.new("RGB", (320, 320), "white")
         d = ImageDraw.Draw(img)
         d.rectangle([80 + 10 * k, 90, 240 - 10 * k, 250], fill=(r, v, b), outline=(30, 30, 30), width=3)
-        d.text((8, 8), f"SIMULATION · {vue}", fill=(160, 30, 30))
+        d.text((8, 8), f"SIMULATION · {vue}" + ("" if lacet is None else f" · lacet {lacet:g}"), fill=(160, 30, 30))
         img.save(os.path.join(dossier, f"{vue}.png"))
 
 

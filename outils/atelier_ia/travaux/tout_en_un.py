@@ -598,14 +598,16 @@ def faire(t, p):
     file.progresser(t, "miniatures et Galerie", 0.97)
     glb = glb_final(res["etapes"])
     if glb and os.path.exists(glb):
-        mini = modele3d.miniature(glb, os.path.join(d, "vues"))
+        # Sans squelette, le modèle garde le sens que le moteur 3D lui a donné : les vues de contrôle le suivent.
+        avant = None if est_anime(res["etapes"]) else modele3d.avant_du_dos(res["etapes"].get("3d", {}).get("glb") or "")
+        mini = modele3d.miniature(glb, os.path.join(d, "vues"), avant)
         c = plan["criteres"]
         modele3d.au_catalogue(p, ident, glb, {"categorie": plan.get("categorie"), "hauteur": plan.get("hauteur", 1.0),
                                               "description": c["description"], "comparer": plan.get("comparer", ""),
                                               "prompt_brut": res["etapes"].get("prompt", {}).get("prompt", ""),
                                               "squelette": plan.get("squelette", ""), "graine": graine},
                               res["etapes"].get("3d", {}).get("chaine", "") + " (Tout-en-un)",
-                              plan.get("modele_3d"), est_anime(res["etapes"]), ref, tout_en_un=fichier)
+                              plan.get("modele_3d"), est_anime(res["etapes"]), ref, avant=avant, tout_en_un=fichier)
         ecrire(lambda r: r.update(miniature=mini))
     elif os.path.exists(ref):
         # Pas (encore) de modèle : le sujet est quand même dans la Galerie, avec son image et la raison.
