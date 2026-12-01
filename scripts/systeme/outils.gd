@@ -383,7 +383,7 @@ func _cmd_aide(a: Array) -> String:
 
 func _cmd_temps(_args: Array) -> String:
 	var t := int(Partie.temps_jeu)
-	return "Temps de jeu : %d min %02d s.\n%s" % [t / 60, t % 60, load("res://scripts/menu/fin_demo.gd").texte_sections()]
+	return "Temps de jeu : %d min %02d s.\n%s" % [t / 60, t % 60, Partie.texte_temps_sections()]
 
 
 func _cmd_journal(_a: Array) -> String:

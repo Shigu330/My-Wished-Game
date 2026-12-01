@@ -9,7 +9,6 @@ const COFFRE := Vector3(16.0, 0.0, 24.0)
 const Mine := preload("res://scripts/monde/mine.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const REFUGE := "res://scenes/zones/fracture_refuge.tscn"
-const FIN_DEMO := "res://scenes/menu/fin_demo.tscn"
 const ETAGE_4 := "res://scenes/etages/etage_4.tscn"
 const SEUIL := Vector3(-10.0, 0.0, -18.0)
 const MUR := Vector3(-4.0, 0.0, 6.0)
@@ -260,8 +259,4 @@ func _escalier(ouvert: bool) -> void:
 		_fin_lancee = true
 		c.bloque = true
 		Partie.sauver(chemin_scene(), points_arrivee["sommet"] + global_position)
-		if ResourceLoader.exists(ETAGE_4):
-			Partie.changer_zone(get_tree(), ETAGE_4, "")
-		else:
-			Partie.zone = chemin_scene()
-			get_tree().change_scene_to_file.call_deferred(FIN_DEMO))
+		Partie.changer_zone(get_tree(), ETAGE_4, ""))

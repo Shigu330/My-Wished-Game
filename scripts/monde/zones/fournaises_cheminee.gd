@@ -6,7 +6,6 @@ extends "res://scripts/monde/zone_base.gd"
 
 const Mine := preload("res://scripts/monde/mine.gd")
 const FOSSE := "res://scenes/zones/fournaises_fosse.tscn"
-const FIN_DEMO := "res://scenes/menu/fin_demo.tscn"
 const ETAGE_5 := "res://scenes/etages/etage_5.tscn"
 const PORTE := Vector3(-10.0, 0.0, -14.0)
 const ESCALIER := Vector3(-22.0, 0.0, 20.0)
@@ -236,8 +235,4 @@ func _escalier(ouvert: bool) -> void:
 		_fin_lancee = true
 		c.bloque = true
 		Partie.sauver(chemin_scene(), points_arrivee["sommet"] + global_position)
-		if ResourceLoader.exists(ETAGE_5):
-			Partie.changer_zone(get_tree(), ETAGE_5, "")
-		else:
-			Partie.zone = chemin_scene()
-			get_tree().change_scene_to_file.call_deferred(FIN_DEMO))
+		Partie.changer_zone(get_tree(), ETAGE_5, ""))
