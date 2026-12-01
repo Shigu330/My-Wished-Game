@@ -12,7 +12,8 @@
   {"depot": "stabilityai/stable-point-aware-3d", "revision": "5699918cb34f55cd7d828493d2725f3038313761", "licence": "Stability AI Community", "dossier": "local", "vers": "${local}\\spar3d\\pretrained", "jeton": true, "sert_a": "spar3d, hybride"},
   {"depot": "stabilityai/stable-audio-open-1.0", "revision": "f21265c1e2710b3bd2386596943f0007f55f802e", "licence": "Stability AI Community", "dossier": "local", "vers": "${local}\\poids_stableaudio", "jeton": true, "sert_a": "stable_audio_open"},
   {"depot": "ACE-Step/ACE-Step-v1-3.5B", "revision": "82cd0d7b6322bd28cd4e830fe675ddb6180ce36c", "licence": "Apache 2.0", "dossier": "local", "vers": "${local}\\ace-step\\checkpoints", "sert_a": "ace_step"},
-  {"depot": "facebook/dinov2-large", "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c", "licence": "Apache 2.0", "dossier": "hf_defaut", "sert_a": "spar3d (encodeur d'image)"}
+  {"depot": "facebook/dinov2-large", "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c", "licence": "Apache 2.0", "dossier": "hf_defaut", "sert_a": "spar3d (encodeur d'image)"},
+  {"depot": "Qwen/Qwen3-VL-8B-Instruct-GGUF", "revision": "f982a07559d4a2f6c8744d840bf6fccab30eea96", "licence": "Apache 2.0", "dossier": "local", "vers": "${local}\\poids_vision\\Qwen3-VL-8B-Instruct-GGUF", "motifs": ["Qwen3VL-8B-Instruct-Q4_K_M.gguf", "mmproj-Qwen3VL-8B-Instruct-F16.gguf"], "sert_a": "qwen3_vl_8b (contrôle par vision local ; le moteur llama.cpp b12900, MIT, est à part : P-115)"}
  ],
  "depots_code": [
   {"nom": "triposg", "url": "https://github.com/VAST-AI-Research/TripoSG.git", "commit": "fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c", "correctif": "correctifs\\triposg.diff", "venv": "venv_triposg"},

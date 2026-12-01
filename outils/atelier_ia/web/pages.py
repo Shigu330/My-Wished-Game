@@ -60,8 +60,17 @@ def donnees(projet: str = ""):
 
 @routeur.get("/galerie/vignette")
 def vign(f: str):
-    v = galerie.vignette(f)
-    return FileResponse(v, media_type="image/jpeg") if v else Response(status_code=404)
+    v, raison = galerie.vignette_ou_raison(f)
+    if v:
+        return FileResponse(v, media_type="image/jpeg")
+    # La raison part avec le refus, et le navigateur ne garde pas ce refus en mémoire (un nouvel essai peut réussir).
+    return JSONResponse({"detail": raison}, status_code=404, headers={"Cache-Control": "no-store"})
+
+
+@routeur.get("/galerie/sans_vignette")
+def sans_vignette(projet: str = ""):
+    """Diagnostic : les éléments dont la vignette ne peut pas être faite, et pourquoi."""
+    return JSONResponse(galerie.sans_vignette(projet or None))
 
 
 @routeur.post("/galerie/relancer")

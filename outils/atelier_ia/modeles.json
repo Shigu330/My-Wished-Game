@@ -134,17 +134,19 @@
   "qwen3_vl_8b": {
    "nom": "Qwen3-VL 8B (contrôle par vision local)",
    "type": "vision",
-   "moteur": "qwen3_vl",
-   "licence": "Apache 2.0 (dépôt QwenLM/Qwen3-VL ; fiche des poids à relire au moment de l'installation)",
-   "venv": "venv_vision",
-   "depot": "Qwen/Qwen3-VL-8B-Instruct",
-   "dossier_poids": "Qwen3-VL-8B-Instruct",
-   "vram_go": null,
-   "temps_moyen_s": null,
+   "moteur": "llama_cpp",
+   "licence": "Apache 2.0 (poids Qwen/Qwen3-VL-8B-Instruct-GGUF, révision f982a07559d4a2f6c8744d840bf6fccab30eea96) ; moteur llama.cpp b12900 (MIT)",
+   "venv": "",
+   "depot": "Qwen/Qwen3-VL-8B-Instruct-GGUF",
+   "programme": "llama_cpp\\b12900\\llama-mtmd-cli.exe",
+   "poids": "poids_vision\\Qwen3-VL-8B-Instruct-GGUF\\Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+   "projecteur": "poids_vision\\Qwen3-VL-8B-Instruct-GGUF\\mmproj-Qwen3VL-8B-Instruct-F16.gguf",
+   "vram_go": 8.5,
+   "temps_moyen_s": 9,
    "mesures": 0,
-   "disponible": false,
+   "disponible": true,
    "recommande": true,
-   "forces": "Pas encore installé : attend l'accord écrit de jonathan à la session du PC. Regarde plusieurs images à la fois, sans crédit API. À l'installation : mesurer la mémoire prise sur la carte (environ 17 Go annoncés en pleine précision, pour une carte de 12 Go) ; s'il ne tient pas, prendre la version 4B ou une version compressée."
+   "forces": "Regarde plusieurs images à la fois, sans crédit API. Installé sur le PC le 01/12 avec l'accord de jonathan, en version compressée Q4_K_M : 7,6 Go sur la carte (pic 8,5), 8 secondes pour 5 images, chargement compris. Aux essais du PC : la même note que l'API, mais des défauts décrits moins précisément. S'il manque sur un PC (fichiers absents), l'Atelier le dit et laisse les résultats « non contrôlés »."
   },
   "quaternius": {
    "nom": "Squelettes Quaternius (Blender)",

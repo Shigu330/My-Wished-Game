@@ -692,7 +692,8 @@ def controler_element(corps=Depends(corps_json)):
     temoins = [f for f in (ref, glb) if f and os.path.isfile(f)] if e["cle"].startswith("3d:") and glb and os.path.isfile(
         glb) else None
     v = vision.controler(p, e["cle"], images, str(e.get("prompt") or e.get("titre") or "")[:600],
-                         f"Élément de la Galerie de l'Atelier IA ({e['type']}). Images montrées : {noms}.",
+                         (f"Élément de la Galerie de l'Atelier IA ({e['type']}). Images montrées : {noms}. "
+                          + vision.regles_du_projet(p, e["type"], images)).strip(),
                          temoins=temoins)
     file.rafraichir_vision(p["id"], e["cle"])  # les demandes qui ont produit cet élément portent le nouveau verdict
     return v
