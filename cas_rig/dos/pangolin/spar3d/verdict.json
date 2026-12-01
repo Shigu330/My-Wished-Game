@@ -1,0 +1,30 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 4,
+  "defauts": [
+    "Référence : sol, ombre portée, cailloux et sable présents autour du pangolin, alors que la référence doit montrer le sujet seul, sans sol ni décor.",
+    "Vue « dos » : couleurs pâles, blanchâtres et rosées, différentes de l'avant brun ; dos incohérent avec l'avant.",
+    "Vue « dos » : écailles floues et fondues, sans netteté, et queue lisse et pâle, sans écailles brunes marquées.",
+    "Vue « face » : écailles en bosses molles et floues, de couleur plus rose et plus claire que la référence.",
+    "Vue « profil » : texture écailleuse en galets bombés, pas de tuiles qui se chevauchent comme dans la référence ; queue absente ou à peine visible.",
+    "Vue « dessus » : modèle écrasé et déformé, queue épaisse et pâle, texture floue, couleurs sans rapport avec la référence.",
+    "Vues du modèle : rendu globalement flou et de faible résolution ; la tête est moins pointue que dans la référence."
+  ],
+  "resume": "Le modèle 3D reprend vaguement le pangolin, mais il est flou, pâle et incohérent entre les vues (dos surtout), et la référence contient un sol et des cailloux.",
+  "cout": 0.012783,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "25a8add2",
+  "empreinte": "65435c0663c58742|d99657f1cd7f1eef",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_18-06-17",
+  "date": "2026-12-01 19:39"
+}

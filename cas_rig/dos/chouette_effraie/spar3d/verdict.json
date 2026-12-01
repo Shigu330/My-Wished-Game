@@ -1,0 +1,31 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 3,
+  "defauts": [
+    "Référence : décor présent (feuilles, tourbillons bleus de vent) au lieu du sujet seul sur fond uni.",
+    "Référence et face : aigrettes visibles sur la tête alors que la description demande une chouette sans aigrettes.",
+    "Vue dos : dos incohérent avec l'avant, bleu pâle flou sans le doré moucheté de gris attendu, texture de la tête en grille de points.",
+    "Vue profil : texture floue et déformée, corps en masse bleutée sans détails, tête aplatie.",
+    "Vue dessus : modèle flou et déformé, silhouette peu lisible, tête en grille de points régulière.",
+    "Face : visage en cœur peu net, plumage du corps blanc-bleuté et non doré comme demandé.",
+    "Dos, profil et dessus : texture de la tête en motif de petits points régulier qui jure avec le style de la référence.",
+    "Dos et profil : pattes minuscules et mal formées, ailes plates et sans détail."
+  ],
+  "resume": "Le modèle 3D n'est pas utilisable : référence avec décor et aigrettes, vues dos, profil et dessus floues et incohérentes avec l'avant.",
+  "cout": 0.012468,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "a0b6698b",
+  "empreinte": "e4069cf447a4c5d9|1e90e029f64eacf8",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_17-52-15",
+  "date": "2026-12-01 19:59"
+}

@@ -1,0 +1,32 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 3,
+  "defauts": [
+    "Référence : ombre portée au sol sous l'écureuil, alors que la référence doit être sans sol ni ombre.",
+    "Dos : dos incohérent avec l'avant, taches floues grises, vertes et rouges sans rapport avec le pelage roux de la face.",
+    "Dos : texture baveuse et sans détail, la queue est un aplat gris et blanc qui ne continue pas la queue rousse de la référence.",
+    "Profil : texture en taches floues, avec de grandes zones grises et vertes sur le corps et la queue.",
+    "Profil : visage écrasé et flou, yeux fermés ou absents, bouche mal définie.",
+    "Dessus : corps et queue en taches vertes et grises, texture très dégradée, anatomie peu lisible.",
+    "Toutes les vues : la liane et les fleurs de la référence sont devenues des taches vertes floues sur le corps.",
+    "Face : texture baveuse, pattes et pieds mal définis, couleurs ternes comparées à la référence.",
+    "Face : queue grisâtre au lieu du roux franc de la référence."
+  ],
+  "resume": "Le modèle 3D est utilisable de face à peu près, mais le dos, le profil et le dessus sont en taches floues incohérentes, et la référence contient une ombre portée.",
+  "cout": 0.012768,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "1b94a4cd",
+  "empreinte": "d5523fb533e6b6cb|581b571b3fbd56e4",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_18-02-21",
+  "date": "2026-12-01 21:21"
+}

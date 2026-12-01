@@ -1,0 +1,32 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 3,
+  "defauts": [
+    "Référence : ombre portée au sol sous l'écureuil, alors que le sujet doit être seul et sans ombre.",
+    "Vue « dos » : dos incohérent avec l'avant, le modèle est rose pâle délavé alors que la face est rousse avec un ventre blanc.",
+    "Vue « dos » : texture floue et striée, détails perdus, feuillage réduit à quelques taches vertes.",
+    "Vue « profil » : couleurs rose et mauve sans rapport avec le roux de la face, le feuillage est une bande verte floue.",
+    "Vue « profil » : queue aplatie et déformée, très fine et plate au lieu d'un panache volumineux.",
+    "Vue « dessus » : couleurs rose délavé, queue étalée à plat et anatomie illisible.",
+    "Vue « dessus » : petits fragments verts et bruns qui flottent hors du corps.",
+    "Vue « face » : texture striée et pelage flou, contours blanchâtres autour de la queue et des oreilles, pattes peu définies.",
+    "Les vues ne sont pas cohérentes entre elles : roux saturé de face, rose pastel dans les autres vues."
+  ],
+  "resume": "Seule la vue de face ressemble à l'écureuil roux de la référence ; les autres vues sont roses, floues et déformées, avec un dos incohérent, donc le modèle n'est pas utilisable.",
+  "cout": 0.013138,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "7d1d5108",
+  "empreinte": "d5523fb533e6b6cb|3d9ba32feda2cb58",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_18-02-21",
+  "date": "2026-12-01 19:58"
+}

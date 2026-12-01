@@ -1,0 +1,30 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 3,
+  "defauts": [
+    "Dos incohérent avec l'avant : la vue « dos » montre des taches floues beige et rose, sans écailles nettes ni queue visible.",
+    "Vue de dessus : le flanc gauche est en taches floues avec des bandes ondulées, alors que le flanc droit a des écailles nettes.",
+    "Vue de face : la texture est floue et délavée, les écailles sont peu lisibles, et la tête est écrasée dans le corps.",
+    "Référence avec sol, cailloux, sable et ombre portée : elle devrait montrer le sujet seul, sans décor.",
+    "Un petit fragment flotte au sol sous le modèle dans les vues face, dos et profil.",
+    "Vue de dos : la queue longue et écailleuse a disparu, le corps est une masse ovale sans pattes lisibles.",
+    "Couleurs et matières incohérentes entre les vues : profil détaillé et contrasté, face et dos pâles et rosâtres."
+  ],
+  "resume": "Le profil est correct, mais le dos et le dessus sont en taches floues incohérentes, la référence contient un décor, et le modèle n'est pas utilisable en l'état.",
+  "cout": 0.012343,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "f37fbd9c",
+  "empreinte": "65435c0663c58742|44ac28dd2410e951",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_18-06-17",
+  "date": "2026-12-01 21:13"
+}

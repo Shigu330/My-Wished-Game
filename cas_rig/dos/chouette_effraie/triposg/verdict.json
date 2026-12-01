@@ -1,0 +1,32 @@
+{
+  "fait": true,
+  "ok": false,
+  "note": 3,
+  "defauts": [
+    "Référence : décor présent (tourbillons bleus et feuilles qui flottent) alors que le sujet doit être seul sur fond uni.",
+    "Référence : la chouette est en plein vol, ailes déployées, au lieu d'une pose neutre ; cela ne correspond pas au modèle posé des autres vues.",
+    "Référence et vues 3D : des aigrettes (plumes dressées sur la tête) sont visibles alors que la description demande une chouette sans aigrettes.",
+    "Vue « face » : le disque facial blanc en cœur est absent, la tête est un aplat flou gris et beige sans yeux ni bec visibles.",
+    "Vue « dos » : dos incohérent avec l'avant, avec des taches floues grises, dorées et blanches, et une tête qui paraît vue de face.",
+    "Vue « profil » : l'anatomie est déformée, avec un bec démesuré en forme de lame très longue et fine, une tête tordue vers le haut et un œil noir flou.",
+    "Vue « profil » : texture en taches floues, sans détail, couleurs qui bavent.",
+    "Vue « dessus » : le corps est une forme métallique brillante et reflétante, sans plumage lisible, avec des aigrettes en surnombre.",
+    "Couleurs et matières incohérentes entre les vues : texture mate dans la face, aspect chromé dans la vue de dessus."
+  ],
+  "resume": "Le modèle 3D est très dégradé : face sans visage lisible, dos incohérent, profil déformé avec un bec énorme, aigrettes interdites et référence avec décor, donc inutilisable en l'état.",
+  "cout": 0.013938,
+  "modele": "claude-sonnet-5-5",
+  "fournisseur": "api",
+  "demande": "d0b35c27",
+  "empreinte": "e4069cf447a4c5d9|29fea0bbb69d878a",
+  "reglage": "api",
+  "images": [
+    "reference.png",
+    "face.png",
+    "dos.png",
+    "profil.png",
+    "dessus.png"
+  ],
+  "cle": "3d:tout_2026-12-01_17-52-15",
+  "date": "2026-12-01 21:22"
+}
