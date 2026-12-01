@@ -221,6 +221,11 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         connus = [v for v in modele3d.SQUELETTES.values() if v]
         if params.get("squelette") not in connus:
             raise ValueError(f"squelette inconnu : {params.get('squelette')} (squelettes : {', '.join(connus)})")
+    if type_ == "parties":  # PartCrafter, HoloPart, « Régénérer avec un prompt » : le moteur choisit le modèle
+        from travaux import parties_ia
+        modele = parties_ia.verifier(params, p)
+        titre = d.get("titre") or f"Parties ({params['moteur']})"
+        return {"id": file.ajouter("parties", titre, params, p["id"], origine, modele, lot=lot)}
     titre = d.get("titre") or params.get("description") or params.get("glb") or type_
     if d.get("comparer"):
         modeles = d["comparer"].split(",") if isinstance(d["comparer"], str) else list(d["comparer"])

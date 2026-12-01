@@ -170,7 +170,8 @@ function listerParties() {
     <label><input type="checkbox" checked data-i="${i}" class="voir-partie"> visible</label>
     <button onclick="isoler(${i})">Isoler</button><button onclick="tout()">Tout</button>
     <input type="color" id="coul-${i}" value="#202020"><button onclick="recolorer('${echap(m.name)}', ${i})">Couleur unie</button>
-    <button disabled title="Demande PartCrafter (pas encore installé)">Régénérer avec un prompt</button>
+    <input type="text" id="pp-${i}" placeholder="ce que doit devenir cette partie (en anglais, c'est mieux)" style="min-width:220px">
+    <button onclick="regenererPartie('${echap(m.name)}', ${i})" title="PartCrafter : nouvelle image, nouvelle partie recalée sur le modèle, couleur choisie à gauche (passe par la file)">Régénérer avec un prompt</button>
     <button class="bv" onclick="avis('partie:${echap(m.name)}','validé')">✓</button><button class="br" onclick="avis('partie:${echap(m.name)}','rejeté')">✗</button></div>`).join('');
   z.querySelectorAll('.voir-partie').forEach(c => c.onchange = () => visible(+c.dataset.i, c.checked));
 }
@@ -183,6 +184,14 @@ function isoler(i) {
   document.querySelectorAll('.voir-partie').forEach(c => c.checked = (+c.dataset.i === i));
 }
 function tout() { mvn.model.materials.forEach((m, k) => visible(k, true)); document.querySelectorAll('.voir-partie').forEach(c => c.checked = true); }
+async function regenererPartie(nom, i) {
+  const pr = $(`pp-${i}`).value.trim();
+  if (!pr) { $('msg').textContent = "Écris d'abord ce que doit devenir la partie."; return; }
+  const r = await poster('/api/demandes', {type: 'parties', origine: 'page', modele: 'partcrafter',
+    titre: `${D.ident} : partie « ${nom} » (${pr.slice(0, 40)})`,
+    params: {moteur: 'regenerer', ident: D.ident, partie: nom, prompt: pr, couleur: $(`coul-${i}`).value}});
+  if (r) $('msg').textContent = `Partie « ${nom} » : demande ${r.id} dans la file (PartCrafter, quelques minutes). L'ancienne découpe reste dans les versions.`;
+}
 async function recolorer(nom, i) {
   $('msg').textContent = 'Recoloration en cours (Blender, quelques secondes)…';
   if (await poster(`/tout_en_un/${D.ident}/partie`, {partie: nom, couleur: $(`coul-${i}`).value})) { $('msg').textContent = `Partie « ${nom} » recolorée.`; montrer('parties'); }

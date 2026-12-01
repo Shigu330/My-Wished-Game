@@ -235,6 +235,33 @@ def decouper(glb, sortie, rapport, categorie):
                           "parties": dict({p: 12 for p in parties}, corps=12)})
 
 
+def parties_ia(moteur, sortie, rapport, noms):
+    """Faux PartCrafter / HoloPart : un modèle en parties (une boîte et un matériau par partie) et son rapport."""
+    with _sur_la_carte():
+        _attendre(2)
+    ecrire_glb(sortie, _couleur(moteur), nom=moteur, parties=tuple(noms))
+    from .stockage import ecrire_json
+    ecrire_json(rapport, {"parties": ["corps"] + list(noms), "generation_s": 0.1, "simulation": True})
+    return sortie
+
+
+def remplacer_partie(ancien, partie, couleur, sortie):
+    """Faux remplacement d'une partie : le modèle par parties, récrit avec les mêmes parties."""
+    _attendre()
+    from .controle import lire_glb
+    noms = [m.get("name") for m in lire_glb(ancien).get("materials", []) if m.get("name") not in (None, "corps")]
+    ecrire_glb(sortie, _couleur(f"{partie}|{couleur}"), nom=f"partie {partie}", parties=tuple(noms))
+    return sortie
+
+
+def planche(png):
+    """Fausse planche de contrôle (4 angles) : une image grise au bon format."""
+    from PIL import Image
+    os.makedirs(os.path.dirname(os.path.abspath(png)), exist_ok=True)
+    Image.new("RGB", (1280, 320), (210, 210, 215)).save(png)
+    return png
+
+
 def son(sortie, duree, graine=0):
     """Faux son : une note (dont la hauteur dépend de la graine) avec un fondu, en WAV 16 bits mono."""
     with _sur_la_carte():

@@ -32,7 +32,7 @@ Ce que montrait l'ancienne fenêtre noire se lit dans le site, page **Journal** 
 | `statique/` | Pages HTML (`galerie`, `tableau`, `tout_en_un`, `comparaison`), `model-viewer.min.js` (Google, Apache 2.0) et icône. |
 | `orientations.py`, `boites.py`, `vues_orientees.py` | Axe avant de chaque modèle (pour que les deux vues de la Galerie regardent pareil), boîtes de cadrage, rendus de contrôle. |
 | `finition/` | Finition jeu (Blender, processeur seulement) et rapport de performance par modèle. La finition réduit les polygones, cuit les normales, fait les LOD, enlève l'éclairage cuit, harmonise les couleurs et met les textures à la bonne taille. |
-| `parties/` | Découpe en parties dans Blender, sans IA : yeux, sabots, bois ou cornes séparés, chacun avec son matériau. |
+| `parties/` | Découpe en parties dans Blender, sans IA : yeux, sabots, bois ou cornes séparés, chacun avec son matériau. Et les parties par IA (travail « parties », `travaux/parties_ia.py`) : PartCrafter, HoloPart, « Régénérer avec un prompt ». Voir « Parties par IA » plus bas. |
 | `installation/` | `installer.ps1` : vérifie les prérequis, recrée les venvs, le code des outils et les extensions, retélécharge les poids et recrée les raccourcis. `exporter.ps1` : archive pour un autre PC. On y trouve aussi les requirements figés, `poids.json` (révisions figées) et nos correctifs. |
 | `tests/` | Tests automatiques (pytest) en mode simulation : voir « Tests et mode simulation ». |
 | `externes/` | Scripts d'appui que l'Atelier appelle à leur place d'origine. `installer.ps1` les y remet. |
@@ -253,6 +253,24 @@ python -m pytest outils/atelier_ia/tests -q
 - La vérification GitHub « Tests Atelier » les lance sur chaque PR qui touche `outils/atelier_ia/`.
 - Pour passer en simulation à la main : variable d'environnement `ATELIER_SIMULATION=1`, ou `"simulation": true` dans un `config.json` d'essai (jamais dans celui du PC). `ATELIER_SIMULATION_DELAI` règle le faux temps de calcul.
 - Un résultat testé en simulation est « testé », pas « validé » : l'essai avec les vrais modèles se fait sur le PC.
+
+### Parties par IA (PartCrafter, HoloPart)
+
+Deux outils sous licence MIT, chacun dans son venv (`venv_partcrafter`, `venv_holopart`). Poids à révision figée dans `local\poids_parties\`, code d'origine dans `local\partcrafter` et `local\holopart`, sans modification. Les petites incompatibilités Windows sont contournées par nos scripts : `parties/cales/` remplace `torch_cluster` et `diso`, l'extraction se fait sans « flash ». Pas de RMBG : le détourage se fait avec rembg u2net, sur le processeur, plus les pixels colorés qui touchent le sujet.
+
+Type de demande `parties`, avec `params.moteur` :
+- `partcrafter` : `image`, `nombre_parties` (2 à 16). Rend `parties.glb`, une couleur par partie, géométrie seule. Compter 2 à 3 minutes et 6 à 7 Go de VRAM ;
+- `holopart` : `glb` (un modèle par parties, par exemple la découpe Blender), `seulement` (noms de parties). Complète chaque partie, y compris ce qui était caché par le corps ;
+- `regenerer` : `ident` (sujet Tout-en-un), `partie`, `prompt`, `couleur`. Nouvelle image (prompt du sujet + prompt de la partie), puis PartCrafter, puis recalage sur l'ancien modèle (`aligner_partie.py`), puis remplacement dans Blender avec la couleur choisie et les poids du squelette recopiés (`remplacer_partie.py`). L'ancienne découpe reste dans les versions. C'est le bouton « Régénérer avec un prompt » de « Travailler le sujet ».
+
+```
+python atelier.py demande parties --modele partcrafter --param moteur=partcrafter --param image=<chemin> --param nombre_parties=6 --attendre
+python atelier.py demande parties --modele holopart --param moteur=holopart --param glb=<modele_parties.glb> --attendre
+```
+
+`parties/vues_parties.py` fait une planche de contrôle (une couleur par partie, 4 angles, Workbench).
+
+Le travail « parties » suit les mêmes règles que les autres : il passe par la file, ne tient la carte que pendant PartCrafter ou HoloPart (le recalage et Blender tournent sur le processeur), reprend à l'étape en cours après un arrêt, et deux demandes sur le même sujet ne tournent jamais ensemble. Une demande mal écrite (moteur inconnu, image absente, `nombre_parties` hors de 2 à 16, sujet sans brique « Parties ») est refusée tout de suite. Après « Régénérer avec un prompt », l'ancienne découpe est archivée avec son fichier dans les versions du sujet, et la finition bâtie dessus est marquée « périmée ».
 
 ### Où sont les fichiers
 

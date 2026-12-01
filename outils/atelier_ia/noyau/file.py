@@ -37,7 +37,8 @@ from .stockage import ecrire_json, lire_json
 FICHIER = os.path.join(C["projets"], "file.json")
 FICHIER_STOP = os.path.join(C["projets"], "STOP")
 TYPE_MODELE = {"image": "image", "sol": "image", "modele3d": "modele3d", "squelette": "squelette",
-               "musique": "musique", "bruitage": "bruitage"}  # type de travail -> type de modèle du registre
+               "musique": "musique", "bruitage": "bruitage",
+               "parties": "parties"}  # type de travail -> type de modèle du registre
 ORIGINES = ("page", "Claude", "nuit", "lot")
 PRIORITE = {"page": 0, "Claude": 1, "lot": 2, "nuit": 2}  # plus petit = servi d'abord
 FINAUX = ("fini", "échec", "annulé")
@@ -313,6 +314,8 @@ def estimation(t):
         base = 40 + float(p.get("duree", 60) or 60) * 1.1
     if t["type"] == "sol":
         base += 10
+    if t["type"] == "parties":
+        base = float(m.get("temps_moyen_s") or 180) + (90 if p.get("moteur") == "regenerer" else 0)
     return base
 
 
