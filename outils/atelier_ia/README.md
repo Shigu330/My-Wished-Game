@@ -162,6 +162,7 @@ python atelier.py file
 python atelier.py etat <id> --attendre
 python atelier.py journal <id> --suivre
 python atelier.py annuler <id>
+python atelier.py relancer <id> --attendre   # demande en échec ou annulée : reprend à l'étape en panne, le reste est gardé
 python atelier.py galerie --type créature --statut a_refaire
 python atelier.py validation --statut valide
 python atelier.py avis 3d:tout_2026-12-01_10-58-34 --statut a_refaire --note "la queue traverse la patte arrière"
@@ -194,6 +195,7 @@ Notes sur ces commandes :
 | `POST /api/tout_en_un/plan {criteres}` | Plan Tout-en-un proposé. Rien n'est lancé. |
 | `GET /api/file?projet=` | File : en cours, en attente (avec `fin_estimee_s`), terminées. |
 | `GET /api/demandes/<id>` | État, `etape`, `progression`, `resultat` (chemins), `cle_galerie`. |
+| `POST /api/demandes/<id>/relancer` | Remet dans la file une demande en échec ou annulée ; ses étapes déjà faites sont gardées. |
 | `DELETE /api/demandes/<id>` | Annule une demande en attente ou en cours (son programme est arrêté). |
 | `GET /api/demandes/<id>/journal?depuis=` | Journal de la demande (texte), à partir d'une position ; rend `suite` pour lire la suite. |
 | `POST /api/lots {demandes: […], projet}` · `GET /api/lots/<lot>` · `DELETE /api/lots/<lot>` | Lot « tout ou rien » · son bilan · annuler ce qu'il en reste. |

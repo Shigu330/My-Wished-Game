@@ -217,11 +217,5 @@ if __name__ == "__main__":
     fichiers = (glob.glob(os.path.join(NUIT, "modeles", "*.glb")) + glob.glob(os.path.join(NUIT, "comparatif_3d", "*.glb"))
                 + glob.glob(os.path.join(NUIT, "atelier", "modeles", "*", "modele*.glb")) + list(depuis_jeu()))
     calculer(sorted(set(fichiers)), "--tout" in sys.argv)
-    # Rangé aussi dans le catalogue des modèles produits (champ « orientation »).
-    CAT = os.path.join(NUIT, "modeles", "catalogue.json")
-    cat, o = _lire(CAT, {}), toutes()
-    for k, e in cat.items():
-        v = o.get(e.get("fichier", ""))
-        if v:
-            e["orientation"] = {"tangage": v["tangage"], "lacet": v["lacet"], "source": v["source"]}
-    ecrire_json(CAT, cat)
+    # Le catalogue des modèles n'est plus réécrit ici : ce script tourne à part, sans le verrou de l'Atelier, et
+    # pouvait effacer un modèle ajouté pendant le calcul. La Galerie lit orientations.json directement.

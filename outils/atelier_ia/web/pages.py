@@ -148,7 +148,7 @@ def _recataloguer(p, ident, r):
                                               "description": c["description"], "comparer": r["plan"].get("comparer", ""),
                                               "prompt_brut": et.get("prompt", {}).get("prompt", ""), "graine": 7},
                               et.get("3d", {}).get("chaine", "") + " (Tout-en-un)", r["plan"].get("modele_3d"),
-                              bool(r["plan"].get("squelette")), et.get("image", {}).get("reference", ""),
+                              tout_en_un.est_anime(et), et.get("image", {}).get("reference", ""),
                               tout_en_un=os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json"))
     galerie.oublier_cache()
 
@@ -162,15 +162,7 @@ def remettre_version(ident: str, req: Request, d: dict = Depends(_corps)):
     except (KeyError, TypeError, ValueError):
         raise HTTPException(status_code=400, detail="il faut etape (nom de la brique) et n (numéro de version)")
 
-    def remettre(r):
-        vs = r.get("versions", {}).get(e, [])
-        if not 1 <= n <= len(vs):
-            raise HTTPException(status_code=400, detail="version inconnue")
-        actuelle = r.setdefault("etapes", {}).get(e)
-        r["etapes"][e] = {k: v for k, v in vs[n - 1].items() if k != "date"}
-        if actuelle:
-            vs.append(dict(actuelle, date="remplacée"))
-    r = modifier_json(f, {}, remettre)
+    r = modifier_json(f, {}, lambda r: tout_en_un.remettre_version(os.path.dirname(f), r, e, n))
     _recataloguer(p, ident, r)
     return {"ok": True}
 

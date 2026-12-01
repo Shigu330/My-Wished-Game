@@ -353,6 +353,24 @@ def resume():
                 "occupation": dict(_carte.occupation(), **sonde.mesures())}
 
 
+def relancer(ident):
+    """Remet dans la file une demande en échec ou annulée. Ses étapes déjà faites sont gardées : elle reprend à
+    l'étape qui a échoué (après une panne de carte, un programme corrigé, un modèle réinstallé)."""
+    with verrou:
+        t = next((x for x in travaux if x["id"] == ident), None)
+        if t is None:
+            raise KeyError(ident)
+        if t["etat"] not in ("échec", "annulé"):
+            raise ValueError(f"seule une demande en échec ou annulée se relance (celle-ci : {t['etat']})")
+        t.update(etat="en attente", fin=None, debut=None, message="", etape="relancée : reprend à l'étape en panne",
+                 progression=0.0, reprises=0, ordre=_etat["ordre"])
+        _etat["ordre"] += 1
+        sauver()
+        _signaler()
+    journal.ecrire(ident, "--- relancée : les étapes déjà faites sont gardées ---")
+    return ident
+
+
 def echecs(nombre=20):
     """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge)."""
     with verrou:
@@ -380,6 +398,7 @@ def _rang(t):
 
 # ------------------------------------------------------------------ la carte graphique : un jeton unique
 _externe = {"t": 0.0, "occupe": False}
+VERROU_NUIT_MAX = 6 * 3600  # secondes : au-delà, le verrou des vieux scripts est tenu pour oublié
 
 
 def carte_occupee():
@@ -387,10 +406,13 @@ def carte_occupee():
     La recherche dans les processus coûte une seconde ou plus : son résultat est gardé 15 s."""
     if simulation.active():
         return False
-    if os.path.exists(C["verrou_nuit"]):
-        return True
     if time.time() - _externe["t"] < 15:
         return _externe["occupe"]
+    verrou_pose = False
+    try:  # le verrou des vieux scripts ne compte que s'il est récent : un script planté ne bloque pas la file à vie
+        verrou_pose = time.time() - os.path.getmtime(C["verrou_nuit"]) < VERROU_NUIT_MAX
+    except OSError:
+        pass
     try:
         sortie = subprocess.run(["powershell", "-NoProfile", "-Command",
                                  "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | % { $_.CommandLine }"],
@@ -399,7 +421,10 @@ def carte_occupee():
     except Exception:
         sortie = ""
     autres = ("file_nuit.py --ancien", "images_lot.py", "lot_images", "comparatif_3d.py", "outil_images\\app.py")
-    _externe["t"], _externe["occupe"] = time.time(), any(a in sortie for a in autres)
+    # Ligne par ligne, et jamais la ligne de commande de l'Atelier lui-même (« atelier.py lot lot_images_x.json » :
+    # elle attendrait la file, qui l'attendrait).
+    programme = any(a in ligne for ligne in sortie.splitlines() if "atelier.py" not in ligne for a in autres)
+    _externe["t"], _externe["occupe"] = time.time(), verrou_pose or programme
     return _externe["occupe"]
 
 
@@ -570,7 +595,10 @@ def _executer(t):
             journal.noter(f"fini en {duree:.0f} s : {message}")
             if t.get("modele") and t["type"] != "tout_en_un" and not t.get("reprises"):
                 n = int(t["params"].get("nombre", 1) or 1) if t["type"] == "image" else 1
-                registre.mesurer(t["modele"], duree / max(n, 1))
+                try:  # une mesure qui ne s'écrit pas ne transforme pas un travail réussi en échec
+                    registre.mesurer(t["modele"], duree / max(n, 1))
+                except Exception:
+                    journal.noter("durée non mesurée :\n" + traceback.format_exc())
             final = {"resultat": resultat, "message": message, "controle": verif, "etat": "fini", "progression": 1.0,
                      "etape": ""}
         except outils.Annule:
@@ -583,6 +611,8 @@ def _executer(t):
         except Exception as e:
             journal.noter(traceback.format_exc())
             final = {"etat": "échec", "etape": "", "message": f"{type(e).__name__} : {e}"[:600]}
+            if isinstance(getattr(e, "resultat", None), dict):  # ce qui a été fait avant la panne reste trouvable
+                final["resultat"] = e.resultat
             # Une ligne dans le journal du serveur (page « Journal ») ; la trace complète est dans celui de la demande.
             print(f"ÉCHEC · demande {ident} · {t['type']} · {t['titre']} : {final['message']}", flush=True)
         finally:
@@ -631,7 +661,10 @@ def _repartir():
         maximum = travaux_simultanes()
         en_cours = [t for t in travaux if t["etat"] == "en cours"]
         choisi = None
+        sujets = {_sujet(a) for a in en_cours} - {None}
         for t in sorted((x for x in travaux if x["etat"] == "en attente" and not x.get("suspendu")), key=_rang):
+            if _sujet(t) in sujets:
+                continue  # un autre travail refait déjà ce sujet : celui-ci attend qu'il ait fini (mêmes fichiers)
             if sum(1 for a in en_cours if a.get("priorite", 1) <= t.get("priorite", 1)) < maximum:
                 choisi = t
             break  # on ne regarde que le premier de la file : pas de dépassement à priorité égale
@@ -641,10 +674,21 @@ def _repartir():
         choisi["fin"] = None
         fil = threading.Thread(target=_executer, args=(choisi,), daemon=True, name=f"travail-{choisi['id']}")
         _actifs[choisi["id"]] = fil
-        sauver()
+        try:
+            sauver()
+        except Exception:  # fichier tenu un instant par un autre programme : le travail part quand même
+            traceback.print_exc()
         _signaler()
     fil.start()
     return True
+
+
+def _sujet(t):
+    """Le sujet (dossier de résultats) qu'un travail réécrit, s'il en reprend un : deux travaux sur le même sujet
+    ne tournent jamais en même temps."""
+    q = t.get("params") or {}
+    nom = q.get("reprendre") or q.get("ident")
+    return f"{t.get('projet')}:{nom}" if nom else None
 
 
 def boucle():

@@ -23,6 +23,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
   atelier.py annuler <id>                                    (en attente ou en cours)
+  atelier.py relancer <id> [--attendre]                      (demande en échec ou annulée : reprend à l'étape en panne)
   atelier.py lot fichier.json [--projet ID] [--attendre]     (liste de demandes, ou file_nuit.json ; tout ou rien)
   atelier.py lot-etat <lot> [--attendre] | atelier.py lot-annuler <lot>
   atelier.py galerie [--projet ID] [--type T] [--statut S] [--texte X]
@@ -225,6 +226,11 @@ def _un(pos, quoi):
     return pos[0]
 
 
+COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+             "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
+             "prompts", "arreter", "redemarrer")
+
+
 def cli(argv):
     """Exécute une commande et rend son code de retour."""
     if not argv:
@@ -236,6 +242,8 @@ def cli(argv):
     if cmd in ("-h", "--help", "aide"):
         print(__doc__)
         return 0
+    if cmd not in COMMANDES:  # avant de démarrer quoi que ce soit : une faute de frappe ne lance pas l'Atelier
+        raise Erreur(f"commande inconnue : {cmd}\n\n{__doc__}", 2)
     o, pos, params = _options(reste)
     lisible = bool(o.pop("lisible", False))
     if cmd in ("arreter", "redemarrer") and not en_marche():
@@ -338,6 +346,14 @@ def cli(argv):
                 time.sleep(2)
     if cmd == "annuler":
         return sortir(appel("DELETE", f"/api/demandes/{_un(pos, 'le numéro de la demande')}"), lisible)
+    if cmd == "relancer":
+        ident = _un(pos, "le numéro de la demande")
+        r = appel("POST", f"/api/demandes/{ident}/relancer")
+        if not o.get("attendre"):
+            return sortir(r, lisible)
+        t = attendre([ident])[0]
+        sortir(t, lisible)
+        return _code([t])
     if cmd == "galerie":
         q = urlencode({k: o[k] for k in ("projet", "type", "statut", "texte", "etage", "outil") if k in o})
         return sortir(appel("GET", "/api/galerie?" + q), lisible)

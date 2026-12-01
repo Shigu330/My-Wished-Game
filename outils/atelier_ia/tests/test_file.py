@@ -26,7 +26,7 @@ def refus(atelier, corps, chemin="/api/demandes"):
     ({"type": "image", "modele": "inconnu", "categorie": "creature", "params": {"description": "x"}}, "inconnu"),
     ({"type": "modele3d", "modele": "trellis2", "categorie": "creature", "params": {"description": "x"}}, "pas disponible"),
     ({"type": "image", "categorie": "creature", "params": {"description": "x", "nombre": "beaucoup"}}, "nombre"),
-    ({"type": "image", "categorie": "creature", "params": {"description": "x", "nombre": 500}}, "entre 1 et 16"),
+    ({"type": "image", "categorie": "creature", "params": {"description": "x", "nombre": 500}}, "entre 1 et 4"),
     ({"type": "image", "categorie": "licorne", "params": {"description": "x"}}, "catégorie inconnue"),
     ({"type": "image", "params": {"description": "x", "prompt_brut": "a fox"}}, "prompt brut refusé"),
     ({"type": "modele3d", "origine": "page", "params": {"image": "/chemin/absent.png"}}, "introuvable"),

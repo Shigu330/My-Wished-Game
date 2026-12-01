@@ -212,6 +212,10 @@ def construire(quitter):
             entrees_crit = [u_desc, u_nature, u_mouv, u_taille, u_elem, u_etage, projet]
             u_propose = gr.State(False)  # vrai une fois « Proposer les étapes » cliqué : les champs ci-dessus comptent
             u_proposer.click(proposer, entrees_crit, [u_etapes, u_sq, u_m3d, u_raison, u_sons, u_prompt, u_estim, u_propose])
+            for champ in entrees_crit:  # un critère changé après « Proposer » : l'ancienne proposition ne vaut plus
+                champ.change(lambda: (False, "*Critères modifiés : clique de nouveau sur « Proposer les étapes » pour "
+                                             "régler les étapes à la main ; sinon le plan automatique est utilisé.*"),
+                             None, [u_propose, u_raison])
 
             def lancer_teu(desc, nat, mouv, taille, elem, etage, p, etapes, sq, m3d, sons, prompt, propose):
                 if not (desc or "").strip():

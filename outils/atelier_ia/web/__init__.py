@@ -4,7 +4,9 @@ les dossiers servis sur l'application FastAPI, avant l'interface Gradio (montée
 Sécurité (l'Atelier n'écoute que sur ce PC, mais un site web ouvert dans le navigateur peut essayer de lui parler) :
 - une requête dont l'en-tête Host n'est pas l'adresse de l'Atelier est refusée (attaque par « DNS rebinding ») ;
 - une requête qui modifie quelque chose (POST, PUT, DELETE) et qui vient d'une autre origine que l'Atelier
-  lui-même est refusée (un site ne peut pas lancer de génération ni valider à la place de jonathan).
+  lui-même est refusée (un site ne peut pas lancer de génération ni valider à la place de jonathan) ;
+- une page d'un autre site ne peut pas non plus charger une adresse de l'Atelier (image, script) : le navigateur
+  l'annonce (Sec-Fetch-Site), et l'Atelier refuse.
 Les scripts et la ligne de commande n'envoient pas d'en-tête Origin : ils passent."""
 import json
 import os
@@ -46,6 +48,10 @@ class Garde:
         ouvert = str(C.get("hote", "")) in ("0.0.0.0", "::")  # jonathan a ouvert l'Atelier au réseau local : son choix
         if not ouvert and _hote(entetes.get("host")) not in hotes_autorises():
             refus = "adresse refusée : l'Atelier ne répond qu'à son adresse locale"
+        elif entetes.get("sec-fetch-site") == "cross-site" and entetes.get("sec-fetch-mode") != "navigate":
+            # Une page d'un autre site qui charge une adresse de l'Atelier (image, script, requête) : refusé.
+            # Un lien cliqué vers l'Atelier (navigation) reste permis.
+            refus = "origine refusée : cette requête vient d'un autre site"
         elif scope.get("method", "GET") not in ("GET", "HEAD", "OPTIONS") and entetes.get("origin"):
             origine = urlsplit(entetes["origin"])
             if origine.netloc.lower() != (entetes.get("host") or "").lower():

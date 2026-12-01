@@ -150,14 +150,18 @@ def dans(chemin, *racines):
     qui sortent des dossiers servis."""
     if not chemin:
         return False
+
+    def dedans(c, r):
+        return c == r or c.startswith(r.rstrip(os.sep) + os.sep)
+    racines = [r for r in racines if r]
+    # 1) Sans toucher au disque : un chemin réseau (\\\\serveur\\partage, qui ferait parler Windows à ce serveur) ou
+    #    un chemin hors des racines est refusé avant toute lecture.
+    ecrit = os.path.normcase(os.path.abspath(str(chemin)))
+    if not any(dedans(ecrit, os.path.normcase(os.path.abspath(r))) for r in racines):
+        return False
+    # 2) Liens résolus : un lien placé dans un dossier servi ne fait pas sortir non plus.
     c = os.path.normcase(os.path.realpath(chemin))
-    for r in racines:
-        if not r:
-            continue
-        rr = os.path.normcase(os.path.realpath(r))
-        if c == rr or c.startswith(rr.rstrip(os.sep) + os.sep):
-            return True
-    return False
+    return any(dedans(c, os.path.normcase(os.path.realpath(r))) for r in racines)
 
 
 # ------------------------------------------------------------------ travailleur d'images

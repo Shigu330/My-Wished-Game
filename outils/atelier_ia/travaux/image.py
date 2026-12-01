@@ -85,13 +85,21 @@ def faire_image(t, p):
     return {"images": sorties, "prompt": prompt}, f"{len(sorties)} image(s)"
 
 
+def _sans_couture(a, axe):
+    """Fond l'image avec elle-même décalée d'une moitié le long d'un axe : au bord, il ne reste que la copie décalée
+    (son milieu, continu) ; au milieu, que l'original. Un axe après l'autre : en un seul passage sur les deux axes à
+    la fois, les milieux des quatre bords gardaient une couture visible."""
+    n = a.shape[axe]
+    poids = np.clip(np.sin(np.pi * (np.arange(n) + 0.5) / n) * 1.6, 0, 1)
+    poids = poids[None, :, None] if axe == 1 else poids[:, None, None]
+    return a * poids + np.roll(a, n // 2, axe) * (1 - poids)
+
+
 def rendre_repetable(src, dst):
-    """Texture répétable (demi-décalage et fondu des bords), normale dérivée, aperçu 3×3."""
+    """Texture répétable (demi-décalage et fondu des bords, un axe puis l'autre), normale dérivée, aperçu 3×3."""
     a = np.asarray(Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS), np.float32)
-    decale = np.roll(np.roll(a, 512, 0), 512, 1)
-    wx = np.sin(np.pi * (np.arange(1024) + 0.5) / 1024)
-    poids = np.clip(np.outer(wx, wx) * 1.6, 0, 1)[..., None]
-    img = Image.fromarray(np.clip(a * poids + decale * (1 - poids), 0, 255).astype(np.uint8))
+    a = _sans_couture(_sans_couture(a, 1), 0)
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     img.save(dst)
     lum = np.asarray(img.convert("L").filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255.0
     dx = (np.roll(lum, -1, 1) - np.roll(lum, 1, 1)) * 2.0

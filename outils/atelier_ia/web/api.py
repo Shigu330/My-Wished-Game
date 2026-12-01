@@ -15,6 +15,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
                                             suivi en direct : répond dès que la file change (ou après `attente` s)
   GET    /api/demandes/<id>                 avancement (etat, etape, progression), contrôle et chemins des résultats
   GET    /api/demandes/<id>/journal?depuis=0  journal complet de la demande (programmes lancés, erreurs)
+  POST   /api/demandes/<id>/relancer        relance une demande en échec ou annulée (étapes faites gardées)
   DELETE /api/demandes/<id>                 annule une demande en attente OU en cours (son programme est arrêté)
   POST   /api/lots                          {demandes: […], projet, origine, titre} -> {lot, ids} (tout ou rien)
   GET    /api/lots/<lot>                    bilan du lot : compteurs, alertes, demandes, clés de Galerie
@@ -44,6 +45,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from noyau import file, journal, materiel, projets, registre, simulation
 from noyau.stockage import modifier_json
+from travaux import image as t_image
 from travaux import tout_en_un
 from . import galerie
 
@@ -58,7 +60,7 @@ PARAMS_DEFAUT = {
     "musique": {"description": "", "ambiance": "", "duree": 60, "bouclable": True},
     "bruitage": {"description": "", "duree": 2.0},
 }
-BORNES = {"nombre": (1, 16), "duree": (0.5, 240.0), "hauteur": (0.01, 50.0)}  # garde-fous des demandes
+BORNES = {"nombre": (1, 4), "duree": (0.5, 240.0), "hauteur": (0.01, 50.0)}  # garde-fous des demandes
 
 
 def _toucher():
@@ -147,7 +149,9 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
     if type_ in ("image", "sol", "modele3d", "musique", "bruitage") and not str(
             params.get("description") or params.get("prompt_brut") or params.get("image") or "").strip():
         raise ValueError(f"{type_} : il faut une description (ou un prompt_brut, ou une image pour la 3D)")
-    if origine != "page" and type_ in ("image", "sol", "modele3d") and not d.get("reprendre"):
+    if type_ == "image" and str(params.get("format") or "carre") not in t_image.FORMATS:
+        raise ValueError(f"format inconnu : {params['format']} (formats : {', '.join(t_image.FORMATS)})")
+    if origine != "page" and type_ in ("image", "sol", "modele3d"):
         if params.get("prompt_brut") and not d.get("brut"):
             raise ValueError("prompt brut refusé : envoie la description, la catégorie et les critères (l'Atelier "
                              "assemble le prompt avec ses blocs), ou ajoute \"brut\": true (option --brut) si c'est voulu")
@@ -502,6 +506,19 @@ def une_demande(ident: str):
     return t
 
 
+@routeur.post("/demandes/{ident}/relancer")
+def relancer(ident: str):
+    """Remet dans la file une demande en échec ou annulée, en gardant ses étapes déjà faites."""
+    _toucher()
+    try:
+        file.relancer(ident)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"demande {ident} introuvable")
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return {"ok": True, "id": ident, "message": "relancée : elle reprend à l'étape qui avait échoué"}
+
+
 @routeur.delete("/demandes/{ident}")
 def annuler(ident: str):
     _toucher()
@@ -532,6 +549,8 @@ def garder(groupe: str, req: Request, corps=Depends(corps_json)):
         raise HTTPException(status_code=404, detail="comparaison introuvable")
     if not any(t["id"] == d.get("id") for t in ts):
         _erreur("cette demande ne fait pas partie de la comparaison")
+    if next(t for t in ts if t["id"] == d["id"])["etat"] != "fini":
+        _erreur("ce résultat n'est pas fini : on ne garde qu'un résultat qu'on a pu voir")
     auteur = auteur_de(req, d.get("auteur"), "validé")
     p = projets.charger(ts[0]["projet"])
     for t in ts:

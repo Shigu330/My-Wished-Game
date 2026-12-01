@@ -28,7 +28,17 @@ def _lire():
             _cache["modeles"] = (lire_json(FICHIER, {}) or {}).get("modeles", {})
             _cache["date"] = date
         modeles = {k: dict(v) for k, v in _cache["modeles"].items()}
-    for k, m in (lire_json(MESURES, {}) or {}).get("modeles", {}).items():
+        # Les mesures aussi ne sont relues que si leur fichier a changé : la file et la Galerie appellent tous()
+        # pour chaque demande et chaque élément (des centaines de fois par page).
+        try:
+            date_mesures = os.path.getmtime(MESURES)
+        except OSError:
+            date_mesures = None
+        if _cache.get("date_mesures", 0) != date_mesures or _cache.get("mesures") is None:
+            _cache["mesures"] = (lire_json(MESURES, {}) or {}).get("modeles", {}) if date_mesures else {}
+            _cache["date_mesures"] = date_mesures
+        mesures = _cache["mesures"]
+    for k, m in mesures.items():
         if k in modeles and isinstance(m, dict):
             modeles[k].update({c: m[c] for c in ("temps_moyen_s", "mesures", "vram_go") if m.get(c) is not None})
     return {"modeles": modeles}
@@ -104,3 +114,5 @@ def mesurer(ident, secondes, vram_go=None):
         if vram_go is not None:
             m["vram_go"] = round(max(vram_go, m.get("vram_go") or depart.get("vram_go") or 0), 1)
     modifier_json(MESURES, {}, maj)
+    with _verrou:
+        _cache["mesures"] = None  # relues au prochain appel

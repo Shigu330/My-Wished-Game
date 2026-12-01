@@ -172,7 +172,7 @@ def _autorise(f, p):
 @routeur.get("/tableau/vignette")
 def vignette(f: str, projet: str = ""):
     p = projets.charger(projet or None)
-    if not os.path.isfile(f) or not _autorise(f, p):
+    if not _autorise(f, p) or not os.path.isfile(f):  # confiné AVANT de toucher au disque
         return Response(status_code=404)
     h = hashlib.md5(f"{f}|{os.path.getmtime(f)}".encode()).hexdigest()
     sortie = os.path.join(galerie.VIGNETTES, "t_" + h + ".jpg")
@@ -192,7 +192,7 @@ def vignette(f: str, projet: str = ""):
 @routeur.get("/tableau/fichier")
 def fichier(f: str, projet: str = ""):
     p = projets.charger(projet or None)
-    if not os.path.isfile(f) or not _autorise(f, p):
+    if not _autorise(f, p) or not os.path.isfile(f):  # confiné AVANT de toucher au disque
         return Response(status_code=404)
     return FileResponse(f)
 

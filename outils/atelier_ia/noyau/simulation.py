@@ -17,6 +17,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import sys
@@ -58,6 +59,8 @@ def sonde():
 
 
 PANNE = "panne simulée"  # ces mots dans une description font échouer le faux moteur d'images
+PANNE_PASSAGERE = "panne passagère"  # ceux-ci : seulement la première fois (pour essayer « relancer »)
+_deja_tombe = set()
 
 
 def _attendre(facteur=1.0):
@@ -83,6 +86,10 @@ def image(prompt, w, h, graine):
         _attendre()
         if PANNE in str(prompt):  # pour les tests : un moteur qui plante en plein travail
             raise RuntimeError("panne simulée : le moteur d'images a planté (demandé par la description)")
+        passagere = (re.search(PANNE_PASSAGERE + r"( n° \d+)?", str(prompt)) or [""])[0]
+        if passagere and passagere not in _deja_tombe:
+            _deja_tombe.add(passagere)  # « panne passagère n° 1 » : une seule panne, quel que soit le reste du prompt
+            raise RuntimeError("panne passagère simulée : le moteur d'images a planté une fois")
     r, v, b = (int(255 * x) for x in _couleur(f"{prompt}|{graine}"))
     img = Image.new("RGB", (int(w), int(h)), "white")
     d = ImageDraw.Draw(img)

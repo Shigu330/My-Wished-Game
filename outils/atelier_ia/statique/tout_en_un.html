@@ -15,7 +15,7 @@ h2{font-size:16px;color:var(--or);margin:0 0 6px}h3{font-size:14px;margin:8px 0 
 button,select,input[type=color]{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:5px 9px;font:inherit;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}.bv{background:var(--v)}.br{background:var(--r)}.ba{background:var(--a)}
 textarea,input[type=text]{width:100%;background:#1f242b;color:var(--texte);border:1px solid var(--trait);border-radius:6px;padding:4px;font:inherit}
-.note{color:var(--doux);font-size:13px}.briques{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin-top:12px}
+.note{color:var(--doux);font-size:13px}.perime{color:#e0a940;font-size:13px;margin:0 0 6px}.briques{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin-top:12px}
 .brique{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .brique img{max-width:100%;max-height:220px;border-radius:8px;background:#fff;align-self:center}.rang{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pastille{font-size:12px;padding:1px 8px;border-radius:9px;background:#3a424b}.validé{background:var(--v)}.rejeté{background:var(--r)}.àrefaire{background:var(--a)}
@@ -150,7 +150,8 @@ cartes.push(['icone', 'Icône', `${(B.icone || {}).icone ? `<img src="${B.icone.
   <div class="rang"><button onclick="refaire('icone', false, {prompt_icone: $('p-icone').value})">Refaire l'icône</button></div>`]);
 cartes.push(['carte', 'Fiche (nom et texte)', `<input type="text" id="c-nom" value="${echap(D.carte.nom || '')}"><textarea rows="3" id="c-texte">${echap(D.carte.texte || '')}</textarea>
   <div class="rang"><button onclick="enregistrerCarte()">Enregistrer la fiche</button></div>`]);
-$('briques').innerHTML = cartes.map(([b, t, corps]) => `<div class="brique" id="b-${b}"><h2>${t}</h2>${corps}${blocVersions(b)}${blocAvis(b)}</div>`).join('');
+const perime = b => (B[b] && B[b].perime) ? `<div class="perime">⚠ Périmée : ${echap(B[b].perime)}</div>` : '';
+$('briques').innerHTML = cartes.map(([b, t, corps]) => `<div class="brique" id="b-${b}"><h2>${t}</h2>${perime(b)}${corps}${blocVersions(b)}${blocAvis(b)}</div>`).join('');
 
 function refaireSon(i) {
   const s = planSons.map((x, k) => k === i ? {...x, prompt: $(`son-${k}`).value} : x);

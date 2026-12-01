@@ -200,6 +200,14 @@ def element(projet, cle):
     return next((e for e in elements(projet) if e["cle"] == cle), None)
 
 
+def _numero_etage(nom):
+    """« etage_3 » ou « etage_3_cour » → 3 ; un nom inattendu ne casse pas la Galerie (étage vide)."""
+    try:
+        return int(nom.split("_")[1])
+    except (IndexError, ValueError):
+        return ""
+
+
 def _elements(p):
     nuit_ok = bool(p.get("sources_nuit"))
     act = actuels()
@@ -227,10 +235,12 @@ def _elements(p):
 
     # Modèles 3D du catalogue du projet (Atelier, Tout-en-un, et pour le jeu : la file de nuit).
     for k, e in cat.items():
-        f = e.get("fichier", "")
-        if not os.path.exists(f):
+        if not isinstance(e, dict):  # une ligne abîmée du catalogue ne vide pas toute la Galerie
             continue
-        comparer = e.get("comparer", "")
+        f = e.get("fichier") or ""
+        if not isinstance(f, str) or not os.path.exists(f):
+            continue
+        comparer = e.get("comparer") or ""
         if e.get("tout_en_un"):
             r = lire_json(e["tout_en_un"], {})
             d = os.path.dirname(e["tout_en_un"])
@@ -287,7 +297,7 @@ def _elements(p):
                     url(f), act.get(sujet, ""), url(os.path.join(NUIT, "images", "creature", sujet + ".png")),
                     extra="parties : " + ", ".join(f"{k} ({v} faces)" for k, v in r.get("parties", {}).items()))
         for f in sorted(glob.glob(os.path.join(NUIT, "images", "sols", "etage_*", "*_planche3x3.png"))):
-            etage = int(os.path.basename(os.path.dirname(f)).split("_")[1])
+            etage = _numero_etage(os.path.basename(os.path.dirname(f)))
             couche = os.path.basename(f).replace("_planche3x3.png", "")
             ajouter(f"sol:e{etage}_{couche}", "sol", couche.replace("_", " "), etage, "Z-Image + répétable", f,
                     reference=url(f.replace("_planche3x3.png", ".png")), extra=url(f),
@@ -295,7 +305,7 @@ def _elements(p):
         for type_, dossier in (("concept", "concept"), ("portrait", "portrait")):
             for f in sorted(glob.glob(os.path.join(NUIT, "images", dossier, "*.png"))):
                 n = os.path.basename(f)[:-4]
-                etage = int(n.split("_")[1]) if n.startswith("etage_") else \
+                etage = _numero_etage(n) if n.startswith("etage_") else \
                     GARDIENS.get(n.replace("gardien_", "").replace("molosse", "molosse_de_braise"), "")
                 ajouter(f"{type_}:{n}", type_, n.replace("_", " "), etage, "Qwen-Image Lightning", f, extra=url(f),
                         prompt=nuit.get(n, {}).get("prompt", ""), graine=7, modele="Qwen-Image Lightning")
@@ -311,6 +321,8 @@ def _elements(p):
                 j.get("Modele", ""), f, extra=url(f), prompt=j.get("Prompt", j.get("Description", "")),
                 graine=j.get("Graine", ""), modele=j.get("Modele", ""), version_de=j.get("Version_de", ""))
     for k, v in lire_json(os.path.join(p["audio"], "catalogue_audio.json"), {}).items():
+        if not isinstance(v, dict):
+            continue
         ajouter("audio:" + k, "audio", v.get("description", k)[:70], "",
                 "ACE-Step" if v.get("type") == "musique" else "Stable Audio Open", "", audio=url(v.get("fichier", "")),
                 extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120], prompt=v.get("description", ""))
@@ -341,7 +353,7 @@ def filtrer(elems, type_=None, statut=None, texte=None, etage=None, outil=None, 
 
 def vignette(f):
     """Miniature JPEG 256 px, en cache (le nom dépend du chemin et de la date du fichier)."""
-    if not f or not os.path.exists(f):
+    if not f or not dans(f, NUIT, PROJETS) or not os.path.exists(f):  # confiné AVANT de toucher au disque
         return None
     if not dans(f, NUIT, PROJETS):
         return None
