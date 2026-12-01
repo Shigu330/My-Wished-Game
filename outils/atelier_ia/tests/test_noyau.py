@@ -116,7 +116,7 @@ def test_controle_ne_plante_jamais():
     assert controle.resultat("image", None, None)["ok"]
 
 
-# ------------------------------------------------------------------ blocs de prompt du projet (P-135)
+# ------------------------------------------------------------------ blocs de prompt du projet (P-136)
 BLOCS_PACTE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "exemples", "prompts_pacte_de_cendre.json")
 
 

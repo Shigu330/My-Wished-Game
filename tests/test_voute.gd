@@ -5,10 +5,13 @@ extends SceneTree
 ## maîtresse monte jusque dans l'oculus. Les données sont relues comme un mod le ferait.
 ## Lancer : godot --headless --path . -s tests/test_voute.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Vérifie aussi l'eau de l'étang (P-135) : eau animée, filets du plafond et leur gerbe.
 ## Ne touche ni à la sauvegarde ni aux options.
 
 var echecs: PackedStringArray = []
 var nb := 0
+var _etang: Node3D
+var _image := 0
 
 
 func verifier(nom: String, ok: bool, detail := "") -> void:
@@ -73,5 +76,38 @@ func _initialize() -> void:
 	var v2: Node3D = Voute.construire(mod, Vector3.ZERO, 80.0, {"suspendus": "aucun", "nb_cristaux": 5}, StandardMaterial3D.new())
 	verifier("Une voûte sans suspendus se construit", v2.get_node_or_null("Racines") == null and v2.get_node_or_null("Stalactites") == null and v2.get_node_or_null("Coupole") != null)
 	mod.free()
+	# L'étang de l'étage 1 (SUIVI P-135) : une eau animée, et les filets du plafond y font une gerbe.
+	var P = load("res://scripts/systeme/partie.gd")
+	P._charge = true
+	P.sans_rencontres = true
+	load("res://scripts/monde/zone_base.gd")._demarre = true
+	_etang = load("res://scenes/zones/etang.tscn").instantiate()
+	root.add_child(_etang)
+
+
+## La zone se construit au fil des premières images : on la regarde à la troisième.
+func _process(_d: float) -> bool:
+	_image += 1
+	if _image < 3:
+		return false
+	var etang := _etang
+	var anime := false
+	var filets := 0
+	var gerbes := 0
+	for m in etang.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var mat: Material = (mi.mesh as PrimitiveMesh).material if mi.mesh is PrimitiveMesh else null
+		if mi.has_meta("surface_bloquante") and mat is ShaderMaterial and (mat as ShaderMaterial).shader == load("res://shaders/eau.gdshader"):
+			anime = true
+		if mat is ShaderMaterial and str((mat as ShaderMaterial).shader.code).contains("Un ruban d'eau qui coule"):
+			filets += 1
+		if mi.mesh is CylinderMesh and is_equal_approx((mi.mesh as CylinderMesh).top_radius, 0.9):
+			gerbes += 1
+	verifier("L'étang a l'eau animée des étages (rides, reflets)", anime)
+	verifier("Les filets d'eau coulent jusqu'à l'étang et y font une gerbe", filets == 3 and gerbes == 3, "%d filets, %d gerbes" % [filets, gerbes])
+	etang.free()
 	print("%d tests, %d échec(s)" % [nb, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
+	return false
