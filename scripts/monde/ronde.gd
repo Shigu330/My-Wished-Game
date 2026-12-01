@@ -138,12 +138,53 @@ func _process(delta: float) -> void:
 	var ecart := _heros.global_position - global_position
 	ecart.y = 0.0
 	var dist := ecart.length()
-	var vu := dist < CONTACT or (dist < PORTEE and _regard().angle_to(ecart.normalized()) < ANGLE)
+	var vu := voit(_heros)
 	# Le cône rougit quand le héros s'en approche.
 	var proche := dist < PORTEE + 2.0 and _regard().angle_to(ecart.normalized()) < ANGLE + 0.25
 	_mat_cone.albedo_color.a = lerpf(_mat_cone.albedo_color.a, 0.40 if proche else 0.24, minf(1.0, delta * 5.0))
 	if vu:
 		_reperer()
+
+
+## La ronde voit-elle ce corps ? Tout près (CONTACT) : toujours. Sinon, il faut qu'il soit dans le cône
+## et qu'aucun solide visible (tente, mur, rocher) ne coupe la ligne de vue (SUIVI P-106 : avant, on
+## était repéré à travers la toile des tentes).
+func voit(corps: Node3D) -> bool:
+	var ecart := corps.global_position - global_position
+	ecart.y = 0.0
+	var dist := ecart.length()
+	if dist < CONTACT:
+		return true
+	if dist >= PORTEE or _regard().angle_to(ecart.normalized()) >= ANGLE:
+		return false
+	return not ligne_coupee(corps)
+
+
+## Un solide visible entre les yeux de la ronde (1,5 m) et le torse du corps (1 m) ?
+## Ne coupent pas la vue : les personnages (héros, bêtes, ennemis de la carte), les zones et les murs
+## invisibles (bord de zone : aucun maillage dedans).
+func ligne_coupee(corps: Node3D) -> bool:
+	if not is_inside_tree() or get_world_3d() == null:
+		return false
+	var espace := get_world_3d().direct_space_state
+	var depuis := global_position + Vector3(0.0, 1.5, 0.0)
+	var vers := corps.global_position + Vector3(0.0, 1.0, 0.0)
+	var exclus: Array[RID] = []
+	if corps is CollisionObject3D:
+		exclus.append((corps as CollisionObject3D).get_rid())
+	for _i in 8:
+		var q := PhysicsRayQueryParameters3D.create(depuis, vers)
+		q.exclude = exclus
+		var r := espace.intersect_ray(q)
+		if r.is_empty():
+			return false
+		var obstacle = r.collider
+		if obstacle is CharacterBody3D or obstacle is RigidBody3D or obstacle is AnimatableBody3D \
+				or obstacle.find_children("*", "GeometryInstance3D", true, false).is_empty():
+			exclus.append((obstacle as CollisionObject3D).get_rid())
+			continue
+		return true
+	return false
 
 
 func _reperer() -> void:
