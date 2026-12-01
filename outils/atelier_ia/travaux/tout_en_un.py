@@ -431,9 +431,10 @@ def faire(t, p):
             else:
                 source, brique = forme_a_jour(res["etapes"])
                 rig = os.path.join(d, "modele_anime.glb")
-                if os.path.abspath(source) == os.path.abspath(rig):
-                    # Sujet bâti sur un modèle déjà animé (copié sous ce nom) : le nouveau squelette ne s'écrit pas
-                    # sur le modèle qu'il lit (sinon l'ancien et le nouveau rig se mélangent à chaque passage).
+                if os.path.abspath(rig) in (os.path.abspath(source), os.path.abspath(res["etapes"]["3d"]["glb"])):
+                    # Sujet bâti sur un modèle déjà animé (copié sous ce nom) : le nouveau squelette ne s'écrit ni
+                    # sur le modèle qu'il lit (l'ancien et le nouveau rig se mélangeraient à chaque passage), ni
+                    # sur le modèle d'origine du sujet quand il part des parties (le sujet perdrait son modèle).
                     rig = os.path.join(d, "modele_squelette.glb")
                 # Le sens (où est la tête) se lit sur l'image de référence ; les parties sont dans le même repère.
                 lacet, d_ou = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)
@@ -454,7 +455,7 @@ def faire(t, p):
                                                                     else "creature")
             glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet)
             fait(e, {"glb": glb_jeu, "hd": src, "source": brique, "rapport": rapport.get("apres", {}),
-                     "avant": rapport.get("avant", {}).get("triangles")})
+                     "avant": rapport.get("avant", {}).get("triangles"), "lacet": lacet})
         elif e == "sons":
             seuls = set(q.get("sons_seuls") or [])  # refaire un seul son : les autres sont gardés
             anciens = {s["nom"]: s for s in res["etapes"].get("sons", {}).get("sons", [])}

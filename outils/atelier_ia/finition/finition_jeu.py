@@ -559,7 +559,8 @@ for im in [i for i in bpy.data.images if i.size[0] > 0]:
         a = a.reshape(h, w, 4)
         rgb = a[..., :3]
         if "--sans-delighting" not in OPT:
-            normales, masque = normales_en_uv(im, maillages, LACET)
+            # Un modèle animé est déjà face à l'avant (le squelette l'y a mis) : son lacet d'origine ne compte plus.
+            normales, masque = normales_en_uv(im, maillages, None if avant["os"] > 0 else LACET)
             if normales is None:
                 etapes["delighting"][im.name] = {"saute": "image sans triangles"}
             else:

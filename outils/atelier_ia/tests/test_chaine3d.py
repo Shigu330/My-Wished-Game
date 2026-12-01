@@ -135,6 +135,46 @@ def test_nouveau_squelette_sur_un_modele_deja_anime(atelier):
     assert s["etapes"]["finition"]["hd"] == rig and controle.modele(t["resultat"]["glb"], anime=True)["ok"]
 
 
+def test_decouper_un_modele_deja_anime_garde_le_modele_d_origine(atelier):
+    """Relecture croisée du lot 3 : sur un sujet bâti sur un modèle déjà animé, « Découper en parties et refaire la
+    suite » pose le squelette depuis le modèle découpé. Il ne s'écrit pas pour autant sur le modèle d'origine du
+    sujet (modele_anime.glb, le fichier de la brique « 3D ») : avant, il le remplaçait, et le sujet n'avait plus
+    de modèle du tout si le squelette échouait."""
+    anime = atelier.reussir("modele3d", **PAGE, params={"description": "un raton", "squelette": "wolf",
+                                                        "categorie": "creature"})
+    r = atelier.appel("POST", "/api/tout_en_un/depuis", {
+        "cle": anime["resultat"]["cle"], "etapes": ["squelette", "finition"],
+        "criteres": {"nature": "animal", "mouvement": "quadrupede", "taille": "petit", "description": "raton"}})
+    t = atelier.attendre(r["id"])
+    assert t["etat"] == "fini", t.get("message")
+    s = sujet_de(t)
+    origine, avant = s["etapes"]["3d"]["glb"], octets(s["etapes"]["3d"]["glb"])
+    assert os.path.basename(origine) == "modele_anime.glb"
+    t2 = atelier.reussir("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["parties"])
+    et = sujet_de(t2)["etapes"]
+    assert et["squelette"]["source"] == "parties" and et["3d"]["glb"] == origine
+    assert os.path.basename(et["squelette"]["glb"]) == "modele_squelette.glb"
+    assert octets(origine) == avant, "le modèle d'origine du sujet n'est pas remplacé par le nouveau squelette"
+    assert et["finition"]["hd"] == et["squelette"]["glb"] and t2["resultat"]["glb"] == et["finition"]["glb"]
+
+
+def test_le_tout_en_un_remonte_ses_alertes_et_donne_le_sens_a_la_finition(atelier):
+    """Les alertes des briques arrivent jusqu'à la demande (c'est elle que la Galerie et Claude lisent), et la
+    finition d'un sujet SANS squelette reçoit le sens du modèle (pour garder les détails de la tête)."""
+    t = atelier.reussir("tout_en_un", **PAGE, criteres=dict(BELIER, description="un isard"), plan={"etapes": ETAPES})
+    s = sujet_de(t)
+    assert s["etapes"]["finition"]["lacet"] is None, "modèle animé : ses os de tête suffisent, pas de lacet"
+    # L'image de référence disparaît : le sens tête / queue n'est plus que supposé, et la demande le dit.
+    os.remove(s["etapes"]["image"]["reference"])
+    t2 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["squelette"])
+    assert t2["etat"] == "fini", t2.get("message")
+    assert any("sens tête / queue non vérifié" in a for a in t2["resultat"]["alertes"]), t2["resultat"]["alertes"]
+    assert any("sens tête / queue non vérifié" in a for a in t2["controle"]["alertes"]) and not t2["controle"]["ok"]
+    statue = atelier.reussir("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image", "3d", "finition", "carte"]},
+                             criteres={"nature": "objet", "mouvement": "immobile", "description": "une statue d'ours"})
+    assert sujet_de(statue)["etapes"]["finition"]["lacet"] == 0.0, "le sens lu sur l'image part à la finition"
+
+
 # ------------------------------------------------------------------ en direct (sans serveur) : ce qui part à Blender
 @pytest.fixture
 def blender_note(monkeypatch, tmp_path):
@@ -204,6 +244,60 @@ def test_un_squelette_rate_ne_laisse_pas_de_faux_resultat(blender_note):
     with pytest.raises(ValueError) as e:
         modele3d.riguer(glb, "fox", glb)
     assert "écrasé par son propre rig" in str(e.value) and os.path.exists(glb)
+
+
+def test_un_squelette_introuvable_garde_l_ancien_resultat(blender_note):
+    """Le squelette demandé n'est pas sur ce PC : l'erreur arrive AVANT d'effacer quoi que ce soit, le squelette
+    posé à l'essai précédent reste là."""
+    modele3d, etat, d = blender_note
+    glb, sortie = simulation.ecrire_glb(str(d / "modele.glb")), str(d / "modele_anime.glb")
+    modele3d.riguer(glb, "fox", sortie)
+    avant, rapport = octets(sortie), octets(str(d / "modele_anime_rig.json"))
+    with pytest.raises(RuntimeError) as e:
+        modele3d.riguer(glb, "licorne", sortie)
+    assert "introuvable sur ce PC" in str(e.value) and len(etat["commandes"]) == 1, "Blender n'est même pas lancé"
+    assert octets(sortie) == avant and octets(str(d / "modele_anime_rig.json")) == rapport
+
+
+def test_le_sens_deja_connu_n_est_pas_recalcule_sans_image(blender_note, monkeypatch):
+    """Une demande de squelette sur un modèle de la Galerie, sans image : le sens lu autrefois sur l'image de
+    référence est gardé. Avant, il était recalculé à l'aveugle : orientations.py effaçait l'entrée et la remplaçait
+    par le lacet 0 « par défaut », le squelette était posé au jugé et la Galerie perdait le bon sens du modèle."""
+    modele3d, _, d = blender_note
+    from noyau.config import C
+    from noyau.stockage import ecrire_json
+    glb, image = simulation.ecrire_glb(str(d / "galerie.glb")), str(d / "reference.png")
+    fichier, appels = os.path.join(C["nuit"], "orientations.json"), []
+    ancien = octets(fichier) if os.path.exists(fichier) else None
+    monkeypatch.setattr(modele3d, "orienter", lambda f, i="": appels.append((f, i)))
+    try:
+        os.makedirs(C["nuit"], exist_ok=True)
+        ecrire_json(fichier, {glb: {"lacet": 90.0, "source": "image"}})
+        assert modele3d.lacet_connu(glb, "") == (90.0, "image") and appels == []
+        assert modele3d.lacet_connu(glb, str(d / "absente.png")) == (90.0, "image") and appels == []
+        # Avec une image qui existe, il est recalculé (elle a pu changer) ; sans rien de connu, il est calculé.
+        with open(image, "wb") as f:
+            f.write(b"png")
+        modele3d.lacet_connu(glb, image)
+        assert appels == [(glb, image)]
+        ecrire_json(fichier, {})
+        assert modele3d.lacet_connu(glb, "") == (None, "") and appels[-1] == (glb, "")
+        # Un lacet 0 « par défaut » ou déduit d'un ancien squelette ne compte pas comme un sens connu.
+        ecrire_json(fichier, {glb: {"lacet": 0.0, "source": "défaut"}})
+        assert modele3d.lacet_connu(glb, "") == (None, "")
+        # Le modèle a été remplacé après le calcul : le sens connu était celui de l'ancien, il est recalculé.
+        ecrire_json(fichier, {glb: {"lacet": 90.0, "source": "image"}})
+        plus_tard = os.path.getmtime(fichier) + 5
+        os.utime(glb, (plus_tard, plus_tard))
+        del appels[:]
+        modele3d.lacet_connu(glb, "")
+        assert appels == [(glb, "")]
+    finally:
+        if ancien is None:
+            os.remove(fichier)
+        else:
+            with open(fichier, "wb") as f:
+                f.write(ancien)
 
 
 def test_la_commande_de_la_finition_et_des_alertes(blender_note):

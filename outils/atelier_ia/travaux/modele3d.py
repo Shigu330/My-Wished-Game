@@ -117,7 +117,14 @@ def lacet_connu(glb, image="", origine=""):
         manuel = lire_json(os.path.join(C["nuit"], "orientations_manuelles.json"), {}).get(fichier)
         if isinstance(manuel, dict) and "lacet" in manuel:
             return float(manuel["lacet"]), "manuel"
-        orienter(fichier, image)  # recalculé : l'image de référence a pu changer depuis le dernier calcul
+        cache = os.path.join(C["nuit"], "orientations.json")
+        connu = lire_json(cache, {}).get(fichier) or {}
+        perime = bool(connu) and os.path.exists(fichier) and os.path.getmtime(fichier) > os.path.getmtime(cache)
+        if (image and os.path.exists(image)) or not connu or perime:
+            # recalculé avec l'image : elle a pu changer depuis le dernier calcul. Sans image, on garde ce qui est
+            # déjà connu (un recalcul à l'aveugle remplacerait un sens lu sur l'image par le lacet 0 par défaut),
+            # sauf si le modèle a été remplacé depuis : le sens connu était celui de l'ancien.
+            orienter(fichier, image)
         o = lire_json(os.path.join(C["nuit"], "orientations.json"), {}).get(fichier) or {}
         if o.get("source") in ("jeu", "image") and "lacet" in o:
             return float(o["lacet"]), o["source"]
@@ -132,6 +139,10 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
     if os.path.abspath(glb) == os.path.abspath(sortie):
         raise ValueError("squelette : le fichier de sortie est le modèle lu (il serait écrasé par son propre rig)")
     rapport = sortie[:-4] + "_rig.json"
+    source = os.path.join(C["rig"], f"{squelette}_copie.glb")
+    if moteur != "unirig" and not simulation.active() and not os.path.isfile(source):
+        # vérifié avant d'effacer quoi que ce soit : un squelette absent ne coûte pas l'ancien résultat
+        raise RuntimeError(f"squelette « {squelette} » introuvable sur ce PC (attendu : {source})")
     _effacer(sortie, rapport)
     if simulation.active():
         with file.processeur():
@@ -146,9 +157,6 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
         if not os.path.exists(sortie):
             raise RuntimeError("squelette : " + out[-300:])
         return {}
-    source = os.path.join(C["rig"], f"{squelette}_copie.glb")
-    if not os.path.isfile(source):
-        raise RuntimeError(f"squelette « {squelette} » introuvable sur ce PC (attendu : {source})")
     with file.processeur():
         out = blender(RIGGER, source, glb, sortie, "0", "auto", "1", "longue" if squelette == "fox" else "courte",
                       "--rapport", rapport, *(["--lacet", lacet] if lacet is not None else []),
