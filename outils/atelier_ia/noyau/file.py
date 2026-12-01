@@ -14,6 +14,11 @@ Ce que la file garantit :
 - LES MODÈLES NE SONT PAS RECHARGÉS POUR RIEN : à priorité égale, la carte va d'abord au travail qui demande le
   modèle déjà chargé (dans un lot de créatures, les images de référence se suivent, puis les formes 3D) ;
 - PRIORITÉ À JONATHAN : une demande de la page passe avant celles de Claude, qui passent avant les lots ;
+- LES TÂCHES DE FOND ATTENDENT LE CALME (P-119) : un contrôle par vision local ne démarre qu'après
+  `vision_file_vide_s` secondes sans autre travail ; les contrôles en attente passent alors à la suite (même
+  modèle), et dès qu'une autre demande veut la carte, celui qui la tient la lui rend et retourne dans la file ;
+- HEURE DE FIN : l'estimation s'appuie sur les durées mesurées (temps total et temps sur la carte de chaque sorte
+  de travail) et tient compte de ce qui avance en même temps ; l'occupation de la carte est mesurée et affichée ;
 - REPRISE : la file est sauvegardée à chaque changement (écriture d'un coup). Au redémarrage, ce qui attendait
   attend encore et ce qui tournait REPREND (les étapes déjà faites sont gardées). Un travail interrompu trois fois
   est mis en échec, pour ne pas bloquer la file ;
@@ -32,10 +37,11 @@ import uuid
 from . import controle, journal, materiel, outils, projets, registre, simulation, vision
 from .config import C
 from .outils import IMAGES, SANS_FENETRE
-from .stockage import ecrire_json, lire_json
+from .stockage import ecrire_json, lire_json, modifier_json
 
 FICHIER = os.path.join(C["projets"], "file.json")
 FICHIER_STOP = os.path.join(C["projets"], "STOP")
+FICHIER_DUREES = os.path.join(C["projets"], "durees_file.json")  # durées mesurées par sorte de travail (P-119)
 TYPE_MODELE = {"image": "image", "sol": "image", "modele3d": "modele3d", "squelette": "squelette",
                "musique": "musique", "bruitage": "bruitage",
                "parties": "parties"}  # type de travail -> type de modèle du registre
@@ -53,7 +59,8 @@ _decoupes = set()  # types dont l'exécuteur prend lui-même la carte (carte()) 
 _sans_carte = {}  # type -> fonction(travail) -> vrai si CE travail n'a aucun besoin de la carte
 _actifs = {}  # id -> fil d'exécution des travaux « en cours »
 _etat = {"version": 0, "ordre": 0, "arret": None, "redemarrer": False, "quitter": None, "demarree": False,
-         "derniere_sauvegarde": 0.0}
+         "derniere_sauvegarde": 0.0, "dernier_travail": 0.0}
+FOND = ("Atelier",)  # origines des tâches de fond : elles attendent le calme et cèdent la carte
 
 
 def enregistrer_executeurs(d, decoupes=(), sans_carte=None):
@@ -303,7 +310,39 @@ def attendre_changement(depuis, delai=25.0):
 
 
 # ------------------------------------------------------------------ estimations
-def estimation(t):
+def _cle_duree(t):
+    """La sorte de travail dont on mesure la durée : le type, plus le modèle quand il y en a un."""
+    return t["type"] + ((":" + str(t["modele"])) if t.get("modele") and t["type"] != "tout_en_un" else "")
+
+
+_durees = {"cache": None}
+
+
+def durees():
+    """Les durées mesurées (fichier `durees_file.json` du dossier des projets) : {sorte: {facteur, part_carte, n}}."""
+    if _durees["cache"] is None:
+        _durees["cache"] = lire_json(FICHIER_DUREES, {}) or {}
+    return _durees["cache"]
+
+
+def mesurer_duree(t, total_s, carte_s):
+    """Après un travail réussi du premier coup : moyenne glissante (20 derniers) du rapport entre la durée réelle et
+    l'estimation de départ (« facteur »), et de la part du temps passée sur la carte (« part_carte »)."""
+    base = _estimation_brute(t)
+    if total_s <= 0 or base <= 0:
+        return
+
+    def maj(d):
+        m = d.setdefault(_cle_duree(t), {})
+        n = min(int(m.get("n") or 0), 19)
+        for cle, valeur in (("facteur", total_s / base), ("part_carte", min(1.0, max(0.0, carte_s / total_s)))):
+            m[cle] = round((float(m.get(cle, valeur)) * n + valeur) / (n + 1), 4)
+        m["n"] = int(m.get("n") or 0) + 1
+        m["dernier_s"] = round(total_s, 1)
+    _durees["cache"] = modifier_json(FICHIER_DUREES, {}, maj)
+
+
+def _estimation_brute(t):
     p = t.get("params", {})
     if t["type"] == "tout_en_un":
         return float(p.get("estimation_s") or 900)
@@ -322,22 +361,57 @@ def estimation(t):
     return base
 
 
+def estimation(t):
+    """Durée prévue d'un travail : l'estimation de départ corrigée par ce qui a été mesuré pour cette sorte de
+    travail (un Tout-en-un, dont l'estimation vient du plan, prend le facteur mesuré sur les précédents)."""
+    m = durees().get(_cle_duree(t)) or {}
+    facteur = float(m.get("facteur") or 1.0) if t["type"] == "tout_en_un" or not t.get("modele") else 1.0
+    return _estimation_brute(t) * max(0.1, min(10.0, facteur))
+
+
+def part_carte(t):
+    """Part de son temps qu'un travail passe sur la carte (mesurée ; 1 pour un travail jamais découpé)."""
+    m = durees().get(_cle_duree(t)) or {}
+    if "part_carte" in m:
+        return float(m["part_carte"])
+    return 0.6 if t["type"] in _decoupes else (0.0 if _besoin_carte(t) is False else 1.0)
+
+
+def _fins(en_cours, en_attente):
+    """Fin estimée (en secondes depuis maintenant) de chaque travail en attente, dans l'ordre de passage.
+    La carte ne sert qu'un travail à la fois, les étapes processeur `places_processeur()` à la fois, et les deux
+    avancent en même temps : la file finit au plus tard des deux « goulots », plus la queue du dernier travail."""
+    carte_s = processeur_s = 0.0
+    for t, reste in en_cours:
+        part = part_carte(t)
+        carte_s += reste * part
+        processeur_s += reste * (1 - part)
+    places = max(1, places_processeur())
+    fins = []
+    for t in en_attente:
+        e, part = estimation(t), part_carte(t)
+        carte_s += e * part
+        processeur_s += e * (1 - part)
+        goulot = max(carte_s, processeur_s / places)
+        fins.append(goulot + min(e * part, e * (1 - part)))
+    return fins
+
+
 def etat_file(projet=None, limite=40):
     """Liste ordonnée : en cours, puis en attente dans l'ordre de passage (avec l'heure de fin estimée), puis les
     dernières terminées."""
     with verrou:
-        out, cumul = [], 0.0
+        out, en_cours, fin_en_cours = [], [], 0.0
         for t in travaux:
             if t["etat"] == "en cours":
                 reste = max(estimation(t) - (time.time() - (t["debut"] or time.time())), 5)
-                cumul = max(cumul, reste)  # les travaux en cours avancent en même temps
+                fin_en_cours = max(fin_en_cours, reste)  # les travaux en cours avancent en même temps
+                en_cours.append((t, reste))
                 out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(reste),
                                 sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
-        pos = 0
-        for t in sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang):
-            pos += 1
-            cumul += estimation(t)
-            out.append(dict(t, position=pos, fin_estimee_s=round(cumul)))
+        attente = sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang)
+        for pos, (t, fin) in enumerate(zip(attente, _fins(en_cours, attente)), 1):
+            out.append(dict(t, position=pos, fin_estimee_s=round(max(fin, fin_en_cours if pos == 1 else 0))))
         # Le tri par projet se fait AVANT de garder les `limite` dernières : sinon les travaux d'un autre projet
         # font disparaître ceux qu'on demande.
         finis = [t for t in travaux if t["etat"] in FINAUX and (not projet or t["projet"] == projet)]
@@ -348,6 +422,13 @@ def etat_file(projet=None, limite=40):
     return out
 
 
+def fin_de_la_file():
+    """Secondes avant la fin de tout ce qui est demandé (hors tâches de fond), ou None si la file est vide."""
+    fins = [t.get("fin_estimee_s") or 0 for t in etat_file(limite=0)
+            if t["etat"] in ("en attente", "en cours") and t.get("origine") not in FOND]
+    return max(fins) if fins else None
+
+
 def resume():
     """Compteurs pour /api/sante et le tableau de bord."""
     with verrou:
@@ -356,7 +437,7 @@ def resume():
             n[t["etat"]] = n.get(t["etat"], 0) + 1
         return {"en_attente": n.get("en attente", 0), "en_cours": [t["id"] for t in travaux if t["etat"] == "en cours"],
                 "sur_la_carte": _carte.tenue_par, "version": _etat["version"], "arret": _etat["arret"],
-                "occupation": dict(_carte.occupation(), **sonde.mesures())}
+                "occupation": dict(_carte.occupation(), **sonde.mesures()), "fin_de_la_file_s": fin_de_la_file()}
 
 
 def relancer(ident):
@@ -511,6 +592,11 @@ class _Carte:
         self.tenue_s = 0.0  # temps cumulé où la carte a été tenue
         self.active_depuis = None
         self.active_s = 0.0  # temps cumulé où la file avait du travail
+        self.par_travail = {}  # id -> temps passé sur la carte par ce travail (pour les durées mesurées)
+        self.attendu = {}  # id -> temps passé à attendre la carte (retiré de la durée mesurée)
+        self.cedable = False  # la carte est tenue par une tâche de fond qui la rend à toute autre demande
+        self.cedees = 0  # nombre de fois où une tâche de fond a rendu la carte
+        self.periode = {"debut": None, "tenue_debut": 0.0, "fin": None, "taux": None, "duree_s": 0.0}
 
     def _elu(self):
         if not self.attente:
@@ -528,9 +614,11 @@ class _Carte:
         ident = t["id"]
         with self.cond:
             self.attente[ident] = (_rang(t), moteur)
+            debut_attente = time.time()
             try:
                 while self.tenue_par is not None or self._elu() != ident:
-                    self.cond.wait(1.0)
+                    self._faire_ceder(t)
+                    self.cond.wait(1.0 if not self.cedable else 0.2)
                     outils.point_de_controle()
             except BaseException:
                 self.attente.pop(ident, None)
@@ -541,7 +629,9 @@ class _Carte:
                 if r[0] < _rang(t):
                     self.doubles[autre] = self.doubles.get(autre, 0) + 1
             self.doubles.pop(ident, None)
+            self.attendu[ident] = self.attendu.get(ident, 0.0) + time.time() - debut_attente
             self.tenue_par = ident
+            self.cedable = t.get("origine") in FOND
         try:
             while carte_occupee():  # un autre programme tient la carte : on patiente sans la lui disputer
                 with verrou:
@@ -561,13 +651,28 @@ class _Carte:
         with self.cond:
             self.moteur, self.depuis = moteur, time.time()
 
+    def _faire_ceder(self, t):
+        """Sous `cond` : une demande qui n'est pas une tâche de fond attend la carte, tenue par une tâche de fond
+        (contrôle par vision local) : celle-ci est arrêtée et retourne dans la file (P-119)."""
+        if self.tenue_par and self.cedable and t.get("origine") not in FOND:
+            journal.ecrire(self.tenue_par, f"rend la carte à la demande {t['id']}, plus prioritaire")
+            outils.interrompre(self.tenue_par, outils.Cede)
+            self.cedable = False  # une seule fois
+            self.cedees += 1
+
+    def temps_de(self, ident):
+        """(temps sur la carte, temps à l'attendre) de ce travail, puis oubliés."""
+        with self.cond:
+            return self.par_travail.pop(ident, 0.0), self.attendu.pop(ident, 0.0)
+
     def rendre(self, ident):
         with self.cond:
             if self.tenue_par != ident:
                 return
             if self.depuis is not None:
                 self.tenue_s += time.time() - self.depuis
-            self.tenue_par, self.depuis = None, None
+                self.par_travail[ident] = self.par_travail.get(ident, 0.0) + time.time() - self.depuis
+            self.tenue_par, self.depuis, self.cedable = None, None, False
             try:
                 if os.path.exists(C["verrou_atelier"]):
                     os.remove(C["verrou_atelier"])
@@ -584,11 +689,18 @@ class _Carte:
     def activite(self, active):
         """Chronomètre « la file a du travail » (pour le taux d'occupation de la carte)."""
         with self.cond:
+            maintenant = time.time()
+            tenue = self.tenue_s + (maintenant - self.depuis if self.depuis else 0.0)
             if active and self.active_depuis is None:
-                self.active_depuis = time.time()
+                self.active_depuis = maintenant
+                self.periode = {"debut": maintenant, "tenue_debut": tenue, "fin": None, "taux": None, "duree_s": 0.0}
             elif not active and self.active_depuis is not None:
-                self.active_s += time.time() - self.active_depuis
+                self.active_s += maintenant - self.active_depuis
                 self.active_depuis = None
+                duree = maintenant - self.periode["debut"]
+                self.periode.update(fin=maintenant, duree_s=round(duree, 1),
+                                    taux=round(min(1.0, (tenue - self.periode["tenue_debut"]) / duree), 3)
+                                    if duree > 1 else None)
 
     def occupation(self):
         """Part du temps où la carte était tenue par un travail, pendant que la file avait du travail (0 à 1)."""
@@ -596,8 +708,18 @@ class _Carte:
             maintenant = time.time()
             active = self.active_s + (maintenant - self.active_depuis if self.active_depuis else 0.0)
             tenue = self.tenue_s + (maintenant - self.depuis if self.depuis else 0.0)
+            per = dict(self.periode)
+            if per["debut"] is not None and per["fin"] is None:  # période en cours
+                duree = maintenant - per["debut"]
+                per.update(duree_s=round(duree, 1), taux=round(min(1.0, (tenue - per["tenue_debut"]) / duree), 3)
+                           if duree > 1 else None)
             return {"active_s": round(active, 1), "carte_s": round(tenue, 1),
-                    "taux": round(min(1.0, tenue / active), 3) if active > 1 else None}
+                    "taux": round(min(1.0, tenue / active), 3) if active > 1 else None,
+                    # La dernière période de travail (un lot, du premier travail jusqu'à la file vide) : c'est la
+                    # mesure de P-119 (« carte occupée au moins 85 % du temps sur un lot »).
+                    "periode": {"taux": per["taux"], "duree_s": per["duree_s"], "en_cours": per["fin"] is None
+                                and per["debut"] is not None},
+                    "cedees": self.cedees}
 
 
 _carte = _Carte()
@@ -666,6 +788,13 @@ def _executer(t):
                     registre.mesurer(t["modele"], duree / max(n, 1))
                 except Exception:
                     journal.noter("durée non mesurée :\n" + traceback.format_exc())
+            if not t.get("reprises"):
+                _carte.rendre(ident)
+                try:  # durée réelle et temps sur la carte : l'heure de fin annoncée s'appuie dessus (P-119)
+                    sur_carte, attendu = _carte.temps_de(ident)
+                    mesurer_duree(t, max(1e-3, duree - attendu), sur_carte)  # sans le temps passé à attendre
+                except Exception:
+                    journal.noter("durée non mesurée :\n" + traceback.format_exc())
             if vision.a_controler(t["type"], resultat):  # enregistré avec « fini » : repris si un arrêt le coupe
                 verif["vision"] = {"fait": False, "en_attente": True, "raison": "contrôle par vision en cours"}
             final = {"resultat": resultat, "message": message, "controle": verif, "etat": "fini", "progression": 1.0,
@@ -673,6 +802,11 @@ def _executer(t):
         except outils.Annule:
             final = {"etat": "annulé", "message": "annulée pendant le travail", "etape": ""}
             journal.noter("annulée")
+        except outils.Cede:
+            # Tâche de fond qui a rendu la carte : retour dans la file, sans compter comme une reprise.
+            final = {"etat": "en attente", "etape": "a rendu la carte à une demande plus prioritaire : repassera "
+                                                    "quand la file sera calme", "debut": None}
+            journal.noter("a rendu la carte à une demande plus prioritaire : retour dans la file")
         except outils.Interrompu:
             final = {"etat": "en attente", "etape": "reprendra au prochain démarrage de l'Atelier",
                      "reprises": t.get("reprises", 0) + 1}
@@ -686,6 +820,7 @@ def _executer(t):
             print(f"ÉCHEC · demande {ident} · {t['type']} · {t['titre']} : {final['message']}", flush=True)
         finally:
             _carte.rendre(ident)
+            _carte.temps_de(ident)  # oublié, mesuré ou non
             outils.oublier(ident)
             if not final:  # arrêt du programme en plein travail (exception hors norme) : il reprendra
                 final = {"etat": "en attente", "etape": "reprendra au prochain démarrage de l'Atelier"}
@@ -736,11 +871,16 @@ def _repartir():
             return False
         maximum = travaux_simultanes()
         en_cours = [t for t in travaux if t["etat"] == "en cours"]
+        if any(t["etat"] in ("en attente", "en cours") and t.get("origine") not in FOND and not t.get("suspendu")
+               for t in travaux):
+            _etat["dernier_travail"] = time.time()
         choisi = None
         sujets = {_sujet(a) for a in en_cours} - {None}
         for t in sorted((x for x in travaux if x["etat"] == "en attente" and not x.get("suspendu")), key=_rang):
             if _sujet(t) in sujets:
                 continue  # un autre travail refait déjà ce sujet : celui-ci attend qu'il ait fini (mêmes fichiers)
+            if t.get("origine") in FOND and time.time() - _etat["dernier_travail"] < float(C.get("vision_file_vide_s", 20)):
+                break  # tâche de fond : elle attend que la file soit calme depuis un moment
             if sum(1 for a in en_cours if a.get("priorite", 1) <= t.get("priorite", 1)) < maximum:
                 choisi = t
             break  # on ne regarde que le premier de la file : pas de dépassement à priorité égale

@@ -1,0 +1,98 @@
+"""Ordonnanceur de la file (P-119) : la carte graphique ne chôme pas pendant un lot, l'heure de fin annoncée
+s'appuie sur les durées mesurées, et le contrôle par vision local attend que la file soit calme puis rend la carte
+à toute autre demande. Lancement : python -m pytest outils/atelier_ia/tests/test_ordonnanceur.py -q"""
+import json
+import os
+import time
+
+from test_vision import attendre_vision, regler
+
+CERF = {"nature": "animal", "mouvement": "quadrupede", "taille": "grand"}
+
+
+def test_lot_de_dix_tout_en_un_carte_occupee(atelier_neuf):
+    """Le « fait quand » de P-119, en simulation : sur un lot de 10 sujets Tout-en-un, la carte est occupée au moins
+    85 % du temps (mesure de l'Atelier, rendue par /api/materiel et le tableau de bord), jamais par deux générations
+    à la fois ; les durées de chaque sujet sont mesurées pour l'heure de fin des suivants."""
+    a = atelier_neuf(delai=0.3).demarrer()
+    ids = [a.demander("tout_en_un", attendre=False, origine="lot",
+                      criteres=dict(CERF, description=f"un cerf n° {k}"))["id"] for k in range(10)]
+    file_ = [t for t in a.appel("GET", "/api/file") if t["id"] in ids]
+    fins = [t["fin_estimee_s"] for t in file_]
+    assert all(f and f > 0 for f in fins) and fins == sorted(fins), "une heure de fin croissante pour chaque sujet"
+    assert a.appel("GET", "/api/suivi?depuis=0&attente=0&limite=1")["resume"]["fin_de_la_file_s"] >= fins[-1] - 1
+    for i in ids:
+        assert a.attendre(i, delai=600)["etat"] == "fini"
+    occ = a.appel("GET", "/api/materiel")["occupation"]
+    limite = time.time() + 10
+    while occ["periode"]["en_cours"] and time.time() < limite:  # la période se ferme au pas suivant du répartiteur
+        time.sleep(0.2)
+        occ = a.appel("GET", "/api/materiel")["occupation"]
+    assert occ["periode"]["taux"] >= 0.85 and not occ["periode"]["en_cours"], occ
+    assert a.appel("GET", "/api/sante")["simulation_carte"]["max"] == 1, "jamais deux générations à la fois"
+    with open(os.path.join(a.projets, "durees_file.json"), encoding="utf-8") as f:
+        mesure = json.load(f)["tout_en_un"]
+    assert mesure["n"] == 10 and 0 < mesure["part_carte"] <= 1 and mesure["facteur"] > 0, mesure
+    assert "Carte graphique occupée" in a.page("/tableau"), "l'occupation est affichée sur le tableau de bord"
+    section = next(x for x in a.appel("GET", "/tableau/donnees?projet=pacte_de_cendre")["sections"] if x["type"] == "file")
+    assert section["carte"]["periode"]["taux"] == occ["periode"]["taux"] and section["carte"]["fin_heure"] is None
+
+
+def test_heure_de_fin_selon_les_durees_mesurees():
+    """L'estimation se corrige avec les mesures, et tient compte de ce qui avance en même temps : la carte sert un
+    travail à la fois, le processeur `places` à la fois, les deux en parallèle."""
+    from noyau import file
+    t = {"type": "tout_en_un", "params": {"estimation_s": 100}, "modele": None}
+    ancien = file._durees["cache"]
+    try:
+        file._durees["cache"] = {}
+        assert file.estimation(t) == 100
+        file._durees["cache"] = {"tout_en_un": {"facteur": 1.5, "part_carte": 0.5, "n": 4}}
+        assert file.estimation(t) == 150 and file.part_carte(t) == 0.5
+        # Trois sujets de 150 s, moitié carte moitié processeur, une place processeur : le goulot est partagé, et la
+        # file finit bien avant 3 × 150 s (ce que donnait l'ancienne estimation, travail par travail).
+        fins = file._fins([], [t, t, t])
+        assert fins == [150, 225, 300], fins
+        # Un travail en cours depuis un moment compte pour ce qu'il lui reste.
+        assert file._fins([(t, 50)], [t])[0] == 25 + 75 + 75
+        # Facteur absurde (mesure ratée) : borné.
+        file._durees["cache"] = {"tout_en_un": {"facteur": 500}}
+        assert file.estimation(t) == 1000
+    finally:
+        file._durees["cache"] = ancien
+
+
+def test_controle_local_attend_le_calme_puis_rend_la_carte(atelier_neuf):
+    """Le contrôle par vision local ne prend pas la carte dès que la file se vide : il attend `vision_file_vide_s`
+    de calme. Une fois sur la carte, il la rend à la première demande qui la veut, retourne dans la file sans compter
+    une reprise, et finit son contrôle plus tard."""
+    s = atelier_neuf(delai=3.0, simulation_vision_locale=True, vision_file_vide_s=2.0).demarrer()
+    regler(s, controle="local")
+    image = s.demander("image", description="un oiseau à contrôler")
+    assert image["etat"] == "fini"
+    fin_image = image["fin"]
+    limite = time.time() + 30
+    controle = None
+    while time.time() < limite:
+        controle = next((t for t in s.appel("GET", "/api/file") if t["type"] == "controle_vision"), None)
+        if controle and controle["etat"] == "en cours":
+            break
+        time.sleep(0.05)
+    assert controle and controle["etat"] == "en cours", "le contrôle finit par partir"
+    assert controle["debut"] - fin_image >= 1.9, "il a attendu le calme de la file avant de prendre la carte"
+    # Une demande de jonathan arrive pendant le contrôle : il lui rend la carte.
+    son = s.demander("bruitage", attendre=False, description="une cloche", duree=1)["id"]
+    t_son = s.attendre(son, delai=60)
+    assert t_son["etat"] == "fini"
+    c = s.attendre(controle["id"], etats=("en attente", "fini"), delai=10)
+    journal = s.appel("GET", f"/api/demandes/{controle['id']}/journal")["texte"]
+    assert "rend la carte à la demande " + son in journal and "retour dans la file" in journal
+    assert t_son["debut"] < (c.get("fin") or time.time()), "le son n'a pas attendu la fin du contrôle"
+    # Le contrôle repasse ensuite, après un nouveau temps de calme, et rend son verdict, sans reprise comptée.
+    t = attendre_vision(s, image["id"], lambda v: v.get("fait"), delai=60)
+    assert t["controle"]["vision"]["fournisseur"] == "local"
+    c = s.attendre(controle["id"], delai=30)
+    assert c["etat"] == "fini" and c["reprises"] == 0
+    occ = s.appel("GET", "/api/materiel")["occupation"]
+    assert occ["cedees"] == 1
+    assert s.appel("GET", "/api/sante")["simulation_carte"]["max"] == 1
