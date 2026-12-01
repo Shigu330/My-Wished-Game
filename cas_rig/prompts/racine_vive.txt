@@ -1,0 +1,14 @@
+Sujet : une racine vive : petite créature faite de racines tordues et d'écorce, qui rampe sur ses radicelles, avec deux yeux lumineux verts, seule sur un fond blanc uni, sans cadre, sans bordure, sans socle, sans pierres
+Critères : nature=plante ; mouvement=rampant ; taille=petit ; élément=flore ; étage=1
+Catégorie de prompt utilisée : decor
+Sujet Tout-en-un : tout_2026-12-01_17-50-25 (2e essai, 01/12)
+Modèle d'image : qwen_precis (moteur qwen_lightning) ; graine 1464900825 ; 1024 x 1024
+
+=== PROMPT POSITIF (texte exact envoyé au modèle) ===
+une racine vive : petite créature faite de racines tordues et d'écorce, qui rampe sur ses radicelles, avec deux yeux lumineux verts, seule sur un fond blanc uni, sans cadre, sans bordure, sans socle, sans pierres, small, flora element: fresh green accents (#5FC276), small vines, leaves and pollen, single object centered and entirely inside the frame, three-quarter view from slightly above, stylized JRPG 3D game prop, clean material zones (stone, wood, moss, metal) with crisp edges, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a plain pure white background, soft even diffuse light, the subject alone with empty space around it, stylized 3D game character render, sharp clean details
+
+=== PROMPT NÉGATIF ===
+Envoyé au modèle : (vide). travaux\image.py ne transmet le négatif qu'au moteur « qwen » (Qwen normal, 30 étapes) ; avec qwen_lightning, il est remplacé par une chaîne vide.
+Négatif configuré dans le projet (negatif_3d), donc NON envoyé :
+Modèle du bloc : {negatif}, ground, floor, shadow on the ground, scenery, text
+Développé : blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts, ground, floor, shadow on the ground, scenery, text

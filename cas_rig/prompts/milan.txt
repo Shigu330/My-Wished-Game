@@ -1,0 +1,14 @@
+Sujet : un milan noir (black kite), rapace brun sombre à la queue légèrement fourchue, en vol les ailes déployées, ailes entièrement dans le cadre, sujet entier au centre avec de la marge, sans flammes qui sortent du cadre
+Critères : nature=animal ; mouvement=volant ; taille=moyen ; élément=feu ; étage=4
+Catégorie de prompt utilisée : volant
+Sujet Tout-en-un : tout_2026-12-01_17-37-05_2 (2e essai, 01/12)
+Modèle d'image : qwen_precis (moteur qwen_lightning) ; graine 307659070 ; 1024 x 1024
+
+=== PROMPT POSITIF (texte exact envoyé au modèle) ===
+un milan noir (black kite), rapace brun sombre à la queue légèrement fourchue, en vol les ailes déployées, ailes entièrement dans le cadre, sujet entier au centre avec de la marge, sans flammes qui sortent du cadre, fire element: ember-orange accents (#F0764C), rising embers, warm glow, full body perched with wings partly open, three-quarter front view, wings, tail and feet entirely inside the frame, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, only one tail, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a plain pure white background, soft even diffuse light, the subject alone with empty space around it, stylized 3D game character render, sharp clean details
+
+=== PROMPT NÉGATIF ===
+Envoyé au modèle : (vide). travaux\image.py ne transmet le négatif qu'au moteur « qwen » (Qwen normal, 30 étapes) ; avec qwen_lightning, il est remplacé par une chaîne vide.
+Négatif configuré dans le projet (negatif_3d), donc NON envoyé :
+Modèle du bloc : {negatif}, ground, floor, shadow on the ground, scenery, text
+Développé : blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts, ground, floor, shadow on the ground, scenery, text
