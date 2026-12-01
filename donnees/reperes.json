@@ -1,5 +1,33 @@
 {
-	"_info": "Icônes des repères de la minicarte et de la boussole (noms de donnees/icones.json). Une entrée de carte peut donner la sienne (champ « icone »). Sinon, un lieu prend l'icône du premier mot trouvé dans son nom (minuscules, accents compris), puis celle de son type.",
+	"_info": "Icônes des repères de la minicarte et de la boussole (noms de donnees/icones.json). Une entrée de carte peut donner la sienne (champ « icone »). Sinon, un lieu prend l'icône du premier mot trouvé dans son nom (minuscules, accents compris), puis celle de son type. categories (SUIVI P-81) : ce que le joueur peut montrer ou cacher, dans les Options, sur la boussole et sur la carte (minicarte et grande carte) ; boussole et carte donnent l'affichage par défaut. Un passage est une sortie, un PNJ qui a une marque de quête (P-78) est une quête, sinon un habitant ; un ennemi est une bête ; un lieu prend la catégorie de son icône (categories_icones), sinon « autres ».",
+	"categories": [
+		{"id": "quetes", "nom": "Quêtes (les gens qui ont quelque chose pour toi)", "boussole": true, "carte": true},
+		{"id": "sorties", "nom": "Sorties, paliers et portes", "boussole": true, "carte": true},
+		{"id": "services", "nom": "Services (marchands, forges, feux, sanctuaires)", "boussole": false, "carte": true},
+		{"id": "coffres", "nom": "Coffres", "boussole": false, "carte": true},
+		{"id": "lectures", "nom": "Stèles, panneaux, traces et tableaux", "boussole": false, "carte": true},
+		{"id": "habitants", "nom": "Habitants", "boussole": false, "carte": true},
+		{"id": "betes", "nom": "Bêtes et ennemis", "boussole": false, "carte": true},
+		{"id": "autres", "nom": "Autres lieux", "boussole": false, "carte": true}
+	],
+	"categories_icones": {
+		"locked-chest": "coffres",
+		"anvil": "services",
+		"shop": "services",
+		"campfire": "services",
+		"holy-symbol": "services",
+		"sword-altar": "services",
+		"fountain": "services",
+		"stone-tablet": "lectures",
+		"scroll-unfurled": "lectures",
+		"wooden-sign": "lectures",
+		"footprint": "lectures",
+		"bookshelf": "lectures",
+		"stairs": "sorties",
+		"wooden-door": "sorties",
+		"exit-door": "sorties",
+		"air-balloon": "sorties"
+	},
 	"types": {
 		"lieu": "position-marker",
 		"passage": "exit-door",

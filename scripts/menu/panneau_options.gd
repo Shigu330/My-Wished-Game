@@ -34,6 +34,7 @@ func _construire() -> void:
 	_choix("Effets et végétation", "effets", [[2, "Hauts (occlusion, éclat, végétation dense)"], [1, "Moyens (sans occlusion)"], [0, "Bas (végétation clairsemée)"]], [], true)
 	_sous_titre("Interface et confort")
 	_choix("Interface en exploration", "hud", [["complet", "Complète"], ["epure", "Épurée (sans boussole, carte ni équipe)"], ["aucun", "Aucune (seulement les invites d'action)"]])
+	_reperes()
 	_choix("Taille du texte", "taille_texte", [[100, "100 %"], [115, "115 %"], [130, "130 %"]])
 	_choix("Vitesse du texte des dialogues", "vitesse_texte", [[25, "Lente"], [45, "Normale"], [90, "Rapide"], [0, "Instantanée"]])
 	_case("Passer les combats gagnés d'avance (ennemis ordinaires 6 niveaux ou plus sous l'équipe)", "passer_combats_gagnes")
@@ -86,6 +87,36 @@ func _construire() -> void:
 		Controles.reinitialiser()
 		_construire())
 	add_child(r)
+
+
+## Repères (SUIVI P-81) : pour chaque catégorie, la montrer sur la boussole et sur la carte (minicarte et grande carte).
+func _reperes() -> void:
+	var Reperes = load("res://scripts/interface/reperes.gd")
+	_texte("Repères : choisis ce que montrent la boussole et la carte. Les lieux restent découverts même cachés.")
+	for c in Reperes.categories():
+		var id := str(c.id)
+		var l := _ligne()
+		var lab := Label.new()
+		lab.text = str(c.get("nom", id))
+		lab.custom_minimum_size.x = 300
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_child(lab)
+		for ou in ["boussole", "carte"]:
+			var o: String = ou
+			var cb := CheckButton.new()
+			cb.text = "Boussole" if o == "boussole" else "Carte"
+			cb.custom_minimum_size.x = 150
+			cb.button_pressed = Reperes.montrees(o).has(id)
+			cb.set_meta("repere", "%s|%s" % [o, id])
+			cb.toggled.connect(func(v):
+				var liste: Array = Reperes.montrees(o).duplicate()
+				liste.erase(id)
+				if v:
+					liste.append(id)
+				Options.changer(o + "_reperes", liste))
+			cb.mouse_entered.connect(func(): cb.grab_focus())
+			l.add_child(cb)
 
 
 ## Premier élément qui peut prendre le focus (manette).
