@@ -1,0 +1,376 @@
+{
+ "squelette": "C:\\MyGame\\essais_ia\\rig\\fox_copie.glb",
+ "modele": "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\squelettes\\rig_2026-12-01_21-03-52\\entree.glb",
+ "mode": "auto",
+ "fidelite": {
+  "ecart": 0.0,
+  "pire": "AnimalArmature|Gallop_Jump / BackUpperLeg.R",
+  "echelle_armature": 100.0,
+  "echelle_translations": 100.0,
+  "ecart_fichier": 0.0,
+  "pire_fichier": "Idle_2_HeadLow / BackLowerLeg.L"
+ },
+ "animations_retirees": [],
+ "maillages_reunis": 1,
+ "materiaux": [
+  "Material_0"
+ ],
+ "sens": {
+  "source": "lacet",
+  "lacet": -0.5,
+  "verifie": true,
+  "retourne": false,
+  "axe_long": true
+ },
+ "ajustement": {
+  "methode": "pattes",
+  "pattes": [
+   0.34,
+   0.385
+  ],
+  "largeur": 1.378,
+  "pieds_a_part": {
+   "IKBackLeg.L": "BackLowerLeg.L",
+   "IKFrontLeg.L": "FrontLowerLeg.L",
+   "IKBackLeg.R": "BackLowerLeg.R",
+   "IKFrontLeg.R": "FrontLowerLeg.R"
+  },
+  "animal": {
+   "pieds": [
+    0.255,
+    0.608
+   ],
+   "ventre": 0.503,
+   "dos": 0.891
+  },
+  "modele": {
+   "pieds": [
+    0.327,
+    0.788
+   ],
+   "ventre": 0.19,
+   "dos": 0.937
+  },
+  "os_tournes": 0.0
+ },
+ "queue": "ajustée",
+ "etirement": 1.0,
+ "poids": {
+  "sommets": 10005,
+  "sans_poids_avant": 14,
+  "methode": "automatique + voisins",
+  "sans_poids": 0,
+  "groupes": 51
+ },
+ "animations_en_double": 12,
+ "sol": {
+  "Attack": {
+   "Body": 0.069,
+   "IKBackLeg.L": 0.069,
+   "IKBackLeg.R": 0.069,
+   "IKFrontLeg.L": 0.069,
+   "IKFrontLeg.R": 0.069
+  },
+  "Death": {
+   "Body": 0.391,
+   "IKBackLeg.L": 0.391,
+   "IKBackLeg.R": 0.391,
+   "IKFrontLeg.L": 0.391,
+   "IKFrontLeg.R": 0.391
+  },
+  "Eating": {
+   "IKFrontLeg.L": 0.027,
+   "IKFrontLeg.R": 0.012
+  },
+  "Gallop": {
+   "IKBackLeg.L": 0.004,
+   "IKBackLeg.R": 0.002,
+   "IKFrontLeg.L": 0.068,
+   "IKFrontLeg.R": 0.079
+  },
+  "Gallop_Jump": {
+   "Body": 0.013,
+   "IKBackLeg.L": 0.028,
+   "IKBackLeg.R": 0.028,
+   "IKFrontLeg.L": 0.029,
+   "IKFrontLeg.R": 0.08
+  },
+  "Idle_HitReact_Left": {
+   "IKBackLeg.L": 0.02,
+   "IKBackLeg.R": 0.004
+  },
+  "Idle_HitReact_Right": {
+   "IKBackLeg.L": 0.004,
+   "IKBackLeg.R": 0.019
+  },
+  "Jump_ToIdle": {
+   "Body": 0.013,
+   "IKBackLeg.L": 0.028,
+   "IKBackLeg.R": 0.028,
+   "IKFrontLeg.L": 0.029,
+   "IKFrontLeg.R": 0.08
+  },
+  "Walk": {
+   "IKBackLeg.L": 0.056,
+   "IKBackLeg.R": 0.065,
+   "IKFrontLeg.L": 0.07,
+   "IKFrontLeg.R": 0.082
+  }
+ },
+ "queue_sous_le_sol": {
+  "Death": 0.035,
+  "Eating": 0.046,
+  "Gallop": 0.03,
+  "Gallop_Jump": 0.017,
+  "Idle_HitReact_Left": 0.017,
+  "Idle_HitReact_Right": 0.015,
+  "Jump_ToIdle": 0.027,
+  "Walk": 0.058
+ },
+ "os": 51,
+ "animations": 12,
+ "noms_animations": [
+  "Attack",
+  "Death",
+  "Eating",
+  "Gallop",
+  "Gallop_Jump",
+  "Idle",
+  "Idle_2",
+  "Idle_2_HeadLow",
+  "Idle_HitReact_Left",
+  "Idle_HitReact_Right",
+  "Jump_ToIdle",
+  "Walk"
+ ],
+ "mesures_animations": {
+  "hauteur": 2.6767,
+  "sommets": 16323,
+  "repos_sol": -0.0007,
+  "animations": {
+   "Attack": {
+    "sol": 0.0185,
+    "queue": 0.0185,
+    "flotte": 0.0,
+    "decolle": 0.0181,
+    "etire": 0.0013,
+    "image_sol": 18,
+    "image_etire": 9
+   },
+   "Death": {
+    "sol": 0.017,
+    "queue": 0.017,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0046,
+    "image_sol": 4,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.0162,
+    "queue": 0.0288,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0046,
+    "image_sol": 17,
+    "image_etire": 9
+   },
+   "Gallop": {
+    "sol": 0.0168,
+    "queue": 0.0287,
+    "flotte": 0.0,
+    "decolle": 0.0072,
+    "etire": 0.0041,
+    "image_sol": 11,
+    "image_etire": 7
+   },
+   "Gallop_Jump": {
+    "sol": 0.0168,
+    "queue": 0.0168,
+    "flotte": 0.0,
+    "decolle": 0.1423,
+    "etire": 0.0075,
+    "image_sol": 3,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0035,
+    "queue": 0.0035,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 34,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0048,
+    "queue": 0.0048,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 46,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0009,
+    "queue": 0.0009,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0008,
+    "image_sol": 27,
+    "image_etire": 41
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0185,
+    "queue": 0.0185,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0007,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0179,
+    "queue": 0.0179,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0007,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Jump_ToIdle": {
+    "sol": 0.0156,
+    "queue": 0.0269,
+    "flotte": 0.0,
+    "decolle": 0.1381,
+    "etire": 0.0068,
+    "image_sol": 5,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.017,
+    "queue": 0.0583,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0019,
+    "image_sol": 7,
+    "image_etire": 7
+   }
+  },
+  "reference": {
+   "hauteur": 2.6767,
+   "sommets": 3752,
+   "repos_sol": -0.0007,
+   "animations": {
+    "Attack": {
+     "sol": 0.0046,
+     "queue": 0.0046,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 27,
+     "image_etire": 0
+    },
+    "Death": {
+     "sol": 0.1076,
+     "queue": 0.1076,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 25,
+     "image_etire": 0
+    },
+    "Eating": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Gallop": {
+     "sol": 0.0208,
+     "queue": 0.0208,
+     "flotte": 0.0,
+     "decolle": 0.0351,
+     "etire": 0.0,
+     "image_sol": 9,
+     "image_etire": 0
+    },
+    "Gallop_Jump": {
+     "sol": 0.0357,
+     "queue": 0.0357,
+     "flotte": 0.0,
+     "decolle": 0.3441,
+     "etire": 0.0,
+     "image_sol": 3,
+     "image_etire": 0
+    },
+    "Idle": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Idle_2": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Idle_2_HeadLow": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Idle_HitReact_Left": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Idle_HitReact_Right": {
+     "sol": 0.0,
+     "queue": 0.0,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 0,
+     "image_etire": 0
+    },
+    "Jump_ToIdle": {
+     "sol": 0.0243,
+     "queue": 0.0243,
+     "flotte": 0.0,
+     "decolle": 0.3398,
+     "etire": 0.0,
+     "image_sol": 27,
+     "image_etire": 0
+    },
+    "Walk": {
+     "sol": 0.0149,
+     "queue": 0.0149,
+     "flotte": 0.0,
+     "decolle": 0.0,
+     "etire": 0.0,
+     "image_sol": 11,
+     "image_etire": 0
+    }
+   }
+  }
+ }
+}

@@ -449,7 +449,7 @@
   },
   "blaireau": {
    "fichiers": [
-    "res://assets/creatures/kobo/kobo_tanuki.glb"
+    "res://assets/creatures/blaireau_ia.glb"
    ],
    "hauteur": 0.45,
    "centrer": true
