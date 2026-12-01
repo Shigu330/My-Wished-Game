@@ -89,6 +89,8 @@ func prix_achat(id: String) -> int:
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Échap ferme l'écran même quand une infobulle ouverte prend la touche (P-132).
+	load("res://scripts/interface/garde_echap.gd").ajouter(self)
 	get_tree().paused = true
 	var b := Donnees.entree("boutiques", "boutiques", id_boutique)
 	var racine := Control.new()
