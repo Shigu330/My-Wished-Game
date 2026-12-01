@@ -1,0 +1,26 @@
+{
+	"_doc": "Relief sculpté des zones (scripts/monde/relief.gd, SUIVI P-110). Une entrée par zone, au nom de son script et de sa scène (ex. « clairiere »). Coordonnées locales à la zone, en mètres, le nord vers -Z. « formes » : colline ou creux (en cloche, « hauteur » négative pour un creux), plateau (dessus plat) ; « rayon » (et « rayon_z » pour une forme allongée). « bruit » : petites ondulations (amplitude en m, fréquence). « bord » : sur cette distance, le sol revient à plat vers les bords (raccord sans marche avec les tronçons voisins). « plat » : lieux mis à plat (stèle, porte…) ; les bâtiments le sont toujours. « roche » et « humide » : couleurs des talus et du fond des creux. Pentes à garder sous 30° (tests/test_relief.gd le vérifie).",
+	"zones": {
+		"clairiere": {
+			"graine": 707,
+			"bruit": {"amplitude": 0.35, "frequence": 0.07},
+			"bord": 7.0,
+			"roche": "#6c6b62",
+			"humide": "#3f4f2a",
+			"formes": [
+				{"type": "creux", "pos": [0, 3], "rayon": 15, "rayon_z": 13, "hauteur": -0.9},
+				{"type": "colline", "pos": [-18, -7], "rayon": 9, "rayon_z": 10, "hauteur": 2.0},
+				{"type": "colline", "pos": [15, -15], "rayon": 8, "hauteur": 1.9},
+				{"type": "plateau", "pos": [17, 15], "rayon": 9, "rayon_z": 8, "hauteur": 1.4, "dessus": 0.3},
+				{"type": "colline", "pos": [-15, 15], "rayon": 7, "hauteur": 1.5},
+				{"type": "colline", "pos": [5, 22], "rayon": 6, "rayon_z": 5, "hauteur": 1.2},
+				{"type": "creux", "pos": [9, 6], "rayon": 3.5, "hauteur": -0.4}
+			],
+			"plat": [
+				{"pos": [0, 6], "rayon": 2.2, "marge": 2.5},
+				{"pos": [-20, -20], "rayon": 2.5, "marge": 4.0},
+				{"pos": [-9, -6], "rayon": 1.0, "marge": 3.5}
+			]
+		}
+	}
+}

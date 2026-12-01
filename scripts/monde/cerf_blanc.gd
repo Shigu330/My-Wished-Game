@@ -62,7 +62,7 @@ func _fuir() -> void:
 	if _modele:
 		Modeles.jouer(_modele, "Run")
 	var t := create_tween()
-	t.tween_property(self, "position", cible, maxf(1.2, dir.length() / 9.0)).set_trans(Tween.TRANS_SINE)
+	t.tween_method(_courir.bind(position, cible), 0.0, 1.0, maxf(1.2, dir.length() / 9.0)).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	if _modele:
 		Modeles.jouer(_modele, "Idle")
@@ -76,5 +76,12 @@ func s_en_aller() -> void:
 	if _modele:
 		Modeles.jouer(_modele, "Walk")
 	var t := create_tween()
-	t.tween_property(self, "position", position + Vector3(sin(rotation.y), 0.0, cos(rotation.y)) * 6.0, 2.5)
+	t.tween_method(_courir.bind(position, position + Vector3(sin(rotation.y), 0.0, cos(rotation.y)) * 6.0), 0.0, 1.0, 2.5)
 	t.tween_callback(queue_free)
+
+
+## Une course de « de » à « vers » : il suit le sol (relief), sans passer dans une colline.
+func _courir(k: float, de: Vector3, vers: Vector3) -> void:
+	var p := de.lerp(vers, k)
+	p.y = zone.hauteur_locale(p) if zone and zone.has_method("hauteur_locale") else 0.0
+	position = p
