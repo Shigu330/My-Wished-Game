@@ -88,6 +88,7 @@ $('vue-choix').onchange = () => montrer($('vue-choix').value);
 $('anim').onchange = () => { mvn.animationName = $('anim').value; mvn.play(); };
 $('lecture').onclick = () => { if (mvn.paused) { mvn.play(); $('lecture').textContent = '⏸ Pause'; } else { mvn.pause(); $('lecture').textContent = '▶ Lecture'; } };
 montrer('final');
+if (D.archive) { $('etiq-n').textContent = '3D archivée, à refaire'; $('zn').innerHTML = `<div style="margin:auto;padding:48px 24px 24px;text-align:center;color:#222"><b>3D archivée le ${echap(D.archive.jour || D.archive.date)}.</b><br>Le modèle a été rangé pour être refait avec la nouvelle chaîne 3D. Rien d'autre n'est perdu (image, prompt, sons, fiche, avis).<br>Refais la brique « Modèle 3D » avec la suite : elle repart de l'image de référence.</div>`; }
 if (D.actuel) $('za').appendChild(vue(D.actuel, D.orient_actuel, D.boite_actuel)); else $('etiq-a').textContent = 'Pas de modèle du jeu à comparer';
 
 // ---------------------------------------------------------------- actions

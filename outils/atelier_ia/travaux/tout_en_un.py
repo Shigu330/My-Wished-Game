@@ -297,6 +297,9 @@ def remettre_version(d, r, e, n):
     if not 1 <= n <= len(vs):
         raise ValueError("version inconnue")
     choisie = vs[n - 1]
+    if choisie.get("archivee"):
+        raise ValueError("cette version est rangée aux archives (son modèle n'est plus là) : refais la brique, ou "
+                         "remets les archives en place avec « atelier.py archiver-3d … --remettre »")
     actuelle = r.setdefault("etapes", {}).get(e)
     if actuelle:
         vs.append(_archiver(d, e, len(vs) + 1, actuelle, "remplacée " + horodate()))
@@ -351,6 +354,10 @@ def faire(t, p):
             voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
         retirer_squelette = "squelette" in voulues and not plan.get("squelette")
         etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
+        if (res.get("etapes", {}).get("3d") or {}).get("archivee") and "3d" not in etapes \
+                and {"parties", "squelette", "finition"} & set(etapes):
+            raise ValueError("le modèle 3D de ce sujet est rangé aux archives : refais d'abord la brique « Modèle 3D » "
+                             "(elle repart de l'image de référence), la suite se refait avec elle")
         if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
                 and "finition" not in etapes:
             etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os

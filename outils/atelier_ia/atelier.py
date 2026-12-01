@@ -36,6 +36,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       (contrôle par vision de chaque résultat et descriptions traduites ; crédits restants, modèle local)
   atelier.py controles [--projet ID] [--defauts]             (note et défauts de chaque élément, ou la raison)
   atelier.py controle <cle> [--projet ID]                    (regarder de nouveau un élément de la Galerie)
+  atelier.py archiver-3d <inventaire.csv> [--essai] [--remettre]
+      (range les modèles 3D déjà faits, d'après l'inventaire de leurs copies : un fichier n'est retiré que si sa
+       copie est vérifiée ; --essai dit ce qui serait fait sans rien toucher ; --remettre remet les copies en place)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -253,7 +256,7 @@ def _un(pos, quoi):
 
 COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
-             "prompts", "reglages", "controles", "controle", "arreter", "redemarrer")
+             "prompts", "reglages", "controles", "controle", "archiver-3d", "arreter", "redemarrer")
 
 
 def cli(argv):
@@ -408,6 +411,14 @@ def cli(argv):
     if cmd == "controle":
         cle = _un(pos, "la clé de Galerie (colonne « cle » de « atelier.py galerie »)")
         return sortir(appel("POST", "/api/controles", {"projet": o.get("projet"), "cle": cle}, delai=180), lisible)
+    if cmd == "archiver-3d":
+        # « --essai inventaire.csv » : le fichier a été pris pour la valeur de l'option, on le reprend
+        pos = pos + [v for v in (o.get("essai"), o.get("remettre")) if isinstance(v, str)]
+        inventaire = os.path.abspath(_un(pos, "le fichier inventaire.csv des copies"))
+        bilan = appel("POST", "/api/archives/3d", {"inventaire": inventaire, "essai": bool(o.get("essai")),
+                                                   "remettre": bool(o.get("remettre"))}, delai=3600)
+        sortir(bilan, lisible)
+        return 1 if bilan.get("refus") else 0
     if cmd in ("arreter", "redemarrer"):
         r = appel("POST", "/api/arret", {"mode": "maintenant" if o.get("maintenant") else "apres",
                                          "redemarrer": cmd == "redemarrer"})

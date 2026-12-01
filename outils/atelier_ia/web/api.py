@@ -48,7 +48,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from noyau import file, journal, materiel, projets, registre, simulation, vision
+from noyau import archives, file, journal, materiel, projets, registre, simulation, vision
 from noyau.stockage import modifier_json
 from travaux import image as t_image
 from travaux import tout_en_un
@@ -709,6 +709,22 @@ def lire_prompts(projet: str = ""):
 def ecrire_prompts(req: Request, projet: str = "", corps=Depends(corps_json)):
     _toucher()
     return projets.ecrire_prompts(projets.charger(projet or None), corps)
+
+
+@routeur.post("/archives/3d")
+def archiver_3d(req: Request, corps=Depends(corps_json)):
+    """Range les modèles 3D déjà faits (SUIVI P-130), d'après l'inventaire des copies : {inventaire, essai,
+    remettre}. Un fichier n'est retiré que si sa copie est là et a la bonne empreinte ; rend le bilan, refus compris."""
+    d = _objet(corps)
+    try:
+        bilan = archives.archiver_3d(str(d.get("inventaire") or ""), essai=bool(d.get("essai")),
+                                     remettre=bool(d.get("remettre")))
+    except (ValueError, OSError) as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    if not bilan["essai"]:
+        _toucher()
+    return bilan
 
 
 @routeur.post("/arret")
