@@ -1,0 +1,22 @@
+{
+ "_doc": "Configuration de l'Atelier IA. Aucun chemin n'est écrit en dur dans le code : tout part d'ici. ${nom} reprend la valeur d'une autre clé. Le jeton Hugging Face n'est JAMAIS ici : seulement le chemin du fichier qui le contient.",
+ "base": "C:\\MyGame\\essais_ia",
+ "local": "${base}\\local",
+ "nuit": "${base}\\nuit_3d",
+ "projets": "${base}\\projets",
+ "mes_images": "C:\\MyGame\\Mes images IA",
+ "rig": "${base}\\rig",
+ "blender": "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
+ "python_outils": "${base}\\venv\\Scripts\\python.exe",
+ "python_serveur": "${local}\\venv_flux\\Scripts\\python.exe",
+ "jeton_hf_fichier": "${base}\\hf_token.txt",
+ "jeu_galerie": "${nuit}\\jeu_galerie",
+ "depot_jeu": "C:\\MyGame\\My-Wished-Game",
+ "navigateur": "firefox",
+ "hote": "127.0.0.1",
+ "port": 7860,
+ "veille_secondes": 600,
+ "verrou_atelier": "${local}\\outil_images\\generation_en_cours.lock",
+ "verrou_nuit": "${base}\\generation_en_cours.lock",
+ "projet_defaut": "pacte_de_cendre"
+}

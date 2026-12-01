@@ -1,0 +1,22 @@
+{
+ "_doc": "Poids des modèles, figés à la révision utilisée sur le PC de jonathan (01/12/2026). Sources officielles uniquement (Hugging Face, comptes des auteurs). installer.ps1 les retélécharge avec huggingface_hub (snapshot_download, revision figée). « dossier » : cache = ${local}\\modeles_hf (cache_dir) ; local = copie à plat (local_dir). « jeton » : modèle à accès accepté (le jeton est lu dans le fichier indiqué par config.json, jamais écrit ici).",
+ "poids": [
+  {"depot": "Qwen/Qwen-Image", "revision": "75e0b4be04f60ec59a75f475837eced720f823b6", "licence": "Apache 2.0", "dossier": "cache", "motifs_exclus": ["transformer/*.safetensors", "assets/*", "*.png", "*.jpg"], "sert_a": "qwen_precis, qwen_normal (encodeur de texte, VAE)"},
+  {"depot": "city96/Qwen-Image-gguf", "revision": "e77babc55af111419e1714a7a0a848b9cac25db7", "licence": "Apache 2.0", "dossier": "cache", "motifs": ["qwen-image-Q5_K_M.gguf"], "sert_a": "qwen_precis, qwen_normal"},
+  {"depot": "lightx2v/Qwen-Image-Lightning", "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a", "licence": "Apache 2.0", "dossier": "cache", "motifs": ["Qwen-Image-Lightning-8steps-V2.0-bf16.safetensors"], "sert_a": "qwen_precis"},
+  {"depot": "Tongyi-MAI/Z-Image-Turbo", "revision": "f332072aa78be7aecdf3ee76d5c247082da564a6", "licence": "Apache 2.0", "dossier": "cache", "motifs_exclus": ["transformer/*.safetensors", "assets/*", "*.pdf"], "sert_a": "zimage"},
+  {"depot": "unsloth/Z-Image-Turbo-GGUF", "revision": "b40f712c569ecfff42f2307dcc43399ae1d71318", "licence": "Apache 2.0", "dossier": "cache", "motifs": ["z-image-turbo-Q8_0.gguf"], "sert_a": "zimage"},
+  {"depot": "black-forest-labs/FLUX.1-schnell", "revision": "169573f54945f633efbe126a40a5676b4228363c", "licence": "Apache 2.0", "dossier": "cache", "motifs_exclus": ["transformer/*", "flux1-schnell.safetensors"], "jeton": true, "sert_a": "flux"},
+  {"depot": "city96/FLUX.1-schnell-gguf", "revision": "f495746ed9c5efcf4661f53ef05401dceadc17d2", "licence": "Apache 2.0", "dossier": "cache", "motifs": ["flux1-schnell-Q5_K_S.gguf"], "sert_a": "flux"},
+  {"depot": "VAST-AI/TripoSG", "revision": "main", "licence": "MIT", "dossier": "local", "vers": "${local}\\triposg\\pretrained_weights\\TripoSG", "sert_a": "triposg, hybride"},
+  {"depot": "stabilityai/stable-point-aware-3d", "revision": "5699918cb34f55cd7d828493d2725f3038313761", "licence": "Stability AI Community", "dossier": "local", "vers": "${local}\\spar3d\\pretrained", "jeton": true, "sert_a": "spar3d, hybride"},
+  {"depot": "stabilityai/stable-audio-open-1.0", "revision": "f21265c1e2710b3bd2386596943f0007f55f802e", "licence": "Stability AI Community", "dossier": "local", "vers": "${local}\\poids_stableaudio", "jeton": true, "sert_a": "stable_audio_open"},
+  {"depot": "ACE-Step/ACE-Step-v1-3.5B", "revision": "82cd0d7b6322bd28cd4e830fe675ddb6180ce36c", "licence": "Apache 2.0", "dossier": "local", "vers": "${local}\\ace-step\\checkpoints", "sert_a": "ace_step"},
+  {"depot": "facebook/dinov2-large", "revision": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c", "licence": "Apache 2.0", "dossier": "hf_defaut", "sert_a": "spar3d (encodeur d'image)"}
+ ],
+ "depots_code": [
+  {"nom": "triposg", "url": "https://github.com/VAST-AI-Research/TripoSG.git", "commit": "fc5c40990181e2a756c4e0b1c2f4d6b5202faf8c", "correctif": "correctifs\\triposg.diff", "venv": "venv_triposg"},
+  {"nom": "spar3d", "url": "https://github.com/Stability-AI/stable-point-aware-3d.git", "commit": "fdc311b16809e6a8adc2f5a3407ebb3db1a95bd1", "venv": "venv_spar3d", "extensions": ["texture_baker", "uv_unwrapper"]},
+  {"nom": "ace-step", "url": "https://github.com/ace-step/ACE-Step.git", "commit": "1bee4c9f5b43e30995f8d4d33b3919197ce1bd68", "venv": "venv_acestep"}
+ ]
+}
