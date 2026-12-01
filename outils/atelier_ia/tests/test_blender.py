@@ -702,6 +702,7 @@ def octets(chemin):
 
 
 DOS = os.path.join(ATELIER, "externes", "dos", "peindre_dos.py")
+MINIATURE = os.path.join(ATELIER, "externes", "nuit_3d", "miniature.py")
 
 
 def script_du_dos(chaine, modele, image, *options, sortie=None):
@@ -903,3 +904,50 @@ def test_le_script_du_dos_ne_laisse_rien_de_faux(chaine, delave):
     retourne = chaine["essais"]("animal", "--motif", "--dos-delave", "35,12", "--faces-retournees")
     code, out, r, sortie = script_du_dos(chaine, retourne, image)
     assert code != 0 and "ne montre presque rien" in r["non_fait"] and not os.path.exists(sortie), out[-800:]
+
+
+# ---------------------------------------------------------------- sens du modèle lu par le script du dos (P-125)
+
+@pytest.mark.parametrize("lacet", [0, 65, 180, 250])
+def test_le_sens_du_modele_est_lu_sur_son_plan_de_symetrie(chaine, lacet):
+    """Quel que soit le sens dans lequel le moteur 3D a sorti le modèle (un SPAR3D tourne le dos à +Z), le script du
+    dos dit où est son avant : la direction de son plan de symétrie, du côté de la caméra de l'image. Les vues de
+    contrôle suivent ce sens : « face » montre la face."""
+    m3 = chaine["modele3d"]
+    vrai = chaine["essais"]("animal", "--motif", "--lacet", lacet)
+    modele = copie(chaine, vrai)
+    assert m3.avant_du_dos(modele) is None, "pas de mesure du dos : pas de sens"
+    # L'image de référence : l'animal vu de trois quarts avant, à 35 degrés de son avant.
+    r = m3.peindre_dos(modele, photo(chaine, vrai, "reference.png", 35 - lacet))
+    assert r["fait"] and r["avant"]["sur"] and r["avant"]["symetrie"] > 0.9, r.get("avant")
+    assert abs(r["avant"]["angle_camera"] - 35) < 10, r["avant"]
+    avant = m3.avant_du_dos(modele)
+    assert avant is not None and abs((avant - lacet + 180) % 360 - 180) < 8, (avant, lacet)
+    # Les vues de contrôle (les machines des tests n'ont pas de carte graphique : on lit d'où chaque vue regarde).
+    m = mesurer(modele)
+    centre = [(m["boite"][0][k] + m["boite"][1][k]) / 2 for k in (0, 1)]
+    tete = [m["haut"][k] - centre[k] for k in (0, 1)]  # les oreilles, point le plus haut, sont du côté de la tête
+    tete = [x / math.hypot(*tete) for x in tete]
+
+    def vers_la_tete(sens):
+        dossier = str(chaine["dossier"] / f"vues_{sens}")
+        code, out = executer(MINIATURE, modele, dossier, *(["--lacet", sens] if sens is not None else []), "--sans-rendu")
+        assert code == 0 and "MINIATURE OK" in out, out[-1500:]
+        with open(os.path.join(dossier, "vues.json"), encoding="utf-8") as f:
+            vues = json.load(f)["vues"]
+        return {v: d[0] * tete[0] + d[1] * tete[1] for v, d in vues.items()}
+    suivi = vers_la_tete(avant)
+    assert suivi["face"] > 0.9 and suivi["dos"] < -0.9 and abs(suivi["profil"]) < 0.3, suivi
+    if lacet == 180:  # sans le sens, la vue « face » d'un modèle sorti à l'envers montre son dos (vu sur le PC)
+        assert vers_la_tete(None)["face"] < -0.9
+
+
+def test_une_image_de_profil_ne_dit_pas_le_sens(chaine):
+    """Sur une image de plein profil, la tête peut être d'un côté comme de l'autre du plan de symétrie : le sens
+    n'est pas donné pour sûr, et la chaîne garde l'ancienne façon (silhouette calée sur l'image)."""
+    m3 = chaine["modele3d"]
+    vrai = chaine["essais"]("animal", "--motif", "--lacet", 0)
+    modele = copie(chaine, vrai)
+    r = m3.peindre_dos(modele, photo(chaine, vrai, "profil.png", 88))
+    assert r["fait"] and r["avant"]["angle_camera"] > 75 and r["avant"]["sur"] is False, r.get("avant")
+    assert m3.avant_du_dos(modele) is None

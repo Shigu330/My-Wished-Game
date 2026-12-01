@@ -44,6 +44,7 @@ VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
 
 # Seuils de la mesure (parts de 0 à 1 ; couleurs de 0 à 1). Calés sur les animaux d'essai, à revoir sur de vrais cas.
 HORS_TEINTE_MAX = 0.35   # part du côté caché dont la teinte n'existe pas du côté vu
+AVANT_ANGLE_MAX = 70.0   # au-delà de cet angle entre l'avant trouvé et la caméra, l'image est un profil : sens pas sûr
 PART_CACHEE_MAX = 0.95   # une image montre au moins le vingtième de la surface, sinon elle n'est pas celle du modèle
 CLARTE_MAX = 0.20        # écart de clarté moyenne entre le côté caché et le côté vu
 CLARTE_RAPPORT = 0.60    # … ou côté caché sous cette part de la clarté du côté vu (un pelage sombre ne peut pas
@@ -787,6 +788,20 @@ try:
     # 2) Le miroir : plan de symétrie du modèle.
     part_sym, n_sym, d_sym = plan_de_symetrie(pts[:6000], denses)  # (refait : le même qu'au choix de la caméra)
     symetrique = part_sym >= SYMETRIE_MIN
+    # L'avant du modèle : la direction horizontale de son plan de symétrie, du côté de la caméra de l'image (une
+    # image de référence montre le sujet de trois quarts avant). Plus sûr que l'axe long du corps, qui n'est pas
+    # celui d'un animal debout (écureuil) ou aux ailes ouvertes (chouette). Lacet à la façon d'orientations.py : la
+    # rotation autour de la verticale qui amène l'avant vers +Z du glTF (−Y de Blender).
+    l_cam = math.radians(rapport["camera"]["lacet"])
+    vers_camera = np.array([math.sin(l_cam), -math.cos(l_cam), 0.0])
+    devant = np.array([-n_sym[1], n_sym[0], 0.0])
+    if devant @ vers_camera < 0:
+        devant = -devant
+    angle = float(np.degrees(np.arccos(np.clip(devant @ vers_camera, -1.0, 1.0))))
+    rapport["avant"] = {"lacet": round(float(np.degrees(-np.arctan2(devant[0], -devant[1]))), 1),
+                        "symetrie": round(float(part_sym), 3), "angle_camera": round(angle, 1),
+                        # Une image de plein profil ne dit pas de quel côté est la tête.
+                        "sur": bool(angle <= AVANT_ANGLE_MAX)}
     rapport["symetrie"] = {"part": round(part_sym, 3), "utilisee": bool(symetrique)}
 
     # 3) Chaque pixel de chaque texture.
