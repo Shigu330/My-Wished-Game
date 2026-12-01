@@ -60,7 +60,8 @@ func _suite(ids: Array) -> void:
 		for role in ["Walk", "Attack", "Hit", "Death"]:
 			var ok: bool = M.jouer(b, role)
 			await create_timer(0.45 if role != "Death" else 1.6).timeout
-			await shot("%s_%s%s" % [id, role.to_lower(), "" if ok else "_absente"])
+			# « _chute » : pas de Death dans le modèle, la chute de secours la remplace (SUIVI P-99).
+			await shot("%s_%s%s" % [id, role.to_lower(), "_chute" if b.has_meta("chute") else ("" if ok else "_absente")])
 		b.queue_free()
 		print("capturé : ", id)
 	quit()
