@@ -45,6 +45,8 @@ static func ouvrir(parent: Node, nom: String, limite_forge := 10) -> void:
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Échap ferme l'écran même quand une infobulle ouverte prend la touche (P-132).
+	load("res://scripts/interface/garde_echap.gd").ajouter(self)
 	get_tree().paused = true
 	_rng.randomize()
 	Elements.charger()
@@ -59,8 +61,9 @@ func _ready() -> void:
 	var p := PanelContainer.new()
 	p.anchor_left = 0.1
 	p.anchor_right = 0.9
-	p.anchor_top = 0.1
-	p.anchor_bottom = 0.9
+	# Haut et bas plus larges : à 1280 × 720, tout l'aperçu de forge (coût compris) tient sans défiler (P-133).
+	p.anchor_top = 0.04
+	p.anchor_bottom = 0.96
 	p.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 18))
 	racine.add_child(p)
 	var col := VBoxContainer.new()
@@ -340,7 +343,7 @@ func _montrer(id: String) -> void:
 	var o := Artisanat.objet(id)
 	var eq := Artisanat.equipement(id)
 	var rar := str(eq.get("rarete", "commun"))
-	var t := "[b][color=#%s]%s[/color][/b]\n[color=#%s]%s[/color][color=#%s] · %s · ilvl %d (%s) · forge +%d / +%d[/color]\n\n" % [Qualite.hexa(id), _nom_piece(id),
+	var t := "[b][color=#%s]%s[/color][/b]\n[color=#%s]%s[/color][color=#%s] · %s · ilvl %d (%s) · forge +%d / +%d[/color]\n" % [Qualite.hexa(id), _nom_piece(id),
 		Qualite.hexa(id), Qualite.nom(id), Charte.couleur("brume").to_html(false), str(Voies.RARETES.get(rar, rar)).get_slice(" · ", 1),
 		Qualite.ilvl(id), Qualite.detail_ilvl(id), Artisanat.niveau_forge(id), Artisanat.forge_max(id)]
 	t += "Stats de base : %s\n" % _stats_texte(id, Artisanat.mult_forge(id))

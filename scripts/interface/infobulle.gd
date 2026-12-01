@@ -103,6 +103,8 @@ static func panneau(texte_bb: String, filet := Color(0, 0, 0, 0)) -> Control:
 	if texte_bb == "":
 		return null
 	var p := PanelContainer.new()
+	# Repère pour le garde d'Échap (garde_echap.gd) : cette fenêtre est une infobulle.
+	p.set_meta("infobulle", true)
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color("0f161d")
 	s.border_color = Color(Charte.couleur("or"), 0.6) if filet.a == 0.0 else filet

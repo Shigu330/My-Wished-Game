@@ -226,8 +226,17 @@ func _derouler() -> void:
 	if m:
 		await _essai_sac(m)
 		await _essai_auto_equiper(m)
+		# P-132 : la souris sur une ligne du sac, son infobulle ouverte : un seul Échap ferme le menu.
+		await _onglet(m, "Sac")
+		var ls := _lignes_sac(m)
+		if not ls.is_empty():
+			await _survoler(ls[0])
 		await _action("ui_cancel")
 		await _attendre(20)
+		verifier("Échap ferme le menu Équipe, même avec une infobulle ouverte sous la souris", not is_instance_valid(m) or m.is_queued_for_deletion())
+		if is_instance_valid(m) and not m.is_queued_for_deletion():
+			await _action("ui_cancel")
+			await _attendre(20)
 	await _essai_boutique()
 	await _essai_forge()
 	_fin()
@@ -587,6 +596,11 @@ func _essai_forge() -> void:
 	verifier("E-21 : chaque stat de base avant → après, au dixième", t.contains(" → [b]") and t.count("→") >= 3)
 	verifier("E-21 : ce que la fiche du porteur y gagne", t.contains("qui la porte : "))
 	verifier("E-21 : le coût ingrédient par ingrédient, ✓ en vert avec ce qu'on possède", t.contains("✓ ") and t.contains("(tu en as "))
+	await _attendre(5)
+	if DisplayServer.get_name() == "headless":
+		_ecrire("E-21 : sans écran, pas de mise en page : la place de l'aperçu se vérifie avec rendu")
+	else:
+		verifier("E-21 : tout l'aperçu tient dans le panneau, coût compris, sans défiler", f._detail.get_content_height() <= f._detail.size.y + 1, "%d / %d px" % [f._detail.get_content_height(), f._detail.size.y])
 	await _capture("e21_apercu")
 	# Forger : l'aperçu disait juste.
 	var eq: Dictionary = A.equipement(id)

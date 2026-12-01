@@ -78,6 +78,8 @@ var _aide: Label
 func _ready() -> void:
 	layer = 80
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Échap ferme l'écran même quand une infobulle ouverte prend la touche (P-132).
+	load("res://scripts/interface/garde_echap.gd").ajouter(self)
 	Elements.charger()
 	_preparer()
 	var racine := Control.new()
