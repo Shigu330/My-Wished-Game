@@ -8,6 +8,8 @@ const SHADER_CHEMIN := preload("res://shaders/chemin.gdshader")
 const HERBE := "res://assets/textures/sol/herbe.jpg"
 const FEUILLES := "res://assets/textures/sol/feuilles.jpg"
 const TERRE := "res://assets/textures/sol/terre.jpg"
+## Nombre de tronçons à relief qu'un étage peut avoir (trous du sol plat, shaders/sol.gdshader).
+const MAX_TROUS := 16
 
 
 static func _texture(chemin: String) -> Texture2D:
@@ -64,8 +66,10 @@ static func peindre_relief(m: ShaderMaterial, couleur_chemin: Color, reglages :=
 ## Trous dans le sol plat de l'étage : les carrés où un relief a son propre sol (sinon le disque
 ## plat couvrirait le fond des creux). rects : [Vector4(centre x, centre z, demi-côté, 0)].
 static func trouer(m: ShaderMaterial, rects: Array) -> void:
+	if rects.size() > MAX_TROUS:
+		push_error("Sol : %d tronçons à relief dans un étage, le sol plat n'en troue que %d." % [rects.size(), MAX_TROUS])
 	var t := PackedVector4Array()
-	for r in rects.slice(0, 8):
+	for r in rects.slice(0, MAX_TROUS):
 		t.append(r)
 	m.set_shader_parameter("nb_trous", t.size())
 	m.set_shader_parameter("trous", t)
