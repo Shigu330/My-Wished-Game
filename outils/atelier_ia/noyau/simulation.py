@@ -191,9 +191,37 @@ def forme(moteur, reference, dossier):
     return final, f"simulation ({moteur})"
 
 
-def riguer(glb, squelette, sortie):
+def lacet(glb, image=""):
+    """Faux « sens du modèle » : connu (lacet 0, source « image ») dès qu'une image de référence existe, donnée ou
+    posée à côté du modèle ; inconnu sinon, comme pour un .glb venu d'ailleurs."""
+    connue = (image and os.path.exists(image)) or os.path.exists(os.path.join(os.path.dirname(glb), "reference.png"))
+    return (0.0, "image") if connue else (None, "")
+
+
+def parties_de(glb):
+    """Noms des parties d'un faux modèle (ses matériaux, sauf le corps) : le faux squelette les garde."""
+    from .controle import lire_glb
+    try:
+        return tuple(m.get("name") for m in lire_glb(glb).get("materials", []) if m.get("name") not in (None, "corps"))
+    except (OSError, ValueError):
+        return ()
+
+
+def riguer(glb, squelette, sortie, rapport=None, lacet=None, retourner=False):
+    """Faux squelette : le modèle garde ses parties (une boîte et un matériau par partie) et reçoit un os et une
+    animation. Le rapport a le format de rigger.py : le sens n'est « vérifié » que si un lacet est donné."""
     _attendre()
-    ecrire_glb(sortie, _couleur(glb), nom=f"rig {squelette}", os_=1)
+    parties = parties_de(glb)
+    ecrire_glb(sortie, _couleur(glb), nom=f"rig {squelette}", os_=1, parties=parties)
+    if rapport:
+        from .stockage import ecrire_json
+        sens = {"source": "lacet", "lacet": lacet, "verifie": True} if lacet is not None else \
+            {"source": "supposition", "verifie": False}
+        ecrire_json(rapport, {"squelette": squelette, "modele": glb, "mode": "auto", "maillages_reunis": 1 + len(parties),
+                              "materiaux": ["corps"] + list(parties), "sens": dict(sens, retourne=bool(retourner)),
+                              "etirement": 1.0, "poids": {"sommets": 8 * (1 + len(parties)), "sans_poids_avant": 0,
+                                                          "methode": "automatique", "sans_poids": 0, "groupes": 1},
+                              "os": 1, "animations": 1, "simulation": True})
 
 
 def miniature(glb, dossier):

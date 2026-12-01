@@ -778,3 +778,14 @@ def test_aucun_appel_a_l_api_hors_du_module_des_credits():
         usages = json.load(f)["usages"]
     from noyau import vision
     assert set(vision.USAGES.values()) <= set(usages), "les usages de l'Atelier existent dans le barème validé"
+
+
+def test_le_controle_regarde_le_dos():
+    """Un modèle fait depuis une seule image de face a un dos inventé (retour de jonathan du 01/12 : « le dos est
+    pas cohérent avec l'avant ») : dès qu'une vue de dos est montrée, le contrôleur doit la comparer à l'avant."""
+    from noyau import vision
+    vues = ["/x/reference.png", "/x/face.png", "/x/dos.png", "/x/profil.png", "/x/dessus.png"]
+    texte = vision._contexte({"type": "tout_en_un"}, vues)
+    assert "Regarde aussi la vue « dos »" in texte and "dos incohérent avec l'avant" in texte
+    assert "vue « dos »" not in vision._contexte({"type": "tout_en_un"}, ["/x/reference.png", "/x/face.png"])
+    assert "vue « dos »" not in vision._contexte({"type": "image"}, ["/x/dossier.png"])
