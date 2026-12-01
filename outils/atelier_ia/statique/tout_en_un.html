@@ -132,7 +132,7 @@ cartes.push(['3d', 'Maillage 3D', `<div class="note">Chaîne : ${echap((B['3d'] 
   <div class="rang"><button onclick="refaire('3d', false, {modele_3d: $('m3d').value})">Refaire seule</button><button onclick="refaire('3d', true, {modele_3d: $('m3d').value})">Refaire avec la suite</button></div>`]);
 const P = (B.parties || {}).parties || {};
 cartes.push(['parties', 'Parties (yeux, sabots, bois…)', `${Object.keys(P).length ? `<div class="note">${echap((B.parties || {}).outil || '')} · ${Object.entries(P).map(([k, n]) => `${k} (${n} faces)`).join(', ')}</div><div id="liste-parties"></div>`
-   : '<div class="note">Pas encore découpé. La découpe Blender (sans IA) sépare yeux, sabots, bois et cornes ; PartCrafter s’ajoutera ici quand il sera installé.</div>'}
+   : '<div class="note">Pas encore découpé. La découpe Blender (sans IA) sépare yeux, sabots, bois et cornes. Une fois découpé, chaque partie a son bouton « Régénérer avec un prompt » (PartCrafter).</div>'}
   <div class="rang"><button onclick="refaire('parties', false)">${Object.keys(P).length ? 'Redécouper' : 'Découper en parties'}</button></div>`]);
 const sqs = D.squelettes || {};
 cartes.push(['squelette', 'Squelette et animations', `<div class="note">Actuel : ${echap((B.squelette || {}).squelette || D.plan.squelette || 'aucun')} ${echap((B.squelette || {}).note || (B.squelette || {}).saute || '')}</div>

@@ -20,7 +20,8 @@ jonathan a **200 $ par mois** de crédits API Claude inclus dans son forfait. Ce
 - Quand une enveloppe est vide, cet usage s'arrête. Les autres continuent.
 - Les deux usages ★ puisent ensuite dans la réserve commune, pour que le plus utile ne s'arrête pas en fin de mois.
 - La période va du 1er au 1er du mois suivant (`jour_renouvellement`).
-- Avant chaque appel, le module compte le **pire cas** (toute l'entrée écrite en cache, toute la sortie utilisée). Si ce pire cas dépasse ce qui reste, l'appel est refusé. Le plafond ne peut donc pas être dépassé.
+- Avant chaque appel, le module **réserve** le pire cas (toute l'entrée écrite en cache, toute la sortie utilisée, au tarif le plus cher si le repli automatique peut changer de modèle). La vérification et la réservation se font en un seul geste, sous un verrou de fichier : même avec des appels en parallèle (plusieurs fils, l'Atelier et un script en même temps), le plafond ne peut pas être dépassé. Après la réponse, le coût réel remplace la réservation ; si l'appel échoue, elle est annulée. Une réservation restée sans suite (processus tué) cesse de compter au bout d'une heure.
+- Pour un lot (Message Batches), réserver avant l'envoi avec `reserver(usage, estimation)`, puis passer l'identifiant à `enregistrer(..., lot=True, reservation=id)` à la récupération, ou à `annuler(id)`.
 - Changer un chiffre, c'est changer une ligne de `bareme.json`, après l'accord de jonathan.
 
 ## Créer la clé API (une seule fois, par jonathan)

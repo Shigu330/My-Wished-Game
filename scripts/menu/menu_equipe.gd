@@ -3051,7 +3051,7 @@ func _onglet_codex() -> void:
 			var d := Donnees.entree("combattants", "combattants", eid)
 			var els: Array = d.get("elements", ["neutre"])
 			var el0 := str(els[0]) if not els.is_empty() else "neutre"
-			_contenu.add_child(_bouton_ligne(str(d.get("nom", eid)), _faiblesses_courtes(d.get("elements", [])), Elements.couleur(el0), func(): pass,
+			_contenu.add_child(_bouton_ligne(str(d.get("nom", eid)), faiblesses_courtes(d.get("elements", [])), Elements.couleur(el0), func(): pass,
 				func(): _detail.text = _codex_ennemi(eid), Icones.element(el0, 18, Elements.couleur(el0))))
 	_titre_section("ÉLÉMENTS")
 	for el in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
@@ -3373,14 +3373,37 @@ func _ligne_comp_codex(cid: String, avant := "") -> void:
 		func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid)))
 
 
-## Faiblesses et résistances en court : « ×2 Feu · ×0,5 Eau ».
-func _faiblesses_courtes(els: Array) -> String:
+## Un multiplicateur d'élément lisible (SUIVI P-96) : « ×2 », « ×1,5 », « ×0,5 », ou « le soigne » quand le coup
+## le soigne au lieu de le blesser (multiplicateur négatif). Virgule décimale, jamais « ×-1,0 ».
+static func texte_mult(m: float) -> String:
+	if m < 0.0:
+		return "le soigne"
+	var t := ("%.2f" % m).rstrip("0").rstrip(".")
+	return "×" + t.replace(".", ",")
+
+
+## Faiblesses et résistances en court, séparées : « Craint Feu ×2 · Résiste Eau ×0,5 · Flore le soigne ».
+static func faiblesses_courtes(els: Array) -> String:
+	var a := affinites(els)
 	var t: PackedStringArray = []
+	if not a.craint.is_empty():
+		t.append("Craint " + ", ".join(a.craint))
+	if not a.resiste.is_empty():
+		t.append("Résiste " + ", ".join(a.resiste))
+	return " · ".join(t)
+
+
+## Ce qu'un adversaire craint (dégâts reçus × plus de 1) et ce à quoi il résiste (moins de 1, ou soigné).
+static func affinites(els: Array) -> Dictionary:
+	var craint: PackedStringArray = []
+	var resiste: PackedStringArray = []
 	for att in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
 		var m := Elements.multiplicateur(att, els)
-		if m != 1.0:
-			t.append("%s ×%s" % [Elements.nom(att), str(m).replace(".", ",")])
-	return " · ".join(t)
+		if m > 1.0:
+			craint.append("%s %s" % [Elements.nom(att), texte_mult(m)])
+		elif m < 1.0:
+			resiste.append("%s %s" % [Elements.nom(att), texte_mult(m)])
+	return {"craint": craint, "resiste": resiste}
 
 
 func _codex_animal(id: String) -> String:
@@ -3409,18 +3432,11 @@ func _codex_ennemi(id: String) -> String:
 		els.append(Elements.nom(str(e)))
 	if not els.is_empty():
 		t += "Éléments : %s\n" % ", ".join(els)
-	var faibles: PackedStringArray = []
-	var forts: PackedStringArray = []
-	for att in ["feu", "vent", "foudre", "eau", "flore", "terre", "faune"]:
-		var m := Elements.multiplicateur(att, d.get("elements", []))
-		if m > 1.0:
-			faibles.append("%s ×%s" % [Elements.nom(att), str(m)])
-		elif m < 1.0:
-			forts.append("%s %s" % [Elements.nom(att), "le soigne" if m < 0.0 else "×" + str(m)])
-	if not faibles.is_empty():
-		t += "Craint : %s\n" % ", ".join(faibles)
-	if not forts.is_empty():
-		t += "Résiste : %s" % ", ".join(forts)
+	var a := affinites(d.get("elements", []))
+	if not a.craint.is_empty():
+		t += "Craint : %s\n" % ", ".join(a.craint)
+	if not a.resiste.is_empty():
+		t += "Résiste : %s" % ", ".join(a.resiste)
 	return t
 
 

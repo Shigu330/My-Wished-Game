@@ -10,7 +10,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   POST   /api/demandes                      une demande (voir plus bas)   -> {id} ou {comparaison, ids}
   POST   /api/apercu                        le prompt final qu'une demande utiliserait (rien n'est lancé)
   POST   /api/tout_en_un/plan               {criteres}                    -> plan proposé (rien n'est lancé)
-  GET    /api/file?projet=…                 état de la file (en cours, en attente avec fin estimée, terminées)
+  GET    /api/file?projet=…&limite=40       état de la file (en cours, en attente avec fin estimée, dernières terminées)
   GET    /api/suivi?depuis=<version>&projet=…&attente=25
                                             suivi en direct : répond dès que la file change (ou après `attente` s)
   GET    /api/demandes/<id>                 avancement (etat, etape, progression), contrôle et chemins des résultats
@@ -25,6 +25,10 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/galerie?projet&type&statut&texte&etage&outil
   GET    /api/validation?projet&statut      choix et notes de jonathan (avec l'historique de chaque élément)
   POST   /api/validation                    {projet, cle, statut, note, auteur}
+  GET    /api/reglages                      contrôle par vision et prompts : réglages, crédits restants, modèle local
+  PUT    /api/reglages                      {controle: "api|local|desactive", prompts: "api|desactive"}
+  GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
+  POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
   GET    /api/prompts?projet=…   PUT /api/prompts?projet=…  {cle: texte, …}
   POST   /api/arret                         {mode: "apres" | "maintenant" | "annuler", redemarrer: false}
 
@@ -37,13 +41,14 @@ le plan proposé par les critères, éventuellement retouché par "plan_modifie"
 Erreurs : 400 avec {"detail": "explication en français"} pour une demande mal formée, 404 pour un identifiant
 inconnu, 409 pour une annulation impossible."""
 import os
+from urllib.parse import unquote
 import random
 import re
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from noyau import file, journal, materiel, projets, registre, simulation
+from noyau import file, journal, materiel, projets, registre, simulation, vision
 from noyau.stockage import modifier_json
 from travaux import image as t_image
 from travaux import tout_en_un
@@ -70,7 +75,7 @@ def _toucher():
 CATEGORIES = ("creature", "humain", "volant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
 
 
-def prompt_final(d, params, p):
+def prompt_final(d, params, p, traduire=False):
     """Prompt complet assemblé par l'Atelier à partir du sujet, de la catégorie et des critères (mêmes blocs que le
     site). Rend (prompt, negatif) ; prompt vide = le travail l'assemble lui-même (sols, sons)."""
     type_ = d.get("type")
@@ -83,10 +88,12 @@ def prompt_final(d, params, p):
     if type_ in ("image", "modele3d"):
         if not cat and not d.get("criteres") and type_ == "image":
             from travaux import image as t_image
-            return t_image.prompt_image(p, crit["description"], params.get("format", "carre")), pr.get("negatif_image", "")
-        return tout_en_un.assembler(p, crit, cat), pr.get("negatif_3d" if type_ == "modele3d" else "negatif_image", "")
+            return (t_image.prompt_image(p, crit["description"], params.get("format", "carre"), traduire),
+                    pr.get("negatif_image", ""))
+        return (tout_en_un.assembler(p, crit, cat, traduire),
+                pr.get("negatif_3d" if type_ == "modele3d" else "negatif_image", ""))
     if type_ == "tout_en_un":
-        return tout_en_un.assembler(p, crit), pr.get("negatif_3d", "")
+        return tout_en_un.assembler(p, crit, traduire=traduire), pr.get("negatif_3d", "")
     if type_ == "sol":
         from travaux import image as t_image
         return t_image.prompt_sol(p, crit["description"], params.get("palette", ""), params.get("froid", False)), ""
@@ -134,9 +141,14 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
     type_ = str(d.get("type") or "").replace("-", "_")
     if type_ not in file.types():
         raise ValueError(f"type inconnu : {type_ or '(vide)'} (types : {', '.join(file.types())})")
+    if type_ == "controle_vision":  # demande interne : elle naît d'un résultat, par POST /api/controles
+        raise ValueError("controle_vision ne se demande pas ainsi : POST /api/controles {projet, cle} "
+                         "(ou « atelier.py controle <cle> »)")
     projet = d.get("projet") or None
     p = projets.charger(projet)  # projet inconnu : refusé tout de suite, avec la liste des projets
     origine = d.get("origine") or origine_defaut
+    if origine == "Atelier":  # origine réservée aux contrôles que l'Atelier lance lui-même
+        origine = origine_defaut if origine_defaut != "Atelier" else "Claude"
     recus = _objet(d.get("params") or {}, "params")
     params = dict(PARAMS_DEFAUT.get(type_, {}), **recus)
     for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine",
@@ -158,8 +170,16 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         if params.get("prompt_brut"):
             params["brut"] = True  # visible dans la file et l'historique
         elif not params.get("image"):
+            # Assemblé ici SANS appel réseau (une traduction déjà gardée est reprise). Si le réglage « prompts »
+            # demande une traduction, c'est le travail qui la fait (vision.prompt_traduit), pas cette requête.
             params["prompt_brut"], neg = prompt_final(d, params, p)
             params["prompt_assemble"] = True
+            if type_ != "sol":
+                crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
+                cat = d.get("categorie") or params.get("categorie")
+                params["sujet_fr"] = str(crit.get("description") or params.get("description") or "").strip()
+                params["categorie_sujet"] = "" if type_ == "image" and not cat and not crit else (
+                    cat or tout_en_un.categorie_prompt(dict(crit, description=params["sujet_fr"])))
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
     for k, conv in (("duree", float), ("hauteur", float), ("nombre", int), ("graine", int)):
@@ -471,9 +491,10 @@ def post_depuis(req: Request, corps=Depends(corps_json)):
 
 
 @routeur.get("/file")
-def etat_file(projet: str = ""):
+def etat_file(projet: str = "", limite: int = 40):
+    """En cours, en attente, puis les `limite` dernières terminées (40 par défaut, 500 au plus)."""
     _toucher()
-    return file.etat_file(projet or None)
+    return file.etat_file(projet or None, max(1, min(int(limite), 500)))
 
 
 @routeur.get("/suivi")
@@ -609,6 +630,72 @@ def poser_validation(req: Request, corps=Depends(corps_json)):
                         auteur_de(req, d.get("auteur"), d.get("statut")))
     galerie.oublier_cache()
     return r
+
+
+# ------------------------------------------------------------------ contrôle par vision et réglages (P-108)
+@routeur.get("/reglages")
+def lire_reglages():
+    """Réglages « API / local / désactivé » du contrôle par vision et des prompts, crédits restants, modèle local."""
+    return vision.etat()
+
+
+@routeur.put("/reglages")
+def ecrire_reglages(req: Request, corps=Depends(corps_json)):
+    _toucher()
+    d = _objet(corps)
+    try:
+        vision.regler({k: d.get(k) for k in vision.DEFAUT}, auteur_de(req, d.get("auteur")))
+    except ValueError as e:
+        _erreur(e)
+    return vision.etat()
+
+
+@routeur.get("/controles")
+def lire_controles(projet: str = "", defauts: bool = False):
+    """Verdicts du contrôle par vision, par clé de Galerie. `defauts=true` : seulement ceux qui en ont trouvé."""
+    _toucher()
+    v = vision.controles(projets.charger(projet or None))
+    return {k: x for k, x in v.items() if not defauts or (x.get("fait") and not x.get("ok"))}
+
+
+def images_de_element(e):
+    """Les images qui montrent un élément de la Galerie : ses vues (face, dos, profil, dessus) s'il en a, sinon sa
+    vignette, précédées de son image de référence."""
+    f = unquote(str(e.get("vignette") or "").partition("?f=")[2])
+    images = []
+    if f and os.path.isfile(f):
+        vues = [os.path.join(os.path.dirname(f), v + ".png") for v in vision.VUES]
+        images = [v for v in vues if os.path.isfile(v)] or [f]
+    ref = galerie.chemin_de(e.get("reference") or "")
+    if ref and os.path.isfile(ref) and ref not in images:
+        images.insert(0, ref)
+    return images[:vision.MAX_IMAGES]
+
+
+@routeur.post("/controles")
+def controler_element(corps=Depends(corps_json)):
+    """Contrôle maintenant un élément de la Galerie (un ancien résultat, ou un nouveau regard après une retouche)."""
+    _toucher()
+    d = _objet(corps)
+    p = projets.charger(d.get("projet") or None)
+    e = galerie.element(p["id"], str(d.get("cle") or ""))
+    if e is None:
+        raise HTTPException(status_code=404, detail=f"élément introuvable dans la Galerie du projet {p['id']} : {d.get('cle')}")
+    if e["type"] == "audio":
+        _erreur("un son n'a rien à montrer : le contrôle par vision ne regarde que les images et les modèles")
+    images = images_de_element(e)
+    if not images:
+        _erreur("cet élément n'a ni vignette ni vue à montrer")
+    noms = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in images)
+    # Mêmes témoins que le contrôle automatique (référence + modèle) : un nouveau regard ne fait pas repayer ensuite.
+    glb, ref = galerie.chemin_de(e.get("glb") or ""), galerie.chemin_de(e.get("reference") or "")
+    temoins = [f for f in (ref, glb) if f and os.path.isfile(f)] if e["cle"].startswith("3d:") and glb and os.path.isfile(
+        glb) else None
+    v = vision.controler(p, e["cle"], images, str(e.get("prompt") or e.get("titre") or "")[:600],
+                         f"Élément de la Galerie de l'Atelier IA ({e['type']}). Images montrées : {noms}.",
+                         temoins=temoins)
+    file.rafraichir_vision(p["id"], e["cle"])  # les demandes qui ont produit cet élément portent le nouveau verdict
+    return v
 
 
 @routeur.get("/prompts")

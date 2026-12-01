@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 
-from noyau import file, projets, registre
+from noyau import file, projets, registre, vision
 from noyau.outils import dans, horodate, lire_json
 from noyau.stockage import ecrire_json, modifier_json
 from . import audio, image as travail_image, modele3d
@@ -129,12 +129,12 @@ def categorie_prompt(c):
     return "creature"
 
 
-def prompt_de(plan, p):
+def prompt_de(plan, p, traduire=False):
     """Prompt de l'image de base d'un Tout-en-un (voir assembler)."""
-    return assembler(p, plan["criteres"])
+    return assembler(p, plan["criteres"], traduire=traduire)
 
 
-def assembler(p, c, categorie=None):
+def assembler(p, c, categorie=None, traduire=False):
     """LE prompt assemblé (site, API, CLI, Claude) : description (+ précision anglaise), détails des parties, taille,
     élément, alignement, puis le modèle de la catégorie (pose, détails, style, fond et lumière, tous en blocs).
     Ordre conseillé par les guides des modèles : le sujet d'abord, le style ensuite."""
@@ -148,7 +148,10 @@ def assembler(p, c, categorie=None):
                                                                   ELEMENTS_EN[c["element"]] + " elemental details")
     ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
     parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
-    corps = ", ".join(x for x in [desc] + indices + [parties, taille, el, ali] if x)
+    # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
+    # seule une traduction déjà faite est reprise. Réglage éteint (défaut) : la description telle quelle.
+    sujet = vision.sujet_anglais(desc, categorie or categorie_prompt(c), appeler=traduire)
+    corps = ", ".join(x for x in [sujet] + indices + [parties, taille, el, ali] if x)
     modele = pr.get(categorie or categorie_prompt(c)) or pr.get("creature", "")
     return corps + ", " + modele
 
@@ -393,7 +396,7 @@ def faire(t, p):
 
     def executer(e):
         if e == "prompt":
-            fait(e, {"prompt": plan.get("prompt") or prompt_de(plan, p)})
+            fait(e, {"prompt": plan.get("prompt") or prompt_de(plan, p, traduire=True)})
         elif e == "image":
             pr = res["etapes"].get("prompt", {}).get("prompt") or prompt_de(plan, p)
             modele = registre.verifier("image", plan.get("modele_image"))

@@ -213,3 +213,42 @@ def test_galerie_survit_a_un_catalogue_abime(atelier_neuf):
     if "concept:etage_final" in cles:  # sources de la nuit lues : le nom inattendu donne un étage vide, pas une erreur
         assert cles["concept:etage_final"]["etage"] == ""
     assert "<html" in s.page("/galerie").lower()
+
+
+# ------------------------------------------------------------------ constats de la vérification sur le PC (01/12)
+def test_la_file_se_lit_en_entier_sur_demande(atelier_neuf):
+    """Sur le PC, `file.json` gardait 41 demandes et « atelier.py file » en montrait 40 : la limite par défaut
+    n'était écrite nulle part et ne se levait pas."""
+    s = atelier_neuf().demarrer()
+    r = s.appel("POST", "/api/lots", {"demandes": [{"type": "image", "description": f"caillou n° {i}"}
+                                                    for i in range(43)]})
+    for ident in r["ids"]:
+        s.attendre(ident)
+    images = lambda liste: [t for t in liste if t["type"] == "image"]
+    assert len(images(s.appel("GET", "/api/file?limite=40"))) == 40
+    assert len(images(s.appel("GET", "/api/file?limite=500"))) == 43
+    code, sortie, _ = s.cli("file", "--tout")
+    assert code == 0 and len(images(sortie)) == 43
+    code, sortie, _ = s.cli("file", "--limite", "5")
+    assert code == 0 and len(sortie) == 5
+
+
+def test_une_page_fermee_ne_salit_pas_le_journal():
+    """Sous Windows, fermer une page pendant un échange laissait une trace « ConnectionResetError [WinError 10054] »
+    dans le journal du serveur. Elle est tue ; une vraie erreur, elle, passe toujours."""
+    import logging
+
+    import atelier
+    atelier._taire_les_pages_fermees()
+    atelier._taire_les_pages_fermees()  # posé une seule fois
+    journal_asyncio = logging.getLogger("asyncio")
+    assert sum(isinstance(f, atelier._PageFermee) for f in journal_asyncio.filters) == 1
+
+    def passe(erreur):
+        r = logging.LogRecord("asyncio", logging.ERROR, __file__, 1, "Exception in callback", None,
+                              (type(erreur), erreur, None))
+        return journal_asyncio.filter(r)
+    assert not passe(ConnectionResetError(10054, "connexion fermée par l'hôte distant"))
+    assert not passe(ConnectionAbortedError(10053, "connexion abandonnée"))
+    assert passe(RuntimeError("une vraie panne"))
+    assert journal_asyncio.filter(logging.LogRecord("asyncio", logging.WARNING, __file__, 1, "sans exception", None, None))

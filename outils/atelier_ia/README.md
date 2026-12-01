@@ -26,8 +26,9 @@ Ce que montrait l'ancienne fenêtre noire se lit dans le site, page **Journal** 
 | `atelier.py` | Point d'entrée : le serveur (sans argument), ou la ligne de commande (sous-commandes, voir « Pour Claude »). |
 | `config.json` | Tous les chemins. Aucun chemin n'est écrit en dur dans le code. Le jeton Hugging Face n'y est jamais : seulement le chemin de son fichier. |
 | `modeles.json` | Registre des modèles d'IA : nom, type, licence, venv, VRAM, temps moyen mesuré, recommandé, forces. Pour ajouter un modèle, on ajoute une entrée. |
-| `noyau/` | `config` (configuration), `stockage` (écritures JSON sûres : jamais de fichier à moitié écrit), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique : jeton de la carte graphique, priorités, reprise, arrêt propre), `journal` (un journal par demande), `controle` (contrôle automatique de chaque résultat), `simulation` (faux moteurs pour les tests), `materiel` (VRAM, réglage automatique), `outils`. |
-| `travaux/` | Une fonction par type de demande : `image` (image, sol), `modele3d` (3D, squelette, finition), `audio` (musique, bruitage), `tout_en_un`. |
+| `noyau/` | `config` (configuration), `stockage` (écritures JSON sûres : jamais de fichier à moitié écrit), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique : jeton de la carte graphique, priorités, reprise, arrêt propre), `journal` (un journal par demande), `controle` (contrôle automatique de chaque résultat), `vision` (contrôle par vision et descriptions traduites, par le module commun des crédits API ou par un modèle local : voir « Contrôle par vision »), `simulation` (faux moteurs pour les tests), `materiel` (VRAM, réglage automatique), `outils`. |
+| `travaux/` | Une fonction par type de demande : `image` (image, sol), `modele3d` (3D, squelette, finition), `audio` (musique, bruitage), `tout_en_un`, `controle_vision` (le contrôle par le modèle local, créé par l'Atelier seulement). |
+| `vision/` | `vision_locale.py` : le lanceur du modèle de vision local (dans son venv). Pas encore essayé sur le PC. |
 | `web/` | `api` (API JSON `/api`), `galerie`, `pages` (Tout-en-un, comparaison, documents, visionneuse), `tableau` (tableau de bord), `interface` (onglets Gradio). |
 | `statique/` | Pages HTML (`galerie`, `tableau`, `tout_en_un`, `comparaison`), `model-viewer.min.js` (Google, Apache 2.0) et icône. |
 | `orientations.py`, `boites.py`, `vues_orientees.py` | Axe avant de chaque modèle (pour que les deux vues de la Galerie regardent pareil), boîtes de cadrage, rendus de contrôle. |
@@ -170,6 +171,10 @@ python atelier.py arreter
 python atelier.py redemarrer
 python atelier.py prompts --projet essais_libres
 python atelier.py prompts --projet essais_libres --mettre nouveaux_prompts.json
+python atelier.py reglages
+python atelier.py reglages --controle local
+python atelier.py controles --defauts
+python atelier.py controle 3d:tout_2026-12-01_10-58-34
 ```
 
 Notes sur ces commandes :
@@ -193,7 +198,7 @@ Notes sur ces commandes :
 | `GET /api/modeles?type=image` | Registre des modèles, le recommandé en premier, avec `etiquette`. |
 | `POST /api/demandes` | Une demande (format ci-dessous). Rend `{id}`, ou `{comparaison, ids, page}` si `comparer` est donné. |
 | `POST /api/tout_en_un/plan {criteres}` | Plan Tout-en-un proposé. Rien n'est lancé. |
-| `GET /api/file?projet=` | File : en cours, en attente (avec `fin_estimee_s`), terminées. |
+| `GET /api/file?projet=&limite=` | File : en cours, en attente (avec `fin_estimee_s`), puis les dernières terminées (40 par défaut, 500 au plus ; `atelier.py file --tout`). |
 | `GET /api/demandes/<id>` | État, `etape`, `progression`, `resultat` (chemins), `cle_galerie`. |
 | `POST /api/demandes/<id>/relancer` | Remet dans la file une demande en échec ou annulée ; ses étapes déjà faites sont gardées. |
 | `DELETE /api/demandes/<id>` | Annule une demande en attente ou en cours (son programme est arrêté). |
@@ -205,6 +210,8 @@ Notes sur ces commandes :
 | `GET /api/galerie?projet&type&statut&texte&etage&outil&trop_lourd` | Éléments de la Galerie, avec statut, note et rapport de performance. |
 | `GET /api/validation?projet&statut` · `POST /api/validation {projet, cle, statut, note, auteur}` | Avis et notes, avec l'historique de chaque élément (qui, quand, quoi) · poser un avis (« validé » : réservé à jonathan, voir les règles). |
 | `GET /api/prompts?projet=` · `PUT /api/prompts?projet=` | Styles de prompt du projet. |
+| `GET /api/reglages` · `PUT /api/reglages {controle, prompts}` | Réglages du contrôle par vision (`api`, `local`, `desactive`) et des descriptions traduites (`api`, `desactive`), crédits restants par usage, modèle local installé ou non. |
+| `GET /api/controles?projet&defauts=true` · `POST /api/controles {projet, cle}` | Verdicts du contrôle par vision, par clé de Galerie · regarder de nouveau un élément. |
 
 Format d'une demande :
 
@@ -239,6 +246,25 @@ Clés de Galerie :
 - `comparatif:<sujet>_<chaine>` ;
 - `concept:…` et `portrait:…`.
 
+### Contrôle par vision (avec ou sans crédit API)
+
+Après chaque demande finie, un modèle regarde le résultat et note ses défauts : l'image, la texture de sol posée 3 × 3, ou l'image de référence et les quatre vues d'un modèle 3D. Un son n'est pas contrôlé. Le verdict (note sur 10, défauts, résumé) s'affiche dans la Galerie, sur la vignette et dans le détail, et la case « défauts vus » filtre les éléments à revoir. Il ne valide rien : seul jonathan valide.
+
+- **L'Atelier n'appelle jamais l'API lui-même.** Tout passe par le module commun `outils/credits_api` (`controle_visuel`, `traduire_prompt`), qui vérifie l'enveloppe validée par jonathan avant chaque appel et s'arrête seul au plafond. Un test parcourt le code de l'Atelier pour le garantir.
+- **Réglage** (page `/reglages`, lien dans le tableau de bord, ou `atelier.py reglages`), gardé dans `<projets>\reglages.json` :
+  - `api` (défaut) : l'API tant que l'enveloppe « Contrôle qualité de l'Atelier IA » le permet. Quand elle est vide, ou si la clé manque, le modèle local prend le relais s'il est installé. Le barème de jonathan l'emporte : si `bareme.json` met l'usage en `manuel`, `local` ou `desactive`, rien ne part à l'API ;
+  - `local` : le modèle de vision local, sans crédit ;
+  - `desactive` : rien n'est regardé.
+- **Le contrôle ne peut pas faire échouer une demande.** Il part après la fin du travail. Par l'API, il part tout de suite et ne retarde rien, car il n'utilise pas la carte graphique. Par le modèle local, c'est une demande `controle_vision` de la file, d'origine « Atelier », servie après toutes celles qui attendent : la carte reste à un seul modèle à la fois. Limite connue du modèle local : quand la file est vide, il prend la carte aussitôt, et la demande suivante attend la fin de ce contrôle (à revoir avec l'ordonnanceur, P-119).
+- **Un contrôle n'est jamais perdu.** La demande finie porte la marque `controle.vision.en_attente` jusqu'au verdict. Un arrêt propre laisse finir le contrôle parti ; après une coupure, il repart au démarrage. `--attendre` attend le verdict (2 minutes au plus) avant de rendre la demande. Un contrôle local en échec ou annulé écrit sa raison à la place de « en file ».
+- **Un appel payant à la fois** : l'Atelier ne laisse partir qu'un contrôle ou une traduction à la fois, pour que le plafond vérifié avant l'appel tienne aussi quand plusieurs partent ensemble.
+- **Où lire le verdict** : `controle.vision` de la demande (`atelier.py etat <id>`), `vision` et `vision_resume` de chaque élément de `GET /api/galerie`, `GET /api/controles` (ou `atelier.py controles --defauts`). Un défaut vu ajoute une alerte « vision : … » au contrôle de la demande, mais la demande reste « fini » : le résultat est à juger.
+- **« non contrôlé » dit toujours pourquoi** : réglage désactivé, enveloppe vide, modèle local non installé, module des crédits introuvable sur le PC (il se lit dans le dépôt du jeu, `depot_jeu` de `config.json` : mettre le dépôt à jour).
+- **Rien n'est payé deux fois, et une note payée ne se perd pas** : un élément dont les fichiers n'ont pas changé garde son verdict (refaire seulement les sons d'un sujet ne recontrôle pas son modèle ; l'empreinte est le contenu des fichiers, pas leur date). « Regarder de nouveau » dans la Galerie, ou `atelier.py controle <cle>`, force un nouveau regard. Si ce regard ne peut pas se faire (réglage désactivé, enveloppe vide), l'ancien verdict reste et l'essai manqué est noté à côté (`dernier_essai`).
+- **Modèle local** : entrée de type `vision` dans `modeles.json` (Qwen3-VL 8B, licence Apache 2.0 à relire sur la fiche des poids au moment de l'installation), `"disponible": false` tant qu'il n'est pas installé. Son installation demande l'accord écrit de jonathan à la session du PC. Le lanceur `vision/vision_locale.py` n'a pas encore tourné sur le PC.
+
+**Descriptions traduites en anglais** (réglage `prompts`, éteint au départ). Allumé, le sujet en français des images et des modèles 3D est traduit en un sujet anglais court, pour les demandes de l'API et de la ligne de commande, l'étape « prompt » d'un Tout-en-un et le bouton « Proposer les étapes ». La traduction se fait dans le travail, jamais dans la requête qui crée la demande : une demande refusée ne coûte rien, et un lot ne fait pas attendre la ligne de commande. Chaque traduction est gardée (`<projets>\traductions_prompts.json`) : la même description ne coûte qu'une fois. Un aperçu ne dépense rien : il montre la traduction si elle existe déjà, sinon la description. Sans crédit, la description part telle quelle, comme avant. Limites connues : les sols, l'icône d'un Tout-en-un et les détails des parties ne sont pas traduits ; dans les onglets Gradio « Image » et « 3D », le prompt final affiché pendant la saisie non plus (il le sera avec les nouvelles pages, P-113). À comparer par jonathan sur quelques sujets avant de l'allumer pour de bon.
+
 ### Tests et mode simulation
 
 Le mode simulation remplace les modèles d'IA et Blender par de faux moteurs qui écrivent de vraies images, de vrais `.glb` et de vrais `.wav` en quelques millisecondes. Tout le reste est le vrai code : file, projets, prompts, API, pages, ligne de commande. Il sert aux tests et à essayer une modification sans carte graphique. Un bandeau rouge « MODE SIMULATION » s'affiche sur chaque page, pour ne jamais confondre un faux résultat avec un vrai.
@@ -249,9 +275,10 @@ python -m pytest outils/atelier_ia/tests -q
 ```
 
 - Les tests lancent un vrai serveur (`atelier.py serveur --sans-interface`) dans un dossier temporaire : rien n'est écrit dans le dépôt ni dans `C:\MyGame`.
-- Ils couvrent chaque onglet (image, sol, 3D, squelette, musique, bruitage, Tout-en-un, comparaison, Galerie, tableau de bord), la file (une seule génération à la fois sur la carte, priorités, annulation, lots), l'arrêt et la reprise après coupure, la ligne de commande et la sécurité.
+- Ils couvrent chaque onglet (image, sol, 3D, squelette, musique, bruitage, Tout-en-un, comparaison, Galerie, tableau de bord), la file (une seule génération à la fois sur la carte, priorités, annulation, lots), l'arrêt et la reprise après coupure, la ligne de commande, la sécurité, et le contrôle par vision (les trois réglages, la bascule quand l'enveloppe est vide, aucun appel à l'API hors du module des crédits).
 - La vérification GitHub « Tests Atelier » les lance sur chaque PR qui touche `outils/atelier_ia/`.
 - Pour passer en simulation à la main : variable d'environnement `ATELIER_SIMULATION=1`, ou `"simulation": true` dans un `config.json` d'essai (jamais dans celui du PC). `ATELIER_SIMULATION_DELAI` règle le faux temps de calcul.
+- En simulation, le module des crédits est simulé lui aussi (aucun appel réseau, journal à part dans `<projets>\credits_simulation`), et le faux modèle de vision local n'existe que si le `config.json` d'essai contient `"simulation_vision_locale": true`. Les mots « défaut simulé » dans une description lui font trouver un défaut, « vision en panne » le font planter. `ATELIER_SIMULATION_DELAI_CONTROLE` (secondes) ralentit le faux contrôle par l'API, pour essayer un arrêt pendant un contrôle.
 - Un résultat testé en simulation est « testé », pas « validé » : l'essai avec les vrais modèles se fait sur le PC.
 
 ### Parties par IA (PartCrafter, HoloPart)

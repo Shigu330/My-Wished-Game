@@ -262,6 +262,35 @@ def planche(png):
     return png
 
 
+DEFAUT_VISION = "défaut simulé"  # ces mots dans une description : le faux modèle de vision local trouve un défaut
+
+
+PANNE_VISION = "vision en panne"  # ces mots dans une description : le faux modèle de vision local plante
+
+
+def attendre_controle():
+    """Faux temps de réponse du contrôle par l'API (ATELIER_SIMULATION_DELAI_CONTROLE, en secondes ; 0 par défaut) :
+    pour essayer ce qui se passe quand l'Atelier s'arrête pendant un contrôle."""
+    try:
+        delai = float(os.environ.get("ATELIER_SIMULATION_DELAI_CONTROLE", "0") or 0)
+    except ValueError:
+        delai = 0.0
+    if delai > 0:
+        time.sleep(delai)
+
+
+def verdict_vision(images, description=""):
+    """Faux modèle de vision local : même forme de verdict que l'API."""
+    with _sur_la_carte():
+        _attendre()
+    if PANNE_VISION in str(description):
+        raise RuntimeError("panne simulée du modèle de vision local")
+    if DEFAUT_VISION in str(description):
+        return {"ok": False, "note": 4, "defauts": ["vue face : défaut simulé (demandé par la description)"],
+                "resume": "Contrôle local simulé : un défaut."}
+    return {"ok": True, "note": 8, "defauts": [], "resume": f"Contrôle local simulé de {len(images)} image(s)."}
+
+
 def son(sortie, duree, graine=0):
     """Faux son : une note (dont la hauteur dépend de la graine) avec un fondu, en WAV 16 bits mono."""
     with _sur_la_carte():

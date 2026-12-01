@@ -2,17 +2,29 @@
 
 Bibliothèque standard seulement. Le journal est un fichier JSONL local, hors dépôt :
 une ligne par appel, avec l'usage, le modèle, les jetons et le coût en dollars.
+
+Plafonds stricts, même avec des appels en parallèle (plusieurs fils ou processus) : avant
+l'appel, le coût maximal estimé est RÉSERVÉ dans le journal sous un verrou de fichier (la
+vérification et la réservation sont un seul geste). Après la réponse, la dépense réelle
+remplace la réservation ; si l'appel échoue, la réservation est annulée.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
 import json
+import math
 import os
 import threading
+import time
+import uuid
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 _VERROU = threading.Lock()
+# Une réservation sans suite (processus tué) cesse de compter après ce délai : un appel dure
+# au plus ~16 min (3 essais de 300 s et les attentes entre eux).
+DUREE_RESERVATION = _dt.timedelta(hours=1)
 
 
 class ErreurCredits(Exception):
@@ -146,27 +158,77 @@ def lire_journal(depuis: _dt.date | None = None) -> list[dict]:
     return lignes
 
 
+@contextlib.contextmanager
+def verrou_journal():
+    """Verrou exclusif entre fils ET processus (fichier journal.verrou à côté du journal)."""
+    chemin = chemin_journal()
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    verrou = chemin.with_name(chemin.name + ".verrou")
+    with _VERROU:
+        with open(verrou, "a+b") as f:
+            if os.name == "nt":
+                import msvcrt
+                while True:
+                    try:
+                        f.seek(0)
+                        msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+                        break
+                    except OSError:
+                        time.sleep(0.05)
+                try:
+                    yield
+                finally:
+                    f.seek(0)
+                    msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
+def _ecrire(entree: dict) -> None:
+    """Ajoute une ligne au journal. À appeler sous verrou_journal()."""
+    with open(chemin_journal(), "a", encoding="utf-8") as f:
+        f.write(json.dumps(entree, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _maintenant() -> str:
+    return _dt.datetime.now().isoformat(timespec="seconds")
+
+
 def enregistrer(usage: str, modele: str, jetons: dict, lot: bool = False,
-                note: str = "", bareme: dict | None = None) -> float:
-    """Ajoute une dépense au journal et rend son coût. Sert aussi aux lots récupérés plus tard."""
+                note: str = "", bareme: dict | None = None,
+                reservation: str | None = None) -> float:
+    """Ajoute une dépense au journal et rend son coût. Avec `reservation`, la dépense réelle
+    remplace la réservation faite avant l'appel. Sert aussi aux lots récupérés plus tard."""
     bareme = bareme or charger_bareme()
     montant = cout(bareme, modele, jetons, lot)
     entree = {
-        "date": _dt.datetime.now().isoformat(timespec="seconds"),
+        "date": _maintenant(), "type": "depense",
         "usage": usage, "modele": modele, "lot": lot,
         "jetons": {k: jetons.get(k, 0) or 0 for k in (
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")},
         "cout": round(montant, 6),
         "simulation": simulation_active(),
     }
+    if reservation:
+        entree["reservation"] = reservation
     if note:
         entree["note"] = note[:200]
-    chemin = chemin_journal()
-    with _VERROU:
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-        with open(chemin, "a", encoding="utf-8") as f:
-            f.write(json.dumps(entree, ensure_ascii=False) + "\n")
+    with verrou_journal():
+        _ecrire(entree)
     return montant
+
+
+def annuler(reservation: str) -> None:
+    """L'appel n'a rien coûté (erreur avant la réponse) : la réservation ne compte plus."""
+    with verrou_journal():
+        _ecrire({"date": _maintenant(), "type": "annulation", "reservation": reservation})
 
 
 # ---------------------------------------------------------------- plafonds
@@ -177,9 +239,23 @@ def etat(bareme: dict | None = None, maintenant: _dt.datetime | None = None) -> 
     debut = debut_periode(maintenant, bareme.get("jour_renouvellement", 1))
     depenses: dict[str, float] = {}
     appels: dict[str, int] = {}
-    for e in lire_journal(debut):
-        depenses[e["usage"]] = depenses.get(e["usage"], 0.0) + float(e.get("cout", 0))
-        appels[e["usage"]] = appels.get(e["usage"], 0) + 1
+    reserve_en_cours: dict[str, float] = {}
+    lignes = lire_journal(debut)
+    closes = {e.get("reservation") for e in lignes
+              if e.get("type") in ("depense", "annulation") and e.get("reservation")}
+    limite = ((maintenant or _dt.datetime.now()) - DUREE_RESERVATION).isoformat(timespec="seconds")
+    for e in lignes:
+        genre = e.get("type", "depense")
+        if genre == "annulation":
+            continue
+        u, c = e.get("usage", "?"), float(e.get("cout", 0))
+        if genre == "reservation":
+            if e.get("id") in closes or e.get("date", "") < limite:
+                continue
+            reserve_en_cours[u] = reserve_en_cours.get(u, 0.0) + c
+        else:
+            appels[u] = appels.get(u, 0) + 1
+        depenses[u] = depenses.get(u, 0.0) + c
     usages = {}
     reserve_prise = 0.0
     for nom, u in bareme["usages"].items():
@@ -189,7 +265,8 @@ def etat(bareme: dict | None = None, maintenant: _dt.datetime | None = None) -> 
             reserve_prise += depasse
         usages[nom] = {
             "nom": u.get("nom", nom), "plafond": u["plafond"], "depense": round(d, 4),
-            "reste": round(max(0.0, u["plafond"] - d), 4), "appels": appels.get(nom, 0),
+            "reste": round(max(0.0, u["plafond"] - d), 6), "appels": appels.get(nom, 0),
+            "en_cours": round(reserve_en_cours.get(nom, 0.0), 6),
             "prioritaire": bool(u.get("prioritaire")), "actif": bool(u.get("actif", True)),
         }
     inconnus = {k: round(v, 4) for k, v in depenses.items() if k not in bareme["usages"]}
@@ -202,9 +279,9 @@ def etat(bareme: dict | None = None, maintenant: _dt.datetime | None = None) -> 
         "credit_mensuel": bareme.get("credit_mensuel"),
         "plafond_global": bareme["plafond_global"],
         "depense_totale": round(total, 4),
-        "reste_global": round(max(0.0, bareme["plafond_global"] - total), 4),
-        "reserve": {"montant": bareme.get("reserve", 0), "prise": round(reserve_prise, 4),
-                    "reste": round(max(0.0, bareme.get("reserve", 0) - reserve_prise), 4)},
+        "reste_global": round(max(0.0, bareme["plafond_global"] - total), 6),
+        "reserve": {"montant": bareme.get("reserve", 0), "prise": round(reserve_prise, 6),
+                    "reste": round(max(0.0, bareme.get("reserve", 0) - reserve_prise), 6)},
         "usages": usages,
         "usages_inconnus": inconnus,
     }
@@ -224,9 +301,26 @@ def disponible(usage: str, bareme: dict | None = None, e: dict | None = None) ->
 
 
 def verifier(usage: str, estimation: float, bareme: dict | None = None) -> None:
-    """Lève PlafondAtteint si l'appel (coût maximal estimé) ne tient pas dans ce qui reste."""
+    """Lève PlafondAtteint si l'appel (coût maximal estimé) ne tient pas dans ce qui reste.
+    Ne réserve rien : pour un appel, utiliser reserver()."""
     bareme = bareme or charger_bareme()
-    e = etat(bareme)
+    _controler(usage, estimation, bareme, etat(bareme))
+
+
+def reserver(usage: str, estimation: float, bareme: dict | None = None) -> str:
+    """Vérifie ET réserve le coût maximal estimé, en un seul geste sous verrou de fichier.
+    Rend l'identifiant de la réservation (à passer à enregistrer() ou annuler()).
+    Lève PlafondAtteint si l'appel ne tient pas dans ce qui reste."""
+    bareme = bareme or charger_bareme()
+    ident = uuid.uuid4().hex
+    with verrou_journal():
+        _controler(usage, estimation, bareme, etat(bareme))
+        _ecrire({"date": _maintenant(), "type": "reservation", "id": ident, "usage": usage,
+                 "cout": math.ceil(estimation * 1e6) / 1e6, "simulation": simulation_active()})
+    return ident
+
+
+def _controler(usage: str, estimation: float, bareme: dict, e: dict) -> None:
     if not e["actif"]:
         raise PlafondAtteint(usage, "Crédits API coupés (bareme.json actif=false ou fichier ARRET).")
     if usage not in bareme["usages"]:
@@ -234,7 +328,7 @@ def verifier(usage: str, estimation: float, bareme: dict | None = None) -> None:
     if not bareme["usages"][usage].get("actif", True):
         raise PlafondAtteint(usage, f"Usage coupé dans le barème : {usage}.")
     reste = disponible(usage, bareme, e)
-    if estimation > reste:
+    if estimation > reste - 1e-6:
         raise PlafondAtteint(
             usage, f"Plafond atteint pour « {e['usages'][usage]['nom']} » : il reste "
                    f"{reste:.2f} $, l'appel peut coûter jusqu'à {estimation:.2f} $.")
