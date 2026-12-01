@@ -1,0 +1,153 @@
+# Atelier IA
+
+L'Atelier IA est un site local, en français (http://127.0.0.1:7860), qui génère sur la carte graphique du PC, sans connexion :
+
+- images ;
+- textures de sol ;
+- modèles 3D, avec squelette et animations ;
+- musiques et bruitages ;
+- sujets complets « Tout-en-un ».
+
+Une seule file de travaux sert tout le monde : la page, l'API, la ligne de commande, les sessions Claude et les lots. La carte ne fait qu'un travail à la fois.
+
+Le raccourci **Atelier IA** du Bureau démarre le serveur s'il ne tourne pas. Il ouvre ensuite une nouvelle fenêtre Firefox. Le serveur s'arrête seul au bout de 10 minutes quand rien ne se passe : pas de page ouverte, pas d'appel d'API, pas de travail.
+
+## Organisation du code
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `atelier.py` | Point d'entrée : le serveur (sans argument), ou la ligne de commande (sous-commandes, voir « Pour Claude »). |
+| `config.json` | Tous les chemins. Aucun chemin n'est écrit en dur dans le code. Le jeton Hugging Face n'y est jamais : seulement le chemin de son fichier. |
+| `modeles.json` | Registre des modèles d'IA : nom, type, licence, venv, VRAM, temps moyen mesuré, recommandé, forces. Pour ajouter un modèle, on ajoute une entrée. |
+| `noyau/` | `config` (configuration), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique), `materiel` (VRAM, réglage automatique), `outils`. |
+| `travaux/` | Une fonction par type de demande : `image` (image, sol), `modele3d` (3D, squelette, finition), `audio` (musique, bruitage), `tout_en_un`. |
+| `web/` | `api` (API JSON `/api`), `galerie`, `pages` (Tout-en-un, comparaison, documents, visionneuse), `tableau` (tableau de bord), `interface` (onglets Gradio). |
+| `statique/` | Pages HTML (`galerie`, `tableau`, `tout_en_un`, `comparaison`), `model-viewer.min.js` (Google, Apache 2.0) et icône. |
+| `orientations.py`, `boites.py`, `vues_orientees.py` | Axe avant de chaque modèle (pour que les deux vues de la Galerie regardent pareil), boîtes de cadrage, rendus de contrôle. |
+| `finition/` | Finition jeu (Blender, processeur seulement) et rapport de performance par modèle. La finition réduit les polygones, cuit les normales, fait les LOD, enlève l'éclairage cuit, harmonise les couleurs et met les textures à la bonne taille. |
+| `parties/` | Découpe en parties dans Blender, sans IA : yeux, sabots, bois ou cornes séparés, chacun avec son matériau. |
+| `installation/` | `installer.ps1` : vérifie les prérequis, recrée les venvs, le code des outils et les extensions, retélécharge les poids et recrée les raccourcis. `exporter.ps1` : archive pour un autre PC. On y trouve aussi les requirements figés, `poids.json` (révisions figées) et nos correctifs. |
+| `externes/` | Scripts d'appui que l'Atelier appelle à leur place d'origine. `installer.ps1` les y remet. |
+
+### Projets
+
+Un projet est choisi en haut de la page.
+
+- **Pacte de Cendre** est le projet par défaut. Ses fichiers restent dans `nuit_3d\`.
+- **Essais libres** est toujours présent. Il sert aux tests sans rapport avec le jeu, avec des styles neutres.
+- Les autres projets sont créés avec « Nouveau projet ».
+
+Chaque projet a ses propres résultats, prompts, galerie, validation et historique. La file reste commune, et chaque demande porte l'étiquette de son projet.
+
+### Modèles
+
+Chaque onglet propose le choix du modèle. Le modèle **recommandé** est présélectionné, avec ses forces, son temps et sa VRAM. **Comparer** lance la même demande sur plusieurs modèles, l'un après l'autre. La page `/comparaison/<id>` les montre côte à côte, avec un bouton « Garder celui-ci ».
+
+## Installation sur un autre PC
+
+1. Copier ce dossier dans `<local>\atelier`, et régler les chemins dans `config.json`.
+2. Vérifier les prérequis : `powershell -ExecutionPolicy Bypass -File installation\installer.ps1 -Verifier`. Le script donne les liens officiels de Python, du pilote NVIDIA, de CUDA 12.8, des Build Tools et de Blender.
+3. Lancer `installer.ps1` sans option. Comptez beaucoup de téléchargements : environ 60 Go de poids.
+
+## Pour Claude
+
+Cette section est pour une future session Claude qui doit se servir de l'Atelier sans rien redécouvrir.
+
+**Règles :**
+- Toujours passer par l'API ou la CLI, qui alimentent la file unique. Ne jamais lancer un modèle à la main pendant que l'Atelier tourne : un seul travail sur la carte à la fois.
+- Les demandes venues de Claude portent l'origine « Claude ». Elles sont visibles dans la file et sur le tableau de bord.
+- Ne jamais écrire ni afficher le jeton Hugging Face.
+- Ne rien mettre dans le jeu sans l'accord de jonathan. La Galerie et la validation servent à ça.
+
+### Ligne de commande
+
+`atelier.py` n'utilise que la bibliothèque standard, donc n'importe quel Python convient. Il démarre le serveur en arrière-plan s'il ne répond pas. Toutes les sorties sont en JSON, et `--lisible` les indente.
+
+```
+python atelier.py sante
+python atelier.py projets
+python atelier.py modeles --type modele3d
+python atelier.py demande image --description "un blaireau roux, style anime" --projet essais_libres --attendre
+python atelier.py demande modele3d --description "un hérisson brun" --modele spar3d --param squelette=raccoon --attendre
+python atelier.py demande modele3d --description "un hérisson brun" --comparer spar3d,triposg
+python atelier.py demande bruitage --description "a wooden chest lid creaking open" --duree 2 --attendre
+python atelier.py demande musique --description "forêt souterraine paisible, flûte et harpe" --duree 60
+python atelier.py plan --nature animal --mouvement quadrupede --taille petit --element feu --description "un renard de braise"
+python atelier.py demande tout-en-un --nature animal --mouvement quadrupede --taille petit --element feu --etage 4 --description "un renard de braise aux yeux d'ambre" --attendre
+python atelier.py demande tout-en-un --reprendre tout_2026-12-01_10-58-34 --etapes icone
+python atelier.py lot demandes.json --attendre
+python atelier.py lot C:\MyGame\essais_ia\nuit_3d\file_nuit.json
+python atelier.py file
+python atelier.py etat <id> --attendre
+python atelier.py annuler <id>
+python atelier.py galerie --type créature --statut a_refaire
+python atelier.py validation --statut valide
+python atelier.py prompts --projet essais_libres
+python atelier.py prompts --projet essais_libres --mettre nouveaux_prompts.json
+```
+
+Notes sur ces commandes :
+- `--attendre` affiche l'avancement sur la sortie d'erreur, puis le JSON final, avec les chemins des résultats.
+- `demande tout-en-un --reprendre … --etapes icone` refait seulement une étape. Les étapes qui en dépendent sont refaites aussi.
+- `lot …\file_nuit.json` convertit les sujets restants de l'ancienne file de nuit en demandes de la file unique, avec l'origine « nuit ».
+
+### API (même serveur, JSON)
+
+| Méthode et chemin | Effet |
+|---|---|
+| `GET /api/sante` | L'Atelier répond ; nombre de demandes en attente. |
+| `GET /api/projets` · `POST /api/projets {nom, description}` | Liste des projets · nouveau projet. |
+| `GET /api/modeles?type=image` | Registre des modèles, le recommandé en premier, avec `etiquette`. |
+| `POST /api/demandes` | Une demande (format ci-dessous). Rend `{id}`, ou `{comparaison, ids, page}` si `comparer` est donné. |
+| `POST /api/tout_en_un/plan {criteres}` | Plan Tout-en-un proposé. Rien n'est lancé. |
+| `GET /api/file?projet=` | File : en cours, en attente (avec `fin_estimee_s`), terminées. |
+| `GET /api/demandes/<id>` | État, `etape`, `progression`, `resultat` (chemins), `cle_galerie`. |
+| `DELETE /api/demandes/<id>` | Annule une demande en attente. |
+| `GET /api/comparaisons/<groupe>` · `POST …/garder {id}` | Résultats côte à côte · garder un résultat : il est validé, les autres sont rejetés. |
+| `GET /api/galerie?projet&type&statut&texte&etage&outil&trop_lourd` | Éléments de la Galerie, avec statut, note et rapport de performance. |
+| `GET /api/validation?projet&statut` · `POST /api/validation {projet, cle, statut, note}` | Choix et notes de jonathan · poser un statut. |
+| `GET /api/prompts?projet=` · `PUT /api/prompts?projet=` | Styles de prompt du projet. |
+
+Format d'une demande :
+
+```json
+{"type": "modele3d", "projet": "pacte_de_cendre", "modele": "spar3d", "origine": "Claude",
+ "titre": "hérisson", "params": {"description": "un hérisson brun", "squelette": "raccoon",
+ "hauteur": 0.4, "finition": true}}
+```
+
+Les types de demande et leurs paramètres :
+
+- **image** : `description`, `format` (carre, paysage, portrait, icone), `nombre`, `eviter`, `prompt_brut`, `graine`.
+- **sol** : `description`, `palette`, `froid`.
+- **modele3d** : `description` ou `image` (chemin) ; `squelette` (fox, wolf, stag, deer, raccoon, bull ou vide) ; `modele_squelette` ; `modele_image` ; `categorie` (creature, decor, objet, boss, legendaire) ; `hauteur` ; `finition` (vrai par défaut) ; `etage`.
+- **squelette** : `glb`, `squelette`.
+- **musique** : `description`, `ambiance`, `duree`, `bouclable`.
+- **bruitage** : `description` (en anglais, c'est mieux), `duree`.
+- **tout_en_un** : `criteres` = `{nature, mouvement, taille, element, etage, description}`. Valeurs possibles :
+  - `nature` : humain, animal, elementaire, plante, objet ;
+  - `mouvement` : bipede, quadrupede, volant, nageur, rampant, immobile ;
+  - `taille` : petit, moyen, grand, gigantesque.
+
+  On peut ajouter `plan_modifie` (par exemple `{"squelette": ""}`). Ou bien `reprendre` et `etapes` pour refaire une partie.
+
+Statuts de validation : `validé`, `rejeté`, `à refaire`, `à juger`. La CLI accepte aussi `valide`, `rejete` et `a_refaire`.
+
+Clés de Galerie :
+- `3d:<id>` (modèles, Tout-en-un) ;
+- `image:<fichier>` ;
+- `sol:…` ;
+- `audio:<fichier>` ;
+- `comparatif:<sujet>_<chaine>` ;
+- `concept:…` et `portrait:…`.
+
+### Où sont les fichiers
+
+- Résultats d'un projet : le champ `resultats` de `GET /api/projets`.
+- Pour Pacte de Cendre :
+  - résultats : `nuit_3d\atelier\` ;
+  - modèles de la Galerie : `nuit_3d\modeles\` (et `catalogue.json`) ;
+  - sons : `nuit_3d\audio\` ;
+  - validation : `nuit_3d\validation.json`.
+- File et historique : `<projets>\file.json` et `<projets>\<id>\historique.json`.
+- Axe avant des modèles : `nuit_3d\orientations.json`. Les corrections faites à la main dans la Galerie vont dans `orientations_manuelles.json`.

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tableau de bord — Atelier IA</title>
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060;--v:#5bb37a;--r:#d05a52;--a:#e0a940}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",sans-serif}
+main{max-width:1280px;margin:auto;padding:14px 18px 40px}
+h1{font-size:22px;margin:4px 0 2px;color:var(--or)} .sous{color:var(--doux);margin-bottom:14px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+section{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px}
+section.large{grid-column:1/-1}
+h2{font-size:16px;margin:0 0 8px;color:var(--or)}
+table{width:100%;border-collapse:collapse;font-size:13.5px} td{padding:3px 6px;border-top:1px solid var(--trait);vertical-align:top}
+.etat{white-space:nowrap}.e-fini{color:var(--v)}.e-échec{color:var(--r)}.e-en.cours,.e-en{color:var(--or)}
+.origine{font-size:11px;padding:1px 6px;border-radius:8px;background:#38424e;color:#cfd6de}.origine.Claude{background:#5a4a8a}
+.compteurs{display:flex;gap:10px;flex-wrap:wrap}.compteurs div{background:#2f3640;border-radius:8px;padding:8px 12px;min-width:90px}
+.compteurs b{display:block;font-size:22px}.v b{color:var(--v)}.r b{color:var(--r)}.a b{color:var(--a)}
+.liens{display:flex;flex-wrap:wrap;gap:8px} .liens a,.liens button{background:#323a45;color:var(--texte);border:1px solid var(--trait);
+ border-radius:8px;padding:6px 10px;text-decoration:none;cursor:pointer;font:inherit}.liens a:hover,.liens button:hover{border-color:var(--or)}
+.dossier{margin:8px 0 12px}.dossier small{color:var(--doux)}.vignettes{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.vignettes img{height:84px;border-radius:6px;border:1px solid var(--trait)}
+.modeles{display:flex;flex-wrap:wrap;gap:6px}.modeles a{font-size:13px;background:#2f3640;color:var(--texte);padding:3px 8px;border-radius:6px;text-decoration:none}
+ul{margin:4px 0;padding-left:18px} a{color:var(--or)} .note{color:var(--doux);font-size:13px}
+.erreur{color:var(--r)}
+</style></head>
+<body><main>
+<h1 id="titre">Tableau de bord</h1><div class="sous" id="sous"></div>
+<div class="grille" id="grille"></div>
+</main>
+<script>
+const projet = new URLSearchParams(location.search).get('projet') || '';
+const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const duree = s => s == null ? '' : s < 90 ? `~${Math.round(s)} s` : `~${Math.round(s / 60)} min`;
+const rendu = {
+  file: s => `<table>${s.travaux.map(t => `<tr><td class="etat e-${t.etat.split(' ')[0]}">${echap(t.etat)}</td><td>${echap(t.type)}</td>
+     <td>${echap(t.titre)}${t.etape ? `<br><span class="note">${echap(t.etape)}</span>` : ''}${t.message ? `<br><span class="note">${echap(t.message)}</span>` : ''}</td>
+     <td><span class="origine ${echap(t.origine)}">${echap(t.origine)}</span></td><td class="note">${t.etat.startsWith('en') ? duree(t.fin_estimee_s) : ''}</td></tr>`).join('') || '<tr><td>La file est vide.</td></tr>'}</table>`,
+  validation: s => `<div class="compteurs"><div class="v"><b>${s.compteurs['validé'] || 0}</b>validés</div><div class="r"><b>${s.compteurs['rejeté'] || 0}</b>rejetés</div>
+     <div class="a"><b>${s.compteurs['à refaire'] || 0}</b>à refaire</div></div>
+     ${s.notes.length ? '<p class="note">Dernières notes :</p><ul>' + s.notes.map(n => `<li><b>${echap(n.cle)}</b> (${echap(n.statut)}) : ${echap(n.note)}</li>`).join('') + '</ul>' : ''}`,
+  galerie: s => `<div class="liens">${s.liens.map(l => `<a href="/galerie?projet=${encodeURIComponent(projet)}&${encodeURI(l.filtre)}" target="galerie">${echap(l.titre)}</a>`).join('')}</div>`,
+  captures: s => s.dossiers.map(d => `<div class="dossier"><b>${echap(d.dossier)}</b> <small>${d.nombre} images · ${echap(d.date)}</small>
+     <div class="vignettes">${d.images.map(i => `<a href="${i.plein}&projet=${encodeURIComponent(projet)}" target="_blank" title="${echap(i.nom)}"><img loading="lazy" src="${i.vignette}&projet=${encodeURIComponent(projet)}"></a>`).join('')}</div></div>`).join('') || '<p class="note">Aucun dossier de captures trouvé.</p>',
+  modeles_jeu: s => `<div class="modeles">${s.modeles.map(m => `<a href="${m.voir}" target="_blank" title="${echap(m.fichier)}">${echap(m.nom)}</a>`).join('')}</div>`,
+  documents: s => `<ul>${s.documents.map(d => `<li><a href="${d.url}" target="_blank">${echap(d.titre)}</a></li>`).join('')}</ul>`,
+  liens: s => `<div class="liens">${s.liens.map(l => `<button ${l.existe ? '' : 'disabled title="introuvable"'} onclick="ouvrir(${s.index},${l.index})">${echap(l.titre)}</button>`).join('')}</div>`,
+};
+async function ouvrir(section, index) {
+  await fetch('/tableau/ouvrir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet, section, index})});
+}
+async function charger() {
+  const d = await (await fetch('/tableau/donnees?projet=' + encodeURIComponent(projet))).json();
+  document.getElementById('titre').textContent = 'Tableau de bord — ' + d.projet.nom;
+  document.getElementById('sous').textContent = d.projet.description;
+  document.getElementById('grille').innerHTML = d.sections.map(s =>
+    `<section class="${['captures', 'file', 'modeles_jeu'].includes(s.type) ? 'large' : ''}"><h2>${echap(s.titre)}</h2>${s.erreur ? `<p class="erreur">${echap(s.erreur)}</p>` : (rendu[s.type] || (() => ''))(s)}</section>`).join('');
+}
+charger(); setInterval(charger, 15000);
+</script></body></html>

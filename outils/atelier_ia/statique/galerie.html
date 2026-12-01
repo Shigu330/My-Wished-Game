@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Galerie — Atelier IA</title>
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+  :root { --fond:#1b1f24; --carte:#262c33; --texte:#e9e6df; --doux:#9aa3ad; --or:#c9a961; --vert:#5fae6e; --rouge:#c4554d; --jaune:#d6a640; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", sans-serif; background:var(--fond); color:var(--texte); }
+  header { position:sticky; top:0; z-index:5; background:#151a1f; padding:10px 14px; border-bottom:1px solid #333; }
+  h1 { margin:0 0 6px; font-size:18px; color:var(--or); }
+  .filtres { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  select, input[type=search] { background:#232a31; color:var(--texte); border:1px solid #3a434d; border-radius:6px; padding:5px 8px; }
+  .compteur span { margin-right:12px; font-size:14px; }
+  .compteur .v { color:var(--vert); } .compteur .r { color:var(--rouge); } .compteur .a { color:var(--jaune); }
+  #grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; padding:12px; }
+  .el { background:var(--carte); border-radius:8px; overflow:hidden; cursor:pointer; border:2px solid transparent; }
+  .el:hover { border-color:var(--or); }
+  .el img { width:100%; aspect-ratio:1; object-fit:contain; background:#fff; display:block; }
+  .el .son { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:56px; background:#2f3640; }
+  .el .t { padding:6px 8px; font-size:13px; }
+  .el .t small { color:var(--doux); display:block; }
+  .pastille { float:right; font-size:11px; padding:1px 6px; border-radius:9px; background:#3a424b; }
+  .pastille.validé { background:var(--vert); } .pastille.rejeté { background:var(--rouge); } .pastille.à\ refaire { background:var(--jaune); color:#222; }
+  #fenetre { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; z-index:10; }
+  #boite { position:absolute; inset:3% 3%; background:#20262c; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+  #boite .haut { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; border-bottom:1px solid #333; }
+  #boite .corps { flex:1; display:flex; gap:10px; padding:10px; min-height:0; }
+  .vue { flex:1; display:flex; flex-direction:column; background:#cfd6c8; border-radius:8px; overflow:hidden; min-width:0; }
+  .vue .etiquette { background:#2a3038; padding:4px 8px; font-size:13px; }
+  model-viewer { display:block; width:100%; height:100%; flex:1; }
+  .vue img.plein { width:100%; flex:1; object-fit:contain; min-height:0; }
+  #cote { width:300px; display:flex; flex-direction:column; gap:8px; overflow:auto; }
+  #cote img { width:100%; border-radius:6px; background:#fff; }
+  button { background:#38424d; color:var(--texte); border:0; border-radius:6px; padding:7px 10px; cursor:pointer; font-size:14px; }
+  button:hover { filter:brightness(1.2); }
+  .bv { background:var(--vert); } .br { background:var(--rouge); } .ba { background:var(--jaune); color:#222; }
+  textarea { width:100%; height:70px; background:#232a31; color:var(--texte); border:1px solid #3a434d; border-radius:6px; }
+  .rangee { display:flex; gap:6px; flex-wrap:wrap; }
+  #vide { padding:30px; color:var(--doux); }
+  .perf { font-size:11px; padding:1px 6px; border-radius:9px; margin-right:4px; color:#fff; }
+  .perf.vert { background:#3c7d4c; } .perf.orange { background:#b7791f; } .perf.rouge { background:#a33a33; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Galerie — tout ce qui a été produit</h1>
+  <div class="filtres">
+    <select id="f-type"><option value="">Tous les types</option></select>
+    <select id="f-etage"><option value="">Tous les étages</option></select>
+    <select id="f-outil"><option value="">Tous les outils</option></select>
+    <select id="f-statut"><option value="">Tous les statuts</option><option>à juger</option><option>validé</option><option>rejeté</option><option>à refaire</option></select>
+    <input type="search" id="f-texte" placeholder="Chercher un nom…">
+    <label style="font-size:13px" title="Modèles 3D au-dessus du budget de leur catégorie (triangles ou mémoire)"><input type="checkbox" id="f-lourd"> trop lourd</label>
+    <div class="compteur" id="compteur"></div>
+  </div>
+</header>
+<div id="grille"></div>
+<div id="vide" hidden>Rien ne correspond à ces filtres.</div>
+
+<div id="fenetre"><div id="boite">
+  <div class="haut"><b id="titre"></b><span><button id="precedent">◀ Précédent</button> <button id="suivant">Suivant ▶</button> <button id="fermer">Fermer ✕</button></span></div>
+  <div class="corps">
+    <div class="vue" id="vue-nouveau"><div class="etiquette" id="etiq-nouveau">Nouveau</div><div id="zone-nouveau" style="flex:1;display:flex;min-height:0"></div></div>
+    <div class="vue" id="vue-actuel"><div class="etiquette">Actuel du jeu</div><div id="zone-actuel" style="flex:1;display:flex;min-height:0"></div></div>
+    <div id="cote">
+      <div class="rangee" id="boutons-vue">
+        <button data-orbite="30deg 70deg auto">3/4 avant</button><button data-orbite="0deg 75deg auto">Face</button><button data-orbite="180deg 75deg auto">Dos</button>
+        <button data-orbite="90deg 75deg auto">Profil</button><button data-orbite="0deg 5deg auto">Dessus</button><button id="recadrer">Recadrer</button>
+        <label style="font-size:13px"><input type="checkbox" id="sync" checked> synchroniser les deux vues</label>
+      </div>
+      <div class="rangee" id="boutons-orient" style="font-size:13px">Avant du nouveau :
+        <button data-tour="90" title="Tourner le nouveau modèle d'un quart de tour vers la gauche (enregistré)">↺ 90°</button>
+        <button data-tour="-90" title="Tourner d'un quart de tour vers la droite (enregistré)">↻ 90°</button>
+        <button data-tour="180" title="Demi-tour (enregistré)">180°</button> <span id="orient-info" style="color:var(--doux)"></span></div>
+      <div id="parties" style="font-size:13px"></div>
+      <div id="infos"></div>
+      <img id="reference" alt="">
+      <div><b>Ton avis</b></div>
+      <div class="rangee"><button class="bv" data-s="validé">Valider</button><button class="br" data-s="rejeté">Rejeter</button>
+        <button class="ba" data-s="à refaire">À refaire</button><button data-s="à juger">Effacer</button></div>
+      <textarea id="note" placeholder="Note (facultatif) : ce qui ne va pas, ce qu'il faudrait changer…"></textarea>
+      <div id="enregistre" style="color:var(--doux);font-size:13px"></div>
+      <div style="font-size:12px;color:var(--doux)">Raccourcis : V valider · R rejeter · A à refaire · ← → précédent/suivant · Ctrl+Entrée dans la note = valider</div>
+      <details id="bloc-prompt"><summary><b>Ce qui l'a produit</b> (prompt modifiable)</summary>
+        <div id="reglages" style="font-size:13px;color:var(--doux);margin:4px 0"></div>
+        <textarea id="prompt" style="height:140px"></textarea>
+        <button id="relancer">Relancer avec ce prompt (nouvelle version)</button>
+        <div id="relance-msg" style="font-size:13px;color:var(--doux)"></div>
+      </details>
+      <div id="versions"></div>
+    </div>
+  </div>
+</div></div>
+
+<script type="module" src="/statique/model-viewer.min.js"></script>
+<script>
+let tous = [], visibles = [], courant = -1;
+const $ = id => document.getElementById(id);
+const URLP = new URLSearchParams(location.search);
+const PROJET = URLP.get('projet') || '';  // la Galerie montre le projet choisi en haut de l'Atelier
+
+async function charger() {
+  tous = await (await fetch('/galerie/donnees?projet=' + encodeURIComponent(PROJET))).json();
+  const remplir = (sel, valeurs) => { for (const v of [...new Set(valeurs)].filter(x => x !== '' && x !== undefined).sort()) { const o = document.createElement('option'); o.value = o.textContent = v; sel.appendChild(o); } };
+  remplir($('f-type'), tous.map(e => e.type));
+  remplir($('f-etage'), tous.map(e => e.etage === '' ? '' : 'Étage ' + e.etage));
+  remplir($('f-outil'), tous.map(e => e.outil));
+  // Filtres passés dans l'adresse (liens du tableau de bord) : ?type=…&statut=…
+  if (URLP.get('type')) $('f-type').value = URLP.get('type');
+  if (URLP.get('statut')) $('f-statut').value = URLP.get('statut');
+  if (URLP.get('lourd')) $('f-lourd').checked = true;
+  filtrer();
+}
+
+function compter() {
+  const n = s => tous.filter(e => e.statut === s).length;
+  $('compteur').innerHTML = `<span>${tous.length} éléments</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
+}
+
+function filtrer() {
+  const t = $('f-type').value, e = $('f-etage').value, o = $('f-outil').value, s = $('f-statut').value, q = $('f-texte').value.toLowerCase();
+  const lourd = $('f-lourd').checked;
+  visibles = tous.filter(x => (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  const g = $('grille'); g.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  visibles.forEach((x, i) => {
+    const d = document.createElement('div'); d.className = 'el';
+    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
+      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small></div>`;
+    d.onclick = () => ouvrir(i);
+    frag.appendChild(d);
+  });
+  g.appendChild(frag);
+  $('vide').hidden = visibles.length > 0;
+  compter();
+}
+
+// Orientation : chaque modèle est tourné (attribut orientation de model-viewer = roulis, tangage, lacet ; appliqué
+// autour de l'origine du modèle, d'abord X puis Y) pour regarder +Z comme dans le jeu. L'axe avant est pré-calculé
+// (orientations.py : modeles.json pour le jeu, squelette, ou silhouette calée sur l'image) ou corrigé à la main.
+function tourner(p, o) {
+  const t = (o ? o.tangage : 0) * Math.PI / 180, l = (o ? o.lacet : 0) * Math.PI / 180;
+  const y1 = p[1] * Math.cos(t) - p[2] * Math.sin(t), z1 = p[1] * Math.sin(t) + p[2] * Math.cos(t);
+  return [p[0] * Math.cos(l) + z1 * Math.sin(l), y1, -p[0] * Math.sin(l) + z1 * Math.cos(l)];
+}
+function orienter(mv, o) {
+  mv.orient = o || {tangage: 0, lacet: 0, source: 'défaut'};
+  mv.setAttribute('orientation', `0deg ${mv.orient.tangage}deg ${mv.orient.lacet}deg`);
+  if (mv.boiteBrute) {
+    // Boîte tournée : on tourne les 8 coins et on reprend la boîte qui les contient.
+    const [cx, cy, cz, tx, ty, tz] = mv.boiteBrute, pts = [];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) pts.push(tourner([cx + a * tx / 2, cy + b * ty / 2, cz + c * tz / 2], mv.orient));
+    const mn = [0, 1, 2].map(k => Math.min(...pts.map(q => q[k]))), mx = [0, 1, 2].map(k => Math.max(...pts.map(q => q[k])));
+    mv.boite = {c: [0, 1, 2].map(k => (mn[k] + mx[k]) / 2), t: [0, 1, 2].map(k => mx[k] - mn[k])};
+  }
+}
+function vueModele(src, anime, serre, boite, orient) {
+  const mv = document.createElement('model-viewer');
+  mv.setAttribute('src', src); mv.setAttribute('camera-controls', ''); mv.setAttribute('touch-action', 'pan-y');
+  mv.setAttribute('shadow-intensity', '0.6'); mv.setAttribute('exposure', '1.0'); mv.setAttribute('interaction-prompt', 'none');
+  mv.dataset.rayon = 'auto';
+  mv.setAttribute('camera-orbit', '30deg 70deg 105%');
+  mv.setAttribute('min-camera-orbit', 'auto auto 2%');
+  mv.boiteBrute = boite || null; mv.boite = null;
+  orienter(mv, orient);
+  mv.addEventListener('load', () => { recadrer(mv); listerParties(mv); });
+  if (anime) { mv.setAttribute('autoplay', ''); mv.setAttribute('animation-name', 'AnimalArmature|Idle'); }
+  return mv;
+}
+
+// Cadrage commun : vue 3/4 avant (30° à droite de l'avant, 70° depuis le haut), même angle pour les deux modèles ;
+// la distance dépend de la taille réelle du corps (boîte Blender), le modèle remplit environ 80 % du cadre.
+async function recadrer(mv) {
+  if (mv.availableAnimations && mv.availableAnimations.length) { mv.play(); }
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await new Promise(r => setTimeout(r, 150));
+  if (mv.boite) {
+    const [cx, cy, cz] = mv.boite.c, r = Math.max(...mv.boite.t) / 2;
+    const d = r / Math.tan(15 * Math.PI / 180) * 1.25;
+    mv.fieldOfView = '30deg';
+    mv.cameraTarget = `${cx}m ${cy}m ${cz}m`;
+    mv.cameraOrbit = `30deg 70deg ${d}m`;
+    mv.minCameraOrbit = `auto auto ${d * 0.02}m`;
+    mv.dataset.distance = d + 'm';
+  } else {
+    await mv.updateFraming();
+    mv.cameraTarget = 'auto auto auto';
+    mv.cameraOrbit = '30deg 70deg 105%';
+    mv.dataset.distance = '105%';
+  }
+  mv.jumpCameraToGoal();
+}// Modèles par parties : une case par matériau (chaque partie a le sien) pour la cacher ou la montrer.
+function listerParties(mv) {
+  if (mv.parentElement.id !== 'zone-nouveau') return;
+  const mats = (mv.model && mv.model.materials) || [];
+  const zone = $('parties');
+  if (mats.length < 2) { zone.innerHTML = ''; return; }
+  zone.innerHTML = '<b>Parties</b> : ' + mats.map((m, i) => `<label style="margin-right:8px"><input type="checkbox" checked data-i="${i}"> ${m.name || 'partie ' + (i + 1)}</label>`).join('');
+  zone.querySelectorAll('input').forEach(c => c.onchange = () => {
+    const m = mats[+c.dataset.i];
+    const f = m.pbrMetallicRoughness.baseColorFactor;
+    m.setAlphaMode(c.checked ? 'OPAQUE' : 'BLEND');
+    m.pbrMetallicRoughness.setBaseColorFactor([f[0], f[1], f[2], c.checked ? 1 : 0]);
+  });
+}
+let synchro = false;
+function lier(a, b) {
+  if (!a || !b) return;
+  const copier = (de, vers) => () => {
+    // Même rotation des deux côtés (les deux modèles regardent +Z) ; la distance garde le rapport de taille de chacun.
+    if (synchro) return; synchro = true; const o = de.getCameraOrbit();
+    const k = (parseFloat(vers.dataset.distance) || 1) / (parseFloat(de.dataset.distance) || 1);
+    const r = (de.dataset.distance || '').endsWith('m') && (vers.dataset.distance || '').endsWith('m') ? `${o.radius * k}m` : 'auto';
+    vers.cameraOrbit = `${o.theta}rad ${o.phi}rad ${r}`; vers.jumpCameraToGoal(); synchro = false; };
+  a.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction' && $('sync').checked) copier(a, b)(); });
+  b.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction' && $('sync').checked) copier(b, a)(); });
+}
+
+function ouvrir(i) {
+  courant = i; const x = visibles[i]; if (!x) return;
+  $('fenetre').style.display = 'block';
+  $('titre').textContent = `${x.titre} — ${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''}`;
+  const zn = $('zone-nouveau'), za = $('zone-actuel'); zn.innerHTML = ''; za.innerHTML = ''; $('parties').innerHTML = '';
+  let mvn = null, mva = null;
+  if (x.glb) { mvn = vueModele(x.glb, x.anime, x.anime, x.boite, x.orient); zn.appendChild(mvn); }
+  else if (x.audio) { zn.innerHTML = `<div style="margin:auto;text-align:center;color:#222"><div style="font-size:80px">♪</div><audio controls autoplay ${x.extra.startsWith('musique') ? 'loop' : ''} src="${x.audio}"></audio></div>`; }
+  else if (x.extra) { zn.innerHTML = `<img class="plein" src="${x.extra}">`; }
+  $('etiq-nouveau').textContent = 'Nouveau — ' + x.outil;
+  if (x.actuel) { mva = vueModele(x.actuel, false, false, x.boite_actuel, x.orient_actuel); za.appendChild(mva); $('vue-actuel').style.display = 'flex'; }
+  else { $('vue-actuel').style.display = 'none'; }
+  lier(mvn, mva);
+  $('boutons-vue').style.display = x.glb ? 'flex' : 'none';
+  $('boutons-orient').style.display = x.glb ? 'flex' : 'none';
+  const so = o => o ? `${o.source}, lacet ${Math.round(o.lacet)}°` : '?';
+  $('orient-info').textContent = x.glb ? `(nouveau : ${so(x.orient)}${x.actuel ? ' · actuel : ' + so(x.orient_actuel) : ''})` : '';
+  $('infos').innerHTML = `<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Page Tout-en-un complète (sons, icône, carte, animations)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
+  $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
+  $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;
+  $('bloc-prompt').style.display = x.prompt ? 'block' : 'none';
+  $('prompt').value = x.prompt || ''; $('relance-msg').textContent = '';
+  $('reglages').innerHTML = `Modèle : ${x.modele || '?'} · graine : ${x.graine || '?'}${x.chaine ? ' · chaîne 3D : ' + x.chaine : ''}`;
+  const vs = x.versions || [];
+  $('versions').innerHTML = vs.length ? '<b>Nouvelles versions</b> (cliquer pour comparer à droite) :<br>' + vs.map((v, k) => `<button data-v="${k}">version ${k + 2}</button>`).join(' ') : '';
+  $('versions').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const v = vs[+b.dataset.v]; const za = $('zone-actuel'); za.innerHTML = '';
+    const mv = vueModele(v.glb, v.anime, false, v.boite, v.orient); za.appendChild(mv); $('vue-actuel').style.display = 'flex';
+    document.querySelector('#vue-actuel .etiquette').textContent = 'Version ' + (+b.dataset.v + 2);
+    lier(document.querySelector('#zone-nouveau model-viewer'), mv);
+  });
+  document.querySelector('#vue-actuel .etiquette').textContent = 'Actuel du jeu';
+}
+
+document.querySelectorAll('#boutons-vue button[data-orbite]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#boite model-viewer').forEach(mv => { mv.cameraOrbit = b.dataset.orbite.replace('auto', mv.dataset.distance || '105%'); mv.jumpCameraToGoal(); });
+});
+document.querySelectorAll('#boutons-orient button').forEach(b => b.onclick = async () => {
+  const x = visibles[courant], mv = document.querySelector('#zone-nouveau model-viewer'); if (!x || !mv) return;
+  const lacet = ((mv.orient ? mv.orient.lacet : 0) + +b.dataset.tour + 360) % 360;
+  const r = await (await fetch('/galerie/orienter', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({glb: x.glb, lacet})})).json();
+  if (!r.ok) return;
+  x.orient = r.orient; orienter(mv, r.orient); recadrer(mv);
+  $('orient-info').textContent = `(nouveau : manuel, lacet ${Math.round(lacet)}° — enregistré)`;
+});
+$('recadrer').onclick = () => document.querySelectorAll('#boite model-viewer').forEach(recadrer);
+let enCours = false;  // un avis à la fois : les touches tapées pendant l'enregistrement sont ignorées
+async function donnerAvis(statut) {
+  if (enCours) return;
+  const x = visibles[courant]; if (!x) return;
+  enCours = true;
+  try { await _donnerAvis(x, statut); } finally { enCours = false; }
+}
+async function _donnerAvis(x, statut) {
+  const note = $('note').value;
+  const r = await fetch('/galerie/valider', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle, statut: statut, note: note})});
+  if (!r.ok) { $('enregistre').textContent = 'Erreur : non enregistré.'; return; }
+  x.statut = statut; x.note = note; compter();
+  const suivant = visibles[courant + 1];
+  filtrerSansFermer();
+  // Élément suivant dans l'ordre du filtre (celui-ci peut avoir quitté la liste si on filtre par statut).
+  const j = suivant ? visibles.indexOf(suivant) : -1;
+  if (j >= 0) { ouvrir(j); $('enregistre').textContent = `Enregistré pour « ${x.titre} » : ${statut}${note ? ' (avec note)' : ''}.`; }
+  else { $('enregistre').textContent = `Enregistré : ${statut}. C'était le dernier élément de ce filtre.`; }
+}
+document.querySelectorAll('#cote button[data-s]').forEach(b => b.onclick = () => donnerAvis(b.dataset.s));
+document.querySelectorAll('#ancien-avis').forEach(b => b.onclick = async () => {
+  const x = visibles[courant]; if (!x) return;
+  const r = await fetch('/galerie/valider', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle, statut: b.dataset.s, note: $('note').value})});
+  if (r.ok) { x.statut = b.dataset.s; x.note = $('note').value; $('enregistre').textContent = `Enregistré : ${x.statut}${x.note ? ' (avec note)' : ''}.`; compter(); filtrerSansFermer(); }
+  else $('enregistre').textContent = 'Erreur : non enregistré.';
+});
+function filtrerSansFermer() { const c = visibles[courant]; filtrer(); const j = visibles.indexOf(c); if (j >= 0) courant = j; }
+$('fermer').onclick = () => { $('fenetre').style.display = 'none'; $('zone-nouveau').innerHTML = ''; $('zone-actuel').innerHTML = ''; };
+$('precedent').onclick = () => ouvrir(Math.max(0, courant - 1));
+$('suivant').onclick = () => ouvrir(Math.min(visibles.length - 1, courant + 1));
+document.addEventListener('keydown', e => {
+  if ($('fenetre').style.display !== 'block') return;
+  const ecrit = ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
+  if (ecrit) { if (e.key === 'Enter' && e.ctrlKey && document.activeElement.id === 'note') { e.preventDefault(); donnerAvis('validé'); } return; }
+  if (e.key === 'Escape') $('fermer').onclick();
+  if (e.key === 'ArrowRight') $('suivant').onclick();
+  if (e.key === 'ArrowLeft') $('precedent').onclick();
+  const k = e.key.toLowerCase();
+  if (k === 'v') donnerAvis('validé'); if (k === 'r') donnerAvis('rejeté'); if (k === 'a') donnerAvis('à refaire');
+});
+$('relancer').onclick = async () => {
+  const x = visibles[courant]; if (!x) return;
+  const r = await (await fetch('/galerie/relancer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle, prompt: $('prompt').value})})).json();
+  $('relance-msg').textContent = r.message;
+};
+['f-type', 'f-etage', 'f-outil', 'f-statut', 'f-lourd'].forEach(id => $(id).onchange = filtrer);
+$('f-texte').oninput = filtrer;
+charger();
+</script>
+</body>
+</html>
