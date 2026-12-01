@@ -47,6 +47,30 @@ static func materiau_sol(zones: Array, defaut: Color, grain := {}) -> ShaderMate
 	return m
 
 
+## Le sol d'un relief (relief.gd) : roche sur les pentes, terre humide au fond des creux et chemins,
+## lus dans la couleur des sommets (r, g, b). reglages : donnees/relief.json (« roche », « humide »).
+static func peindre_relief(m: ShaderMaterial, couleur_chemin: Color, reglages := {}) -> void:
+	m.set_shader_parameter("relief", true)
+	m.set_shader_parameter("chemin_couleur", couleur_chemin)
+	if reglages.has("roche"):
+		m.set_shader_parameter("roche_couleur", Color.html(str(reglages.roche)))
+	if reglages.has("humide"):
+		m.set_shader_parameter("humide_couleur", Color.html(str(reglages.humide)))
+	var t := _texture(TERRE)
+	if t:
+		m.set_shader_parameter("terre", t)
+
+
+## Trous dans le sol plat de l'étage : les carrés où un relief a son propre sol (sinon le disque
+## plat couvrirait le fond des creux). rects : [Vector4(centre x, centre z, demi-côté, 0)].
+static func trouer(m: ShaderMaterial, rects: Array) -> void:
+	var t := PackedVector4Array()
+	for r in rects.slice(0, 8):
+		t.append(r)
+	m.set_shader_parameter("nb_trous", t.size())
+	m.set_shader_parameter("trous", t)
+
+
 ## Chemin de terre de « taille » mètres : bords effrangés sur ses longs côtés (les bouts restent
 ## nets pour se raccorder à un autre chemin ou au tronçon voisin).
 static func materiau_chemin(couleur: Color, taille: Vector2) -> ShaderMaterial:

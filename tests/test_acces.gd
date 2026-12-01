@@ -3,6 +3,8 @@ extends SceneTree
 ## on part de chaque point d'arrivée et on marche (grille de 0,5 m, capsule du héros) ; chaque
 ## point d'intérêt (lieu, coffre, ennemi, PNJ) doit être à portée de main d'une case atteinte.
 ## Avant : jonathan ne trouvait aucun moyen d'aller sur l'îlot du Gouffre (30/11).
+## Sur un relief sculpté (relief.gd, P-110), la marche suit le sol et ne passe pas une pente de plus de 45°
+## (celle que le héros ne monte plus).
 ## Lancer : godot --headless --path . -s tests/test_acces.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options.
@@ -11,6 +13,7 @@ const R := 0.5
 ## Un PNJ ou un lieu répond à 2 m de son centre (pnj.gd › rayon), plus la capsule du héros.
 ## La grille (0,5 m) rapproche ou éloigne la case la plus proche d’au plus 0,35 m.
 const PORTEE := 2.7
+const Relief := preload("res://scripts/monde/relief.gd")
 
 var echecs: PackedStringArray = []
 var nb := 0
@@ -82,6 +85,7 @@ func _process(_d: float) -> bool:
 
 
 func _libre(esp: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, p: Vector3) -> bool:
+	p.y = Relief.hauteur_monde(p)
 	q.transform = Transform3D(Basis(), p + Vector3(0.0, 0.95, 0.0))
 	for r in esp.intersect_shape(q, 4):
 		if not (r.collider is CharacterBody3D):
@@ -97,6 +101,8 @@ func _verifier_etage() -> void:
 	cap.height = 1.5
 	q.shape = cap
 	q.collide_with_areas = false
+	# Le relief est le sol, pas un obstacle : on le suit par sa hauteur.
+	q.collision_mask = 0xFFFFFFFF & ~Relief.COUCHE
 	# Limites : les tronçons de l'étage.
 	var mini := Vector2(INF, INF)
 	var maxi := Vector2(-INF, -INF)
@@ -123,7 +129,8 @@ func _verifier_etage() -> void:
 			var v: Vector2i = c + dd
 			if vu.has(v) or v.x * R < mini.x or v.x * R > maxi.x or v.y * R < mini.y or v.y * R > maxi.y:
 				continue
-			if _libre(esp, q, Vector3(v.x * R, 0.0, v.y * R)):
+			var marche := absf(Relief.hauteur_monde(Vector3(v.x * R, 0.0, v.y * R)) - Relief.hauteur_monde(Vector3(c.x * R, 0.0, c.y * R)))
+			if marche <= R and _libre(esp, q, Vector3(v.x * R, 0.0, v.y * R)):
 				vu[v] = true
 				file.append(v)
 	# Les points d'intérêt de chaque tronçon.
@@ -139,7 +146,7 @@ func _verifier_etage() -> void:
 		for pt in points:
 			var p: Vector3 = (pt[1] as Node3D).global_position
 			# Un point en hauteur (palier, passerelle) a son propre sol : on le laisse au test de la zone.
-			if p.y > 0.8:
+			if p.y - Relief.hauteur_monde(p) > 0.8:
 				continue
 			_points_vus += 1
 			var atteint := false
