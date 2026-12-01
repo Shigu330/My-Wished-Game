@@ -45,6 +45,22 @@ obj.matrix_world = Matrix.Rotation(math.radians(LACET), 4, "Z") @ obj.matrix_wor
 bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+# Le lacet vient d'une comparaison de silhouettes : il peut être faux de quelques degrés, et les yeux se cherchent
+# en miroir de part et d'autre du milieu. Comme pour le squelette, l'axe long du corps est plus précis : quand le
+# modèle est allongé et que cet axe est à moins de 50 degrés de l'avant annoncé, on s'aligne sur lui.
+import numpy as np
+_xy = np.array([v.co[:2] for v in obj.data.vertices], np.float64)
+_c = _xy - _xy.mean(0)
+_w, _v = np.linalg.eigh(_c.T @ _c)
+_axe = _v[:, int(np.argmax(_w))]
+AFFINAGE = 0.0
+if len(_xy) > 3 and _w.max() > 1.4 * max(_w.min(), 1e-12) and abs(_axe[1]) >= math.cos(math.radians(50)):
+    if _axe[1] > 0:
+        _axe = -_axe  # l'avant est vers −Y
+    AFFINAGE = -math.pi / 2 - math.atan2(_axe[1], _axe[0])  # rotation qui amène l'axe long sur −Y
+    obj.data.transform(Matrix.Rotation(AFFINAGE, 4, "Z"))
+    obj.data.update()
+    LACET += math.degrees(AFFINAGE)
 
 mat0 = obj.active_material
 image = None
@@ -53,7 +69,6 @@ if mat0 and mat0.use_nodes:
 if image is None:
     raise SystemExit("pas de texture : la découpe par couleur demande un modèle texturé")
 W, H = image.size
-import numpy as np
 px = np.empty(W * H * 4, np.float32)
 image.pixels.foreach_get(px)  # d'un coup : la liste Python de 4 millions de nombres prenait des dizaines de secondes
 px = px.reshape(H, W, 4)
@@ -197,7 +212,7 @@ if CATEGORIE == "cerf":
         c, l, p = info[f.index]
         if p.z > seuil and p.y < ymin + 0.6 * (ymax - ymin):
             parties["bois"].add(f.index)
-    parties["yeux"] -= parties["bois"]
+    parties["bois"] -= parties["yeux"]  # deux petites taches sombres en miroir sont des yeux, pas des bois
 
 
 def separer(nom, faces, couleur_unie=None, brillant=False):
@@ -240,7 +255,8 @@ def separer(nom, faces, couleur_unie=None, brillant=False):
 
 # Les indices de faces changent après chaque séparation : on sépare dans l'ordre et on recalcule par position.
 centres = {i: info[i][2].copy() for i in info}
-rapport = {"entree": ENTREE, "categorie": CATEGORIE, "lacet": LACET, "parties": {}}
+rapport = {"entree": ENTREE, "categorie": CATEGORIE, "lacet": round(LACET, 2), "parties": {},
+           "lacet_affine": round(math.degrees(AFFINAGE), 2)}
 for nom, uni, brillant in (("bois", None, False), ("sabots", (0.07, 0.06, 0.05), False), ("yeux", (0.02, 0.02, 0.02), True)):
     cibles = {tuple(round(x, 5) for x in centres[i]) for i in parties[nom]}
     if not cibles:

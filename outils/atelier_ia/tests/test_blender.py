@@ -243,6 +243,29 @@ def test_les_yeux_et_les_sabots_sont_decoupes(chaine):
     assert sorted(parts.values())[:2] == sorted([r["parties"]["yeux"], r["parties"]["sabots"]])
 
 
+@pytest.mark.parametrize("lacet_annonce", [55, 78])
+def test_les_yeux_sont_trouves_meme_si_le_lacet_est_un_peu_faux(chaine, lacet_annonce):
+    """Le lacet vient d'une comparaison de silhouettes, il peut être faux de quelques degrés (ici 10 et 13 sur un
+    modèle tourné de 65) : la découpe s'aligne sur l'axe long du corps avant de chercher les yeux en miroir."""
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 65))
+    chaine["lacet"] = (float(lacet_annonce), "image")
+    r = chaine["modele3d"].decouper(glb, str(chaine["dossier"]), PLAN)
+    assert set(r["parties"]) == {"corps", "yeux", "sabots"} and r["notes"] == []
+    juste = chaine["essais"]("animal", "--lacet", 65)
+    chaine["lacet"] = (65.0, "image")
+    assert r["parties"] == chaine["modele3d"].decouper(copie(chaine, juste, "juste.glb"), str(chaine["dossier"]), PLAN)["parties"]
+
+
+def test_les_bois_ne_prennent_pas_les_yeux(chaine):
+    """Catégorie « cerf » (bois, cornes) : ce qui dépasse du haut de la tête part dans les bois, pas les yeux."""
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 30))
+    chaine["lacet"] = (30.0, "image")
+    quadrupede = chaine["modele3d"].decouper(glb, str(chaine["dossier"]), PLAN)
+    cerf = chaine["modele3d"].decouper(glb, str(chaine["dossier"]), {"criteres": dict(PLAN["criteres"], description="un cerf")})
+    assert cerf["categorie"] == "cerf" and "bois" in cerf["parties"]
+    assert cerf["parties"]["yeux"] == quadrupede["parties"]["yeux"] > 0
+
+
 @pytest.mark.parametrize("yeux, raison", [("masque", "trop grande"), ("clairs", "pas de petites taches sombres")])
 def test_pas_de_faux_yeux(chaine, yeux, raison):
     """Bandeau sombre du blaireau, yeux clairs et bouche sombre : pas d'yeux inventés, et la demande dit pourquoi."""
