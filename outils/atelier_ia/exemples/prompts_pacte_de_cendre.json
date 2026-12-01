@@ -10,7 +10,7 @@
   "details_creature": "large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, only one tail",
   "details_humain": "clear readable face with distinct eyes and eyebrows, clean hair shapes, clothing with clear material zones (leather, cloth, metal), readable hands with five fingers",
   "negatif": "blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts",
-  "qualite": "Ultra HD, 4K, sharp clean details"
+  "qualite": "stylized 3D game character render, sharp clean details"
  },
  "creature": "{pose_quadrupede}, {details_creature}, {style}, {fond_lumiere}, {qualite}",
  "humain": "{pose_humain}, {details_humain}, {style}, {fond_lumiere}, {qualite}",
