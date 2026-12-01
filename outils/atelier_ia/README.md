@@ -12,6 +12,13 @@ Une seule file de travaux sert tout le monde : la page, l'API, la ligne de comma
 
 Le raccourci **Atelier IA** du Bureau démarre le serveur s'il ne tourne pas. Il ouvre ensuite une nouvelle fenêtre Firefox. Le serveur s'arrête seul au bout de 10 minutes quand rien ne se passe : pas de page ouverte, pas d'appel d'API, pas de travail.
 
+**L'Atelier tourne sans fenêtre.** Une icône près de l'horloge (`atelier_icone.ps1`, lancée par `lancer_atelier.vbs`) le remplace :
+- double-clic : ouvrir le site (et relancer l'Atelier s'il s'est mis en veille) ;
+- clic droit : état (en cours, en attente, arrêté), « Journal et erreurs », redémarrer, arrêter, « Lancer à l'ouverture de Windows » ;
+- une bulle prévient quand un travail échoue.
+
+Ce que montrait l'ancienne fenêtre noire se lit dans le site, page **Journal** (`/journal`, lien en haut du tableau de bord) : l'état, les derniers travaux en échec avec leur journal, et le journal du serveur (`<projets>\atelier_serveur.log`). Pour dépanner avec une console visible, il reste `lancer_atelier.bat`.
+
 ## Organisation du code
 
 | Dossier / fichier | Rôle |
@@ -136,6 +143,7 @@ python atelier.py demande image --categorie icone --description "une potion de s
 
 ```
 python atelier.py sante
+python atelier.py demarrer
 python atelier.py projets
 python atelier.py modeles --type modele3d
 python atelier.py demande image --description "un blaireau roux, style anime" --projet essais_libres --attendre
@@ -164,6 +172,7 @@ python atelier.py prompts --projet essais_libres --mettre nouveaux_prompts.json
 ```
 
 Notes sur ces commandes :
+- `demarrer` lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas (les autres commandes le font aussi). S'il ne démarre pas, la raison est dans `<projets>\atelier_demarrage.log`.
 - `--attendre` affiche l'avancement sur la sortie d'erreur, puis le JSON final, avec les chemins des résultats.
 - `demande tout-en-un --reprendre … --etapes icone` refait seulement une étape. Les étapes qui en dépendent sont refaites aussi.
 - `lot` est « tout ou rien » : si une seule demande du fichier est refusée, aucune n'est lancée, et le message donne son numéro. Il rend `{lot, ids}` ; `lot-etat <lot>` donne le bilan (finies, en échec, restantes).
@@ -178,6 +187,7 @@ Notes sur ces commandes :
 |---|---|
 | `GET /api/sante` | L'Atelier répond ; demandes en attente et en cours, qui tient la carte graphique, arrêt demandé ou non, mode simulation. N'empêche pas la mise en veille. |
 | `GET /api/materiel` | Carte graphique, mémoire, réglage automatique. |
+| `GET /api/journal?lignes=300` | Journal du serveur (dernières lignes) et derniers travaux en échec. Page : `/journal`. |
 | `GET /api/projets` · `POST /api/projets {nom, description}` | Liste des projets · nouveau projet. |
 | `GET /api/modeles?type=image` | Registre des modèles, le recommandé en premier, avec `etiquette`. |
 | `POST /api/demandes` | Une demande (format ci-dessous). Rend `{id}`, ou `{comparaison, ids, page}` si `comparer` est donné. |

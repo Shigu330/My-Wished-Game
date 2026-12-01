@@ -1,6 +1,7 @@
 """API locale JSON de l'Atelier (même serveur que la page, http://127.0.0.1:7860/api/…). Les sessions Claude et
 les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par elle : une seule file pour tout.
 
+  GET    /api/journal?lignes=300            journal du serveur + derniers travaux en échec
   GET    /api/sante                         l'Atelier répond ; file, carte, simulation (ne compte pas comme activité)
   GET    /api/materiel                      carte graphique, mémoire, taux d'occupation de la carte
   GET    /api/projets                       projets (Pacte de Cendre par défaut, Essais libres, …)
@@ -296,11 +297,19 @@ def sante():
     """L'Atelier répond. Ne compte PAS comme une activité : un script qui surveille l'Atelier ne l'empêche pas de
     se mettre en veille."""
     r = file.resume()
+    dernier = (file.echecs(1) or [None])[0]
     return {"ok": True, "simulation": simulation.active(), "en_attente": r["en_attente"],
             "en_cours": (r["en_cours"] or [None])[0], "travaux_en_cours": r["en_cours"],
             "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"],
             "projets": [p["id"] for p in projets.lister()],
+            "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
             **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
+
+
+@routeur.get("/journal")
+def api_journal(lignes: int = 300, echecs: int = 20):
+    """Journal du serveur (dernières lignes) et derniers travaux en échec : ce qu'affichait la fenêtre console."""
+    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes), "echecs": file.echecs(echecs)}
 
 
 @routeur.get("/materiel")

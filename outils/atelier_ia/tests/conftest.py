@@ -70,7 +70,7 @@ class Serveur:
     def __init__(self, dossier, delai="0.02", **config):
         self.dossier, self.port = dossier, port_libre()
         self.config = ecrire_config(dossier, self.port, **config)
-        self.env = dict(os.environ, ATELIER_CONFIG=self.config, ATELIER_SIMULATION="1",
+        self.env = dict(os.environ, ATELIER_CONFIG=self.config, ATELIER_SIMULATION="1", ATELIER_SANS_INTERFACE="1",
                         ATELIER_SIMULATION_DELAI=str(delai), PYTHONIOENCODING="utf-8")
         self.proc = None
         self.projets = os.path.join(dossier, "projets")

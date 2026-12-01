@@ -331,6 +331,12 @@ def document(f: str):
             "td{border:1px solid #444;padding:4px 8px}h1,h2,h3{color:#f0c070}</style>" + corps + "</html>")
 
 
+@routeur.get("/journal", response_class=HTMLResponse)
+def page_journal():
+    """État, travaux en échec et journal du serveur : ce que montrait la fenêtre console (données : /api/journal)."""
+    return _page("journal.html")
+
+
 @routeur.get("/voir", response_class=HTMLResponse)
 def voir(glb: str, titre: str = ""):
     if not re.match(r"^/(nuit|jeu|projets|depot)/", glb or ""):  # seulement un modèle servi par l'Atelier

@@ -7,6 +7,7 @@ Ligne de commande (pour jonathan et les sessions Claude ; démarre le serveur en
 n'utilise que la bibliothèque standard de Python, donc n'importe quel python fait l'affaire) :
 
   atelier.py sante | materiel
+  atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
   atelier.py projets | atelier.py projet-nouveau "Mon projet"
   atelier.py modeles [--type modele3d]
   atelier.py demande <type> --description "..." [--projet ID] [--modele ID] [--comparer a,b] [--param cle=valeur]…
@@ -94,31 +95,46 @@ def en_marche():
         return False
 
 
+OPTIONS_SERVEUR = []  # options du serveur en marche (« --sans-interface »), reprises quand il se relance lui-même
+
+
 def demarrer_serveur():
     """Lance le serveur en arrière-plan s'il ne répond pas, et attend qu'il réponde."""
     if en_marche():
         return
-    vbs = os.path.join(ICI, "lancer_atelier.vbs")
-    if os.name == "nt" and os.path.exists(vbs):
-        subprocess.Popen(["wscript.exe", vbs], creationflags=0x08000000)
-    else:
-        lancer_serveur_detache()
+    lancer_serveur_detache()
     for _ in range(180):
         time.sleep(1)
         if en_marche():
             return
-    raise Erreur("Le serveur de l'Atelier ne répond pas (voir lancer_atelier.bat et atelier_serveur.log).", 3)
+    raise Erreur("Le serveur de l'Atelier n'a pas démarré. Fin de son journal de démarrage :\n"
+                 + _fin_fichier(_journal_demarrage()), 3)
+
+
+def _journal_demarrage():
+    from noyau.config import C
+    return os.path.join(C["projets"], "atelier_demarrage.log")
+
+
+def _fin_fichier(chemin, lignes=25):
+    try:
+        with open(chemin, encoding="utf-8", errors="replace") as f:
+            return "".join(f.readlines()[-lignes:]) or "(vide)"
+    except OSError:
+        return "(pas de journal)"
 
 
 def lancer_serveur_detache():
-    """Démarre « atelier.py serveur » dans un processus à part, sorties dans <projets>/atelier_serveur.log."""
+    """Démarre « atelier.py serveur » dans un processus à part, SANS fenêtre. Ce qu'il écrit va dans
+    <projets>/atelier_serveur.log (page « Journal » du site) ; ce qui casserait avant même que ce journal soit
+    branché (module manquant…) se lit dans <projets>/atelier_demarrage.log, récrit à chaque lancement."""
     from noyau.config import C
     python = C.get("python_serveur") if os.path.exists(str(C.get("python_serveur"))) else sys.executable
     os.makedirs(C["projets"], exist_ok=True)
-    journal = open(os.path.join(C["projets"], "atelier_serveur.log"), "a", encoding="utf-8")
     options = {"creationflags": 0x08000000 | 0x00000200} if os.name == "nt" else {"start_new_session": True}
-    subprocess.Popen([python, os.path.join(ICI, "atelier.py"), "serveur"], cwd=ICI, stdout=journal,
-                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **options)
+    with open(_journal_demarrage(), "w", encoding="utf-8") as journal:
+        subprocess.Popen([python, os.path.join(ICI, "atelier.py"), "serveur"] + list(OPTIONS_SERVEUR), cwd=ICI,
+                         stdout=journal, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, **options)
 
 
 def _options(args):
@@ -215,6 +231,7 @@ def cli(argv):
         return serveur(False)
     cmd, reste = argv[0], argv[1:]
     if cmd == "serveur":
+        OPTIONS_SERVEUR[:] = [x for x in reste if x == "--sans-interface"]
         return serveur("--navigateur" in reste, "--sans-interface" not in reste)
     if cmd in ("-h", "--help", "aide"):
         print(__doc__)
@@ -229,7 +246,7 @@ def cli(argv):
     demarrer_serveur()
     projet = o.get("projet")
     q_projet = "?" + urlencode({"projet": projet}) if projet else ""
-    if cmd == "sante":
+    if cmd in ("sante", "demarrer"):  # « demarrer » : lance l'Atelier en arrière-plan s'il ne tourne pas (fait ci-dessus)
         return sortir(appel("GET", "/api/sante"), lisible)
     if cmd == "materiel":
         return sortir(appel("GET", "/api/materiel"), lisible)
@@ -454,17 +471,24 @@ def _prendre_port(hote, port, delai=90):
 
 
 def serveur(navigateur=False, avec_interface=True):
+    if os.environ.get("ATELIER_SANS_INTERFACE"):  # tests et essais : l'API et les pages, sans les onglets Gradio
+        avec_interface = False
     import threading
     import webbrowser
 
     import uvicorn
 
-    from noyau import file, materiel, projets
+    from noyau import file, journal, materiel, projets
     from noyau.config import C
     from noyau.outils import IMAGES
     from web import api
 
     prise = _prendre_port(C["hote"], C["port"])  # un seul Atelier à la fois : avant toute écriture
+    # Réglages que posait lancer_atelier.bat : ils valent maintenant quel que soit le lancement (icône, CLI, console).
+    for cle, valeur in (("HF_HUB_DISABLE_SYMLINKS_WARNING", "1"), ("HF_HUB_DISABLE_PROGRESS_BARS", "1"),
+                        ("HF_HUB_OFFLINE", "1"), ("GRADIO_ANALYTICS_ENABLED", "False")):
+        os.environ.setdefault(cle, valeur)
+    journal.brancher_serveur()  # tout ce que le serveur écrit va aussi dans son journal, lisible depuis le site
     materiel.poser_environnement()  # réglage automatique selon la VRAM, transmis aux sous-processus
     projets.initialiser()
     app = creer_application(avec_interface)

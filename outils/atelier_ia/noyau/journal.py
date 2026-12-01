@@ -8,6 +8,7 @@ noter une étape) écrivent dans le bon journal sans qu'on leur passe l'identifi
 import contextlib
 import contextvars
 import os
+import sys
 import threading
 import time
 
@@ -93,3 +94,84 @@ def nettoyer():
             os.remove(f)
         except OSError:
             pass
+
+
+# ------------------------------------------------------------------ journal du serveur
+# Tout ce que le serveur écrit (avertissements, erreurs avec leur trace) va aussi dans <projets>/atelier_serveur.log,
+# avec la date : l'Atelier peut tourner sans fenêtre, et ce journal se lit depuis le site (page « Journal »).
+SERVEUR = os.path.join(C["projets"], "atelier_serveur.log")
+TAILLE_MAX = 5_000_000  # au-delà, le journal est mis de côté (.1) au démarrage suivant
+_verrou_serveur = threading.Lock()
+
+
+class _Copie:
+    """Remplace sys.stdout / sys.stderr : écrit dans la sortie d'origine (s'il y en a une) ET dans le journal."""
+    encoding = "utf-8"
+
+    def __init__(self, origine):
+        self.origine, self.debut = origine, True
+
+    def write(self, texte):
+        texte = texte if isinstance(texte, str) else str(texte)
+        if self.origine is not None:
+            try:
+                self.origine.write(texte)
+            except Exception:
+                pass
+        try:
+            with _verrou_serveur:
+                heure, morceaux = time.strftime("%Y-%m-%d %H:%M:%S"), []
+                for ligne in texte.splitlines(True):
+                    morceaux.append((f"[{heure}] " if self.debut else "") + ligne)
+                    self.debut = ligne.endswith("\n")
+                with open(SERVEUR, "a", encoding="utf-8", errors="replace") as f:
+                    f.write("".join(morceaux))
+        except OSError:
+            pass
+        return len(texte)
+
+    def flush(self):
+        try:
+            if self.origine is not None:
+                self.origine.flush()
+        except Exception:
+            pass
+
+    def isatty(self):
+        return False
+
+    def __getattr__(self, nom):  # le reste (errors, buffer…) : comme la sortie d'origine
+        origine = self.__dict__.get("origine")
+        if origine is None:
+            raise AttributeError(nom)
+        return getattr(origine, nom)
+
+    def fileno(self):
+        if self.origine is None:
+            raise OSError("pas de sortie d'origine")
+        return self.origine.fileno()
+
+
+def brancher_serveur():
+    """À appeler une fois au démarrage du serveur."""
+    try:
+        os.makedirs(os.path.dirname(SERVEUR), exist_ok=True)
+        if os.path.exists(SERVEUR) and os.path.getsize(SERVEUR) > TAILLE_MAX:
+            os.replace(SERVEUR, SERVEUR + ".1")
+    except OSError:
+        pass
+    if not isinstance(sys.stdout, _Copie):
+        sys.stdout, sys.stderr = _Copie(sys.stdout), _Copie(sys.stderr)
+    print("=== Atelier démarré ===", flush=True)
+
+
+def lire_serveur(lignes=300):
+    """Les dernières lignes du journal du serveur."""
+    try:
+        with open(SERVEUR, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 400_000))
+            texte = f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+    return "\n".join(texte.splitlines()[-max(1, min(int(lignes), 5000)):])

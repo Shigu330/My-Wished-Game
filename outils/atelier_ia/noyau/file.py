@@ -347,6 +347,14 @@ def resume():
                 "occupation": dict(_carte.occupation(), **sonde.mesures())}
 
 
+def echecs(nombre=20):
+    """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge)."""
+    with verrou:
+        ts = sorted((t for t in travaux if t["etat"] == "échec"), key=lambda t: t.get("fin") or 0, reverse=True)
+        return [{k: t.get(k) for k in ("id", "type", "titre", "projet", "modele", "origine", "fin", "message")}
+                for t in ts[:max(0, int(nombre))]]
+
+
 def occupee():
     with verrou:
         return any(t["etat"] in ("en attente", "en cours") for t in travaux)
@@ -533,8 +541,11 @@ def processeur():
 
 # ------------------------------------------------------------------ exécution
 def _executer(t):
+    """Fait un travail. Son état final n'est publié qu'à la toute fin, d'un seul coup et une fois tout rangé
+    (heure de fin, historique, durée mesurée) : dès qu'une page ou un script voit « fini », tout est déjà là."""
     ident = t["id"]
     p = None
+    final = {}
     with journal.demande(ident):
         try:
             journal.noter(f"début ({'reprise n° ' + str(t['reprises']) if t.get('reprises') else 'premier essai'})")
@@ -547,9 +558,6 @@ def _executer(t):
                     res = fonction(t, p)
             resultat, message = res
             verif = controle.resultat(t["type"], resultat, t.get("params"))
-            with verrou:
-                t["resultat"], t["message"], t["controle"] = resultat, message, verif
-                t["etat"], t["progression"], t["etape"] = "fini", 1.0, ""
             for a in verif["alertes"]:
                 journal.noter("ALERTE du contrôle automatique : " + a)
             duree = time.time() - t["debut"]
@@ -557,34 +565,37 @@ def _executer(t):
             if t.get("modele") and t["type"] != "tout_en_un" and not t.get("reprises"):
                 n = int(t["params"].get("nombre", 1) or 1) if t["type"] == "image" else 1
                 registre.mesurer(t["modele"], duree / max(n, 1))
+            final = {"resultat": resultat, "message": message, "controle": verif, "etat": "fini", "progression": 1.0,
+                     "etape": ""}
         except outils.Annule:
-            with verrou:
-                t["etat"], t["message"], t["etape"] = "annulé", "annulée pendant le travail", ""
+            final = {"etat": "annulé", "message": "annulée pendant le travail", "etape": ""}
             journal.noter("annulée")
         except outils.Interrompu:
-            with verrou:
-                t["etat"], t["etape"] = "en attente", "reprendra au prochain démarrage de l'Atelier"
-                t["reprises"] = t.get("reprises", 0) + 1
+            final = {"etat": "en attente", "etape": "reprendra au prochain démarrage de l'Atelier",
+                     "reprises": t.get("reprises", 0) + 1}
             journal.noter("l'Atelier s'arrête : ce travail reprendra au prochain démarrage")
         except Exception as e:
             journal.noter(traceback.format_exc())
-            with verrou:
-                t["etat"], t["etape"] = "échec", ""
-                t["message"] = f"{type(e).__name__} : {e}"[:600]
+            final = {"etat": "échec", "etape": "", "message": f"{type(e).__name__} : {e}"[:600]}
+            # Une ligne dans le journal du serveur (page « Journal ») ; la trace complète est dans celui de la demande.
+            print(f"ÉCHEC · demande {ident} · {t['type']} · {t['titre']} : {final['message']}", flush=True)
         finally:
             _carte.rendre(ident)
             outils.oublier(ident)
+            if not final:  # arrêt du programme en plein travail (exception hors norme) : il reprendra
+                final = {"etat": "en attente", "etape": "reprendra au prochain démarrage de l'Atelier"}
+            if final["etat"] in FINAUX:
+                final["fin"] = time.time()
+                if p is not None:
+                    try:
+                        projets.historiser(p, dict(t, **final))
+                    except Exception:
+                        journal.noter(traceback.format_exc())
             with verrou:
-                if t["etat"] in FINAUX:
-                    t["fin"] = time.time()
+                t.update(final)
                 _actifs.pop(ident, None)
                 sauver()
                 _signaler()
-            if p is not None and t["etat"] in FINAUX:
-                try:
-                    projets.historiser(p, t)
-                except Exception:
-                    journal.noter(traceback.format_exc())
 
 
 def _besoin_carte(t):
