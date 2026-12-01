@@ -29,7 +29,7 @@ func _initialize():
 	P.argent = 900
 	P.pv_manquants["aren"] = 80
 	P.inventaire = {"pano_braise_bijou": 1, "remige_haute_aile": 1, "bouclier_cercle": 1, "epee_bucheronne": 1, "casque_fer": 1,
-		"baume": 3, "hache_tobie": 1}
+		"baume": 3, "hache_tobie": 1, "poussiere_cristal": 1}
 	var V = load("res://scripts/systeme/voies.gd")
 	V.etat("aren").equipement["accessoire_1"] = "anneau_seve"
 	load("res://scripts/monde/zone_base.gd")._demarre = true
