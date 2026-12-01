@@ -227,8 +227,9 @@ def test_modele_local_par_la_file_apres_les_travaux(atelier_neuf):
         v = t["controle"]["vision"]
         assert v["ok"] and v["fournisseur"] == "local" and v["cout"] == 0 and v["modele"] == "vision simulée"
         assert element(s, v["cle"])["vision_resume"] == "8/10"
-    file = {t["id"]: t for t in s.appel("GET", "/api/file")}
-    controles = [t for t in file.values() if t["type"] == "controle_vision"]
+    # Le verdict est recopié dans la demande un instant AVANT que la demande de contrôle passe « fini » : on attend
+    # leur état final avant de les lire (sous Windows, la lecture tombait entre les deux).
+    controles = [s.attendre(t["id"]) for t in s.appel("GET", "/api/file") if t["type"] == "controle_vision"]
     assert len(controles) == 2 and all(t["origine"] == "Atelier" and t["etat"] == "fini" for t in controles)
     assert {t["params"]["pour"] for t in controles} == {a, b}
     assert min(t["fin"] for t in controles) >= s.attendre(son)["fin"], "le son du lot est passé avant les contrôles"
