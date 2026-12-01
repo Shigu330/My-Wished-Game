@@ -3,7 +3,7 @@ lu automatiquement, avec la validation du projet.
 
 Routes (montées par web/__init__.py) :
   /galerie?projet=…               page HTML
-  /galerie/donnees?projet=…       liste JSON des éléments (recalculée à chaque appel)
+  /galerie/donnees?projet=…       liste JSON des éléments (gardée quelques secondes : voir elements())
   /galerie/vignette?f=…           miniature JPEG 256 px (cache dans <nuit>\\vignettes)
   /galerie/valider (POST)         {projet, cle, statut, note}
   /galerie/relancer (POST)        {projet, cle, prompt} -> nouvelle version dans la file
@@ -11,18 +11,19 @@ Routes (montées par web/__init__.py) :
   /nuit/…, /jeu/…, /projets/…, /statique/…   fichiers servis"""
 import glob
 import hashlib
-import json
 import os
 import random
 import subprocess
 import threading
-from urllib.parse import quote
+import time
+from urllib.parse import quote, unquote
 
 from PIL import Image
 
-from noyau import file, projets, registre
+from noyau import file, projets, registre, simulation
 from noyau.config import C
-from noyau.outils import SANS_FENETRE, lire_json
+from noyau.outils import SANS_FENETRE, dans, lire_json
+from noyau.stockage import ecrire_json, modifier_json
 
 NUIT = C["nuit"]
 JEU = C["jeu_galerie"]
@@ -53,16 +54,18 @@ def url(chemin):
         return ""
     c = os.path.abspath(chemin)
     for racine, pre in RACINES:  # JEU est dans NUIT : il passe avant
-        if c.lower().startswith(os.path.abspath(racine).lower() + os.sep):
+        if os.path.normcase(c).startswith(os.path.normcase(os.path.abspath(racine)) + os.sep):
             return pre + quote(os.path.relpath(c, racine).replace("\\", "/"))
     return ""
 
 
 def chemin_de(u):
-    from urllib.parse import unquote
+    """URL servie par l'Atelier -> chemin disque ('' si elle ne désigne pas un fichier des dossiers servis : une
+    URL avec des « .. » ne sort jamais de ces dossiers)."""
     for racine, pre in RACINES:
-        if u.startswith(pre):
-            return os.path.join(racine, unquote(u[len(pre):]).replace("/", os.sep))
+        if u and u.startswith(pre):
+            c = os.path.abspath(os.path.join(racine, unquote(u[len(pre):]).replace("/", os.sep)))
+            return c if dans(c, racine) else ""
     return ""
 
 
@@ -78,7 +81,7 @@ _calcul = {"boites": False, "orient": False, "perf": False}
 
 
 def _en_fond(nom, cmd):
-    if _calcul[nom]:
+    if _calcul[nom] or simulation.active():
         return
     _calcul[nom] = True
 
@@ -94,10 +97,10 @@ def calculer_boites(fichiers):
     """Boîtes réelles (Blender, pose de repos) des fichiers qui n'en ont pas encore."""
     connues = lire_json(BOITES, {})
     manquants = [f for f in fichiers if f and os.path.exists(f) and f not in connues]
-    if not manquants or _calcul["boites"]:
+    if not manquants or _calcul["boites"] or simulation.active():
         return
     lst, out = os.path.join(NUIT, "boites_a_faire.json"), os.path.join(NUIT, "boites_nouvelles.json")
-    json.dump(manquants, open(lst, "w", encoding="utf-8"))
+    ecrire_json(lst, manquants)
     ici = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     _calcul["boites"] = True
 
@@ -105,10 +108,8 @@ def calculer_boites(fichiers):
         try:
             subprocess.run([C["blender"], "-b", "--factory-startup", "-P", os.path.join(ici, "boites.py"), "--", lst,
                             out], capture_output=True, timeout=7200, creationflags=SANS_FENETRE)
-            with _verrou:
-                b = lire_json(BOITES, {})
-                b.update(lire_json(out, {}))
-                json.dump(b, open(BOITES, "w", encoding="utf-8"))
+            modifier_json(BOITES, {}, lambda b: b.update(lire_json(out, {}) or {}), indent=None)
+            oublier_cache()
         finally:
             _calcul["boites"] = False
     threading.Thread(target=travail, daemon=True).start()
@@ -127,10 +128,10 @@ def calculer_perf(paires):
     """Rapport de performance (triangles, mémoire, os…) des fichiers qui n'en ont pas encore ; en arrière-plan."""
     connus = lire_json(PERF, {})
     manquants = [[f, c] for f, c in paires if f and os.path.exists(f) and f not in connus]
-    if not manquants or _calcul["perf"]:
+    if not manquants or _calcul["perf"] or simulation.active():
         return
     lst, out = os.path.join(NUIT, "perf_a_faire.json"), os.path.join(NUIT, "perf_nouveaux.json")
-    json.dump(manquants, open(lst, "w", encoding="utf-8"))
+    ecrire_json(lst, manquants)
     ici = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     _calcul["perf"] = True
 
@@ -138,10 +139,8 @@ def calculer_perf(paires):
         try:
             subprocess.run([C["blender"], "-b", "--factory-startup", "-P", os.path.join(ici, "finition", "perf_lot.py"),
                             "--", lst, out], capture_output=True, timeout=7200, creationflags=SANS_FENETRE)
-            with _verrou:
-                b = lire_json(PERF, {})
-                b.update(lire_json(out, {}))
-                json.dump(b, open(PERF, "w", encoding="utf-8"))
+            modifier_json(PERF, {}, lambda b: b.update(lire_json(out, {}) or {}), indent=None)
+            oublier_cache()
         finally:
             _calcul["perf"] = False
     threading.Thread(target=travail, daemon=True).start()
@@ -166,11 +165,9 @@ def orienter(u, lacet):
     f = chemin_de(u)
     if not f:
         return {"ok": False}
-    with _verrou:
-        m = lire_json(ORIENT_MANUEL, {})
-        t = orientations().get(f, {}).get("tangage", 0.0)
-        m[f] = {"tangage": t, "lacet": float(lacet) % 360}
-        json.dump(m, open(ORIENT_MANUEL, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    t = orientations().get(f, {}).get("tangage", 0.0)
+    m = modifier_json(ORIENT_MANUEL, {}, lambda m: m.update({f: {"tangage": t, "lacet": float(lacet) % 360}}), indent=0)
+    oublier_cache()
     return {"ok": True, "orient": dict(m[f], source="manuel")}
 
 
@@ -179,8 +176,31 @@ def sujets_nuit():
     return {s["id"]: s for s in lire_json(os.path.join(NUIT, "file_nuit.json"), {}).get("sujets", [])}
 
 
+_cache = {}  # projet -> (heure, version de la file, éléments)
+DUREE_CACHE = 4.0  # secondes ; la liste est aussi recalculée dès que la file change ou qu'un avis est posé
+
+
+def oublier_cache():
+    _cache.clear()
+
+
 def elements(projet=None):
+    """Tous les éléments de la Galerie du projet. La lecture des catalogues et des dossiers coûte cher (des
+    centaines de fichiers) : le résultat est gardé quelques secondes, tant que la file n'a pas bougé."""
     p = projets.charger(projet)
+    vu = _cache.get(p["id"])
+    if vu and time.time() - vu[0] < DUREE_CACHE and vu[1] == file.version():
+        return [dict(e) for e in vu[2]]
+    out = _elements(p)
+    _cache[p["id"]] = (time.time(), file.version(), out)
+    return [dict(e) for e in out]
+
+
+def element(projet, cle):
+    return next((e for e in elements(projet) if e["cle"] == cle), None)
+
+
+def _elements(p):
     nuit_ok = bool(p.get("sources_nuit"))
     act = actuels()
     boites = lire_json(BOITES, {})
@@ -323,21 +343,28 @@ def vignette(f):
     """Miniature JPEG 256 px, en cache (le nom dépend du chemin et de la date du fichier)."""
     if not f or not os.path.exists(f):
         return None
-    a = os.path.abspath(f).lower()
-    if not any(a.startswith(os.path.abspath(r).lower() + os.sep) for r in (NUIT, PROJETS)):
+    if not dans(f, NUIT, PROJETS):
         return None
     h = hashlib.md5(f"{f}|{os.path.getmtime(f)}".encode()).hexdigest()
     sortie = os.path.join(VIGNETTES, h + ".jpg")
     if not os.path.exists(sortie):
-        im = Image.open(f).convert("RGB")
-        im.thumbnail((256, 256))
-        im.save(sortie, quality=82)
+        try:
+            with Image.open(f) as im:
+                im = im.convert("RGB")
+                im.thumbnail((256, 256))
+                tmp = f"{sortie}.{threading.get_ident()}.tmp"
+                im.save(tmp, "JPEG", quality=82)
+            os.replace(tmp, sortie)  # d'un coup : deux pages qui demandent la même vignette ne se gênent pas
+        except (OSError, ValueError):
+            return None
     return sortie
 
 
 def relancer(projet, cle, prompt, origine="page"):
     """Nouvelle version d'un élément avec un prompt modifié : une demande dans la file commune."""
     p = projets.charger(projet)
+    if ":" not in str(cle) or not str(prompt or "").strip():
+        raise ValueError("il faut la clé de l'élément (genre:nom) et un prompt")
     genre, nom = cle.split(":", 1)
     g = random.randint(0, 2**31 - 1)
     if genre == "3d" and lire_json(p["catalogue_3d"], {}).get(nom, {}).get("tout_en_un"):

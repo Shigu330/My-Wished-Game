@@ -386,7 +386,9 @@ $('suivant').onclick = () => ouvrir(Math.min(visibles.length - 1, courant + 1));
 document.addEventListener('keydown', e => {
   if ($('fenetre').style.display !== 'block') return;
   const ecrit = ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
-  if (ecrit) { if (e.key === 'Enter' && e.ctrlKey && document.activeElement.id === 'note') { e.preventDefault(); donnerAvis('validé'); } return; }
+  if (ecrit) { if (e.key === 'Enter' && e.ctrlKey && !e.repeat && document.activeElement.id === 'note') { e.preventDefault(); donnerAvis('validé'); } return; }
+  // Un raccourci du navigateur (Ctrl+R pour recharger, Alt+flèche…) ou une touche restée enfoncée ne donne jamais d'avis.
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
   if (e.key === 'Escape') $('fermer').onclick();
   if (e.key === 'ArrowRight') $('suivant').onclick();
   if (e.key === 'ArrowLeft') $('precedent').onclick();

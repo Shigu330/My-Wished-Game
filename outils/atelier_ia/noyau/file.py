@@ -1,12 +1,27 @@
 """LA file de travaux de l'Atelier : unique pour tous les projets et toutes les origines (page, Claude, file de
 nuit, lots). Un seul travail sur la carte graphique à la fois.
 
-Une demande = {id, type, titre, projet, origine, modele, params, etat, cree, debut, fin, resultat, message,
-               comparaison, etape, progression}
+Une demande = {id, type, titre, projet, origine, priorite, ordre, lot, modele, params, etat, cree, debut, fin,
+               resultat, message, controle, comparaison, etape, progression, reprises}
 États : « en attente », « en cours », « fini », « échec », « annulé ».
-La file est sauvegardée dans <projets>\\file.json : à la reprise, ce qui attendait attend encore, ce qui tournait
-est noté « interrompu »."""
-import json
+
+Ce que la file garantit :
+- UNE SEULE génération sur la carte à la fois : toute étape qui utilise la carte passe par `carte()`, un jeton
+  unique. Pendant qu'il est tenu, le fichier verrou commun existe (les vieux scripts le respectent) ;
+- LA CARTE N'ATTEND PAS le processeur : un travail « découpé » rend la carte dès que sa génération est finie et
+  poursuit ses étapes processeur (Blender : squelette, finition, miniatures) pendant que le travail suivant
+  génère. Plusieurs travaux avancent donc en même temps, mais un seul tient la carte ;
+- LES MODÈLES NE SONT PAS RECHARGÉS POUR RIEN : à priorité égale, la carte va d'abord au travail qui demande le
+  modèle déjà chargé (dans un lot de créatures, les images de référence se suivent, puis les formes 3D) ;
+- PRIORITÉ À JONATHAN : une demande de la page passe avant celles de Claude, qui passent avant les lots ;
+- REPRISE : la file est sauvegardée à chaque changement (écriture d'un coup). Au redémarrage, ce qui attendait
+  attend encore et ce qui tournait REPREND (les étapes déjà faites sont gardées). Un travail interrompu trois fois
+  est mis en échec, pour ne pas bloquer la file ;
+- ANNULATION, même en cours : le programme lancé pour la demande est arrêté ;
+- ARRÊT PROPRE : `demander_arret()` (API, CLI, bouton Quitter) ou un fichier STOP dans le dossier des projets.
+  « après » laisse finir les travaux commencés ; « maintenant » les rend à la file et ils reprendront ;
+- JOURNAL : chaque demande a son journal complet (noyau/journal.py)."""
+import contextlib
 import os
 import subprocess
 import threading
@@ -14,93 +29,206 @@ import time
 import traceback
 import uuid
 
-from . import projets, registre
+from . import controle, journal, materiel, outils, projets, registre, simulation
 from .config import C
 from .outils import IMAGES, SANS_FENETRE
+from .stockage import ecrire_json, lire_json
 
 FICHIER = os.path.join(C["projets"], "file.json")
-TYPES = ("image", "sol", "modele3d", "squelette", "musique", "bruitage", "tout_en_un")
+FICHIER_STOP = os.path.join(C["projets"], "STOP")
 TYPE_MODELE = {"image": "image", "sol": "image", "modele3d": "modele3d", "squelette": "squelette",
                "musique": "musique", "bruitage": "bruitage"}  # type de travail -> type de modèle du registre
 ORIGINES = ("page", "Claude", "nuit", "lot")
+PRIORITE = {"page": 0, "Claude": 1, "lot": 2, "nuit": 2}  # plus petit = servi d'abord
+FINAUX = ("fini", "échec", "annulé")
+REPRISES_MAX = 2
 
 verrou = threading.RLock()
+_change = threading.Condition(verrou)  # réveillé à chaque changement de la file (suivi en direct, répartiteur)
 travaux = []
 _executeurs = {}  # type -> fonction(travail, projet) -> (resultat, message) ; rempli par travaux/__init__.py
+_decoupes = set()  # types dont l'exécuteur prend lui-même la carte (carte()) autour de ses seules étapes GPU
+_sans_carte = {}  # type -> fonction(travail) -> vrai si CE travail n'a aucun besoin de la carte
+_actifs = {}  # id -> fil d'exécution des travaux « en cours »
+_etat = {"version": 0, "ordre": 0, "arret": None, "redemarrer": False, "quitter": None, "demarree": False,
+         "derniere_sauvegarde": 0.0}
 
 
-def enregistrer_executeurs(d):
+def enregistrer_executeurs(d, decoupes=(), sans_carte=None):
+    """Déclare des types de travaux. `decoupes` : types qui gèrent la carte eux-mêmes ; les autres la tiennent du
+    début à la fin (comportement d'origine, toujours juste). `sans_carte` : {type: fonction(travail) -> bool}."""
     _executeurs.update(d)
+    _decoupes.update(decoupes)
+    _sans_carte.update(sans_carte or {})
+
+
+def types():
+    return tuple(_executeurs)
+
+
+# ------------------------------------------------------------------ sauvegarde et reprise
+def _signaler():
+    """À appeler sous `verrou` après tout changement : réveille ceux qui attendent (page, CLI, répartiteur)."""
+    _etat["version"] += 1
+    _change.notify_all()
 
 
 def sauver():
     with verrou:
-        tmp = FICHIER + ".tmp"
-        json.dump(travaux[-500:], open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        os.replace(tmp, FICHIER)
+        garder = int(C.get("historique_file", 500))
+        finis = [t for t in travaux if t["etat"] in FINAUX]
+        if len(finis) > garder:
+            jeter = {id(t) for t in finis[:-garder]}
+            travaux[:] = [t for t in travaux if id(t) not in jeter]
+        ecrire_json(FICHIER, travaux, sauvegarde=False)
+        _etat["derniere_sauvegarde"] = time.time()
 
 
 def reprendre():
-    global travaux
-    try:
-        travaux[:] = json.load(open(FICHIER, encoding="utf-8"))
-    except Exception:
-        travaux[:] = []
+    """Relit la file sauvegardée. Ce qui tournait à l'arrêt reprend sa place en tête des demandes en attente."""
+    donnees = lire_json(FICHIER, None)
+    if donnees is None:
+        donnees = []
         # Première fois : reprise de l'ancienne file de l'Atelier (avant les projets), rangée dans Pacte de Cendre.
-        ancien = os.path.join(C["nuit"], "atelier", "file.json")
-        try:
-            for t in json.load(open(ancien, encoding="utf-8")):
+        for t in lire_json(os.path.join(C["nuit"], "atelier", "file.json"), []) or []:
+            if isinstance(t, dict) and t.get("id"):
                 t.setdefault("projet", "pacte_de_cendre")
-                t.setdefault("origine", "page")
-                t.setdefault("modele", None)
-                t.setdefault("comparaison", None)
-                travaux.append(t)
-        except Exception:
-            pass
-    for t in travaux:
-        if t["etat"] == "en cours":
-            t["etat"], t["message"] = "échec", "interrompu (Atelier fermé)"
+                donnees.append(t)
+    with verrou:
+        # Une demande « suspendue » vient d'un lot que l'arrêt a coupé en pleine préparation : il n'a jamais été
+        # confirmé, on ne le lance pas à moitié.
+        travaux[:] = [t for t in donnees if isinstance(t, dict) and t.get("id") and t.get("etat")
+                      and not t.get("suspendu")]
+        for k, t in enumerate(travaux):  # champs ajoutés depuis la première version
+            t.setdefault("origine", "page")
+            t.setdefault("modele", None)
+            t.setdefault("comparaison", None)
+            t.setdefault("lot", None)
+            t.setdefault("priorite", PRIORITE.get(t["origine"], 1))
+            t.setdefault("ordre", k)
+            t.setdefault("reprises", 0)
+            t.setdefault("params", {})
+            t.setdefault("etape", "")
+            t.setdefault("progression", 0.0)
+            t.setdefault("faites", {})
+            if t["etat"] == "en cours":
+                t["reprises"] += 1
+                if t["reprises"] > REPRISES_MAX:
+                    t["etat"], t["fin"] = "échec", time.time()
+                    t["message"] = f"interrompu {t['reprises']} fois par l'arrêt de l'Atelier : abandonné"
+                else:
+                    t["etat"], t["etape"] = "en attente", "reprise après l'arrêt de l'Atelier"
+                    journal.ecrire(t["id"], f"--- l'Atelier a été arrêté pendant ce travail : reprise n° {t['reprises']} ---")
+        _etat["ordre"] = max([t["ordre"] for t in travaux] + [0]) + 1
 
 
 # ------------------------------------------------------------------ demandes
-def ajouter(type_, titre, params, projet=None, origine="page", modele=None, comparaison=None):
-    """Ajoute une demande et rend son identifiant. Vérifie le type, le projet et le modèle tout de suite."""
-    if type_ not in TYPES:
-        raise ValueError(f"type inconnu : {type_} (types : {', '.join(TYPES)})")
+def ajouter(type_, titre, params, projet=None, origine="page", modele=None, comparaison=None, lot=None):
+    """Ajoute une demande et rend son identifiant. Vérifie le type, le projet et le modèle tout de suite.
+    Une demande d'un lot en préparation (preparer_lot) attend que le lot soit complet (lancer_lot)."""
+    if type_ not in _executeurs:
+        raise ValueError(f"type inconnu : {type_} (types : {', '.join(_executeurs)})")
     p = projets.charger(projet)
     if type_ in TYPE_MODELE:
         modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "zimage"))
-    t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": (titre or type_)[:90], "projet": p["id"],
-         "origine": origine if origine in ORIGINES else "Claude", "modele": modele, "params": params,
-         "etat": "en attente", "cree": time.time(), "debut": None, "fin": None, "resultat": None, "message": "",
-         "comparaison": comparaison, "etape": "", "progression": 0.0}
+    origine = origine if origine in ORIGINES else "Claude"
     with verrou:
+        t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": str(titre or type_)[:90], "projet": p["id"],
+             "origine": origine, "priorite": PRIORITE[origine], "ordre": _etat["ordre"], "lot": lot,
+             "modele": modele, "params": params, "etat": "en attente", "cree": time.time(), "debut": None,
+             "fin": None, "resultat": None, "message": "", "controle": None, "comparaison": comparaison,
+             "etape": "", "progression": 0.0, "reprises": 0, "faites": {}}
+        if lot and lot in _lots_en_preparation:
+            t["suspendu"] = True
+        _etat["ordre"] += 1
         travaux.append(t)
-    sauver()
+        if not t.get("suspendu"):  # un lot en préparation s'enregistre une seule fois, quand il est complet
+            sauver()
+        _signaler()
+    journal.ecrire(t["id"], f"demande {t['id']} · {type_} · projet {p['id']} · origine {origine}"
+                            f"{(' · modèle ' + str(modele)) if modele else ''} · {t['titre']}")
     return t["id"]
 
 
-def ajouter_comparaison(type_, titre, params, modeles, projet=None, origine="page"):
+def ajouter_comparaison(type_, titre, params, modeles, projet=None, origine="page", lot=None):
     """La même demande sur plusieurs modèles, en série dans la file (toujours un seul à la fois)."""
+    modeles = list(modeles)
+    if type_ in TYPE_MODELE:  # tout vérifier avant d'ajouter quoi que ce soit : pas de comparaison à moitié créée
+        for m in modeles:
+            registre.verifier(TYPE_MODELE[type_], m)
     groupe = "cmp_" + uuid.uuid4().hex[:6]
-    return groupe, [ajouter(type_, titre, dict(params), projet, origine, m, groupe) for m in modeles]
+    return groupe, [ajouter(type_, titre, dict(params), projet, origine, m, groupe, lot) for m in modeles]
+
+
+_lots_en_preparation = set()
+
+
+def preparer_lot():
+    """Ouvre un lot : ses demandes s'ajoutent sans démarrer, jusqu'à lancer_lot (tout est bon) ou abandonner_lot
+    (une demande a été refusée : aucune ne doit partir). C'est ce qui rend un lot « tout ou rien »."""
+    lot = "lot_" + uuid.uuid4().hex[:6]
+    with verrou:
+        _lots_en_preparation.add(lot)
+    return lot
+
+
+def lancer_lot(lot):
+    with verrou:
+        _lots_en_preparation.discard(lot)
+        for t in travaux:
+            if t.get("lot") == lot:
+                t.pop("suspendu", None)
+        sauver()
+        _signaler()
+
+
+def abandonner_lot(lot):
+    """Retire de la file toutes les demandes d'un lot en préparation (aucune n'a commencé) : il ne laisse rien."""
+    with verrou:
+        _lots_en_preparation.discard(lot)
+        travaux[:] = [t for t in travaux if not (t.get("lot") == lot and t.get("suspendu"))]
+        sauver()
+        _signaler()
 
 
 def annuler(ident):
+    """Annule une demande en attente (tout de suite) ou en cours (son programme est arrêté)."""
     with verrou:
-        for t in travaux:
-            if t["id"] == ident:
-                if t["etat"] != "en attente":
-                    return False, f"La demande {ident} est « {t['etat']} » : seule une demande en attente s'annule."
-                t["etat"] = "annulé"
-                sauver()
-                return True, f"Demande {ident} annulée."
-    return False, f"Demande {ident} introuvable."
+        t = _vivant(ident)
+        if t is None:
+            return False, f"Demande {ident} introuvable."
+        if t["etat"] == "en attente":
+            t["etat"], t["fin"], t["message"] = "annulé", time.time(), "annulée avant de commencer"
+            sauver()
+            _signaler()
+            journal.ecrire(ident, "annulée avant de commencer")
+            return True, f"Demande {ident} annulée."
+        if t["etat"] != "en cours":
+            return False, f"La demande {ident} est déjà « {t['etat']} »."
+        t["etape"] = "annulation en cours…"
+        _signaler()
+    journal.ecrire(ident, "annulation demandée : arrêt du programme en cours")
+    outils.interrompre(ident, outils.Annule)
+    with _carte.cond:
+        _carte.cond.notify_all()
+    return True, f"Demande {ident} : arrêt en cours."
+
+
+def annuler_lot(lot):
+    with verrou:
+        ids = [t["id"] for t in travaux if t.get("lot") == lot and t["etat"] not in FINAUX]
+    return [i for i in ids if annuler(i)[0]]
+
+
+def _vivant(ident):
+    """La demande elle-même (pas une copie) ; à utiliser sous `verrou`."""
+    return next((t for t in travaux if t["id"] == ident), None)
 
 
 def trouver(ident):
     with verrou:
-        return next((dict(t) for t in travaux if t["id"] == ident), None)
+        t = _vivant(ident)
+        return dict(t) if t else None
 
 
 def du_groupe(groupe):
@@ -108,11 +236,60 @@ def du_groupe(groupe):
         return [dict(t) for t in travaux if t.get("comparaison") == groupe]
 
 
+def du_lot(lot):
+    with verrou:
+        return [dict(t) for t in travaux if t.get("lot") == lot]
+
+
 def progresser(t, etape, progression):
-    """Appelé par les travaux à plusieurs étapes (Tout-en-un) : affiché dans la file et dans l'API."""
+    """Appelé par les travaux à plusieurs étapes : affiché dans la file et dans l'API."""
     with verrou:
         t["etape"], t["progression"] = etape, round(float(progression), 3)
-    sauver()
+        _signaler()
+        if time.time() - _etat["derniere_sauvegarde"] > 2.0:  # l'avancement n'a pas besoin d'une écriture à chaque pas
+            sauver()
+    journal.ecrire(t["id"], f"étape : {etape}")
+    outils.point_de_controle()
+
+
+def etape(t, nom, fonction):
+    """Une étape d'un travail, faite UNE SEULE FOIS par demande : son résultat (des chemins, des textes : du JSON) est
+    noté dans la demande ; à la reprise après un arrêt de l'Atelier, il est rendu tel quel au lieu de tout refaire.
+    Hors de la file (appel direct, test d'une fonction), l'étape est simplement exécutée."""
+    if not t.get("id"):
+        return fonction()
+    with verrou:
+        faites = t.setdefault("faites", {})
+        if nom in faites:
+            valeur = faites[nom]
+            deja = True
+        else:
+            deja = False
+    if deja:
+        journal.ecrire(t["id"], f"étape « {nom} » déjà faite avant l'arrêt : gardée")
+        return valeur
+    outils.point_de_controle()
+    valeur = fonction()
+    with verrou:
+        t.setdefault("faites", {})[nom] = valeur
+        sauver()
+    return valeur
+
+
+def version():
+    return _etat["version"]
+
+
+def attendre_changement(depuis, delai=25.0):
+    """Bloque jusqu'à ce que la file ait changé depuis la version `depuis` (ou `delai` secondes). Rend la version."""
+    limite = time.time() + max(0.0, float(delai))
+    with verrou:
+        while _etat["version"] <= int(depuis):
+            reste = limite - time.time()
+            if reste <= 0:
+                break
+            _change.wait(min(reste, 5.0))
+        return _etat["version"]
 
 
 # ------------------------------------------------------------------ estimations
@@ -123,36 +300,51 @@ def estimation(t):
     m = registre.tous().get(t.get("modele") or "", {})
     base = float(m.get("temps_moyen_s") or 120)
     if t["type"] == "image":
-        base *= int(p.get("nombre", 1))
+        base *= int(p.get("nombre", 1) or 1)
         if IMAGES.modele != (m.get("moteur")):
             base += 60  # chargement du modèle
     if t["type"] == "musique":
-        base = 40 + float(p.get("duree", 60)) * 1.1
+        base = 40 + float(p.get("duree", 60) or 60) * 1.1
     if t["type"] == "sol":
         base += 10
     return base
 
 
 def etat_file(projet=None, limite=40):
-    """Liste ordonnée : en cours, puis en attente (avec l'heure de fin estimée), puis les dernières terminées."""
+    """Liste ordonnée : en cours, puis en attente dans l'ordre de passage (avec l'heure de fin estimée), puis les
+    dernières terminées."""
     with verrou:
         out, cumul = [], 0.0
         for t in travaux:
             if t["etat"] == "en cours":
                 reste = max(estimation(t) - (time.time() - (t["debut"] or time.time())), 5)
-                cumul += reste
-                out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(cumul)))
+                cumul = max(cumul, reste)  # les travaux en cours avancent en même temps
+                out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(reste),
+                                sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
         pos = 0
-        for t in travaux:
-            if t["etat"] == "en attente":
-                pos += 1
-                cumul += estimation(t)
-                out.append(dict(t, position=pos, fin_estimee_s=round(cumul)))
-        finis = [t for t in travaux if t["etat"] in ("fini", "échec", "annulé")]
+        for t in sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang):
+            pos += 1
+            cumul += estimation(t)
+            out.append(dict(t, position=pos, fin_estimee_s=round(cumul)))
+        # Le tri par projet se fait AVANT de garder les `limite` dernières : sinon les travaux d'un autre projet
+        # font disparaître ceux qu'on demande.
+        finis = [t for t in travaux if t["etat"] in FINAUX and (not projet or t["projet"] == projet)]
+        finis.sort(key=lambda t: t.get("fin") or 0)
         out += [dict(t) for t in reversed(finis[-limite:])]
     if projet:
         out = [t for t in out if t["projet"] == projet]
     return out
+
+
+def resume():
+    """Compteurs pour /api/sante et le tableau de bord."""
+    with verrou:
+        n = {}
+        for t in travaux:
+            n[t["etat"]] = n.get(t["etat"], 0) + 1
+        return {"en_attente": n.get("en attente", 0), "en_cours": [t["id"] for t in travaux if t["etat"] == "en cours"],
+                "sur_la_carte": _carte.tenue_par, "version": _etat["version"], "arret": _etat["arret"],
+                "occupation": dict(_carte.occupation(), **sonde.mesures())}
 
 
 def occupee():
@@ -160,69 +352,383 @@ def occupee():
         return any(t["etat"] in ("en attente", "en cours") for t in travaux)
 
 
-# ------------------------------------------------------------------ boucle
+def travaux_simultanes():
+    return max(1, int(C.get("travaux_simultanes", 3)))
+
+
+def places_processeur():
+    return _places_processeur
+
+
+def _rang(t):
+    return (t.get("priorite", 1), t.get("ordre", 0))
+
+
+# ------------------------------------------------------------------ la carte graphique : un jeton unique
+_externe = {"t": 0.0, "occupe": False}
+
+
 def carte_occupee():
-    """Vrai si un autre programme (pas l'Atelier) utilise la carte : vieux scripts de lots, essais à la main."""
+    """Vrai si un autre programme (pas l'Atelier) utilise la carte : vieux scripts de lots, essais à la main.
+    La recherche dans les processus coûte une seconde ou plus : son résultat est gardé 15 s."""
+    if simulation.active():
+        return False
     if os.path.exists(C["verrou_nuit"]):
         return True
+    if time.time() - _externe["t"] < 15:
+        return _externe["occupe"]
     try:
         sortie = subprocess.run(["powershell", "-NoProfile", "-Command",
                                  "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | % { $_.CommandLine }"],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
                                 creationflags=SANS_FENETRE).stdout or ""
     except Exception:
-        return False
+        sortie = ""
     autres = ("file_nuit.py --ancien", "images_lot.py", "lot_images", "comparatif_3d.py", "outil_images\\app.py")
-    return any(a in sortie for a in autres)
+    _externe["t"], _externe["occupe"] = time.time(), any(a in sortie for a in autres)
+    return _externe["occupe"]
+
+
+class _Carte:
+    """Le jeton de la carte graphique. Servi par priorité puis ancienneté ; à priorité égale, on préfère le travail
+    qui veut le modèle déjà chargé (moins de rechargements), sans jamais faire passer un travail plus de
+    `PATIENCE` fois devant un plus ancien."""
+    PATIENCE = 8
+
+    def __init__(self):
+        self.cond = threading.Condition()
+        self.tenue_par = None
+        self.moteur = None  # dernier modèle servi (celui qui est sans doute encore chargé)
+        self.attente = {}  # id -> (rang, moteur voulu)
+        self.doubles = {}  # id -> nombre de fois où un travail plus récent est passé devant
+        self.depuis = None
+        self.tenue_s = 0.0  # temps cumulé où la carte a été tenue
+        self.active_depuis = None
+        self.active_s = 0.0  # temps cumulé où la file avait du travail
+
+    def _elu(self):
+        if not self.attente:
+            return None
+        rang_min = min(r[0][0] for r in self.attente.values())
+        meme = {i: r for i, r in self.attente.items() if r[0][0] == rang_min}
+        ancien = min(meme, key=lambda i: meme[i][0])
+        if self.doubles.get(ancien, 0) < self.PATIENCE:
+            affines = [i for i, r in meme.items() if r[1] is not None and r[1] == self.moteur]
+            if affines:
+                return min(affines, key=lambda i: meme[i][0])
+        return ancien
+
+    def prendre(self, t, moteur):
+        ident = t["id"]
+        with self.cond:
+            self.attente[ident] = (_rang(t), moteur)
+            try:
+                while self.tenue_par is not None or self._elu() != ident:
+                    self.cond.wait(1.0)
+                    outils.point_de_controle()
+            except BaseException:
+                self.attente.pop(ident, None)
+                self.cond.notify_all()
+                raise
+            del self.attente[ident]
+            for autre, r in self.attente.items():
+                if r[0] < _rang(t):
+                    self.doubles[autre] = self.doubles.get(autre, 0) + 1
+            self.doubles.pop(ident, None)
+            self.tenue_par = ident
+        try:
+            while carte_occupee():  # un autre programme tient la carte : on patiente sans la lui disputer
+                with verrou:
+                    t["etape"] = "attend qu'un autre programme libère la carte graphique"
+                    _signaler()
+                for _ in range(10):
+                    time.sleep(1)
+                    outils.point_de_controle()
+            if moteur is None or not str(moteur).startswith("image"):
+                IMAGES.arreter()  # un seul modèle en mémoire de la carte à la fois
+            os.makedirs(os.path.dirname(C["verrou_atelier"]), exist_ok=True)
+            with open(C["verrou_atelier"], "w", encoding="utf-8") as f:
+                f.write(f"Atelier IA, demande {ident}, {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        except BaseException:
+            self.rendre(ident)
+            raise
+        with self.cond:
+            self.moteur, self.depuis = moteur, time.time()
+
+    def rendre(self, ident):
+        with self.cond:
+            if self.tenue_par != ident:
+                return
+            if self.depuis is not None:
+                self.tenue_s += time.time() - self.depuis
+            self.tenue_par, self.depuis = None, None
+            try:
+                if os.path.exists(C["verrou_atelier"]):
+                    os.remove(C["verrou_atelier"])
+            except OSError:
+                pass
+            self.cond.notify_all()
+        with verrou:
+            _signaler()  # le répartiteur peut lancer le travail suivant
+
+    def convoitee(self):
+        with self.cond:
+            return self.tenue_par is not None or bool(self.attente)
+
+    def activite(self, active):
+        """Chronomètre « la file a du travail » (pour le taux d'occupation de la carte)."""
+        with self.cond:
+            if active and self.active_depuis is None:
+                self.active_depuis = time.time()
+            elif not active and self.active_depuis is not None:
+                self.active_s += time.time() - self.active_depuis
+                self.active_depuis = None
+
+    def occupation(self):
+        """Part du temps où la carte était tenue par un travail, pendant que la file avait du travail (0 à 1)."""
+        with self.cond:
+            maintenant = time.time()
+            active = self.active_s + (maintenant - self.active_depuis if self.active_depuis else 0.0)
+            tenue = self.tenue_s + (maintenant - self.depuis if self.depuis else 0.0)
+            return {"active_s": round(active, 1), "carte_s": round(tenue, 1),
+                    "taux": round(min(1.0, tenue / active), 3) if active > 1 else None}
+
+
+_carte = _Carte()
+_places_processeur = max(1, int(C.get("etapes_processeur") or materiel.etapes_processeur()))
+_processeur = threading.BoundedSemaphore(_places_processeur)
+sonde = materiel.Sonde(lambda: occupee())
+
+
+@contextlib.contextmanager
+def carte(moteur=None):
+    """Autour d'une étape qui utilise la carte graphique. `moteur` nomme le modèle voulu (« image:qwen_precis »,
+    « 3d:spar3d », « audio:stable_audio_open »…) : il sert à éviter les rechargements. Hors de la file (essai
+    direct, test d'une fonction), le bloc s'exécute sans rien attendre."""
+    ident = journal.courant()
+    with verrou:
+        t = _vivant(ident) if ident else None
+    if t is None or t["etat"] != "en cours" or _carte.tenue_par == ident:
+        yield
+        return
+    _carte.prendre(t, moteur)
+    try:
+        yield
+    finally:
+        _carte.rendre(ident)
+
+
+@contextlib.contextmanager
+def processeur():
+    """Autour d'une étape lourde pour le processeur et la mémoire vive (Blender) : `etapes_processeur` à la fois
+    (1 par défaut : la mémoire vive est déjà bien prise par les modèles d'image)."""
+    while not _processeur.acquire(timeout=1.0):
+        outils.point_de_controle()
+    try:
+        outils.point_de_controle()
+        yield
+    finally:
+        _processeur.release()
+
+
+# ------------------------------------------------------------------ exécution
+def _executer(t):
+    ident = t["id"]
+    p = None
+    with journal.demande(ident):
+        try:
+            journal.noter(f"début ({'reprise n° ' + str(t['reprises']) if t.get('reprises') else 'premier essai'})")
+            p = projets.charger(t["projet"])
+            fonction = _executeurs[t["type"]]
+            if t["type"] in _decoupes or _besoin_carte(t) is False:
+                res = fonction(t, p)
+            else:
+                with carte(None):
+                    res = fonction(t, p)
+            resultat, message = res
+            verif = controle.resultat(t["type"], resultat, t.get("params"))
+            with verrou:
+                t["resultat"], t["message"], t["controle"] = resultat, message, verif
+                t["etat"], t["progression"], t["etape"] = "fini", 1.0, ""
+            for a in verif["alertes"]:
+                journal.noter("ALERTE du contrôle automatique : " + a)
+            duree = time.time() - t["debut"]
+            journal.noter(f"fini en {duree:.0f} s : {message}")
+            if t.get("modele") and t["type"] != "tout_en_un" and not t.get("reprises"):
+                n = int(t["params"].get("nombre", 1) or 1) if t["type"] == "image" else 1
+                registre.mesurer(t["modele"], duree / max(n, 1))
+        except outils.Annule:
+            with verrou:
+                t["etat"], t["message"], t["etape"] = "annulé", "annulée pendant le travail", ""
+            journal.noter("annulée")
+        except outils.Interrompu:
+            with verrou:
+                t["etat"], t["etape"] = "en attente", "reprendra au prochain démarrage de l'Atelier"
+                t["reprises"] = t.get("reprises", 0) + 1
+            journal.noter("l'Atelier s'arrête : ce travail reprendra au prochain démarrage")
+        except Exception as e:
+            journal.noter(traceback.format_exc())
+            with verrou:
+                t["etat"], t["etape"] = "échec", ""
+                t["message"] = f"{type(e).__name__} : {e}"[:600]
+        finally:
+            _carte.rendre(ident)
+            outils.oublier(ident)
+            with verrou:
+                if t["etat"] in FINAUX:
+                    t["fin"] = time.time()
+                _actifs.pop(ident, None)
+                sauver()
+                _signaler()
+            if p is not None and t["etat"] in FINAUX:
+                try:
+                    projets.historiser(p, t)
+                except Exception:
+                    journal.noter(traceback.format_exc())
+
+
+def _besoin_carte(t):
+    """False si ce travail n'utilise jamais la carte (il peut alors démarrer même quand elle est prise)."""
+    f = _sans_carte.get(t["type"])
+    try:
+        return not f(t) if f else True
+    except Exception:
+        return True
+
+
+def _repartir():
+    """Un pas du répartiteur : lance le prochain travail possible. Rend False s'il n'y avait rien à lancer.
+
+    Plusieurs travaux sont « en cours » à la fois (`travaux_simultanes`), mais un seul tient la carte : les autres
+    attendent leur tour pour la carte, ou avancent dans leurs étapes processeur. Les démarrer en avance permet de
+    regrouper les étapes qui utilisent le même modèle (toutes les images de référence, puis toutes les formes 3D).
+    Un travail ne compte que ceux de priorité égale ou supérieure : un lot en cours ne retarde jamais le démarrage
+    d'une demande de jonathan."""
+    _lire_fichier_stop()
+    with verrou:
+        _carte.activite(any(t["etat"] in ("en attente", "en cours") for t in travaux))
+        if _etat["arret"]:
+            if not _actifs:
+                _fin_arret()
+            return False
+        maximum = travaux_simultanes()
+        en_cours = [t for t in travaux if t["etat"] == "en cours"]
+        choisi = None
+        for t in sorted((x for x in travaux if x["etat"] == "en attente" and not x.get("suspendu")), key=_rang):
+            if sum(1 for a in en_cours if a.get("priorite", 1) <= t.get("priorite", 1)) < maximum:
+                choisi = t
+            break  # on ne regarde que le premier de la file : pas de dépassement à priorité égale
+        if choisi is None:
+            return False
+        choisi["etat"], choisi["debut"], choisi["etape"], choisi["progression"] = "en cours", time.time(), "", 0.0
+        choisi["fin"] = None
+        fil = threading.Thread(target=_executer, args=(choisi,), daemon=True, name=f"travail-{choisi['id']}")
+        _actifs[choisi["id"]] = fil
+        sauver()
+        _signaler()
+    fil.start()
+    return True
 
 
 def boucle():
     while True:
         try:
-            _un_travail()
+            if not _repartir():
+                with verrou:
+                    _change.wait(1.0)
         except Exception:
             traceback.print_exc()
-            time.sleep(5)
+            time.sleep(2)
 
 
-def _un_travail():
+# ------------------------------------------------------------------ arrêt propre
+def definir_quitter(fonction):
+    """Ce que fait l'Atelier une fois la file arrêtée (le serveur donne sa fonction de sortie)."""
+    _etat["quitter"] = fonction
+
+
+def demander_arret(mode="apres", redemarrer=False):
+    """« apres » : les travaux commencés finissent, aucun autre ne démarre, puis l'Atelier s'arrête.
+    « maintenant » : les travaux en cours sont interrompus et rendus à la file (ils reprendront).
+    `redemarrer` : l'Atelier se relance tout seul une fois arrêté (après une mise à jour de son code)."""
+    mode = "maintenant" if mode == "maintenant" else "apres"
     with verrou:
-        t = next((x for x in travaux if x["etat"] == "en attente"), None)
-    if t is None:
-        time.sleep(1)
-        return
-    while carte_occupee():
-        time.sleep(10)
+        _etat["arret"] = mode
+        _etat["redemarrer"] = bool(redemarrer)
+        en_cours = list(_actifs)
+        _signaler()
+    if mode == "maintenant":
+        for ident in en_cours:
+            journal.ecrire(ident, "arrêt immédiat de l'Atelier demandé")
+            outils.interrompre(ident, outils.Interrompu)
+        with _carte.cond:
+            _carte.cond.notify_all()
+    return {"arret": mode, "redemarrer": bool(redemarrer), "en_cours": en_cours}
+
+
+def arret_immediat(delai=30.0):
+    """Arrêt synchrone (le serveur se ferme : Ctrl+C, fin du programme) : les travaux en cours sont interrompus,
+    leurs programmes arrêtés, et on attend qu'ils aient rendu la main avant d'enregistrer la file."""
     with verrou:
-        if t["etat"] != "en attente":
-            return
-        t["etat"], t["debut"], t["etape"], t["progression"] = "en cours", time.time(), "", 0.0
+        _etat["arret"] = "maintenant"
+        _etat["quitter"] = None
+        fils = dict(_actifs)
+        _signaler()
+    for ident in fils:
+        journal.ecrire(ident, "l'Atelier se ferme")
+        outils.interrompre(ident, outils.Interrompu)
+    with _carte.cond:
+        _carte.cond.notify_all()
+    limite = time.time() + delai
+    for fil in fils.values():
+        fil.join(max(0.1, limite - time.time()))
+    IMAGES.arreter()
     sauver()
-    open(C["verrou_atelier"], "w").close()
-    p = None
+
+
+def annuler_arret():
+    with verrou:
+        _etat["arret"] = None
+        _etat["redemarrer"] = False
+        _signaler()
+
+
+def _lire_fichier_stop():
+    if os.path.exists(FICHIER_STOP) and not _etat["arret"]:
+        try:
+            with open(FICHIER_STOP, encoding="utf-8", errors="replace") as f:
+                texte = f.read().lower()
+        except OSError:
+            texte = ""
+        demander_arret("maintenant" if "maintenant" in texte else "apres", redemarrer="redemarrer" in texte)
+
+
+def _fin_arret():
+    """Plus aucun travail en cours : on enregistre et on rend la main au serveur."""
+    sauver()
     try:
-        p = projets.charger(t["projet"])
-        if t["type"] not in ("image", "sol", "tout_en_un"):
-            IMAGES.arreter()  # un seul modèle en mémoire à la fois
-        t["resultat"], t["message"] = _executeurs[t["type"]](t, p)
-        t["etat"], t["progression"] = "fini", 1.0
-        duree = time.time() - t["debut"]
-        if t.get("modele") and t["type"] != "tout_en_un":
-            n = int(t["params"].get("nombre", 1)) if t["type"] == "image" else 1
-            registre.mesurer(t["modele"], duree / max(n, 1))
-    except Exception as e:
-        traceback.print_exc()
-        t["etat"], t["message"] = "échec", f"{type(e).__name__} : {e}"[:400]
-    finally:
-        t["fin"] = time.time()
-        if os.path.exists(C["verrou_atelier"]):
-            os.remove(C["verrou_atelier"])
-        sauver()
-        if p is not None:
-            projets.historiser(p, t)
+        if os.path.exists(FICHIER_STOP):
+            os.remove(FICHIER_STOP)
+    except OSError:
+        pass
+    quitter, _etat["quitter"] = _etat["quitter"], None
+    if quitter:
+        threading.Thread(target=quitter, kwargs={"redemarrer": bool(_etat.get("redemarrer"))}, daemon=True).start()
 
 
 def demarrer():
+    if _etat["demarree"]:
+        return
+    _etat["demarree"] = True
+    try:
+        if os.path.exists(FICHIER_STOP):  # un STOP resté d'une fois précédente ne doit pas empêcher de démarrer
+            os.remove(FICHIER_STOP)
+        if os.path.exists(C["verrou_atelier"]):  # verrou resté après un arrêt brutal
+            os.remove(C["verrou_atelier"])
+    except OSError:
+        pass
+    journal.nettoyer()
     reprendre()
     sauver()
-    threading.Thread(target=boucle, daemon=True).start()
+    sonde.demarrer()
+    threading.Thread(target=boucle, daemon=True, name="repartiteur").start()

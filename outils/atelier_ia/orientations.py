@@ -16,7 +16,11 @@ Usage (venv essais_ia) : orientations.py [--tout]   (--tout : recalcule même ce
 import os, sys, json, glob
 import numpy as np
 
-NUIT = r"C:\MyGame\essais_ia\nuit_3d"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from noyau.config import C  # noqa: E402  (chemins de config.json : aucun chemin en dur ici)
+from noyau.stockage import ecrire_json  # noqa: E402  (écriture d'un coup : la Galerie lit ces fichiers en même temps)
+
+NUIT = C["nuit"]
 JEU = os.path.join(NUIT, "jeu_galerie")
 CACHE = os.path.join(NUIT, "orientations.json")
 MANUEL = os.path.join(NUIT, "orientations_manuelles.json")
@@ -24,9 +28,22 @@ MANUEL = os.path.join(NUIT, "orientations_manuelles.json")
 
 def _lire(f, d):
     try:
-        return json.load(open(f, encoding="utf-8"))
+        with open(f, encoding="utf-8-sig") as fic:
+            return json.load(fic)
     except Exception:
         return d
+
+
+def _noter(f, valeur):
+    """Range UNE orientation dans le cache en relisant le fichier juste avant : deux calculs lancés en même temps
+    (un nouveau modèle de l'Atelier pendant le calcul de fond de la Galerie) ne s'effacent pas l'un l'autre."""
+    cache = _lire(CACHE, {})
+    if valeur is None:
+        cache.pop(f, None)
+    else:
+        cache[f] = valeur
+    ecrire_json(CACHE, cache, indent=0)
+    return cache
 
 
 def depuis_jeu():
@@ -174,7 +191,10 @@ def calculer(fichiers, tout=False):
         except Exception as e:
             cache[f] = {"tangage": 0.0, "lacet": 0.0, "source": "défaut", "erreur": str(e)[:200]}
         print(os.path.basename(f), cache[f], flush=True)
-        json.dump(cache, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+        if tout:
+            ecrire_json(CACHE, cache, indent=0)
+        else:
+            cache = _noter(f, cache[f])
     return cache
 
 
@@ -191,9 +211,7 @@ if __name__ == "__main__":
         f = sys.argv[sys.argv.index("--fichier") + 1]
         if "--image" in sys.argv:
             _IMAGES_FORCEES[f] = sys.argv[sys.argv.index("--image") + 1]
-        cache = _lire(CACHE, {})
-        cache.pop(f, None)
-        json.dump(cache, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+        _noter(f, None)
         print(calculer([f]).get(f))
         sys.exit(0)
     fichiers = (glob.glob(os.path.join(NUIT, "modeles", "*.glb")) + glob.glob(os.path.join(NUIT, "comparatif_3d", "*.glb"))
@@ -206,4 +224,4 @@ if __name__ == "__main__":
         v = o.get(e.get("fichier", ""))
         if v:
             e["orientation"] = {"tangage": v["tangage"], "lacet": v["lacet"], "source": v["source"]}
-    json.dump(cat, open(CAT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    ecrire_json(CAT, cat)

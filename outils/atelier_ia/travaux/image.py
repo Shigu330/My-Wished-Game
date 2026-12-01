@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from PIL.PngImagePlugin import PngInfo
 
-from noyau import projets, registre
+from noyau import file, projets, registre, simulation
 from noyau.config import C
 from noyau.outils import IMAGES, ecrire_infos, horodate
 
@@ -30,7 +30,19 @@ def generer(modele, prompt, negatif, w, h, graine):
     # Prompt négatif : seulement Qwen normal (30 étapes). Avec Lightning, il double le temps (guidage) pour un gain
     # faible ; Z-Image et FLUX schnell tournent sans guidage et l'ignorent. Les « no … » du prompt positif restent.
     neg = negatif if m["moteur"] == "qwen" else ""
-    return IMAGES.generer(m["moteur"], prompt, neg, w, h, int(graine), m.get("venv") or "venv_flux")
+    with file.carte("image:" + m["moteur"]):  # la carte n'est tenue que le temps de la génération
+        if simulation.active():
+            return simulation.image(prompt, w, h, graine)
+        return IMAGES.generer(m["moteur"], prompt, neg, w, h, int(graine), m.get("venv") or "venv_flux")
+
+
+def dossiers_images(p):
+    """Où vont les images d'un projet : son dossier de résultats, et pour le projet par défaut aussi « Mes images
+    IA » (le dossier de jonathan). Les autres projets restent entièrement chez eux."""
+    d = [os.path.join(p["resultats"], "images")]
+    if p["id"] == C.get("projet_defaut", "pacte_de_cendre") and C.get("mes_images"):
+        d.insert(0, C["mes_images"])
+    return d
 
 
 def format_de(nom):
@@ -48,22 +60,28 @@ def faire_image(t, p):
     prompt = q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"))
     neg = q.get("eviter") or projets.prompts(p).get("negatif_image", "")
     dossier = os.path.join(p["resultats"], "images")
+    nombre = max(1, int(q.get("nombre", 1) or 1))
     sorties = []
-    for i in range(int(q.get("nombre", 1))):
+    for i in range(nombre):
         g = int(q.get("graine", 7)) + i
-        img = generer(t["modele"], prompt, neg, w, h, g)
-        nom = f"{horodate()}_{g}"
-        infos = {"Description": desc, "Prompt": prompt, "Version_de": q.get("version_de", ""), "A eviter": neg,
-                 "Format": q.get("format", "carre"), "Graine": str(g), "Modele": registre.entree(t["modele"])["nom"],
-                 "Modele_id": t["modele"], "Projet": p["id"], "Comparaison": t.get("comparaison") or ""}
-        meta = PngInfo()
-        for k, v in infos.items():
-            meta.add_itxt(k, str(v))
-        for d in (C["mes_images"], dossier):
-            os.makedirs(d, exist_ok=True)
-            img.save(os.path.join(d, nom + ".png"), pnginfo=meta)
-            ecrire_infos(os.path.join(d, nom), infos)
-        sorties.append(os.path.join(dossier, nom + ".png"))
+        if nombre > 1:
+            file.progresser(t, f"image {i + 1}/{nombre}", i / nombre)
+
+        def une(g=g):
+            img = generer(t["modele"], prompt, neg, w, h, g)
+            nom = f"{horodate()}_{g}"
+            infos = {"Description": desc, "Prompt": prompt, "Version_de": q.get("version_de", ""), "A eviter": neg,
+                     "Format": q.get("format", "carre"), "Graine": str(g), "Modele": registre.entree(t["modele"])["nom"],
+                     "Modele_id": t["modele"], "Projet": p["id"], "Comparaison": t.get("comparaison") or ""}
+            meta = PngInfo()
+            for k, v in infos.items():
+                meta.add_itxt(k, str(v))
+            for d in dossiers_images(p):
+                os.makedirs(d, exist_ok=True)
+                img.save(os.path.join(d, nom + ".png"), pnginfo=meta)
+                ecrire_infos(os.path.join(d, nom), infos)
+            return os.path.join(dossier, nom + ".png")
+        sorties.append(file.etape(t, f"image_{i + 1}", une))
     return {"images": sorties, "prompt": prompt}, f"{len(sorties)} image(s)"
 
 
@@ -99,10 +117,13 @@ def prompt_sol(p, desc, palette, froid):
 def faire_sol(t, p):
     q = t["params"]
     prompt = q.get("prompt_brut") or prompt_sol(p, q["description"], q.get("palette", ""), q.get("froid", False))
-    img = generer(t["modele"], prompt, "", 1024, 1024, int(q.get("graine", 7)))
-    base = os.path.join(p["resultats"], "sols", f"{horodate()}_{q.get('graine', 7)}")
-    img.save(base + "_brut.png")
-    rendre_repetable(base + "_brut.png", base + ".png")
+    base = file.etape(t, "nom", lambda: os.path.join(p["resultats"], "sols", f"{horodate()}_{q.get('graine', 7)}"))
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+
+    def brut():
+        generer(t["modele"], prompt, "", 1024, 1024, int(q.get("graine", 7))).save(base + "_brut.png")
+        return base + "_brut.png"
+    rendre_repetable(file.etape(t, "image", brut), base + ".png")
     ecrire_infos(base, {"Description": q["description"], "Prompt": prompt, "Version_de": q.get("version_de", ""),
                         "Palette": q.get("palette", ""), "Froid": q.get("froid", False), "Graine": q.get("graine", 7),
                         "Modele": registre.entree(t["modele"])["nom"], "Modele_id": t["modele"], "Projet": p["id"]})

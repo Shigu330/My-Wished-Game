@@ -1,0 +1,250 @@
+"""Mode simulation : l'Atelier tourne en entier SANS carte graphique, sans Blender et sans aucun modèle d'IA.
+Chaque moteur est remplacé par un faux qui produit en une fraction de seconde un VRAI fichier du bon format (une
+image PNG, un modèle .glb valide, un son .wav), marqué « SIMULATION ». Tout le reste est le vrai code : file,
+projets, prompts assemblés, catalogue, Galerie, validation, API, CLI.
+
+À quoi ça sert :
+- les tests automatiques (tests/, lancés par GitHub sur chaque PR) jouent chaque onglet de bout en bout ;
+- on peut essayer une modification de l'Atelier sur n'importe quelle machine, sans occuper la carte de jonathan.
+
+On l'active par la variable d'environnement ATELIER_SIMULATION=1 ou par "simulation": true dans config.json. La
+réponse de /api/sante le dit ("simulation": true) et les pages affichent un bandeau : impossible de confondre.
+ATELIER_SIMULATION_DELAI (secondes, 0.02 par défaut) règle la durée de chaque faux travail."""
+import array
+import colorsys
+import contextlib
+import hashlib
+import json
+import math
+import os
+import shutil
+import struct
+import sys
+import threading
+import time
+import wave
+
+from .config import C
+from .outils import point_de_controle
+
+
+def active():
+    return os.environ.get("ATELIER_SIMULATION", "") in ("1", "true", "oui") or bool(C.get("simulation"))
+
+
+_sonde = {"en_cours": 0, "max": 0, "passages": 0}
+_verrou_sonde = threading.Lock()
+
+
+@contextlib.contextmanager
+def _sur_la_carte():
+    """Autour de chaque faux calcul « sur la carte » : compte combien tournent EN MÊME TEMPS. Les tests vérifient
+    que le maximum reste 1 : c'est la preuve, indépendante de la file, qu'aucun travail n'oublie de prendre la
+    carte avant de générer."""
+    with _verrou_sonde:
+        _sonde["en_cours"] += 1
+        _sonde["passages"] += 1
+        _sonde["max"] = max(_sonde["max"], _sonde["en_cours"])
+    try:
+        yield
+    finally:
+        with _verrou_sonde:
+            _sonde["en_cours"] -= 1
+
+
+def sonde():
+    with _verrou_sonde:
+        return dict(_sonde)
+
+
+PANNE = "panne simulée"  # ces mots dans une description font échouer le faux moteur d'images
+
+
+def _attendre(facteur=1.0):
+    """Faux temps de calcul, découpé pour rester annulable."""
+    reste = float(os.environ.get("ATELIER_SIMULATION_DELAI", "0.02")) * facteur
+    while reste > 0:
+        point_de_controle()
+        time.sleep(min(0.05, reste))
+        reste -= 0.05
+    point_de_controle()
+
+
+def _couleur(texte):
+    """Couleur stable tirée du texte (le même prompt donne la même couleur)."""
+    h = hashlib.sha256(str(texte).encode("utf-8")).digest()
+    return colorsys.hsv_to_rgb(h[0] / 255.0, 0.45 + h[1] / 600.0, 0.55 + h[2] / 700.0)
+
+
+def image(prompt, w, h, graine):
+    """Fausse image : fond dégradé de la couleur du prompt, un disque (le « sujet ») et le texte du prompt."""
+    from PIL import Image, ImageDraw
+    with _sur_la_carte():
+        _attendre()
+        if PANNE in str(prompt):  # pour les tests : un moteur qui plante en plein travail
+            raise RuntimeError("panne simulée : le moteur d'images a planté (demandé par la description)")
+    r, v, b = (int(255 * x) for x in _couleur(f"{prompt}|{graine}"))
+    img = Image.new("RGB", (int(w), int(h)), "white")
+    d = ImageDraw.Draw(img)
+    for y in range(0, int(h), 8):
+        k = y / max(int(h), 1)
+        d.rectangle([0, y, w, y + 8], fill=(int(235 - 40 * k), int(238 - 30 * k), int(240 - 20 * k)))
+    cx, cy, ray = w // 2, h // 2, min(w, h) // 4
+    d.ellipse([cx - ray, cy - ray, cx + ray, cy + ray], fill=(r, v, b), outline=(30, 30, 30), width=4)
+    d.text((16, 12), "SIMULATION", fill=(160, 30, 30))
+    for k, ligne in enumerate(str(prompt)[i:i + 60] for i in range(0, min(len(str(prompt)), 240), 60)):
+        d.text((16, 30 + 14 * k), ligne, fill=(40, 40, 40))
+    d.text((16, h - 20), f"graine {graine}", fill=(40, 40, 40))
+    return img
+
+
+def ecrire_glb(sortie, couleur=(0.7, 0.5, 0.3), taille=(0.6, 0.5, 1.0), nom="simulation", os_=0, parties=()):
+    """Écrit un .glb valide : une boîte par « partie » (au moins le corps), chacune avec son matériau. `os_` > 0
+    ajoute un squelette simple et une animation « Idle » (pour que la Galerie ait de quoi jouer)."""
+    positions, indices_tous = [], []
+    noeuds, maillages, materiaux, accesseurs, vues = [], [], [], [], []
+    blob = bytearray()
+
+    def ajouter_vue(donnees, cible=None):
+        while len(blob) % 4:
+            blob.append(0)
+        v = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(donnees)}
+        if cible:
+            v["target"] = cible
+        blob.extend(donnees)
+        vues.append(v)
+        return len(vues) - 1
+
+    def boite(centre, dims, coul, nom_partie):
+        cx, cy, cz = centre
+        dx, dy, dz = (x / 2 for x in dims)
+        pts = [(cx + sx * dx, cy + sy * dy, cz + sz * dz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+        tri = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]
+        vp = ajouter_vue(b"".join(struct.pack("<3f", *p) for p in pts), 34962)
+        vi = ajouter_vue(struct.pack(f"<{len(tri)}H", *tri), 34963)
+        accesseurs.append({"bufferView": vp, "componentType": 5126, "count": 8, "type": "VEC3",
+                           "min": [min(p[k] for p in pts) for k in range(3)],
+                           "max": [max(p[k] for p in pts) for k in range(3)]})
+        accesseurs.append({"bufferView": vi, "componentType": 5123, "count": len(tri), "type": "SCALAR"})
+        materiaux.append({"name": nom_partie, "pbrMetallicRoughness": {
+            "baseColorFactor": [round(coul[0], 3), round(coul[1], 3), round(coul[2], 3), 1.0],
+            "metallicFactor": 0.0, "roughnessFactor": 0.9}})
+        maillages.append({"name": nom_partie, "primitives": [{"attributes": {"POSITION": len(accesseurs) - 2},
+                                                              "indices": len(accesseurs) - 1,
+                                                              "material": len(materiaux) - 1}]})
+        noeuds.append({"name": nom_partie, "mesh": len(maillages) - 1})
+
+    lx, ly, lz = taille
+    boite((0.0, ly / 2, 0.0), (lx, ly, lz), couleur, "corps")
+    for k, p in enumerate(parties):
+        boite((lx * 0.2 * (1 if k % 2 else -1), ly * 0.8, lz * 0.5), (lx * 0.12, ly * 0.12, lz * 0.06),
+              (0.05, 0.05, 0.05) if p == "yeux" else (0.4, 0.3, 0.2), p)
+    g = {"asset": {"version": "2.0", "generator": "Atelier IA (simulation)"}, "scene": 0,
+         "scenes": [{"nodes": list(range(len(noeuds)))}], "nodes": noeuds, "meshes": maillages,
+         "materials": materiaux, "accessors": accesseurs, "bufferViews": vues, "extras": {"simulation": nom}}
+    if os_:
+        # Squelette d'un os (nœud à part) et animation « Idle » qui le fait monter et descendre d'un rien.
+        os_noeud = len(noeuds)
+        noeuds.append({"name": "Body", "translation": [0.0, 0.0, 0.0]})
+        g["scenes"][0]["nodes"].append(os_noeud)
+        g["skins"] = [{"joints": [os_noeud], "name": "squelette"}]
+        vt = ajouter_vue(struct.pack("<3f", 0.0, 0.5, 1.0))
+        vv = ajouter_vue(struct.pack("<9f", 0, 0, 0, 0, 0.02, 0, 0, 0, 0))
+        accesseurs.append({"bufferView": vt, "componentType": 5126, "count": 3, "type": "SCALAR", "min": [0.0], "max": [1.0]})
+        accesseurs.append({"bufferView": vv, "componentType": 5126, "count": 3, "type": "VEC3"})
+        g["animations"] = [{"name": "Idle", "samplers": [{"input": len(accesseurs) - 2, "output": len(accesseurs) - 1,
+                                                          "interpolation": "LINEAR"}],
+                            "channels": [{"sampler": 0, "target": {"node": os_noeud, "path": "translation"}}]}]
+    while len(blob) % 4:
+        blob.append(0)
+    g["buffers"] = [{"byteLength": len(blob)}]
+    texte = json.dumps(g, separators=(",", ":")).encode("utf-8")
+    texte += b" " * (-len(texte) % 4)
+    os.makedirs(os.path.dirname(os.path.abspath(sortie)), exist_ok=True)
+    with open(sortie, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(texte) + 8 + len(blob)))
+        f.write(struct.pack("<II", len(texte), 0x4E4F534A) + texte)
+        f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+    return sortie
+
+
+def forme(moteur, reference, dossier):
+    """Fausse chaîne 3D : une boîte de la couleur dominante de l'image de référence."""
+    with _sur_la_carte():
+        _attendre(2)
+    couleur = _couleur(reference)
+    try:
+        from PIL import Image
+        with Image.open(reference) as im:
+            couleur = tuple(x / 255.0 for x in im.convert("RGB").resize((1, 1)).getpixel((0, 0)))
+    except Exception:
+        pass
+    final = os.path.join(dossier, "modele.glb")
+    ecrire_glb(final, couleur, nom=moteur)
+    return final, f"simulation ({moteur})"
+
+
+def riguer(glb, squelette, sortie):
+    _attendre()
+    ecrire_glb(sortie, _couleur(glb), nom=f"rig {squelette}", os_=1)
+
+
+def miniature(glb, dossier):
+    """Quatre fausses vues (face, dos, profil, dessus) : même format que le rendu Blender."""
+    from PIL import Image, ImageDraw
+    _attendre(0.5)
+    os.makedirs(dossier, exist_ok=True)
+    r, v, b = (int(255 * x) for x in _couleur(glb))
+    for k, vue in enumerate(("face", "dos", "profil", "dessus")):
+        img = Image.new("RGB", (320, 320), "white")
+        d = ImageDraw.Draw(img)
+        d.rectangle([80 + 10 * k, 90, 240 - 10 * k, 250], fill=(r, v, b), outline=(30, 30, 30), width=3)
+        d.text((8, 8), f"SIMULATION · {vue}", fill=(160, 30, 30))
+        img.save(os.path.join(dossier, f"{vue}.png"))
+
+
+def finir(glb, sortie, rapport, categorie):
+    """Fausse finition jeu : copie le modèle et écrit un rapport au format de finition_jeu.py."""
+    from . import controle
+    _attendre()
+    shutil.copy(glb, sortie)
+    m = controle.modele(sortie)["mesures"]
+    budgets = {"creature": (8000, 12000), "boss": (25000, 40000), "legendaire": (25000, 40000),
+               "decor": (2000, 6000), "objet": (1000, 3000)}
+    perf = {"triangles": m.get("triangles", 0), "sommets": m.get("sommets", 0), "materiaux": m.get("materiaux", 1),
+            "textures": [], "os": m.get("os", 0), "memoire_mo": 0.1,
+            "budget_triangles": list(budgets.get(categorie, budgets["creature"])), "categorie": categorie,
+            "badge": "vert"}
+    from .stockage import ecrire_json
+    ecrire_json(rapport, {"avant": perf, "apres": perf, "etapes": ["simulation"], "secondes": 0.0})
+
+
+def decouper(glb, sortie, rapport, categorie):
+    _attendre()
+    parties = ("yeux", "sabots") if categorie in ("quadrupede", "cerf") else ("yeux",)
+    ecrire_glb(sortie, _couleur(glb), nom="parties", parties=parties)
+    from .stockage import ecrire_json
+    ecrire_json(rapport, {"entree": glb, "categorie": categorie, "lacet": 0.0,
+                          "parties": dict({p: 12 for p in parties}, corps=12)})
+
+
+def son(sortie, duree, graine=0):
+    """Faux son : une note (dont la hauteur dépend de la graine) avec un fondu, en WAV 16 bits mono."""
+    with _sur_la_carte():
+        _attendre()
+    sr = 22050
+    n = max(1, int(float(duree) * sr))
+    freq = 220.0 * (1 + (int(graine) % 12) / 12.0)
+    os.makedirs(os.path.dirname(os.path.abspath(sortie)), exist_ok=True)
+    fondu = max(1, min(n // 4, sr // 50))
+    pas = 2 * math.pi * freq / sr
+    trames = array.array("h", (int(19660 * min(1.0, i / fondu, (n - 1 - i) / fondu) * math.sin(pas * i))
+                               for i in range(n)))
+    if sys.byteorder == "big":
+        trames.byteswap()
+    with wave.open(sortie, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(trames.tobytes())
+    return f"{n / sr:.2f} s, simulation"

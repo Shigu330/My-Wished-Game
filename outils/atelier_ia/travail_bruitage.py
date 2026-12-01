@@ -1,15 +1,17 @@
 """Bruitage avec Stable Audio Open 1.0 (Stability AI, Stability Community License), format diffusers.
-Usage (venv_stableaudio) : travail_bruitage.py demande.json   — {"prompt", "duree", "sortie", "graine"}
+Usage (venv_stableaudio) : travail_bruitage.py demande.json   — {"prompt", "duree", "sortie", "graine", "poids"}
 Nettoie le résultat : silence retiré au début et à la fin, fondu court, crête ramenée à -1 dBFS.
 Écrit « BRUITAGE OK chemin durée crête » à la fin."""
-import json, sys, time
+import json, os, sys, time
 import numpy as np
 import torch, soundfile as sf
 from diffusers import StableAudioPipeline
 
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 t0 = time.time()
-pipe = StableAudioPipeline.from_pretrained(r"C:\MyGame\essais_ia\local\poids_stableaudio", torch_dtype=torch.float16).to("cuda")
+# Poids : chemin donné par l'Atelier (config.json) ; à défaut, à côté du dossier de l'Atelier (local\poids_stableaudio).
+POIDS = d.get("poids") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "poids_stableaudio")
+pipe = StableAudioPipeline.from_pretrained(POIDS, torch_dtype=torch.float16).to("cuda")
 print(f"CHARGEMENT {time.time() - t0:.0f} s", flush=True)
 t = time.time()
 duree = float(min(max(d.get("duree", 2.0), 0.5), 30.0))

@@ -6,12 +6,12 @@
    -> icône -> carte (nom et description proposés) ;
 3) le résultat est UN sujet de la Galerie (catalogue 3D du projet, clé 3d:<ident>) avec sa page /tout_en_un/<ident>.
 « Refaire seulement cette étape » = une nouvelle demande tout_en_un avec params {reprendre: <ident>, etapes: [...]}."""
-import json
 import os
 import shutil
 
 from noyau import file, projets, registre
-from noyau.outils import IMAGES, horodate, lire_json
+from noyau.outils import dans, horodate, lire_json
+from noyau.stockage import ecrire_json, modifier_json
 from . import audio, image as travail_image, modele3d
 
 NATURES = {"humain": "humain / humanoïde", "animal": "animal / créature", "elementaire": "élémentaire / magique",
@@ -209,8 +209,14 @@ def preparer_depuis(p, element, glb, reference="", prompt="", anime=False, sourc
         plan["squelette"] = plan.get("squelette") or "existant"
     plan["comparer"] = element.get("comparer") or element.get("actuel_nom", "")
     res = {"ident": ident, "plan": plan, "etapes": etapes, "projet": p["id"], "source": source or element.get("cle", "")}
-    json.dump(res, open(os.path.join(d, "resultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    ecrire_json(os.path.join(d, "resultat.json"), res)
     return ident, plan, list(etapes)
+
+
+def glb_final(etapes):
+    """Le modèle à montrer d'un sujet : fini pour le jeu, sinon animé, sinon la forme brute."""
+    return (etapes.get("finition", {}).get("glb") or etapes.get("squelette", {}).get("glb")
+            or etapes.get("3d", {}).get("glb"))
 
 
 def faire(t, p):
@@ -238,121 +244,149 @@ def faire(t, p):
         ident = reprise
     else:
         plan = q["plan"]
-        etapes, ident = plan["etapes"], q.get("ident") or f"tout_{horodate()}"
+        etapes = [e for e in plan["etapes"] if e in ETAPES]
+        ident = file.etape(t, "ident", lambda: q.get("ident") or f"tout_{horodate()}")
         d = os.path.join(p["resultats"], "tout_en_un", ident)
         os.makedirs(d, exist_ok=True)
-        res = {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
+        # Reprise après un arrêt de l'Atelier : les étapes déjà faites sont dans resultat.json, on les garde.
+        res = (lire_json(os.path.join(d, "resultat.json"), None) if t.get("reprises") else None) or \
+            {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
     res.setdefault("etapes", {})
     n = len(etapes)
+    fichier = os.path.join(d, "resultat.json")
+    ref = os.path.join(d, "reference.png")
+
+    def ecrire(changer):
+        """Change resultat.json en le relisant juste avant (la page peut y écrire pendant le travail : nom de la
+        carte, version remise) ; `res` suit le fichier."""
+        nouveau = modifier_json(fichier, res, changer)
+        if nouveau is not res:
+            res.clear()
+            res.update(nouveau)
+        res.setdefault("etapes", {})
 
     def fait(e, quoi):
-        res["etapes"][e] = quoi
-        json.dump(res, open(os.path.join(d, "resultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ecrire(lambda r: r.setdefault("etapes", {}).__setitem__(e, quoi))
 
     def archiver(e):
         """Avant de refaire une brique : sa version actuelle (fichiers compris) part dans versions\\<brique>_<n>\\."""
-        ancien = res["etapes"].get(e)
-        if not ancien:
-            return
-        vs = res.setdefault("versions", {}).setdefault(e, [])
-        dv = os.path.join(d, "versions", f"{e}_{len(vs) + 1}")
-        os.makedirs(dv, exist_ok=True)
+        def ranger(r):
+            ancien = r.get("etapes", {}).get(e)
+            if not ancien:
+                return
+            vs = r.setdefault("versions", {}).setdefault(e, [])
+            dv = os.path.join(d, "versions", f"{e}_{len(vs) + 1}")
+            os.makedirs(dv, exist_ok=True)
 
-        def copier(x):
-            if isinstance(x, str) and os.path.isfile(x) and x.startswith(d):
-                dst = os.path.join(dv, os.path.basename(x))
-                shutil.copy(x, dst)
-                return dst
-            if isinstance(x, dict):
-                return {k: copier(v) for k, v in x.items()}
-            if isinstance(x, list):
-                return [copier(v) for v in x]
-            return x
-        vs.append(dict(copier(ancien), date=horodate()))
+            def copier(x):
+                if isinstance(x, str) and os.path.isfile(x) and dans(x, d):
+                    dst = os.path.join(dv, os.path.basename(x))
+                    shutil.copy(x, dst)
+                    return dst
+                if isinstance(x, dict):
+                    return {k: copier(v) for k, v in x.items()}
+                if isinstance(x, list):
+                    return [copier(v) for v in x]
+                return x
+            vs.append(dict(copier(ancien), date=horodate()))
+        ecrire(ranger)
 
-    for k, e in enumerate(etapes):
-        file.progresser(t, f"{k + 1}/{n} · {NOMS_ETAPES.get(e, e)}", k / max(n, 1))
-        if reprise:
-            archiver(e)
+    # Une seule graine pour tout le sujet (image, sons, icône) : celle de la demande, sinon celle du plan, sinon 7.
+    graine = plan["graine"] = int(q.get("graine", plan.get("graine", 7)))
+    ecrire(lambda r: r.update(plan=plan))  # le plan (retouché ou nouveau) est noté avant de commencer
+
+    def executer(e):
         if e == "prompt":
             fait(e, {"prompt": plan.get("prompt") or prompt_de(plan, p)})
         elif e == "image":
             pr = res["etapes"].get("prompt", {}).get("prompt") or prompt_de(plan, p)
-            img = travail_image.generer(plan["modele_image"], pr, projets.prompts(p).get("negatif_3d", ""), 1024, 1024,
-                                        int(q.get("graine", plan.get("graine", 7))))
-            img.save(os.path.join(d, "reference.png"))
-            fait(e, {"reference": os.path.join(d, "reference.png"), "modele": plan["modele_image"]})
+            modele = registre.verifier("image", plan.get("modele_image"))
+            img = travail_image.generer(modele, pr, projets.prompts(p).get("negatif_3d", ""), 1024, 1024, graine)
+            img.save(ref)
+            fait(e, {"reference": ref, "modele": modele, "graine": graine})
         elif e == "3d":
-            IMAGES.arreter()
-            moteur = registre.entree(registre.verifier("modele3d", plan["modele_3d"]))["moteur"]
-            glb, nom = modele3d.forme(moteur, os.path.join(d, "reference.png"), d)
-            fait(e, {"glb": glb, "chaine": nom, "modele": plan["modele_3d"]})
+            if not os.path.exists(ref):
+                raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
+            modele = registre.verifier("modele3d", plan.get("modele_3d"))
+            glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
+            fait(e, {"glb": glb, "chaine": nom, "modele": modele})
         elif e == "parties":
-            src = res["etapes"]["3d"]["glb"]
-            fait(e, modele3d.decouper(src, d, plan, os.path.join(d, "reference.png")))
+            fait(e, modele3d.decouper(res["etapes"]["3d"]["glb"], d, plan, ref))
         elif e == "squelette":
             if plan.get("squelette") == "existant":
-                fait(e, dict(res["etapes"].get("squelette", {}), note="squelette d'origine gardé : choisis un squelette pour le refaire"))
-                continue
-            if not plan.get("squelette"):
+                fait(e, dict(res["etapes"].get("squelette", {}),
+                             note="squelette d'origine gardé : choisis un squelette pour le refaire"))
+            elif not plan.get("squelette"):
                 fait(e, {"saute": plan.get("raison_squelette", "pas de squelette")})
-                continue
-            rig = os.path.join(d, "modele_anime.glb")
-            modele3d.riguer(res["etapes"]["3d"]["glb"], plan["squelette"], rig,
-                            registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"])
-            fait(e, {"glb": rig, "squelette": plan["squelette"]})
+            else:
+                rig = os.path.join(d, "modele_anime.glb")
+                modele3d.riguer(res["etapes"]["3d"]["glb"], plan["squelette"], rig,
+                                registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"])
+                fait(e, {"glb": rig, "squelette": plan["squelette"]})
         elif e == "finition":
             src = res["etapes"].get("squelette", {}).get("glb") or res["etapes"]["3d"]["glb"]
-            cat = "decor" if plan["categorie"] == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
-                                                               else "creature")
+            cat = "decor" if plan.get("categorie") == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
+                                                                    else "creature")
             glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""))
             fait(e, {"glb": glb_jeu, "hd": src, "rapport": rapport.get("apres", {}),
                      "avant": rapport.get("avant", {}).get("triangles")})
         elif e == "sons":
-            IMAGES.arreter()
             seuls = set(q.get("sons_seuls") or [])  # refaire un seul son : les autres sont gardés
             anciens = {s["nom"]: s for s in res["etapes"].get("sons", {}).get("sons", [])}
             sons = []
-            for s in plan.get("sons", []):
+            for rang, s in enumerate(plan.get("sons", [])):
                 if seuls and s["nom"] not in seuls and s["nom"] in anciens:
                     sons.append(anciens[s["nom"]])
                     continue
                 tt = {"params": {"description": s["prompt"], "prompt_brut": s["prompt"], "duree": s.get("duree", 2),
-                                 "graine": 7}, "modele": plan.get("modele_son") or "stable_audio_open"}
+                                 "graine": graine + rang},
+                      "modele": registre.verifier("bruitage", plan.get("modele_son"))}
                 r, _ = audio.faire_bruitage(tt, p)
                 dst = os.path.join(d, f"son_{s['nom']}.wav")
                 shutil.copy(r["son"], dst)
-                sons.append({"nom": s["nom"], "fichier": dst, "prompt": s["prompt"]})
+                sons.append({"nom": s["nom"], "fichier": dst, "prompt": s["prompt"], "graine": graine + rang})
             fait(e, {"sons": sons})
         elif e == "icone":
             c = plan["criteres"]
             pr = plan.get("prompt_icone") or (
                 f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
                 + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
-            img = travail_image.generer(plan.get("modele_icone") or registre.recommande("image"), pr, "", 1024, 1024, 7)
+            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone")), pr, "", 1024, 1024, graine)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))
-            fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr})
+            fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})
         elif e == "carte":
             fait(e, _carte(plan, ident))
+        return True
+
+    for k, e in enumerate(etapes):
+        file.progresser(t, f"{k + 1}/{n} · {NOMS_ETAPES.get(e, e)}", k / max(n, 1))
+        if reprise:
+            file.etape(t, "archive:" + e, lambda e=e: archiver(e) or True)
+        file.etape(t, "brique:" + e, lambda e=e: executer(e))
     # Sujet de la Galerie : le .glb final (animé s'il y a un squelette) au catalogue 3D du projet.
-    glb = (res["etapes"].get("finition", {}).get("glb") or res["etapes"].get("squelette", {}).get("glb")
-           or res["etapes"].get("3d", {}).get("glb"))
+    file.progresser(t, "miniatures et Galerie", 0.97)
+    glb = glb_final(res["etapes"])
     if glb and os.path.exists(glb):
         mini = modele3d.miniature(glb, os.path.join(d, "vues"))
         c = plan["criteres"]
-        modele3d.au_catalogue(p, ident, glb, {"categorie": plan["categorie"], "hauteur": plan.get("hauteur", 1.0),
+        modele3d.au_catalogue(p, ident, glb, {"categorie": plan.get("categorie"), "hauteur": plan.get("hauteur", 1.0),
                                               "description": c["description"], "comparer": plan.get("comparer", ""),
                                               "prompt_brut": res["etapes"].get("prompt", {}).get("prompt", ""),
-                                              "squelette": plan.get("squelette", ""), "graine": 7},
+                                              "squelette": plan.get("squelette", ""), "graine": graine},
                               res["etapes"].get("3d", {}).get("chaine", "") + " (Tout-en-un)",
-                              plan.get("modele_3d"), bool(plan.get("squelette")), os.path.join(d, "reference.png"))
-        cat = lire_json(p["catalogue_3d"], {})
-        if ident in cat:
-            cat[ident]["tout_en_un"] = os.path.join(d, "resultat.json")
-            json.dump(cat, open(p["catalogue_3d"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        res["miniature"] = mini
-    res["fini"] = True
-    json.dump(res, open(os.path.join(d, "resultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return {"dossier": d, "resultat": os.path.join(d, "resultat.json"), "page": f"/tout_en_un/{ident}?projet={p['id']}",
-            "cle": "3d:" + ident, "glb": glb}, f"{n} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
+                              plan.get("modele_3d"), bool(plan.get("squelette")), ref, tout_en_un=fichier)
+        ecrire(lambda r: r.update(miniature=mini))
+    ecrire(lambda r: r.update(fini=True))
+    # Un sujet déjà validé dont on refait des briques n'est plus celui que jonathan a validé : il repasse « à juger »
+    # (son historique garde l'ancien avis). Une seule fois par demande, même après une reprise.
+    cle = "3d:" + ident
+    if reprise and etapes and projets.validation(p).get(cle, {}).get("statut") == "validé":
+        file.etape(t, "rejuger", lambda: projets.valider(
+            p, cle, "à juger", "refait après validation (" + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
+            + ") : à rejuger", "Atelier") and True)
+    return {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}",
+            "cle": "3d:" + ident, "glb": glb, "reference": ref if os.path.exists(ref) else "",
+            "sons": [s["fichier"] for s in res["etapes"].get("sons", {}).get("sons", [])],
+            "icone": res["etapes"].get("icone", {}).get("icone", "")}, \
+        f"{n} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)

@@ -53,7 +53,8 @@ def tableau_file():
     lignes = []
     for t in file.etat_file(limite=25)[:30]:
         if t["etat"] == "en cours":
-            et = f"▶ en cours{(' · ' + t['etape']) if t.get('etape') else ''}"
+            ou = " (sur la carte)" if t.get("sur_la_carte") else " (attend la carte)" if t.get("attend_la_carte") else ""
+            et = f"▶ en cours{ou}{(' · ' + t['etape']) if t.get('etape') else ''}"
             temps = f"encore ~{t.get('reste_s', 0)} s"
         elif t["etat"] == "en attente":
             et, temps = f"en attente (n° {t['position']})", f"fini dans ~{t['fin_estimee_s']} s"
@@ -114,7 +115,7 @@ def construire(quitter):
             file_t = gr.Dataframe(headers=["N°", "Projet", "Origine", "Type", "Modèle", "Demande", "État", "Temps"],
                                   interactive=False, wrap=True)
             with gr.Row():
-                a_annuler = gr.Textbox(label="N° de la demande à annuler (seulement « en attente »)", max_lines=1)
+                a_annuler = gr.Textbox(label="N° de la demande à annuler (en attente ou en cours)", max_lines=1)
                 gr.Button("Annuler").click(lambda i: file.annuler((i or "").strip())[1], a_annuler, occupe)
                 b_dossier = gr.Button("Ouvrir le dossier des résultats du projet")
                 gr.Button("Quitter (libère la carte graphique)", variant="stop").click(quitter, outputs=occupe)
@@ -207,34 +208,42 @@ def construire(quitter):
                 sons = "\n".join(f"{s['nom']} | {s['prompt']} | {s['duree']}" for s in plan["sons"])
                 return (plan["etapes"], plan["squelette"], plan["modele_3d"], f"*{plan['raison_squelette']}*", sons,
                         t_teu.prompt_de(plan, projets.charger(p)) if desc else "",
-                        f"Temps estimé : **~{plan['estimation_s'] // 60} min**")
+                        f"Temps estimé : **~{plan['estimation_s'] // 60} min**", True)
             entrees_crit = [u_desc, u_nature, u_mouv, u_taille, u_elem, u_etage, projet]
-            u_proposer.click(proposer, entrees_crit, [u_etapes, u_sq, u_m3d, u_raison, u_sons, u_prompt, u_estim])
+            u_propose = gr.State(False)  # vrai une fois « Proposer les étapes » cliqué : les champs ci-dessus comptent
+            u_proposer.click(proposer, entrees_crit, [u_etapes, u_sq, u_m3d, u_raison, u_sons, u_prompt, u_estim, u_propose])
 
-            def lancer_teu(desc, nat, mouv, taille, elem, etage, p, etapes, sq, m3d, sons, prompt):
+            def lancer_teu(desc, nat, mouv, taille, elem, etage, p, etapes, sq, m3d, sons, prompt, propose):
                 if not (desc or "").strip():
                     return "Écris d'abord une description."
                 plan = t_teu.choisir({"description": desc, "nature": nat, "mouvement": mouv, "taille": taille,
                                       "element": elem, "etage": etage})
-                if etapes:
-                    plan["etapes"] = [e for e in t_teu.ETAPES if e in etapes]
-                plan["squelette"] = sq or ""
-                if not plan["squelette"]:
-                    plan["etapes"] = [e for e in plan["etapes"] if e != "squelette"]
-                elif "squelette" not in plan["etapes"]:
-                    plan["etapes"].insert(plan["etapes"].index("3d") + 1, "squelette")
-                plan["modele_3d"] = m3d or plan["modele_3d"]
-                plan["sons"] = []
-                for l in (sons or "").splitlines():
-                    morceaux = [x.strip() for x in l.split("|")]
-                    if len(morceaux) >= 2 and morceaux[1]:
-                        plan["sons"].append({"nom": morceaux[0] or "son", "prompt": morceaux[1],
-                                             "duree": float(morceaux[2]) if len(morceaux) > 2 and morceaux[2] else 2.0})
+                # Sans « Proposer les étapes », les champs sont vides : on garde le plan automatique (squelette et
+                # sons compris) au lieu de lancer un Tout-en-un sans squelette ni sons.
+                if propose:
+                    if etapes:
+                        plan["etapes"] = [e for e in t_teu.ETAPES if e in etapes]
+                    plan["squelette"] = sq or ""
+                    if not plan["squelette"]:
+                        plan["etapes"] = [e for e in plan["etapes"] if e != "squelette"]
+                    elif "squelette" not in plan["etapes"] and "3d" in plan["etapes"]:
+                        plan["etapes"].insert(plan["etapes"].index("3d") + 1, "squelette")
+                    plan["modele_3d"] = m3d or plan["modele_3d"]
+                    plan["sons"] = []
+                    for n, l in enumerate((sons or "").splitlines(), 1):
+                        morceaux = [x.strip() for x in l.split("|")]
+                        if len(morceaux) >= 2 and morceaux[1]:
+                            try:  # « 2,5 » comme « 2.5 »
+                                duree = float(morceaux[2].replace(",", ".")) if len(morceaux) > 2 and morceaux[2] else 2.0
+                            except ValueError:
+                                return (f"Sons, ligne {n} : la durée « {morceaux[2]} » n'est pas un nombre de secondes "
+                                        "(exemple : 2.5).")
+                            plan["sons"].append({"nom": morceaux[0] or "son", "prompt": morceaux[1], "duree": duree})
                 if (prompt or "").strip():
                     plan["prompt"] = prompt.strip()
                 plan["estimation_s"] = t_teu.estimer(plan["etapes"], len(plan["sons"]))
                 return envoyer({"type": "tout_en_un", "projet": p, "plan": plan})
-            u_go.click(lancer_teu, entrees_crit + [u_etapes, u_sq, u_m3d, u_sons, u_prompt], u_statut)
+            u_go.click(lancer_teu, entrees_crit + [u_etapes, u_sq, u_m3d, u_sons, u_prompt, u_propose], u_statut)
 
         # ---------------------------------------------------------- Image
         with gr.Tab("Image"):
