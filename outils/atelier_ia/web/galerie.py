@@ -20,7 +20,7 @@ from urllib.parse import quote, unquote
 
 from PIL import Image
 
-from noyau import file, projets, registre, simulation
+from noyau import file, projets, registre, simulation, vision
 from noyau.config import C
 from noyau.outils import SANS_FENETRE, dans, lire_json
 from noyau.stockage import ecrire_json, modifier_json
@@ -216,6 +216,7 @@ def _elements(p):
     perf = lire_json(PERF, {})
     nuit = sujets_nuit() if nuit_ok else {}
     valid = projets.validation(p)
+    vus = vision.controles(p)
     cat = lire_json(p["catalogue_3d"], {})
     res = p["resultats"]
     out = []
@@ -231,6 +232,8 @@ def _elements(p):
                     "orient": orients.get(chemin_de(glb)), "orient_actuel": orients.get(chemin_de(actuel)),
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
                     "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
+                    "vision": vus.get(cle) if type_ != "audio" else None,
+                    "vision_resume": vision.resume(vus.get(cle)) if type_ != "audio" else "",
                     "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
 
     # Modèles 3D du catalogue du projet (Atelier, Tout-en-un, et pour le jeu : la file de nuit).

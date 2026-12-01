@@ -19,7 +19,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   Règle : on envoie le sujet, --categorie (creature, humain, volant, decor, objet, portrait, concept, icone…) et les
   critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ; l'Atelier assemble le
   prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
-  atelier.py file [--projet ID]
+  atelier.py file [--projet ID] [--limite N | --tout]         (en cours, en attente, puis les 40 dernières terminées)
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
   atelier.py annuler <id>                                    (en attente ou en cours)
@@ -32,6 +32,10 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       (l'avis de Claude, noté sous son nom ; « valide » est réservé à jonathan : --auteur jonathan ne sert qu'à
        transmettre un oui qu'il a écrit dans la conversation, avec sa phrase en --note)
   atelier.py prompts [--projet ID] [--mettre fichier.json]
+  atelier.py reglages [--controle api|local|desactive] [--prompts api|desactive]
+      (contrôle par vision de chaque résultat et descriptions traduites ; crédits restants, modèle local)
+  atelier.py controles [--projet ID] [--defauts]             (note et défauts de chaque élément, ou la raison)
+  atelier.py controle <cle> [--projet ID]                    (regarder de nouveau un élément de la Galerie)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -194,8 +198,29 @@ def attendre(ids, lot=None):
                 if t["etat"] == "échec":
                     _dire(f"{i} : ÉCHEC : {t.get('message', '')}\n{t.get('fin_du_journal', '')}")
         if len(finis) == len(ids):
-            return [finis[i] for i in ids]
+            return _avec_verdicts([finis[i] for i in ids])
         version = appel("GET", f"/api/suivi?depuis={version}&attente=25&limite=1", delai=40)["version"]
+
+
+def _avec_verdicts(finis, delai=120):
+    """Le contrôle par vision part APRÈS la fin d'une demande : on attend son verdict (2 minutes au plus) pour que la
+    sortie de la commande porte la note et les défauts, pas seulement « contrôle en cours »."""
+    attendu = lambda t: t["etat"] == "fini" and ((t.get("controle") or {}).get("vision") or {}).get("en_attente")
+    limite, version, dit = time.time() + delai, 0, False
+    while any(attendu(t) for t in finis) and time.time() < limite:
+        if not dit:
+            _dire("contrôle par vision en cours…")
+            dit = True
+        version = appel("GET", f"/api/suivi?depuis={version}&attente=5&limite=1", delai=20)["version"]
+        finis = [appel("GET", f"/api/demandes/{t['id']}") if attendu(t) else t for t in finis]
+    for t in finis:
+        v = (t.get("controle") or {}).get("vision") or {}
+        for a in (t.get("controle") or {}).get("alertes", []):
+            if a.startswith("vision : "):
+                _dire(f"{t['id']} : ALERTE du contrôle par vision : {a[9:]}")
+        if v.get("en_attente"):
+            _dire(f"{t['id']} : le verdict du contrôle par vision n'est pas encore arrivé (atelier.py etat {t['id']})")
+    return finis
 
 
 def sortir(x, lisible=False):
@@ -228,7 +253,7 @@ def _un(pos, quoi):
 
 COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
-             "prompts", "arreter", "redemarrer")
+             "prompts", "reglages", "controles", "controle", "arreter", "redemarrer")
 
 
 def cli(argv):
@@ -323,8 +348,10 @@ def cli(argv):
         return 0 if not r["termine"] or r["reussis"] == r["nombre"] else 1
     if cmd == "lot-annuler":
         return sortir(appel("DELETE", f"/api/lots/{_un(pos, 'le lot')}"), lisible)
-    if cmd == "file":
-        return sortir(appel("GET", "/api/file" + q_projet), lisible)
+    if cmd == "file":  # en cours, en attente, puis les dernières terminées (40 par défaut ; --tout : jusqu'à 500)
+        q = urlencode(dict({k: o[k] for k in ("projet",) if k in o},
+                           **({"limite": 500 if o.get("tout") else o["limite"]} if o.get("tout") or o.get("limite") else {})))
+        return sortir(appel("GET", "/api/file" + ("?" + q if q else "")), lisible)
     if cmd == "etat":
         ident = _un(pos, "le numéro de la demande")
         if o.get("attendre"):
@@ -370,6 +397,17 @@ def cli(argv):
         if o.get("mettre"):
             return sortir(appel("PUT", "/api/prompts" + q_projet, _lire_json(o["mettre"])), lisible)
         return sortir(appel("GET", "/api/prompts" + q_projet), lisible)
+    if cmd == "reglages":
+        voulu = {k: o[k] for k in ("controle", "prompts") if k in o}
+        if voulu:
+            return sortir(appel("PUT", "/api/reglages", dict(voulu, auteur=o.get("auteur", "Claude"))), lisible)
+        return sortir(appel("GET", "/api/reglages"), lisible)
+    if cmd == "controles":
+        q = urlencode(dict({k: o[k] for k in ("projet",) if k in o}, **({"defauts": 1} if o.get("defauts") else {})))
+        return sortir(appel("GET", "/api/controles?" + q), lisible)
+    if cmd == "controle":
+        cle = _un(pos, "la clé de Galerie (colonne « cle » de « atelier.py galerie »)")
+        return sortir(appel("POST", "/api/controles", {"projet": o.get("projet"), "cle": cle}, delai=180), lisible)
     if cmd in ("arreter", "redemarrer"):
         r = appel("POST", "/api/arret", {"mode": "maintenant" if o.get("maintenant") else "apres",
                                          "redemarrer": cmd == "redemarrer"})
@@ -486,6 +524,23 @@ def _prendre_port(hote, port, delai=90):
         time.sleep(1)
 
 
+class _PageFermee:
+    """Filtre du journal « asyncio » : sous Windows, une page qu'on ferme pendant un échange laisse une trace
+    « ConnectionResetError [WinError 10054] » (ou ConnectionAbortedError) sans aucun effet. Elle salissait le journal
+    du serveur et faisait croire à une panne. Toute autre erreur passe."""
+
+    def filter(self, record):
+        erreur = record.exc_info[1] if record.exc_info else None
+        return not isinstance(erreur, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError))
+
+
+def _taire_les_pages_fermees():
+    import logging
+    journal_asyncio = logging.getLogger("asyncio")
+    if not any(isinstance(f, _PageFermee) for f in journal_asyncio.filters):
+        journal_asyncio.addFilter(_PageFermee())
+
+
 def serveur(navigateur=False, avec_interface=True):
     if os.environ.get("ATELIER_SANS_INTERFACE"):  # tests et essais : l'API et les pages, sans les onglets Gradio
         avec_interface = False
@@ -494,7 +549,7 @@ def serveur(navigateur=False, avec_interface=True):
 
     import uvicorn
 
-    from noyau import file, journal, materiel, projets
+    from noyau import file, journal, materiel, projets, vision
     from noyau.config import C
     from noyau.outils import IMAGES
     from web import api
@@ -505,12 +560,15 @@ def serveur(navigateur=False, avec_interface=True):
                         ("HF_HUB_OFFLINE", "1"), ("GRADIO_ANALYTICS_ENABLED", "False")):
         os.environ.setdefault(cle, valeur)
     journal.brancher_serveur()  # tout ce que le serveur écrit va aussi dans son journal, lisible depuis le site
+    _taire_les_pages_fermees()
     materiel.poser_environnement()  # réglage automatique selon la VRAM, transmis aux sous-processus
     projets.initialiser()
     app = creer_application(avec_interface)
 
     def quitter(redemarrer=False):
         """Appelé par la file une fois arrêtée proprement : plus aucun travail ne tourne."""
+        if not vision.attendre_fin(45):  # les contrôles par vision partis finissent ; sinon ils reprendront
+            print("Arrêt : un contrôle par vision n'a pas fini, il reprendra au prochain démarrage.", flush=True)
         IMAGES.arreter()
         try:
             if os.path.exists(C["verrou_atelier"]):
@@ -526,7 +584,7 @@ def serveur(navigateur=False, avec_interface=True):
         """Arrêt après N minutes sans page ouverte, sans appel d'API et sans travail : la carte est libérée."""
         while True:
             time.sleep(30)
-            if not file.occupee() and time.time() - api.ACTIVITE["t"] > C["veille_secondes"]:
+            if not file.occupee() and not vision.en_attente() and time.time() - api.ACTIVITE["t"] > C["veille_secondes"]:
                 print("Veille : rien depuis", C["veille_secondes"], "s, arrêt.", flush=True)
                 file.demander_arret("apres")
                 return

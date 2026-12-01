@@ -53,6 +53,7 @@
     <select id="f-statut"><option value="">Tous les statuts</option><option>à juger</option><option>validé</option><option>rejeté</option><option>à refaire</option></select>
     <input type="search" id="f-texte" placeholder="Chercher un nom…">
     <label style="font-size:13px" title="Modèles 3D au-dessus du budget de leur catégorie (triangles ou mémoire)"><input type="checkbox" id="f-lourd"> trop lourd</label>
+    <label style="font-size:13px" title="Éléments où le contrôle automatique par vision a trouvé des défauts"><input type="checkbox" id="f-defauts"> défauts vus</label>
     <div class="compteur" id="compteur"></div>
   </div>
 </header>
@@ -79,6 +80,7 @@
         <button id="anim-lecture" onclick="basculerLecture()">⏸ Pause</button></div>
       <div id="parties" style="font-size:13px"></div>
       <div id="infos"></div>
+      <div id="vision" style="font-size:13.5px;margin:6px 0"></div>
       <details id="bloc-teu"><summary><b>Compléter avec le Tout-en-un</b></summary>
         <div class="rangee" style="margin:4px 0"><label><input type="radio" name="teu-src" value="nouveau" checked> ce modèle</label>
           <label id="teu-jeu-l"><input type="radio" name="teu-src" value="jeu"> le modèle du jeu (copie)</label></div>
@@ -108,6 +110,42 @@
 <script>
 let tous = [], visibles = [], courant = -1;
 const $ = id => document.getElementById(id);
+const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Contrôle automatique par vision : pastille « 8/10 » (verte), « 4/10 » (rouge, avec les défauts au survol) ; rien
+// tant que l'élément n'a pas été regardé.
+function pastilleVision(x) {
+  const v = x.vision;
+  if (!v || !v.fait) return '';
+  return `<span class="perf ${v.ok ? 'vert' : 'rouge'}" title="${echap('Contrôle automatique : ' + (v.resume || '') + ((v.defauts || []).length ? ' — ' + v.defauts.join(' ; ') : ''))}">${echap(v.note)}/10</span>`;
+}
+function montrerVision(x) {
+  const z = $('vision'); z.textContent = '';
+  if (x.type === 'audio') return;
+  const v = x.vision, b = document.createElement('b');
+  b.textContent = 'Contrôle automatique : '; z.appendChild(b);
+  z.appendChild(document.createTextNode(x.vision_resume || 'non contrôlé'));
+  if (v && v.fait) {
+    z.appendChild(document.createTextNode(` (${v.fournisseur === 'local' ? 'modèle local' : 'API'}${v.date ? ', ' + v.date : ''})`));
+    if (v.resume) { const r = document.createElement('div'); r.textContent = v.resume; z.appendChild(r); }
+    if (v.dernier_essai && v.dernier_essai.raison) { const r = document.createElement('div'); r.className = 'note'; r.textContent = `Verdict gardé. Dernier essai de nouveau regard (${v.dernier_essai.date || ''}) : ${v.dernier_essai.raison}`; z.appendChild(r); }
+    if ((v.defauts || []).length) {
+      const ul = document.createElement('ul'); ul.style.margin = '2px 0'; ul.style.paddingLeft = '18px';
+      v.defauts.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+      z.appendChild(ul);
+    }
+  }
+  const bouton = document.createElement('button'); bouton.textContent = v && v.fait ? 'Regarder de nouveau' : 'Contrôler maintenant';
+  bouton.style.marginLeft = '8px';
+  bouton.onclick = async () => {
+    bouton.disabled = true; bouton.textContent = 'Contrôle en cours…';
+    const r = await fetch('/api/controles', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle})});
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { x.vision = j; x.vision_resume = j.fait ? `${j.note}/10` + ((j.defauts || []).length ? ` · ${j.defauts.length} défaut${j.defauts.length > 1 ? 's' : ''}` : '') : 'non contrôlé : ' + (j.raison || ''); }
+    else { x.vision_resume = 'contrôle impossible : ' + (j.detail || r.status); }
+    montrerVision(x);
+  };
+  z.appendChild(bouton);
+}
 const URLP = new URLSearchParams(location.search);
 const PROJET = URLP.get('projet') || '';  // la Galerie montre le projet choisi en haut de l'Atelier
 
@@ -121,6 +159,7 @@ async function charger() {
   if (URLP.get('type')) $('f-type').value = URLP.get('type');
   if (URLP.get('statut')) $('f-statut').value = URLP.get('statut');
   if (URLP.get('lourd')) $('f-lourd').checked = true;
+  if (URLP.get('defauts')) $('f-defauts').checked = true;
   filtrer();
 }
 
@@ -132,13 +171,14 @@ function compter() {
 function filtrer() {
   const t = $('f-type').value, e = $('f-etage').value, o = $('f-outil').value, s = $('f-statut').value, q = $('f-texte').value.toLowerCase();
   const lourd = $('f-lourd').checked;
-  visibles = tous.filter(x => (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  const defauts = $('f-defauts').checked;
+  visibles = tous.filter(x => (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
   const g = $('grille'); g.innerHTML = '';
   const frag = document.createDocumentFragment();
   visibles.forEach((x, i) => {
     const d = document.createElement('div'); d.className = 'el';
     d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
-      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small></div>`;
+      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small></div>`;
     d.onclick = () => ouvrir(i);
     frag.appendChild(d);
   });
@@ -325,6 +365,7 @@ function ouvrir(i) {
   const so = o => o ? `${o.source}, lacet ${Math.round(o.lacet)}°` : '?';
   $('orient-info').textContent = x.glb ? `(nouveau : ${so(x.orient)}${x.actuel ? ' · actuel : ' + so(x.orient_actuel) : ''})` : '';
   $('infos').innerHTML = `<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Travailler le sujet brique par brique (image, 3D, parties, squelette, sons, icône, fiche)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
+  montrerVision(x);
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
   $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;
   $('bloc-prompt').style.display = x.prompt ? 'block' : 'none';
@@ -400,7 +441,7 @@ $('relancer').onclick = async () => {
   const r = await (await fetch('/galerie/relancer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle, prompt: $('prompt').value})})).json();
   $('relance-msg').textContent = r.message;
 };
-['f-type', 'f-etage', 'f-outil', 'f-statut', 'f-lourd'].forEach(id => $(id).onchange = filtrer);
+['f-type', 'f-etage', 'f-outil', 'f-statut', 'f-lourd', 'f-defauts'].forEach(id => $(id).onchange = filtrer);
 $('f-texte').oninput = filtrer;
 charger();
 </script>
