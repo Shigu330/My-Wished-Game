@@ -29,6 +29,8 @@ var _cadre_petit: StyleBoxFlat
 var _cadre_grand: StyleBoxFlat
 var _aide: Label
 var _vue: Control
+## Catégories de repères montrées sur la carte (Options, SUIVI P-81), relues à chaque dessin.
+var _montrees: Array = []
 var _focus := Vector2.ZERO
 var _echelle := 1.0
 var _centre := Vector2.ZERO
@@ -163,6 +165,7 @@ func _dessiner() -> void:
 			_vue.draw_rect(ecran, Color(Charte.couleur("pierre_claire"), 0.9))
 		_vue.draw_rect(ecran, Color(brume, 0.35), false, 1.0)
 
+	_montrees = Reperes.montrees("carte")
 	for zone in source.zones_carte():
 		if not is_instance_valid(zone) or not zone.is_inside_tree():
 			continue
@@ -229,6 +232,9 @@ func _dessiner_element(e: Dictionary, o: Vector3) -> void:
 		"roche":
 			_vue.draw_circle(p, maxf(e.rayon * _echelle, 0.8), Color(e.couleur, 0.8))
 		"passage", "lieu", "pnj", "ennemi":
+			# Les Options choisissent les catégories montrées sur la carte (SUIVI P-81).
+			if not _montrees.has(Reperes.categorie(e)):
+				return
 			# De vraies icônes (coffre, forge, escalier, habitant, bête, soldat…) sur une pastille cerclée.
 			var t := (20 if grande else 17) if e.type != "pnj" else (15 if grande else 13)
 			var tex := Reperes.texture(e, t * 2)

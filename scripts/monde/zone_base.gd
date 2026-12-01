@@ -27,6 +27,7 @@ const Empire := preload("res://scripts/systeme/empire.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Rendu := preload("res://scripts/monde/rendu.gd")
 const Terrain := preload("res://scripts/monde/terrain.gd")
+const Relief := preload("res://scripts/monde/relief.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
 
 
@@ -72,10 +73,13 @@ func _ready() -> void:
 		var t1 := Time.get_ticks_usec()
 		_construire_decor()
 		_chasses_zone()
+		var t_relief := Time.get_ticks_usec()
+		# Le relief sculpté (donnees/relief.json) pose ensuite tout ce décor sur le sol.
+		Relief.appliquer(self)
 		var t2 := Time.get_ticks_usec()
 		_ajouter_bordures()
 		var t3 := Time.get_ticks_usec()
-		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, bordures %.1f ms." % [id_troncon, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0])
+		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, relief %.1f ms, bordures %.1f ms." % [id_troncon, (t1 - t0) / 1000.0, (t_relief - t1) / 1000.0, (t2 - t_relief) / 1000.0, (t3 - t2) / 1000.0])
 		# La vie (herbes, fleurs, bêtes) vient ensuite, étalée sur plusieurs images.
 		await get_tree().process_frame
 		if is_inside_tree():
@@ -99,6 +103,7 @@ func _ready() -> void:
 	add_child(BoiteDialogue.new())
 	_construire_decor()
 	_chasses_zone()
+	Relief.appliquer(self)
 	Vie.peupler(self, hash(scene_file_path))
 	heros = _creer_heros()
 	var arrivee_nommee := Partie.arrivee != "" and points_arrivee.has(Partie.arrivee)
@@ -353,10 +358,19 @@ func _creer_sol() -> void:
 	sol.add_child(visuel)
 
 
+## Hauteur du sol en un point de la zone (coordonnées locales) : 0 sans relief.
+func hauteur_locale(p: Vector3) -> float:
+	var r := get_node_or_null("Relief")
+	return r.hauteur_locale(p) if r else 0.0
+
+
 func _creer_heros() -> CharacterBody3D:
 	var nouveau := CharacterBody3D.new()
 	nouveau.name = "Heros"
 	nouveau.set_script(Joueur)
+	# Le héros marche sur le relief (sa couche de collision à lui) et le suit en descente.
+	nouveau.collision_mask |= Relief.COUCHE
+	nouveau.floor_snap_length = 0.5
 
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -685,6 +699,8 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	plan.material = load("res://scripts/monde/sol.gd").materiau_chemin(couleur, taille)
 	bande.mesh = plan
 	bande.position = centre + Vector3(0.0, 0.01, 0.0)
+	# Sur un relief, le chemin est peint dans le sol à la place (relief.gd).
+	bande.set_meta("bande", true)
 	add_child(bande)
 	carte.append({"type": "bande", "pos": centre, "taille": taille, "couleur": couleur})
 

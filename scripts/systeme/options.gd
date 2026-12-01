@@ -48,6 +48,8 @@ const PREREGLAGES := {
 
 static var _valeurs := {}
 static var _lu := false
+## Vrai dans les tests : changer() garde la valeur en mémoire sans écrire options.json.
+static var sans_ecriture := false
 
 
 static func _lire() -> void:
@@ -70,6 +72,8 @@ static func valeur(cle: String, defaut = null):
 static func changer(cle: String, v) -> void:
 	_lire()
 	_valeurs[cle] = v
+	if sans_ecriture:
+		return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(_valeurs, "\t"))

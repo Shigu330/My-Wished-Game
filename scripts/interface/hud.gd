@@ -239,6 +239,7 @@ func _actualiser_reperes() -> void:
 		return
 	var h: Vector3 = source.heros.global_position
 	var connus: Dictionary = Partie.drapeaux.get("lieux_connus", {})
+	var montrees: Array = Reperes.montrees("boussole")
 	var change := false
 	for z in source.zones_carte():
 		if not is_instance_valid(z) or not "carte" in z:
@@ -246,7 +247,10 @@ func _actualiser_reperes() -> void:
 		var o: Vector3 = z.global_position
 		var scene := str(z.scene_file_path)
 		for e in z.carte:
-			if not (e is Dictionary) or not e.get("type", "") in ["lieu", "passage"]:
+			if not (e is Dictionary) or not e.get("type", "") in ["lieu", "passage", "pnj"]:
+				continue
+			# Un PNJ ne va sur la boussole que s'il a une marque de quête (SUIVI P-78, P-81).
+			if e.type == "pnj" and Reperes.categorie(e) != "quetes":
 				continue
 			var pos: Vector3
 			if e.has("noeud"):
@@ -258,12 +262,18 @@ func _actualiser_reperes() -> void:
 			else:
 				continue
 			var cle := "%s|%s|%d|%d" % [scene, str(e.get("texte", "")), int(pos.x - o.x), int(pos.z - o.z)]
+			# Un PNJ se déplace : on retient seulement qu'on l'a croisé.
+			if e.type == "pnj":
+				cle = "pnj|%s|%s" % [scene, str(e.get("texte", ""))]
 			if not connus.has(cle):
 				if Vector2(pos.x - h.x, pos.z - h.z).length() > DISTANCE_DECOUVERTE:
 					continue
 				connus[cle] = true
 				change = true
-			_reperes.append({"pos": pos, "texte": e.get("texte", ""), "type": e.type, "ouvert": e.get("ouvert", true), "icone": e.get("icone", "")})
+			# Découvert même s'il est caché : les Options choisissent ce que montre la boussole (SUIVI P-81).
+			if not montrees.has(Reperes.categorie(e)):
+				continue
+			_reperes.append({"pos": pos, "texte": e.get("texte", ""), "type": e.type, "ouvert": e.get("ouvert", true), "icone": e.get("icone", ""), "noeud": e.get("noeud")})
 	if change:
 		Partie.drapeaux["lieux_connus"] = connus
 

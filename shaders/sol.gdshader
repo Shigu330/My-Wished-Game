@@ -16,11 +16,22 @@ uniform vec4 zones_couleur[16];
 uniform float fondu = 10.0;
 uniform float echelle_grain = 2.4;
 uniform float force_grain = 0.32;
+// Relief (relief.gd) : la couleur des sommets donne la roche (r), l'humidité (g) et le chemin (b).
+uniform bool relief = false;
+uniform vec4 chemin_couleur : source_color = vec4(0.55, 0.47, 0.33, 1.0);
+uniform vec4 roche_couleur : source_color = vec4(0.47, 0.44, 0.38, 1.0);
+uniform vec4 humide_couleur : source_color = vec4(0.25, 0.30, 0.18, 1.0);
+uniform sampler2D terre : filter_linear_mipmap, repeat_enable;
+// Sol plat de l'étage : carrés laissés au sol d'un relief (centre x, z et demi-côté).
+uniform int nb_trous = 0;
+uniform vec4 trous[8];
 
 varying vec3 monde;
+varying vec4 peinture;
 
 void vertex() {
 	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	peinture = relief ? COLOR : vec4(0.0);
 }
 
 float poids(vec2 p, vec4 r) {
@@ -31,6 +42,12 @@ float poids(vec2 p, vec4 r) {
 
 void fragment() {
 	vec2 p = monde.xz;
+	for (int i = 0; i < nb_trous; i++) {
+		vec2 d = abs(p - trous[i].xy);
+		if (max(d.x, d.y) < trous[i].z) {
+			discard;
+		}
+	}
 	vec3 couleur = vec3(0.0);
 	float tapis = 0.0;
 	float total = 0.0;
@@ -56,5 +73,17 @@ void fragment() {
 	vec3 humus = couleur * vec3(0.92, 0.82, 0.66) * mix(1.0, l_f, force_grain * 1.2);
 	sol = mix(sol, humus, zone_feuilles);
 	sol *= mix(0.9, 1.1, smoothstep(0.2, 0.6, tache));
+	if (relief) {
+		// Bords irréguliers : un peu de grain décale chaque transition.
+		float frange = (texture(herbe, p / 3.1).g - 0.5) * 0.5;
+		float humide = smoothstep(0.15, 0.85, peinture.g + frange * 0.6);
+		sol = mix(sol, humide_couleur.rgb * mix(1.0, l_f, force_grain * 1.2), humide * 0.4);
+		float roche = smoothstep(0.3, 0.7, peinture.r + frange);
+		vec3 pierre = roche_couleur.rgb * mix(1.0, l_h * 1.1, force_grain * 1.6);
+		sol = mix(sol, pierre, roche);
+		float chemin = smoothstep(0.35, 0.65, peinture.b + frange);
+		float l_t = dot(texture(terre, p / 2.5).rgb, vec3(0.299, 0.587, 0.114)) / 0.362;
+		sol = mix(sol, chemin_couleur.rgb * mix(1.0, l_t, 0.4), chemin);
+	}
 	ALBEDO = sol;
 }
