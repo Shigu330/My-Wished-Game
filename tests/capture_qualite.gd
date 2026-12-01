@@ -1,9 +1,10 @@
 extends SceneTree
-## Captures de la qualité des objets (SUIVI P-70, lot 1) : le sac (cases et noms colorés, ilvl),
+## Captures de la qualité des objets et du sac (SUIVI P-70, lots 1 et 2) : le sac (sous-onglets, cases et noms
+## colorés, ilvl) et le menu d'actions d'un objet,
 ## l'équipement avec l'infobulle encadrée d'une pièce épique (celle que montre le survol), une boutique
 ## et la forge.
 ## Lancer : godot --path . -s res://tests/capture_qualite.gd -- <dossier de sortie>
-## Prend qualite_sac, qualite_infobulle, qualite_boutique, qualite_forge (.png). Ne touche pas à la sauvegarde.
+## Prend qualite_sac, sac_menu, qualite_infobulle, qualite_boutique, qualite_forge (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -26,6 +27,7 @@ func _initialize():
 	P.drapeaux["vu_etage_1"] = true
 	load("res://scripts/systeme/donnees.gd").assurer()
 	P.argent = 900
+	P.pv_manquants["aren"] = 80
 	P.inventaire = {"pano_braise_bijou": 1, "remige_haute_aile": 1, "bouclier_cercle": 1, "epee_bucheronne": 1, "casque_fer": 1,
 		"baume": 3, "hache_tobie": 1}
 	var V = load("res://scripts/systeme/voies.gd")
@@ -47,6 +49,15 @@ func _process(_d):
 		m._choisir_onglet(m.ONGLETS.find("Sac"))
 	if n == 50:
 		_photo("qualite_sac")
+		# Le menu d'actions d'un objet (lot 2), ouvert sous sa ligne.
+		for b in m._contenu.find_children("*", "Button", true, false):
+			if b.has_meta("objet") and b.get_meta("objet") == "baume":
+				b.grab_focus()
+				m.ouvrir_actions("baume", b)
+	if n == 55:
+		_photo("sac_menu")
+		if m._menu_sac:
+			m._menu_sac.hide()
 		m._choisir_onglet(m.ONGLETS.find("Équipement"))
 		m._emplacement_choisi = "accessoire_1"
 		m._maj_contenu()
