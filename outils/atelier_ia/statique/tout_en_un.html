@@ -1,60 +1,66 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><title>Tout-en-un — Atelier IA</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Travailler le sujet — Atelier IA</title>
 <link rel="icon" href="/statique/favicon.ico">
 <script type="module" src="/statique/model-viewer.min.js"></script>
+<script src="/statique/animations.js"></script>
 <style>
-:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060}
-body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",sans-serif}main{padding:12px 16px;max-width:1500px;margin:auto}
-h1{font-size:21px;color:var(--or);margin:2px 0}.sous{color:var(--doux);margin-bottom:10px}
-.haut{display:grid;grid-template-columns:1fr 1fr 360px;gap:12px}.vue{background:#d0d6ca;border-radius:10px;overflow:hidden;position:relative;height:520px}
+:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060;--v:#3d7d52;--r:#8f3c37;--a:#9a7422}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",sans-serif}
+main{padding:12px 16px;max-width:1600px;margin:auto}h1{font-size:21px;color:var(--or);margin:2px 0}.sous{color:var(--doux);margin-bottom:10px}
+.haut{display:grid;grid-template-columns:1fr 1fr 340px;gap:12px}.vue{background:#d0d6ca;border-radius:10px;overflow:hidden;position:relative;height:500px}
 .vue model-viewer{width:100%;height:100%}.etiq{position:absolute;top:6px;left:8px;background:#0008;color:#fff;padding:2px 8px;border-radius:6px;font-size:13px;z-index:2}
 .cote{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px}
-.cote img{max-width:100%;border-radius:8px}.icone{width:96px;height:96px;border-radius:12px;background:#fff;object-fit:contain}
-h2{font-size:15px;color:var(--or);margin:10px 0 4px}.carte-nom{font-size:20px;font-weight:600}
-button,select{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
-.bv{background:#3d7d52}.br{background:#8f3c37}.ba{background:#9a7422}textarea{width:100%;background:#1f242b;color:var(--texte);border:1px solid var(--trait);border-radius:6px}
-.etapes{display:flex;flex-wrap:wrap;gap:6px}.note{color:var(--doux);font-size:13px}audio{width:100%}
+.icone{width:84px;height:84px;border-radius:12px;background:#fff;object-fit:contain}
+h2{font-size:16px;color:var(--or);margin:0 0 6px}h3{font-size:14px;margin:8px 0 4px;color:var(--or)}
+button,select,input[type=color]{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:5px 9px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.bv{background:var(--v)}.br{background:var(--r)}.ba{background:var(--a)}
+textarea,input[type=text]{width:100%;background:#1f242b;color:var(--texte);border:1px solid var(--trait);border-radius:6px;padding:4px;font:inherit}
+.note{color:var(--doux);font-size:13px}.perime{color:#e0a940;font-size:13px;margin:0 0 6px}.briques{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;margin-top:12px}
+.brique{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.brique img{max-width:100%;max-height:220px;border-radius:8px;background:#fff;align-self:center}.rang{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pastille{font-size:12px;padding:1px 8px;border-radius:9px;background:#3a424b}.validé{background:var(--v)}.rejeté{background:var(--r)}.àrefaire{background:var(--a)}
+.versions button{font-size:12px;padding:2px 7px}audio{width:100%}#msg{position:sticky;bottom:0;background:#14181c;padding:6px 10px;border-radius:8px;min-height:1.6em}
+.partie{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--trait);padding-top:5px}
 </style></head>
 <body><main>
 <h1 id="titre"></h1><div class="sous" id="sous"></div>
 <div class="haut">
-  <div class="vue"><div class="etiq">Nouveau</div><div id="zn" style="height:100%"></div></div>
+  <div class="vue"><div class="etiq" id="etiq-n">Sujet</div><div id="zn" style="height:100%"></div></div>
   <div class="vue"><div class="etiq" id="etiq-a">Modèle du jeu</div><div id="za" style="height:100%"></div></div>
   <div class="cote">
-    <div style="display:flex;gap:10px;align-items:center"><img class="icone" id="icone" alt=""><div><div class="carte-nom" id="nom"></div><div class="note" id="chaine"></div></div></div>
-    <p id="texte"></p>
-    <label>Animation : <select id="anim"></select></label>
-    <h2>Image de référence</h2><img id="ref" alt="">
-    <h2>Sons</h2><div id="sons"></div>
+    <div style="display:flex;gap:10px;align-items:center"><img class="icone" id="icone" alt=""><div><div style="font-size:19px;font-weight:600" id="nom"></div><div class="note" id="chaine"></div></div></div>
+    <div class="rang" style="margin-top:8px">Animation : <select id="anim"></select> <button id="lecture">⏸ Pause</button></div>
+    <div class="rang" style="margin-top:6px">Vue : <select id="vue-choix"></select></div>
+    <h3>Avis sur l'ensemble</h3>
+    <div class="rang"><button class="bv" onclick="avis('', 'validé')">Valider</button><button class="br" onclick="avis('', 'rejeté')">Rejeter</button><button class="ba" onclick="avis('', 'à refaire')">À refaire</button> <span class="pastille" id="statut"></span></div>
+    <textarea id="note" rows="2" placeholder="Note sur l'ensemble"></textarea>
+    <div class="note" id="source"></div>
   </div>
 </div>
-<div class="cote" style="margin-top:12px">
-  <b>Ton avis</b> <span class="note" id="statut"></span><br>
-  <button class="bv" onclick="avis('validé')">Valider</button> <button class="br" onclick="avis('rejeté')">Rejeter</button>
-  <button class="ba" onclick="avis('à refaire')">À refaire</button>
-  <textarea id="note" rows="2" placeholder="Note (facultatif)"></textarea>
-  <h2>Refaire seulement une étape</h2><div class="etapes" id="etapes"></div><div class="note" id="msg"></div>
-  <h2>Prompt</h2><div class="note" id="prompt"></div>
-  <h2>Critères et plan</h2><div class="note" id="plan"></div>
-</div>
+<div class="note" style="margin-top:10px">Chaque <b>brique</b> se refait <b>seule</b> (le reste ne bouge pas) ou <b>avec la suite</b> (ce qui en dépend : nouvelle image → nouvelle 3D → parties → squelette → finition → icône). L'ancienne version est toujours gardée.</div>
+<div class="briques" id="briques"></div>
+<div id="msg" class="note"></div>
 </main>
 <script>
 const D = /*DONNEES*/null;
 const $ = id => document.getElementById(id);
 const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-$('titre').textContent = (D.carte.nom || D.criteres.description) + ' — Tout-en-un';
-$('sous').textContent = `${D.criteres.nature} · ${D.criteres.mouvement} · ${D.criteres.taille}${D.criteres.element ? ' · ' + D.criteres.element : ''}${D.criteres.etage ? ' · étage ' + D.criteres.etage : ''}`;
-$('nom').textContent = D.carte.nom || ''; $('texte').textContent = D.carte.texte || ''; $('chaine').textContent = D.chaine;
-if (D.icone) $('icone').src = D.icone; if (D.reference) $('ref').src = D.reference;
-$('sons').innerHTML = D.sons.map(s => `<div><b>${echap(s.nom)}</b> <span class="note">${echap(s.prompt)}</span><audio controls src="${s.url}"></audio></div>`).join('') || '<span class="note">aucun</span>';
-$('prompt').textContent = D.prompt; $('statut').textContent = '(statut : ' + D.statut + ')'; $('note').value = D.note || '';
-$('plan').innerHTML = `Squelette : ${echap(D.plan.squelette || 'aucun')} — ${echap(D.plan.raison_squelette || '')}<br>Modèles : image ${echap(D.plan.modele_image)}, 3D ${echap(D.plan.modele_3d)}, sons ${echap(D.plan.modele_son)}`;
+const B = D.briques || {}, V = D.versions || {}, A = D.avis || {};
+const crit = D.criteres || {};
+$('titre').textContent = (D.carte.nom || crit.description) + ' — travailler le sujet';
+$('sous').textContent = `${crit.nature} · ${crit.mouvement} · ${crit.taille}${crit.element ? ' · ' + crit.element : ''}${crit.etage ? ' · étage ' + crit.etage : ''}`;
+$('nom').textContent = D.carte.nom || ''; $('chaine').textContent = D.chaine || '';
+if (D.icone) $('icone').src = D.icone;
+$('statut').textContent = D.statut; $('statut').className = 'pastille ' + D.statut.replace(' ', '');
+$('note').value = D.note || '';
+if (D.source) $('source').textContent = 'Parti de : ' + D.source;
+
+// ---------------------------------------------------------------- vues 3D
 function tourner(p, o) { const t = (o ? o.tangage : 0) * Math.PI / 180, l = (o ? o.lacet : 0) * Math.PI / 180;
   const y1 = p[1] * Math.cos(t) - p[2] * Math.sin(t), z1 = p[1] * Math.sin(t) + p[2] * Math.cos(t);
   return [p[0] * Math.cos(l) + z1 * Math.sin(l), y1, -p[0] * Math.sin(l) + z1 * Math.cos(l)]; }
-function vue(src, o, b, anime) {
+function vue(src, o, b) {
   const mv = document.createElement('model-viewer'); mv.src = src; mv.setAttribute('camera-controls', ''); mv.setAttribute('shadow-intensity', '0.6');
-  if (anime) mv.setAttribute('autoplay', '');
   if (o) mv.setAttribute('orientation', `0deg ${o.tangage}deg ${o.lacet}deg`);
   mv.addEventListener('load', () => {
     if (b) { const c = tourner(b.slice(0, 3), o), r = Math.max(...b.slice(3)) / 2, d = r / Math.tan(15 * Math.PI / 180) * 1.25;
@@ -63,19 +69,131 @@ function vue(src, o, b, anime) {
     mv.jumpCameraToGoal(); });
   return mv;
 }
-const mvn = vue(D.glb, D.orient, D.boite, D.anime); $('zn').appendChild(mvn);
-mvn.addEventListener('load', () => { const a = mvn.availableAnimations || [];
-  $('anim').innerHTML = a.length ? a.map(n => `<option ${/idle/i.test(n) ? 'selected' : ''}>${echap(n)}</option>`).join('') : '<option>(aucune)</option>';
-  const idle = a.find(n => /\|idle$/i.test(n)) || a.find(n => /idle/i.test(n)); if (idle) { mvn.animationName = idle; mvn.play(); } });
-$('anim').onchange = () => { mvn.animationName = $('anim').value; mvn.play(); };
-if (D.actuel) $('za').appendChild(vue(D.actuel, D.orient_actuel, D.boite_actuel, false)); else $('etiq-a').textContent = 'Pas de modèle du jeu à comparer';
-$('etapes').innerHTML = Object.entries(D.noms_etapes).map(([k, n]) => `<button onclick="refaire('${k}')">${echap(n)}</button>`).join('');
-async function avis(statut) {
-  const r = await fetch('/galerie/valider', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: D.projet, cle: '3d:' + D.ident, statut, note: $('note').value})});
-  $('statut').textContent = r.ok ? '(statut : ' + statut + ' — enregistré)' : '(erreur)';
+// Ce qu'on regarde : le modèle final, la 3D brute, les parties, le squelette, la finition.
+const VUES = [['final', 'Modèle final', D.glb], ['3d', 'Maillage 3D (brut)', (B['3d'] || {}).glb], ['parties', 'Par parties', (B.parties || {}).glb],
+  ['squelette', 'Avec squelette', (B.squelette || {}).glb], ['finition', 'Finition jeu', (B.finition || {}).glb]].filter(v => v[2]);
+$('vue-choix').innerHTML = VUES.map(v => `<option value="${v[0]}">${v[1]}</option>`).join('');
+let mvn = null;
+function montrer(cle) {
+  const v = VUES.find(x => x[0] === cle) || VUES[0]; if (!v) return;
+  $('zn').innerHTML = ''; mvn = vue(v[2] + (cle === 'parties' ? '?t=' + Date.now() : ''), cle === 'final' ? D.orient : null, cle === 'final' ? D.boite : null);
+  mvn.dataset.animationLibre = '1'; $('zn').appendChild(mvn);
+  $('etiq-n').textContent = v[1];
+  mvn.addEventListener('load', () => { const a = mvn.availableAnimations || [], ch = choisirAnimation(a);
+    $('anim').innerHTML = a.length ? a.map(n => `<option value="${echap(n)}" ${n === ch ? 'selected' : ''}>${echap(traduireAnimation(n))}</option>`).join('') : '<option>(aucune)</option>';
+    if (ch) { mvn.animationName = ch; mvn.play(); }
+    listerParties(); });
 }
-async function refaire(e) {
-  const r = await (await fetch(`/tout_en_un/${D.ident}/refaire`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: D.projet, etapes: [e]})})).json();
-  $('msg').textContent = r.id ? `Demande ${r.id} ajoutée à la file (cette étape et celles qui en dépendent). Recharge la page quand elle est finie.` : 'Erreur : ' + JSON.stringify(r);
+$('vue-choix').onchange = () => montrer($('vue-choix').value);
+$('anim').onchange = () => { mvn.animationName = $('anim').value; mvn.play(); };
+$('lecture').onclick = () => { if (mvn.paused) { mvn.play(); $('lecture').textContent = '⏸ Pause'; } else { mvn.pause(); $('lecture').textContent = '▶ Lecture'; } };
+montrer('final');
+if (D.actuel) $('za').appendChild(vue(D.actuel, D.orient_actuel, D.boite_actuel)); else $('etiq-a').textContent = 'Pas de modèle du jeu à comparer';
+
+// ---------------------------------------------------------------- actions
+async function poster(url, corps) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({projet: D.projet}, corps))});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('msg').textContent = 'Erreur : ' + (j.detail || r.status); return null; }
+  return j;
+}
+async function refaire(etape, suite, modif, extra) {
+  const j = await poster(`/tout_en_un/${D.ident}/refaire`, Object.assign({etapes: [etape], suite, plan_modifie: modif || {}}, extra || {}));
+  if (j && j.id) $('msg').textContent = `Demande ${j.id} ajoutée à la file (${suite ? 'avec la suite' : 'brique seule'}). Recharge la page quand elle est finie.`;
+}
+async function avis(brique, statut) {
+  const cle = '3d:' + D.ident + (brique ? '#' + brique : '');
+  const champ = brique ? document.getElementById('note-' + brique) : $('note');
+  if (await poster('/galerie/valider', {cle, statut, note: champ ? champ.value : ''})) $('msg').textContent = `Avis enregistré : ${brique || 'ensemble'} → ${statut}.`;
+}
+async function remettre(etape, n) {
+  if (await poster(`/tout_en_un/${D.ident}/version`, {etape, n})) { $('msg').textContent = 'Version remise. Rechargement…'; setTimeout(() => location.reload(), 800); }
+}
+
+// ---------------------------------------------------------------- briques
+function blocAvis(b) {
+  const a = A[b] || {};
+  return `<div class="rang"><button class="bv" onclick="avis('${b}','validé')">Valider</button><button class="br" onclick="avis('${b}','rejeté')">Rejeter</button>
+    <button class="ba" onclick="avis('${b}','à refaire')">À refaire</button>${a.statut ? `<span class="pastille ${a.statut.replace(' ', '')}">${a.statut}</span>` : ''}</div>
+    <input type="text" id="note-${b}" placeholder="Note sur cette brique" value="${echap(a.note || '')}">`;
+}
+function blocVersions(b) {
+  const vs = V[b] || [];
+  return vs.length ? `<div class="versions note">Versions précédentes : ${vs.map((v, i) => `<button onclick="remettre('${b}', ${i + 1})" title="${echap(v.date || '')}">v${i + 1}</button>`).join(' ')}</div>` : '';
+}
+const cartes = [];
+cartes.push(['image', 'Image de base', `${(B.image || {}).reference ? `<img src="${B.image.reference}">` : '<div class="note">Pas d’image de base (modèle repris du jeu ?).</div>'}
+  <label class="note">Prompt (modifiable)</label><textarea id="p-image" rows="4">${echap((B.prompt || {}).prompt || D.prompt || '')}</textarea>
+  <div class="rang"><button onclick="refaire('prompt', false, {prompt: $('p-image').value})">Refaire l'image seule</button>
+  <button onclick="refaire('prompt', true, {prompt: $('p-image').value})">Refaire l'image et la suite (3D…)</button></div>`]);
+const st = (B.finition || {}).rapport || {};
+cartes.push(['3d', 'Maillage 3D', `<div class="note">Chaîne : ${echap((B['3d'] || {}).chaine || '?')} ${(B.finition || {}).avant ? `· ${B.finition.avant} triangles avant finition` : ''}</div>
+  <label class="note">Modèle 3D :</label><select id="m3d">${['spar3d', 'triposg', 'hybride'].map(m => `<option ${m === D.plan.modele_3d ? 'selected' : ''}>${m}</option>`).join('')}</select>
+  <div class="rang"><button onclick="refaire('3d', false, {modele_3d: $('m3d').value})">Refaire seule</button><button onclick="refaire('3d', true, {modele_3d: $('m3d').value})">Refaire avec la suite</button></div>`]);
+const P = (B.parties || {}).parties || {};
+cartes.push(['parties', 'Parties (yeux, sabots, bois…)', `${Object.keys(P).length ? `<div class="note">${echap((B.parties || {}).outil || '')} · ${Object.entries(P).map(([k, n]) => `${k} (${n} faces)`).join(', ')}</div><div id="liste-parties"></div>`
+   : '<div class="note">Pas encore découpé. La découpe Blender (sans IA) sépare yeux, sabots, bois et cornes ; PartCrafter s’ajoutera ici quand il sera installé.</div>'}
+  <div class="rang"><button onclick="refaire('parties', false)">${Object.keys(P).length ? 'Redécouper' : 'Découper en parties'}</button></div>`]);
+const sqs = D.squelettes || {};
+cartes.push(['squelette', 'Squelette et animations', `<div class="note">Actuel : ${echap((B.squelette || {}).squelette || D.plan.squelette || 'aucun')} ${echap((B.squelette || {}).note || (B.squelette || {}).saute || '')}</div>
+  <select id="sq">${Object.entries(sqs).map(([n, v]) => `<option value="${v}" ${v === D.plan.squelette ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <div class="rang"><button onclick="refaire('squelette', false, {squelette: $('sq').value})">Refaire le rigging seul</button><button onclick="refaire('squelette', true, {squelette: $('sq').value})">Refaire avec la finition</button></div>`]);
+cartes.push(['finition', 'Finition jeu', `${st.triangles ? `<div class="note">${st.triangles} triangles · ${st.memoire_mo} Mo · ${st.os} os · badge <b>${st.badge}</b></div>` : '<div class="note">Pas encore faite.</div>'}
+  <div class="rang"><button onclick="refaire('finition', false)">Refaire la finition</button></div>`]);
+const sons = ((B.sons || {}).sons || []), planSons = D.plan.sons || [];
+cartes.push(['sons', 'Sons (cri, voix, effets)', planSons.map((s, i) => { const f = sons.find(x => x.nom === s.nom) || {};
+  return `<div><b>${echap(s.nom)}</b> (${s.duree} s) ${f.fichier ? `<audio controls src="${f.fichier}"></audio>` : '<span class="note">pas encore fait</span>'}
+  <textarea rows="2" id="son-${i}">${echap(s.prompt)}</textarea><button onclick="refaireSon(${i})">Refaire ce son seul</button></div>`; }).join('')
+  || '<div class="note">Aucun son prévu.</div>']);
+cartes.push(['icone', 'Icône', `${(B.icone || {}).icone ? `<img src="${B.icone.icone}" style="max-height:160px">` : ''}
+  <textarea rows="2" id="p-icone">${echap((B.icone || {}).prompt || D.prompt_icone || '')}</textarea>
+  <div class="rang"><button onclick="refaire('icone', false, {prompt_icone: $('p-icone').value})">Refaire l'icône</button></div>`]);
+cartes.push(['carte', 'Fiche (nom et texte)', `<input type="text" id="c-nom" value="${echap(D.carte.nom || '')}"><textarea rows="3" id="c-texte">${echap(D.carte.texte || '')}</textarea>
+  <div class="rang"><button onclick="enregistrerCarte()">Enregistrer la fiche</button></div>`]);
+const perime = b => (B[b] && B[b].perime) ? `<div class="perime">⚠ Périmée : ${echap(B[b].perime)}</div>` : '';
+$('briques').innerHTML = cartes.map(([b, t, corps]) => `<div class="brique" id="b-${b}"><h2>${t}</h2>${perime(b)}${corps}${blocVersions(b)}${blocAvis(b)}</div>`).join('');
+
+function refaireSon(i) {
+  const s = planSons.map((x, k) => k === i ? {...x, prompt: $(`son-${k}`).value} : x);
+  refaire('sons', false, {sons: s}, {sons_seuls: [planSons[i].nom]});
+}
+async function enregistrerCarte() {
+  if (await poster(`/tout_en_un/${D.ident}/carte`, {nom: $('c-nom').value, texte: $('c-texte').value})) $('msg').textContent = 'Fiche enregistrée.';
+}
+
+// ---------------------------------------------------------------- parties dans la vue 3D (vue « Par parties »)
+function listerParties() {
+  const z = $('liste-parties'); if (!z) return;
+  const mats = (mvn && mvn.model && mvn.model.materials) || [];
+  if ($('vue-choix').value !== 'parties' || mats.length < 2) { z.innerHTML = '<div class="note">Choisis la vue « Par parties » en haut pour isoler, masquer ou recolorer chaque partie.</div>'; return; }
+  z.innerHTML = mats.map((m, i) => `<div class="partie"><b style="min-width:70px">${echap(m.name || 'partie ' + (i + 1))}</b>
+    <label><input type="checkbox" checked data-i="${i}" class="voir-partie"> visible</label>
+    <button onclick="isoler(${i})">Isoler</button><button onclick="tout()">Tout</button>
+    <input type="color" id="coul-${i}" value="#202020"><button onclick="recolorer('${echap(m.name)}', ${i})">Couleur unie</button>
+    <input type="text" id="pp-${i}" placeholder="ce que doit devenir cette partie (en anglais, c'est mieux)" style="min-width:220px">
+    <button onclick="regenererPartie('${echap(m.name)}', ${i})" title="PartCrafter : nouvelle image, nouvelle partie recalée sur le modèle, couleur choisie à gauche (passe par la file)">Régénérer avec un prompt</button>
+    <button class="bv" onclick="avis('partie:${echap(m.name)}','validé')">✓</button><button class="br" onclick="avis('partie:${echap(m.name)}','rejeté')">✗</button></div>`).join('');
+  z.querySelectorAll('.voir-partie').forEach(c => c.onchange = () => visible(+c.dataset.i, c.checked));
+}
+function visible(i, oui) {
+  const m = mvn.model.materials[i], f = m.pbrMetallicRoughness.baseColorFactor;
+  m.setAlphaMode(oui ? 'OPAQUE' : 'BLEND'); m.pbrMetallicRoughness.setBaseColorFactor([f[0], f[1], f[2], oui ? 1 : 0]);
+}
+function isoler(i) {
+  mvn.model.materials.forEach((m, k) => visible(k, k === i));
+  document.querySelectorAll('.voir-partie').forEach(c => c.checked = (+c.dataset.i === i));
+}
+function tout() { mvn.model.materials.forEach((m, k) => visible(k, true)); document.querySelectorAll('.voir-partie').forEach(c => c.checked = true); }
+async function regenererPartie(nom, i) {
+  const pr = $(`pp-${i}`).value.trim();
+  if (!pr) { $('msg').textContent = "Écris d'abord ce que doit devenir la partie."; return; }
+  const r = await poster('/api/demandes', {type: 'parties', origine: 'page', modele: 'partcrafter',
+    titre: `${D.ident} : partie « ${nom} » (${pr.slice(0, 40)})`,
+    params: {moteur: 'regenerer', ident: D.ident, partie: nom, prompt: pr, couleur: $(`coul-${i}`).value}});
+  if (r) $('msg').textContent = `Partie « ${nom} » : demande ${r.id} dans la file (PartCrafter, quelques minutes). L'ancienne découpe reste dans les versions.`;
+}
+async function recolorer(nom, i) {
+  $('msg').textContent = 'Recoloration en cours (Blender, quelques secondes)…';
+  if (await poster(`/tout_en_un/${D.ident}/partie`, {partie: nom, couleur: $(`coul-${i}`).value})) { $('msg').textContent = `Partie « ${nom} » recolorée.`; montrer('parties'); }
 }
 </script></body></html>

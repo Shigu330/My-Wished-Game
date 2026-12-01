@@ -6,20 +6,22 @@ Types de section : file, validation, galerie (liens filtrés), captures (dossier
 actuels du jeu), documents (fichiers du dépôt), liens (programmes ou raccourcis à ouvrir sur le PC)."""
 import glob
 import hashlib
-import json
 import os
 import re
+import threading
 import time
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from PIL import Image
 
-from noyau import file, projets, registre
-from noyau.config import C
-from noyau.outils import lire_json
+from noyau import file, projets, registre, simulation
+from noyau.config import C, separateurs
+from noyau.outils import dans, lire_json
+from noyau.stockage import ecrire_json
 from . import galerie
+from .api import corps_json
 
 routeur = APIRouter()
 
@@ -57,7 +59,8 @@ def _resoudre(v):
         if not os.path.isdir(bureau):
             bureau = os.path.join(os.environ.get("USERPROFILE", ""), "Desktop")
         v = v.replace("%BUREAU%", bureau)
-        return re.sub(r"\$\{(\w+)\}", lambda m: str(C.get(m.group(1), m.group(0))), v)
+        v = re.sub(r"\$\{(\w+)\}", lambda m: str(C.get(m.group(1), m.group(0))), v)
+        return separateurs(v) if re.match(r"^[A-Za-z]:\\|^\\\\|^/", v) else v  # seulement les chemins
     if isinstance(v, dict):
         return {k: _resoudre(x) for k, x in v.items()}
     if isinstance(v, list):
@@ -76,8 +79,9 @@ def config_tableau(p):
                                      {"titre": "Modèles 3D", "filtre": "type=atelier"},
                                      {"titre": "Tout-en-un", "filtre": "type=tout-en-un"},
                                      {"titre": "Sons", "filtre": "type=audio"}]}]}
-        json.dump(TABLEAU_PACTE, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return _resoudre(lire_json(f, TABLEAU_PACTE))
+        ecrire_json(f, TABLEAU_PACTE)
+    t = lire_json(f, TABLEAU_PACTE)
+    return _resoudre(t if isinstance(t, dict) and isinstance(t.get("sections"), list) else TABLEAU_PACTE)
 
 
 def _dossiers_captures(p):
@@ -90,7 +94,9 @@ def _section(p, s, k):
         f = file.etat_file(p["id"], limite=12)
         return {"travaux": [{"id": x["id"], "type": x["type"], "titre": x["titre"], "etat": x["etat"],
                              "origine": x.get("origine", "page"), "etape": x.get("etape", ""),
-                             "fin_estimee_s": x.get("fin_estimee_s"), "message": (x.get("message") or "")[:100]}
+                             "fin_estimee_s": x.get("fin_estimee_s"), "message": (x.get("message") or "")[:100],
+                             "alertes": (x.get("controle") or {}).get("alertes", []),
+                             "sur_la_carte": bool(x.get("sur_la_carte"))}
                             for x in f[:20]]}
     if t == "validation":
         v = projets.validation(p)
@@ -131,7 +137,7 @@ def _section(p, s, k):
             fs += sorted(glob.glob(os.path.join(s["racine"], m)))
         return {"documents": [{"titre": os.path.relpath(f, s["racine"]).replace("\\", "/"),
                                "url": "/document?f=" + quote(os.path.relpath(f, C["depot_jeu"]).replace("\\", "/"))}
-                              for f in fs if os.path.abspath(f).lower().startswith(os.path.abspath(C["depot_jeu"]).lower())]}
+                              for f in fs if dans(f, C["depot_jeu"])]}
     if t == "liens":
         return {"liens": [{"titre": l["titre"], "existe": os.path.exists(l["chemin"]), "index": i}
                           for i, l in enumerate(s.get("liens", []))]}
@@ -140,13 +146,12 @@ def _section(p, s, k):
 
 @routeur.get("/tableau", response_class=HTMLResponse)
 def page():
-    return open(os.path.join(C["statique"], "tableau.html"), encoding="utf-8").read()
+    from . import pages
+    return pages._page("tableau.html")
 
 
 @routeur.get("/tableau/donnees")
 def donnees(projet: str = ""):
-    from . import api
-    api.ACTIVITE["t"] = time.time()
     p = projets.charger(projet or None)
     secs = []
     for k, s in enumerate(config_tableau(p)["sections"]):
@@ -155,47 +160,59 @@ def donnees(projet: str = ""):
         except Exception as e:
             secs.append({"type": s["type"], "titre": s.get("titre", ""), "index": k, "erreur": str(e)[:200]})
     return JSONResponse({"projet": {"id": p["id"], "nom": p["nom"], "description": p.get("description", "")},
-                         "sections": secs, "recommandes": {t: registre.recommande(t) for t in
-                                                            ("image", "modele3d", "squelette", "musique", "bruitage")}})
+                         "sections": secs, "simulation": simulation.active(),
+                         "recommandes": {t: registre.recommande(t) for t in
+                                         ("image", "modele3d", "squelette", "musique", "bruitage")}})
 
 
 def _autorise(f, p):
-    a = os.path.abspath(f).lower()
-    return any(a.startswith(os.path.abspath(d).lower() + os.sep) for d in _dossiers_captures(p))
+    return dans(f, *_dossiers_captures(p))
 
 
 @routeur.get("/tableau/vignette")
 def vignette(f: str, projet: str = ""):
     p = projets.charger(projet or None)
-    if not os.path.isfile(f) or not _autorise(f, p):
+    if not _autorise(f, p) or not os.path.isfile(f):  # confiné AVANT de toucher au disque
         return Response(status_code=404)
     h = hashlib.md5(f"{f}|{os.path.getmtime(f)}".encode()).hexdigest()
     sortie = os.path.join(galerie.VIGNETTES, "t_" + h + ".jpg")
     if not os.path.exists(sortie):
-        im = Image.open(f).convert("RGB")
-        im.thumbnail((256, 256))
-        im.save(sortie, quality=80)
+        try:
+            with Image.open(f) as im:
+                im = im.convert("RGB")
+                im.thumbnail((256, 256))
+                tmp = f"{sortie}.{threading.get_ident()}.tmp"
+                im.save(tmp, "JPEG", quality=80)
+            os.replace(tmp, sortie)
+        except (OSError, ValueError):
+            return Response(status_code=404)
     return FileResponse(sortie, media_type="image/jpeg")
 
 
 @routeur.get("/tableau/fichier")
 def fichier(f: str, projet: str = ""):
     p = projets.charger(projet or None)
-    if not os.path.isfile(f) or not _autorise(f, p):
+    if not _autorise(f, p) or not os.path.isfile(f):  # confiné AVANT de toucher au disque
         return Response(status_code=404)
     return FileResponse(f)
 
 
 @routeur.post("/tableau/ouvrir")
-async def ouvrir(req: Request):
+def ouvrir(d=Depends(corps_json)):
     """Ouvre sur le PC un lien CONFIGURÉ (par son numéro dans tableau.json) : jamais un chemin envoyé par la page."""
-    d = await req.json()
+    if not isinstance(d, dict):
+        raise HTTPException(status_code=400, detail="il faut {projet, section, index}")
     p = projets.charger(d.get("projet") or None)
-    s = config_tableau(p)["sections"][int(d["section"])]
-    if s["type"] != "liens":
-        raise HTTPException(status_code=400, detail="section sans liens")
-    chemin = s["liens"][int(d["index"])]["chemin"]
+    try:
+        s = config_tableau(p)["sections"][int(d["section"])]
+        if s["type"] != "liens":
+            raise HTTPException(status_code=400, detail="section sans liens")
+        chemin = s["liens"][int(d["index"])]["chemin"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="lien inconnu (section, index)")
     if not os.path.exists(chemin):
         raise HTTPException(status_code=404, detail="introuvable : " + chemin)
+    if not hasattr(os, "startfile") or simulation.active():
+        raise HTTPException(status_code=400, detail="ouvrir un programme n'est possible que sur le PC Windows de l'Atelier")
     os.startfile(chemin)
     return {"ok": True}

@@ -7,14 +7,14 @@ résultats, ses prompts (styles par défaut propres au projet), sa galerie, sa v
 - les autres : créés par « Nouveau projet » (page, API ou CLI), rangés entièrement dans leur dossier.
 
 La file GPU reste unique : chaque demande porte seulement l'identifiant de son projet."""
-import json
 import os
 import re
 import shutil
 import threading
 import time
 
-from .config import C
+from .config import C, separateurs
+from .stockage import ecrire_json, lire_json, modifier_json
 
 _verrou = threading.Lock()
 SOUS_DOSSIERS = ("images", "sols", "modeles", "squelettes", "musiques", "bruitages", "travail", "tout_en_un")
@@ -35,7 +35,7 @@ STYLES_NEUTRES = {
 
 def _resoudre(v):
     if isinstance(v, str):
-        return re.sub(r"\$\{(\w+)\}", lambda m: str(C.get(m.group(1), m.group(0))), v)
+        return separateurs(re.sub(r"\$\{(\w+)\}", lambda m: str(C.get(m.group(1), m.group(0))), v))
     if isinstance(v, dict):
         return {k: _resoudre(x) for k, x in v.items()}
     if isinstance(v, list):
@@ -71,7 +71,7 @@ def initialiser():
              "prompts": "${nuit}\\prompts.json", "prompts_origine": "${nuit}\\prompts_origine.json",
              "validation": "${nuit}\\validation.json", "historique": "${projets}\\pacte_de_cendre\\historique.json",
              "sources_nuit": True, "tableau": "pacte_de_cendre"}
-        json.dump(p, open(os.path.join(pacte, "projet.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ecrire_json(os.path.join(pacte, "projet.json"), p)
     if not os.path.exists(os.path.join(_dossier("essais_libres"), "projet.json")):
         creer("Essais libres", "Tests sans rapport avec le jeu (styles neutres).", ident="essais_libres")
     for p in lister():
@@ -92,8 +92,9 @@ def lister():
         return out
     for n in sorted(os.listdir(C["projets"])):
         f = os.path.join(C["projets"], n, "projet.json")
-        if os.path.exists(f):
-            out.append(_resoudre(json.load(open(f, encoding="utf-8"))))
+        p = lire_json(f, None) if os.path.exists(f) else None
+        if isinstance(p, dict) and p.get("id"):
+            out.append(_resoudre(p))
     # Le projet par défaut en premier, puis Essais libres, puis les autres.
     rang = {C.get("projet_defaut", "pacte_de_cendre"): 0, "essais_libres": 1}
     return sorted(out, key=lambda p: (rang.get(p["id"], 2), p["nom"].lower()))
@@ -101,10 +102,14 @@ def lister():
 
 def charger(ident=None):
     ident = ident or C.get("projet_defaut", "pacte_de_cendre")
-    f = os.path.join(_dossier(ident), "projet.json")
-    if not os.path.exists(f):
+    # L'identifiant vient de la page ou de l'API : jamais de séparateur ni de « .. » (il nomme un dossier).
+    if not re.fullmatch(r"[a-z0-9_]+", str(ident)):
         raise ValueError(f"projet inconnu : {ident} (projets : {', '.join(p['id'] for p in lister())})")
-    return _resoudre(json.load(open(f, encoding="utf-8")))
+    f = os.path.join(_dossier(ident), "projet.json")
+    p = lire_json(f, None) if os.path.exists(f) else None
+    if not isinstance(p, dict):
+        raise ValueError(f"projet inconnu : {ident} (projets : {', '.join(p['id'] for p in lister())})")
+    return _resoudre(p)
 
 
 def ident_de(nom):
@@ -121,43 +126,63 @@ def creer(nom, description="", ident=None):
         d = _dossier(ident)
         os.makedirs(d, exist_ok=True)
         p = _modele_projet(ident, nom, description)
-        json.dump(p, open(os.path.join(d, "projet.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ecrire_json(os.path.join(d, "projet.json"), p)
         for f in ("prompts.json", "prompts_origine.json"):
-            json.dump(STYLES_NEUTRES, open(os.path.join(d, f), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        json.dump({}, open(os.path.join(d, "validation.json"), "w", encoding="utf-8"))
+            ecrire_json(os.path.join(d, f), STYLES_NEUTRES)
+        ecrire_json(os.path.join(d, "validation.json"), {})
     p = charger(ident)
     preparer(p)
     return p
 
 
 # ------------------------------------------------------------------ prompts, validation, historique
-def prompts(p):
+def prompts_bruts(p):
+    """prompts.json tel quel (avec ses {blocs}) : c'est ce que l'onglet Prompts montre et modifie."""
     for f in (p["prompts"], p["prompts_origine"]):
-        try:
-            return json.load(open(f, encoding="utf-8"))
-        except Exception:
-            pass
+        d = lire_json(f, None)
+        if isinstance(d, dict):
+            return d
     return dict(STYLES_NEUTRES)
 
 
+def resoudre_blocs(texte, blocs, profondeur=0):
+    """Remplace {nom} par le bloc du même nom (un bloc peut en reprendre un autre)."""
+    if not isinstance(texte, str) or profondeur > 4:
+        return texte
+    nouveau = re.sub(r"\{(\w+)\}", lambda m: blocs.get(m.group(1), m.group(0)), texte)
+    return resoudre_blocs(nouveau, blocs, profondeur + 1) if nouveau != texte else nouveau
+
+
+def prompts(p):
+    """Modèles de prompt prêts à l'emploi : les {blocs} sont remplacés par leur texte."""
+    d = prompts_bruts(p)
+    blocs = d.get("blocs", {}) if isinstance(d.get("blocs"), dict) else {}
+    return {k: (resoudre_blocs(v, blocs) if isinstance(v, str) else v) for k, v in d.items()}
+
+
 def ecrire_prompts(p, valeurs):
-    d = prompts(p)
-    d.update({k: v for k, v in valeurs.items() if isinstance(v, str)})
-    json.dump(d, open(p["prompts"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if not isinstance(valeurs, dict):
+        raise ValueError("prompts : il faut un objet {clé: texte}")
+    with _verrou:
+        d = prompts_bruts(p)
+        for k, v in valeurs.items():
+            if k.startswith("bloc:") and isinstance(v, str):
+                d.setdefault("blocs", {})[k[5:]] = v
+            elif isinstance(v, (str, dict)):
+                d[k] = v
+        ecrire_json(p["prompts"], d, sauvegarde=True)
     return d
 
 
 def prompts_origine(p):
     if os.path.exists(p["prompts_origine"]):
         shutil.copy(p["prompts_origine"], p["prompts"])
-    return prompts(p)
+    return prompts_bruts(p)
 
 
 def validation(p):
-    try:
-        return json.load(open(p["validation"], encoding="utf-8"))
-    except Exception:
-        return {}
+    v = lire_json(p["validation"], {})
+    return v if isinstance(v, dict) else {}
 
 
 STATUTS = {"valide": "validé", "validé": "validé", "rejete": "rejeté", "rejeté": "rejeté", "a_refaire": "à refaire",
@@ -174,26 +199,33 @@ def statut_normal(s):
     return STATUTS[s.lower()]
 
 
-def valider(p, cle, statut, note=""):
+def valider(p, cle, statut, note="", auteur="jonathan"):
+    """Pose un avis sur un élément de la Galerie. Chaque avis s'ajoute à l'historique de l'élément (qui, quand,
+    quel statut, quelle note) : on voit par où un élément est passé avant d'être validé. « à juger » retire l'avis
+    courant mais garde l'historique."""
     statut = statut_normal(statut)
-    with _verrou:
-        v = validation(p)
-        if statut == "à juger":
-            v.pop(cle, None)
-        else:
-            v[cle] = {"statut": statut, "note": note, "date": time.strftime("%Y-%m-%d %H:%M")}
-        json.dump(v, open(p["validation"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return v.get(cle, {"statut": "à juger"})
+    if not statut:
+        raise ValueError("statut manquant (validé, rejeté, à refaire, à juger)")
+    if not cle or not isinstance(cle, str):
+        raise ValueError("clé de Galerie manquante")
+    date = time.strftime("%Y-%m-%d %H:%M")
+
+    def maj(v):
+        ancien = v.get(cle) if isinstance(v.get(cle), dict) else {}
+        histo = list(ancien.get("historique") or [])
+        if not histo and ancien.get("statut"):  # avis d'avant l'historique : il devient sa première ligne
+            histo.append({"statut": ancien["statut"], "note": ancien.get("note", ""), "date": ancien.get("date", ""),
+                          "auteur": ancien.get("auteur", "jonathan")})
+        histo.append({"statut": statut, "note": note or "", "date": date, "auteur": auteur})
+        v[cle] = {"statut": statut, "note": note or "", "date": date, "auteur": auteur, "historique": histo[-30:]}
+    v = modifier_json(p["validation"], {}, maj, sauvegarde=True)
+    return v[cle]
 
 
 def historiser(p, travail):
     """Une ligne par travail terminé dans l'historique du projet."""
-    with _verrou:
-        try:
-            h = json.load(open(p["historique"], encoding="utf-8"))
-        except Exception:
-            h = []
-        h.append({k: travail.get(k) for k in ("id", "type", "titre", "modele", "etat", "origine", "debut", "fin",
-                                               "resultat", "message", "comparaison")})
-        os.makedirs(os.path.dirname(p["historique"]), exist_ok=True)
-        json.dump(h[-2000:], open(p["historique"], "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    ligne = {k: travail.get(k) for k in ("id", "type", "titre", "modele", "etat", "origine", "lot", "debut", "fin",
+                                         "resultat", "message", "controle", "comparaison")}
+    if (travail.get("params") or {}).get("brut"):
+        ligne["brut"] = True  # prompt brut voulu : visible dans l'historique
+    modifier_json(p["historique"], [], lambda h: (h if isinstance(h, list) else [])[-1999:] + [ligne], indent=0)

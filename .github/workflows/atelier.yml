@@ -1,0 +1,47 @@
+# Tests automatiques de l'Atelier IA (SUIVI P-107), en mode simulation : aucun modèle d'IA, pas de carte graphique.
+# Lancés sur Linux et sur Windows (l'Atelier tourne sur le PC Windows de jonathan), seulement quand l'Atelier change.
+name: Tests Atelier
+
+on:
+  pull_request:
+    paths:
+      - "outils/atelier_ia/**"
+      - ".github/workflows/atelier.yml"
+  push:
+    branches: [main]
+    paths:
+      - "outils/atelier_ia/**"
+      - ".github/workflows/atelier.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: atelier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests Atelier (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Récupérer le dépôt (sans LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: outils/atelier_ia/tests/requirements.txt
+
+      - name: Installer de quoi tester
+        run: python -m pip install -r outils/atelier_ia/tests/requirements.txt
+
+      - name: Lancer les tests de l'Atelier
+        run: python -m pytest outils/atelier_ia/tests -q

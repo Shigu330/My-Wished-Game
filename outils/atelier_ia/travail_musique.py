@@ -7,7 +7,11 @@ import numpy as np
 import soundfile as sf
 import torch
 
-sys.path.insert(0, r"C:\MyGame\essais_ia\local\ace-step")
+# Dépôt ACE-Step : chemin donné par l'Atelier (config.json) ; à défaut, à côté du dossier de l'Atelier (local\ace-step).
+with open(sys.argv[1], encoding="utf-8") as _f:
+    d = json.load(_f)
+DEPOT = d.get("depot") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ace-step")
+sys.path.insert(0, DEPOT)
 import torchaudio
 
 
@@ -20,11 +24,10 @@ def _sauver(chemin, wav, sample_rate=48000, format=None, **_):
 torchaudio.save = _sauver
 from acestep.pipeline_ace_step import ACEStepPipeline  # noqa: E402
 
-d = json.load(open(sys.argv[1], encoding="utf-8"))
 duree = float(min(max(d.get("duree", 60), 10), 240))
 boucle = bool(d.get("bouclable", True))
 t0 = time.time()
-pipe = ACEStepPipeline(checkpoint_dir=r"C:\MyGame\essais_ia\local\ace-step\checkpoints", dtype="bfloat16",
+pipe = ACEStepPipeline(checkpoint_dir=os.path.join(DEPOT, "checkpoints"), dtype="bfloat16",
                        cpu_offload=True, overlapped_decode=True)
 tmp = os.path.join(tempfile.mkdtemp(), "brut.wav")
 t = time.time()

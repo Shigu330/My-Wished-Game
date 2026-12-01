@@ -37,6 +37,9 @@ foreach ($f in 'prompts.json', 'prompts_origine.json', 'validation.json', 'orien
 $rig = $cfg.rig -replace '\$\{base\}', $base
 New-Item -ItemType Directory -Force "$tmp\rig" | Out-Null
 Get-ChildItem $rig -File | Where-Object { $_.Name -like '*_copie.glb' -or $_.Name -eq 'rigger.py' } | Copy-Item -Destination "$tmp\rig"
+# Manifeste : d'où viennent les chemins (le PC d'arrivée les réécrit s'il range ailleurs).
+@{ base = $base; nuit = $nuit; projets = $projets; date = $date; carte = ((nvidia-smi --query-gpu=name,memory.total --format=csv,noheader) -join ' ') } |
+    ConvertTo-Json | Set-Content "$tmp\manifeste.json" -Encoding utf8
 $zip = Join-Path $Destination "atelier_ia_$date.zip"
 Compress-Archive -Path "$tmp\*" -DestinationPath $zip -Force
 Write-Host "Archive du code et des réglages : $zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) Mo)"

@@ -60,8 +60,8 @@
    "licence": "Stability AI Community",
    "venv": "venv_spar3d",
    "vram_go": 10.3,
-   "temps_moyen_s": 80,
-   "mesures": 0,
+   "temps_moyen_s": 249.6,
+   "mesures": 4,
    "disponible": true,
    "recommande": true,
    "forces": "Comparatif étage 1 : silhouettes et faces les plus propres, ~6 s par sujet une fois chargé ; dos d'oiseaux et grenouilles plus pâles."
@@ -104,6 +104,32 @@
    "disponible": false,
    "recommande": false,
    "forces": "Pas encore installé : la compilation de ses extensions CUDA bute sur torch 2.11 sous Windows."
+  },
+  "partcrafter": {
+   "nom": "PartCrafter (modèle déjà en parties)",
+   "type": "parties",
+   "moteur": "partcrafter",
+   "licence": "MIT",
+   "venv": "venv_partcrafter",
+   "vram_go": null,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": true,
+   "recommande": true,
+   "forces": "Une image -> 2 à 16 parties séparées (géométrie seule) ; sert aussi à « Régénérer avec un prompt » une partie."
+  },
+  "holopart": {
+   "nom": "HoloPart (compléter les parties)",
+   "type": "parties",
+   "moteur": "holopart",
+   "licence": "MIT",
+   "venv": "venv_holopart",
+   "vram_go": null,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": true,
+   "recommande": false,
+   "forces": "Complète chaque partie d’une découpe (Blender) : ce qui était caché par le corps est redessiné."
   },
   "quaternius": {
    "nom": "Squelettes Quaternius (Blender)",

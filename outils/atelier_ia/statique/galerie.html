@@ -74,8 +74,18 @@
         <button data-tour="90" title="Tourner le nouveau modèle d'un quart de tour vers la gauche (enregistré)">↺ 90°</button>
         <button data-tour="-90" title="Tourner d'un quart de tour vers la droite (enregistré)">↻ 90°</button>
         <button data-tour="180" title="Demi-tour (enregistré)">180°</button> <span id="orient-info" style="color:var(--doux)"></span></div>
+      <div class="rangee" id="anim-zone" style="display:none;align-items:center;font-size:13px">Animation :
+        <select id="anim-choix" onchange="changerAnimation()"></select>
+        <button id="anim-lecture" onclick="basculerLecture()">⏸ Pause</button></div>
       <div id="parties" style="font-size:13px"></div>
       <div id="infos"></div>
+      <details id="bloc-teu"><summary><b>Compléter avec le Tout-en-un</b></summary>
+        <div class="rangee" style="margin:4px 0"><label><input type="radio" name="teu-src" value="nouveau" checked> ce modèle</label>
+          <label id="teu-jeu-l"><input type="radio" name="teu-src" value="jeu"> le modèle du jeu (copie)</label></div>
+        <div id="teu-etapes" style="font-size:13px"></div>
+        <button id="teu-go" class="bv">Lancer les étapes cochées</button>
+        <div id="teu-msg" style="font-size:13px;color:var(--doux)"></div>
+      </details>
       <img id="reference" alt="">
       <div><b>Ton avis</b></div>
       <div class="rangee"><button class="bv" data-s="validé">Valider</button><button class="br" data-s="rejeté">Rejeter</button>
@@ -165,15 +175,15 @@ function vueModele(src, anime, serre, boite, orient) {
   mv.setAttribute('min-camera-orbit', 'auto auto 2%');
   mv.boiteBrute = boite || null; mv.boite = null;
   orienter(mv, orient);
-  mv.addEventListener('load', () => { recadrer(mv); listerParties(mv); });
-  if (anime) { mv.setAttribute('autoplay', ''); mv.setAttribute('animation-name', 'AnimalArmature|Idle'); }
+  mv.addEventListener('load', () => { appliquerAnimation(mv); recadrer(mv); listerParties(mv); listerAnimations(); });
+  // L'animation est choisie au chargement (Repos par défaut, jamais la mort) : voir choisirAnimation().
   return mv;
 }
 
 // Cadrage commun : vue 3/4 avant (30° à droite de l'avant, 70° depuis le haut), même angle pour les deux modèles ;
 // la distance dépend de la taille réelle du corps (boîte Blender), le modèle remplit environ 80 % du cadre.
 async function recadrer(mv) {
-  if (mv.availableAnimations && mv.availableAnimations.length) { mv.play(); }
+  appliquerAnimation(mv);
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   await new Promise(r => setTimeout(r, 150));
   if (mv.boite) {
@@ -205,6 +215,82 @@ function listerParties(mv) {
     m.pbrMetallicRoughness.setBaseColorFactor([f[0], f[1], f[2], c.checked ? 1 : 0]);
   });
 }
+// ---- Animations : model-viewer joue sinon la PREMIÈRE animation du fichier, souvent « Death » (bête couchée).
+const NOMS_ANIM = [[/idle|repos|breath/i, 'Repos'], [/walk|marche/i, 'Marche'], [/run|gallop|trot|course/i, 'Course'],
+  [/attack|bite|headbutt|claw|strike|attaque/i, 'Attaque'], [/jump|leap|saut/i, 'Saut'], [/hit|damage|hurt|touch/i, 'Touché'],
+  [/death|die|dead|mort/i, 'Mort'], [/eat|graze|manger/i, 'Manger'], [/sit|assis/i, 'Assis'], [/fly|vol/i, 'Vol'],
+  [/swim|nage/i, 'Nage'], [/fall|chute/i, 'Chute'], [/spin|turn|tour/i, 'Tour'], [/sleep|dort/i, 'Sommeil']];
+const INTERDITES = /death|die|dead|fall|hit|damage/i;
+function nomCourt(a) { return a.split('|').pop(); }
+function traduire(a) {
+  const court = nomCourt(a);
+  const t = NOMS_ANIM.find(([re]) => re.test(court));
+  return t ? `${t[1]} (${court})` : court;
+}
+function choisirAnimation(liste, voulue) {
+  if (!liste || !liste.length) return null;
+  if (voulue) {  // même animation des deux côtés : même nom, sinon même sens (Repos, Marche…)
+    const exacte = liste.find(a => nomCourt(a).toLowerCase() === nomCourt(voulue).toLowerCase());
+    if (exacte) return exacte;
+    const sens = NOMS_ANIM.find(([re]) => re.test(nomCourt(voulue)));
+    const meme = sens && liste.find(a => sens[0].test(nomCourt(a)));
+    if (meme) return meme;
+  }
+  return liste.find(a => /^idle$/i.test(nomCourt(a))) || liste.find(a => /idle/i.test(a))
+    || liste.find(a => !INTERDITES.test(a)) || liste[0];
+}
+let animVoulue = null, enPause = false;
+function appliquerAnimation(mv) {
+  const liste = mv.availableAnimations || [];
+  if (!liste.length) return;
+  const a = choisirAnimation(liste, animVoulue);
+  if (mv.animationName !== a) mv.animationName = a;
+  if (enPause) mv.pause(); else mv.play();
+}
+function listerAnimations() {
+  const mvs = [...document.querySelectorAll('#boite model-viewer')];
+  const toutes = [...new Set(mvs.flatMap(m => m.availableAnimations || []).map(nomCourt))];
+  const sel = $('anim-choix');
+  if (!toutes.length) { $('anim-zone').style.display = 'none'; return; }
+  $('anim-zone').style.display = 'flex';
+  const courant = mvs[0] && mvs[0].animationName ? nomCourt(mvs[0].animationName) : '';
+  sel.innerHTML = toutes.map(a => `<option value="${a}" ${a === courant ? 'selected' : ''}>${traduire(a)}</option>`).join('');
+}
+function changerAnimation() {
+  animVoulue = $('anim-choix').value;
+  document.querySelectorAll('#boite model-viewer').forEach(appliquerAnimation);
+}
+function basculerLecture() {
+  enPause = !enPause;
+  $('anim-lecture').textContent = enPause ? '▶ Lecture' : '⏸ Pause';
+  document.querySelectorAll('#boite model-viewer').forEach(m => enPause ? m.pause() : m.play());
+}
+// ---- Compléter un élément existant avec le Tout-en-un : les étapes faites sont gardées, on coche ce qu'on lance.
+async function preparerTeu() {
+  const x = visibles[courant]; if (!x || !x.glb) return;
+  const src = document.querySelector('input[name=teu-src]:checked').value;
+  const cle = src === 'jeu' ? 'jeu:' + x.actuel_nom : x.cle;
+  $('teu-etapes').textContent = 'Lecture…';
+  const r = await fetch(`/api/tout_en_un/depuis?projet=${encodeURIComponent(PROJET)}&cle=${encodeURIComponent(cle)}`);
+  const d = await r.json();
+  if (!r.ok) { $('teu-etapes').textContent = 'Impossible : ' + (d.detail || r.status); return; }
+  $('teu-etapes').innerHTML = `<div>Critères devinés : ${d.criteres.nature} · ${d.criteres.mouvement} · ${d.criteres.taille}${d.criteres.element ? ' · ' + d.criteres.element : ''}</div>` +
+    d.toutes.filter(e => e !== 'carte' || true).map(e => {
+      const fait = d.faites.includes(e), lancer = d.a_lancer.includes(e);
+      return `<label style="display:block"><input type="checkbox" data-e="${e}" ${lancer ? 'checked' : ''}> ${d.noms[e] || e} <span style="color:var(--doux)">${fait ? '(déjà fait : garder si décoché)' : lancer ? '(manquant)' : '(facultatif)'}</span></label>`;
+    }).join('');
+  $('teu-go').dataset.cle = cle;
+}
+$('bloc-teu').addEventListener('toggle', () => { if ($('bloc-teu').open) preparerTeu(); });
+document.querySelectorAll('input[name=teu-src]').forEach(r => r.onchange = preparerTeu);
+$('teu-go').onclick = async () => {
+  const etapes = [...document.querySelectorAll('#teu-etapes input:checked')].map(c => c.dataset.e);
+  if (!etapes.length) { $('teu-msg').textContent = 'Coche au moins une étape.'; return; }
+  const r = await fetch('/api/tout_en_un/depuis', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({projet: PROJET, cle: $('teu-go').dataset.cle, etapes, origine: 'page'})});
+  const d = await r.json();
+  $('teu-msg').innerHTML = r.ok ? `Demande ${d.id} dans la file. <a href="${d.page}" target="_blank" style="color:var(--or)">Ouvrir le sujet (briques)</a>` : 'Erreur : ' + (d.detail || r.status);
+};
 let synchro = false;
 function lier(a, b) {
   if (!a || !b) return;
@@ -223,6 +309,9 @@ function ouvrir(i) {
   $('fenetre').style.display = 'block';
   $('titre').textContent = `${x.titre} — ${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''}`;
   const zn = $('zone-nouveau'), za = $('zone-actuel'); zn.innerHTML = ''; za.innerHTML = ''; $('parties').innerHTML = '';
+  animVoulue = null; $('anim-zone').style.display = 'none';
+  $('bloc-teu').open = false; $('bloc-teu').style.display = x.glb ? 'block' : 'none'; $('teu-msg').textContent = '';
+  $('teu-jeu-l').style.display = x.actuel_nom ? 'inline' : 'none'; document.querySelector('input[name=teu-src][value=nouveau]').checked = true;
   let mvn = null, mva = null;
   if (x.glb) { mvn = vueModele(x.glb, x.anime, x.anime, x.boite, x.orient); zn.appendChild(mvn); }
   else if (x.audio) { zn.innerHTML = `<div style="margin:auto;text-align:center;color:#222"><div style="font-size:80px">♪</div><audio controls autoplay ${x.extra.startsWith('musique') ? 'loop' : ''} src="${x.audio}"></audio></div>`; }
@@ -235,7 +324,7 @@ function ouvrir(i) {
   $('boutons-orient').style.display = x.glb ? 'flex' : 'none';
   const so = o => o ? `${o.source}, lacet ${Math.round(o.lacet)}°` : '?';
   $('orient-info').textContent = x.glb ? `(nouveau : ${so(x.orient)}${x.actuel ? ' · actuel : ' + so(x.orient_actuel) : ''})` : '';
-  $('infos').innerHTML = `<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Page Tout-en-un complète (sons, icône, carte, animations)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
+  $('infos').innerHTML = `<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Travailler le sujet brique par brique (image, 3D, parties, squelette, sons, icône, fiche)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
   $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;
   $('bloc-prompt').style.display = x.prompt ? 'block' : 'none';
@@ -297,7 +386,9 @@ $('suivant').onclick = () => ouvrir(Math.min(visibles.length - 1, courant + 1));
 document.addEventListener('keydown', e => {
   if ($('fenetre').style.display !== 'block') return;
   const ecrit = ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
-  if (ecrit) { if (e.key === 'Enter' && e.ctrlKey && document.activeElement.id === 'note') { e.preventDefault(); donnerAvis('validé'); } return; }
+  if (ecrit) { if (e.key === 'Enter' && e.ctrlKey && !e.repeat && document.activeElement.id === 'note') { e.preventDefault(); donnerAvis('validé'); } return; }
+  // Un raccourci du navigateur (Ctrl+R pour recharger, Alt+flèche…) ou une touche restée enfoncée ne donne jamais d'avis.
+  if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
   if (e.key === 'Escape') $('fermer').onclick();
   if (e.key === 'ArrowRight') $('suivant').onclick();
   if (e.key === 'ArrowLeft') $('precedent').onclick();

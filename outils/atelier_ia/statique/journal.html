@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Journal — Atelier IA</title>
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060;--v:#5bb37a;--r:#d05a52}
+*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 "Segoe UI",sans-serif}
+main{max-width:1280px;margin:auto;padding:14px 18px 40px}
+h1{font-size:22px;margin:4px 0 2px;color:var(--or)}h2{font-size:16px;margin:0 0 8px;color:var(--or)}
+.sous{color:var(--doux);margin-bottom:14px}a{color:var(--or)}
+section{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+#etat b{color:var(--v)}#etat b.arret{color:var(--r)}
+.echec{border-top:1px solid var(--trait);padding:8px 0;display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:start}
+.echec:first-child{border-top:0}.echec .quand{color:var(--doux);font-size:13px}.echec .quoi b{display:block}
+.echec .message{color:#e9b1ac;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+button{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--or)}
+pre{margin:0;background:#14171b;border:1px solid var(--trait);border-radius:8px;padding:10px;max-height:60vh;overflow:auto;
+ font:12.5px/1.4 Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.vide{color:var(--doux)}.barre{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+label{color:var(--doux);font-size:13px}
+</style></head>
+<body><main>
+<h1>Journal de l'Atelier</h1>
+<div class="sous">Ce que montrait la fenêtre noire : l'état, les travaux en échec et ce que le serveur a écrit.
+ <a href="/tableau">Tableau de bord</a> · <a href="/galerie">Galerie</a></div>
+<section><h2>État</h2><div id="etat" class="vide">…</div></section>
+<section><h2>Derniers travaux en échec</h2><div id="echecs" class="vide">…</div></section>
+<section id="zone-demande" hidden><div class="barre"><h2 id="titre-demande"></h2><button id="fermer-demande">Fermer</button></div>
+ <pre id="journal-demande"></pre></section>
+<section><div class="barre"><h2>Journal du serveur</h2>
+ <label><input type="checkbox" id="suivre" checked> suivre la fin · <span id="fichier"></span></label></div>
+ <pre id="serveur"></pre></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const date = s => s ? new Date(s * 1000).toLocaleString('fr-FR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+function noeud(balise, classe, texte) { const n = document.createElement(balise); if (classe) n.className = classe; if (texte != null) n.textContent = texte; return n; }
+
+async function voirDemande(t) {
+  $('zone-demande').hidden = false;
+  $('titre-demande').textContent = `Journal de la demande ${t.id} — ${t.titre || t.type}`;
+  $('journal-demande').textContent = 'chargement…';
+  try {
+    const r = await (await fetch(`/api/demandes/${encodeURIComponent(t.id)}/journal`)).json();
+    $('journal-demande').textContent = r.texte || '(journal vide)';
+  } catch (e) { $('journal-demande').textContent = 'Journal illisible : ' + e; }
+  $('zone-demande').scrollIntoView({behavior: 'smooth'});
+}
+$('fermer-demande').onclick = () => { $('zone-demande').hidden = true; };
+
+async function rafraichir() {
+  try {
+    const [s, j] = await Promise.all([fetch('/api/sante').then(r => r.json()), fetch('/api/journal?lignes=400').then(r => r.json())]);
+    const etat = $('etat'); etat.className = ''; etat.textContent = '';
+    etat.append(noeud('b', s.arret ? 'arret' : '', s.arret ? 'Arrêt demandé' : 'En marche'),
+      ` · ${s.travaux_en_cours.length} travail(aux) en cours · ${s.en_attente} en attente` + (s.simulation ? ' · MODE SIMULATION' : ''));
+    const zone = $('echecs'); zone.textContent = ''; zone.className = j.echecs.length ? '' : 'vide';
+    if (!j.echecs.length) zone.textContent = 'Aucun travail en échec dans la file.';
+    for (const t of j.echecs) {
+      const ligne = noeud('div', 'echec');
+      const quoi = noeud('div', 'quoi'); quoi.append(noeud('b', '', t.titre || t.type), noeud('div', 'message', t.message || ''));
+      const bouton = noeud('button', '', 'Voir son journal'); bouton.onclick = () => voirDemande(t);
+      ligne.append(noeud('div', 'quand', `${date(t.fin)} · ${t.type}${t.modele ? ' · ' + t.modele : ''} · ${t.projet}`), quoi, bouton);
+      zone.append(ligne);
+    }
+    const pre = $('serveur'); pre.textContent = j.texte || '(rien pour l’instant)'; $('fichier').textContent = j.fichier;
+    if ($('suivre').checked) pre.scrollTop = pre.scrollHeight;
+  } catch (e) {
+    const etat = $('etat'); etat.className = ''; etat.textContent = '';
+    etat.append(noeud('b', 'arret', 'L’Atelier ne répond pas'), ' (arrêté ou en veille : l’icône près de l’horloge le relance).');
+  }
+}
+rafraichir(); setInterval(rafraichir, 5000);
+</script></body></html>
