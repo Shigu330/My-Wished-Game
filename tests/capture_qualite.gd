@@ -1,10 +1,10 @@
 extends SceneTree
 ## Captures de la qualité des objets et du sac (SUIVI P-70, lots 1 et 2) : le sac (sous-onglets, cases et noms
-## colorés, ilvl) et le menu d'actions d'un objet,
+## colorés, ilvl) et le menu d'actions d'un objet, l'aperçu de l'auto-équiper (lot 3),
 ## l'équipement avec l'infobulle encadrée d'une pièce épique (celle que montre le survol), une boutique
 ## et la forge.
 ## Lancer : godot --path . -s res://tests/capture_qualite.gd -- <dossier de sortie>
-## Prend qualite_sac, sac_menu, qualite_infobulle, qualite_boutique, qualite_forge (.png). Ne touche pas à la sauvegarde.
+## Prend qualite_sac, sac_menu, qualite_infobulle, auto_equiper, qualite_boutique, qualite_forge (.png). Ne touche pas à la sauvegarde.
 var n := 0
 var P
 var m = null
@@ -74,10 +74,16 @@ func _process(_d):
 				pan.position = b.get_global_rect().position + Vector2(120, 40)
 	if n == 90:
 		_photo("qualite_infobulle")
-		m.queue_free()
 		for c in root.get_children():
 			if c is CanvasLayer and c.layer == 120:
 				c.queue_free()
+		# L'aperçu de l'auto-équiper (lot 3).
+		m._emplacement_choisi = ""
+		m._auto_apercu = load("res://scripts/systeme/auto_equiper.gd").proposer("aren")
+		m._maj_contenu()
+	if n == 100:
+		_photo("auto_equiper")
+		m.queue_free()
 		_ecran = load("res://scripts/systeme/boutique.gd").new()
 		_ecran.id_boutique = "forges" if not load("res://scripts/systeme/donnees.gd").entree("boutiques", "boutiques", "forges").is_empty() else "pernelle"
 		_zone.add_child(_ecran)
