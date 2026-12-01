@@ -28,7 +28,22 @@ func _initialize() -> void:
 		verifier("Le filtre garde « %s »" % b, b in motifs)
 	var assets := Array(motifs).filter(func(m): return m.begins_with("assets/"))
 	verifier("Des assets inutilisés sont exclus de l'export", assets.size() > 0, str(assets.size()))
-	var faux: Array = assets.filter(func(m): return not "*" in m and not FileAccess.file_exists("res://" + m))
+	# Une texture qu'un import extrait d'un modèle exclu (« blaireau_ia_Image_0.png ») n'existe qu'après
+	# l'import des modèles Git LFS : elle compte si son modèle est exclu lui aussi.
+	var modeles_exclus: Array = []
+	for m in assets:
+		if m.get_extension() in ["glb", "gltf"]:
+			modeles_exclus.append(m.get_basename())
+	var faux: Array = []
+	for m in assets:
+		if "*" in m or FileAccess.file_exists("res://" + m):
+			continue
+		var extraite := false
+		for b in modeles_exclus:
+			if m.get_basename().begins_with(b + "_"):
+				extraite = true
+		if not extraite:
+			faux.append(m)
 	verifier("Chaque fichier exclu existe (pas de motif périmé)", faux.is_empty(), ", ".join(PackedStringArray(faux.slice(0, 5))))
 	var utilises: Dictionary = O.utilises()
 	verifier("L'inventaire trouve les assets utilisés", utilises.size() > 100, str(utilises.size()))
