@@ -1426,12 +1426,12 @@ func _onglet_competences() -> void:
 					return
 				_basculer_rangee(e, cid)
 				_rafraichir_competences(cid),
-			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros)), Infobulle.texture_competence(cid))
+			func(): _detail.text = (_texte_attente(cid) + "\n\n" if e.creature and _echange != "" else "") + _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros)), Infobulle.texture_competence(cid))
 		b.set_meta("cle", "comp_" + cid)
 		_contenu.add_child(b)
 		if premier == null:
 			premier = b
-			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros))
+			_detail.text = (_texte_attente(cid) + "\n\n" if e.creature and _echange != "" else "") + _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros))
 		if e.creature:
 			_brancher_active(b, e, cid)
 	if e.creature:
@@ -1489,9 +1489,10 @@ func _repertoire_creature(e: Dictionary) -> void:
 					_apres_changement_creature(e, cid)
 				else:
 					_echange = cid
-					_detail.text = "[b]%s[/b] attend sa place : choisis maintenant l'active qu'elle remplace (l'autre retourne au répertoire).\n\n%s" % [str(comp.get("nom", cid)), Infobulle.competence(cid)]
-					_rafraichir_competences(cid),
-			func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid))
+					# Le curseur va sur la première active : c'est elle qu'on choisit maintenant (P-134).
+					var premiere := str(etat.competences[0]) if not etat.competences.is_empty() else cid
+					_rafraichir_competences(premiere),
+			func(): _detail.text = (_texte_attente() + "\n\n" if _echange == cid else "") + Infobulle.competence(cid), Infobulle.texture_competence(cid))
 		b.set_meta("cle", "comp_" + cid)
 		_contenu.add_child(b)
 	# La liste de l'espèce : tout est visible d'avance (vrais niveaux, rien de caché).
@@ -1510,6 +1511,16 @@ func _repertoire_creature(e: Dictionary) -> void:
 		var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
 		_contenu.add_child(_bouton_ligne("Niv. %d · %s" % [int(x[0]), str(comp.get("nom", cid))], ("connue · " if connue else "") + _genre_competence(comp),
 			coul if connue else Color("6b7884"), func(): pass, func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid)))
+
+
+## Une compétence du répertoire attend sa place (P-134) : la consigne reste à l'écran tant qu'on n'a pas choisi.
+## « sur » : l'active sous le curseur, qu'Entrée remplacerait.
+func _texte_attente(sur := "") -> String:
+	var nom := str(Donnees.entree("competences", "competences", _echange).get("nom", _echange))
+	if sur == "":
+		return "[color=#e0b45a][b]%s[/b] attend sa place : choisis l'active qu'elle remplace (l'autre retourne au répertoire).[/color]" % nom
+	return "[color=#e0b45a][b]%s[/b] attend sa place : Entrée ou clic ici et elle remplace %s, qui retourne au répertoire.[/color]" % [nom,
+		str(Donnees.entree("competences", "competences", sur).get("nom", sur))]
 
 
 ## Compétences rangées du personnage choisi (héros : son état ; créature : sa fiche).
@@ -1540,6 +1551,20 @@ func _rafraichir_competences(garder: String) -> void:
 	for b in _contenu.get_children():
 		if b is Button and b.get_meta("cle", "") == "comp_" + garder:
 			b.grab_focus.call_deferred()
+			# La ligne choisie se montre même si elle est plus haut que la fenêtre (P-134).
+			var sc := _contenu.get_parent()
+			while sc and not sc is ScrollContainer:
+				sc = sc.get_parent()
+			if sc:
+				_montrer_ligne.call_deferred(sc, b)
+			break
+
+
+func _montrer_ligne(sc: ScrollContainer, b: Control) -> void:
+	if is_instance_valid(sc) and is_instance_valid(b) and b.is_inside_tree():
+		await get_tree().process_frame
+		if is_instance_valid(sc) and is_instance_valid(b):
+			sc.ensure_control_visible(b)
 
 
 ## Une compétence connue qui fait la même chose en plus fort (même type, élément, nature, cible, zone et portée).

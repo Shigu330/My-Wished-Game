@@ -5,7 +5,7 @@ extends SceneTree
 ## maîtresse monte jusque dans l'oculus. Les données sont relues comme un mod le ferait.
 ## Lancer : godot --headless --path . -s tests/test_voute.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
-## Vérifie aussi l'eau de l'étang (P-134) : eau animée, filets du plafond et leur gerbe.
+## Vérifie aussi l'eau de l'étang (P-135) : eau animée, filets du plafond et leur gerbe.
 ## Ne touche ni à la sauvegarde ni aux options.
 
 var echecs: PackedStringArray = []
@@ -76,7 +76,7 @@ func _initialize() -> void:
 	var v2: Node3D = Voute.construire(mod, Vector3.ZERO, 80.0, {"suspendus": "aucun", "nb_cristaux": 5}, StandardMaterial3D.new())
 	verifier("Une voûte sans suspendus se construit", v2.get_node_or_null("Racines") == null and v2.get_node_or_null("Stalactites") == null and v2.get_node_or_null("Coupole") != null)
 	mod.free()
-	# L'étang de l'étage 1 (SUIVI P-134) : une eau animée, et les filets du plafond y font une gerbe.
+	# L'étang de l'étage 1 (SUIVI P-135) : une eau animée, et les filets du plafond y font une gerbe.
 	var P = load("res://scripts/systeme/partie.gd")
 	P._charge = true
 	P.sans_rencontres = true
