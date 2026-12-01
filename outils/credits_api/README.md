@@ -65,7 +65,7 @@ credits_api.enregistrer("traduction_jeu", modele, usage_api, lot=True)   # coût
 
 Chaque appel met en cache le début du message (`cache_control`), règle l'effort selon le barème et, sur Sonnet et Opus, active le repli automatique en cas de refus à tort d'un filtre de sécurité.
 
-## Sans crédit API (P-93)
+## Sans crédit API (P-109)
 
 Chaque usage a un **mode** dans `bareme.json` (et `controle_visuel` / `traduire_prompt` acceptent `mode=` pour le remplacer) :
 

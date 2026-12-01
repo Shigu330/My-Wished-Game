@@ -13,7 +13,7 @@ Interface :
     enregistrer(usage, modele, jetons, lot=True)       pour les lots récupérés plus tard
     definir_fournisseur_local(controle_visuel=f1, traduire_prompt=f2)   modèle local (Atelier)
     lister_manuel(), repondre_manuel(id, resultat), reponse_manuelle(id)  mode manuel
-Modes par usage (bareme.json) : api, local, auto, manuel, desactive (P-93).
+Modes par usage (bareme.json) : api, local, auto, manuel, desactive (P-109).
 Mode sans réseau : CREDITS_API_SIMULATION=1 (ou simulation=True).
 """
 from .appel import Reponse, appeler

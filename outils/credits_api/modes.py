@@ -1,4 +1,4 @@
-"""Modes sans crédit API (P-93) : chaque usage choisit son fournisseur.
+"""Modes sans crédit API (P-109) : chaque usage choisit son fournisseur.
 
 - api       : l'API Claude, dans les limites du barème (crédits).
 - local     : un modèle sur la carte graphique du PC, fourni par l'Atelier IA via

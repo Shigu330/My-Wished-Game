@@ -253,7 +253,7 @@ class TestUsages(Base):
 
 
 class TestModes(Base):
-    """P-93 : modes sans crédit (local, auto, manuel, desactive)."""
+    """P-109 : modes sans crédit (local, auto, manuel, desactive)."""
 
     def tearDown(self):
         credits_api.definir_fournisseur_local()

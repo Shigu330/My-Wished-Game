@@ -110,7 +110,7 @@ def _traduire_api(texte_fr: str, categorie: str, usage: str, simulation: bool | 
             "simulation": r.simulation}
 
 
-# ---------------------------------------------------------------- modes (P-93)
+# ---------------------------------------------------------------- modes (P-109)
 
 def controle_visuel(images: list[str | Path], description: str = "", *,
                     usage: str = "controle_atelier", contexte: str = "",
