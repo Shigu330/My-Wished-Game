@@ -65,6 +65,23 @@ credits_api.enregistrer("traduction_jeu", modele, usage_api, lot=True)   # coût
 
 Chaque appel met en cache le début du message (`cache_control`), règle l'effort selon le barème et, sur Sonnet et Opus, active le repli automatique en cas de refus à tort d'un filtre de sécurité.
 
+## Sans crédit API (P-109)
+
+Chaque usage a un **mode** dans `bareme.json` (et `controle_visuel` / `traduire_prompt` acceptent `mode=` pour le remplacer) :
+
+| Mode | Ce qui se passe | Coût |
+|---|---|---|
+| `api` | l'API Claude, dans les limites du barème | crédits |
+| `local` | un modèle sur la carte graphique du PC, fourni par l'Atelier IA | gratuit |
+| `auto` | l'API tant que l'enveloppe le permet (et qu'il y a une clé), puis le local | crédits, puis gratuit |
+| `manuel` | la demande est mise de côté pour qu'une session Claude la traite avec le forfait | gratuit |
+| `desactive` | rien | 0 |
+
+Par défaut : `auto` pour le contrôle de l'Atelier, les captures de PR et les prompts ; `api` pour les textes, la traduction et les analyses.
+
+- **Local** : l'Atelier branche son modèle au démarrage avec `credits_api.definir_fournisseur_local(controle_visuel=f1, traduire_prompt=f2)`. Chaque fonction reçoit les mêmes arguments nommés que la fonction publique et rend le même dictionnaire (`"modele"` = nom du modèle local, coût 0). Elle peut rendre `{"fait": False, "raison": "en file"}` : l'Atelier écrit le résultat plus tard, quand la carte est libre. Sans modèle branché, la réponse est « modèle local non installé ». Le modèle (vision libre, licence Apache 2.0 ou MIT) s'installe par le fil de l'Atelier.
+- **Manuel** : la demande et une copie des images vont dans `manuel/attente/<id>/` du dossier local. `python -m credits_api manuel` les liste ; une session Claude les regarde, puis `credits_api.repondre_manuel(id, resultat)` range la réponse dans `manuel/faites/<id>/reponse.json` (lue par `reponse_manuelle(id)`).
+
 ## Ligne de commande (depuis `outils/`)
 
 ```
@@ -73,6 +90,7 @@ python -m credits_api tester         # vérifie la clé avec un appel minuscule 
 python -m credits_api arret          # coupe tous les appels tout de suite
 python -m credits_api reprise        # les réautorise
 python -m credits_api controle a.png b.png
+python -m credits_api manuel         # demandes mises de côté, à traiter au forfait
 ```
 
 ## Mode sans réseau (tests)
