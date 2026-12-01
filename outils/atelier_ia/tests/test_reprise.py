@@ -153,3 +153,32 @@ def test_config_enregistree_par_powershell(atelier_neuf):
     a.demarrer()
     code, r, err = a.cli("sante")
     assert code == 0 and r["ok"], err
+
+
+def test_file_de_la_premiere_version_reprise(atelier_neuf):
+    """Mise à jour du PC : la file enregistrée par la première version de l'Atelier (sans priorité, sans étapes,
+    sans contrôle) est relue telle quelle. Ce qui attendait est fait, ce qui tournait reprend, l'historique reste,
+    et un type de travail que cette version ne connaît pas échoue proprement sans bloquer les autres."""
+    a = atelier_neuf()
+    os.makedirs(a.projets, exist_ok=True)
+    def v1(ident, type_, etat, **plus):
+        return dict({"id": ident, "type": type_, "titre": f"ancien {ident}", "projet": "pacte_de_cendre",
+                     "origine": "page", "modele": None, "params": {"description": "un tonneau", "duree": 1},
+                     "etat": etat, "cree": time.time() - 3600, "debut": None, "fin": None, "resultat": None,
+                     "message": "", "comparaison": None, "etape": "", "progression": 0.0}, **plus)
+    anciens = [v1("aaaa0001", "bruitage", "fini", debut=time.time() - 3000, fin=time.time() - 2990,
+                  resultat={"son": "C:\\ancien\\son.wav"}, message="2.00 s"),
+               v1("aaaa0002", "bruitage", "en cours", debut=time.time() - 60),
+               v1("aaaa0003", "bruitage", "en attente"),
+               v1("aaaa0004", "type_d_une_autre_version", "en attente")]
+    with open(os.path.join(a.projets, "file.json"), "w", encoding="utf-8") as f:
+        json.dump(anciens, f)
+    a.demarrer()
+    assert a.attendre("aaaa0002")["etat"] == "fini" and a.attendre("aaaa0003")["etat"] == "fini"
+    assert a.appel("GET", "/api/demandes/aaaa0002")["reprises"] == 1
+    inconnu = a.attendre("aaaa0004")
+    assert inconnu["etat"] == "échec" and "type_d_une_autre_version" in inconnu["message"]
+    ancien = a.appel("GET", "/api/demandes/aaaa0001")
+    assert ancien["etat"] == "fini" and ancien["message"] == "2.00 s", "ce qui était fini reste tel quel"
+    assert {t["id"] for t in a.appel("GET", "/api/file")} >= {"aaaa0001", "aaaa0002", "aaaa0003", "aaaa0004"}
+    assert "Tableau de bord" in a.page("/tableau") and a.appel("GET", "/tableau/donnees?projet=pacte_de_cendre")

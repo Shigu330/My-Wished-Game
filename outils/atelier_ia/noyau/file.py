@@ -111,6 +111,12 @@ def reprendre():
             t.setdefault("etape", "")
             t.setdefault("progression", 0.0)
             t.setdefault("faites", {})
+            t.setdefault("controle", None)
+            if t["etat"] in ("en attente", "en cours") and t["type"] in TYPE_MODELE and not t["modele"]:
+                try:  # demande d'avant le choix du modèle : le modèle recommandé
+                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "zimage" if t["type"] == "sol" else None)
+                except ValueError:
+                    pass
             if t["etat"] == "en cours":
                 t["reprises"] += 1
                 if t["reprises"] > REPRISES_MAX:
