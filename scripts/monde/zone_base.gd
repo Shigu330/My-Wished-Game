@@ -1313,13 +1313,15 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 		if paire.all(func(x): return str(x) in eq2):
 			var noms := paire.map(func(x): return Partie.nom_heros(str(x)))
 			var scene: Dictionary = sc
-			var lieu_scene: Node3D
-			lieu_scene = _scene_a_ecouter(paire, "%s et %s" % noms, _place_libre(pos + Vector3(0.0, 0.0, 3.2), 3.5, true), func():
+			# Un lambda garde la valeur d'une variable locale au moment où il est créé : le lieu passe
+			# donc par un dictionnaire, rempli après coup.
+			var ici := {}
+			ici.lieu = _scene_a_ecouter(paire, "%s et %s" % noms, _place_libre(pos + Vector3(0.0, 0.0, 3.2), 3.5, true), func():
 				if Partie.drapeaux.get(cle, false):
 					await _dire("Palier", ["Ils se taisent. Tout a été dit pour cette fois."])
 					return
 				Partie.drapeaux[cle] = true
-				_dissiper_spectres(lieu_scene)
+				_dissiper_spectres(ici.get("lieu"))
 				var bloc: Array = []
 				var qui := ""
 				for l in scene.get("lignes", []):
