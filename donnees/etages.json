@@ -1,10 +1,11 @@
 {
-	"_doc": "Étages de la tour. « grain » (facultatif) : textures du sol de l'étage, à la place de l'herbe et des feuilles (seule leur luminance compte, la couleur vient des zones). Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un.",
+	"_doc": "Étages de la tour. « grain » (facultatif) : textures du sol de l'étage, à la place de l'herbe et des feuilles (seule leur luminance compte, la couleur vient des zones). Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un. « voute » (facultatif) : le plafond de roche de l'étage, avec son oculus de cristal et ce qui pend de la voûte (scripts/monde/voute.gd : hauteur_bord, hauteur_sommet, oculus, suspendus « racines », « stalactites » ou « aucun », nb_suspendus, cristal, nb_cristaux) ; sans elle, le ciel de cristal reste ouvert.",
 	"etages": {
 		"etage_1": {
 			"nom": "Étage 1 · Les Racines",
 			"scene": "res://scenes/etages/etage_1.tscn",
 			"musique": "racines",
+			"voute": {"suspendus": "racines", "nb_suspendus": 55},
 			"troncons": {
 				"hameau": {
 					"nom": "Hameau de Souchebrune",
