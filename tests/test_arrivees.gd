@@ -100,7 +100,8 @@ func _verifier_zone() -> void:
 		qs.shape = cap
 		qs.transform = Transform3D(Basis(), _zone.global_position + Vector3(p.x, 0.9, p.z))
 		for r0 in espace.intersect_shape(qs, 4):
-			if not (r0.collider is CharacterBody3D):
+			# Un corps qui bouge (héros, PNJ, ennemi de la carte qui fait sa ronde, SUIVI P-118) n'est pas un mur.
+			if not (r0.collider is CharacterBody3D or r0.collider is AnimatableBody3D):
 				dedans.append("%s (%s)" % [nom, (r0.collider as Node).name])
 				break
 		# Devant lui, 3 m sans mur.
@@ -108,7 +109,7 @@ func _verifier_zone() -> void:
 			var depart := _zone.global_position + Vector3(p.x, 1.0, p.z)
 			var q2 := PhysicsRayQueryParameters3D.create(depart, depart + dir * 3.0)
 			var r := espace.intersect_ray(q2)
-			if not r.is_empty() and not (r.collider is CharacterBody3D):
+			if not r.is_empty() and not (r.collider is CharacterBody3D or r.collider is AnimatableBody3D):
 				mur_en_face.append("%s (%s à %.1f m)" % [nom, (r.collider as Node).name, depart.distance_to(r.position)])
 	var z := _chemin.get_file().get_basename()
 	verifier("%s : à l'arrivée, dos au passage d'où l'on vient" % z, dos_au_passage.is_empty(), ", ".join(dos_au_passage))

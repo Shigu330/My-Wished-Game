@@ -92,6 +92,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Au changement de zone, le nouveau HUD arrive avant que l'ancien parte : ne pas rallumer
+	# les invites 3D des PNJ, sinon « E : parler » s'affiche en double (SUIVI P-82).
+	for h in get_tree().get_nodes_in_group("hud"):
+		if h != self:
+			return
 	Pnj.invites_hud = false
 
 
@@ -358,10 +363,14 @@ func _actualiser_action() -> void:
 	var actif = null
 	var heros = source.get("heros") if source else null
 	if heros != null and not heros.bloque and not get_tree().paused:
+		# Le plus proche du héros quand deux invites se chevauchent (un feu de camp près d'une scène).
+		var d_min := INF
 		for n in get_tree().get_nodes_in_group("interactif"):
 			if n.get("_heros") != null and not n.get("_parle") and n.est_actif():
-				actif = n
-				break
+				var d: float = (n as Node3D).global_position.distance_squared_to(heros.global_position)
+				if d < d_min:
+					d_min = d
+					actif = n
 	if actif == null:
 		_action.visible = false
 		return

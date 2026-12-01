@@ -332,8 +332,19 @@ func _on_sortie(corps: Node3D) -> void:
 		_invite.visible = false
 
 
+## Deux invites se chevauchent (un feu de camp près d'une scène) : seul le plus proche du héros répond,
+## celui que montre le HUD (SUIVI P-82).
+func le_plus_proche() -> bool:
+	var d := global_position.distance_squared_to(_heros.global_position)
+	for n in get_tree().get_nodes_in_group("interactif"):
+		if n != self and n.get("_heros") != null and not n.get("_parle") and n.est_actif() \
+				and (n as Node3D).global_position.distance_squared_to(_heros.global_position) < d:
+			return false
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _heros == null or not event.is_action_pressed("interagir") or not est_actif():
+	if _heros == null or not event.is_action_pressed("interagir") or not est_actif() or not le_plus_proche():
 		return
 	var boite := get_tree().get_first_node_in_group("boite_dialogue")
 	if boite == null or boite.est_ouverte():
