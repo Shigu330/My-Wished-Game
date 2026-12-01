@@ -1,0 +1,318 @@
+{
+  "3d:eveil_sanglier_vent": {
+    "verdict": "défauts mineurs",
+    "defauts": "Attack : volutes de vent du dos qui se détachent nettement du corps au milieu de l'attaque | Death : corps couché un peu enfoncé (sol -0.17), volutes décollées"
+  },
+  "3d:eveil_sanglier_foudre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_cerf_elaphe_foudre": {
+    "verdict": "à refaire",
+    "defauts": "Attack : quasi immobile, aucun coup de tête visible | Hit : réaction très faible"
+  },
+  "3d:eveil_ecureuil_roux_faune": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_bouc_feu": {
+    "verdict": "à refaire",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.08) | Death : couché sur le dos, s'enfonce nettement dans le sol, cornes sous le plan (sol -0.15)"
+  },
+  "3d:loutre": {
+    "verdict": "à refaire",
+    "defauts": "Hit : ABSENTE"
+  },
+  "3d:eveil_blaireau_feu": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_renard_roux_terre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_sanglier_eau": {
+    "verdict": "défauts mineurs",
+    "defauts": "Attack : mouvement faible | Hit : mouvement faible | Death : corps couché un peu enfoncé dans le sol (sol -0.11)"
+  },
+  "3d:eveil_bouc_faune": {
+    "verdict": "à refaire",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.09) | Death : couché sur le dos, s'enfonce nettement dans le sol, cornes sous le plan (sol -0.16)"
+  },
+  "3d:eveil_hermine_faune": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : mouvement très faible"
+  },
+  "3d:eveil_cerf_elaphe_feu": {
+    "verdict": "à refaire",
+    "defauts": "Attack : morceau détaché qui flotte au-dessus de la tête au milieu du coup de tête | Hit : même morceau détaché qui flotte au-dessus de la tête au milieu | Death : finit sur le dos, bois et tête enfoncés dans le sol (sol -0.18)"
+  },
+  "3d:eveil_hermine_foudre": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : mouvement très faible | Death : tête légèrement enfoncée dans le sol en fin (sol -0.13)"
+  },
+  "3d:eveil_cerf_elaphe_faune": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : finit sur le dos, bois qui traversent nettement le sol (sol -0.18)"
+  },
+  "3d:eveil_blaireau_eau": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:ours_brun": {
+    "verdict": "à refaire",
+    "defauts": "Walk : ne bouge pas (vignettes identiques, étir 1.00) | Attack : mouvement très faible | Death : corps couché nettement enfoncé dans le sol (pattes et bas du corps sous le plan), sol -0.11"
+  },
+  "3d:tout_2026-12-01_10-58-34": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_ecureuil_roux_foudre": {
+    "verdict": "à refaire",
+    "defauts": "Idle : modèle orienté à l'envers (tête à droite, dos vers la caméra en trois-quarts) contrairement aux autres | Walk : orientation inversée, risque de marche à reculons ; petit fragment flottant en trois-quarts | Attack : orientation inversée (coup de tête vers la droite) | Hit : absente | Death : petit fragment qui flotte au-dessus du corps"
+  },
+  "3d:blaireau": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente | Death : petit fragment qui flotte au-dessus du corps"
+  },
+  "3d:eveil_loutre_vent": {
+    "verdict": "à refaire",
+    "defauts": "Hit : animation absente"
+  },
+  "3d:eveil_sanglier_feu": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_ecureuil_roux_flore": {
+    "verdict": "à refaire",
+    "defauts": "Walk : quelques pixels/fragments isolés près des pattes | Hit : absente"
+  },
+  "3d:ainee": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.10) | Death : corps couché légèrement enfoncé dans le sol (sol -0.12)"
+  },
+  "3d:eveil_blaireau_faune": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:bouc": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.07) | Attack : quasi immobile : coup de tête imperceptible sur les vignettes | Hit : réaction très faible"
+  },
+  "3d:eveil_hermine_eau": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : mouvement très faible"
+  },
+  "3d:eveil_bouc_terre": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.09) | Death : couché sur le dos, tête/cornes enfoncées dans le sol (sol -0.12)"
+  },
+  "3d:eveil_ecureuil_roux_terre": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_blaireau_terre": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_hermine_flore": {
+    "verdict": "à refaire",
+    "defauts": "Walk : mouvement très faible | Attack : la tête ne bouge pas, c'est la queue qui frappe (tête/queue inversées) | Hit : réaction portée par la queue, tête quasi immobile"
+  },
+  "3d:eveil_sanglier_flore": {
+    "verdict": "à refaire",
+    "defauts": "Death : morceau de maillage (élément végétal) qui flotte au-dessus du corps couché, visible dans les deux vues ; sol -0.17"
+  },
+  "3d:eveil_cerf_elaphe_terre": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : finit sur le dos, bois qui traversent nettement le sol (sol -0.18)"
+  },
+  "3d:loup_gris": {
+    "verdict": "défauts mineurs",
+    "defauts": "Axe avant inversé dans la Galerie (orientation à corriger, pas les animations) | Walk : pattes peu mobiles, 10 % sous le sol | Attack : 11 % sous le sol"
+  },
+  "3d:eveil_hermine_terre": {
+    "verdict": "à refaire",
+    "defauts": "Death : un petit morceau de maillage reste flottant en l'air au-dessus du corps couché (milieu et fin, deux vues)"
+  },
+  "3d:eveil_sanglier_faune": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_ecureuil_roux_feu": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:pangolin": {
+    "verdict": "à refaire",
+    "defauts": "Walk : mouvement faible ; petit point qui flotte au-dessus/devant le dos en profil | Hit : ABSENTE"
+  },
+  "3d:eveil_cerf_elaphe_vent": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : léger enfoncement de la tête et des bois en fin (sol -0.09)"
+  },
+  "3d:eveil_blaireau_flore": {
+    "verdict": "à refaire",
+    "defauts": "Walk : feuilles détachées qui flottent près de la tête et des pattes | Hit : absente | Death : feuilles détachées qui flottent au-dessus du corps"
+  },
+  "3d:lapin": {
+    "verdict": "à refaire",
+    "defauts": "Hit : ABSENTE"
+  },
+  "3d:eveil_ecureuil_roux_vent": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_loup_gris_feu": {
+    "verdict": "à refaire",
+    "defauts": "Death : l'ornement en arc reste flottant en l'air au-dessus du loup couché (milieu et fin, deux vues)"
+  },
+  "3d:taureau": {
+    "verdict": "à refaire",
+    "defauts": "Walk : ne bouge pas (vignettes identiques, étir 1.00) | Attack : ne bouge pas (vignettes identiques, étir 1.00) | Hit : mouvement très faible | Death : en fin d'animation (vue trois-quarts) la tête et une partie du corps semblent passer sous le sol"
+  },
+  "3d:eveil_sanglier_terre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loup_gris_faune": {
+    "verdict": "à refaire",
+    "defauts": "Death : des morceaux d'ornement (pile de petits éléments) restent flottants en l'air au-dessus du corps couché, plus un point détaché en trois-quarts"
+  },
+  "3d:atelier_2026-12-01_10-12-10": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:eveil_hermine_vent": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loup_gris_flore": {
+    "verdict": "à refaire",
+    "defauts": "Death : plusieurs morceaux végétaux restent flottants en l'air au-dessus du corps couché (milieu et fin, deux vues)"
+  },
+  "3d:eveil_renard_roux_faune": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_renard_roux_flore": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loup_gris_foudre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loutre_feu": {
+    "verdict": "à refaire",
+    "defauts": "Hit : animation absente"
+  },
+  "3d:eveil_bouc_vent": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : couché sur le dos, cornes et tête enfoncées dans le sol en fin (sol -0.12)"
+  },
+  "3d:molosse_de_braise": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loup_gris_vent": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:hermine": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : petits fragments détachés derrière le bout de la queue (profil), corps bas (sol -0.10)"
+  },
+  "3d:eveil_hermine_feu": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : mouvement très faible"
+  },
+  "3d:eveil_ecureuil_roux_eau": {
+    "verdict": "à refaire",
+    "defauts": "Walk : mouvement faible | Hit : absente | Death : petits fragments qui flottent au-dessus du corps"
+  },
+  "3d:eveil_renard_roux_feu": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_loup_gris_eau": {
+    "verdict": "à refaire",
+    "defauts": "Death : un ornement bleu (aileron) reste flottant en l'air au-dessus du loup couché (milieu et fin, deux vues)"
+  },
+  "3d:eveil_renard_roux_vent": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_blaireau_foudre": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente | Death : ornement éclair qui reste en l'air, détaché du corps couché"
+  },
+  "3d:renard_roux": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_bouc_flore": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.09) | Death : couché sur le dos, tête/cornes enfoncées dans le sol (sol -0.12)"
+  },
+  "3d:eveil_renard_roux_eau": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : petite goutte/fragment détaché posé au sol devant les pattes avant (deux vues)"
+  },
+  "3d:biche": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : petit élément sombre détaché près d'un sabot avant en vue trois-quarts (à vérifier) | Attack : coup de tête faible"
+  },
+  "3d:eveil_blaireau_vent": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente"
+  },
+  "3d:sanglier": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:ecureuil_roux": {
+    "verdict": "à refaire",
+    "defauts": "Hit : absente | Death : petits fragments qui flottent au-dessus du corps"
+  },
+  "3d:eveil_cerf_elaphe_flore": {
+    "verdict": "à refaire",
+    "defauts": "Attack : petit fragment détaché visible devant le cou au milieu | Death : feuilles/fragments arrachés qui flottent au-dessus du corps, bois dans le sol (sol -0.17, étir 1.11)"
+  },
+  "3d:eveil_cerf_elaphe_eau": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : finit sur le dos, bois qui traversent nettement le sol (sol -0.17)"
+  },
+  "3d:tout_2026-12-01_11-36-23": {
+    "verdict": "à refaire",
+    "defauts": "Hit : ABSENTE | Death : petit fragment qui flotte au-dessus du corps couché (visible dans les deux vues)"
+  },
+  "3d:eveil_loutre_foudre": {
+    "verdict": "à refaire",
+    "defauts": "Hit : animation absente"
+  },
+  "3d:cerf_elaphe": {
+    "verdict": "défauts mineurs",
+    "defauts": "Death : corps couché légèrement enfoncé dans le sol (sol -0.13)"
+  },
+  "3d:eveil_bouc_eau": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : sabots légèrement sous le sol (sol -0.07) | Death : couché sur le dos, tête/cornes enfoncées dans le sol (sol -0.10)"
+  },
+  "3d:eveil_renard_roux_foudre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:loup_de_cendre": {
+    "verdict": "défauts mineurs",
+    "defauts": "Walk : mouvement très faible (pattes quasi immobiles), sol -0.10 | Attack : mouvement faible | Hit : mouvement faible"
+  },
+  "3d:eveil_loup_gris_terre": {
+    "verdict": "propres",
+    "defauts": ""
+  },
+  "3d:eveil_bouc_foudre": {
+    "verdict": "défauts mineurs",
+    "defauts": "Attack : quasi immobile : coup de tête imperceptible sur les vignettes | Hit : réaction faible"
+  }
+}
