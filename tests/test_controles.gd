@@ -38,7 +38,7 @@ func _defauts() -> void:
 	verifier("Caméra droite : touche physique E", C.ACTIONS.camera_droite.touches == [KEY_E])
 	verifier("Interagir : F, puis Espace et Entrée", C.ACTIONS.interagir.touches == [KEY_F, KEY_SPACE, KEY_ENTER])
 	# Pas deux actions d'exploration sur la même touche.
-	var exploration := ["haut", "bas", "gauche", "droite", "camera_gauche", "camera_droite", "camera_haut", "camera_bas", "interagir", "equipe", "carte", "pause"]
+	var exploration := ["haut", "bas", "gauche", "droite", "camera_gauche", "camera_droite", "camera_haut", "camera_bas", "interagir", "marcher", "equipe", "carte", "pause"]
 	var vues := {}
 	var doublons: PackedStringArray = []
 	for a in exploration:

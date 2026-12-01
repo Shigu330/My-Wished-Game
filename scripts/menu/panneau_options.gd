@@ -53,6 +53,7 @@ func _construire() -> void:
 	_curseur("Sensibilité de la caméra (souris)", "sensibilite_souris", 25, 300)
 	_case("Inverser l'axe horizontal de la caméra", "inverser_camera_x")
 	_case("Inverser l'axe vertical de la caméra", "inverser_camera_y")
+	_case("Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)", "marche_bascule")
 	_sous_titre("Audio")
 	_curseur("Volume général", "volume_general")
 	_curseur("Musique", "volume_musique")
