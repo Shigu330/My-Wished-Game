@@ -10,11 +10,11 @@ Une seule règle pour tout le système : un élément fait en combat ce qu'il fa
 
 Chaque relation entre deux éléments se dit avec un seul de ces trois verbes. Le joueur n'apprend pas une table, il reconnaît une phrase.
 
-**▲ ×1,5 Domine**L'eau éteint le feu. L'attaque est efficace.
+**▲ ×1,5 Domine** : L'eau éteint le feu. L'attaque est efficace.
 
-**▽ ×0,5 Ne prend pas**La pierre ne brûle pas. L'attaque glisse.
+**▽ ×0,5 Ne prend pas** : La pierre ne brûle pas. L'attaque glisse.
 
-**✚ Nourrit**Arroser une plante la fait pousser. L'attaque ne blesse pas : elle soigne un peu la cible et renforce sa prochaine action.
+**✚ Nourrit** : Arroser une plante la fait pousser. L'attaque ne blesse pas : elle soigne un peu la cible et renforce sa prochaine action.
 
 Le troisième verbe est la signature du jeu. Frapper un ennemi Flore avec de l'Eau le soigne, et le joueur comprend tout seul pourquoi. À l'inverse, souffler du Vent sur son propre allié Feu devient une vraie tactique de soutien.
 
@@ -92,7 +92,7 @@ Ligne = élément de l'attaque, colonne = élément de la cible. ▲ ×1,5 · �
 
 Bilan : chaque élément a une ou deux victimes et une ou deux faiblesses. Le Vent n'est dominé par rien et n'a qu'une victime. Il a peu de PV et une très légère faiblesse à la Foudre (×1,2, la foudre traverse le ciel). C'est l'élément de soutien, celui qui nourrit le plus ses alliés. La Terre est le mur du sol, battue seulement par les racines.
 
-La Flore a deux faiblesses (Feu, Vent) et nourrit le Feu. En échange, elle repousse : une créature Flore récupère un peu de PV à chaque tour (environ 5 % de ses PV max), et ses alliés Eau et Terre peuvent la soigner en l'attaquant. Elle a aussi deux victimes, l'Eau et la Terre. Comme la Faune la broute aussi, sa repousse est son vrai atout.
+La Flore a trois faiblesses (Feu, Vent, Faune) et nourrit le Feu. En échange, elle repousse : une créature Flore récupère un peu de PV à chaque tour (environ 5 % de ses PV max), et ses alliés Eau et Terre peuvent la soigner en l'attaquant. Elle a aussi deux victimes, l'Eau et la Terre. Comme la Faune la broute aussi, sa repousse est son vrai atout.
 
 La Faune a une seule victime (la Flore) et deux faiblesses (Feu, Foudre), mais trois éléments la nourrissent. Face à un ennemi Eau, Flore ou Vent, une créature Faune se soigne presque à chaque coup reçu.
 
@@ -310,7 +310,7 @@ Décisions
 - La Foudre naît de Vent + Eau (l'orage).
 - Nourrir dépend de la résistance totale de la cible, car une créature peut avoir plusieurs éléments.
 - Les héros sont spécialistes et reçoivent un bonus dans l'élément de leur créature.
-- La Flore nourrit le Feu : le bois fait du feu. En échange de ses deux faiblesses, elle repousse et récupère un peu de PV à chaque tour.
+- La Flore nourrit le Feu : le bois fait du feu. En échange de ses trois faiblesses, elle repousse et récupère un peu de PV à chaque tour.
 - Le Vent a peu de PV et une très légère faiblesse à la Foudre, sans domination.
 - Pas de Glace, Lumière ni Ombre comme éléments. L'alignement change le visage d'un élément : feu qui purifie côté bon, incendie qui dévore côté chaos.
 - La météo viendra après la première version jouable.

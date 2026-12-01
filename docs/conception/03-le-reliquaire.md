@@ -66,13 +66,13 @@ Les étages suivent le cercle de la [Boussole des éléments](https://claude.ai/
 
 | Étage | Nom et élément       | Pays                                                 | Ce qu'on y trouve                                                                               | Gardien de l'escalier                                                                 |
 |-------|----------------------|------------------------------------------------------|-------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| 1     | Les RacinesFlore     | Forêt profonde, clairières, hameau natal             | Le tutoriel, le Pacte, les premières captures, un éclaireur de l'Empire                         | Une mère-racine liée par le sceau, qui repousse à chaque tour                         |
-| 2     | Les BassinsEau       | Lacs étagés, marais, cascades qui tombent du plafond | Le bateau, un peuple de pêcheurs qui croit être seul dans la tour                               | Un serpent des profondeurs                                                            |
-| 3     | La FractureTerre     | Gouffre, carrières, galeries                         | Les premières mines de l'Empire, des habitants forcés d'y travailler, le rival                  | Un colosse de roche, mur du sol                                                       |
-| 4     | Les FournaisesFeu    | Coulées de lave, forges                              | Les forges impériales, la Fosse (arène de combat)                                               | Une bête de braise forgée en arme                                                     |
-| 5     | Les Hauts-VentsVent  | Îles suspendues, ponts, nuages intérieurs            | L'engin volant, les ruines des bâtisseurs, la vérité sur la catastrophe et sur les autres tours | Un oiseau-tempête qui n'a jamais vu le vrai ciel                                      |
-| 6     | Le Ciel captifFoudre | Orage permanent, machines anciennes                  | Les pompes de l'Empire branchées sur le cœur de la tour                                         | Une créature-machine à moitié vivante                                                 |
-| 7     | Le FaîteFaune        | Sommet vivant où toutes les bêtes se croisent        | Le quartier général de l'Empire dans la tour, la Porte du Dehors                                | Le dernier gardien, puis le général de l'Empire et sa créature fusionnée (boss final) |
+| 1 | Les Racines (Flore) | Forêt profonde, clairières, hameau natal | Le tutoriel, le Pacte, les premières captures, un éclaireur de l'Empire | Mère-Racine : une mère-racine liée par le sceau, qui repousse à chaque tour |
+| 2 | Les Bassins (Eau) | Lacs étagés, marais, cascades qui tombent du plafond | Le bateau, un peuple de pêcheurs qui croit être seul dans la tour | Ondoire : un serpent des profondeurs |
+| 3 | La Fracture (Terre) | Gouffre, carrières, galeries | Les premières mines de l'Empire, des habitants forcés d'y travailler, le rival | Le Mur : un colosse de roche, mur du sol |
+| 4 | Les Fournaises (Feu) | Coulées de lave, forges | Les forges impériales, la Fosse (arène de combat) | Molosse de braise : une bête de braise forgée en arme |
+| 5 | Les Hauts-Vents (Vent) | Îles suspendues, ponts, nuages intérieurs | L'engin volant, les ruines des bâtisseurs, la vérité sur la catastrophe et sur les autres tours | Haute-Aile : un oiseau-tempête qui n'a jamais vu le vrai ciel |
+| 6 | Le Ciel captif (Foudre) | Orage permanent, machines anciennes | Les pompes de l'Empire branchées sur le cœur de la tour | Cœur-d'Orage : une créature-machine à moitié vivante |
+| 7 | Le Faîte (Faune) | Sommet vivant où toutes les bêtes se croisent | Le quartier général de l'Empire dans la tour, la Porte du Dehors | Le dernier gardien, L'Aînée, puis le général de l'Empire et sa créature fusionnée (boss final) |
 
 Si ce découpage est validé, il remplace les « 8 régions avec emblème » du dossier de conception : chaque étage est une région, et le fragment de sceau tient le rôle de l'emblème.
 
