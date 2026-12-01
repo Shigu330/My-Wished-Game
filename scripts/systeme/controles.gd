@@ -19,6 +19,7 @@ const ACTIONS := {
 	"camera_droite": {"nom": "Tourner la caméra (droite)", "touches": [KEY_E], "axe": JOY_AXIS_RIGHT_X, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
 	"camera_haut": {"nom": "Caméra : regarder plus loin (aussi la souris)", "touches": [KEY_PAGEUP], "axe": JOY_AXIS_RIGHT_Y, "sens": -1.0, "bouton": JOY_BUTTON_INVALID},
 	"camera_bas": {"nom": "Caméra : regarder de plus haut (aussi la souris)", "touches": [KEY_PAGEDOWN], "axe": JOY_AXIS_RIGHT_Y, "sens": 1.0, "bouton": JOY_BUTTON_INVALID},
+	"marcher": {"nom": "Marcher (approcher sans bruit)", "touches": [KEY_SHIFT], "bouton": JOY_BUTTON_LEFT_STICK},
 	"interagir": {"nom": "Parler, examiner", "touches": [KEY_F, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
 	"passer": {"nom": "Combat : passer", "touches": [KEY_P], "bouton": JOY_BUTTON_Y},

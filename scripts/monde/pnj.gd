@@ -41,6 +41,11 @@ static var invites_hud := false
 
 var _heros: Node3D = null
 var _invite: Label3D
+## La marque de quête au-dessus de la tête (SUIVI P-78) : « ! », « ? »… selon l'état, jamais une direction.
+var _marque: Label3D
+var marque_etat := ""
+var _marque_attente := 0.0
+var _marque_y := 2.6
 var _origine := Vector3.ZERO
 var _but := Vector3.ZERO
 var _pause := 0.0
@@ -103,6 +108,29 @@ func _ready() -> void:
 	_invite.modulate = Color(0.95, 0.80, 0.50)
 	_invite.visible = false
 	add_child(_invite)
+
+	if se_tourne:
+		_marque = Label3D.new()
+		_marque.name = "MarqueQuete"
+		_marque.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_marque_y = (hauteur_nom + 0.42) if hauteur_nom > 0.0 else 2.6
+		_marque.position.y = _marque_y
+		_marque.font = load("res://scripts/systeme/charte.gd").police("titre")
+		_marque.font_size = 64
+		_marque.outline_size = 16
+		_marque.fixed_size = true
+		_marque.pixel_size = PIXEL_FIXE * 1.1
+		_marque.outline_modulate = Color(0.08, 0.09, 0.12, 0.95)
+		# Visible d'un peu plus loin que le nom : on voit qui a quelque chose, pas où aller.
+		_marque.visibility_range_end = 24.0
+		_marque.visibility_range_end_margin = 4.0
+		_marque.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		# Caché par les murs et le décor (au contraire du nom) : la marque ne sert pas à repérer à travers tout.
+		_marque.render_priority = 11
+		_marque.outline_render_priority = 10
+		_marque.visible = false
+		add_child(_marque)
+		actualiser_marque()
 
 
 ## Les étapes de la routine d'un habitant, ou [] s'il n'en a pas (ou si sa condition manque).
@@ -226,8 +254,26 @@ func _distance_heros() -> float:
 	return d.length()
 
 
+## Relit l'état des quêtes de ce PNJ et met sa marque à jour.
+func actualiser_marque() -> void:
+	if _marque == null:
+		return
+	var Quetes = load("res://scripts/systeme/quetes.gd")
+	marque_etat = Quetes.marque(nom)
+	var st: Dictionary = Quetes.style_marque(marque_etat)
+	_marque.text = str(st.get("signe", ""))
+	_marque.modulate = Color.html(str(st.get("couleur", "#f2c14e")))
+
+
 func _process(delta: float) -> void:
 	_temps += delta
+	if _marque:
+		_marque_attente -= delta
+		if _marque_attente <= 0.0:
+			_marque_attente = 0.5
+			actualiser_marque()
+		_marque.visible = marque_etat != "" and _marque.text != "" and not _parle
+		_marque.position.y = _marque_y + sin(_temps * 2.2) * 0.04
 	if _invite:
 		_invite.visible = not invites_hud and _heros != null and not _parle and not _heros.bloque and est_actif()
 	# Respiration : le corps se gonfle à peine.
@@ -300,6 +346,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	cible.y = global_position.y
 	if global_position.distance_to(cible) > 0.1:
 		look_at(cible, Vector3.UP, true)  # le PNJ se tourne vers le héros
+	# Fil principal (SUIVI P-72) : tant que l'étape en cours le nomme, le PNJ en dit un mot d'abord.
+	var indice: Array = load("res://scripts/systeme/principale.gd").indice(nom)
+	if not indice.is_empty():
+		boite.ouvrir(nom, PackedStringArray(indice))
+		await boite.termine
 	if not lignes.is_empty():
 		boite.ouvrir(nom, lignes)
 		await boite.termine

@@ -25,6 +25,7 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 const Infobulle := preload("res://scripts/interface/infobulle.gd")
 const Qualite := preload("res://scripts/systeme/qualite.gd")
+const AutoEquiper := preload("res://scripts/systeme/auto_equiper.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 
@@ -357,6 +358,7 @@ func _choisir(cle: String) -> void:
 		return
 	_sel = cle
 	_emplacement_choisi = ""
+	_auto_apercu = {}
 	if _liste:
 		for b in _liste.get_children():
 			if b is Button and b.has_meta("style_on"):
@@ -399,6 +401,7 @@ func _choisir_onglet(i: int) -> void:
 	if not _onglet_visible(ONGLETS[i]):
 		i = 0
 	_onglet = i
+	_auto_apercu = {}
 	var nom: String = ONGLETS[i]
 	var groupe: bool = nom in GROUPE
 	if _titre:
@@ -673,6 +676,8 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 		b.set_meta("cle", "formation_" + r[0])
 		b.pressed.connect(func():
 			if rangee == r[0]:
+				# Confirmer la rangée par défaut compte aussi comme un choix (fil principal, « Trouver sa place »).
+				Partie.etat_heros(id)["rangee"] = r[0]
 				return
 			Partie.etat_heros(id)["rangee"] = r[0]
 			Journal.info("Formation : %s passe en %s." % [Partie.nom_heros(id), r[1].to_lower()])
@@ -2064,11 +2069,21 @@ func _onglet_equipement() -> void:
 	if _emplacement_choisi != "":
 		_liste_pieces(id, _emplacement_choisi)
 		return
+	if not _auto_apercu.is_empty():
+		_apercu_auto(id)
+		return
 	var e := Voies.etat(id)
 	_contenu.add_child(_label("Voie principale : %s" % Voies.voie(str(e.voie)).get("nom", ""), 16, Charte.couleur("or_pale"), "titre"))
 	var aide := _label("Hors de sa Voie, une pièce perd 15 % de ses stats de base (un passif Maniement l'évite). Entrée : changer.", 13, Charte.couleur("brume"))
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_contenu.add_child(aide)
+	var auto := _bouton_ligne("Auto-équiper…", "aperçu avant de valider", Charte.couleur("cristal"),
+		func():
+			_auto_apercu = AutoEquiper.proposer(id)
+			_maj_contenu(),
+		func(): _detail.text = "Cherche la meilleure tenue parmi ce que %s porte et ce qu'il y a dans le sac, pour son rôle (%s) et sa rangée, panoplies comprises. Rien ne change avant que tu valides. Les pièces maudites ne sont jamais proposées." % [Partie.nom_heros(id), Voies.voie(str(e.voie)).get("role", "")])
+	auto.set_meta("cle", "auto_equiper")
+	_contenu.add_child(auto)
 	_contenu.add_child(_espace(6))
 	var premier: Button = null
 	for em in Voies.EMPLACEMENTS:
@@ -2090,6 +2105,75 @@ func _onglet_equipement() -> void:
 			premier = b
 	if premier:
 		premier.grab_focus.call_deferred()
+
+
+## La proposition d'auto-équiper en attente de validation (vide : pas d'aperçu).
+var _auto_apercu := {}
+
+
+## Aperçu de l'auto-équiper : chaque changement (ancienne → nouvelle pièce), les écarts de la fiche,
+## les panoplies complétées ; Valider pose la tenue, Annuler ne change rien.
+func _apercu_auto(id: String) -> void:
+	var pr := _auto_apercu
+	var e := Voies.etat(id)
+	var rangee := str(e.get("rangee", "avant"))
+	_contenu.add_child(_label("Auto-équiper — aperçu", 18, Charte.couleur("or_pale"), "titre"))
+	var info := _label("Rôle %s, rangée %s : la tenue qui donne la meilleure fiche pour ce rôle, panoplies comprises (poids dans donnees/auto_equiper.json)." % [
+		Voies.voie(str(e.voie)).get("role", ""), "avant" if rangee == "avant" else "arrière"], 13, Charte.couleur("brume"))
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(info)
+	var premier: Button = null
+	if (pr.changements as Array).is_empty():
+		_contenu.add_child(_label("Rien à changer : la tenue portée est déjà la meilleure trouvée.", 15, Charte.couleur("ivoire")))
+	else:
+		for c in pr.changements:
+			var av: String = c.avant
+			var ap: String = c.apres
+			# Chaque nom dans la couleur de sa propre qualité.
+			var nom_bb := func(o: String) -> String:
+				return ("[color=#%s]%s[/color]" % [Qualite.hexa(o), Voies.nom_piece(o)]) if o != "" else "[color=#%s]—[/color]" % Charte.couleur("brume").to_html(false)
+			var l := RichTextLabel.new()
+			l.bbcode_enabled = true
+			l.fit_content = true
+			l.scroll_active = false
+			l.add_theme_font_size_override("normal_font_size", 15)
+			l.text = "[color=#%s]%s :[/color] %s  →  %s" % [Charte.couleur("brume").to_html(false), Voies.NOMS_EMPLACEMENTS[c.em], nom_bb.call(av), nom_bb.call(ap)]
+			l.set_meta("changement", c.em)
+			_contenu.add_child(l)
+		var panos := {}
+		for em in pr.tenue:
+			var pn := str(Voies.objet(str(pr.tenue[em])).get("panoplie", ""))
+			if pn != "":
+				panos[pn] = int(panos.get(pn, 0)) + 1
+		for pn in panos:
+			if int(panos[pn]) >= 2:
+				_contenu.add_child(_label("Panoplie %s : %d pièces" % [Donnees.entree("artisanat", "panoplies", pn).get("nom", pn), int(panos[pn])], 14, Charte.couleur("cristal")))
+		var d := RichTextLabel.new()
+		d.bbcode_enabled = true
+		d.fit_content = true
+		d.scroll_active = false
+		d.text = "Fiche : " + Voies.texte_deltas(pr.deltas)
+		d.add_theme_font_size_override("normal_font_size", 15)
+		_contenu.add_child(d)
+		var v := _bouton_ligne("Valider", "%d changement%s" % [(pr.changements as Array).size(), "s" if (pr.changements as Array).size() > 1 else ""], Charte.couleur("cristal"),
+			func():
+				if not AutoEquiper.appliquer(id, pr):
+					Journal.info("Le sac a changé depuis l'aperçu : relance l'auto-équiper.")
+				_auto_apercu = {}
+				_recalculer(id)
+				_maj_contenu(),
+			func(): pass)
+		v.set_meta("cle", "auto_valider")
+		_contenu.add_child(v)
+		premier = v
+	var a := _bouton_ligne("Annuler", "", Charte.couleur("brume"), func():
+		_auto_apercu = {}
+		_maj_contenu(), func(): pass)
+	a.set_meta("cle", "auto_annuler")
+	_contenu.add_child(a)
+	if premier == null:
+		premier = a
+	premier.grab_focus.call_deferred()
 
 
 ## Créature : deux emplacements, Harnais et Charme.
@@ -2807,7 +2891,41 @@ func _note_journal(titre: String, infos: String, notes: Array, finie: bool) -> v
 	_contenu.add_child(_espace(10))
 
 
+## Le fil principal (SUIVI P-72), en tête du journal : l'étape en cours, puis celles déjà faites.
+## Ni marqueur ni distance : seulement ce que le héros a compris de la suite.
+func _journal_principale() -> void:
+	var P2 = load("res://scripts/systeme/principale.gd")
+	if not Partie.drapeaux.get("pacte_fait", false) or P2.etapes().is_empty():
+		return
+	_titre_section("FIL PRINCIPAL · %d / %d" % [P2.nb_faites(), P2.etapes().size()])
+	var e: Dictionary = P2.courante()
+	if e.is_empty():
+		_note_journal("Au bout du fil", "", ["Toutes les étapes sont faites."], true)
+	else:
+		_note_journal(str(e.get("titre", "")), "", [str(e.get("journal", ""))], false)
+		var oui := str(Partie.drapeaux.get("quete_suivie", "")) == "principale"
+		var b := _bouton_ligne("Ne plus afficher à l'écran" if oui else "Afficher à l'écran", "affiché" if oui else "",
+			Charte.couleur("cristal") if oui else Charte.couleur("brume"), func():
+				Partie.drapeaux["quete_suivie"] = "" if oui else "principale"
+				_maj_contenu(),
+			func(): _detail.text = "L'étape en cours s'affiche en exploration, sous la carte. Aucune flèche, aucune distance.")
+		b.set_meta("cle", "suivre_principale")
+		_contenu.add_child(b)
+	var faites: Array = P2.faites()
+	if not faites.is_empty():
+		var noms: PackedStringArray = []
+		for f in faites:
+			noms.append(str(f.get("titre", "")))
+		var l := _label("Fait : " + ", ".join(noms), 13, Charte.couleur("brume"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.set_meta("principale_faites", faites.size())
+		_contenu.add_child(l)
+	_contenu.add_child(_espace(10))
+	_titre_section("QUÊTES")
+
+
 func _journal_quetes(liste: Array) -> void:
+	_journal_principale()
 	if liste.is_empty():
 		_journal_vide("Aucune quête pour l'instant. Parlez aux gens.")
 		return
@@ -3129,7 +3247,8 @@ func _codex_resume(id: String, f: Dictionary) -> void:
 	var t := "%s\n\n[color=#%s][i]%s[/i][/color]\n\n" % [f.get("nature", ""), gris, f.get("legende", "")]
 	t += "[b]Vu à[/b] : %s\n" % (", ".join(PackedStringArray(lieux)) if not lieux.is_empty() else "[color=#%s]lieu non noté[/color]" % gris)
 	t += "[b]Apprivoisés[/b] : %d\n" % _captures(id)
-	t += "[b]Rangée[/b] : %s" % ("avant" if str(f.get("rangee", "avant")) == "avant" else "arrière")
+	t += "[b]Rangée[/b] : %s\n" % ("avant" if str(f.get("rangee", "avant")) == "avant" else "arrière")
+	t += load("res://scripts/monde/detection.gd").texte_codex(id)
 	_texte_long(t)
 
 
@@ -3359,6 +3478,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _codex_fiche != "" and ONGLETS[_onglet] == "Codex":
 		get_viewport().set_input_as_handled()
 		_codex_fiche = ""
+		_maj_contenu()
+	elif event.is_action_pressed("ui_cancel") and not _auto_apercu.is_empty() and ONGLETS[_onglet] == "Équipement":
+		get_viewport().set_input_as_handled()
+		_auto_apercu = {}
 		_maj_contenu()
 	elif event.is_action_pressed("ui_cancel") and _emplacement_choisi != "" and ONGLETS[_onglet] == "Équipement":
 		get_viewport().set_input_as_handled()
