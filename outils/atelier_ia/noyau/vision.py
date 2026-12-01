@@ -257,6 +257,8 @@ def cibles(type_, r):
     cle = str(r.get("cle") or "")
     if not cle.startswith("3d:"):
         return []
+    if modele_perime(r):
+        return []
     dossiers = [os.path.dirname(str(r["miniature"]))] if r.get("miniature") else []
     for base in (r.get("dossier"), os.path.dirname(str(r.get("resultat") or ""))):
         if base:
@@ -273,6 +275,18 @@ def cibles(type_, r):
     if r.get("reference") and os.path.isfile(str(r["reference"])):
         images.insert(0, r["reference"])
     return [(cle, images[:MAX_IMAGES])]
+
+
+def modele_perime(r):
+    """Vrai si le modèle 3D d'un sujet Tout-en-un est périmé : son image de référence vient d'être refaite sans que
+    la 3D suive. Le recontrôler jugerait l'ancien modèle face à la nouvelle image (vu sur le PC le 01/12 : 10
+    contrôles payés pour rien)."""
+    fichier = str((r or {}).get("resultat") or "")
+    if not fichier.lower().endswith(".json") or not os.path.isfile(fichier):
+        return False
+    fiche = lire_json(fichier, {})
+    etapes = fiche.get("etapes") if isinstance(fiche, dict) else None
+    return isinstance(etapes, dict) and bool((etapes.get("3d") or {}).get("perime"))
 
 
 def _sujet(t):

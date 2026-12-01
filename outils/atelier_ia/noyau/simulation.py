@@ -333,6 +333,8 @@ def planche(png):
 DEFAUT_VISION = "défaut simulé"  # ces mots dans une description : le faux modèle de vision local trouve un défaut
 
 
+DEFAUT_MINEUR = "petit défaut simulé"  # … un défaut mineur seulement : l'image part quand même en 3D
+MAUVAISE_ESPECE = "espèce simulée fausse"  # … un défaut bloquant, avec une bonne note : l'image est refaite
 PANNE_VISION = "vision en panne"  # ces mots dans une description : le faux modèle de vision local plante
 
 
@@ -359,6 +361,14 @@ def verdict_vision(images, description="", contexte=""):
     essai = re.search(r"essai (\d+) sur \d+", str(contexte))
     if jusque and essai and int(essai.group(1)) > int(jusque.group(1)):
         return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : défaut corrigé."}
+    if MAUVAISE_ESPECE in str(description):
+        return {"ok": True, "note": 7, "defauts": ["[BLOQUANT] mauvaise espèce : ce n'est pas l'animal demandé "
+                                                   "(espèce simulée fausse)", "[MINEUR] ombre légère sous le sujet"],
+                "resume": "Contrôle local simulé : mauvaise espèce."}
+    if DEFAUT_MINEUR in str(description):
+        return {"ok": False, "note": 5, "defauts": ["[MINEUR] ailes ouvertes au lieu de repliées (petit défaut simulé)",
+                                                    "[mineur] ombre légère sous le sujet"],
+                "resume": "Contrôle local simulé : deux défauts mineurs."}
     if DEFAUT_VISION in str(description):
         return {"ok": False, "note": 4, "defauts": ["vue face : défaut simulé (demandé par la description)"],
                 "resume": "Contrôle local simulé : un défaut."}

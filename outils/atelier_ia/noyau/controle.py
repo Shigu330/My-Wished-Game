@@ -41,7 +41,9 @@ def image(fichier, largeur=None, hauteur=None):
 # Bords d'une image de référence (SUIVI P-128). La 3D se fait depuis UNE image : un cadre, un décor ou un sol autour
 # du sujet finissent dans le modèle (cas du nain de jonathan, 01/12 : cadre de pierre sombre au lieu du fond blanc).
 BORD_LARGEUR = 0.03      # bande regardée sur chaque côté : 3 % du petit côté de l'image
-BORD_COTE_REFUS = 0.25   # un côté est fautif si plus d'un quart de sa bande n'est pas du fond clair
+BORD_COTE_REFUS = 0.15   # un côté est fautif si plus de 15 % de sa bande n'est pas du fond clair (0,25 jusqu'au
+                         # 01/12 : une aile coupée sur 23,9 % d'un bord passait, vu sur le PC)
+BORD_TEINTE = 0.06       # un sol clair (sable) est plus teinté que le fond des côtés, au-dessus de lui, d'au moins cela
 BORD_TOTAL_REFUS = 0.15  # l'image est refusée si plus de 15 % de tout le tour n'est pas du fond clair
 NOMS_COTES = {"haut": "du haut", "bas": "du bas", "gauche": "de gauche", "droite": "de droite"}
 
@@ -49,8 +51,9 @@ NOMS_COTES = {"haut": "du haut", "bas": "du bas", "gauche": "de gauche", "droite
 def bords(fichier):
     """Contrôle sans IA : les bords de l'image sont-ils un fond clair et neutre (blanc, gris très clair) ?
     Rend {ok, alertes, mesures: {hors_fond, cotes: {haut, bas, gauche, droite}}} ; les parts sont entre 0 et 1.
-    Vu : un cadre, un décor sombre ou coloré, un sol, une ombre portée, un sujet coupé par le bord. Pas vu : un décor
-    très clair (c'est le contrôle par vision qui le signale)."""
+    Vu : un cadre, un décor sombre ou coloré, un sol (même clair, s'il est teinté : sable), une ombre portée, un
+    sujet coupé par le bord, un fond gris. Pas vu : un décor très clair et sans teinte (c'est le contrôle par vision
+    qui le signale)."""
     try:
         import numpy as np
         from PIL import Image
@@ -61,17 +64,38 @@ def bords(fichier):
     h, w = a.shape[:2]
     n = max(2, int(round(min(h, w) * BORD_LARGEUR)))
     rgb = a[..., :3] * a[..., 3:] + (1.0 - a[..., 3:])  # un fond transparent compte comme blanc
-    clair = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)) > 0.70
-    neutre = (rgb.max(axis=2) - rgb.min(axis=2)) < 0.16
+    clarte = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    teinte = rgb.max(axis=2) - rgb.min(axis=2)
+    clair, neutre = clarte > 0.70, teinte < 0.16
     fond = clair & neutre
-    cotes = {"haut": fond[:n], "bas": fond[-n:], "gauche": fond[:, :n], "droite": fond[:, -n:]}
+    bandes = {"haut": np.s_[:n], "bas": np.s_[-n:], "gauche": np.s_[:, :n], "droite": np.s_[:, -n:]}
+    cotes = {k: fond[b] for k, b in bandes.items()}
     hors = {k: round(float(1.0 - v.mean()), 3) for k, v in cotes.items()}
+    # Fond gris (studio, dégradé) : tout un bord est d'un gris moyen sans teinte. Ce n'est pas un sujet qui touche le
+    # bord (faux message vu sur le PC le 01/12), c'est un fond qui n'est pas blanc.
+    gris = neutre & ~clair & (clarte > 0.45)
+    cotes_gris = [k for k, b in bandes.items() if hors[k] > BORD_COTE_REFUS and float(gris[b].mean()) > 0.8 * hors[k]]
+    fond_gris = [k for k in cotes_gris if hors[k] > 0.9]  # un bord entier : c'est le fond, pas une ombre
     tour = np.ones((h, w), dtype=bool)
     tour[n:-n, n:-n] = False
     total = round(float(1.0 - fond[tour].mean()), 3)
     fautifs = [k for k, v in hors.items() if v > BORD_COTE_REFUS]
     alertes = []
-    if len(fautifs) >= 2 or (not fautifs and total > BORD_TOTAL_REFUS):
+    # Sol clair et teinté (sable sous un renard des sables, vu sur le PC le 01/12) : il passe pour du fond clair, mais
+    # le bord du bas est plus teinté que le fond juste au-dessus, sur les côtés (entre 40 et 70 % de la hauteur : un
+    # fond en dégradé, qui se teinte peu à peu vers le bas, n'est pas un sol).
+    milieu = np.s_[int(h * 0.40):int(h * 0.70)]
+    ailleurs = np.concatenate([teinte[milieu, :n][fond[milieu, :n]].ravel(), teinte[milieu, -n:][fond[milieu, -n:]].ravel()])
+    if not ailleurs.size:
+        ailleurs = teinte[bandes["haut"]][fond[bandes["haut"]]].ravel()
+    sol_clair = 0.0
+    if ailleurs.size:
+        sol_clair = round(float((fond[bandes["bas"]] & (teinte[bandes["bas"]] > float(np.median(ailleurs)) + BORD_TEINTE))
+                                .mean()), 3)
+    if fond_gris and set(fautifs) <= set(cotes_gris) and ("haut" in fond_gris or len(fautifs) >= 2):
+        alertes.append(f"bords : le fond n'est pas blanc (fond gris ou en dégradé, {round(total * 100)} % du tour de "
+                       "l'image)")
+    elif len(fautifs) >= 2 or (not fautifs and total > BORD_TOTAL_REFUS):
         alertes.append(f"bords : cadre ou décor autour du sujet ({round(total * 100)} % du tour de l'image n'est pas "
                        "un fond clair uni)")
     elif fautifs == ["bas"]:
@@ -79,7 +103,10 @@ def bords(fichier):
     elif fautifs:
         alertes.append(f"bords : le sujet ou un décor touche le bord {NOMS_COTES[fautifs[0]]} "
                        f"({round(hors[fautifs[0]] * 100)} % de ce bord)")
-    return _rapport({"hors_fond": total, "cotes": hors}, alertes)
+    if not alertes and sol_clair > BORD_COTE_REFUS:
+        alertes.append(f"bords : sol clair en bas de l'image ({round(sol_clair * 100)} % du bord du bas est teinté, "
+                       "pas le reste du fond)")
+    return _rapport({"hors_fond": total, "cotes": hors, "sol_clair": sol_clair}, alertes)
 
 
 def lire_glb(fichier):
