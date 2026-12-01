@@ -192,6 +192,9 @@ def forme(moteur, reference, dossier):
     except Exception:
         pass
     final = os.path.join(dossier, "modele.glb")
+    for suffixe in ("_avant_dos.glb", "_dos.glb", "_dos.json"):  # comme la vraie chaîne : les restes de l'ancien dos
+        if os.path.isfile(final[:-4] + suffixe):
+            os.remove(final[:-4] + suffixe)
     ecrire_glb(final, couleur, nom=moteur)
     return final, f"simulation ({moteur})"
 
@@ -229,15 +232,35 @@ def riguer(glb, squelette, sortie, rapport=None, lacet=None, retourner=False):
                               "os": 1, "animations": 1, "simulation": True})
 
 
-def dos(glb, image, rapport, mode="auto"):
-    """Fausse mesure du dos : le rapport de peindre_dos.py pour un dos cohérent, rien n'est repeint."""
+DOS = "dos simulé"  # ces mots dans une description : le faux dos n'est pas cohérent (voir dos())
+
+
+def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
+    """Fausse mesure du dos : le rapport de peindre_dos.py. Par défaut le dos est cohérent : rien n'est repeint, sauf
+    en mode « toujours ». Dans la description du sujet : « dos simulé délavé » (le dos jure avec l'avant, il est
+    repeint et cohérent après), « dos simulé tenace » (repeint, il jure encore), « dos simulé illisible » (la mesure
+    ne se fait pas)."""
+    import shutil
+
     from .stockage import ecrire_json
     _attendre(0.5)
-    mesure = {"part_cachee": 0.5, "hors_teinte": 0.0, "clarte": 0.0, "saturation": 1.0, "incoherent": False,
-              "raisons": []}
-    ecrire_json(rapport, {"fait": True, "repeint": False, "modele": glb, "image": image, "mode": mode,
-                          "camera": {"lacet": 0.0, "tangage": 0.0, "silhouette": 1.0}, "dos_avant": mesure,
-                          "dos_apres": mesure, "simulation": True})
+    sujet = (sujet or "").lower()
+    r = {"fait": False, "repeint": False, "modele": glb, "image": image, "mode": mode, "simulation": True}
+    if DOS + " illisible" in sujet:
+        ecrire_json(rapport, dict(r, non_fait="la silhouette du modèle ne ressemble pas à l'image de référence (0.31)"))
+        return
+    juste = {"part_cachee": 0.5, "hors_teinte": 0.0, "clarte": 0.0, "saturation": 1.0, "incoherent": False,
+             "raisons": []}
+    jure = dict(juste, clarte=0.31, saturation=0.5, incoherent=True, raisons=["dos délavé"])
+    avant = jure if DOS + " délavé" in sujet or DOS + " tenace" in sujet else juste
+    r.update(fait=True, camera={"lacet": 0.0, "tangage": 0.0, "silhouette": 1.0}, dos_avant=avant, dos_apres=avant)
+    if mode == "toujours" or (mode == "auto" and avant["incoherent"]):
+        shutil.copyfile(glb, sortie)
+        with open(sortie, "ab") as f:
+            f.write(b"\ndos repeint (simulation)")
+        r.update(repeint=True, dos_apres=jure if DOS + " tenace" in sujet else juste,
+                 parts={"vue": 0.4, "vues": 0.0, "miroir": 0.0, "moteur": 0.2, "recolore": 0.4})
+    ecrire_json(rapport, r)
 
 
 def miniature(glb, dossier):

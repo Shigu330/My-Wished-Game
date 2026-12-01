@@ -335,6 +335,16 @@ def faire(t, p):
         if res is None:
             raise ValueError(f"sujet Tout-en-un introuvable : {reprise}")
         plan = res["plan"]
+        if q.get("dos_seul"):
+            # « Repeindre le dos » garde la forme : refusé ici, avant de toucher au plan ou aux archives du sujet.
+            ancien = res.get("etapes", {}).get("3d") or {}
+            if ancien.get("garde"):
+                raise ValueError("ce sujet part d'un modèle existant : son dos n'est pas repeint ici")
+            if ancien.get("archivee") or not os.path.isfile(str(ancien.get("glb") or "")):
+                raise ValueError("pas de modèle 3D dont repeindre le dos : lance d'abord la brique « Modèle 3D »")
+            if ancien.get("perime"):
+                raise ValueError("le modèle 3D est bâti sur l'ancienne image de référence : son dos ne se repeint "
+                                 "pas depuis la nouvelle, refais la brique « Modèle 3D »")
         modif = q.get("plan_modifie", {})
         plan.update({k: v for k, v in modif.items()})
         if "criteres" in modif and "prompt" not in modif:
@@ -348,9 +358,10 @@ def faire(t, p):
         if q.get("suite", True):
             for e in list(voulues):
                 voulues |= set(suite.get(e, []))
-        if "3d" in voulues and "retourner" not in modif:
+        forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
+        if forme_refaite and "retourner" not in modif:
             plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
-        if "3d" in voulues and plan.get("squelette") == "existant":
+        if forme_refaite and plan.get("squelette") == "existant":
             # Le squelette d'origine était posé sur l'ancienne forme : il ne va pas sur la nouvelle.
             plan["squelette"] = ""
             plan["raison_squelette"] = ("squelette d'origine retiré : la forme 3D a été refaite ; choisis un squelette "
@@ -468,14 +479,8 @@ def faire(t, p):
                 raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
             ancien = res["etapes"].get("3d") or {}
             if q.get("dos_seul"):
-                # « Repeindre le dos » : la forme est gardée (pas de carte graphique), seul le dos est repris.
-                if ancien.get("garde"):
-                    raise RuntimeError("ce sujet part d'un modèle existant : son dos n'est pas repeint ici")
-                if ancien.get("archivee") or not os.path.isfile(str(ancien.get("glb") or "")):
-                    raise RuntimeError("pas de modèle 3D dont repeindre le dos : lance d'abord la brique « Modèle 3D »")
-                if ancien.get("perime"):
-                    raise RuntimeError("le modèle 3D est bâti sur l'ancienne image de référence : son dos ne se repeint "
-                                       "pas depuis la nouvelle, refais la brique « Modèle 3D »")
+                # « Repeindre le dos » : la forme est gardée (pas de carte graphique), seul le dos est repris. Les
+                # refus (modèle existant, archivé, bâti sur l'ancienne image) sont faits à l'entrée de la reprise.
                 glb, nom, modele = ancien["glb"], ancien.get("chaine", ""), ancien.get("modele")
                 if not (ancien.get("dos") or {}).get("avant"):
                     # Un « modèle du moteur » resté d'une autre version de la brique (version remise en place) n'est
@@ -486,8 +491,9 @@ def faire(t, p):
                 glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
             # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant (processeur ; la carte est rendue).
             # Le réglage de la demande (« Repeindre le dos » : toujours) vaut pour elle seule ; sinon celui du plan.
-            dos = modele3d.resume_dos(modele3d.peindre_dos(glb, modele3d.image_lue(d, ref),
-                                                           q.get("dos") or plan.get("dos")))
+            dos = modele3d.resume_dos(modele3d.peindre_dos(
+                glb, modele3d.image_lue(d, ref), q.get("dos") or plan.get("dos"),
+                sujet=(plan.get("criteres") or {}).get("description", "")))
             fait(e, {"glb": glb, "chaine": nom, "modele": modele, "dos": dos, "alertes": dos["alertes"]})
             ecrire(oublier_attente)
         elif e == "parties":

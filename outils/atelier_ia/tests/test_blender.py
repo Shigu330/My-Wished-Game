@@ -701,6 +701,42 @@ def octets(chemin):
         return f.read()
 
 
+DOS = os.path.join(ATELIER, "externes", "dos", "peindre_dos.py")
+
+
+def script_du_dos(chaine, modele, image, *options, sortie=None):
+    """Le script du dos lancé tel quel (sans modele3d) : (code de sortie, sortie, rapport, chemin du modèle écrit)."""
+    sortie = sortie or str(chaine["dossier"] / "sortie_dos.glb")
+    rapport = str(chaine["dossier"] / "rapport_dos.json")
+    if os.path.exists(rapport):
+        os.remove(rapport)
+    code, out = executer(DOS, modele, image, sortie, rapport, *options)
+    r = {}
+    if os.path.isfile(rapport):
+        with open(rapport, encoding="utf-8") as f:
+            r = json.load(f)
+    return code, out, r, sortie
+
+
+def png_16_bits(source, sortie, taille):
+    """La même image en PNG à 16 bits par couche (RVB), réduite à `taille` : PIL ne sait pas l'écrire."""
+    import struct
+    import zlib
+
+    from PIL import Image
+    with Image.open(source) as im:
+        px = im.convert("RGB").resize((taille, taille))
+    lignes = b"".join(b"\x00" + b"".join(bytes((v, v)) for v in px.crop((0, y, taille, y + 1)).tobytes())
+                      for y in range(taille))
+
+    def bloc(nom, donnees):
+        return struct.pack(">I", len(donnees)) + nom + donnees + struct.pack(">I", zlib.crc32(nom + donnees))
+    with open(sortie, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", taille, taille, 16, 2, 0, 0, 0))
+                + bloc(b"IDAT", zlib.compress(lignes)) + bloc(b"IEND", b""))
+    return sortie
+
+
 @pytest.fixture
 def delave(chaine):
     """Un animal rayé dont le moteur 3D a raté le côté caché (délavé, comme les 9 modèles de la passe du 01/12), le
@@ -725,8 +761,11 @@ def test_un_dos_delave_est_mesure_puis_repeint(chaine, delave):
     apres = ecarts(chaine, vrai, modele)
     assert apres["dos"] < avant["dos"] / 3, (avant, apres)
     assert apres["avant"] < 0.02, "ce que l'image montre reste celui du moteur"
-    # Ce que l'image ne montre nulle part (la tache de la croupe) n'est pas inventé : couleurs justes, sans détail.
-    assert apres["croupe"] > 0.2, apres
+    # Ce que l'image ne montre ni en face ni en miroir (le dessus du dos, la croupe) est la texture du moteur
+    # recolorée : son détail est gardé, la tache claire de la croupe aussi (elle était dans la texture délavée ;
+    # une peinture qui la recouvrirait de pelage s'en écarterait de 0,33).
+    assert r["parts"]["recolore"] > 0.2 and r["parts"]["miroir"] > 0.1, r["parts"]
+    assert avant["croupe"] < 0.10 and apres["croupe"] < 0.10, (avant, apres)
     assert m3.resume_dos(r)["alertes"] == [], "repeint et cohérent : rien à signaler, jonathan juge dans la Galerie"
     assert octets(r["avant"]) == du_moteur, "le modèle du moteur est gardé à côté"
     m = mesurer(modele)
@@ -764,7 +803,9 @@ def test_un_dos_coherent_n_est_pas_touche(chaine):
     r = m3.peindre_dos(modele, image, "toujours")
     assert r["repeint"] and not r["dos_apres"]["incoherent"]
     apres = ecarts(chaine, vrai, modele)
-    assert apres["dos"] < 0.02 and apres["avant"] < 0.02, apres
+    # Forcée, la peinture ramène le côté caché vers les couleurs du côté vu : un dos juste bouge un peu (de 0,03
+    # en moyenne, sur une échelle de 0 à 1), il n'est pas refait.
+    assert apres["dos"] < 0.04 and apres["croupe"] < 0.06 and apres["avant"] < 0.005, apres
 
 
 def test_un_dos_impossible_a_mesurer_ne_casse_rien(chaine, delave):
@@ -791,3 +832,74 @@ def test_un_dos_impossible_a_mesurer_ne_casse_rien(chaine, delave):
     boite = simulation.ecrire_glb(str(chaine["dossier"] / "boite.glb"))
     r = m3.peindre_dos(boite, photo(chaine, vrai, "ref2.png"))
     assert r["fait"] is False and "texture" in r["non_fait"]
+
+
+def test_la_mesure_dit_ce_qui_jure(chaine):
+    """Chaque critère de la mesure, sur un animal dont le dos a été tiré vers une couleur : bleu (une teinte que
+    l'avant n'a pas), gris (délavé), presque noir (plus sombre). Le dos bleu est repeint : la teinte disparaît.
+    L'animal au dos sombre est vu de profil et d'un peu au-dessus : la caméra n'est pas prise pour sa jumelle, qui
+    a la même silhouette de l'autre côté et par en dessous."""
+    vrai = chaine["essais"]("animal", "--motif")
+    bleu = chaine["essais"]("animal", "--motif", "--dos-delave", "35,12", "--dos-couleur", "0.25,0.45,0.95")
+    code, out, r, sortie = script_du_dos(chaine, bleu, photo(chaine, vrai, "reference.png"))
+    assert code == 0 and r["repeint"] and os.path.isfile(sortie), out[-1500:]
+    assert "teintes absentes de l'avant" in r["dos_avant"]["raisons"] and r["dos_avant"]["hors_teinte"] > 0.5, r
+    assert r["dos_apres"]["hors_teinte"] < 0.05 and not r["dos_apres"]["incoherent"], r["dos_apres"]
+    gris = chaine["essais"]("animal", "--motif", "--dos-delave", "35,12", "--dos-couleur", "0.45,0.45,0.45")
+    code, out, r, sortie = script_du_dos(chaine, gris, photo(chaine, vrai, "reference.png"), "--mode", "mesure")
+    assert code == 0 and "dos délavé" in r["dos_avant"]["raisons"] and r["dos_avant"]["saturation"] < 0.55, out[-1500:]
+    assert not r["repeint"] and not os.path.exists(sortie), "« mesure » n'écrit pas de modèle"
+    sombre = chaine["essais"]("animal", "--motif", "--dos-delave", "105,25", "--dos-couleur", "0.02,0.02,0.02")
+    code, out = executer(ESSAIS, "photo", vrai, str(chaine["dossier"] / "profil.png"), "--lacet", 105, "--tangage", 25)
+    assert code == 0, out[-1500:]
+    code, out, r, _ = script_du_dos(chaine, sombre, str(chaine["dossier"] / "profil.png"), "--mode", "mesure")
+    assert code == 0 and "dos plus sombre que l'avant" in r["dos_avant"]["raisons"], out[-1500:]
+    assert abs(r["camera"]["lacet"] - 105) < 8 and r["camera"]["tangage"] > 15, r["camera"]
+
+
+def test_une_image_de_reference_difficile(chaine, delave):
+    """L'image de référence n'est pas la texture du modèle : plus sombre qu'elle (ses couleurs sont accordées à
+    celles du moteur avant de servir), avec une tache dans un coin (elle ne déplace pas le sujet). Puis toute
+    petite et en 16 bits par couche : ce que l'image montre n'est pas pris pour du côté caché."""
+    from PIL import Image, ImageDraw
+    vrai, modele, image = delave
+    avant = ecarts(chaine, vrai, modele)
+    with Image.open(image) as im:
+        sombre = im.convert("RGB").point(lambda v: int(v * 0.8))
+    ImageDraw.Draw(sombre).rectangle([4, 4, 11, 11], fill=(60, 40, 30))
+    sombre.save(str(chaine["dossier"] / "sombre.png"))
+    r = chaine["modele3d"].peindre_dos(modele, str(chaine["dossier"] / "sombre.png"))
+    assert r["repeint"] and r["camera"]["silhouette"] > 0.85 and abs(r["camera"]["lacet"] - 35) < 8, r.get("camera")
+    assert min(r["accord"]["gain"]) > 1.1, r["accord"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["dos"] < avant["dos"] / 3 and apres["avant"] < 0.02, (avant, apres)
+    chaine["modele3d"].peindre_dos(modele, image, "jamais")
+    petite = png_16_bits(image, str(chaine["dossier"] / "petite_16_bits.png"), 64)
+    code, out, r, _ = script_du_dos(chaine, modele, petite, "--mode", "mesure")
+    assert code == 0 and abs(r["camera"]["lacet"] - 35) < 8, out[-1500:]
+    assert r["camera"]["ecart_couleur"] < 0.05, "lue en sRGB, comme la texture du modèle"
+    assert 0.60 < r["dos_avant"]["part_cachee"] < 0.80, r["dos_avant"]
+
+
+def test_le_script_du_dos_ne_laisse_rien_de_faux(chaine, delave):
+    """Un réglage mal écrit est refusé. Un échec ne laisse ni le modèle d'un passage d'avant, ni un rapport qui dit
+    « repeint ». Un maillage aux faces retournées (rien n'est « vu ») n'est pas mesuré."""
+    vrai, modele, image = delave
+    du_moteur = octets(modele)
+    code, out, r, sortie = script_du_dos(chaine, modele, image, "--mode", "jamais")
+    assert code != 0 and "--mode" in r["non_fait"] and not r["fait"] and not os.path.exists(sortie), out[-800:]
+    # Le modèle repeint d'un passage d'avant ne reste pas après un passage qui n'a rien peint.
+    with open(sortie, "wb") as f:
+        f.write(b"un ancien modele repeint")
+    vide = str(chaine["dossier"] / "vide.png")
+    from PIL import Image
+    Image.new("RGB", (256, 256), "white").save(vide)
+    code, out, r, _ = script_du_dos(chaine, modele, vide)
+    assert code != 0 and "aucun sujet" in r["non_fait"] and not os.path.exists(sortie), out[-800:]
+    # Le modèle ne peut pas être écrit (son dossier est un fichier) : le rapport ne dit pas « repeint ».
+    code, out, r, _ = script_du_dos(chaine, modele, image, "--mode", "toujours", sortie=os.path.join(vide, "x.glb"))
+    assert code != 0 and r["repeint"] is False and r["non_fait"], out[-800:]
+    assert octets(modele) == du_moteur
+    retourne = chaine["essais"]("animal", "--motif", "--dos-delave", "35,12", "--faces-retournees")
+    code, out, r, sortie = script_du_dos(chaine, retourne, image)
+    assert code != 0 and "ne montre presque rien" in r["non_fait"] and not os.path.exists(sortie), out[-800:]

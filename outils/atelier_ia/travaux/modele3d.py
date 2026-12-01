@@ -19,7 +19,6 @@ RIGGER = os.path.join(ICI, "externes", "rig", "rigger.py")
 ANIMATIONS = os.path.join(ICI, "externes", "rig", "animations.py")  # mesures des animations d'un modèle animé
 MINIATURE = os.path.join(ICI, "externes", "nuit_3d", "miniature.py")
 DOS = os.path.join(ICI, "externes", "dos", "peindre_dos.py")  # mesure puis peinture du dos (SUIVI P-125)
-DOS_SANS_DETAIL_MAX = 0.30  # part du côté caché peinte sans détail (ni miroir ni autre vue) au-delà de laquelle on le dit
 ETIREMENT_MAX = 1.6  # au-delà (ou en dessous de 1 / 1,6), le squelette choisi déforme nettement le modèle
 # Animations (SUIVI P-124), en part de la hauteur du modèle. Mesuré le 01/12 : les animaux d'origine passent de 0 à
 # 4 % sous le sol (jusqu'à 21 % couchés dans « Death ») ; un blaireau sur le squelette du renard, 14 % en marchant.
@@ -56,13 +55,15 @@ def reference(t, p, d):
 def forme(moteur, ref, d):
     """Lance la chaîne 3D ; rend (chemin du .glb texturé, nom lisible). La carte graphique est tenue pendant toute
     la chaîne (forme et texture), puis rendue : la suite (squelette, finition, miniatures) est du processeur."""
-    # Une nouvelle forme : ce que la peinture du dos avait gardé de l'ancienne ne doit pas reprendre sa place.
-    base = os.path.join(d, "modele")
-    _effacer(base + "_avant_dos.glb", base + "_dos.glb", base + "_dos.json")
     with file.carte("3d:" + moteur):
         if simulation.active():
             return simulation.forme(moteur, ref, d)
         return _forme(moteur, ref, d)
+
+
+def restes_du_dos(glb):
+    """Les fichiers que la peinture du dos pose à côté d'un modèle : celui du moteur, la sortie, le rapport."""
+    return [glb[:-4] + suffixe for suffixe in ("_avant_dos.glb", "_dos.glb", "_dos.json")]
 
 
 def _effacer(*fichiers, sauf=""):
@@ -76,8 +77,10 @@ def _effacer(*fichiers, sauf=""):
 def _forme(moteur, ref, d):
     final = os.path.join(d, "modele.glb")
     brut = os.path.join(d, "forme.glb")
+    # Avec l'ancien modèle part ce que la peinture du dos en avait gardé (il ne doit pas reprendre sa place). C'est
+    # fait ici, une fois la carte obtenue : une demande annulée dans la file d'attente ne touche à rien.
     _effacer(final, brut, brut + ".rgba.png", os.path.join(d, "spar3d", "0", "mesh.glb"),
-             os.path.join(d, "spar3d", "0", "input.png"))
+             os.path.join(d, "spar3d", "0", "input.png"), *restes_du_dos(final))
     if moteur in ("triposg", "hybride"):
         lot = os.path.join(d, "lot.json")
         ecrire_json(lot, [{"id": os.path.basename(d), "image": ref, "sortie": brut}])
@@ -145,38 +148,44 @@ def mode_dos(valeur):
     raise ValueError(f"dos : auto, toujours ou jamais (reçu : {valeur!r})")
 
 
-def peindre_dos(glb, image, mode="auto", vues=()):
+def peindre_dos(glb, image, mode="auto", vues=(), sujet=""):
     """Dos cohérent (SUIVI P-125 ; externes/dos/peindre_dos.py, Blender, processeur seulement). Le côté que l'image
     ne montre pas est mesuré, puis repeint s'il jure avec l'avant (`mode` « auto »), dans tous les cas (« toujours »)
-    ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ».
+    ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ». `sujet` : la description,
+    lue par la simulation seulement.
     Le modèle repeint prend la place de `glb` ; celui du moteur reste à côté (<nom>_avant_dos.glb). Appelé une
-    deuxième fois, il repart du modèle du moteur. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
+    deuxième fois, il repart du modèle du moteur. Tant que le travail n'est pas fini, rien ne bouge : annulé en
+    cours, le modèle en place reste celui d'avant. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
     {fait: False, non_fait: raison}. Rend le rapport du script, plus `avant` et `rapport` (chemins)."""
-    base = glb[:-4]
-    sortie, fichier, avant = base + "_dos.glb", base + "_dos.json", base + "_avant_dos.glb"
-    if os.path.isfile(avant):
-        os.replace(avant, glb)
-    _effacer(sortie, fichier)
+    avant, sortie, fichier = restes_du_dos(glb)
+    source = avant if os.path.isfile(avant) else glb  # toujours le modèle du moteur
     try:
         mode = mode_dos(mode)
     except ValueError:  # réglage illisible (l'API le refuse avant) : la forme est faite, on ne la perd pas pour ça
         mode = "auto"
 
     def non_fait(raison, r=None):
+        """Pas de dos repeint : le modèle du moteur reprend sa place."""
         _effacer(sortie)
+        if source == avant:
+            os.replace(avant, glb)
         return dict(r or {}, fait=False, repeint=False, mode=mode, non_fait=str(raison)[:300])
 
     if mode == "jamais":
+        _effacer(fichier)
         return non_fait("non demandé")
     if not (image and os.path.isfile(image)):
+        _effacer(fichier)
         return non_fait("pas d'image de référence")
+    _effacer(sortie, fichier)
+
     try:
         with file.processeur():
             if simulation.active():
-                simulation.dos(glb, image, fichier, mode)
+                simulation.dos(source, image, sortie, fichier, mode, sujet)
                 out = "DOS OK"
             else:
-                out = blender(DOS, glb, image, sortie, fichier, "--mode", mode,
+                out = blender(DOS, source, image, sortie, fichier, "--mode", mode,
                               *(x for v in vues for x in ("--vue", v)))
     except (Annule, Interrompu):
         raise
@@ -190,9 +199,12 @@ def peindre_dos(glb, image, mode="auto", vues=()):
     if r.get("repeint"):
         if not os.path.isfile(sortie):
             return non_fait("le modèle repeint n'a pas été écrit", r)
-        os.replace(glb, avant)
+        if source == glb:
+            os.replace(glb, avant)
         os.replace(sortie, glb)
         r["avant"] = avant
+    elif source == avant:
+        os.replace(avant, glb)  # mesuré, pas repeint cette fois : le modèle du moteur reprend sa place
     r["rapport"] = fichier
     return r
 
@@ -230,11 +242,6 @@ def alertes_dos(r):
         alertes.append("dos : " + ("repeint, mais il jure encore avec l'avant" if r.get("repeint") else
                                    "il jure avec l'avant et n'a pas été repeint")
                        + " (" + ", ".join(apres.get("raisons") or ["mesure"]) + ")")
-    parts = r.get("parts") or {}
-    cache = 1.0 - float(parts.get("vue") or 0.0)
-    if r.get("repeint") and cache > 0.01 and float(parts.get("continuite") or 0.0) / cache > DOS_SANS_DETAIL_MAX:
-        alertes.append(f"dos : {round(100 * parts['continuite'] / cache)} % du côté caché est peint sans détail "
-                       "(l'image ne le montre ni en face ni en miroir) : regarde-le")
     return alertes
 
 
@@ -589,7 +596,8 @@ def faire_modele3d(t, p, progression=None):
     annoncer("forme 3D et texture")
     final, nom = file.etape(t, "forme", lambda: forme(moteur, ref, d))
     # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant. Processeur seulement, la carte est déjà rendue.
-    dos = file.etape(t, "dos", lambda: resume_dos(peindre_dos(final, image_lue(d, ref), q.get("dos"))))
+    dos = file.etape(t, "dos", lambda: resume_dos(peindre_dos(final, image_lue(d, ref), q.get("dos"),
+                                                              sujet=q.get("description", ""))))
     # Le sens du modèle (où est la tête) se lit sur l'image qui a servi à le faire, détourée si elle existe.
     image_sens = next((x for x in (os.path.join(d, "forme.glb.rgba.png"), ref) if os.path.exists(x)), "")
     # Bords de l'image de référence (P-128) : un cadre, un décor ou un sol finissent dans le modèle. Ici, seulement

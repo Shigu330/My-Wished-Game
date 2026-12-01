@@ -16,7 +16,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
                    [--dos auto|toujours|jamais] (dos du modèle 3D : repeint s'il jure avec l'avant, toujours, jamais)
-                   --reprendre SUJET --etapes 3d --dos-seul [--sans-suite] (repeindre le dos sans refaire la forme)
+                   --reprendre SUJET --etapes 3d --dos-seul --dos toujours|jamais [--sans-suite] (repeindre le dos,
+                   ou remettre celui du moteur, sans refaire la forme ; sans --dos : repeint seulement s'il jure)
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
   atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
   Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,

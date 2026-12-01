@@ -117,6 +117,8 @@ def test_ranger_garde_tout_sauf_le_modele_et_le_sujet_se_refait(range_):
     # Rien ne se bâtit sur un modèle rangé : il faut d'abord refaire la 3D.
     refus = s.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["squelette"])
     assert refus["etat"] == "échec" and "rangé aux archives" in refus["message"], refus
+    refus = s.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], dos_seul=True, dos="toujours")
+    assert refus["etat"] == "échec" and "pas de modèle 3D dont repeindre le dos" in refus["message"], refus
     # Relancer la commande ne change rien (tout est déjà retiré).
     code, bilan, _ = s.cli("archiver-3d", inventaire)
     assert code == 0 and bilan["retires"] == 0 and bilan["compte"] == {"déjà retiré": len(lignes)}

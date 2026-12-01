@@ -22,6 +22,8 @@ Commandes :
         --motif       : pelage à bandes sombres sur les flancs et tache claire sur la croupe (visible de dos seulement)
         --dos-delave l,t : tout ce qui tourne le dos à une caméra placée au lacet l et au tangage t (degrés) est
                         délavé et rosé, comme le dos inventé par un moteur 3D à partir d'une seule image
+        --dos-couleur r,v,b : avec --dos-delave, la couleur vers laquelle le dos est tiré (au lieu du rose pâle)
+        --faces-retournees : les triangles sont tournés vers l'intérieur (maillage à l'envers)
   squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds] [--pattes] [--jarret] [--repos 0.30]
       Un squelette de quadrupède bâti comme ceux de Quaternius : armature à l'échelle 100 et tournée, maillage
       d'origine attaché, deux animations dont une avec des translations.
@@ -260,10 +262,11 @@ def animal(sortie):
     tris = triangles_uv([obj])
     couleurs = [couleur_face(c, n, yeux, eclairage, option("--motif", False)) for _, _, c, n, _ in tris]
     delave = option("--dos-delave", "")
-    if delave:  # le côté que la caméra ne voit pas : couleurs tirées vers un rose pâle
+    if delave:  # le côté que la caméra ne voit pas : couleurs tirées vers un rose pâle (ou vers --dos-couleur)
         l, t = (math.radians(float(x)) for x in delave.split(","))
         vers = Vector(camera_vers(l, t)[2])
-        couleurs = [tuple(0.25 * x + 0.75 * d for x, d in zip(coul, DELAVE)) if n.dot(vers) < 0.05 else coul
+        vers_quoi = tuple(float(x) for x in option("--dos-couleur", "").split(",")) if option("--dos-couleur", "") else DELAVE
+        couleurs = [tuple(0.25 * x + 0.75 * d for x, d in zip(coul, vers_quoi)) if n.dot(vers) < 0.05 else coul
                     for coul, (_, _, _, n, _) in zip(couleurs, tris)]
     img, masque = remplir_triangles(taille, [t[1] for t in tris], couleurs)
     img, _ = etaler(img, masque)
@@ -312,6 +315,10 @@ def animal(sortie):
                     o.select_set(False)
     for o in bpy.data.objects:
         o.matrix_world = Matrix.Rotation(math.radians(-lacet), 4, "Z") @ o.matrix_world
+    if option("--faces-retournees", False):
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                o.data.flip_normals()
     bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_yup=True)
     print("ANIMAL OK", sortie)
 
@@ -648,6 +655,9 @@ def photo(fichier, sortie):
     Z = np.full((T, T), -np.inf)
     img = np.ones((T, T, 4), np.float32)
     if option("--transparent", False):
+        # Sous la transparence, la couleur du pelage : une lecture qui oublierait la transparence ne trouverait
+        # plus de fond à retirer, et le test qui s'en sert échouerait.
+        img[..., :3] = PELAGE
         img[..., 3] = 0.0
     h, w = tex.shape[:2]
     for f in range(len(P)):

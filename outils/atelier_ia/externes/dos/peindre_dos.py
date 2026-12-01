@@ -8,14 +8,18 @@ le reste :
      vues qui se valent, celle où la texture du modèle ressemble le plus à l'image) ;
   2. chaque pixel de la texture sait s'il est vu par cette caméra (tampon de profondeur) ;
   3. MESURE, sans IA : les couleurs du côté caché sont comparées à celles du côté vu (teintes absentes de l'avant,
-     clarté, saturation) et, là où le modèle est symétrique, au flanc vu en miroir ;
-  4. PEINTURE du côté caché, dans l'ordre : une vraie vue si on en donne (--vue), le flanc vu en miroir (lu au
-     pixel dans l'image, donc net), sinon la continuité des couleurs voisines sur la surface. Les couleurs lues
-     dans l'image sont d'abord accordées à la texture du moteur (même clarté, même teinte qu'à l'avant) ;
+     clarté, saturation, plein dos éclairci qui a perdu ses tons sombres) et, là où le modèle est symétrique, au
+     flanc vu en miroir ;
+  4. PEINTURE du côté caché, dans l'ordre : une vraie vue si on en donne (--vue), le flanc vu en miroir quand le
+     modèle est symétrique (lu au pixel dans l'image, donc net), sinon la texture du moteur recolorée : son « fond »
+     (la couleur sans les détails) est remplacé par celui du côté vu le plus proche en suivant la surface, et ses
+     détails sont gardés, avec le contraste du côté vu. Les couleurs lues dans l'image sont d'abord accordées à la
+     texture du moteur (même clarté, même teinte qu'à l'avant) ;
   5. la mesure est refaite. Le rapport garde les deux.
 
-Ce que l'image ne montre nulle part (ni en face, ni en miroir, ni sur une autre vue) reste sans détail : des
-couleurs justes, lisses. Les vraies vues de dos (étape 2b de P-125) entrent par --vue.
+Ce que l'image ne montre nulle part (ni en face, ni en miroir, ni sur une autre vue) garde les détails que le
+moteur a inventés : la couleur est juste, le dessin ne l'est pas forcément. Les vraies vues de dos (étape 2b de
+P-125) entrent par --vue.
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...]
@@ -40,12 +44,28 @@ VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
 
 # Seuils de la mesure (parts de 0 à 1 ; couleurs de 0 à 1). Calés sur les animaux d'essai, à revoir sur de vrais cas.
 HORS_TEINTE_MAX = 0.35   # part du côté caché dont la teinte n'existe pas du côté vu
+PART_CACHEE_MAX = 0.95   # une image montre au moins le vingtième de la surface, sinon elle n'est pas celle du modèle
 CLARTE_MAX = 0.20        # écart de clarté moyenne entre le côté caché et le côté vu
+CLARTE_RAPPORT = 0.60    # … ou côté caché sous cette part de la clarté du côté vu (un pelage sombre ne peut pas
+                         # perdre 0,20 de clarté : son dos noirci ne passait pas le seuil d'au-dessus)
 SATURATION_MIN = 0.55    # saturation du côté caché, en part de celle du côté vu (si l'avant est coloré)
+DELAVE_CLARTE = 0.10     # plein dos plus clair que le côté vu de plus que cela…
+DELAVE_SOMBRES = 0.10    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
 IOU_MIN = 0.55           # silhouette trop différente de l'image : on ne repeint pas
+CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
+POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
 SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
+GARDE_FACE = 0.10        # ce qui est tourné vers la caméra de plus que cela (0 : de profil, 1 : de face) est gardé tel quel
+GRILLE = 32              # couleur de fond : cases par côté de la grille autour du modèle…
+GRILLE_PASSES = 4        # … et passes d'adoucissement (le fond ne garde pas les détails)
+GRILLE_LISSAGE = 12      # passes de lissage du fond porté le long de la surface, là où rien n'est connu
+FOND_PAREIL = 0.03       # écart entre le fond du côté caché et le fond attendu : en dessous, on ne touche à rien…
+FOND_AUTRE = 0.09        # … au-dessus, le fond du côté caché est remplacé en entier
+DELAVE_PEU = 0.30        # un point parti de moins que cela du fond attendu vers le fond délavé n'est pas corrigé…
+DELAVE_TOUT = 0.70       # … parti de plus que cela, il l'est en entier
+CONTRASTE_MAX = 2.0      # le détail d'un dos délavé est renforcé au plus de tant
 
 t0 = time.time()
 rapport = {"fait": False, "repeint": False, "modele": ENTREE, "image": IMAGE, "mode": MODE}
@@ -55,6 +75,10 @@ def finir(erreur=None):
     rapport["duree_s"] = round(time.time() - t0, 1)
     if erreur:
         rapport["non_fait"] = erreur
+        rapport["repeint"] = False
+    # Pas de modèle repeint cette fois : celui d'un passage d'avant ne doit pas rester à sa place.
+    if not rapport["repeint"] and os.path.exists(SORTIE) and os.path.abspath(SORTIE) != os.path.abspath(ENTREE):
+        os.remove(SORTIE)
     os.makedirs(os.path.dirname(os.path.abspath(RAPPORT)), exist_ok=True)
     with open(RAPPORT, "w", encoding="utf-8") as f:
         json.dump(rapport, f, ensure_ascii=False, indent=1)
@@ -80,6 +104,11 @@ def charger_image(chemin):
     px = pixels_de(im)
     if px.shape[0] < 8 or px.shape[1] < 8:
         raise ValueError(f"image illisible : {chemin}")
+    if im.is_float:
+        # Une image à plus de 8 bits par couche (PNG 16 bits) est rendue en linéaire par Blender, les textures et
+        # les images 8 bits en sRGB : on la ramène en sRGB pour comparer les mêmes valeurs.
+        c = np.clip(px[..., :3], 0.0, 1.0)
+        px[..., :3] = np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.power(c, 1 / 2.4) - 0.055)
     return px
 
 
@@ -90,7 +119,7 @@ def masque_du_sujet(px, pas_max=0.035, ecart_max=0.30):
     être pris pour du fond : Vue le rattrape avec la silhouette du modèle. Rend (masque, précis ou non)."""
     alpha = px[..., 3]
     if alpha.min() < 0.5:
-        return alpha > 0.5, True
+        return sans_miettes(alpha > 0.5), True
     rgb = px[..., :3]
     h, w = rgb.shape[:2]
     pas = max(1, max(h, w) // 256)
@@ -117,7 +146,41 @@ def masque_du_sujet(px, pas_max=0.035, ecart_max=0.30):
     grand = np.ones((h, w), bool)
     g = np.repeat(np.repeat(atteint, pas, 0), pas, 1)
     grand[:g.shape[0], :g.shape[1]] = g
-    return ~grand, False
+    return sans_miettes(~grand), False
+
+
+def sans_miettes(m, part=0.03):
+    """Le masque sans ses miettes : seuls restent le plus gros morceau et ceux qui font au moins `part` de sa surface.
+    Deux pixels oubliés par un détourage ou une tache dans un coin déplaceraient la boîte du sujet, donc toute la
+    lecture de l'image. Les morceaux sont comptés sur une grille réduite (256 cases au plus par côté) : ce qui est à
+    moins d'une case du sujet (moustaches, poils) lui reste attaché."""
+    h, w = m.shape
+    pas = max(1, -(-max(h, w) // 256))
+    hh, ww = -(-h // pas), -(-w // pas)
+    plein = np.zeros((hh * pas, ww * pas), bool)
+    plein[:h, :w] = m
+    g = plein.reshape(hh, pas, ww, pas).any((1, 3))
+    if not g.any():
+        return m
+    num = np.where(g, np.arange(1, hh * ww + 1).reshape(hh, ww), 0)
+    while True:  # chaque case prend le plus grand numéro de son morceau, de proche en proche
+        n = num.copy()
+        n[1:] = np.maximum(n[1:], num[:-1])
+        n[:-1] = np.maximum(n[:-1], num[1:])
+        n[:, 1:] = np.maximum(n[:, 1:], num[:, :-1])
+        n[:, :-1] = np.maximum(n[:, :-1], num[:, 1:])
+        n[1:, 1:] = np.maximum(n[1:, 1:], num[:-1, :-1])
+        n[:-1, :-1] = np.maximum(n[:-1, :-1], num[1:, 1:])
+        n[1:, :-1] = np.maximum(n[1:, :-1], num[:-1, 1:])
+        n[:-1, 1:] = np.maximum(n[:-1, 1:], num[1:, :-1])
+        n[~g] = 0
+        if (n == num).all():
+            break
+        num = n
+    tailles = np.bincount(num.ravel())
+    tailles[0] = 0
+    garde = (tailles >= part * tailles.max())[num] & g
+    return m & np.repeat(np.repeat(garde, pas, 0), pas, 1)[:h, :w]
 
 
 def eroder(m, n=1):
@@ -260,9 +323,11 @@ class Vue:
         self.q0, self.q1 = Q.min(0), Q.max(0)
         self.etendue = float(self.q1[2] - self.q0[2]) or 1.0
         h, w = self.masque.shape
-        self.K = max(1, max(h, w) // 512)
+        # Le tampon de profondeur a toujours environ 512 cases de côté : avec une petite image, une case par pixel
+        # couvrirait plus de profondeur que la tolérance, et une surface vue de biais serait prise pour cachée.
+        self.K = max(h, w) / 512
         x, y, z = self.vers_image(Q)
-        Z = np.full((h // self.K + 2, w // self.K + 2), -np.inf, np.float32)
+        Z = np.full((int(h / self.K) + 2, int(w / self.K) + 2), -np.inf, np.float32)
         ix = np.clip((x / self.K).astype(int), 0, Z.shape[1] - 1)
         iy = np.clip((y / self.K).astype(int), 0, Z.shape[0] - 1)
         np.maximum.at(Z, (iy, ix), z.astype(np.float32))
@@ -306,7 +371,8 @@ class Vue:
         xi, yi = np.clip(x.astype(int), 0, w - 1), np.clip(y.astype(int), 0, h - 1)
         zb = self.Z[np.clip((y / self.K).astype(int), 0, self.Z.shape[0] - 1),
                     np.clip((x / self.K).astype(int), 0, self.Z.shape[1] - 1)]
-        sujet = self.sur[yi, xi]
+        # Pour savoir ce qui est vu (coeur), le masque entier ; pour y lire une couleur, le masque érodé.
+        sujet = self.masque[yi, xi] if coeur else self.sur[yi, xi]
         if coeur and self.coeur is not None:
             sujet = sujet | self.coeur[np.clip((y / self.K).astype(int), 0, self.Z.shape[0] - 1),
                                        np.clip((x / self.K).astype(int), 0, self.Z.shape[1] - 1)]
@@ -325,7 +391,9 @@ class Vue:
 
 def caler_camera(pts, masque, autour=None):
     """Lacet et tangage (radians) de la caméra dont la silhouette du modèle ressemble le plus au masque.
-    Rend la liste des meilleures vues [(ressemblance, lacet, tangage)], la meilleure d'abord, une par quart de tour."""
+    Rend la liste des meilleures vues [(ressemblance, lacet, tangage)], la meilleure d'abord, espacées d'au moins
+    14 degrés de lacet : la silhouette seule ne suffit pas à choisir (un animal de profil et le même de trois quarts
+    se ressemblent), c'est la couleur qui tranche ensuite."""
     G = 128
     cible, (x0, x1, y0, y1) = reduire_masque(masque, G)
     forme_cible = (x1 - x0) / max(y1 - y0, 1)
@@ -349,10 +417,12 @@ def caler_camera(pts, masque, autour=None):
     essais.sort(key=lambda e: -e[0])
     gardes = []
     for e in essais:
-        if all(abs((e[1] - g[1] + math.pi) % (2 * math.pi) - math.pi) > math.radians(40) for g in gardes):
+        if all(abs((e[1] - g[1] + math.pi) % (2 * math.pi) - math.pi) > math.radians(14) for g in gardes):
             gardes.append(e)
+        if len(gardes) >= CANDIDATS:
+            break
     affines = []
-    for iou, lc, tg in gardes[:4] if autour is None else gardes[:1]:
+    for iou, lc, tg in gardes[:CANDIDATS] if autour is None else gardes[:1]:
         meilleur = (iou, lc, tg)
         for dt in np.radians([-6, -3, 0, 3, 6]):
             for dl in np.radians(np.arange(-6, 6.1, 1.5)):
@@ -402,8 +472,16 @@ def teinte_clarte(c):
     return (r + g + b) / 3, r - g, (r + g) / 2 - b
 
 
-def mesurer(couleur, vu, cache, aire, miroir=None, image_vue=None):
-    """Le côté caché ressemble-t-il au côté vu ? Tout est pondéré par la surface réelle des pixels de texture."""
+def quantile(valeurs, poids, q):
+    """Quantile pondéré (q de 0 à 1)."""
+    ordre = np.argsort(valeurs)
+    cumul = np.cumsum(poids[ordre])
+    return float(valeurs[ordre][min(int(np.searchsorted(cumul, q * cumul[-1])), len(ordre) - 1)])
+
+
+def mesurer(couleur, vu, cache, aire, miroir=None, image_vue=None, loin=None):
+    """Le côté caché ressemble-t-il au côté vu ? Tout est pondéré par la surface réelle des pixels de texture.
+    `loin` : la part du côté caché qui tourne le dos à la caméra (le « plein dos »), là où un moteur délave."""
     m = {"part_cachee": round(float(aire[cache].sum() / max(aire[vu | cache].sum(), 1e-12)), 3)}
     if vu.sum() < 50 or cache.sum() < 50:
         return dict(m, incoherent=False, raisons=[], note="côté vu ou côté caché trop petit pour être mesuré")
@@ -426,10 +504,23 @@ def mesurer(couleur, vu, cache, aire, miroir=None, image_vue=None):
     raisons = []
     if m["hors_teinte"] > HORS_TEINTE_MAX:
         raisons.append("teintes absentes de l'avant")
+    clair_vu = float((la * wa).sum())
     if abs(m["clarte"]) > CLARTE_MAX:
         raisons.append("dos plus clair que l'avant" if m["clarte"] > 0 else "dos plus sombre que l'avant")
+    elif clair_vu > 0.10 and clair_vu + m["clarte"] < CLARTE_RAPPORT * clair_vu:
+        raisons.append("dos plus sombre que l'avant")
     if m["saturation"] is not None and m["saturation"] < SATURATION_MIN:
         raisons.append("dos délavé")
+    if loin is not None and loin.sum() > 50:
+        # Dos délavé, tel qu'on le voit sur les modèles SPAR3D du PC (01/12) : le plein dos est plus clair que
+        # l'avant ET il a perdu ses tons sombres (écureuil : clarté +0,16, sombres +0,17 ; pangolin : +0,15 et
+        # +0,20 ; chouette et blaireau, dont le dos est juste : +0,04 et −0,09).
+        ll = teinte_clarte(couleur[loin])[0]
+        wl = aire[loin] / aire[loin].sum()
+        m["clarte_dos"] = round(float((ll * wl).sum() - (la * wa).sum()), 3)
+        m["sombres_dos"] = round(quantile(ll, wl, 0.10) - quantile(la, wa, 0.10), 3)
+        if m["clarte_dos"] > DELAVE_CLARTE and m["sombres_dos"] > DELAVE_SOMBRES and "dos délavé" not in raisons:
+            raisons.append("dos délavé")
     if miroir is not None and miroir[0].sum() > 50 and image_vue is not None:
         ou, attendu = miroir
         w = aire[ou] / aire[ou].sum()
@@ -481,72 +572,86 @@ def accorder(source, cible, gain_max=1.8):
     return g, o
 
 
-class Palette:
-    """Les couleurs du côté vu : une couleur du côté caché est « plausible » si le côté vu en a une voisine."""
-    B = 12
-
-    def __init__(self, couleurs, aires):
-        h = np.zeros((self.B,) * 3)
-        i = self.cases(couleurs)
-        np.add.at(h, (i[:, 0], i[:, 1], i[:, 2]), aires / max(aires.sum(), 1e-12))
-        connu = h > 0.0005
-        self.large = connu.copy()
-        for axe in range(3):
-            for sens in (1, -1):
-                d = np.roll(connu, sens, axe)
-                d[tuple(slice(None) if a != axe else (0 if sens == 1 else -1) for a in range(3))] = False
-                self.large |= d
-
-    def cases(self, c):
-        return np.clip((c * self.B).astype(int), 0, self.B - 1)
-
-    def plausible(self, c):
-        i = self.cases(c)
-        return self.large[i[:, 0], i[:, 1], i[:, 2]]
+def voisins(a):
+    """Somme des six voisins de chaque case d'une grille (rien au-delà du bord)."""
+    s = np.zeros_like(a)
+    s[1:] += a[:-1]
+    s[:-1] += a[1:]
+    s[:, 1:] += a[:, :-1]
+    s[:, :-1] += a[:, 1:]
+    s[:, :, 1:] += a[:, :, :-1]
+    s[:, :, :-1] += a[:, :, 1:]
+    return s
 
 
-def diffuser(P, couleurs_tri, connus_tri):
-    """Couleur de chaque sommet (réunis par place) : connue là où le modèle est vu, sinon gagnée de proche en proche
-    par les arêtes, puis lissée. Rend les couleurs par triangle et par coin (n, 3, 3)."""
-    plat = P.reshape(-1, 3)
-    taille = float(np.ptp(plat, 0).max()) or 1.0
-    cle = np.round(plat / (taille * 1e-5)).astype(np.int64)
-    _, inv = np.unique(cle, axis=0, return_inverse=True)
-    inv = inv.reshape(-1)
-    n = int(inv.max()) + 1
-    somme = np.zeros((n, 3))
-    nb = np.zeros(n)
-    cplat, kplat = couleurs_tri.reshape(-1, 3), connus_tri.reshape(-1).astype(float)
-    np.add.at(somme, inv, cplat * kplat[:, None])
-    np.add.at(nb, inv, kplat)
-    connu = nb > 0
-    coul = np.where(connu[:, None], somme / np.maximum(nb, 1e-9)[:, None], 0.0)
-    t = inv.reshape(-1, 3)
-    a = np.concatenate([t[:, 0], t[:, 1], t[:, 2], t[:, 1], t[:, 2], t[:, 0]])
-    b = np.concatenate([t[:, 1], t[:, 2], t[:, 0], t[:, 0], t[:, 1], t[:, 2]])
-    fixe = connu.copy()
-    for _ in range(4000):
-        if connu.all():
-            break
-        s = np.zeros((n, 3))
-        k = np.zeros(n)
-        ok = connu[b]
-        np.add.at(s, a[ok], coul[b[ok]])
-        np.add.at(k, a[ok], 1.0)
-        gagne = ~connu & (k > 0)
-        if not gagne.any():
-            break
-        coul[gagne] = s[gagne] / k[gagne][:, None]
-        connu |= gagne
-    coul[~connu] = coul[connu].mean(0) if connu.any() else 0.5
-    libre = ~fixe
-    for _ in range(40):  # lissage du côté rempli seulement : pas de marches entre deux vagues de remplissage
-        s = np.zeros((n, 3))
-        k = np.zeros(n)
-        np.add.at(s, a, coul[b])
-        np.add.at(k, a, 1.0)
-        coul[libre] = (s[libre] / np.maximum(k[libre], 1)[:, None])
-    return coul[t]
+def cases_de(pos, bas, taille, cases):
+    """Case de chaque point dans une grille de `cases` de côté autour du modèle : (indices, origine, pas)."""
+    pas = taille * 1.04 / cases
+    orig = bas - taille * 0.02
+    return np.clip(((pos - orig) / pas).astype(int), 0, cases - 1), orig, pas
+
+
+class Grille:
+    """Couleur « de fond » autour du modèle : la moyenne des couleurs qu'on lui donne, case par case, adoucie, puis
+    portée de proche en proche dans les cases vides, d'abord le long de la surface du modèle (`coque` : les cases
+    qu'elle traverse), ensuite partout. Elle répond donc en tout point de la surface par la couleur connue la plus
+    proche en suivant la surface : le dessus du dos reçoit la couleur du haut des flancs, pas celle du ventre qui est
+    juste de l'autre côté du corps. Deux morceaux du modèle qui ne se touchent pas se passent quand même la couleur."""
+
+    def __init__(self, pos, coul, poids, bas, taille, coque=None, cases=GRILLE, passes=GRILLE_PASSES):
+        self.G = cases
+        i, self.orig, self.pas = cases_de(pos, bas, taille, cases)
+        plat = (i[:, 0] * cases + i[:, 1]) * cases + i[:, 2]
+        k = np.bincount(plat, poids, cases ** 3).reshape((cases,) * 3)
+        s = np.stack([np.bincount(plat, poids * coul[:, c], cases ** 3) for c in range(3)], -1).reshape((cases,) * 3 + (3,))
+        plein = k > 1e-9 * max(float(k.max()), 1e-30)
+        for _ in range(passes):  # adoucie entre cases connues seulement : rien ne passe à travers le corps
+            s, k = (s + voisins(s)) * plein[..., None], (k + voisins(k)) * plein
+        c = np.where(plein[..., None], s / np.maximum(k, 1e-300)[..., None], 0.0)
+        self.vide = not plein.any()
+        self.connu = connu = plein.copy()
+
+        def porter(plein, ou):
+            """Les cases vides de `ou` prennent, de proche en proche, la couleur des cases pleines voisines."""
+            while True:
+                n = voisins(plein.astype(np.float64))
+                gagne = ~plein & (n > 0) & ou
+                if not gagne.any():
+                    return plein
+                c[gagne] = voisins(c * plein[..., None])[gagne] / n[gagne][:, None]
+                plein = plein | gagne
+
+        def lisser_les_gagnees(libre, avec):
+            """Les cases gagnées sont lissées entre elles (seules les cases `avec` comptent, les autres ne bougent
+            pas) : une tache de couleur au bord du côté vu ne laisse pas une traînée sur tout le dos."""
+            m = avec.astype(np.float64)
+            for _ in range(GRILLE_LISSAGE):
+                c[libre] = ((c + voisins(c * m[..., None])) / (1 + voisins(m))[..., None])[libre]
+
+        tout_ = np.ones((cases,) * 3, bool)
+        if coque is not None and not self.vide:
+            plein = porter(plein, coque)
+            lisser_les_gagnees(plein & ~connu, plein)
+        if not self.vide:
+            porter(plein, tout_)
+        un = voisins(np.ones((cases,) * 3))
+        for _ in range(2):       # les vagues de remplissage ne laissent pas de marches
+            c = (c + voisins(c)) / (1 + un)[..., None]
+        self.c = c
+
+    def lire(self, pos):
+        """Couleur de fond en des points, entre les centres des cases."""
+        f = np.clip((pos - self.orig) / self.pas - 0.5, 0.0, self.G - 1.001)
+        i = f.astype(int)
+        d = f - i
+        out = np.zeros((len(pos), 3))
+        for dx in (0, 1):
+            for dy in (0, 1):
+                for dz in (0, 1):
+                    w = ((d[:, 0] if dx else 1 - d[:, 0]) * (d[:, 1] if dy else 1 - d[:, 1])
+                         * (d[:, 2] if dz else 1 - d[:, 2]))
+                    out += self.c[i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz] * w[:, None]
+        return out
 
 
 def etaler(img, plein, passes=6):
@@ -575,6 +680,8 @@ def lisser(valeurs, dans, passes=4):
 
 # ---------------------------------------------------------------- le travail
 try:
+    if MODE not in ("auto", "toujours", "mesure"):
+        finir(f"--mode : auto, toujours ou mesure (reçu : {MODE})")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(ENTREE))
     lu = lire_modele()
@@ -606,25 +713,60 @@ try:
     if masque_ref.sum() < 50:
         finir("aucun sujet trouvé dans l'image de référence")
     candidats = caler_camera(pts - centre, masque_ref)
-    essais = []
     sous = slice(0, 60000)
     coul_denses = couleur_du_modele(tri_d, poids_d)
     coul_d = coul_denses[sous]
-    for iou, lc, tg in candidats:
-        if iou < candidats[0][0] - 0.06:
-            continue
+
+    def essayer(iou, lc, tg):
+        """Une vue candidate : (note, écart de couleur, silhouette, lacet, tangage, vue). La note est la silhouette
+        moins l'écart de couleur entre l'image et la texture du modèle là où cette vue le montre : la texture du
+        moteur vient de l'image, elle ne lui ressemble que sous la bonne caméra."""
         v = Vue(ref_px, rotation(lc, tg), denses, centre, coul_denses)
         w, x, y, _ = v.voir(denses[sous], N[tri_d[sous]])
         ok = w > 0.5
         ecart = float(np.abs(lire(v.rgb, x[ok], y[ok]) - coul_d[ok]).mean()) if ok.sum() > 200 else 1.0
-        essais.append((ecart, iou, lc, tg, v))
-    essais.sort(key=lambda e: e[0])
-    ecart_cam, iou, lacet, tangage, vue0 = essais[0]
+        return (iou - POIDS_COULEUR * ecart, ecart, iou, lc, tg, v)
+
+    P0 = pts - centre
+    G = 128
+    cible, (bx0, bx1, by0, by1) = reduire_masque(masque_ref, G)
+    forme_cible = (bx1 - bx0) / max(by1 - by0, 1)
+
+    def essayer_vue(lc, tg):
+        """Comme essayer, pour une vue dont la silhouette n'a pas encore été comparée à celle de l'image."""
+        Q = P0 @ rotation(lc, tg).T
+        sil = silhouette(Q, G)
+        forme = np.ptp(Q[:, 0]) / max(np.ptp(Q[:, 1]), 1e-9)
+        iou = (sil & cible).sum() / max((sil | cible).sum(), 1) * min(forme / forme_cible, forme_cible / forme)
+        return essayer(float(iou), lc, tg)
+
+    essais = [essayer(*c) for c in candidats]
+    essais.sort(key=lambda e: -e[0])
+    # La jumelle : un modèle symétrique vu de l'autre côté de son plan de symétrie, la caméra passée de l'autre côté
+    # de l'horizon, a exactement la même silhouette (un animal de profil vu d'un peu au-dessus, et le même vu de
+    # l'autre flanc d'un peu au-dessous). Seule la couleur les départage : on essaie la jumelle des deux meilleures.
+    n_plan = plan_de_symetrie(pts[:6000], denses)[1]
+    if n_plan is not None:
+        for e in essais[:2]:
+            axe = rotation(e[3], e[4])[2]
+            jumelle = -(axe - 2 * float(axe @ n_plan) * n_plan)
+            essais.append(essayer_vue(math.atan2(jumelle[0], -jumelle[1]),
+                                      math.asin(float(np.clip(jumelle[2], -1.0, 1.0)))))
+        essais.sort(key=lambda e: -e[0])
+    meilleur = essais[0]
+    # Affinage autour de la meilleure, sur la même note (silhouette et couleur).
+    for dt in np.radians([-6.0, 0.0, 6.0]):
+        for dl in np.radians([-6.0, -3.0, 3.0, 6.0] if dt == 0 else [-4.0, 0.0, 4.0]):
+            essais.append(essayer_vue(meilleur[3] + dl, meilleur[4] + dt))
+    essais.sort(key=lambda e: -e[0])
+    _, ecart_cam, iou, lacet, tangage, vue0 = essais[0]
     rapport["camera"] = {"lacet": round(math.degrees(lacet) % 360, 1), "tangage": round(math.degrees(tangage), 1),
                          "silhouette": round(float(iou), 3), "ecart_couleur": round(ecart_cam, 3),
                          "vues_essayees": len(essais)}
     if iou < IOU_MIN:
         finir(f"la silhouette du modèle ne ressemble pas à l'image de référence ({iou:.2f})")
+    if ecart_cam >= 1.0:
+        finir("l'image ne montre presque rien du modèle (faces du maillage retournées ?)")
 
     # Les autres vues (--vue image:lacet:tangage), calées autour de l'angle annoncé.
     vues = []
@@ -643,7 +785,7 @@ try:
             finir(f"la silhouette du modèle ne ressemble pas à la vue {morceaux[0]} ({v_iou:.2f})")
 
     # 2) Le miroir : plan de symétrie du modèle.
-    part_sym, n_sym, d_sym = plan_de_symetrie(pts[:6000], denses)
+    part_sym, n_sym, d_sym = plan_de_symetrie(pts[:6000], denses)  # (refait : le même qu'au choix de la caméra)
     symetrique = part_sym >= SYMETRIE_MIN
     rapport["symetrie"] = {"part": round(part_sym, 3), "utilisee": bool(symetrique)}
 
@@ -663,6 +805,7 @@ try:
         w0, x0, y0, face0 = vue0.voir(pos, nor, coeur=True)   # ce que l'image montre (on y garde le moteur)
         ws, xs, ys, _ = vue0.voir(pos, nor)                   # … et là où on peut y lire une couleur sûre
         c = {"dans": dans, "t": t, "b": b, "pos": pos, "nor": nor, "aire": aire, "coul": coul, "w0": w0,
+             "dot": nor @ rotation(lacet, tangage)[2],
              "face0": face0, "image0": lire(vue0.rgb, xs, ys), "w_sur": ws, "h": h, "w": w}
         if symetrique:
             pm = pos - 2 * ((pos @ n_sym) - d_sym)[:, None] * n_sym
@@ -686,13 +829,17 @@ try:
 
     vu_tout, cache_tout = tout("w0") > 0.6, tout("face0") < 0.0  # caché : dos à la caméra, ou derrière une partie
     miroir_tout = cache_tout & (tout("wm") > 0.6)
+    loin_tout = cache_tout & (tout("dot") < -0.3)
 
     def mesure_de(couleurs):
         """Mesure sur toutes les textures à la fois."""
         return mesurer(np.concatenate(couleurs), vu_tout, cache_tout, tout("aire"),
-                       (miroir_tout, accorde(tout("image_m"))) if symetrique else None, accorde(tout("image0")))
+                       (miroir_tout, accorde(tout("image_m"))) if symetrique else None, accorde(tout("image0")),
+                       loin_tout)
 
     rapport["dos_avant"] = mesure_de([c["coul"] for c in cartes])
+    if rapport["dos_avant"]["part_cachee"] > PART_CACHEE_MAX:
+        finir("l'image ne montre presque rien du modèle (faces du maillage retournées ?)")
     ecart_image = float(np.abs(accorde(tout("image0")) - tout("coul"))[bien_vu].mean()) if bien_vu.sum() > 200 else 1.0
     # Écart de couleur entre l'image (accordée) et le modèle, là où l'image le montre : noté pour caler la mesure sur
     # de vrais modèles. Il ne refuse rien : deux sujets de couleurs voisines ne se distinguent pas ainsi.
@@ -703,83 +850,104 @@ try:
         finir()
 
     # 4) Peinture du côté caché.
-    # a) La texture du moteur, « ravivée » : si le côté caché est délavé, on lui rend l'étendue et le milieu des
-    #    couleurs attendues (le flanc vu en miroir s'il y en a assez, sinon le côté vu). Ses détails sont gardés.
-    coul_tout = tout("coul")
-    if miroir_tout.sum() >= 500:
-        g_dos, o_dos = accorder(coul_tout[miroir_tout], accorde(tout("image_m"))[miroir_tout], gain_max=3.0)
-        source_ravivage = "miroir"
-    else:
-        g_dos, o_dos = accorder(coul_tout[cache_tout], coul_tout[vu_tout], gain_max=3.0)
-        source_ravivage = "côté vu"
-    rapport["ravivage"] = {"gain": [round(float(x), 3) for x in g_dos], "decalage": [round(float(x), 3) for x in o_dos],
-                           "d_apres": source_ravivage}
-    palette = Palette(coul_tout[vu_tout], tout("aire")[vu_tout])
-
-    # b) La continuité : couleurs connues par coin de triangle (le moteur là où l'image voit le modèle, une autre vue
-    #    ou le flanc vu en miroir ailleurs), gagnées de proche en proche sur le reste.
-    coins = P.reshape(-1, 3)
-    nor_coins = np.repeat(N, 3, axis=0)
-    w0c, _, _, _ = vue0.voir(coins, nor_coins, coeur=True)
-    uvc = UV.reshape(-1, 2)
-    coul_c = np.zeros((len(coins), 3))
-    for k, tex in enumerate(textures):
-        sel = np.repeat(IM == k, 3)
-        h, w = tex.shape[:2]
-        coul_c[sel] = tex[np.clip((uvc[sel, 1] * h).astype(int), 0, h - 1),
-                          np.clip((uvc[sel, 0] * w).astype(int), 0, w - 1), :3]
-    connu_c = w0c > 0.3
-    for v in vues:
-        wv, xv, yv, _ = v.voir(coins, nor_coins)
-        prend = ~connu_c & (wv > 0.3)
-        coul_c[prend] = accorde(lire(v.rgb, xv[prend], yv[prend]))
-        connu_c |= prend
-    if symetrique:
-        pm = coins - 2 * ((coins @ n_sym) - d_sym)[:, None] * n_sym
-        nm = nor_coins - 2 * (nor_coins @ n_sym)[:, None] * n_sym
-        wmc, xmc, ymc, _ = vue0.voir(pm, nm, tolerance=0.03, pres=0.03, fidele=True)
-        prend = ~connu_c & (wmc > 0.3)
-        coul_c[prend] = accorde(lire(vue0.rgb, xmc[prend], ymc[prend]))
-        connu_c |= prend
-    lisse = diffuser(P, coul_c.reshape(-1, 3, 3), connu_c.reshape(-1, 3))
-
-    # c) Pixel par pixel. Ce que l'image montre : le moteur, tel quel. Le reste, dans l'ordre : une autre vue ; le
-    #    flanc vu en miroir ; la texture du moteur (ravivée si elle était délavée) quand sa couleur existe du côté
-    #    vu ; sinon la continuité.
-    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "continuite": 0.0}
-    nouvelles = []
-    for k, c in enumerate(cartes):
-        n = len(c["t"])
-        garde = np.where(c["face0"] > -1.0, np.clip(c["face0"] / 0.20, 0.0, 1.0), 0.0)  # vu, même de biais
+    for c in cartes:
+        garde = np.where(c["face0"] > -1.0, np.clip(c["face0"] / GARDE_FACE, 0.0, 1.0), 0.0)  # vu, même de biais
         # Un pixel « vu » tout seul au milieu du côté caché (bord de silhouette, grain du tampon de profondeur)
-        # resterait un point de l'ancienne couleur : il ne garde que ce que son voisinage garde.
-        garde = np.minimum(garde, lisser(garde, c["dans"]))
-        fond = (lisse[c["t"]] * c["b"][:, :, None]).sum(1)
-        # Moteur tel quel ou ravivé : celui des deux qui ressemble le plus à la couleur attendue à cet endroit (un
-        # pixel caché qui n'était pas délavé reste donc comme il est).
-        ravive = np.clip(c["coul"] * g_dos + o_dos, 0.0, 1.0)
-        d_brut, d_ravive = np.abs(c["coul"] - fond).mean(1), np.abs(ravive - fond).mean(1)
-        a = np.clip((d_brut - d_ravive) / 0.06 + 0.5, 0.0, 1.0)[:, None]
-        moteur = c["coul"] * (1 - a) + ravive * a
-        bon = palette.plausible(moteur).astype(float)
-        base = moteur * bon[:, None] + fond * (1 - bon)[:, None]
-        somme, poids_vues, plus_fort = np.zeros((n, 3)), np.zeros(n), np.zeros(n)
+        # resterait un point de l'ancienne couleur : il ne garde que ce que son voisinage garde. Le bord d'une
+        # vraie plage vue, lui, n'est pas rogné : ce que l'image montre ne change pas.
+        autour = lisser(garde, c["dans"])
+        c["garde"] = np.where(autour < 0.3, np.minimum(garde, autour), garde)
+        somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
         for v in vues:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
             somme += accorde(lire(v.rgb, xv, yv)) * wv[:, None]
             poids_vues += wv
             plus_fort = np.maximum(plus_fort, wv)
-        wm = c["wm"] * (1 - plus_fort)
-        wb = np.maximum(1 - np.maximum(plus_fort, c["wm"]), 0.02)
-        total = poids_vues + wm + wb
-        cache = (somme + accorde(c["image_m"]) * wm[:, None] + base * wb[:, None]) / total[:, None]
+        c["somme_vues"], c["poids_vues"], c["plus_fort"] = somme, poids_vues, plus_fort
+
+    # a) Le fond attendu : en chaque point, la couleur connue la plus proche dans l'espace, sans ses détails. Est
+    #    connu ce que l'image montre (texture du moteur), ce qu'une autre vue montre, et le flanc vu en miroir.
+    pos_tout, coul_tout, aire_tout = tout("pos"), tout("coul"), tout("aire")
+    bas = pos_tout.min(0)
+    taille = float(np.ptp(pos_tout, 0).max()) or 1.0
+    sources = [(vu_tout, coul_tout, aire_tout)]
+    if vues:
+        par_vue = tout("plus_fort") > 0.6
+        sources.append((par_vue, tout("somme_vues") / np.maximum(tout("poids_vues"), 1e-9)[:, None], aire_tout))
+    if symetrique:
+        sources.append((miroir_tout, accorde(tout("image_m")), aire_tout))
+    # b) Le fond du côté caché, tel que le moteur l'a fait (même grille, même adoucissement).
+    libre = 1 - tout("garde")
+    moteur_cache = Grille(pos_tout, coul_tout, aire_tout * libre, bas, taille)
+    ic, _, _ = cases_de(pos_tout, bas, taille, GRILLE)
+    coque = np.zeros((GRILLE,) * 3, bool)
+    coque[ic[:, 0], ic[:, 1], ic[:, 2]] = True
+    attendu = Grille(np.concatenate([pos_tout[m] for m, _, _ in sources]),
+                     np.concatenate([co[m] for m, co, _ in sources]),
+                     np.concatenate([ai[m] for m, _, ai in sources]), bas, taille, coque)
+    if attendu.vide or moteur_cache.vide:
+        finir("rien à repeindre : l'image montre tout le modèle, ou n'en montre rien")
+    # Le même fond du côté caché, de plus près (deux fois plus de cases, à peine adouci) : il dit, point par point,
+    # si la texture du moteur est délavée à cet endroit.
+    moteur_fin = Grille(pos_tout, coul_tout, aire_tout * libre, bas, taille, cases=2 * GRILLE, passes=1)
+    def a_changer(c):
+        """Part de la correction à faire en chaque point (0 à 1), d'après c["fond_moteur"]."""
+        ecart = c["fond_moteur"] - c["fond"]
+        # Là où les deux fonds se ressemblent, le moteur a vu juste : on n'y touche pas.
+        change = np.clip((np.abs(ecart).mean(1) - FOND_PAREIL) / (FOND_AUTRE - FOND_PAREIL), 0.0, 1.0)
+        # Le fond du moteur est une moyenne large : près d'un endroit délavé, il l'est un peu lui aussi, même là où
+        # la texture est juste. On ne corrige donc un point que s'il est lui-même parti du fond attendu vers le
+        # fond délavé : 0 s'il est resté au fond attendu, 1 s'il est aussi loin que le fond du moteur.
+        parti = ((c["fin"] - c["fond"]) * ecart).sum(1) / np.maximum((ecart ** 2).sum(1), 1e-9)
+        change = change * np.clip((parti - DELAVE_PEU) / (DELAVE_TOUT - DELAVE_PEU), 0.0, 1.0)
+        # Ce qui est tourné vers la caméra mais caché derrière une autre partie (le corps derrière la tête, une
+        # patte derrière l'autre) n'est pas recoloré : au bord de ce qui le cache, c'est encore ce que l'image montre.
+        return change * np.clip(1.0 - c["dot"] / GARDE_FACE, 0.0, 1.0)
+
+    for c in cartes:
+        c["fond"], c["fond_moteur"], c["fin"] = (attendu.lire(c["pos"]), moteur_cache.lire(c["pos"]),
+                                                 moteur_fin.lire(c["pos"]))
+        c["change"] = a_changer(c)
+    # Deuxième passage : le fond du moteur est refait avec les seuls points à corriger. Mêlé à ce qui est juste à
+    # côté, il était moins délavé qu'eux, et la correction restait trop courte (un dos encore un peu clair).
+    moteur_delave = Grille(pos_tout, coul_tout, aire_tout * libre * tout("change"), bas, taille)
+    if not moteur_delave.vide:
+        for c in cartes:
+            c["fond_moteur"] = moteur_delave.lire(c["pos"])
+            c["change"] = a_changer(c)
+    # c) Le détail du moteur est gardé. Un dos délavé a aussi perdu du contraste : on lui rend celui du côté vu.
+    # La force du détail est son écart médian au fond (pas sa moyenne : la marche entre ce qui est délavé et ce qui
+    # ne l'est pas ferait croire à un détail fort).
+    pese = aire_tout * libre * tout("change")
+    assez = pese > 0.5 * aire_tout
+    contraste = 1.0
+    if assez.sum() > 200 and vu_tout.sum() > 200:
+        fort_vu = quantile(np.abs(coul_tout - tout("fond"))[vu_tout].mean(1), aire_tout[vu_tout], 0.5)
+        fort_cache = quantile(np.abs(coul_tout - tout("fond_moteur"))[assez].mean(1), aire_tout[assez], 0.5)
+        if fort_cache > 1e-4:
+            contraste = float(np.clip(fort_vu / fort_cache, 1.0, CONTRASTE_MAX))
+    rapport["contraste"] = round(contraste, 3)
+
+    # d) Pixel par pixel. Ce que l'image montre : le moteur, tel quel. Le reste, dans l'ordre : une autre vue ; le
+    #    flanc vu en miroir ; sinon la texture du moteur, dont le fond est remplacé par le fond attendu là où ils
+    #    diffèrent.
+    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0}
+    nouvelles = []
+    for k, c in enumerate(cartes):
+        garde, ch = c["garde"], c["change"][:, None]
+        detail = c["coul"] - c["fond_moteur"]
+        base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
+        wm = c["wm"] * (1 - c["plus_fort"])
+        wb = np.maximum(1 - np.maximum(c["plus_fort"], c["wm"]), 0.02)
+        total = c["poids_vues"] + wm + wb
+        cache = (c["somme_vues"] + accorde(c["image_m"]) * wm[:, None] + base * wb[:, None]) / total[:, None]
         nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
         reste = c["aire"] * (1 - garde)
         parts["vue"] += float((c["aire"] * garde).sum())
-        parts["vues"] += float((reste * poids_vues / total).sum())
+        parts["vues"] += float((reste * c["poids_vues"] / total).sum())
         parts["miroir"] += float((reste * wm / total).sum())
-        parts["moteur"] += float((reste * wb / total * bon).sum())
-        parts["continuite"] += float((reste * wb / total * (1 - bon)).sum())
+        parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
+        parts["recolore"] += float((reste * wb / total * c["change"]).sum())
     somme_parts = sum(parts.values()) or 1.0
     rapport["parts"] = {cle: round(v / somme_parts, 3) for cle, v in parts.items()}
     rapport["dos_apres"] = mesure_de(nouvelles)
@@ -793,7 +961,6 @@ try:
         im.pixels.foreach_set(neuf.ravel())
         im.update()
         im.pack()
-    rapport["repeint"] = True
     rapport["textures"] = [[int(t.shape[1]), int(t.shape[0])] for t in textures]
     a_un_squelette = any(o.type == "ARMATURE" for o in bpy.data.objects)
     bpy.ops.object.select_all(action="SELECT")
@@ -802,12 +969,11 @@ try:
                               **({"export_animation_mode": "ACTIONS", "export_skins": True} if a_un_squelette else {}))
     if not os.path.exists(SORTIE):
         finir("le modèle repeint n'a pas été écrit")
+    rapport["repeint"] = True
     finir()
 except SystemExit:
     raise
 except Exception as e:  # une erreur inattendue ne doit pas laisser un demi-modèle
     import traceback
     traceback.print_exc()
-    if os.path.exists(SORTIE):
-        os.remove(SORTIE)
     finir(f"{type(e).__name__} : {e}")
