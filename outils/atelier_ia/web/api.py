@@ -51,6 +51,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from noyau import archives, file, journal, materiel, projets, registre, simulation, vision
 from noyau.stockage import modifier_json
 from travaux import image as t_image
+from travaux import modele3d as t_modele3d
 from travaux import tout_en_un
 from . import galerie
 
@@ -193,6 +194,8 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
     for k in ("froid", "bouclable", "ajuster"):
         if isinstance(params.get(k), str):
             params[k] = params[k].lower() in ("1", "true", "oui", "vrai")
+    if params.get("dos") not in (None, ""):  # dos du modèle 3D : auto, toujours ou jamais (refusé ici si autre chose)
+        params["dos"] = t_modele3d.mode_dos(params["dos"])
     if params.get("ident") and not re.fullmatch(r"[\w.-]{1,80}", str(params["ident"])):
         raise ValueError("ident : lettres, chiffres, « _ », « - » et « . » seulement (il nomme un dossier)")
     for k in ("image", "glb"):  # fichiers donnés par leur chemin : ils doivent exister sur ce PC et être du bon type
@@ -207,11 +210,18 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         inconnues = [e for e in etapes if e not in tout_en_un.ETAPES]
         if inconnues or not etapes:
             raise ValueError(f"étapes à refaire : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(inconnues) or 'rien'})")
-        return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} (refaire {', '.join(etapes)})",
-                                   {"reprendre": sujet, "etapes": etapes,
-                                    "plan_modifie": _objet(d.get("plan_modifie") or {}, "plan_modifie"),
+        modif = _objet(d.get("plan_modifie") or {}, "plan_modifie")
+        if modif.get("dos") not in (None, ""):
+            modif = dict(modif, dos=t_modele3d.mode_dos(modif["dos"]))
+        if d.get("dos_seul") and etapes != ["3d"]:
+            raise ValueError("dos_seul (repeindre le dos sans refaire la forme) : avec \"etapes\": [\"3d\"] seulement")
+        return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} ("
+                                   + ("repeindre le dos" if d.get("dos_seul") else f"refaire {', '.join(etapes)}") + ")",
+                                   {"reprendre": sujet, "etapes": etapes, "plan_modifie": modif,
                                     "graine": params["graine"], "suite": bool(d.get("suite", True)),
                                     "sons_seuls": d.get("sons_seuls") or [], "forcer_3d": bool(d.get("forcer_3d")),
+                                    "dos_seul": bool(d.get("dos_seul")),
+                                    "dos": t_modele3d.mode_dos(d["dos"]) if d.get("dos") not in (None, "") else "",
                                     "estimation_s": tout_en_un.estimer(etapes, 1)}, p["id"], origine, lot=lot)}
     if type_ == "tout_en_un":
         criteres = _objet(d.get("criteres") or params.get("criteres") or (d.get("plan") or {}).get("criteres") or {},
@@ -221,6 +231,10 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         plan.update(_objet(d.get("plan_modifie") or {}, "plan_modifie"))
         if d.get("modele"):
             plan["modele_3d"] = d["modele"]
+        if d.get("dos") not in (None, ""):
+            plan["dos"] = d["dos"]
+        if plan.get("dos") not in (None, ""):
+            plan["dos"] = t_modele3d.mode_dos(plan["dos"])
         for cle, genre in (("modele_image", "image"), ("modele_3d", "modele3d"), ("modele_icone", "image"),
                            ("modele_son", "bruitage")):
             plan[cle] = registre.verifier(genre, plan.get(cle))  # modèle inconnu ou indisponible : refusé ici

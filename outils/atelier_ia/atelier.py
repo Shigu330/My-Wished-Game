@@ -15,6 +15,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       types : image, sol, modele3d, squelette, musique, bruitage, tout-en-un
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
+                   [--dos auto|toujours|jamais] (dos du modèle 3D : repeint s'il jure avec l'avant, toujours, jamais)
+                   --reprendre SUJET --etapes 3d --dos-seul --dos toujours|jamais [--sans-suite] (repeindre le dos,
+                   ou remettre celui du moteur, sans refaire la forme ; sans --dos : repeint seulement s'il jure)
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
   atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
   Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,
@@ -307,9 +310,15 @@ def cli(argv):
                 d.update(reprendre=o["reprendre"], etapes=[e for e in str(o.get("etapes", "")).split(",") if e])
             if o.get("forcer_3d"):  # la 3D part même sur une image de référence refusée par le contrôle
                 d["forcer_3d"] = True
+            if o.get("dos"):  # dos du modèle 3D : auto (repeint s'il jure avec l'avant), toujours, jamais
+                d["dos"] = o["dos"]
+            if o.get("dos_seul"):  # avec --reprendre … --etapes 3d : la forme est gardée, seul le dos est repris
+                d["dos_seul"] = True
+            if o.get("sans_suite"):  # avec --reprendre : la brique seule, sans celles bâties dessus
+                d["suite"] = False
         else:
             for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
-                      "categorie"):
+                      "categorie", "dos"):
                 if k in o:
                     params[k] = o[k]
             d["params"] = params

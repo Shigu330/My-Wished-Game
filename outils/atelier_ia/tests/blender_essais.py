@@ -19,6 +19,11 @@ Commandes :
         --pattes h    : hauteur des pattes (0,40 par défaut ; 0,12 : un animal bas sur pattes, comme le blaireau)
         --queue-au-sol : la queue descend jusqu'au sol, dans l'axe du corps (elle ne doit pas être prise pour des pieds)
         --normales    : le matériau porte aussi une carte de normales (pour vérifier qu'elle n'est pas repeinte)
+        --motif       : pelage à bandes sombres sur les flancs et tache claire sur la croupe (visible de dos seulement)
+        --dos-delave l,t : tout ce qui tourne le dos à une caméra placée au lacet l et au tangage t (degrés) est
+                        délavé et rosé, comme le dos inventé par un moteur 3D à partir d'une seule image
+        --dos-couleur r,v,b : avec --dos-delave, la couleur vers laquelle le dos est tiré (au lieu du rose pâle)
+        --faces-retournees : les triangles sont tournés vers l'intérieur (maillage à l'envers)
   squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds] [--pattes] [--jarret] [--repos 0.30]
       Un squelette de quadrupède bâti comme ceux de Quaternius : armature à l'échelle 100 et tournée, maillage
       d'origine attaché, deux animations dont une avec des translations.
@@ -34,6 +39,12 @@ Commandes :
         --jarret  : le bas des pattes arrière part de 0,30 derrière le pied (jarret du cerf, derrière ses sabots)
         --repos d : la pose de repos est d au-dessus du zéro du fichier (comme le raton de Quaternius) ; « Idle » y
                     reste, « Couche » descend dessous
+  photo fichier.glb sortie.png [--lacet 35] [--tangage 12] [--taille 512] [--transparent]
+      Image du modèle vu par une caméra qui tourne autour de lui (lacet 0 : face à la tête de l'animal d'essai),
+      sans éclairage : les couleurs de la texture, sur fond blanc (ou transparent). Sert d'image de référence.
+  comparer a.glb b.glb rapport.json [--lacet 35] [--tangage 12]
+      Écart moyen de couleur entre les textures de deux modèles de même dépliage, par côté : « avant » (tourné vers
+      la caméra), « dos » (qui lui tourne le dos), « croupe » (la tache claire de --motif).
   mesurer fichier.glb rapport.json
       Mesures d'un GLB : objets, matériaux, os (au repos), place de chaque os au milieu de chaque animation
       (« poses » : un os sans clé y vaut sa pose de repos, comme dans le jeu), sommets sans poids, sommets qui ne
@@ -155,10 +166,29 @@ YEUX = (Vector((0.093, -0.698, 0.745)), Vector((-0.093, -0.698, 0.745)))  # sur 
 RAYON_OEIL = 0.036
 
 
-def couleur_face(c, n, yeux, eclairage):
+BANDE, DELAVE = (0.25, 0.15, 0.08), (0.93, 0.80, 0.84)
+
+
+def sur_la_croupe(c):
+    """La tache claire de --motif : à l'arrière du corps, tournée vers l'arrière."""
+    return c.y > 0.40 and 0.36 < c.z < 0.62 and abs(c.x) < 0.14
+
+
+def camera_vers(lacet, tangage):
+    """Repère d'une caméra qui tourne autour du modèle (comme externes/dos/peindre_dos.py) : droite, haut, vers elle."""
+    cl, sl, ct, st = math.cos(lacet), math.sin(lacet), math.cos(tangage), math.sin(tangage)
+    return np.array([[cl, sl, 0.0], [-sl * st, cl * st, ct], [sl * ct, -cl * ct, st]])
+
+
+def couleur_face(c, n, yeux, eclairage, motif=False):
     """Couleur d'un triangle d'après sa place sur l'animal (repère : avant = −Y, pieds à z = 0)."""
     tete = c.y < -0.44 and c.z > 0.44
     coul = PELAGE
+    if motif and not tete and c.z > 0.30:
+        if sur_la_croupe(c):
+            coul = CLAIR
+        elif math.sin(c.y * 22.0) > 0.35:
+            coul = BANDE
     if c.z < 0.07:
         coul = SABOT
     elif tete and c.y < -0.785:  # truffe, au bout du museau
@@ -230,7 +260,14 @@ def animal(sortie):
 
     taille = 512
     tris = triangles_uv([obj])
-    couleurs = [couleur_face(c, n, yeux, eclairage) for _, _, c, n, _ in tris]
+    couleurs = [couleur_face(c, n, yeux, eclairage, option("--motif", False)) for _, _, c, n, _ in tris]
+    delave = option("--dos-delave", "")
+    if delave:  # le côté que la caméra ne voit pas : couleurs tirées vers un rose pâle (ou vers --dos-couleur)
+        l, t = (math.radians(float(x)) for x in delave.split(","))
+        vers = Vector(camera_vers(l, t)[2])
+        vers_quoi = tuple(float(x) for x in option("--dos-couleur", "").split(",")) if option("--dos-couleur", "") else DELAVE
+        couleurs = [tuple(0.25 * x + 0.75 * d for x, d in zip(coul, vers_quoi)) if n.dot(vers) < 0.05 else coul
+                    for coul, (_, _, _, n, _) in zip(couleurs, tris)]
     img, masque = remplir_triangles(taille, [t[1] for t in tris], couleurs)
     img, _ = etaler(img, masque)
     image = bpy.data.images.new("couleur", taille, taille, alpha=False)
@@ -278,6 +315,10 @@ def animal(sortie):
                     o.select_set(False)
     for o in bpy.data.objects:
         o.matrix_world = Matrix.Rotation(math.radians(-lacet), 4, "Z") @ o.matrix_world
+    if option("--faces-retournees", False):
+        for o in bpy.data.objects:
+            if o.type == "MESH":
+                o.data.flip_normals()
     bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_yup=True)
     print("ANIMAL OK", sortie)
 
@@ -577,8 +618,121 @@ def mesurer(fichier, rapport):
     print("MESURES OK", rapport)
 
 
+# ---------------------------------------------------------------- photo d'un modèle, écart entre deux textures
+def texture_et_triangles():
+    """Triangles du modèle chargé : sommets monde (n, 3, 3), UV (n, 3, 2), et la texture de couleur (h, w, 4)."""
+    P, UV, image = [], [], None
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not o.data.uv_layers:
+            continue
+        im = next((image_du_materiau(m) for m in o.data.materials if image_du_materiau(m)), None)
+        if im is None:
+            continue
+        image = image or im
+        me = o.data
+        me.calc_loop_triangles()
+        uv = me.uv_layers.active.data
+        for t in me.loop_triangles:
+            P.append([o.matrix_world @ me.vertices[i].co for i in t.vertices])
+            UV.append([tuple(uv[i].uv) for i in t.loops])
+    w, h = image.size
+    return np.array(P, np.float64), np.array(UV, np.float64), np.array(image.pixels[:], np.float32).reshape(h, w, 4)
+
+
+def photo(fichier, sortie):
+    lacet, tangage = math.radians(option("--lacet", 35.0)), math.radians(option("--tangage", 12.0))
+    T = option("--taille", 512)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=fichier)
+    P, UV, tex = texture_et_triangles()
+    R = camera_vers(lacet, tangage)
+    Q = P.reshape(-1, 3) @ R.T
+    lo, hi = Q.min(0), Q.max(0)
+    echelle = (T * 0.80) / max(hi[0] - lo[0], hi[1] - lo[1])  # le sujet tient dans 80 % de l'image, centré
+    Q = Q.reshape(-1, 3, 3)
+    X = (Q[..., 0] - (lo[0] + hi[0]) / 2) * echelle + T / 2
+    Y = (Q[..., 1] - (lo[1] + hi[1]) / 2) * echelle + T / 2
+    Z = np.full((T, T), -np.inf)
+    img = np.ones((T, T, 4), np.float32)
+    if option("--transparent", False):
+        # Sous la transparence, la couleur du pelage : une lecture qui oublierait la transparence ne trouverait
+        # plus de fond à retirer, et le test qui s'en sert échouerait.
+        img[..., :3] = PELAGE
+        img[..., 3] = 0.0
+    h, w = tex.shape[:2]
+    for f in range(len(P)):
+        x, y, z = X[f], Y[f], Q[f, :, 2]
+        x0, x1 = max(int(math.floor(x.min())), 0), min(int(math.ceil(x.max())), T - 1)
+        y0, y1 = max(int(math.floor(y.min())), 0), min(int(math.ceil(y.max())), T - 1)
+        d = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+        if x1 < x0 or y1 < y0 or abs(d) < 1e-12:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l1 = ((y[1] - y[2]) * (gx - x[2]) + (x[2] - x[1]) * (gy - y[2])) / d
+        l2 = ((y[2] - y[0]) * (gx - x[2]) + (x[0] - x[2]) * (gy - y[2])) / d
+        l3 = 1 - l1 - l2
+        zz = l1 * z[0] + l2 * z[1] + l3 * z[2]
+        bloc = Z[y0:y1 + 1, x0:x1 + 1]
+        devant = (l1 >= -1e-6) & (l2 >= -1e-6) & (l3 >= -1e-6) & (zz > bloc)
+        if not devant.any():
+            continue
+        u = l1 * UV[f, 0, 0] + l2 * UV[f, 1, 0] + l3 * UV[f, 2, 0]
+        v = l1 * UV[f, 0, 1] + l2 * UV[f, 1, 1] + l3 * UV[f, 2, 1]
+        coul = tex[np.clip((v * h).astype(int), 0, h - 1), np.clip((u * w).astype(int), 0, w - 1)]
+        bloc[devant] = zz[devant]
+        img[y0:y1 + 1, x0:x1 + 1][devant] = np.concatenate([coul[devant][:, :3], np.ones((int(devant.sum()), 1))], 1)
+    image = bpy.data.images.new("photo", T, T, alpha=True)
+    image.pixels.foreach_set(img.ravel())
+    image.filepath_raw = sortie
+    image.file_format = "PNG"
+    image.save()
+    print("PHOTO OK", sortie)
+
+
+def comparer(fichier_a, fichier_b, rapport):
+    lacet, tangage = math.radians(option("--lacet", 35.0)), math.radians(option("--tangage", 12.0))
+    vers = camera_vers(lacet, tangage)[2]
+    lus = []
+    for f in (fichier_a, fichier_b):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=f)
+        lus.append(texture_et_triangles())
+    (Pa, UVa, ta), (Pb, UVb, tb) = lus
+
+    def range_(P, UV):  # l'ordre des triangles d'un GLB change d'une écriture à l'autre : on les range par leur place
+        c = np.round(P.mean(1), 5)
+        o = np.lexsort((c[:, 2], c[:, 1], c[:, 0]))
+        return P[o].mean(1), np.sort(UV[o].reshape(len(o), -1), 1)
+    r = {"memes_triangles": False, "tailles": [list(ta.shape[:2]), list(tb.shape[:2])]}
+    if Pa.shape == Pb.shape:
+        (ca, ua), (cb, ub) = range_(Pa, UVa), range_(Pb, UVb)
+        r["memes_triangles"] = bool(np.abs(ca - cb).max() < 1e-4 and np.abs(ua - ub).max() < 1e-4)
+    if r["memes_triangles"] and ta.shape == tb.shape:
+        n = np.cross(Pa[:, 1] - Pa[:, 0], Pa[:, 2] - Pa[:, 0])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+        centres = Pa.mean(1)
+        face = n @ vers
+        classe = np.where(face > 0.3, 1.0, np.where(face < -0.1, 2.0, 0.0))
+        croupe = np.array([sur_la_croupe(Vector(c)) for c in centres])
+        carte, masque = remplir_triangles(ta.shape[0], [list(map(tuple, t)) for t in UVa],
+                                          [(c, 1.0 if k else 0.0) for c, k in zip(classe, croupe)])
+        ecart = np.abs(ta[..., :3] - tb[..., :3]).mean(2)
+        for nom, sel in (("avant", masque & (carte[..., 0] == 1)), ("dos", masque & (carte[..., 0] == 2)),
+                         ("croupe", masque & (carte[..., 1] == 1))):
+            r[nom] = {"pixels": int(sel.sum()), "ecart": float(ecart[sel].mean()) if sel.any() else None,
+                      "couleur_a": [float(x) for x in ta[..., :3][sel].mean(0)] if sel.any() else None,
+                      "couleur_b": [float(x) for x in tb[..., :3][sel].mean(0)] if sel.any() else None}
+    with open(rapport, "w", encoding="utf-8") as f:
+        json.dump(r, f, ensure_ascii=False, indent=1)
+    print("COMPARAISON OK", rapport)
+
+
 if COMMANDE == "animal":
     animal(argv[1])
+elif COMMANDE == "photo":
+    photo(argv[1], argv[2])
+elif COMMANDE == "comparer":
+    comparer(argv[1], argv[2], argv[3])
 elif COMMANDE == "squelette":
     squelette(argv[1])
 elif COMMANDE == "mesurer":

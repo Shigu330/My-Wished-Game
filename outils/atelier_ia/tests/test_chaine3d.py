@@ -4,12 +4,14 @@ Les parties (yeux, sabots) ne se perdent plus au squelette ni à la finition ; l
 de l'image de référence, sinon la demande le signale ; un demi-tour se demande ; un squelette ne s'écrit jamais sur
 le modèle qu'il lit (cas du blaireau de jonathan, 01/12 : 32 animations de deux squelettes dans le même fichier).
 Les scripts Blender eux-mêmes sont essayés dans test_blender.py, avec le vrai Blender."""
+import contextlib
 import json
 import os
 
 import pytest
+from PIL import Image
 
-from conftest import ATELIER
+from conftest import ATELIER, Refus
 from noyau import controle, simulation
 
 PAGE = {"origine": "page"}
@@ -175,6 +177,113 @@ def test_le_tout_en_un_remonte_ses_alertes_et_donne_le_sens_a_la_finition(atelie
     assert sujet_de(statue)["etapes"]["finition"]["lacet"] == 0.0, "le sens lu sur l'image part à la finition"
 
 
+def test_le_tout_en_un_mesure_le_dos_et_le_repeint_sans_refaire_la_forme(atelier):
+    """La brique « Modèle 3D » mesure le dos (P-125). « Repeindre le dos » garde la forme (pas de carte graphique),
+    vaut pour cette demande seulement, et rend périmé ce qui était bâti sur l'ancienne texture."""
+    t = atelier.reussir("tout_en_un", **PAGE, criteres=dict(BELIER, description="un chamois"), plan={"etapes": ETAPES})
+    s = sujet_de(t)
+    brique = s["etapes"]["3d"]
+    assert brique["dos"]["fait"] and not brique["dos"]["repeint"] and brique["dos"]["mode"] == "auto"
+    assert brique["alertes"] == [] and os.path.isfile(brique["dos"]["rapport"])
+    page = atelier.page(t["resultat"]["page"])
+    assert "Repeindre le dos" in page and '"dos": {"fait": true' in page, "la page du sujet reçoit la mesure du dos"
+    # « Il marche à reculons : retourner », puis « Repeindre le dos » : le demi-tour valait pour cette forme, il reste.
+    atelier.reussir("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["squelette"], plan_modifie={"retourner": True})
+    with open(brique["glb"], "ab") as f:
+        f.write(b"\nmarque du test")  # une forme refaite l'effacerait
+    du_moteur = octets(brique["glb"])
+    # Le bouton de la page du sujet (sa route, pas l'API) : c'est elle qui passe « dos seul » à la demande.
+    r = atelier.clic(f"/tout_en_un/{s['ident']}/refaire", {**PAGE, "etapes": ["3d"], "dos_seul": True,
+                                                            "dos": "toujours", "suite": False})
+    t2 = atelier.attendre(r["id"])
+    assert t2["etat"] == "fini", t2.get("message")
+    assert "repeindre le dos" in t2["titre"]
+    s2 = sujet_de(t2)
+    dos = s2["etapes"]["3d"]["dos"]
+    assert dos["repeint"] and dos["mode"] == "toujours" and s2["etapes"]["3d"]["chaine"] == brique["chaine"]
+    assert b"marque du test" in octets(brique["glb"]), "la forme n'est pas refaite"
+    assert octets(dos["avant"]) == du_moteur and octets(brique["glb"]) != du_moteur, "le modèle du moteur est gardé"
+    assert "dos" not in s2["plan"], "le réglage du bouton ne vaut que pour cette demande"
+    assert s2["plan"]["retourner"] is True, "la forme n'a pas changé : le demi-tour du squelette reste"
+    assert len(s2["versions"]["3d"]) == 1 and s2["etapes"]["squelette"]["perime"] and s2["etapes"]["finition"]["perime"]
+    # « Remettre le dos du moteur » : le modèle du moteur reprend sa place.
+    r = atelier.clic(f"/tout_en_un/{s['ident']}/refaire", {**PAGE, "etapes": ["3d"], "dos_seul": True,
+                                                            "dos": "jamais", "suite": False})
+    assert atelier.attendre(r["id"])["etat"] == "fini"
+    assert octets(brique["glb"]) == du_moteur and not os.path.exists(dos["avant"])
+    # Un « modèle du moteur » resté d'une autre version de la brique n'est pas celui de ce modèle : il ne revient pas.
+    with open(brique["glb"][:-4] + "_avant_dos.glb", "wb") as f:
+        f.write(b"un autre modele")
+    t2 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["3d"], dos_seul=True, suite=False)
+    assert t2["etat"] == "fini" and octets(brique["glb"]) == du_moteur
+    assert not os.path.exists(brique["glb"][:-4] + "_avant_dos.glb")
+    # Un réglage du plan, lui, reste : la prochaine forme de ce sujet ne sera ni mesurée ni repeinte.
+    t3 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["3d"], plan_modifie={"dos": "non"})
+    s3 = sujet_de(t3)
+    assert t3["etat"] == "fini" and s3["plan"]["dos"] == "jamais"
+    assert s3["etapes"]["3d"]["dos"] == {"fait": False, "repeint": False, "mode": "jamais", "non_fait": "non demandé",
+                                         "alertes": []}
+    assert b"marque du test" not in octets(s3["etapes"]["3d"]["glb"]), "sans dos_seul, la forme est refaite"
+    assert "retourner" not in s3["plan"], "une nouvelle forme : le demi-tour ne vaut plus"
+    # Refusé avant d'entrer dans la file : un réglage inconnu, « dos seul » avec d'autres briques.
+    for corps in ({"etapes": ["3d"], "dos": "peut-être"}, {"etapes": ["3d", "finition"], "dos_seul": True}):
+        with pytest.raises(Refus) as refus:
+            atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], **corps)
+        assert refus.value.code == 400 and "dos" in str(refus.value.detail)
+    # Demande « modele3d » seule : même mesure, gardée dans le résultat.
+    m = atelier.reussir("modele3d", **PAGE, description="un chamois", params={"dos": "auto"})
+    assert m["resultat"]["dos"]["fait"] and m["resultat"]["dos"]["alertes"] == []
+
+
+def test_repeindre_le_dos_est_refuse_sans_toucher_au_sujet(atelier):
+    """« Repeindre le dos » ne vaut que pour un modèle fait par la brique, sur l'image de référence du moment. Le
+    refus arrive avant que le sujet soit touché : son plan, son squelette et ses versions restent comme ils étaient."""
+    # 1) Le modèle est bâti sur l'ancienne image de référence (l'image a été refaite seule).
+    t = atelier.reussir("tout_en_un", **PAGE, criteres=dict(BELIER, description="un isard"), plan={"etapes": ETAPES})
+    ident = sujet_de(t)["ident"]
+    atelier.reussir("tout_en_un", **PAGE, reprendre=ident, etapes=["image"], suite=False)
+    avant = sujet_de(t)
+    assert avant["etapes"]["3d"]["perime"]
+    refus = atelier.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], dos_seul=True, dos="toujours")
+    assert refus["etat"] == "échec" and "ancienne image de référence" in refus["message"], refus
+    assert sujet_de(t) == avant
+    # 2) Le sujet part d'un modèle existant, gardé avec son squelette d'origine.
+    anime = atelier.reussir("modele3d", **PAGE, params={"description": "un milan", "squelette": "wolf",
+                                                        "categorie": "creature"})
+    r = atelier.appel("POST", "/api/tout_en_un/depuis", {
+        "cle": anime["resultat"]["cle"], "etapes": ["finition"],
+        "criteres": {"nature": "animal", "mouvement": "quadrupede", "taille": "petit", "description": "milan"}})
+    garde = atelier.attendre(r["id"])
+    assert garde["etat"] == "fini", garde.get("message")
+    avant = sujet_de(garde)
+    assert avant["etapes"]["3d"]["garde"] and avant["etapes"]["squelette"]["garde"]
+    refus = atelier.demander("tout_en_un", **PAGE, reprendre=avant["ident"], etapes=["3d"], dos_seul=True,
+                             dos="toujours")
+    assert refus["etat"] == "échec" and "modèle existant" in refus["message"], refus
+    assert sujet_de(garde) == avant, "le squelette d'origine et les versions du sujet n'ont pas bougé"
+
+
+def test_les_alertes_du_dos_arrivent_a_la_demande(atelier):
+    """Un dos repeint qui jure encore, un dos qui n'a pas pu être mesuré : la demande le dit (elle reste « fini »),
+    pour un modèle 3D seul comme pour un Tout-en-un. Un dos repeint et cohérent ne dit rien."""
+    t = atelier.demander("modele3d", **PAGE, description="un tétras, dos simulé tenace", params={"finition": False})
+    assert t["etat"] == "fini" and t["resultat"]["dos"]["repeint"], t.get("message")
+    assert any("dos : repeint, mais il jure encore avec l'avant (dos délavé)" in a for a in t["controle"]["alertes"]), \
+        t["controle"]["alertes"]
+    t = atelier.demander("tout_en_un", **PAGE, criteres=dict(BELIER, description="un lagopède, dos simulé illisible"),
+                         plan={"etapes": ["prompt", "image", "3d"]})
+    assert t["etat"] == "fini", t.get("message")
+    brique = sujet_de(t)["etapes"]["3d"]
+    assert brique["dos"]["fait"] is False and brique["alertes"] and brique["alertes"][0].startswith("dos : non mesuré (")
+    assert any(a.endswith(brique["alertes"][0]) for a in t["controle"]["alertes"]), t["controle"]["alertes"]
+    t = atelier.demander("tout_en_un", **PAGE, criteres=dict(BELIER, description="une perdrix, dos simulé délavé"),
+                         plan={"etapes": ["prompt", "image", "3d"]})
+    brique = sujet_de(t)["etapes"]["3d"]
+    assert brique["dos"]["repeint"] and brique["dos"]["raisons"] == ["dos délavé"] and brique["alertes"] == []
+    assert not any("dos :" in a for a in t["controle"]["alertes"]), t["controle"]["alertes"]
+
+
+
 # ------------------------------------------------------------------ en direct (sans serveur) : ce qui part à Blender
 @pytest.fixture
 def blender_note(monkeypatch, tmp_path):
@@ -216,6 +325,14 @@ def blender_note(monkeypatch, tmp_path):
                 simulation.ecrire_glb(args[1])
                 with open(args[2], "w", encoding="utf-8") as f:
                     json.dump({"avant": {"triangles": 24}, "apres": {"triangles": 12}}, f)
+            elif "peindre_dos.py" in " ".join(map(str, cmd)):
+                # `dos` : le rapport que le faux script écrit ; s'il dit « repeint », il écrit aussi le modèle.
+                r = etat.get("dos") or {"fait": False, "non_fait": "silhouette trop différente"}
+                with open(args[3], "w", encoding="utf-8") as f:
+                    json.dump(r, f)
+                if r.get("repeint"):
+                    simulation.ecrire_glb(args[2], (0.1, 0.9, 0.1), nom="repeint")
+                return "DOS OK" if r.get("fait") else "ERREUR DOS : " + r["non_fait"]
         return etat["sortie"]
     monkeypatch.setattr(simulation, "active", lambda: False)
     monkeypatch.setattr(modele3d, "lancer", lancer)
@@ -266,6 +383,112 @@ def test_les_options_et_l_alerte_de_l_ajustement(blender_note):
     # Le réglage arrive parfois en texte (ligne de commande, formulaire) : « faux », « non », 0 coupent aussi.
     assert [modele3d.voulu(v) for v in (None, "", True, "oui", "vrai", 1)] == [True] * 6
     assert [modele3d.voulu(v) for v in (False, "faux", "Faux", "non", "false", "0", 0)] == [False] * 7
+
+
+def test_le_dos_est_mesure_puis_repeint(blender_note, monkeypatch):
+    """Dos cohérent (P-125) : la commande, le modèle repeint à la place de celui du moteur (gardé à côté), le retour
+    en arrière, et ce qui est dit à la demande. Rien de tout cela ne fait échouer la chaîne 3D."""
+    modele3d, etat, d = blender_note
+    from noyau.config import C
+    glb = simulation.ecrire_glb(str(d / "modele.glb"), (0.9, 0.1, 0.1), nom="moteur")
+    image = str(d / "reference.png")
+    Image.new("RGB", (64, 64), "white").save(image)
+    du_moteur = octets(glb)
+    coherent = {"incoherent": False, "raisons": [], "part_cachee": 0.6}
+    jure = {"incoherent": True, "raisons": ["dos délavé"], "part_cachee": 0.6}
+    # 1) Dos cohérent : mesuré, rien n'est repeint, aucune alerte, le modèle du moteur n'a pas bougé.
+    etat["dos"] = {"fait": True, "repeint": False, "dos_avant": coherent, "dos_apres": coherent}
+    r = modele3d.peindre_dos(glb, image)
+    cmd = etat["commandes"][-1]
+    assert cmd[:6] == [C["blender"], "-b", "--factory-startup", "--python-exit-code", "1", "-P"]
+    assert cmd[6] == os.path.join(ATELIER, "externes", "dos", "peindre_dos.py") and os.path.isfile(cmd[6])
+    assert cmd[7:] == ["--", glb, image, str(d / "modele_dos.glb"), str(d / "modele_dos.json"), "--mode", "auto"]
+    assert r["fait"] and not r["repeint"] and r["rapport"] == str(d / "modele_dos.json")
+    assert octets(glb) == du_moteur and not os.path.exists(d / "modele_avant_dos.glb")
+    resume = modele3d.resume_dos(r)
+    assert resume["alertes"] == [] and resume["incoherent"] is False and "avant" not in resume
+    # 2) Dos qui jure : repeint. Le modèle repeint prend la place, celui du moteur reste à côté.
+    etat["dos"] = {"fait": True, "repeint": True, "dos_avant": jure, "dos_apres": coherent,
+                   "parts": {"vue": 0.4, "vues": 0.0, "miroir": 0.3, "moteur": 0.25, "recolore": 0.05}}
+    r = modele3d.peindre_dos(glb, image, "toujours", vues=["dos.png:180:10"])
+    assert etat["commandes"][-1][-4:] == ["--mode", "toujours", "--vue", "dos.png:180:10"]
+    assert r["repeint"] and r["avant"] == str(d / "modele_avant_dos.glb")
+    assert octets(r["avant"]) == du_moteur and octets(glb) != du_moteur and not os.path.exists(d / "modele_dos.glb")
+    resume = modele3d.resume_dos(r)
+    assert resume["alertes"] == [] and resume["raisons"] == ["dos délavé"] and resume["reste"] == []
+    # 3) Repeint une deuxième fois : le script relit le modèle du moteur, pas le modèle déjà repeint.
+    lus, faux_lancer = [], modele3d.lancer
+    monkeypatch.setattr(modele3d, "lancer", lambda cmd, *a, **k: (lus.append(octets(cmd[8])), faux_lancer(cmd, *a, **k))[1])
+    modele3d.peindre_dos(glb, image)
+    monkeypatch.setattr(modele3d, "lancer", faux_lancer)
+    assert lus == [du_moteur] and octets(str(d / "modele_avant_dos.glb")) == du_moteur
+    # Annulé pendant la peinture d'un modèle déjà repeint : rien ne bouge, le modèle en place reste le repeint (la
+    # fiche du sujet dit toujours « Dos repeint », elle dit vrai).
+    from noyau.outils import Annule
+    repeint = octets(glb)
+
+    def annuler(cmd, *a, **k):
+        raise Annule("demande annulée")
+    monkeypatch.setattr(modele3d, "lancer", annuler)
+    with pytest.raises(Annule):
+        modele3d.peindre_dos(glb, image, "toujours")
+    monkeypatch.setattr(modele3d, "lancer", faux_lancer)
+    assert octets(glb) == repeint and octets(str(d / "modele_avant_dos.glb")) == du_moteur
+    # 4) Ce qui reste à regarder : un dos encore différent après peinture.
+    etat["dos"] = {"fait": True, "repeint": True, "dos_avant": jure, "dos_apres": jure,
+                   "parts": {"vue": 0.4, "vues": 0.0, "miroir": 0.1, "moteur": 0.2, "recolore": 0.3}}
+    alertes = modele3d.resume_dos(modele3d.peindre_dos(glb, image))["alertes"]
+    assert len(alertes) == 1 and "jure encore avec l'avant (dos délavé)" in alertes[0], alertes
+    # 5) « jamais » : aucun programme lancé, le modèle du moteur reprend sa place, rien n'est dit.
+    n = len(etat["commandes"])
+    r = modele3d.peindre_dos(glb, image, "jamais")
+    assert len(etat["commandes"]) == n and octets(glb) == du_moteur and not os.path.exists(d / "modele_avant_dos.glb")
+    assert r["fait"] is False and modele3d.resume_dos(r)["alertes"] == []
+    # 6) Mesure impossible (silhouette trop différente, script en panne…) : le modèle reste, la demande le dit.
+    etat["dos"] = None
+    r = modele3d.peindre_dos(glb, image)
+    assert r["fait"] is False and r["non_fait"] == "silhouette trop différente" and octets(glb) == du_moteur
+    assert modele3d.resume_dos(r)["alertes"] == [
+        "dos : non mesuré (silhouette trop différente) : regarde le dos du modèle"]
+    r = modele3d.peindre_dos(glb, str(d / "absente.png"))
+    assert r["non_fait"] == "pas d'image de référence" and octets(glb) == du_moteur
+    # Une nouvelle forme efface ce que la peinture avait gardé de l'ancienne (sinon l'ancien modèle reviendrait),
+    # mais seulement une fois la carte graphique obtenue : annulée dans la file d'attente, elle ne touche à rien.
+    etat["dos"] = {"fait": True, "repeint": True, "dos_avant": jure, "dos_apres": coherent}
+    modele3d.peindre_dos(glb, image)
+    assert os.path.exists(d / "modele_avant_dos.glb")
+    monkeypatch.setattr(simulation, "active", lambda: True)
+
+    @contextlib.contextmanager
+    def carte_jamais_libre(moteur=None):
+        raise Annule("demande annulée dans la file d'attente")
+        yield
+    with monkeypatch.context() as m:
+        m.setattr(modele3d.file, "carte", carte_jamais_libre)
+        with pytest.raises(Annule):
+            modele3d.forme("spar3d", image, str(d))
+    assert octets(str(d / "modele_avant_dos.glb")) == du_moteur and os.path.exists(d / "modele_dos.json")
+    modele3d.forme("spar3d", image, str(d))
+    assert not os.path.exists(d / "modele_avant_dos.glb") and not os.path.exists(d / "modele_dos.json")
+    # La vraie chaîne les retire avec l'ancien modèle, au même moment.
+    assert set(modele3d.restes_du_dos(glb)) == {str(d / "modele_avant_dos.glb"), str(d / "modele_dos.glb"),
+                                                str(d / "modele_dos.json")}
+    # Le réglage : auto par défaut ; « non », 0, false = jamais ; autre chose est refusé (par l'API, avant de lancer).
+    assert [modele3d.mode_dos(v) for v in (None, "", "auto", True, "Toujours", "non", 0, False, "jamais")] == [
+        "auto", "auto", "auto", "auto", "toujours", "jamais", "jamais", "jamais", "jamais"]
+    with pytest.raises(ValueError):
+        modele3d.mode_dos("peut-être")
+
+
+def test_l_image_que_le_moteur_a_lue(tmp_path):
+    """Le dos se mesure sur l'image que le moteur 3D a lue : détourée par lui s'il la garde, sinon la référence."""
+    from travaux import modele3d
+    d, ref = str(tmp_path), str(tmp_path / "reference.png")
+    assert modele3d.image_lue(d, ref) == ""
+    for nom in ("reference.png", os.path.join("spar3d", "0", "input.png"), "forme.glb.rgba.png"):
+        os.makedirs(os.path.dirname(os.path.join(d, nom)), exist_ok=True)
+        open(os.path.join(d, nom), "wb").close()
+        assert modele3d.image_lue(d, ref) == os.path.join(d, nom)
 
 
 def test_le_squelette_essaie_d_autres_queues(blender_note):

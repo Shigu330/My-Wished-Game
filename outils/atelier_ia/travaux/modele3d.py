@@ -8,7 +8,7 @@ from PIL import Image
 
 from noyau import controle, file, projets, registre, simulation, vision
 from noyau.config import C, python_venv
-from noyau.outils import ecrire_infos, horodate, lancer, lire_json
+from noyau.outils import Annule, Interrompu, ecrire_infos, horodate, lancer, lire_json
 from noyau.stockage import ecrire_json, modifier_json
 from . import image as travail_image
 
@@ -18,6 +18,7 @@ ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RIGGER = os.path.join(ICI, "externes", "rig", "rigger.py")
 ANIMATIONS = os.path.join(ICI, "externes", "rig", "animations.py")  # mesures des animations d'un modèle animé
 MINIATURE = os.path.join(ICI, "externes", "nuit_3d", "miniature.py")
+DOS = os.path.join(ICI, "externes", "dos", "peindre_dos.py")  # mesure puis peinture du dos (SUIVI P-125)
 ETIREMENT_MAX = 1.6  # au-delà (ou en dessous de 1 / 1,6), le squelette choisi déforme nettement le modèle
 # Animations (SUIVI P-124), en part de la hauteur du modèle. Mesuré le 01/12 : les animaux d'origine passent de 0 à
 # 4 % sous le sol (jusqu'à 21 % couchés dans « Death ») ; un blaireau sur le squelette du renard, 14 % en marchant.
@@ -60,6 +61,11 @@ def forme(moteur, ref, d):
         return _forme(moteur, ref, d)
 
 
+def restes_du_dos(glb):
+    """Les fichiers que la peinture du dos pose à côté d'un modèle : celui du moteur, la sortie, le rapport."""
+    return [glb[:-4] + suffixe for suffixe in ("_avant_dos.glb", "_dos.glb", "_dos.json")]
+
+
 def _effacer(*fichiers, sauf=""):
     """Retire les sorties d'un essai précédent AVANT de lancer un programme : si le programme échoue sans rien écrire,
     un vieux fichier ne passe pas pour le nouveau résultat."""
@@ -71,7 +77,10 @@ def _effacer(*fichiers, sauf=""):
 def _forme(moteur, ref, d):
     final = os.path.join(d, "modele.glb")
     brut = os.path.join(d, "forme.glb")
-    _effacer(final, brut, brut + ".rgba.png", os.path.join(d, "spar3d", "0", "mesh.glb"))
+    # Avec l'ancien modèle part ce que la peinture du dos en avait gardé (il ne doit pas reprendre sa place). C'est
+    # fait ici, une fois la carte obtenue : une demande annulée dans la file d'attente ne touche à rien.
+    _effacer(final, brut, brut + ".rgba.png", os.path.join(d, "spar3d", "0", "mesh.glb"),
+             os.path.join(d, "spar3d", "0", "input.png"), *restes_du_dos(final))
     if moteur in ("triposg", "hybride"):
         lot = os.path.join(d, "lot.json")
         ecrire_json(lot, [{"id": os.path.basename(d), "image": ref, "sortie": brut}])
@@ -113,6 +122,127 @@ def blender(script, *args, delai=1800):
     plante : chaque script écrit « … OK » à la fin, et c'est ce mot que l'appelant vérifie."""
     return lancer([C["blender"], "-b", "--factory-startup", "--python-exit-code", "1", "-P", script, "--"]
                   + [str(a) for a in args], delai)
+
+
+def image_lue(d, ref):
+    """L'image que le moteur 3D a vraiment lue : celle qu'il a détourée lui-même quand il la garde (TripoSG, SPAR3D),
+    car sa transparence dit où est le sujet sans rien deviner ; sinon l'image de référence."""
+    for x in (os.path.join(d, "forme.glb.rgba.png"), os.path.join(d, "spar3d", "0", "input.png"), ref):
+        if x and os.path.isfile(x):
+            return x
+    return ""
+
+
+def mode_dos(valeur):
+    """Réglage « dos » d'une demande ou d'un plan : « auto » (repeint si la mesure le dit ; par défaut), « toujours »
+    ou « jamais ». « non », « faux », 0, false = jamais."""
+    if valeur is None or valeur == "" or valeur is True:
+        return "auto"
+    v = str(valeur).strip().lower()
+    if v in ("jamais", "0", "false", "faux", "non", "no"):
+        return "jamais"
+    if v in ("toujours", "forcer", "force"):
+        return "toujours"
+    if v in ("auto", "1", "true", "vrai", "oui"):
+        return "auto"
+    raise ValueError(f"dos : auto, toujours ou jamais (reçu : {valeur!r})")
+
+
+def peindre_dos(glb, image, mode="auto", vues=(), sujet=""):
+    """Dos cohérent (SUIVI P-125 ; externes/dos/peindre_dos.py, Blender, processeur seulement). Le côté que l'image
+    ne montre pas est mesuré, puis repeint s'il jure avec l'avant (`mode` « auto »), dans tous les cas (« toujours »)
+    ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ». `sujet` : la description,
+    lue par la simulation seulement.
+    Le modèle repeint prend la place de `glb` ; celui du moteur reste à côté (<nom>_avant_dos.glb). Appelé une
+    deuxième fois, il repart du modèle du moteur. Tant que le travail n'est pas fini, rien ne bouge : annulé en
+    cours, le modèle en place reste celui d'avant. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
+    {fait: False, non_fait: raison}. Rend le rapport du script, plus `avant` et `rapport` (chemins)."""
+    avant, sortie, fichier = restes_du_dos(glb)
+    source = avant if os.path.isfile(avant) else glb  # toujours le modèle du moteur
+    try:
+        mode = mode_dos(mode)
+    except ValueError:  # réglage illisible (l'API le refuse avant) : la forme est faite, on ne la perd pas pour ça
+        mode = "auto"
+
+    def non_fait(raison, r=None):
+        """Pas de dos repeint : le modèle du moteur reprend sa place."""
+        _effacer(sortie)
+        if source == avant:
+            os.replace(avant, glb)
+        return dict(r or {}, fait=False, repeint=False, mode=mode, non_fait=str(raison)[:300])
+
+    if mode == "jamais":
+        _effacer(fichier)
+        return non_fait("non demandé")
+    if not (image and os.path.isfile(image)):
+        _effacer(fichier)
+        return non_fait("pas d'image de référence")
+    _effacer(sortie, fichier)
+
+    try:
+        with file.processeur():
+            if simulation.active():
+                simulation.dos(source, image, sortie, fichier, mode, sujet)
+                out = "DOS OK"
+            else:
+                out = blender(DOS, source, image, sortie, fichier, "--mode", mode,
+                              *(x for v in vues for x in ("--vue", v)))
+    except (Annule, Interrompu):
+        raise
+    except Exception as e:
+        return non_fait(f"{type(e).__name__} : {e}")
+    r = lire_json(fichier, {})
+    if "DOS OK" not in out or not r.get("fait"):
+        erreur = re.findall(r"ERREUR DOS : (.+)", out)
+        return non_fait(r.get("non_fait") or (erreur[-1].strip() if erreur else out[-200:]), r)
+    r["mode"] = mode
+    if r.get("repeint"):
+        if not os.path.isfile(sortie):
+            return non_fait("le modèle repeint n'a pas été écrit", r)
+        if source == glb:
+            os.replace(glb, avant)
+        os.replace(sortie, glb)
+        r["avant"] = avant
+    elif source == avant:
+        os.replace(avant, glb)  # mesuré, pas repeint cette fois : le modèle du moteur reprend sa place
+    r["rapport"] = fichier
+    return r
+
+
+def resume_dos(r):
+    """Ce que la page du sujet et la demande gardent du rapport du dos."""
+    r = r or {}
+    avant, apres = r.get("dos_avant") or {}, r.get("dos_apres") or {}
+    resume = {"fait": bool(r.get("fait")), "repeint": bool(r.get("repeint")), "mode": r.get("mode", "auto")}
+    if r.get("non_fait"):
+        resume["non_fait"] = r["non_fait"]
+    if r.get("fait"):
+        resume.update(incoherent=bool(avant.get("incoherent")), raisons=list(avant.get("raisons") or []),
+                      reste=list(apres.get("raisons") or []) if r.get("repeint") else [],
+                      part_cachee=avant.get("part_cachee"), parts=r.get("parts") or {},
+                      camera=r.get("camera") or {})
+    for cle in ("avant", "rapport", "simulation"):
+        if r.get(cle):
+            resume[cle] = r[cle]
+    resume["alertes"] = alertes_dos(r)
+    return resume
+
+
+def alertes_dos(r):
+    """Ce que le rapport du dos donne à vérifier à l'œil. Un dos mesuré cohérent, ou repeint et cohérent après, ne
+    dit rien : c'est jonathan qui juge, dans la Galerie."""
+    r = r or {}
+    if r.get("mode") == "jamais" or not r:
+        return []
+    if not r.get("fait"):
+        return ["dos : non mesuré (" + str(r.get("non_fait") or "raison inconnue") + ") : regarde le dos du modèle"]
+    apres = r.get("dos_apres") or {}
+    alertes = []
+    if apres.get("incoherent"):
+        alertes.append("dos : " + ("repeint, mais il jure encore avec l'avant" if r.get("repeint") else
+                                   "il jure avec l'avant et n'a pas été repeint")
+                       + " (" + ", ".join(apres.get("raisons") or ["mesure"]) + ")")
+    return alertes
 
 
 def lacet_connu(glb, image="", origine=""):
@@ -465,11 +595,17 @@ def faire_modele3d(t, p, progression=None):
     moteur = registre.entree(t["modele"])["moteur"]
     annoncer("forme 3D et texture")
     final, nom = file.etape(t, "forme", lambda: forme(moteur, ref, d))
+    # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant. Processeur seulement, la carte est déjà rendue.
+    dos = file.etape(t, "dos", lambda: resume_dos(peindre_dos(final, image_lue(d, ref), q.get("dos"),
+                                                              sujet=q.get("description", ""))))
     # Le sens du modèle (où est la tête) se lit sur l'image qui a servi à le faire, détourée si elle existe.
     image_sens = next((x for x in (os.path.join(d, "forme.glb.rgba.png"), ref) if os.path.exists(x)), "")
     # Bords de l'image de référence (P-128) : un cadre, un décor ou un sol finissent dans le modèle. Ici, seulement
     # une alerte ; la reprise automatique de l'image est dans le Tout-en-un (travaux/boucle.py).
     alertes = [a.replace("bords : ", "bords de l'image de référence : ", 1) for a in controle.bords(ref)["alertes"]]
+    alertes += dos.get("alertes") or []
+    if dos.get("repeint"):
+        nom += " + dos repeint"
     if avec_rig:
         annoncer("squelette")
 
@@ -502,7 +638,7 @@ def faire_modele3d(t, p, progression=None):
     galerie = au_catalogue(p, ident, final, dict(q, prompt_brut=prompt or q.get("prompt_brut", "")), nom, t["modele"],
                            avec_rig, image_sens)
     return {"glb": final, "reference": ref, "miniature": mini, "galerie": galerie, "cle": "3d:" + ident,
-            "prompt": prompt or q.get("prompt_brut", ""), "alertes": alertes}, nom
+            "prompt": prompt or q.get("prompt_brut", ""), "alertes": alertes, "dos": dos}, nom
 
 
 def faire_squelette(t, p):

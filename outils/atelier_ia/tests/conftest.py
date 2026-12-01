@@ -38,7 +38,10 @@ def ecrire_config(dossier, port, **plus):
          "mes_images": "${base}\\Mes images IA", "rig": "${base}\\rig", "blender": "blender-absent",
          "python_outils": sys.executable, "python_serveur": sys.executable,
          "jeton_hf_fichier": "${base}\\hf_token.txt", "jeu_galerie": "${nuit}\\jeu_galerie", "depot_jeu": DEPOT,
-         "navigateur": "", "hote": "127.0.0.1", "port": port, "veille_secondes": 600,
+         "navigateur": "", "hote": "127.0.0.1", "port": port,
+         # Pas de mise en veille pendant les essais : l'Atelier d'essai de la séance reste sans visite pendant les
+         # tests avec Blender (plus de 10 minutes), et à 600 s il s'arrêtait avant les tests suivants.
+         "veille_secondes": 86400,
          "verrou_atelier": "${local}\\outil_images\\generation_en_cours.lock",
          "verrou_nuit": "${base}\\generation_en_cours.lock", "projet_defaut": "pacte_de_cendre", "simulation": True,
          # Le contrôle par vision local attend 20 s de file calme sur le PC (P-119) ; les essais n'attendent pas.

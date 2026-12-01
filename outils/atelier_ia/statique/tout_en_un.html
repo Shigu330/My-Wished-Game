@@ -70,7 +70,7 @@ function vue(src, o, b) {
   return mv;
 }
 // Ce qu'on regarde : le modèle final, la 3D brute, les parties, le squelette, la finition.
-const VUES = [['final', 'Modèle final', D.glb], ['3d', 'Maillage 3D (brut)', (B['3d'] || {}).glb], ['parties', 'Par parties', (B.parties || {}).glb],
+const VUES = [['final', 'Modèle final', D.glb], ['3d', 'Maillage 3D (brut)', (B['3d'] || {}).glb], ['avant-dos', 'Maillage 3D avant la peinture du dos', ((B['3d'] || {}).dos || {}).avant], ['parties', 'Par parties', (B.parties || {}).glb],
   ['squelette', 'Avec squelette', (B.squelette || {}).glb], ['finition', 'Finition jeu', (B.finition || {}).glb]].filter(v => v[2]);
 $('vue-choix').innerHTML = VUES.map(v => `<option value="${v[0]}">${v[1]}</option>`).join('');
 let mvn = null;
@@ -133,7 +133,17 @@ cartes.push(['image', 'Image de base', `${(B.image || {}).reference ? `<img src=
   <div class="rang"><button onclick="refaire('prompt', false, {prompt: $('p-image').value})">Refaire l'image seule</button>
   <button onclick="refaire('prompt', true, {prompt: $('p-image').value})">Refaire l'image et la suite (3D…)</button></div>`]);
 const st = (B.finition || {}).rapport || {};
+// Dos du modèle (P-125) : ce que l'image ne montre pas est mesuré, et repeint s'il jure avec l'avant.
+const DOS = (B['3d'] || {}).dos, pc = x => Math.round(100 * (x || 0));
+const cacheDos = DOS && DOS.parts ? 1 - (DOS.parts.vue || 0) : 0;
+const texteDos = !DOS ? '' : DOS.mode === 'jamais' ? 'Dos : laissé tel que le moteur 3D l’a fait (peinture coupée).'
+  : !DOS.fait ? '' : DOS.repeint ? `Dos repeint${(DOS.raisons || []).length ? ' (' + DOS.raisons.map(echap).join(', ') + ')' : ''}.`
+    + (cacheDos > 0.01 ? ` Côté caché : ${pc(DOS.parts.miroir / cacheDos)} % lu en miroir dans l’image, ${pc(DOS.parts.vues / cacheDos)} % sur une autre vue, ${pc(DOS.parts.moteur / cacheDos)} % gardé du moteur, ${pc(DOS.parts.recolore / cacheDos)} % recoloré d’après le côté vu (les détails restent ceux du moteur).` : '')
+    + ' Le modèle du moteur est gardé (vue « avant la peinture du dos »).'
+  : DOS.incoherent ? 'Dos mesuré : il jure avec l’avant.' : 'Dos mesuré : cohérent avec l’avant, rien n’a été repeint.';
+const boutonsDos = B['3d'] && B['3d'].glb && !B['3d'].garde ? `<div class="rang"><button onclick="refaire('3d', true, {}, {dos_seul: true, dos: 'toujours'})">Repeindre le dos</button>${DOS && DOS.repeint ? `<button onclick="refaire('3d', true, {}, {dos_seul: true, dos: 'jamais'})">Remettre le dos du moteur</button>` : ''}</div><div class="note">Sans refaire la forme (processeur seul) ; le squelette et la finition sont refaits à la suite.</div>` : '';
 cartes.push(['3d', 'Maillage 3D', `<div class="note">${B['3d'] ? 'Chaîne : ' + echap(B['3d'].chaine || '?') : 'Pas encore de modèle 3D.'} ${(B.finition || {}).avant ? `· ${B.finition.avant} triangles avant finition` : ''}</div>
+  ${texteDos ? `<div class="note">${texteDos}</div>` : ''}${((B['3d'] || {}).alertes || []).map(n => `<div class="perime">⚠ ${echap(n)}</div>`).join('')}${boutonsDos}
   <label class="note">Modèle 3D :</label><select id="m3d">${['spar3d', 'triposg', 'hybride'].map(m => `<option ${m === D.plan.modele_3d ? 'selected' : ''}>${m}</option>`).join('')}</select>
   <div class="rang"><button onclick="refaire('3d', false, {modele_3d: $('m3d').value})">Refaire seule</button><button onclick="refaire('3d', true, {modele_3d: $('m3d').value})">Refaire avec la suite</button></div>`]);
 const P = (B.parties || {}).parties || {};
