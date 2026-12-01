@@ -42,6 +42,11 @@ var _bouton_retour_focus: Button = null
 var _confirmer := ""
 
 
+## Avant tout le reste : reprendre les sauvegardes de l'ancien dossier « My Wished Game » (SUIVI P-95).
+func _enter_tree() -> void:
+	load("res://scripts/systeme/reprise_sauvegardes.gd").reprendre()
+
+
 func _ready() -> void:
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND

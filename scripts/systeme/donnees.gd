@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## Dossiers de mods :
 ##   - « mods » à côté de l'exécutable du jeu ;
-##   - user://mods (sous Windows : %APPDATA%/Godot/app_userdata/<projet>/mods).
+##   - user://mods (sous Windows : %APPDATA%/Pacte de Cendre/mods).
 ## Structure d'un mod : mods/<nom>/mod.json et mods/<nom>/donnees/*.json.
 ## Voir docs/MODDING.md.
 
