@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import appel, noyau
+from . import appel, modes, noyau
 
 # ---------------------------------------------------------------- contrôle visuel
 
@@ -49,24 +49,20 @@ SYSTEME_CONTROLE = (
 )
 
 
-def _echec(raison: str, **extra) -> dict:
-    return {"fait": False, "raison": raison, **extra}
+def _echec(raison: str, cause: str = "autre", **extra) -> dict:
+    return {"fait": False, "raison": raison, "cause": cause, **extra}
 
 
-def controle_visuel(images: list[str | Path], description: str = "", *,
-                    usage: str = "controle_atelier", contexte: str = "",
-                    simulation: bool | None = None) -> dict:
-    """Juge des images (vues d'un modèle, image générée, captures du jeu).
+def _cause(e: Exception) -> str:
+    if isinstance(e, noyau.PlafondAtteint):
+        return "plafond"
+    if isinstance(e, noyau.ApiAbsente):
+        return "api_absente"
+    return "autre"
 
-    Rend {"fait": True, "ok": bool, "note": 0-10, "defauts": [...], "resume": str,
-    "cout": float, "modele": str} ou {"fait": False, "raison": str}.
-    """
-    images = [Path(i) for i in images or []]
-    if not images:
-        return _echec("Aucune image à contrôler.")
-    manquantes = [i.name for i in images if not i.is_file()]
-    if manquantes:
-        return _echec("Images introuvables : " + ", ".join(manquantes))
+
+def _controle_api(images: list[Path], description: str, usage: str, contexte: str,
+                  simulation: bool | None) -> dict:
     consigne = "Contrôle ces images."
     if description:
         consigne += f"\nDescription demandée : {description}"
@@ -79,7 +75,7 @@ def controle_visuel(images: list[str | Path], description: str = "", *,
                           schema=SCHEMA_CONTROLE, simulation=simulation, simulation_texte=faux,
                           note=f"{len(images)} image(s)")
     except (noyau.ErreurCredits, ValueError, OSError) as e:
-        return _echec(str(e))
+        return _echec(str(e), _cause(e))
     if r.arret == "refusal":
         return _echec("Contrôle refusé par le filtre de sécurité de l'API.", cout=r.cout)
     try:
@@ -100,21 +96,53 @@ SYSTEME_PROMPT = (
 )
 
 
-def traduire_prompt(texte_fr: str, categorie: str = "", *, usage: str = "prompts_atelier",
-                    simulation: bool | None = None) -> dict:
-    """Description française → sujet anglais court. Rend {"fait": True, "texte_en": str, ...}
-    ou {"fait": False, "raison": str} (l'appelant garde alors sa propre traduction)."""
-    texte_fr = (texte_fr or "").strip()
-    if not texte_fr:
-        return _echec("Description vide.")
+def _traduire_api(texte_fr: str, categorie: str, usage: str, simulation: bool | None) -> dict:
     consigne = (f"Category: {categorie}\n" if categorie else "") + f"French description:\n{texte_fr}"
     try:
         r = appel.appeler(usage, consigne, system=SYSTEME_PROMPT, simulation=simulation,
                           simulation_texte="simulated subject", note=categorie)
     except noyau.ErreurCredits as e:
-        return _echec(str(e))
+        return _echec(str(e), _cause(e))
     texte = r.texte.strip().strip('"').strip()
     if r.arret == "refusal" or not texte:
         return _echec("Pas de traduction rendue par l'API.", cout=r.cout)
     return {"fait": True, "texte_en": texte, "cout": r.cout, "modele": r.modele,
             "simulation": r.simulation}
+
+
+# ---------------------------------------------------------------- modes (P-93)
+
+def controle_visuel(images: list[str | Path], description: str = "", *,
+                    usage: str = "controle_atelier", contexte: str = "",
+                    simulation: bool | None = None, mode: str | None = None) -> dict:
+    """Juge des images (vues d'un modèle, image générée, captures du jeu).
+
+    Rend {"fait": True, "ok": bool, "note": 0-10, "defauts": [...], "resume": str,
+    "cout": float, "modele": str, "fournisseur": "api"|"local"} ou
+    {"fait": False, "raison": str, "cause": str}. mode : api, local, auto, manuel ou desactive
+    (par défaut celui de l'usage dans bareme.json). Ne lève jamais.
+    """
+    images = [Path(i) for i in images or []]
+    if not images:
+        return _echec("Aucune image à contrôler.")
+    manquantes = [i.name for i in images if not i.is_file()]
+    if manquantes:
+        return _echec("Images introuvables : " + ", ".join(manquantes))
+    arguments = {"images": images, "description": description, "usage": usage,
+                 "contexte": contexte}
+    return modes.executer(
+        "controle_visuel", usage, mode, arguments,
+        lambda: _controle_api(images, description, usage, contexte, simulation))
+
+
+def traduire_prompt(texte_fr: str, categorie: str = "", *, usage: str = "prompts_atelier",
+                    simulation: bool | None = None, mode: str | None = None) -> dict:
+    """Description française → sujet anglais court. Rend {"fait": True, "texte_en": str,
+    "fournisseur": ...} ou {"fait": False, "raison": str, "cause": str} (l'appelant garde alors
+    sa propre traduction). Ne lève jamais."""
+    texte_fr = (texte_fr or "").strip()
+    if not texte_fr:
+        return _echec("Description vide.")
+    arguments = {"texte_fr": texte_fr, "categorie": categorie, "usage": usage}
+    return modes.executer("traduire_prompt", usage, mode, arguments,
+                          lambda: _traduire_api(texte_fr, categorie, usage, simulation))

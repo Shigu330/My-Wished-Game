@@ -1,5 +1,5 @@
 {
- "_doc": "Barème des crédits API Claude (P-92). Montants en dollars US par période (un mois, à partir de jour_renouvellement). Chaque usage a son enveloppe : vide, il s'arrête sans toucher aux autres. La réserve ne sert qu'aux usages prioritaires. Rien ne se dépense au-delà de plafond_global (la marge reste intacte). actif=false coupe tout. La clé API n'est JAMAIS ici.",
+ "_doc": "Barème des crédits API Claude (P-92). Montants en dollars US par période (un mois, à partir de jour_renouvellement). Chaque usage a son enveloppe : vide, il s'arrête sans toucher aux autres. La réserve ne sert qu'aux usages prioritaires. Rien ne se dépense au-delà de plafond_global (la marge reste intacte). actif=false coupe tout. mode (P-93) : api, local (modèle sur la carte graphique, via l'Atelier, sans crédit), auto (API puis local quand l'enveloppe est vide), manuel (mis de côté pour une session Claude au forfait) ou desactive. La clé API n'est JAMAIS ici.",
  "actif": true,
  "credit_mensuel": 200,
  "plafond_global": 195,
@@ -8,32 +8,32 @@
  "usages": {
   "controle_atelier": {
    "nom": "Contrôle qualité de l'Atelier IA",
-   "plafond": 50, "prioritaire": true, "actif": true,
+   "plafond": 50, "prioritaire": true, "actif": true, "mode": "auto",
    "modele": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 4000
   },
   "verif_captures": {
    "nom": "Vérification des captures à chaque PR",
-   "plafond": 40, "prioritaire": true, "actif": true,
+   "plafond": 40, "prioritaire": true, "actif": true, "mode": "auto",
    "modele": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 4000
   },
   "textes_jeu": {
    "nom": "Textes du jeu (Codex, objets, dialogues secondaires)",
-   "plafond": 25, "prioritaire": false, "actif": true,
+   "plafond": 25, "prioritaire": false, "actif": true, "mode": "api",
    "modele": "claude-opus-5-5", "effort": "high", "max_tokens": 16000
   },
   "traduction_jeu": {
    "nom": "Traduction anglaise du jeu (en lots)",
-   "plafond": 25, "prioritaire": false, "actif": true,
+   "plafond": 25, "prioritaire": false, "actif": true, "mode": "api",
    "modele": "claude-opus-5-5", "effort": "medium", "max_tokens": 16000
   },
   "analyse_parties": {
    "nom": "Analyse des parties de jonathan",
-   "plafond": 10, "prioritaire": false, "actif": true,
+   "plafond": 10, "prioritaire": false, "actif": true, "mode": "api",
    "modele": "claude-sonnet-5-5", "effort": "high", "max_tokens": 16000
   },
   "prompts_atelier": {
    "nom": "Prompts de l'Atelier traduits en anglais",
-   "plafond": 5, "prioritaire": false, "actif": true,
+   "plafond": 5, "prioritaire": false, "actif": true, "mode": "auto",
    "modele": "claude-haiku-5-5", "effort": "low", "max_tokens": 1000
   }
  },
