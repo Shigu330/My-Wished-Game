@@ -674,3 +674,120 @@ def test_une_queue_au_sol_n_est_pas_prise_pour_des_pieds(chaine):
     assert aj["methode"] == "pattes", aj
     # Du museau (−0,81) au bout de la queue (0,98) : pattes avant à 0,28 de la longueur, pattes arrière à 0,62.
     assert abs(aj["modele"]["pieds"][0] - 0.28) < 0.05 and abs(aj["modele"]["pieds"][1] - 0.62) < 0.05, aj
+
+
+# ---------------------------------------------------------------- dos (SUIVI P-125)
+def photo(chaine, glb, nom, lacet=35, *options):
+    """Une image du modèle d'essai, comme une image de référence : vue de trois quarts, fond blanc."""
+    sortie = str(chaine["dossier"] / nom)
+    code, out = executer(ESSAIS, "photo", glb, sortie, "--lacet", lacet, "--tangage", 12, *options)
+    assert code == 0 and os.path.isfile(sortie), out[-1500:]
+    return sortie
+
+
+def ecarts(chaine, vrai, glb):
+    """Écart de couleur moyen (0 à 1) avec le vrai pelage : côté vu par l'image, côté caché, tache de la croupe."""
+    rapport = str(chaine["dossier"] / "ecarts.json")
+    code, out = executer(ESSAIS, "comparer", vrai, glb, rapport)
+    assert code == 0, out[-1500:]
+    with open(rapport, encoding="utf-8") as f:
+        r = json.load(f)
+    assert r["memes_triangles"], "la peinture du dos ne change ni la forme ni le dépliage"
+    return {cle: r[cle]["ecart"] for cle in ("avant", "dos", "croupe")}
+
+
+def octets(chemin):
+    with open(chemin, "rb") as f:
+        return f.read()
+
+
+@pytest.fixture
+def delave(chaine):
+    """Un animal rayé dont le moteur 3D a raté le côté caché (délavé, comme les 9 modèles de la passe du 01/12), le
+    même animal avec son vrai pelage, et son image de référence (fond blanc, sans transparence)."""
+    vrai = chaine["essais"]("animal", "--motif")
+    modele = copie(chaine, chaine["essais"]("animal", "--motif", "--dos-delave", "35,12"))
+    return vrai, modele, photo(chaine, vrai, "reference.png")
+
+
+def test_un_dos_delave_est_mesure_puis_repeint(chaine, delave):
+    """Le « Fait quand » de P-125, étape 2a : la mesure signale le dos, le script le repeint, l'écart du côté caché
+    avec le vrai pelage tombe sous le tiers, l'avant ne change pas, la mesure ne signale plus rien."""
+    vrai, modele, image = delave
+    m3 = chaine["modele3d"]
+    du_moteur, avant = octets(modele), ecarts(chaine, vrai, modele)
+    assert avant["dos"] > 0.25 and avant["avant"] < 0.02, avant
+    r = m3.peindre_dos(modele, image)
+    assert r["fait"] and r["repeint"], chaine["sorties"][-1][-1500:]
+    assert r["camera"]["silhouette"] > 0.9 and abs(r["camera"]["lacet"] - 35) < 8, r["camera"]
+    assert r["dos_avant"]["incoherent"] and "dos plus clair que l'avant" in r["dos_avant"]["raisons"]
+    assert not r["dos_apres"]["incoherent"] and r["dos_apres"]["raisons"] == []
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["dos"] < avant["dos"] / 3, (avant, apres)
+    assert apres["avant"] < 0.02, "ce que l'image montre reste celui du moteur"
+    # Ce que l'image ne montre nulle part (la tache de la croupe) n'est pas inventé : couleurs justes, sans détail.
+    assert apres["croupe"] > 0.2, apres
+    assert m3.resume_dos(r)["alertes"] == [], "repeint et cohérent : rien à signaler, jonathan juge dans la Galerie"
+    assert octets(r["avant"]) == du_moteur, "le modèle du moteur est gardé à côté"
+    m = mesurer(modele)
+    assert m["triangles"] == mesurer(vrai)["triangles"] and [i["taille"] for i in m["images"]] == [
+        i["taille"] for i in mesurer(vrai)["images"]], "même maillage, textures de la même taille"
+    # « jamais » : le modèle du moteur reprend sa place.
+    m3.peindre_dos(modele, image, "jamais")
+    assert octets(modele) == du_moteur and not os.path.exists(r["avant"])
+
+
+def test_une_vraie_vue_de_dos_rend_les_details(chaine, delave):
+    """Avec une vraie vue de dos (étape 2b : elle viendra d'un modèle d'images), le dos retrouve ce que l'image de
+    face ne montre pas : la tache de la croupe."""
+    vrai, modele, image = delave
+    vue_dos = photo(chaine, vrai, "vue_dos.png", 215)
+    r = chaine["modele3d"].peindre_dos(modele, image, vues=[vue_dos + ":180:12"])
+    assert r["repeint"] and r["vues"][0]["silhouette"] > 0.9 and abs(r["vues"][0]["lacet"] - 180) < 8, r.get("vues")
+    assert r["parts"]["vues"] > 0.2, r["parts"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["croupe"] < 0.10 and apres["dos"] < 0.06 and apres["avant"] < 0.02, apres
+
+
+def test_un_dos_coherent_n_est_pas_touche(chaine):
+    """Un modèle dont le dos est juste : mesuré, pas repeint (le fichier ne change pas). Forcé, il ne s'abîme pas.
+    L'image est ici détourée (transparence), comme celle que le moteur 3D garde."""
+    vrai = chaine["essais"]("animal", "--motif")
+    modele = copie(chaine, vrai)
+    image = photo(chaine, vrai, "detouree.png", 35, "--transparent")
+    m3 = chaine["modele3d"]
+    du_moteur = octets(modele)
+    r = m3.peindre_dos(modele, image)
+    assert r["fait"] and not r["repeint"] and not r["dos_avant"]["incoherent"], r.get("dos_avant")
+    assert octets(modele) == du_moteur and not os.path.exists(str(chaine["dossier"] / "modele_avant_dos.glb"))
+    assert m3.resume_dos(r)["alertes"] == []
+    r = m3.peindre_dos(modele, image, "toujours")
+    assert r["repeint"] and not r["dos_apres"]["incoherent"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["dos"] < 0.02 and apres["avant"] < 0.02, apres
+
+
+def test_un_dos_impossible_a_mesurer_ne_casse_rien(chaine, delave):
+    """Image sans sujet, image d'une autre forme, modèle sans texture : pas de peinture, le modèle reste tel quel,
+    et la demande dit que le dos n'a pas été mesuré."""
+    from PIL import Image, ImageDraw
+    vrai, modele, _ = delave
+    m3 = chaine["modele3d"]
+    du_moteur = octets(modele)
+    vide = str(chaine["dossier"] / "vide.png")
+    Image.new("RGB", (256, 256), "white").save(vide)
+    r = m3.peindre_dos(modele, vide)
+    assert r["fait"] is False and "aucun sujet" in r["non_fait"] and octets(modele) == du_moteur
+    assert m3.resume_dos(r)["alertes"] == ["dos : non mesuré (aucun sujet trouvé dans l'image de référence) : "
+                                           "regarde le dos du modèle"]
+    # Une image qui n'est pas celle du modèle : une autre forme (une croix).
+    croix = Image.new("RGB", (256, 256), "white")
+    ImageDraw.Draw(croix).rectangle([118, 30, 138, 226], fill=(120, 80, 40))
+    ImageDraw.Draw(croix).rectangle([30, 118, 226, 138], fill=(120, 80, 40))
+    croix.save(str(chaine["dossier"] / "croix.png"))
+    r = m3.peindre_dos(modele, str(chaine["dossier"] / "croix.png"))
+    assert r["fait"] is False and "silhouette" in r["non_fait"] and octets(modele) == du_moteur, r
+    assert not os.path.exists(str(chaine["dossier"] / "modele_dos.glb"))
+    boite = simulation.ecrire_glb(str(chaine["dossier"] / "boite.glb"))
+    r = m3.peindre_dos(boite, photo(chaine, vrai, "ref2.png"))
+    assert r["fait"] is False and "texture" in r["non_fait"]

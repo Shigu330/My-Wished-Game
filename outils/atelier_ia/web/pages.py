@@ -225,6 +225,7 @@ def refaire(ident: str, req: Request, d: dict = Depends(_corps)):
     r = api.creer_demande({"type": "tout_en_un", "projet": d.get("projet"), "reprendre": ident,
                            "etapes": d.get("etapes") or [], "plan_modifie": d.get("plan_modifie") or {},
                            "suite": d.get("suite", True), "sons_seuls": d.get("sons_seuls") or [],
+                           "dos_seul": bool(d.get("dos_seul")), "dos": d.get("dos") or "",
                            "origine": "page"}, "page")
     return JSONResponse(r)
 

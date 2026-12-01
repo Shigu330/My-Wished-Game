@@ -229,6 +229,17 @@ def riguer(glb, squelette, sortie, rapport=None, lacet=None, retourner=False):
                               "os": 1, "animations": 1, "simulation": True})
 
 
+def dos(glb, image, rapport, mode="auto"):
+    """Fausse mesure du dos : le rapport de peindre_dos.py pour un dos cohérent, rien n'est repeint."""
+    from .stockage import ecrire_json
+    _attendre(0.5)
+    mesure = {"part_cachee": 0.5, "hors_teinte": 0.0, "clarte": 0.0, "saturation": 1.0, "incoherent": False,
+              "raisons": []}
+    ecrire_json(rapport, {"fait": True, "repeint": False, "modele": glb, "image": image, "mode": mode,
+                          "camera": {"lacet": 0.0, "tangage": 0.0, "silhouette": 1.0}, "dos_avant": mesure,
+                          "dos_apres": mesure, "simulation": True})
+
+
 def miniature(glb, dossier):
     """Quatre fausses vues (face, dos, profil, dessus) : même format que le rendu Blender."""
     from PIL import Image, ImageDraw

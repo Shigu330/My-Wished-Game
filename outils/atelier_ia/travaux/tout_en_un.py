@@ -466,9 +466,29 @@ def faire(t, p):
         elif e == "3d":
             if not os.path.exists(ref):
                 raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
-            modele = registre.verifier("modele3d", plan.get("modele_3d"))
-            glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
-            fait(e, {"glb": glb, "chaine": nom, "modele": modele})
+            ancien = res["etapes"].get("3d") or {}
+            if q.get("dos_seul"):
+                # « Repeindre le dos » : la forme est gardée (pas de carte graphique), seul le dos est repris.
+                if ancien.get("garde"):
+                    raise RuntimeError("ce sujet part d'un modèle existant : son dos n'est pas repeint ici")
+                if ancien.get("archivee") or not os.path.isfile(str(ancien.get("glb") or "")):
+                    raise RuntimeError("pas de modèle 3D dont repeindre le dos : lance d'abord la brique « Modèle 3D »")
+                if ancien.get("perime"):
+                    raise RuntimeError("le modèle 3D est bâti sur l'ancienne image de référence : son dos ne se repeint "
+                                       "pas depuis la nouvelle, refais la brique « Modèle 3D »")
+                glb, nom, modele = ancien["glb"], ancien.get("chaine", ""), ancien.get("modele")
+                if not (ancien.get("dos") or {}).get("avant"):
+                    # Un « modèle du moteur » resté d'une autre version de la brique (version remise en place) n'est
+                    # pas celui de ce modèle : il ne doit pas reprendre sa place.
+                    modele3d._effacer(glb[:-4] + "_avant_dos.glb")
+            else:
+                modele = registre.verifier("modele3d", plan.get("modele_3d"))
+                glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
+            # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant (processeur ; la carte est rendue).
+            # Le réglage de la demande (« Repeindre le dos » : toujours) vaut pour elle seule ; sinon celui du plan.
+            dos = modele3d.resume_dos(modele3d.peindre_dos(glb, modele3d.image_lue(d, ref),
+                                                           q.get("dos") or plan.get("dos")))
+            fait(e, {"glb": glb, "chaine": nom, "modele": modele, "dos": dos, "alertes": dos["alertes"]})
             ecrire(oublier_attente)
         elif e == "parties":
             fait(e, modele3d.decouper(res["etapes"]["3d"]["glb"], d, plan, ref))
@@ -589,7 +609,7 @@ def faire(t, p):
         alertes.append(refus + (" : la 3D n'a pas été lancée (regarde l'image : « Refaire l'image », ou « Lancer la 3D "
                                 "quand même »)" if attente else " : la 3D a été faite quand même, à ta demande"
                                 if "3d" in etapes else ""))
-    for e in ("parties", "squelette"):
+    for e in ("3d", "parties", "squelette"):
         brique = res["etapes"].get(e) or {}
         if not brique.get("perime"):
             alertes += [f"parties : {n}" for n in brique.get("notes") or []] if e == "parties" else \
