@@ -676,6 +676,8 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 		b.set_meta("cle", "formation_" + r[0])
 		b.pressed.connect(func():
 			if rangee == r[0]:
+				# Confirmer la rangée par défaut compte aussi comme un choix (fil principal, « Trouver sa place »).
+				Partie.etat_heros(id)["rangee"] = r[0]
 				return
 			Partie.etat_heros(id)["rangee"] = r[0]
 			Journal.info("Formation : %s passe en %s." % [Partie.nom_heros(id), r[1].to_lower()])
@@ -2889,7 +2891,41 @@ func _note_journal(titre: String, infos: String, notes: Array, finie: bool) -> v
 	_contenu.add_child(_espace(10))
 
 
+## Le fil principal (SUIVI P-72), en tête du journal : l'étape en cours, puis celles déjà faites.
+## Ni marqueur ni distance : seulement ce que le héros a compris de la suite.
+func _journal_principale() -> void:
+	var P2 = load("res://scripts/systeme/principale.gd")
+	if not Partie.drapeaux.get("pacte_fait", false) or P2.etapes().is_empty():
+		return
+	_titre_section("FIL PRINCIPAL · %d / %d" % [P2.nb_faites(), P2.etapes().size()])
+	var e: Dictionary = P2.courante()
+	if e.is_empty():
+		_note_journal("Au bout du fil", "", ["Toutes les étapes sont faites."], true)
+	else:
+		_note_journal(str(e.get("titre", "")), "", [str(e.get("journal", ""))], false)
+		var oui := str(Partie.drapeaux.get("quete_suivie", "")) == "principale"
+		var b := _bouton_ligne("Ne plus afficher à l'écran" if oui else "Afficher à l'écran", "affiché" if oui else "",
+			Charte.couleur("cristal") if oui else Charte.couleur("brume"), func():
+				Partie.drapeaux["quete_suivie"] = "" if oui else "principale"
+				_maj_contenu(),
+			func(): _detail.text = "L'étape en cours s'affiche en exploration, sous la carte. Aucune flèche, aucune distance.")
+		b.set_meta("cle", "suivre_principale")
+		_contenu.add_child(b)
+	var faites: Array = P2.faites()
+	if not faites.is_empty():
+		var noms: PackedStringArray = []
+		for f in faites:
+			noms.append(str(f.get("titre", "")))
+		var l := _label("Fait : " + ", ".join(noms), 13, Charte.couleur("brume"))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.set_meta("principale_faites", faites.size())
+		_contenu.add_child(l)
+	_contenu.add_child(_espace(10))
+	_titre_section("QUÊTES")
+
+
 func _journal_quetes(liste: Array) -> void:
+	_journal_principale()
 	if liste.is_empty():
 		_journal_vide("Aucune quête pour l'instant. Parlez aux gens.")
 		return
