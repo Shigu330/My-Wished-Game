@@ -49,6 +49,42 @@ Chaque onglet propose le choix du modèle. Le modèle **recommandé** est prés�
 2. Vérifier les prérequis : `powershell -ExecutionPolicy Bypass -File installation\installer.ps1 -Verifier`. Le script donne les liens officiels de Python, du pilote NVIDIA, de CUDA 12.8, des Build Tools et de Blender.
 3. Lancer `installer.ps1` sans option. Comptez beaucoup de téléchargements : environ 60 Go de poids.
 
+## Changer de PC (par exemple pour une meilleure carte graphique)
+
+**Sur l'ancien PC**, lancer :
+
+```
+powershell -ExecutionPolicy Bypass -File installation\exporter.ps1 -AvecResultats
+```
+
+Deux archives arrivent sur le Bureau :
+- `atelier_ia_<date>.zip` (quelques Mo) : code, réglages, projets, prompts, validation, catalogues, orientations, squelettes, et un manifeste qui note d'où viennent les chemins ;
+- `atelier_ia_resultats_<date>.zip` (facultative) : images, modèles et sons.
+
+Aucun poids de modèle n'est dans les archives (ils se retéléchargent), et jamais le jeton.
+
+**Sur le nouveau PC :**
+1. Décompresser le dossier `atelier` dans `<base>\local\atelier`.
+2. Régler `base` (et au besoin les autres chemins) dans `config.json`.
+3. Placer le fichier du jeton Hugging Face à l'endroit indiqué par `jeton_hf_fichier`.
+4. Lancer :
+
+```
+powershell -ExecutionPolicy Bypass -File installation\installer.ps1 -Archive atelier_ia_<date>.zip -ArchiveResultats atelier_ia_resultats_<date>.zip
+```
+
+L'installateur :
+- vérifie les prérequis et donne leurs liens officiels ;
+- reprend les réglages et réécrit les chemins de l'ancien PC ;
+- recrée les venvs et recompile les extensions ;
+- retélécharge les poids à leurs révisions figées ;
+- recrée les raccourcis.
+
+**Carte plus puissante :** l'Atelier mesure la VRAM au démarrage (`noyau/materiel.py`).
+- À partir de 20 Go, les modèles d'image tournent entièrement sur la carte, sans déchargement, donc plus vite.
+- Les modèles du registre trop gros pour une carte sont signalés « trop gros pour cette carte ». Ils se débloquent tout seuls sur une carte plus grande ; TRELLIS.2, par exemple, demande 24 Go.
+- Les temps moyens de `modeles.json` se remettent à jour tout seuls après quelques travaux.
+
 ## Pour Claude
 
 Cette section est pour une future session Claude qui doit se servir de l'Atelier sans rien redécouvrir.
