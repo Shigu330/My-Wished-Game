@@ -300,6 +300,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	cible.y = global_position.y
 	if global_position.distance_to(cible) > 0.1:
 		look_at(cible, Vector3.UP, true)  # le PNJ se tourne vers le héros
+	# Fil principal (SUIVI P-72) : tant que l'étape en cours le nomme, le PNJ en dit un mot d'abord.
+	var indice: Array = load("res://scripts/systeme/principale.gd").indice(nom)
+	if not indice.is_empty():
+		boite.ouvrir(nom, PackedStringArray(indice))
+		await boite.termine
 	if not lignes.is_empty():
 		boite.ouvrir(nom, lignes)
 		await boite.termine
