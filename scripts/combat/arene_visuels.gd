@@ -361,10 +361,10 @@ func _fiches(ids: Array) -> Array:
 			id = id.id  # {id} : combattant ordinaire
 		if id is Dictionary:
 			# Bête sauvage : {animal, niveau} → stats de créature de ce niveau.
-			var bete := Creature.nouvelle(id.get("animal", ""))
-			if bete.is_empty() or Creature.animal(id.get("animal", "")).is_empty():
+			if Creature.animal(id.get("animal", "")).is_empty():
 				continue
-			bete.niveau = int(id.get("niveau", 1))
+			# Une bête sauvage connaît toute sa liste jusqu'à son niveau (P-79).
+			var bete := Creature.nouvelle(id.get("animal", ""), int(id.get("niveau", 1)))
 			bete.eveil = str(id.get("eveil", ""))  # « flore » : un individu déjà éveillé
 			Creature.tirer_traits(bete, rng)
 			var fb := Creature.fiche_combat(bete, "", Creature.animal(bete.animal).get("rangee", "avant"))

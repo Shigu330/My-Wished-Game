@@ -53,6 +53,7 @@ const SENS := {
 var _c := {}           # cles (id héros ou "creature_<id>") -> combattant
 var _ordre: Array = [] # [{cle, nom, niveau, creature, id_heros}]
 var _sel := ""
+var _echange := ""     # compétence du répertoire qui attend l'active qu'elle remplace (créature, P-79)
 var _onglet := 0
 var _stat_sel := "pv_max"
 ## Ouverture depuis le menu pause : onglet de départ (nom dans ONGLETS) et sélection d'une créature.
@@ -1408,6 +1409,13 @@ func _onglet_competences() -> void:
 		var droite := ("rangée · " if rangee else "") + ("plus faible que %s · " % Donnees.entree("competences", "competences", plus_forte).get("nom", plus_forte) if plus_forte != "" else "") + _genre_competence(comp)
 		var b := _bouton_ligne(str(comp.get("nom", id)), droite, Color("4c5a66") if rangee else coul.lightened(0.1),
 			func():
+				# Créature : une compétence du répertoire attend sa place, elle prend celle-ci (P-79).
+				if e.creature and _echange != "":
+					var nouvelle := _echange
+					_echange = ""
+					Creature.activer(_c[e.cle].etat, nouvelle, cid)
+					_apres_changement_creature(e, nouvelle)
+					return
 				_basculer_rangee(e, cid)
 				_rafraichir_competences(cid),
 			func(): _detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros)), Infobulle.texture_competence(cid))
@@ -1416,6 +1424,84 @@ func _onglet_competences() -> void:
 		if premier == null:
 			premier = b
 			_detail.text = _texte_competence(comp, e.creature, plus_forte, rangee, cid, str(e.id_heros))
+		if e.creature:
+			_brancher_active(b, e, cid)
+	if e.creature:
+		_repertoire_creature(e)
+
+
+# --- Répertoire et liste de l'espèce (créature, P-79) ---
+
+## Sur une compétence active d'une créature : clic droit ou Suppr la renvoie au répertoire.
+## (Le clic, quand une compétence du répertoire attend sa place, est géré par l'action du bouton.)
+func _brancher_active(b: Button, e: Dictionary, cid: String) -> void:
+	b.gui_input.connect(func(ev):
+		var retirer: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
+			ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_DELETE)
+		if not retirer:
+			return
+		b.accept_event()
+		var etat: Dictionary = _c[e.cle].etat
+		if not Creature.desactiver(etat, cid):
+			_detail.text = "[color=#f29a8f]Il lui faut au moins une compétence active.[/color]"
+		else:
+			_apres_changement_creature(e, cid))
+
+
+func _apres_changement_creature(e: Dictionary, garder: String) -> void:
+	var etat: Dictionary = _c[e.cle].etat
+	var fc := Creature.fiche_combat(etat, str(e.id_heros), Creature.animal(etat.animal).get("rangee", "avant"))
+	_c[e.cle].c = Combattant.creer(fc)
+	_c[e.cle].base = fc
+	_rafraichir_competences(garder)
+
+
+## Répertoire (connues, pas actives) et liste de l'espèce (ce qu'elle apprend, à quel niveau).
+func _repertoire_creature(e: Dictionary) -> void:
+	var etat: Dictionary = _c[e.cle].etat
+	var maxi := int(Creature.reglages().get("max_competences", 6))
+	var gris := Charte.couleur("brume")
+	var reserve: Array = Creature.repertoire(etat).filter(func(x): return not x in etat.competences)
+	_contenu.add_child(_espace(6))
+	_titre_section("RÉPERTOIRE · %d · ACTIVES %d / %d" % [reserve.size(), etat.competences.size(), maxi])
+	var aide := _label("Entrée ou clic : la rendre active (si les %d places sont prises, choisis ensuite l'active qu'elle remplace). Clic droit ou Suppr sur une active : la renvoyer au répertoire. Rien ne s'oublie." % maxi, 13, gris)
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_contenu.add_child(aide)
+	for id in reserve:
+		var cid := str(id)
+		var comp := Donnees.entree("competences", "competences", cid)
+		if comp.is_empty():
+			continue
+		var el := str(comp.get("element", "neutre"))
+		var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
+		var b := _bouton_ligne(str(comp.get("nom", cid)), ("à placer · " if _echange == cid else "") + _genre_competence(comp), coul.darkened(0.15),
+			func():
+				if etat.competences.size() < maxi:
+					Creature.activer(etat, cid)
+					_apres_changement_creature(e, cid)
+				else:
+					_echange = cid
+					_detail.text = "[b]%s[/b] attend sa place : choisis maintenant l'active qu'elle remplace (l'autre retourne au répertoire).\n\n%s" % [str(comp.get("nom", cid)), Infobulle.competence(cid)]
+					_rafraichir_competences(cid),
+			func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid))
+		b.set_meta("cle", "comp_" + cid)
+		_contenu.add_child(b)
+	# La liste de l'espèce : tout est visible d'avance (vrais niveaux, rien de caché).
+	var liste := Creature.liste_apprentissage(str(etat.animal))
+	if liste.is_empty():
+		return
+	_contenu.add_child(_espace(6))
+	_titre_section("LISTE DE L'ESPÈCE · CE QU'ELLE APPREND")
+	for x in liste:
+		var cid := str(x[1])
+		var comp := Donnees.entree("competences", "competences", cid)
+		if comp.is_empty():
+			continue
+		var connue: bool = cid in Creature.repertoire(etat)
+		var el := str(comp.get("element", "neutre"))
+		var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
+		_contenu.add_child(_bouton_ligne("Niv. %d · %s" % [int(x[0]), str(comp.get("nom", cid))], ("connue · " if connue else "") + _genre_competence(comp),
+			coul if connue else Color("6b7884"), func(): pass, func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid)))
 
 
 ## Compétences rangées du personnage choisi (héros : son état ; créature : sa fiche).
@@ -2922,18 +3008,21 @@ func _eveils_obtenus(id: String) -> Array:
 func _codex_competences(id: String, f: Dictionary) -> void:
 	var r := Creature.reglages()
 	var el := str(f.get("affinite", "neutre"))
-	_texte_long("[color=#%s]Une nouvelle compétence tous les %d niveaux, au choix parmi 3 (dont une de son affinité ou de ses éléments si possible). %d au plus ; au-delà, on en remplace une. Chaque compétence apprise donne un point à son élément pour l'éveil.[/color]" % [
-		Charte.couleur("brume").to_html(false), int(r.get("apprendre_tous", 3)), int(r.get("max_competences", 6))], 13)
+	_texte_long("[color=#%s]Chaque espèce apprend sa propre liste, à des niveaux fixes. %d actives au plus ; les autres restent au répertoire et se remettent actives hors combat. Chaque compétence apprise donne un point à son élément pour l'éveil.[/color]" % [
+		Charte.couleur("brume").to_html(false), int(r.get("max_competences", 6))], 13)
+	_titre_section("SA LISTE")
+	for x in Creature.liste_apprentissage(id):
+		_ligne_comp_codex(str(x[1]), "Niv. %d · " % int(x[0]))
 	var toutes := Donnees.table("competences", "competences")
 	var depart: Array = f.get("competences_depart", [])
 	_titre_section("DE DÉPART")
 	for c in depart:
 		_ligne_comp_codex(str(c))
-	_titre_section("AFFINITÉ %s · PROPOSÉES EN PRIORITÉ" % Elements.nom(el).to_upper())
+	_titre_section("AUTRES DE SON AFFINITÉ %s · PAR LES LEÇONS" % Elements.nom(el).to_upper())
 	var autres: Array = []
 	for c in toutes:
 		var cid := str(c)
-		if not toutes[cid].get("creature", false) or cid in depart:
+		if not toutes[cid].get("creature", false) or cid in depart or Creature.liste_apprentissage(id).any(func(x): return x[1] == cid):
 			continue
 		if str(toutes[cid].get("element", "")) == el:
 			_ligne_comp_codex(cid)
@@ -2945,7 +3034,7 @@ func _codex_competences(id: String, f: Dictionary) -> void:
 		_ligne_comp_codex(cid)
 
 
-func _ligne_comp_codex(cid: String) -> void:
+func _ligne_comp_codex(cid: String, avant := "") -> void:
 	var comp := Donnees.entree("competences", "competences", cid)
 	if comp.is_empty():
 		return
@@ -2953,7 +3042,7 @@ func _ligne_comp_codex(cid: String) -> void:
 	var coul := Elements.couleur(el) if el != "neutre" else Charte.couleur("ivoire")
 	var faces: Dictionary = comp.get("faces", {})
 	var droite := _genre_competence(comp) + ("  · Bon / Chaos" if not faces.is_empty() else "")
-	_contenu.add_child(_bouton_ligne(str(comp.get("nom", cid)), droite, coul.lightened(0.1), func(): pass,
+	_contenu.add_child(_bouton_ligne(avant + str(comp.get("nom", cid)), droite, coul.lightened(0.1), func(): pass,
 		func(): _detail.text = Infobulle.competence(cid), Infobulle.texture_competence(cid)))
 
 
