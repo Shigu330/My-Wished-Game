@@ -429,23 +429,142 @@ def test_lanceur_local_lit_la_reponse_du_modele():
     assert vl.commande("x.exe", "m", "p", [], "t", ["-c", 4096])[-2:] == ["-c", "4096"], "options de la fiche"
     consigne = vl.consigne("  Grille.  ", "un renard", "Le fond blanc uni est voulu.")
     assert consigne.startswith("Grille.\n") and "Description demandée : un renard" in consigne
-    assert consigne.index("Contexte : Le fond blanc") < consigne.index('{"ok"')
+    assert consigne.index("Contexte : Le fond blanc") < consigne.index("Méthode") < consigne.index('{"vu"')
     # La réponse arrive après les messages du programme, parfois dans ```json, parfois suivie d'autres accolades.
     sortie = ('llama_model_loader: kv {general.name = x}\nmain: {"note": "ceci est un message"\n'
               'Voici :\n```json\n{"ok": false, "note": 3, "defauts": ["œil manquant", 7], "resume": "Un œil."}\n```\n'
               'llama_perf: {total} = 8 s\n')
     assert vl.verdict_de(sortie) == {"ok": False, "note": 3, "defauts": ["œil manquant", "7"], "resume": "Un œil."}
     # Deux objets : c'est le DERNIER qui porte une note (le modèle se reprend parfois).
-    assert vl.verdict_de('{"note": 2, "ok": false}\npuis\n{"note": 9, "ok": true}')["note"] == 9
-    # Note écrite en texte, hors bornes, ou sans « ok » : ramenée à un verdict propre.
+    assert vl.verdict_de('{"note": 2, "ok": false}\npuis\n{"note": 7, "ok": true}')["note"] == 7
+    # Note écrite en texte, hors bornes, ou sans « ok » : ramenée à un verdict propre (et bornée, P-127).
     assert vl.verdict_de('{"note": "7", "defauts": []}') == {"ok": True, "note": 7, "defauts": [], "resume": ""}
-    assert vl.verdict_de('{"note": 14}')["note"] == 10 and vl.verdict_de('{"note": 6.6}')["note"] == 7
-    assert vl.verdict_de('{"note": 9, "defauts": ["une couture"]}')["ok"] is False, "un défaut sans « ok » : pas ok"
+    assert vl.verdict_de('{"note": -3}')["note"] == 0 and vl.verdict_de('{"note": 6.6}')["note"] == 7
+    assert vl.verdict_de('{"note": 14}')["note"] == vl.PLAFOND_SANS_DEFAUT, "hors bornes puis plafonné"
+    assert vl.verdict_de('{"note": 6, "defauts": ["une couture"]}')["ok"] is False, "un défaut sans « ok » : pas ok"
     # Pas de JSON mais une note écrite : on la prend ; rien du tout : erreur, jamais un verdict inventé.
     assert vl.verdict_de("Je dirais 6/10 pour ce modèle.") == {"ok": False, "note": 6, "defauts": [], "resume": ""}
     for illisible in ("", "Je ne peux pas répondre.", '{"ok": true}', '{"note": true}', '{"note": null}'):
         with pytest.raises(ValueError):
             vl.verdict_de(illisible)
+
+
+def charger_lanceur():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("vl", os.path.join(ATELIER, "vision", "vision_locale.py"))
+    vl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vl)
+    return vl
+
+
+def test_consigne_locale_voir_avant_de_comparer():
+    """P-127 : la consigne demande d'abord ce qui est vu (espèce exacte, parties comptées), SANS la demande, puis la
+    comparaison, et le format met « vu » avant la note : le modèle écrit ce qu'il voit avant de se juger."""
+    vl = charger_lanceur()
+    c = vl.consigne("Grille.", "une chouette effraie")
+    assert c.index("1. Décris ce que tu vois AVANT de lire la demande") < c.index("2. Compare") < c.index("4. Note")
+    assert "espèce exacte" in c and "une espèce voisine est une mauvaise espèce" in c and "comptées" in c
+    j = c[c.index("Réponds"):]
+    assert j.index('"vu"') < j.index('"parties"') < j.index('"espece_conforme"') < j.index('"defauts"') \
+        < j.index('"defauts_graves"') < j.index('"note"') < j.index('"ok"')
+    assert f"sans aucun défaut listé, {vl.PLAFOND_SANS_DEFAUT} au plus" in c and f"{vl.PLAFOND_GRAVE} au plus" in c \
+        and f"mauvaise espèce, {vl.PLAFOND_ESPECE} au" in c, "les bornes dites au modèle sont celles du code"
+
+
+def test_note_locale_bornee_par_ce_que_le_modele_a_ecrit():
+    """P-127 : les quatre cas du PC (local trop indulgent) rejoués avec les réponses du modèle sous la nouvelle
+    consigne : la note est bornée dans le code selon ce qu'il a lui-même vu, à 2 points près de l'API."""
+    vl = charger_lanceur()
+
+    def v(**x):
+        return vl.verdict_de(json.dumps(x, ensure_ascii=False))
+    # Grand-duc demandé comme chouette effraie : API 5. Le modèle dit 10 mais voit un grand-duc.
+    g = v(vu="un grand-duc d'Europe", espece_conforme=False, defauts=[], note=10, ok=True, resume="Superbe.")
+    assert g["note"] == vl.PLAFOND_ESPECE and not g["ok"] and abs(g["note"] - 5) <= 2
+    assert g["defauts"][0].startswith("mauvaise espèce") and "grand-duc" in g["defauts"][0]
+    assert g["note_modele"] == 10 and g["plafond"] == "mauvaise espèce : 10 ramené à 3"
+    assert g["resume"] == "Vu : un grand-duc d'Europe. Superbe." and g["vu"] == "un grand-duc d'Europe"
+    # Fouine presque sans queue : API 4. Le modèle dit 9 et range la queue en défaut grave.
+    f = v(vu="une fouine", parties=["4 pattes", "queue très courte"], espece_conforme=True, defauts=["pelage lisse"],
+          defauts_graves=["queue presque absente"], note=9, ok=True)
+    assert f["note"] == vl.PLAFOND_GRAVE and not f["ok"] and abs(f["note"] - 4) <= 2
+    assert f["defauts"] == ["queue presque absente", "pelage lisse"] and f["parties"][1] == "queue très courte"
+    # Hérisson (API 6) et loutre (API 6) : 10 et 9 sans un mot de critique, ou avec un défaut mineur.
+    h = v(vu="un hérisson", espece_conforme=True, defauts=[], defauts_graves=[], note=10, ok=True)
+    assert h["note"] == vl.PLAFOND_SANS_DEFAUT and h["ok"] and abs(h["note"] - 6) <= 2
+    assert h["plafond"] == "aucun défaut listé : 10 ramené à 8"
+    lo = v(vu="une loutre", espece_conforme=True, defauts=["texture floue sur le dos"], note=9, ok=True)
+    assert lo["note"] == vl.PLAFOND_DEFAUT and abs(lo["note"] - 6) <= 2
+    # Une mauvaise espèce déjà écrite dans les défauts n'est pas répétée ; une note sous la borne n'est pas touchée.
+    d = v(vu="un loup", espece_conforme=False, defauts_graves=["espèce : un loup, pas un renard"], note=2)
+    assert d["defauts"] == ["espèce : un loup, pas un renard"] and d["note"] == 2 and "plafond" not in d
+    # Un défaut grave n'est jamais « ok », même si le modèle le dit.
+    assert not v(defauts_graves=["une patte en trop"], note=5, ok=True)["ok"]
+    # Ancien format (sans « vu ») : la borne « aucun défaut » joue aussi.
+    assert v(note=10, ok=True) == {"ok": True, "note": 8, "defauts": [], "resume": "", "note_modele": 10,
+                                    "plafond": "aucun défaut listé : 10 ramené à 8"}
+
+
+def test_rejouer_les_cas_du_pc(tmp_path):
+    """P-127 : la commande que le PC lance sur `local\\installateurs\\vision\\cas_controle\\` (un dossier par cas :
+    images, description.txt, note_api.txt) dit la note locale, celle de l'API, l'écart, si l'espèce est signalée, et
+    finit en erreur si un cas ne passe pas. Le faux llama.cpp rend la réponse posée dans chaque dossier."""
+    import subprocess
+    import sys
+    cas = tmp_path / "cas_controle"
+    reponses = {
+        "grand_duc": ("une chouette effraie", "5 espece", dict(vu="un grand-duc", espece_conforme=False, note=10)),
+        "fouine": ("une fouine", "4", dict(vu="une fouine", defauts_graves=["queue absente"], note=9)),
+        "herisson": ("un hérisson", "6", dict(vu="un hérisson", espece_conforme=True, defauts=[], note=10)),
+        "loutre": ("une loutre", "6", dict(vu="une loutre", defauts=["dos flou"], note=9)),
+    }
+    for nom, (desc, api, rep) in reponses.items():
+        (cas / nom).mkdir(parents=True)
+        for k in range(2):
+            (cas / nom / f"vue_{k}.png").write_bytes(b"png")
+        (cas / nom / "description.txt").write_text(desc, encoding="utf-8")
+        (cas / nom / "note_api.txt").write_text(api, encoding="utf-8")
+        (cas / nom / "reponse.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+    (cas / "sans_images").mkdir()
+    for f in ("poids", "projecteur"):
+        (tmp_path / (f + ".gguf")).write_bytes(b"GGUF")
+    trace = tmp_path / "trace.jsonl"
+    cmd = [sys.executable, os.path.join(ATELIER, "vision", "vision_locale.py"),
+           "--programme", os.path.join(ATELIER, "tests", "faux_llama.py"), "--poids", str(tmp_path / "poids.gguf"),
+           "--projecteur", str(tmp_path / "projecteur.gguf"), "--cas", str(cas)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, FAUX_LLAMA_TRACE=str(trace)))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "grand_duc : local 3/10 (le modèle disait 10) · API 5 · écart 2 · PASSE" in r.stdout
+    assert "fouine : local 5/10 (le modèle disait 9) · API 4 · écart 1 · PASSE" in r.stdout
+    assert "4 cas sur 4 passent" in r.stdout and "sans_images" not in r.stdout
+    appels = [json.loads(x) for x in trace.read_text(encoding="utf-8").splitlines()]
+    assert len(appels) == 4 and all(len(a["images"]) == 2 for a in appels)
+    assert any("Description demandée : une chouette effraie" in a["texte"] for a in appels)
+    # Un modèle qui voit la mauvaise espèce sans le dire (« espece_conforme » vrai) ne passe pas le cas.
+    (cas / "grand_duc" / "reponse.json").write_text(json.dumps(dict(vu="une chouette", espece_conforme=True,
+                                                                    defauts=["plumage terne"], note=6)), encoding="utf-8")
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 1 and "grand_duc : local 6/10" in r.stdout and "NE PASSE PAS" in r.stdout
+    assert "3 cas sur 4 passent" in r.stdout
+
+
+def test_mauvaise_espece_vue_par_le_modele_local_dans_l_atelier(atelier_neuf, tmp_path):
+    """P-127 de bout en bout : le modèle local voit une autre espèce que la demande et note 10 ; la Galerie montre
+    3/10, la mauvaise espèce en premier défaut et ce qu'il a vu dans le résumé. Un 10 sans critique devient 8."""
+    s = atelier_llama(atelier_neuf, tmp_path).demarrer()
+    regler(s, controle="local")
+    t = attendre_vision(s, s.reussir("image", description="une chouette effraie, mauvaise espèce simulée")["id"],
+                        lambda v: v.get("fait"))
+    v = t["controle"]["vision"]
+    assert v["note"] == 3 and not v["ok"] and v["note_modele"] == 10 and "grand-duc" in v["defauts"][0]
+    assert v["resume"].startswith("Vu : un grand-duc d'Europe") and element(s, v["cle"])["vision_resume"] == "3/10 · 1 défaut"
+    t = attendre_vision(s, s.reussir("image", description="un hérisson, trop indulgent simulé")["id"],
+                        lambda v: v.get("fait"))
+    assert t["controle"]["vision"]["note"] == 8 and t["controle"]["vision"]["ok"]
+    t = attendre_vision(s, s.reussir("image", description="une fouine, défaut grave simulé")["id"],
+                        lambda v: v.get("fait"))
+    v = t["controle"]["vision"]
+    assert v["note"] == 5 and not v["ok"] and v["defauts"][0] == "queue presque absente"
 
 
 def test_le_controle_juge_selon_le_projet(atelier_neuf, tmp_path):
