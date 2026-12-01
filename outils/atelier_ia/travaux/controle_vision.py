@@ -34,9 +34,16 @@ def _systeme():
 
 def regarder(t, p, fiche, images):
     q = t["params"]
+    return regarder_direct(fiche, images, q.get("description", ""), q.get("contexte", ""))
+
+
+def regarder_direct(fiche, images, description="", contexte=""):
+    """Le modèle local regarde ces images maintenant (la carte est prise le temps de la réponse) et rend son verdict.
+    Sert à la demande « controle_vision » et à la boucle « contrôler, corriger, recontrôler » d'un travail en cours."""
+    q = {"description": description, "contexte": contexte}
     with file.carte("vision:" + str(fiche.get("moteur") or "local")):
         if fiche.get("moteur") == "simulation":
-            return simulation.verdict_vision(images, q.get("description", ""))
+            return simulation.verdict_vision(images, description, contexte)
         lanceur = _lanceur()
         chemins, manquants = vision.fichiers_locaux(fiche)
         if manquants:

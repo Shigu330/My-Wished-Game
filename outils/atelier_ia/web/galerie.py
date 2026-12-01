@@ -24,6 +24,7 @@ from noyau import file, projets, registre, simulation, vision
 from noyau.config import C
 from noyau.outils import SANS_FENETRE, dans, lire_json
 from noyau.stockage import ecrire_json, modifier_json
+from travaux import boucle
 
 NUIT = C["nuit"]
 JEU = C["jeu_galerie"]
@@ -223,7 +224,7 @@ def _elements(p):
 
     def ajouter(cle, type_, titre, etage, outil, vignette, glb="", actuel="", reference="", anime=False, audio="",
                 extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone="",
-                archive=None):
+                archive=None, sans_modele="", essais=""):
         v = valid.get(cle, {})
         out.append({"cle": cle, "type": type_, "titre": titre, "etage": etage, "outil": outil,
                     "vignette": "/galerie/vignette?f=" + quote(vignette) if vignette else "", "glb": glb,
@@ -233,7 +234,7 @@ def _elements(p):
                     "orient": orients.get(chemin_de(glb)), "orient_actuel": orients.get(chemin_de(actuel)),
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
                     "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
-                    "archive": archive,
+                    "archive": archive, "sans_modele": sans_modele, "essais": essais,
                     "vision": vus.get(cle) if type_ != "audio" else None,
                     "vision_resume": vision.resume(vus.get(cle)) if type_ != "audio" else "",
                     "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
@@ -246,16 +247,18 @@ def _elements(p):
         # Modèle rangé (noyau/archives.py) : l'élément reste dans la Galerie, avec son image de référence et son
         # avis, sans modèle à montrer ; « 3D archivée, à refaire ».
         archive = e.get("archive") if isinstance(e.get("archive"), dict) else None
-        if not isinstance(f, str) or not (os.path.exists(f) or archive):
+        # Sujet sans modèle (image de référence refusée : la 3D attend l'avis de jonathan) : montré lui aussi.
+        sans = str(e.get("sans_modele") or "")
+        if not isinstance(f, str) or not ((f and os.path.exists(f)) or archive or sans):
             continue
-        if os.path.exists(f):
-            archive = None
+        if f and os.path.exists(f):
+            archive, sans = None, ""
 
         def modele_ou_image(reference):
             """(modèle à montrer, image plein cadre, animé) : le modèle s'il est là, sinon son image de référence."""
-            if archive:
+            if archive or sans:
                 return {"glb": "", "extra": url(reference) if os.path.exists(reference) else "", "anime": False,
-                        "archive": archive}
+                        "archive": archive, "sans_modele": sans}
             return {"glb": url(f), "anime": bool(e.get("anime"))}
         comparer = e.get("comparer") or ""
         if e.get("tout_en_un"):
@@ -264,10 +267,12 @@ def _elements(p):
             et = r.get("etapes", {})
             son = (et.get("sons", {}).get("sons") or [{}])[0].get("fichier", "")
             titre = et.get("carte", {}).get("nom") or (e.get("prompt") or k)[:60]
+            mini = os.path.join(d, "vues", "miniature.png")  # un sujet sans modèle n'en a pas : son image à la place
             ajouter("3d:" + k, "tout-en-un", titre, r.get("plan", {}).get("criteres", {}).get("etage", ""),
-                    e.get("outil", ""), os.path.join(d, "vues", "miniature.png"), actuel=act.get(comparer, ""),
+                    e.get("outil", ""), mini if os.path.exists(mini) else os.path.join(d, "reference.png"),
+                    actuel=act.get(comparer, ""),
                     reference=url(os.path.join(d, "reference.png")), audio=url(son),
-                    **modele_ou_image(os.path.join(d, "reference.png")),
+                    **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume(et.get("image")),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
                     icone=url(et.get("icone", {}).get("icone", "")))

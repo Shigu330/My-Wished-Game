@@ -38,6 +38,50 @@ def image(fichier, largeur=None, hauteur=None):
     return _rapport(m, alertes)
 
 
+# Bords d'une image de référence (SUIVI P-128). La 3D se fait depuis UNE image : un cadre, un décor ou un sol autour
+# du sujet finissent dans le modèle (cas du nain de jonathan, 01/12 : cadre de pierre sombre au lieu du fond blanc).
+BORD_LARGEUR = 0.03      # bande regardée sur chaque côté : 3 % du petit côté de l'image
+BORD_COTE_REFUS = 0.25   # un côté est fautif si plus d'un quart de sa bande n'est pas du fond clair
+BORD_TOTAL_REFUS = 0.15  # l'image est refusée si plus de 15 % de tout le tour n'est pas du fond clair
+NOMS_COTES = {"haut": "du haut", "bas": "du bas", "gauche": "de gauche", "droite": "de droite"}
+
+
+def bords(fichier):
+    """Contrôle sans IA : les bords de l'image sont-ils un fond clair et neutre (blanc, gris très clair) ?
+    Rend {ok, alertes, mesures: {hors_fond, cotes: {haut, bas, gauche, droite}}} ; les parts sont entre 0 et 1.
+    Vu : un cadre, un décor sombre ou coloré, un sol, une ombre portée, un sujet coupé par le bord. Pas vu : un décor
+    très clair (c'est le contrôle par vision qui le signale)."""
+    try:
+        import numpy as np
+        from PIL import Image
+        with Image.open(fichier) as im:
+            a = np.asarray(im.convert("RGBA"), dtype=np.float32) / 255.0
+    except Exception as e:
+        return _rapport({}, [f"image illisible : {type(e).__name__}"])
+    h, w = a.shape[:2]
+    n = max(2, int(round(min(h, w) * BORD_LARGEUR)))
+    rgb = a[..., :3] * a[..., 3:] + (1.0 - a[..., 3:])  # un fond transparent compte comme blanc
+    clair = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)) > 0.70
+    neutre = (rgb.max(axis=2) - rgb.min(axis=2)) < 0.16
+    fond = clair & neutre
+    cotes = {"haut": fond[:n], "bas": fond[-n:], "gauche": fond[:, :n], "droite": fond[:, -n:]}
+    hors = {k: round(float(1.0 - v.mean()), 3) for k, v in cotes.items()}
+    tour = np.ones((h, w), dtype=bool)
+    tour[n:-n, n:-n] = False
+    total = round(float(1.0 - fond[tour].mean()), 3)
+    fautifs = [k for k, v in hors.items() if v > BORD_COTE_REFUS]
+    alertes = []
+    if len(fautifs) >= 2 or (not fautifs and total > BORD_TOTAL_REFUS):
+        alertes.append(f"bords : cadre ou décor autour du sujet ({round(total * 100)} % du tour de l'image n'est pas "
+                       "un fond clair uni)")
+    elif fautifs == ["bas"]:
+        alertes.append(f"bords : sol, ombre ou décor en bas de l'image ({round(hors['bas'] * 100)} % du bord du bas)")
+    elif fautifs:
+        alertes.append(f"bords : le sujet ou un décor touche le bord {NOMS_COTES[fautifs[0]]} "
+                       f"({round(hors[fautifs[0]] * 100)} % de ce bord)")
+    return _rapport({"hors_fond": total, "cotes": hors}, alertes)
+
+
 def lire_glb(fichier):
     """Lit l'en-tête JSON d'un .glb (glTF binaire) ; rend le dictionnaire glTF. Lève ValueError si le fichier n'en
     est pas un."""

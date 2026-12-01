@@ -5,7 +5,7 @@ import shutil
 
 from PIL import Image
 
-from noyau import file, projets, registre, simulation, vision
+from noyau import controle, file, projets, registre, simulation, vision
 from noyau.config import C, python_venv
 from noyau.outils import ecrire_infos, horodate, lancer, lire_json
 from noyau.stockage import ecrire_json, modifier_json
@@ -292,6 +292,24 @@ def au_catalogue(p, ident, glb, q, nom_chaine, moteur, anime, image="", **plus):
     return dst
 
 
+def au_catalogue_sans_modele(p, ident, tout_en_un, raison, prompt="", plan=None):
+    """Sujet Tout-en-un qui n'a pas (encore) de modèle 3D, par exemple parce que son image de référence est refusée :
+    il a quand même sa fiche au catalogue, pour que la Galerie le montre avec son image et la raison. Un sujet qui a
+    déjà un modèle garde sa fiche."""
+    plan = plan or {}
+
+    def poser(c):
+        ancien = c.get(ident)
+        if isinstance(ancien, dict) and not ancien.get("sans_modele"):
+            return
+        c[ident] = {"fichier": "", "sans_modele": str(raison), "categorie": plan.get("categorie") or "creature",
+                    "outil": "Atelier : Tout-en-un", "actuel": "", "hauteur": float(plan.get("hauteur", 1.0)),
+                    "anime": False, "comparer": plan.get("comparer", ""), "version_de": "", "prompt": prompt,
+                    "graine": plan.get("graine"), "chaine": plan.get("modele_3d") or "", "projet": p["id"],
+                    "tout_en_un": tout_en_un}
+    modifier_json(p["catalogue_3d"], {}, poser)
+
+
 def categorie_finition(q):
     return {"decor": "decor", "objet": "objet", "boss": "boss", "legendaire": "legendaire"}.get(q.get("categorie"), "creature")
 
@@ -315,7 +333,9 @@ def faire_modele3d(t, p, progression=None):
     final, nom = file.etape(t, "forme", lambda: forme(moteur, ref, d))
     # Le sens du modèle (où est la tête) se lit sur l'image qui a servi à le faire, détourée si elle existe.
     image_sens = next((x for x in (os.path.join(d, "forme.glb.rgba.png"), ref) if os.path.exists(x)), "")
-    alertes = []
+    # Bords de l'image de référence (P-128) : un cadre, un décor ou un sol finissent dans le modèle. Ici, seulement
+    # une alerte ; la reprise automatique de l'image est dans le Tout-en-un (travaux/boucle.py).
+    alertes = [a.replace("bords : ", "bords de l'image de référence : ", 1) for a in controle.bords(ref)["alertes"]]
     if avec_rig:
         annoncer("squelette")
 

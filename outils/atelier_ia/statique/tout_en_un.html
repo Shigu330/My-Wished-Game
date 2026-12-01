@@ -123,12 +123,17 @@ function blocVersions(b) {
   return vs.length ? `<div class="versions note">Versions précédentes : ${vs.map((v, i) => `<button onclick="remettre('${b}', ${i + 1})" title="${echap(v.date || '')}">v${i + 1}</button>`).join(' ')}</div>` : '';
 }
 const cartes = [];
+// Reprises automatiques de l'image (bords puis contrôle par vision, trois essais au plus) : chaque essai, sa note, ses défauts.
+const ESSAIS = (B.image || {}).essais || [];
+const blocEssais = ESSAIS.length ? `<details ${(B.image.refusee || ESSAIS.length > 1) ? 'open' : ''}><summary class="note">Contrôle automatique : ${ESSAIS.length} essai${ESSAIS.length > 1 ? 's' : ''}${ESSAIS.length > 1 ? `, essai ${B.image.garde} gardé` : ''}</summary>${ESSAIS.map(x => `<div class="note" style="margin:4px 0"><a href="${x.fichier}" target="_blank" style="color:var(--or)">Essai ${x.essai}</a>${x.essai === B.image.garde ? ' (gardé)' : ''} : ${x.ok ? 'accepté' : 'refusé'}${x.note !== null && x.note !== undefined ? ` · ${x.note}/10` : ''} · ${echap(x.controle || '')}${(x.defauts || []).length ? '<br>Défauts : ' + x.defauts.map(echap).join(' ; ') : ''}${(x.consignes || []).length ? `<br>Consignes ajoutées : ${x.consignes.map(echap).join(' ; ')}` : ''}</div>`).join('')}</details>` : '';
+const blocRefus = (B.image || {}).refusee ? `<div class="perime">⚠ ${echap(B.image.refusee)}. La 3D ne part pas toute seule sur cette image.</div><div class="rang"><button onclick="refaire('3d', true)">Lancer la 3D quand même</button></div>` : '';
 cartes.push(['image', 'Image de base', `${(B.image || {}).reference ? `<img src="${B.image.reference}">` : '<div class="note">Pas d’image de base (modèle repris du jeu ?).</div>'}
+  ${blocRefus}${blocEssais}
   <label class="note">Prompt (modifiable)</label><textarea id="p-image" rows="4">${echap((B.prompt || {}).prompt || D.prompt || '')}</textarea>
   <div class="rang"><button onclick="refaire('prompt', false, {prompt: $('p-image').value})">Refaire l'image seule</button>
   <button onclick="refaire('prompt', true, {prompt: $('p-image').value})">Refaire l'image et la suite (3D…)</button></div>`]);
 const st = (B.finition || {}).rapport || {};
-cartes.push(['3d', 'Maillage 3D', `<div class="note">Chaîne : ${echap((B['3d'] || {}).chaine || '?')} ${(B.finition || {}).avant ? `· ${B.finition.avant} triangles avant finition` : ''}</div>
+cartes.push(['3d', 'Maillage 3D', `<div class="note">${B['3d'] ? 'Chaîne : ' + echap(B['3d'].chaine || '?') : 'Pas encore de modèle 3D.'} ${(B.finition || {}).avant ? `· ${B.finition.avant} triangles avant finition` : ''}</div>
   <label class="note">Modèle 3D :</label><select id="m3d">${['spar3d', 'triposg', 'hybride'].map(m => `<option ${m === D.plan.modele_3d ? 'selected' : ''}>${m}</option>`).join('')}</select>
   <div class="rang"><button onclick="refaire('3d', false, {modele_3d: $('m3d').value})">Refaire seule</button><button onclick="refaire('3d', true, {modele_3d: $('m3d').value})">Refaire avec la suite</button></div>`]);
 const P = (B.parties || {}).parties || {};

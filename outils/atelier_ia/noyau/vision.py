@@ -343,8 +343,12 @@ def a_controler(type_, r):
         return False
 
 
-def controler(p, cle, images, description="", contexte="", demande="", reglage=None, force=True, temoins=None):
+def controler(p, cle, images, description="", contexte="", demande="", reglage=None, force=True, temoins=None,
+              direct=None):
     """Contrôle un élément maintenant et range le verdict. Ne lève jamais d'exception.
+    `direct` (fonction(images, description, contexte) -> verdict) : quand le contrôle revient au modèle LOCAL, il
+    tourne tout de suite par cette fonction, dans le travail en cours, au lieu d'attendre son tour dans la file (la
+    boucle « contrôler, corriger, recontrôler » a besoin du verdict pour continuer).
     Rend le verdict : {fait, ok, note, defauts, resume, fournisseur, modele, cout} ou {fait: False, raison, cause}.
     Sans `force`, un élément déjà contrôlé dont les fichiers n'ont pas changé garde son verdict (refaire seulement
     les sons d'un sujet ne repaie pas le contrôle de son modèle)."""
@@ -365,7 +369,8 @@ def controler(p, cle, images, description="", contexte="", demande="", reglage=N
             if c is None:
                 v = {"fait": False, "raison": _credits["raison"], "cause": "module_absent"}
             else:
-                _local.cible = {"projet": p["id"], "cle": cle, "demande": demande, "empreinte": base["empreinte"]}
+                _local.cible = {"projet": p["id"], "cle": cle, "demande": demande, "empreinte": base["empreinte"],
+                                "direct": direct}
                 try:
                     with _verrou_appel:
                         if simulation.active() and reglage == "api":
@@ -396,6 +401,12 @@ def _controle_local(images, description="", usage="", contexte=""):
     cible = getattr(_local, "cible", None)
     if not cible:
         return {"fait": False, "raison": "contrôle local demandé hors de l'Atelier", "cause": "autre"}
+    if cible.get("direct"):
+        try:
+            v = cible["direct"]([str(i) for i in images], description, contexte)
+        except Exception as e:
+            return {"fait": False, "raison": f"contrôle local en erreur : {type(e).__name__} : {e}", "cause": "local_erreur"}
+        return dict(v, fait=True, fournisseur="local", modele=fiche.get("nom") or ident, cout=0.0)
     from . import file
     numero = file.ajouter("controle_vision", "Contrôle par vision : " + cible["cle"],
                           {"images": [str(i) for i in images], "description": description, "contexte": contexte,
