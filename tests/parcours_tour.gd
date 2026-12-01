@@ -18,7 +18,8 @@
 ## le combat est rejoué une fois, puis le mode dieu est activé pour la suite (noté).
 ## Partie neuve en mémoire seulement : sans_sauvegarde, emplacement 9 ; le combat automatique est forcé
 ## dans l'arène (jamais écrit dans options.json) ; les succès ne sont pas écrits (sans_sauvegarde).
-## Code de sortie : 0 si tout est passé (aucun blocage, aucune SCRIPT ERROR, écran de fin affiché), sinon 1.
+## Code de sortie : 0 si tout est passé (aucun blocage, aucune SCRIPT ERROR, écran de fin affiché quand l'étage 7
+## est joué), sinon 1.
 extends SceneTree
 
 const GARDIENS := ["mere_racine", "ondoire", "le_mur", "molosse_de_braise", "haute_aile", "coeur_orage", "ainee"]
@@ -186,7 +187,7 @@ func _derouler() -> void:
 					break
 				await _combat(n, scene, c)
 			await _imprevus(n, scene)
-	if not _hors_temps() and (OS.get_environment("PARCOURS_ETAGES") == "" or "7" in OS.get_environment("PARCOURS_ETAGES")):
+	if not _hors_temps() and fin_attendue(OS.get_environment("PARCOURS_ETAGES")):
 		await _fin()
 	_conclure()
 
@@ -422,6 +423,16 @@ func _fin() -> void:
 	_ecrire("Écran de fin affiché en %.1f s, musique « %s », capture fin_tour.png" % [(Time.get_ticks_msec() - t0) / 1000.0, S.musique_actuelle()])
 
 
+## L'écran de fin n'est attendu que si le parcours joue l'étage 7 (SUIVI P-100, audit AU-26 : un parcours
+## limité à un étage concluait « ÉCHEC » faute d'écran de fin alors que tout était passé).
+static func fin_attendue(etages_choisis: String) -> bool:
+	return etages_choisis == "" or "7" in Array(etages_choisis.split(",", false)).map(func(x): return str(x).strip_edges())
+
+
+static func resultat(nb_blocages: int, nb_scripts: int, fin_voulue: bool, fin_vue: bool) -> bool:
+	return nb_blocages == 0 and nb_scripts == 0 and (fin_vue or not fin_voulue)
+
+
 func _conclure() -> void:
 	_ecrire("Combats : %d (défaites %d, mode dieu %s)" % [resume.size(), defaites, "oui" if mode_dieu else "non"])
 	for r in resume:
@@ -453,8 +464,9 @@ func _conclure() -> void:
 					_ecrire("LOG " + l.strip_edges())
 	if apres_retour_force > 0:
 		_ecrire("%d erreur(s) juste après un retour forcé (non comptées)" % apres_retour_force)
+	var fin_texte := "affiché" if fin_affichee else ("NON affiché" if fin_attendue(OS.get_environment("PARCOURS_ETAGES")) else "non demandé (étage 7 hors parcours)")
 	_ecrire("Bilan : %d blocage(s), %d SCRIPT ERROR, %d ERROR, écran de fin %s, durée %.1f min" % [
-		bloquages, scripts, erreurs, "affiché" if fin_affichee else "NON affiché", (Time.get_ticks_msec() - debut) / 60000.0])
-	var ok := bloquages == 0 and scripts == 0 and fin_affichee
+		bloquages, scripts, erreurs, fin_texte, (Time.get_ticks_msec() - debut) / 60000.0])
+	var ok := resultat(bloquages, scripts, fin_attendue(OS.get_environment("PARCOURS_ETAGES")), fin_affichee)
 	_ecrire("RÉSULTAT : %s" % ("OK" if ok else "ÉCHEC"))
 	quit(0 if ok else 1)
