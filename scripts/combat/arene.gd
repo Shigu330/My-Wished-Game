@@ -672,7 +672,8 @@ func _butin_equipement(elite: bool) -> String:
 		var noms: PackedStringArray = []
 		for id in r.objets:
 			var o := Donnees.entree("objets", "objets", str(id))
-			noms.append("[b]%s[/b] (%s)" % [o.get("nom", id), Butin.nom_rarete(str(o.get("equipement", {}).get("rarete", "commun")))])
+			var Qualite = load("res://scripts/systeme/qualite.gd")
+			noms.append("[b][color=#%s]%s[/color][/b] (%s · ilvl %d)" % [Qualite.hexa(str(id)), o.get("nom", id), Qualite.nom(str(id)), Qualite.ilvl(str(id))])
 		t += "[color=#%s]%s[/color] [color=#%s]· chances : %s%s[/color]" % [C_OR.to_html(false), ", ".join(noms), C_GRIS.to_html(false), ", ".join(jets),
 			(" (dont Persévérance +%d)" % r.perseverance_avant) if r.perseverance_avant > 0 else ""]
 	return t

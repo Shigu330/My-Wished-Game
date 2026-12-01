@@ -24,6 +24,7 @@ const Quetes := preload("res://scripts/systeme/quetes.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Portrait3D := preload("res://scripts/interface/portrait_3d.gd")
 const Infobulle := preload("res://scripts/interface/infobulle.gd")
+const Qualite := preload("res://scripts/systeme/qualite.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 
@@ -1739,8 +1740,10 @@ func _recalculer(id: String) -> void:
 
 
 ## Une ligne cliquable (style des lignes de stats) : texte à gauche, valeur à droite.
-func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callable, survol: Callable, icone: Texture2D = null) -> Button:
+func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callable, survol: Callable, icone: Texture2D = null,
+		texte_bb := "", filet := Color(0, 0, 0, 0)) -> Button:
 	var bt := Button.new()
+	Infobulle.sur_bouton(bt, texte_bb, filet)
 	bt.focus_mode = Control.FOCUS_ALL
 	bt.custom_minimum_size.y = 32
 	var normal := StyleBoxFlat.new()
@@ -2073,13 +2076,14 @@ func _onglet_equipement() -> void:
 		var nom := Voies.nom_piece(o) if o != "" else "—"
 		var perte := o != "" and not Voies.manie(id, o)
 		var emm: String = em
-		var b := _bouton_ligne("%s : %s" % [Voies.NOMS_EMPLACEMENTS[em], nom], ("hors Voie −15 %" if perte else ""),
-			Charte.couleur("ivoire") if o != "" else Charte.couleur("brume"),
+		var b := _bouton_ligne("%s : %s" % [Voies.NOMS_EMPLACEMENTS[em], nom], ("hors Voie −15 %  · " if perte else "") + (("ilvl %d" % Qualite.ilvl(o)) if o != "" else ""),
+			Qualite.couleur(o) if o != "" else Charte.couleur("brume"),
 			func():
 				_emplacement_choisi = emm
 				_maj_contenu(),
 			func(): _detail.text = _texte_piece(id, o) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.",
-			Icones.objet(o) if o != "" else null)
+			Icones.objet(o) if o != "" else null,
+			Infobulle.objet(o, id, em) if o != "" else "", Qualite.couleur(o) if o != "" else Color(0, 0, 0, 0))
 		b.set_meta("cle", "em_" + em)
 		_contenu.add_child(b)
 		if premier == null:
@@ -2104,13 +2108,14 @@ func _equipement_creature() -> void:
 			var oo := str(o)
 			if str(Voies.objet(oo).get("equipement", {}).get("emplacement", "")) != em_c or int(Partie.inventaire[o]) <= 0:
 				continue
-			var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], "", Charte.couleur("ivoire"),
+			var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], "ilvl %d" % Qualite.ilvl(oo), Qualite.couleur(oo),
 				func():
 					Creature.equiper(etat, em_c, oo)
 					_emplacement_choisi = ""
 					_recalculer_creature()
 					_maj_contenu(),
-				func(): _detail.text = "[b]%s[/b]\n%s\n%s" % [Voies.objet(oo).get("nom", oo), Voies.resume_piece(oo) + _texte_charme(oo), Voies.objet(oo).get("desc", "")])
+				func(): _detail.text = "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Qualite.hexa(oo), Voies.objet(oo).get("nom", oo), Voies.resume_piece(oo) + _texte_charme(oo), Voies.objet(oo).get("desc", "")],
+				Icones.objet(oo), Infobulle.objet(oo) + _charme_bb(oo), Qualite.couleur(oo))
 			_contenu.add_child(b)
 			if premier == null:
 				premier = b
@@ -2129,12 +2134,13 @@ func _equipement_creature() -> void:
 		for em in Creature.EMPLACEMENTS:
 			var o := str(Creature.equipement(etat).get(em, ""))
 			var emm: String = em
-			var b := _bouton_ligne("%s : %s" % [Creature.NOMS_EMPLACEMENTS[em], Voies.nom_piece(o) if o != "" else "—"], "",
-				Charte.couleur("ivoire") if o != "" else Charte.couleur("brume"),
+			var b := _bouton_ligne("%s : %s" % [Creature.NOMS_EMPLACEMENTS[em], Voies.nom_piece(o) if o != "" else "—"], ("ilvl %d" % Qualite.ilvl(o)) if o != "" else "",
+				Qualite.couleur(o) if o != "" else Charte.couleur("brume"),
 				func():
 					_emplacement_choisi = emm
 					_maj_contenu(),
-				func(): _detail.text = ("[b]%s[/b]\n%s" % [Voies.objet(o).get("nom", o), Voies.resume_piece(o) + _texte_charme(o)]) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.")
+				func(): _detail.text = ("[b][color=#%s]%s[/color][/b]\n%s" % [Qualite.hexa(o), Voies.objet(o).get("nom", o), Voies.resume_piece(o) + _texte_charme(o)]) if o != "" else "Emplacement vide. Entrée : choisir une pièce du sac.",
+				Icones.objet(o) if o != "" else null, (Infobulle.objet(o) + _charme_bb(o)) if o != "" else "", Qualite.couleur(o) if o != "" else Color(0, 0, 0, 0))
 			_contenu.add_child(b)
 			if premier == null:
 				premier = b
@@ -2155,6 +2161,12 @@ func _texte_charme(o: String) -> String:
 	return (" · " + ", ".join(t)) if not t.is_empty() else ""
 
 
+## Les effets de créature d'un charme, en fin d'infobulle.
+func _charme_bb(o: String) -> String:
+	var t := _texte_charme(o).trim_prefix(" · ")
+	return ("\n[color=#%s]Sur une créature : %s[/color]" % [Charte.couleur("cristal").to_html(false), t]) if t != "" else ""
+
+
 ## Recalcule la fiche de la créature choisie après un changement d'équipement.
 func _recalculer_creature() -> void:
 	var entree := _entree()
@@ -2167,7 +2179,7 @@ func _recalculer_creature() -> void:
 func _texte_piece(id: String, o: String) -> String:
 	var ob := Voies.objet(o)
 	var t := Icones.bb_objet(o, 72)
-	t += "[b][color=#%s]%s[/color][/b]\n%s\n%s" % [Charte.couleur("ivoire").to_html(false), ob.get("nom", o), Voies.resume_piece(o), ob.get("desc", "")]
+	t += "[b][color=#%s]%s[/color][/b] · ilvl %d\n%s\n%s" % [Qualite.hexa(o), Voies.nom_piece(o), Qualite.ilvl(o), Voies.resume_piece(o), ob.get("desc", "")]
 	if not Voies.manie(id, o):
 		t += "\n[color=#f29a8f]Hors de la Voie principale : −15 % des stats de base.[/color]"
 	var pano := str(ob.get("panoplie", ""))
@@ -2197,14 +2209,14 @@ func _liste_pieces(id: String, em: String) -> void:
 			continue
 		var oo := str(o)
 		var deltas := Voies.comparer_sur(id, oo, em)
-		var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], ("hors Voie −15 %" if not Voies.manie(id, oo) else ""),
-			Charte.couleur("ivoire"),
+		var b := _bouton_ligne("%s ×%d" % [Voies.nom_piece(oo), int(Partie.inventaire[o])], ("hors Voie −15 %  · " if not Voies.manie(id, oo) else "") + "ilvl %d" % Qualite.ilvl(oo),
+			Qualite.couleur(oo),
 			func():
 				Voies.equiper(id, em, oo)
 				_recalculer(id)
 				_retour_emplacements(em),
 			func(): _detail.text = _texte_piece(id, oo) + "\nSi tu la portes : " + Voies.texte_deltas(deltas),
-			Icones.objet(oo))
+			Icones.objet(oo), Infobulle.objet(oo, id, em), Qualite.couleur(oo))
 		_contenu.add_child(b)
 		if premier == null:
 			premier = b
@@ -2355,15 +2367,16 @@ func _onglet_sac() -> void:
 		return ra < rb if ra != rb else str(a) < str(b))
 	for id in ids:
 		var o: Dictionary = table.get(id, {})
-		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else "divers")
-		var titre := _label("%s  · %s" % [o.get("nom", id), genre], 16,
-			Charte.couleur("or_pale") if o.get("quete", false) else Charte.couleur("ivoire"))
+		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else ("pièce" if o.has("equipement") else "divers"))
+		var ilvl := Qualite.ilvl(str(id))
+		var titre := _label("%s  · %s%s" % [Voies.nom_piece(str(id)) if o.has("equipement") else o.get("nom", id), genre,
+			("  · ilvl %d" % ilvl) if ilvl >= 0 else ""], 16, Qualite.couleur(str(id)))
 		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		# L'icône peinte de l'objet, à gauche du nom et de la description.
 		var rang := HBoxContainer.new()
 		rang.add_theme_constant_override("separation", 10)
-		rang.add_child(Icones.case_objet(str(id), 48, int(Partie.inventaire[id])))
+		rang.add_child(Icones.case_objet(str(id), 48, int(Partie.inventaire[id]), Infobulle.objet(str(id), hb if hb != "" else _heros_sel())))
 		var textes := VBoxContainer.new()
 		textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		textes.add_theme_constant_override("separation", 2)
