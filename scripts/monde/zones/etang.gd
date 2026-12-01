@@ -3,6 +3,7 @@ extends "res://scripts/monde/zone_base.gd"
 ## Un étang entouré de roseaux, dans la brume. Rainettes et hérons. L'eau qui suinte
 ## du plafond annonce l'étage 2, les Bassins.
 
+const Eau := preload("res://scripts/monde/eau.gd")
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
 const Quetes := preload("res://scripts/systeme/quetes.gd")
@@ -104,12 +105,11 @@ func _etang() -> void:
 	disque.bottom_radius = 1.0
 	disque.height = 0.02
 	disque.radial_segments = 48
-	var mat := StandardMaterial3D.new()
-	# Eau sombre et calme : elle reflète peu le ciel, on devine le fond vaseux.
-	mat.albedo_color = Color(0.10, 0.24, 0.27, 0.9)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.35
-	mat.metallic_specular = 0.35
+	# Eau sombre et calme (on devine le fond vaseux), mais vivante : l'eau animée des étages
+	# (rides lentes, reflets au bord du regard), au lieu d'une surface figée.
+	var mat := Eau.materiau(Color(0.10, 0.24, 0.27, 0.9), Color(0.04, 0.11, 0.12))
+	mat = mat.duplicate()
+	mat.set_shader_parameter("brillance", 0.08)
 	disque.material = mat
 	eau.mesh = disque
 	eau.scale = Vector3(RAYON_EAU.x, 1.0, RAYON_EAU.y)

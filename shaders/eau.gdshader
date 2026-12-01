@@ -7,6 +7,8 @@ uniform vec4 couleur_fond : source_color = vec4(0.04, 0.13, 0.20, 1.0);
 uniform vec4 ecume : source_color = vec4(0.80, 0.93, 0.96, 1.0);
 uniform float vitesse = 1.0;
 uniform float echelle = 1.0;
+// Reflet du ciel : plus bas pour une eau sombre et vaseuse (l'étang), qui sinon pâlit vue de près.
+uniform float brillance = 0.35;
 
 varying vec3 monde;
 
@@ -27,6 +29,6 @@ void fragment() {
 	ALBEDO = c + vec3(0.55, 0.70, 0.78) * fresnel * 0.12;
 	ALPHA = couleur.a;
 	ROUGHNESS = 0.4;
-	SPECULAR = 0.35;
+	SPECULAR = brillance;
 	METALLIC = 0.0;
 }
