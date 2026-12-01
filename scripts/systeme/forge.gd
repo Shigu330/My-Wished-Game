@@ -263,6 +263,70 @@ func _affixe_texte(cle: String, v: float) -> String:
 	return "%s %+d" % [nom, int(round(v))]
 
 
+## Les ingrédients d'un coût, un par ligne : ✓ en vert si on en a assez, ✗ en rouge sinon, avec ce qu'on possède.
+func _lignes_cout(cout: Dictionary) -> String:
+	var t := ""
+	var vert := "9ee6b0"
+	var rouge := "f29a8f"
+	if int(cout.get("eclats", 0)) > 0:
+		var ok := Partie.argent >= int(cout.eclats)
+		t += "[color=#%s]%s %d Éclats[/color] [color=#%s](tu en as %d)[/color]\n" % [vert if ok else rouge, "✓" if ok else "✗", int(cout.eclats),
+			Charte.couleur("brume").to_html(false), Partie.argent]
+	for m in cout.get("materiaux", {}):
+		var a := int(Partie.inventaire.get(m, 0))
+		var ok2 := a >= int(cout.materiaux[m])
+		t += "[color=#%s]%s %d × %s[/color] [color=#%s](tu en as %d)[/color]\n" % [vert if ok2 else rouge, "✓" if ok2 else "✗", int(cout.materiaux[m]),
+			Artisanat.objet(str(m)).get("nom", m), Charte.couleur("brume").to_html(false), a]
+	return t
+
+
+## Avant / après un niveau de forge : ilvl, puis chaque stat de base sur sa ligne, avec l'écart en vert ;
+## et, si un héros la porte, ce que sa fiche y gagne.
+func _avant_apres(id: String, niveau: int) -> String:
+	var eq := Artisanat.equipement(id)
+	var m0 := Artisanat.mult_forge(id)
+	var m1 := Artisanat.mult_pour(id, niveau)
+	var gris := Charte.couleur("brume").to_html(false)
+	var t := "[color=#%s]ilvl[/color] %d → [b]%d[/b]\n" % [gris, Qualite.ilvl(id), Qualite.ilvl(id) - Artisanat.niveau_forge(id) + niveau]
+	for st in eq.get("stats", {}):
+		# Au dixième près : +4 % sur une petite stat se voit quand même (7 → 7,3).
+		var a := snappedf(float(eq.stats[st]) * m0, 0.1)
+		var b := snappedf(float(eq.stats[st]) * m1, 0.1)
+		t += "[color=#%s]%s[/color] %s → [b]%s[/b] %s\n" % [gris, Voies.NOMS_STATS_COURTS.get(st, st), _dixieme(a), _dixieme(b),
+			("[color=#9ee6b0](+%s)[/color]" % _dixieme(b - a)) if b > a else ""]
+	var porteur := _porteur(id)
+	if porteur != "":
+		var etat: Dictionary = Artisanat._etat_rw(id)
+		var garde := int(etat.get("forge", 0))
+		var f0 := Voies.fiche(porteur)
+		etat.forge = niveau
+		var f1 := Voies.fiche(porteur)
+		etat.forge = garde
+		if garde == 0:
+			etat.erase("forge")
+		var deltas := {}
+		for s2 in Voies.STATS:
+			var dl := float(f1.get(s2, 0.0)) - float(f0.get(s2, 0.0))
+			if absf(dl) >= 0.5:
+				deltas[s2] = dl
+		t += "%s, qui la porte : %s\n" % [Partie.nom_heros(porteur), Voies.texte_deltas(deltas) if not deltas.is_empty() else "moins d'un point sur sa fiche"]
+	return t
+
+
+## « 7 », « 7,3 » : un dixième seulement s'il y en a un.
+func _dixieme(v: float) -> String:
+	v = snappedf(v, 0.1)
+	return ("%d" % int(v)) if is_equal_approx(v, roundf(v)) else ("%.1f" % v).replace(".", ",")
+
+
+## Le héros qui porte cette pièce, ou "".
+func _porteur(id: String) -> String:
+	for h in Partie.equipe:
+		if Voies.etat(str(h)).get("equipement", {}).values().has(id):
+			return str(h)
+	return ""
+
+
 func _cout_texte(cout: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if int(cout.get("eclats", 0)) > 0:
@@ -305,14 +369,13 @@ func _montrer(id: String) -> void:
 				if c.get("au_dela", false):
 					t += "[color=#%s]Au-delà du rang (+%d sur %d) : gain réduit, coût qui grimpe à chaque niveau.[/color]\n" % [Charte.couleur("cristal").to_html(false),
 						int(c.niveau) - Artisanat.forge_max_rang(id), int(Artisanat.au_dela().get("niveaux", 5))]
-				t += "[b]Forger +%d[/b] : %s\n→ %s\n\nCoût : %s" % [int(c.niveau), _stats_texte(id, Artisanat.mult_forge(id)),
-					_stats_texte(id, Artisanat.mult_pour(id, int(c.niveau))), _cout_texte(c)]
+				t += "[b]Forger +%d[/b]\n%s\n[b]Coût[/b]\n%s" % [int(c.niveau), _avant_apres(id, int(c.niveau)), _lignes_cout(c)]
 				var m := Artisanat.manque(c)
 				t += "\n" + ("[color=#f29a8f]Il manque : %s.[/color]" % ", ".join(m) if not m.is_empty() else "[color=#9ee6b0]Entrée : forger.[/color]")
 		1:
 			var fixe := Artisanat.affixe_remodelable(id)
 			var c := Artisanat.cout_remodelage(id)
-			t += "Affixe remodelable : %s\nCoût : %s\n" % [(_affixe_texte(fixe, float(af.get(fixe, 0.0))) if fixe != "" else "à choisir (ce sera ensuite toujours le même)"), _cout_texte(c)]
+			t += "Affixe remodelable : %s\n[b]Coût[/b]\n%s" % [(_affixe_texte(fixe, float(af.get(fixe, 0.0))) if fixe != "" else "à choisir (ce sera ensuite toujours le même)"), _lignes_cout(c)]
 			var m := Artisanat.manque(c)
 			t += "[color=#f29a8f]Il manque : %s.[/color]" % ", ".join(m) if not m.is_empty() else "[color=#9ee6b0]Entrée : %s.[/color]" % ("tirer 3 propositions" if fixe != "" else "choisir l'affixe")
 		2:
@@ -378,13 +441,13 @@ func _remplir_recettes() -> void:
 		var res := str(rec.get("resultat", id))
 		var manque := Artisanat.manque(Artisanat.cout_recette(id))
 		var b := _ligne("%s ×%d   ·   %s" % [Artisanat.objet(res).get("nom", res), Artisanat.quantite_recette(id),
-			"possible" if manque.is_empty() else "il manque des ingrédients"], func():
+			"possible" if manque.is_empty() else "il manque %d ingrédient%s" % [manque.size(), "s" if manque.size() > 1 else ""]], func():
 			_sel = id
 			_montrer_recette(id), func():
 			var q := Artisanat.fabriquer(id)
 			if q > 0:
 				Journal.info("Fabriqué : %s ×%d." % [Artisanat.objet(res).get("nom", res), q])
-				_remplir(), manque.size() > 0)
+				_remplir(), manque.size() > 0, res)
 		if premier == null or id == _sel:
 			premier = b
 	if premier:
@@ -393,11 +456,18 @@ func _remplir_recettes() -> void:
 		_detail.text = _aide_onglet()
 
 
+func _premier_heros() -> String:
+	var eq: Array = Partie.equipe_active()
+	return str(eq[0]) if not eq.is_empty() else ""
+
+
 func _montrer_recette(id: String) -> void:
 	var rec := Artisanat.recette(id)
 	var res := str(rec.get("resultat", id))
 	var o := Artisanat.objet(res)
-	var t := "[b]%s ×%d[/b]\n%s\n\nIngrédients : %s" % [o.get("nom", res), Artisanat.quantite_recette(id), o.get("desc", ""), _cout_texte(Artisanat.cout_recette(id))]
+	var t := "[b][color=#%s]%s[/color] ×%d[/b]\n%s\n\n[b]Ingrédients[/b]\n%s" % [Qualite.hexa(res), o.get("nom", res), Artisanat.quantite_recette(id), o.get("desc", ""), _lignes_cout(Artisanat.cout_recette(id))]
+	if o.has("equipement"):
+		t += "\n" + Infobulle.objet(res, _premier_heros()) + "\n"
 	if Artisanat.quantite_recette(id) > int(rec.get("quantite", 1)):
 		t += "\n[color=#%s]L'Alchimiste double le résultat.[/color]" % Charte.couleur("or").to_html(false)
 	var g := str(rec.get("parchemin", "base"))
