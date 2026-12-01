@@ -1,0 +1,6 @@
+Animations des personnages.
+
+fichier | origine | auteur | licence
+UAL1_Standard.glb | Universal Animation Library (Standard), https://quaternius.com | Quaternius | CC0 1.0 (voir License_UAL_Quaternius.txt, copié du paquet)
+License_UAL_Quaternius.txt | licence d'origine du paquet | Quaternius | CC0 1.0
+ual_bone_map.tres | fait pour le jeu (correspondance des os UAL vers les squelettes du jeu) | Pacte de Cendre | à nous

@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import credits_api
+import credits_api.modes
 from credits_api import noyau
 
 
@@ -249,6 +250,95 @@ class TestUsages(Base):
         self.assertIn("Contrôle qualité de l'Atelier IA", t)
         self.assertIn("1.25", t)
         self.assertIn("SIMULATION", t)
+
+
+class TestModes(Base):
+    """P-109 : modes sans crédit (local, auto, manuel, desactive)."""
+
+    def tearDown(self):
+        credits_api.definir_fournisseur_local()
+        super().tearDown()
+
+    def local_ok(self, **kw):
+        self.recu = kw
+        return {"fait": True, "ok": True, "note": 7, "defauts": [], "resume": "local",
+                "modele": "vision-locale"}
+
+    def test_modes_par_defaut(self):
+        b = noyau.charger_bareme()
+        for u in b["usages"].values():
+            self.assertIn(u["mode"], credits_api.modes.MODES)
+        self.assertEqual(b["usages"]["controle_atelier"]["mode"], "auto")
+
+    def test_local_absent(self):
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")], mode="local")
+        self.assertFalse(r["fait"])
+        self.assertEqual(r["raison"], "modèle local non installé")
+
+    def test_local_gratuit_et_memes_arguments(self):
+        credits_api.definir_fournisseur_local(controle_visuel=self.local_ok)
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")], "un cerf", mode="local")
+        self.assertTrue(r["fait"])
+        self.assertEqual((r["fournisseur"], r["cout"], r["modele"]), ("local", 0.0, "vision-locale"))
+        self.assertEqual(self.recu["description"], "un cerf")
+        self.assertEqual(self.recu["usage"], "controle_atelier")
+        self.assertEqual(noyau.lire_journal(), [])
+
+    def test_auto_api_puis_local_quand_enveloppe_vide(self):
+        credits_api.definir_fournisseur_local(controle_visuel=self.local_ok)
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")])
+        self.assertEqual(r["fournisseur"], "api")
+        self.depenser("controle_atelier", 90.0)
+        r = credits_api.controle_visuel([png(self.dossier / "b.png")])
+        self.assertTrue(r["fait"])
+        self.assertEqual(r["fournisseur"], "local")
+        self.assertIn("Plafond", r["raison_api"])
+
+    def test_auto_sans_cle_passe_au_local(self):
+        credits_api.definir_fournisseur_local(traduire_prompt=lambda **kw: {
+            "fait": True, "texte_en": "grey badger", "modele": "texte-local"})
+        r = credits_api.traduire_prompt("un blaireau gris", simulation=False)
+        self.assertEqual((r["fournisseur"], r["texte_en"]), ("local", "grey badger"))
+
+    def test_local_en_file_et_en_erreur(self):
+        credits_api.definir_fournisseur_local(
+            controle_visuel=lambda **kw: {"fait": False, "raison": "en file"})
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")], mode="local")
+        self.assertEqual(r["raison"], "en file")
+
+        def casse(**kw):
+            raise RuntimeError("carte occupée")
+        credits_api.definir_fournisseur_local(controle_visuel=casse)
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")], mode="local")
+        self.assertFalse(r["fait"])
+        self.assertIn("carte occupée", r["raison"])
+
+    def test_mode_api_ne_passe_jamais_au_local(self):
+        credits_api.definir_fournisseur_local(controle_visuel=self.local_ok)
+        self.depenser("controle_atelier", 90.0)
+        r = credits_api.controle_visuel([png(self.dossier / "a.png")], mode="api")
+        self.assertFalse(r["fait"])
+        self.assertEqual(r["cause"], "plafond")
+
+    def test_desactive(self):
+        r = credits_api.traduire_prompt("un loup", mode="desactive")
+        self.assertFalse(r["fait"])
+        self.assertEqual(noyau.lire_journal(), [])
+
+    def test_manuel_aller_retour(self):
+        r = credits_api.controle_visuel([png(self.dossier / "face.png")], "un ours", mode="manuel")
+        self.assertEqual(r["cause"], "manuel")
+        attente = credits_api.lister_manuel()
+        self.assertEqual(len(attente), 1)
+        d = attente[0]
+        self.assertEqual(d["arguments"]["description"], "un ours")
+        self.assertTrue((Path(d["dossier"]) / d["arguments"]["images"][0]).is_file())
+        self.assertEqual(noyau.lire_journal(), [])
+        credits_api.repondre_manuel(r["demande"], {"fait": True, "ok": True, "note": 9,
+                                                   "defauts": [], "resume": "ok"})
+        self.assertEqual(credits_api.lister_manuel(), [])
+        rep = credits_api.reponse_manuelle(r["demande"])
+        self.assertEqual((rep["fournisseur"], rep["cout"], rep["note"]), ("manuel", 0.0, 9))
 
 
 if __name__ == "__main__":

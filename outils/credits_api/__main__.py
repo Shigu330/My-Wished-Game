@@ -5,6 +5,7 @@
     python -m credits_api arret            coupe tous les appels (crée le fichier ARRET)
     python -m credits_api reprise          les réautorise
     python -m credits_api controle IMG...  contrôle visuel d'images (usage controle_atelier)
+    python -m credits_api manuel           demandes mises de côté (mode manuel), à traiter au forfait
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import sys
 
 from . import noyau
 from .appel import appeler
+from .modes import lister_manuel
 from .usages import controle_visuel
 
 
@@ -42,6 +44,11 @@ def main(args: list[str]) -> int:
         print("Crédits API réautorisés (dans les limites du barème).")
     elif commande == "controle":
         print(json.dumps(controle_visuel(args[1:]), ensure_ascii=False, indent=1))
+    elif commande == "manuel":
+        demandes = lister_manuel()
+        print(f"{len(demandes)} demande(s) en attente.")
+        for d in demandes:
+            print(f"  {d['id']}  {d['fonction']}  {d['dossier']}")
     else:
         print(__doc__)
         return 2
