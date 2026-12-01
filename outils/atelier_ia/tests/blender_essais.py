@@ -17,13 +17,17 @@ Commandes :
         --eclairage   : éclairage « cuit » dans la texture (dessus : ventre sombre ; cote : un flanc sombre)
         --parties     : un matériau par partie (corps, yeux, sabots), comme après la découpe
         --normales    : le matériau porte aussi une carte de normales (pour vérifier qu'elle n'est pas repeinte)
-  squelette sortie.glb [--tete -y|+y] [--doubles]
+  squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds]
       Un squelette de quadrupède bâti comme ceux de Quaternius : armature à l'échelle 100 et tournée, maillage
       d'origine attaché, deux animations dont une avec des translations.
         --doubles : chaque animation existe deux fois (« Idle » et « AnimalArmature|Idle »), comme dans le jeu
+        --pieds   : comme le renard et le loup de Quaternius, les pieds sont des os à part (sans parent), animés par
+                    des déplacements : « Walk » lève le pied avant gauche de 0,30. Deux animations de plus :
+                    « Attack » (une seule patte a des clés) et « Couche » (corps et pied droit déplacés tout du long)
   mesurer fichier.glb rapport.json
-      Mesures d'un GLB : objets, matériaux, os (au repos), sommets sans poids, sommets qui ne suivent pas le
-      squelette quand on le déplace, textures (luminance des pixels utilisés), point le plus haut."""
+      Mesures d'un GLB : objets, matériaux, os (au repos), place de chaque os au milieu de chaque animation
+      (« poses » : un os sans clé y vaut sa pose de repos, comme dans le jeu), sommets sans poids, sommets qui ne
+      suivent pas le squelette quand on le déplace, textures (luminance des pixels utilisés), point le plus haut."""
 import json
 import math
 import sys
@@ -281,6 +285,8 @@ def squelette(sortie):
                ("FrontLowerLeg" + cote, "FrontUpperLeg" + cote, (x, -0.45, 0.48), (x, -0.45, 0.0)),
                ("BackUpperLeg" + cote, "Body", (x, 0.45, 0.95), (x, 0.45, 0.48)),
                ("BackLowerLeg" + cote, "BackUpperLeg" + cote, (x, 0.45, 0.48), (x, 0.45, 0.0))]
+        if option("--pieds", False):  # os à part, comme les « IKFrontLeg » de Quaternius
+            OS += [("FrontFoot" + cote, None, (x, -0.45, 0.10), (x, -0.60, 0.02))]
 
     def monde(p):
         return Vector((p[0], p[1] * -sens, p[2]))
@@ -337,10 +343,41 @@ def squelette(sortie):
                 corps_os = arm.pose.bones["Body"]
                 corps_os.location = (0.0, dz, 0.0)
                 corps_os.keyframe_insert("location", frame=image_)
+            if avec_translation and option("--pieds", False):
+                pied = arm.pose.bones["FrontFoot.L"]  # 0,30 dans le monde = 0,003 dans l'armature à l'échelle 100
+                pied.location = (0.0, 0.0, 0.0) if image_ != 10 else tuple(
+                    pied.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.003, 0.0)))
+                pied.keyframe_insert("location", frame=image_)
         piste = arm.animation_data.nla_tracks.new()
         piste.name = nom
         piste.strips.new(nom, 1, action)
         arm.animation_data.action = None
+        for pb in arm.pose.bones:
+            pb.location = (0, 0, 0)
+            pb.rotation_quaternion = (1, 0, 0, 0)
+    if option("--pieds", False):
+        # « Attack » : une seule patte a des clés. « Couche » : le corps et le pied droit sont déplacés tout du long.
+        for nom in ("Attack", "Couche"):
+            action = bpy.data.actions.new(nom)
+            arm.animation_data.action = action
+            for image_ in (1, 10, 20):
+                if nom == "Attack":
+                    pb = arm.pose.bones["FrontUpperLeg.R"]
+                    pb.rotation_mode = "QUATERNION"
+                    pb.rotation_quaternion = Matrix.Rotation(0.4 if image_ == 10 else 0.0, 3, "X").to_quaternion()
+                    pb.keyframe_insert("rotation_quaternion", frame=image_)
+                else:
+                    for os_nom in ("Body", "FrontFoot.R"):
+                        pb = arm.pose.bones[os_nom]
+                        pb.location = tuple(pb.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, -0.004, 0.0)))
+                        pb.keyframe_insert("location", frame=image_)
+            piste = arm.animation_data.nla_tracks.new()
+            piste.name = nom
+            piste.strips.new(nom, 1, action)
+            arm.animation_data.action = None
+            for pb in arm.pose.bones:
+                pb.location = (0, 0, 0)
+                pb.rotation_quaternion = (1, 0, 0, 0)
     if option("--doubles", False):  # comme fox.glb et wolf.glb du jeu : chaque animation en double, avec un préfixe
         for action in list(bpy.data.actions):
             copie = action.copy()
@@ -387,6 +424,26 @@ def mesurer(fichier, rapport):
     for a in armatures:
         for b in a.data.bones:
             r["os"][b.name] = list(a.matrix_world @ b.head_local)
+    # Place de chaque os au milieu de chaque animation (un os sans clé y vaut sa pose de repos, comme dans le jeu).
+    r["poses"] = {}
+    for a in armatures[:1]:
+        a.data.pose_position = "POSE"
+        if a.animation_data is None:
+            a.animation_data_create()
+        for action in sorted(bpy.data.actions, key=lambda x: x.name):
+            for pb in a.pose.bones:
+                pb.location, pb.scale, pb.rotation_quaternion = (0, 0, 0), (1, 1, 1), (1, 0, 0, 0)
+            a.animation_data.action = action
+            if getattr(action, "slots", None) and len(action.slots):
+                a.animation_data.action_slot = action.slots[0]
+            debut, fin = action.frame_range
+            bpy.context.scene.frame_set(int(round((debut + fin) / 2)))
+            r["poses"][action.name] = {pb.name: list(a.matrix_world @ pb.head) for pb in a.pose.bones}
+        for pb in a.pose.bones:
+            pb.location, pb.scale, pb.rotation_quaternion = (0, 0, 0), (1, 1, 1), (1, 0, 0, 0)
+        a.animation_data.action = None
+        a.data.pose_position = "REST"
+    bpy.context.view_layer.update()
 
     # Par matériau : nombre de triangles, centre, boîte, îlots (morceaux d'un seul tenant).
     for o, uvs, c, n, mi in triangles_uv(maillages) or []:
