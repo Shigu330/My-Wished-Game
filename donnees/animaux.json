@@ -1,5 +1,5 @@
 {
-	"_info": "Animaux du Pacte (Bestiaire). affinite : élément naturel (+10 % de puissance, points ×1,25). pente_stats : +0,10 = +10 %. eveils : nom au stade 2 selon l'élément. mythes : le mythe réel derrière chaque éveil et la forme légendaire (récit montré en jeu, source pour les auteurs de mods). Les formes du stade 3 viennent de formes.json.",
+	"_info": "Animaux du Pacte (Bestiaire). affinite : élément naturel (+10 % de puissance, points ×1,25). pente_stats : +0,10 = +10 %. eveils : nom au stade 2 selon l'élément. mythes : le mythe réel derrière chaque éveil et la forme légendaire (récit montré en jeu, source pour les auteurs de mods). Les formes du stade 3 viennent de formes.json. apprend : [[niveau, compétence], …] : ce que l'espèce apprend, à quel niveau (SUIVI P-79) ; une bête capturée ou sauvage connaît toute sa liste jusqu'à son niveau ; un seul soin, celui de son élément.",
 	"animaux": {
 		"renard_roux": {
 			"nom": "Renard roux",
@@ -29,7 +29,8 @@
 			"competences_depart": [
 				"charge",
 				"flammeche"
-			]
+			],
+			"apprend": [[4, "griffe_ardente"], [8, "fonte"], [12, "flamme_interieure"], [16, "griffes"], [20, "coup_de_braise"], [25, "nuee_ardente"], [30, "grondement"], [36, "ruee"]]
 		},
 		"milan_noir": {
 			"nom": "Milan noir",
@@ -59,7 +60,8 @@
 			"competences_depart": [
 				"charge",
 				"flammeche"
-			]
+			],
+			"apprend": [[4, "griffe_ardente"], [8, "fonte"], [12, "flamme_interieure"], [16, "pique"], [20, "coup_de_braise"], [25, "nuee_ardente"], [30, "poussiere_levee"], [36, "coup_d_aile"]]
 		},
 		"taureau": {
 			"nom": "Taureau",
@@ -89,7 +91,8 @@
 			"competences_depart": [
 				"charge",
 				"flammeche"
-			]
+			],
+			"apprend": [[4, "griffe_ardente"], [8, "defier"], [12, "flamme_interieure"], [16, "coup_de_braise"], [20, "garde_rapprochee"], [25, "fonte"], [30, "peau_de_pierre"], [36, "soin_feu"]]
 		},
 		"aigle_royal": {
 			"nom": "Aigle royal",
@@ -119,7 +122,8 @@
 			"competences_depart": [
 				"charge",
 				"rafale"
-			]
+			],
+			"apprend": [[4, "pique"], [8, "poussiere_levee"], [12, "vent_arriere"], [16, "griffes"], [20, "coup_d_aile"], [25, "grand_vent"], [30, "grondement"], [36, "ruee"]]
 		},
 		"martinet_noir": {
 			"nom": "Martinet noir",
@@ -149,7 +153,8 @@
 			"competences_depart": [
 				"charge",
 				"rafale"
-			]
+			],
+			"apprend": [[4, "vent_arriere"], [8, "poussiere_levee"], [12, "pique"], [16, "soin_vent"], [20, "charge_statique"], [25, "grand_vent"], [30, "court_circuit"], [36, "coup_d_aile"]]
 		},
 		"chouette_effraie": {
 			"nom": "Chouette effraie",
@@ -179,7 +184,8 @@
 			"competences_depart": [
 				"charge",
 				"rafale"
-			]
+			],
+			"apprend": [[4, "vent_arriere"], [8, "poussiere_levee"], [12, "pique"], [16, "soin_vent"], [20, "hurlement"], [25, "grand_vent"], [30, "grondement"], [36, "coup_d_aile"]]
 		},
 		"hermine": {
 			"nom": "Hermine",
@@ -209,7 +215,8 @@
 			"competences_depart": [
 				"charge",
 				"eclair"
-			]
+			],
+			"apprend": [[4, "decharge"], [8, "court_circuit"], [12, "charge_statique"], [16, "griffes"], [20, "bond_electrique"], [25, "arc_crepitant"], [30, "grondement"], [36, "ruee"]]
 		},
 		"bouc": {
 			"nom": "Bouc",
@@ -239,7 +246,8 @@
 			"competences_depart": [
 				"charge",
 				"eclair"
-			]
+			],
+			"apprend": [[4, "decharge"], [8, "defier"], [12, "charge_statique"], [16, "bond_electrique"], [20, "garde_rapprochee"], [25, "court_circuit"], [30, "peau_de_pierre"], [36, "soin_foudre"]]
 		},
 		"anguille_electrique": {
 			"nom": "Anguille électrique",
@@ -269,7 +277,8 @@
 			"competences_depart": [
 				"charge",
 				"eclair"
-			]
+			],
+			"apprend": [[4, "decharge"], [8, "court_circuit"], [12, "charge_statique"], [16, "trombe"], [20, "bond_electrique"], [25, "arc_crepitant"], [30, "courant_froid"], [36, "coup_de_queue"]]
 		},
 		"loutre": {
 			"nom": "Loutre",
@@ -299,7 +308,8 @@
 			"competences_depart": [
 				"charge",
 				"onde"
-			]
+			],
+			"apprend": [[4, "voile_d_eau"], [8, "courant_froid"], [12, "trombe"], [16, "soin_eau"], [20, "hurlement"], [25, "ressac"], [30, "grondement"], [36, "coup_de_queue"]]
 		},
 		"rainette": {
 			"nom": "Rainette",
@@ -329,7 +339,8 @@
 			"competences_depart": [
 				"charge",
 				"onde"
-			]
+			],
+			"apprend": [[4, "pluie_douce"], [8, "voile_d_eau"], [12, "trombe"], [16, "courant_froid"], [20, "garde_rapprochee"], [25, "seve_vive"], [30, "ressac"], [36, "coup_de_queue"]]
 		},
 		"heron_cendre": {
 			"nom": "Héron cendré",
@@ -359,7 +370,8 @@
 			"competences_depart": [
 				"charge",
 				"onde"
-			]
+			],
+			"apprend": [[4, "trombe"], [8, "courant_froid"], [12, "voile_d_eau"], [16, "pique"], [20, "coup_de_queue"], [25, "ressac"], [30, "poussiere_levee"], [36, "coup_d_aile"]]
 		},
 		"cerf_elaphe": {
 			"nom": "Cerf élaphe",
@@ -389,7 +401,8 @@
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
-			]
+			],
+			"apprend": [[4, "soin_flore"], [8, "seve_vive"], [12, "epines"], [16, "pollen_lourd"], [20, "garde_rapprochee"], [25, "hurlement"], [30, "pluie_de_graines"], [36, "coup_de_racine"]]
 		},
 		"paresseux": {
 			"nom": "Paresseux",
@@ -419,7 +432,8 @@
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
-			]
+			],
+			"apprend": [[4, "epines"], [8, "defier"], [12, "seve_vive"], [16, "coup_de_racine"], [20, "garde_rapprochee"], [25, "pollen_lourd"], [30, "peau_de_pierre"], [36, "soin_flore"]]
 		},
 		"ecureuil_roux": {
 			"nom": "Écureuil roux",
@@ -449,7 +463,8 @@
 			"competences_depart": [
 				"charge",
 				"fouet_lianes"
-			]
+			],
+			"apprend": [[4, "seve_vive"], [8, "pollen_lourd"], [12, "epines"], [16, "soin_flore"], [20, "vent_arriere"], [25, "pluie_de_graines"], [30, "poussiere_levee"], [36, "coup_de_racine"]]
 		},
 		"tortue": {
 			"nom": "Tortue",
@@ -479,7 +494,8 @@
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
-			]
+			],
+			"apprend": [[4, "coup_de_boutoir"], [8, "defier"], [12, "carapace"], [16, "garde_rapprochee"], [20, "sol_meuble"], [25, "voile_d_eau"], [30, "soin_terre"], [36, "eboulement"]]
 		},
 		"blaireau": {
 			"nom": "Blaireau",
@@ -509,7 +525,8 @@
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
-			]
+			],
+			"apprend": [[4, "coup_de_boutoir"], [8, "sol_meuble"], [12, "peau_de_pierre"], [16, "griffes"], [20, "eboulement"], [25, "grondement"], [30, "ruee"], [36, "hurlement"]]
 		},
 		"pangolin": {
 			"nom": "Pangolin",
@@ -539,7 +556,8 @@
 			"competences_depart": [
 				"charge",
 				"jet_pierre"
-			]
+			],
+			"apprend": [[4, "soin_terre"], [8, "peau_de_pierre"], [12, "coup_de_boutoir"], [16, "sol_meuble"], [20, "garde_rapprochee"], [25, "seve_vive"], [30, "eboulement"], [36, "pollen_lourd"]]
 		},
 		"loup_gris": {
 			"nom": "Loup gris",
@@ -569,7 +587,8 @@
 			"competences_depart": [
 				"charge",
 				"morsure"
-			]
+			],
+			"apprend": [[4, "hurlement"], [8, "grondement"], [12, "griffes"], [16, "soin_faune"], [20, "vent_arriere"], [25, "cri_percant"], [30, "poussiere_levee"], [36, "ruee"]]
 		},
 		"ours_brun": {
 			"nom": "Ours brun",
@@ -599,7 +618,8 @@
 			"competences_depart": [
 				"charge",
 				"morsure"
-			]
+			],
+			"apprend": [[4, "griffes"], [8, "defier"], [12, "hurlement"], [16, "ruee"], [20, "garde_rapprochee"], [25, "grondement"], [30, "peau_de_pierre"], [36, "soin_faune"]]
 		},
 		"sanglier": {
 			"nom": "Sanglier",
@@ -629,7 +649,8 @@
 			"competences_depart": [
 				"charge",
 				"morsure"
-			]
+			],
+			"apprend": [[4, "griffes"], [8, "grondement"], [12, "hurlement"], [16, "jet_pierre"], [20, "ruee"], [25, "cri_percant"], [30, "sol_meuble"], [36, "coup_de_boutoir"]]
 		}
 	}
 }

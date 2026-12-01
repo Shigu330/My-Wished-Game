@@ -232,8 +232,8 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			Sons.jouer("capture" if reussi else "rate")
 			if reussi:
 				cible.enfui = true
-				var etat := Creature.nouvelle(cible.animal)
-				etat.niveau = cible.niveau
+				# Elle connaît toute sa liste jusqu'à son niveau (P-79).
+				var etat := Creature.nouvelle(cible.animal, int(cible.niveau))
 				etat.eveil = cible.eveil
 				etat.traits = cible.traits.duplicate()
 				if cible.variante != "":

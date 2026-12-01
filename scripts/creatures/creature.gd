@@ -4,8 +4,11 @@ extends RefCounted
 ## données (animaux.json, formes.json, creatures.json) : aucune règle n'est en dur
 ## dans les scènes, et un mod peut ajouter un animal qui évoluera tout seul.
 ##
-## État d'une créature : {animal, niveau, xp, competences: [], points: {element: n},
+## État d'une créature : {animal, niveau, xp, competences: [] (les actives, 6 au plus),
+##                        repertoire: [] (tout ce qu'elle connaît), points: {element: n},
 ##                        eveil: "" | element | "neutre", forme: {} (stade 3)}
+## Compétences (SUIVI P-79) : chaque espèce a sa liste (animaux.json › apprend : [[niveau, id], …]).
+## Au niveau prévu, elle apprend la compétence ; ce qui n'est pas actif reste au répertoire.
 
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
@@ -83,12 +86,54 @@ static func dons_echos(c: Dictionary) -> Dictionary:
 
 
 ## Nouvelle créature au niveau 1.
-static func nouvelle(id_animal: String) -> Dictionary:
+## Une créature neuve. « niveau » > 1 (bête capturée ou sauvage) : elle connaît déjà toute sa liste
+## jusqu'à ce niveau, et garde actives les plus récentes.
+static func nouvelle(id_animal: String, niveau := 1) -> Dictionary:
 	var a := animal(id_animal)
-	var c := {"animal": id_animal, "niveau": 1, "xp": 0, "competences": [], "points": {}, "eveil": "", "forme": {}}
+	var c := {"animal": id_animal, "niveau": 1, "xp": 0, "competences": [], "repertoire": [], "points": {}, "eveil": "", "forme": {}}
 	for comp in a.get("competences_depart", ["charge"]):
 		apprendre(c, comp)
+	c.niveau = maxi(1, niveau)
+	rattraper(c)
 	return c
+
+
+## Liste d'apprentissage de l'espèce : [[niveau, id], …], triée par niveau.
+static func liste_apprentissage(id_animal: String) -> Array:
+	var l: Array = []
+	for x in animal(id_animal).get("apprend", []):
+		if x is Array and x.size() >= 2:
+			l.append([int(x[0]), str(x[1])])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	return l
+
+
+## Ce que la créature connaît : ses actives et son répertoire (une ancienne sauvegarde n'a que ses actives).
+static func repertoire(c: Dictionary) -> Array:
+	var r: Array = c.get("repertoire", [])
+	for x in c.get("competences", []):
+		if not x in r:
+			r.append(x)
+	c["repertoire"] = r
+	return r
+
+
+## Les compétences de sa liste jusqu'à son niveau qu'elle ne connaît pas encore : elle les apprend.
+## Si ses places sont prises, la plus ancienne active laisse la place (elle reste au répertoire).
+## Sert à la capture, aux bêtes sauvages et aux anciennes sauvegardes (aucune perte : tout reste connu).
+static func rattraper(c: Dictionary) -> Array:
+	var appris: Array = []
+	if est_unique(c):
+		return appris
+	var maxi := int(reglages().get("max_competences", 6))
+	for x in liste_apprentissage(str(c.animal)):
+		if int(x[0]) > int(c.niveau) or x[1] in repertoire(c):
+			continue
+		if c.competences.size() >= maxi:
+			c.competences.remove_at(0)
+		if apprendre(c, x[1]):
+			appris.append(x[1])
+	return appris
 
 
 # --- Niveaux et expérience ---
@@ -115,22 +160,32 @@ static func monter_niveau(c: Dictionary) -> Array:
 	c.niveau = int(c.niveau) + 1
 	var ev: Array = [{"type": "niveau", "niveau": c.niveau}]
 	ev.append_array(verifier_evolution(c))
-	if int(c.niveau) % int(reglages().get("apprendre_tous", 3)) == 0:
-		ev.append({"type": "apprendre"})
+	# Sa liste dit ce qu'elle apprend à ce niveau (plus aucun tirage au hasard).
+	for x in liste_apprentissage(str(c.animal)):
+		if int(x[0]) == int(c.niveau) and not x[1] in repertoire(c):
+			ev.append({"type": "apprendre", "id": x[1]})
 	return ev
 
 
 # --- Compétences et points d'élément ---
 
+## Apprend une compétence : elle entre au répertoire (et donne ses points d'élément la première fois),
+## et devient active s'il reste une place, ou à la place de « remplacer ».
+## Vrai si elle est nouvelle ou vient d'être activée.
 static func apprendre(c: Dictionary, id_comp: String, remplacer := "") -> bool:
 	var comp := Donnees.entree("competences", "competences", id_comp)
 	if comp.is_empty() or id_comp in c.competences:
 		return false
+	var connue: bool = id_comp in repertoire(c)
 	if remplacer != "" and remplacer in c.competences:
-		c.competences.erase(remplacer)
-	elif c.competences.size() >= int(reglages().get("max_competences", 6)):
+		c.competences[c.competences.find(remplacer)] = id_comp
+	elif c.competences.size() < int(reglages().get("max_competences", 6)):
+		c.competences.append(id_comp)
+	elif connue:
 		return false
-	c.competences.append(id_comp)
+	if connue:
+		return true
+	c.repertoire.append(id_comp)
 	var e: String = comp.get("element", "neutre")
 	if e != "neutre":
 		var poids := float(comp.get("points", 1.0))
@@ -142,29 +197,20 @@ static func apprendre(c: Dictionary, id_comp: String, remplacer := "") -> bool:
 	return true
 
 
-## Compétences que la créature peut apprendre maintenant ; celles de son affinité et
-## de ses éléments sont proposées en premier.
-static func propositions(c: Dictionary, nombre := 3, rng: RandomNumberGenerator = null) -> Array:
-	var toutes := Donnees.table("competences", "competences")
-	var possibles: Array = []
-	for id in toutes:
-		if toutes[id].get("creature", false) and not id in c.competences:
-			possibles.append(id)
-	possibles.sort()
-	if rng == null:
-		rng = RandomNumberGenerator.new()
-	var favoris := [animal(c.animal).get("affinite", "")]
-	favoris.append_array(elements(c))
-	var choix: Array = []
-	# Une proposition dans un élément favori si possible, le reste au hasard.
-	var fav := possibles.filter(func(id): return toutes[id].get("element", "") in favoris)
-	if not fav.is_empty():
-		choix.append(fav[rng.randi_range(0, fav.size() - 1)])
-	while choix.size() < nombre and choix.size() < possibles.size():
-		var id = possibles[rng.randi_range(0, possibles.size() - 1)]
-		if not id in choix:
-			choix.append(id)
-	return choix
+## Active ou retire une compétence du répertoire (hors combat). Rend vrai si quelque chose a changé.
+## « remplacer » : l'active qui laisse sa place quand les 6 places sont prises.
+static func activer(c: Dictionary, id_comp: String, remplacer := "") -> bool:
+	if not id_comp in repertoire(c) or id_comp in c.competences:
+		return false
+	return apprendre(c, id_comp, remplacer)
+
+
+static func desactiver(c: Dictionary, id_comp: String) -> bool:
+	# Il en faut au moins une active.
+	if not id_comp in c.competences or c.competences.size() <= 1:
+		return false
+	c.competences.erase(id_comp)
+	return true
 
 
 ## Part de chaque élément dans les points, triée de la plus grande à la plus petite : [[element, part], …].
