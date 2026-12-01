@@ -207,7 +207,7 @@ def archiver_3d(inventaire, essai=False, remettre=False):
     occupes = dans_la_file()
     date = horodate()
     faits, deja, refus, octets = {}, {}, [], 0
-    compte = {}
+    compte, chemins = {}, []
     for ligne in lignes:
         origine = (ligne.get("chemin_origine") or "").strip().replace("\\", os.sep)
         etat, detail = _decider(ligne, inventaire, occupes, remettre)
@@ -217,12 +217,14 @@ def archiver_3d(inventaire, essai=False, remettre=False):
             if not essai:
                 os.remove(origine)
             faits[_cle(origine)] = detail
+            chemins.append(origine)
         elif etat == "à remettre":
             octets += os.path.getsize(detail)
             if not essai:
                 os.makedirs(os.path.dirname(origine), exist_ok=True)
                 shutil.copy(detail, origine)
             faits[_cle(origine)] = detail
+            chemins.append(origine)
         elif etat in ("déjà retiré", "déjà en place"):
             deja[_cle(origine)] = detail  # une commande interrompue se relance : les marques sont (re)posées
         elif etat != "gardé en place":
@@ -233,11 +235,14 @@ def archiver_3d(inventaire, essai=False, remettre=False):
         touches = _marquer({} if remettre else tous, tous if remettre else {}, date)
     bilan = {"inventaire": os.path.abspath(inventaire), "lignes": len(lignes), "essai": bool(essai),
              "remettre": bool(remettre), "remis" if remettre else "retires": len(faits), "octets": octets,
-             "compte": compte, "refus": refus, "galerie": touches["galerie"], "sujets": touches["sujets"], "date": date}
+             "compte": compte, "refus": refus, "galerie": touches["galerie"], "sujets": touches["sujets"], "date": date,
+             # La liste des chemins retirés (ou remis, ou qui le seraient avec --essai), tels qu'écrits sur le disque
+             # (P-131, vu sur le PC en V34 : le bilan ne donnait que leur nombre).
+             "fichiers": sorted(chemins)}
     if not essai:
         # Trace de ce qui a été fait, à côté des autres fichiers de l'Atelier (qui, quand, quoi : la liste complète).
         trace = os.path.join(C["nuit"], "archivages", f"{'remise' if remettre else 'archivage'}_{date}.json")
         os.makedirs(os.path.dirname(trace), exist_ok=True)
-        ecrire_json(trace, dict(bilan, fichiers=sorted(faits)))
+        ecrire_json(trace, bilan)
         bilan["trace"] = trace
     return bilan

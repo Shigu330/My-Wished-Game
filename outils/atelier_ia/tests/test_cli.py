@@ -109,3 +109,16 @@ def test_avis_de_claude(atelier):
     assert code == 1 and "seul jonathan valide" in err
     code, _, err = atelier.cli("avis", t["cle_galerie"], "--projet", "essais_libres")
     assert code == 2 and "--statut" in err
+
+
+def test_squelette_avec_lacet_et_retourner(atelier, tmp_path):
+    """P-131 : la ligne de commande passe `--lacet` et `--retourner` à une demande de squelette (avant, ils étaient
+    perdus : le sens restait « supposé » et le demi-tour n'était pas fait)."""
+    from noyau import simulation
+    glb = simulation.ecrire_glb(str(tmp_path / "venu_d_ailleurs.glb"))
+    code, r, err = atelier.cli("demande", "squelette", "--glb", glb, "--squelette", "wolf", "--lacet", "90",
+                               "--retourner", "--origine", "page", "--attendre")
+    assert code == 0, err
+    t = r["resultats"][0]
+    assert t["params"]["lacet"] == "90" and t["params"]["retourner"] is True
+    assert t["resultat"]["rig"]["sens"] == {"source": "lacet", "lacet": 90.0, "verifie": True, "retourne": True}

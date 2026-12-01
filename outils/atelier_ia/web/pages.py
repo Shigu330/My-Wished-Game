@@ -209,15 +209,22 @@ def recolorer_partie(ident: str, req: Request, d: dict = Depends(_corps)):
     partie, couleur = str(d.get("partie") or ""), str(d.get("couleur") or "")
     if not re.fullmatch(r"[\w .-]{1,60}", partie) or not re.fullmatch(r"#?[0-9a-fA-F]{6}", couleur):
         raise HTTPException(status_code=400, detail="il faut une partie et une couleur #rrggbb")
-    if simulation.active():
-        return {"ok": True, "simulation": True}
-    script = os.path.join(C["atelier"], "parties", "recolorer_partie.py")
-    with file.processeur():
-        out = lancer([C["blender"], "-b", "--factory-startup", "-P", script, "--", glb, glb, partie, couleur], 300)
-    if "RECOLORE OK" not in out:
-        raise HTTPException(status_code=500, detail=out[-300:])
+    if not simulation.active():
+        script = os.path.join(C["atelier"], "parties", "recolorer_partie.py")
+        with file.processeur():
+            out = lancer([C["blender"], "-b", "--factory-startup", "-P", script, "--", glb, glb, partie, couleur], 300)
+        if "RECOLORE OK" not in out:
+            raise HTTPException(status_code=500, detail=out[-300:])
+    # Le squelette et la finition ont été bâtis sur les parties d'avant : ils gardent l'ancienne couleur tant qu'on ne
+    # les refait pas, la page le dit (P-131).
+    perimes = [e for e in ("squelette", "finition") if isinstance(r["etapes"].get(e), dict)]
+
+    def marquer(r):
+        tout_en_un.marquer_perimes(r, ["parties"])
+    if perimes:  # le modèle final redevient celui des parties, recolorées : la Galerie le montre
+        _recataloguer(p, ident, modifier_json(f, {}, marquer))
     galerie.oublier_cache()
-    return {"ok": True}
+    return dict({"ok": True, "perimees": perimes}, **({"simulation": True} if simulation.active() else {}))
 
 
 @routeur.post("/tout_en_un/{ident}/refaire")
