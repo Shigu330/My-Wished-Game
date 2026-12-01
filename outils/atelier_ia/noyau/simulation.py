@@ -335,6 +335,7 @@ DEFAUT_VISION = "défaut simulé"  # ces mots dans une description : le faux mod
 
 DEFAUT_MINEUR = "petit défaut simulé"  # … un défaut mineur seulement : l'image part quand même en 3D
 MAUVAISE_ESPECE = "espèce simulée fausse"  # … un défaut bloquant, avec une bonne note : l'image est refaite
+FORME_RATEE = "forme simulée ratée"  # … un défaut bloquant sur la forme 3D seulement (pas sur l'image) : autre moteur
 PANNE_VISION = "vision en panne"  # ces mots dans une description : le faux modèle de vision local plante
 
 
@@ -357,8 +358,16 @@ def verdict_vision(images, description="", contexte=""):
         _attendre()
     if PANNE_VISION in str(description):
         raise RuntimeError("panne simulée du modèle de vision local")
-    jusque = re.search(DEFAUT_VISION + r" jusqu'à l'essai (\d+)", str(description))
     essai = re.search(r"essai (\d+) sur \d+", str(contexte))
+    if "forme 3D d'un sujet" in str(contexte):
+        # La forme 3D a ses propres mots : « défaut simulé » ne vaut que pour l'image et le contrôle du résultat.
+        jusque = re.search(FORME_RATEE + r" jusqu'à l'essai (\d+)", str(description))
+        if FORME_RATEE not in str(description) or (jusque and essai and int(essai.group(1)) > int(jusque.group(1))):
+            return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : forme correcte."}
+        return {"ok": False, "note": 3, "defauts": ["[BLOQUANT] pattes arrière fondues en un seul bloc (forme simulée "
+                                                    "ratée)", "[MINEUR] texture un peu floue sur le flanc"],
+                "resume": "Contrôle local simulé : forme ratée."}
+    jusque = re.search(DEFAUT_VISION + r" jusqu'à l'essai (\d+)", str(description))
     if jusque and essai and int(essai.group(1)) > int(jusque.group(1)):
         return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : défaut corrigé."}
     if MAUVAISE_ESPECE in str(description):

@@ -272,7 +272,7 @@ def _elements(p):
                     e.get("outil", ""), mini if os.path.exists(mini) else os.path.join(d, "reference.png"),
                     actuel=act.get(comparer, ""),
                     reference=url(os.path.join(d, "reference.png")), audio=url(son),
-                    **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume(et.get("image")),
+                    **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume_sujet(et),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
                     icone=url(et.get("icone", {}).get("icone", "")))
