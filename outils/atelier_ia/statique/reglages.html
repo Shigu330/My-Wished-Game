@@ -23,7 +23,7 @@ select{background:#323a45;color:var(--texte);border:1px solid var(--trait);borde
 const $ = id => document.getElementById(id);
 const AIDE = {
   controle: "Après chaque génération, un modèle regarde le résultat (l'image, ou les vues du modèle 3D) et note ses défauts. Le verdict s'affiche dans la Galerie. Il ne remplace pas ton avis : toi seul valides.",
-  prompts: "Ta description en français est traduite en anglais avant d'être envoyée au modèle d'image. Éteint au départ : à comparer d'abord sur quelques sujets. Sans crédit, la description part telle quelle, comme aujourd'hui."
+  prompts: "Ta description en français est traduite en anglais avant d'être envoyée au modèle d'image. Éteint au départ : à comparer d'abord sur quelques sujets. Sans crédit, la description part telle quelle, comme aujourd'hui. Les sols, l'icône et les détails des parties ne sont pas traduits."
 };
 function dessiner(d) {
   const z = $('zones'); z.textContent = '';
@@ -38,7 +38,7 @@ function dessiner(d) {
     const c = document.createElement('div'); c.className = 'note';
     const u = (d.credits.usages || {})[k];
     if (!d.credits.module) { c.className = 'note alerte'; c.textContent = 'Crédits API : ' + (d.credits.raison || 'module introuvable') + '.'; }
-    else if (u) c.textContent = `Crédits API de cet usage ce mois-ci : ${u.depense ?? 0} $ dépensés sur ${u.plafond} $ (${u.appels ?? 0} appels). Encore utilisable : ${u.disponible} $` + (u.disponible > u.plafond - (u.depense ?? 0) + 0.005 ? ' (avec la réserve des usages prioritaires).' : '.') + (d.credits.simulation ? ' MODE SIMULATION : rien n\'est réellement dépensé.' : '') + (d.credits.actif === false ? ' Tous les appels sont coupés.' : '');
+    else if (u) c.textContent = `Crédits API de cet usage ce mois-ci : ${u.depense ?? 0} $ dépensés sur ${u.plafond} $ (${u.appels ?? 0} appels). Encore utilisable : ${u.disponible} $` + (u.disponible > u.plafond - (u.depense ?? 0) + 0.005 ? ' (avec la réserve des usages prioritaires).' : '.') + ({manuel: ' Le barème des crédits met cet usage en « manuel » : rien ne part à l\'API, la demande est mise de côté pour une session Claude.', desactive: ' Le barème des crédits désactive cet usage : rien ne part à l\'API.', local: ' Le barème des crédits met cet usage en « local » : rien ne part à l\'API.'}[u.mode_bareme] || '') + (d.credits.simulation ? ' MODE SIMULATION : rien n\'est réellement dépensé.' : '') + (d.credits.actif === false ? ' Tous les appels sont coupés.' : '');
     s.appendChild(c);
     z.appendChild(s);
   });

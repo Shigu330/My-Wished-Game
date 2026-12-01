@@ -18,8 +18,9 @@ from conftest import ATELIER, DEPOT, Refus
 LOUP = {"nature": "animal", "mouvement": "quadrupede", "taille": "moyen", "description": "un loup gris"}
 
 
-def attendre_vision(s, ident, pret=lambda v: True, delai=30):
-    """La demande une fois son verdict de vision arrivé (il arrive APRÈS la fin de la demande, à part)."""
+def attendre_vision(s, ident, pret=lambda v: not v.get("en_attente"), delai=30):
+    """La demande une fois son verdict de vision arrivé (il arrive APRÈS la fin de la demande, à part ; d'ici là
+    la demande porte la marque « contrôle en cours »)."""
     limite = time.time() + delai
     while True:
         t = s.appel("GET", f"/api/demandes/{ident}")
@@ -41,12 +42,13 @@ def element(s, cle):
     return next(e for e in s.appel("GET", "/api/galerie") if e["cle"] == cle)
 
 
-def bareme_vide(dossier, usage="controle_atelier"):
-    """Un barème où l'enveloppe de cet usage est vide (et sans réserve) : comme en fin de mois."""
+def bareme_vide(dossier, usage="controle_atelier", **change):
+    """Un barème où l'enveloppe de cet usage est vide (et sans réserve) : comme en fin de mois. Avec `change`,
+    l'enveloppe reste pleine et seul ce champ de l'usage change (mode="manuel"…)."""
     with open(os.path.join(DEPOT, "outils", "credits_api", "bareme.json"), encoding="utf-8") as f:
         b = json.load(f)
     b["reserve"] = 0
-    b["usages"][usage].update(plafond=0, prioritaire=False)
+    b["usages"][usage].update(change or dict(plafond=0, prioritaire=False))
     chemin = os.path.join(dossier, "bareme_vide.json")
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump(b, f)
@@ -128,7 +130,10 @@ def test_empreinte_par_le_contenu_pas_par_la_date(tmp_path):
     assert vision._empreinte([str(a)]) == avant, "même contenu, autre date : même empreinte"
     a.write_bytes(b"une autre vue")
     assert vision._empreinte([str(a)]) != avant
-    assert vision._empreinte([str(tmp_path / "absente.png")]) == "absente.png:absent"
+    assert vision._empreinte([str(tmp_path / "absente.png")]) == "absent"
+    copie = tmp_path / "copie_sous_un_autre_nom.png"
+    copie.write_bytes(a.read_bytes())
+    assert vision._empreinte([str(copie)]) == vision._empreinte([str(a)]), "la Galerie montre une copie du modèle"
     glb, ref = tmp_path / "m.glb", tmp_path / "reference.png"
     glb.write_bytes(b"glb"), ref.write_bytes(b"ref")
     r = {"cle": "3d:m", "glb": str(glb), "reference": str(ref)}
@@ -166,7 +171,7 @@ def test_controle_vision_reserve_a_l_atelier(atelier):
 
 def test_pages_reglages_et_galerie(atelier):
     page = atelier.page("/reglages")
-    assert "/api/reglages" in page and "SIMULATION" in page.upper()
+    assert "/api/reglages" in page and "MODE SIMULATION : aucun modèle" in page, "le bandeau rouge est sur la page"
     assert "/reglages" in atelier.page("/")
     galerie = atelier.page("/galerie")
     assert "f-defauts" in galerie and "/api/controles" in galerie
@@ -202,28 +207,61 @@ def test_changer_les_reglages(atelier_neuf):
 
 # ------------------------------------------------------------------ réglage « local »
 def test_modele_local_par_la_file_apres_les_travaux(atelier_neuf):
-    """Le modèle local tient la carte graphique : son contrôle est une demande de la file, servie après tout le
-    reste, et jamais en même temps qu'une génération."""
-    s = atelier_neuf(delai=0.4, simulation_vision_locale=True).demarrer()
+    """Le modèle local tient la carte graphique : son contrôle est une demande de la file, servie après tout ce qui
+    attend, et jamais en même temps qu'une génération."""
+    s = atelier_neuf(delai=1.2, simulation_vision_locale=True).demarrer()
     assert s.appel("GET", "/api/reglages")["local"]["disponible"]
     regler(s, controle="local")
-    ids = [s.demander("image", attendre=False, description=f"un oiseau n° {i}")["id"] for i in range(3)]
-    finis = [attendre_vision(s, i, lambda v: v.get("fait")) for i in ids]
+    a = s.demander("image", attendre=False, description="un oiseau n° 1")["id"]
+    b = s.demander("image", attendre=False, description="un oiseau n° 2")["id"]
+    s.attendre(a)  # l'image 2 tient maintenant la carte, et le contrôle de l'image 1 se met à l'attendre
+    limite = time.time() + 20
+    while not [t for t in s.appel("GET", "/api/file") if t["type"] == "controle_vision"]:
+        assert time.time() < limite, "le contrôle de la première image n'a pas été mis dans la file"
+        time.sleep(0.02)
+    # Un son demandé par un lot, APRÈS le contrôle, et qui n'a pas le modèle chargé pour lui : seule la priorité
+    # (« Atelier » après tout le reste) le fait passer devant le contrôle.
+    son = s.demander("bruitage", attendre=False, description="une cloche", origine="lot")["id"]
+    finis = [attendre_vision(s, i, lambda v: v.get("fait")) for i in (a, b)]
     for t in finis:
         v = t["controle"]["vision"]
         assert v["ok"] and v["fournisseur"] == "local" and v["cout"] == 0 and v["modele"] == "vision simulée"
         assert element(s, v["cle"])["vision_resume"] == "8/10"
     file = {t["id"]: t for t in s.appel("GET", "/api/file")}
     controles = [t for t in file.values() if t["type"] == "controle_vision"]
-    assert len(controles) == 3 and all(t["origine"] == "Atelier" and t["etat"] == "fini" for t in controles)
-    assert {t["params"]["pour"] for t in controles} == set(ids)
-    # Après les travaux : le premier contrôle n'a eu la carte qu'une fois la dernière image demandée passée (les
-    # trois images attendaient déjà la carte ; avec une priorité égale, il se serait glissé entre deux images).
-    assert min(t["fin"] for t in controles) >= max(file[i]["fin"] for i in ids)
+    assert len(controles) == 2 and all(t["origine"] == "Atelier" and t["etat"] == "fini" for t in controles)
+    assert {t["params"]["pour"] for t in controles} == {a, b}
+    assert min(t["fin"] for t in controles) >= s.attendre(son)["fin"], "le son du lot est passé avant les contrôles"
     # Une seule utilisation de la carte à la fois, contrôles compris (mesuré dans les faux moteurs).
     carte = s.appel("GET", "/api/sante")["simulation_carte"]
     assert carte["max"] == 1, "le modèle de vision et une génération ne tiennent jamais la carte ensemble"
     assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0, "aucun crédit dépensé"
+
+
+def test_controle_local_rate_dit_pourquoi(atelier_neuf):
+    """Un contrôle local en panne ou annulé ne laisse pas l'élément « en file » pour toujours."""
+    s = atelier_neuf(delai=1.0, simulation_vision_locale=True).demarrer()
+    regler(s, controle="local")
+    # En panne : le faux modèle de vision plante.
+    t = attendre_vision(s, s.reussir("image", description="un geai, vision en panne")["id"],
+                        lambda v: v.get("cause") == "local_erreur")
+    v = t["controle"]["vision"]
+    assert not v["fait"] and "contrôle local en échec" in v["raison"] and "panne simulée" in v["raison"]
+    assert t["controle"]["ok"] and element(s, v["cle"])["vision_resume"].startswith("non contrôlé : contrôle local en échec")
+    # Annulé pendant qu'il attendait la carte (une autre image la tient).
+    a = s.demander("image", attendre=False, description="une pie")["id"]
+    s.demander("image", attendre=False, description="un merle")
+    s.attendre(a)
+    limite = time.time() + 20
+    while True:
+        attente = [x for x in s.appel("GET", "/api/file") if x["type"] == "controle_vision" and x["params"]["pour"] == a]
+        if attente:
+            break
+        assert time.time() < limite
+        time.sleep(0.02)
+    s.appel("DELETE", f"/api/demandes/{attente[0]['id']}")
+    t = attendre_vision(s, a, lambda v: v.get("cause") == "local_erreur")
+    assert "contrôle local annulé" in t["controle"]["vision"]["raison"] and attente[0]["id"] in t["controle"]["vision"]["raison"]
 
 
 def test_defaut_vu_signale_partout(atelier_neuf):
@@ -286,6 +324,100 @@ def test_enveloppe_vide_sans_modele_local(atelier_neuf, tmp_path):
     assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0
 
 
+def test_le_bareme_de_jonathan_l_emporte_sur_le_reglage(atelier_neuf, tmp_path):
+    """Usage mis en « manuel » dans le barème (passage au forfait) : le réglage « API » de l'Atelier ne le remplace
+    pas, rien ne part à l'API."""
+    s = atelier_neuf()
+    s.env["CREDITS_API_BAREME"] = bareme_vide(str(tmp_path), mode="manuel")
+    s.demarrer()
+    e = s.appel("GET", "/api/reglages")
+    assert e["reglages"]["controle"] == "api" and e["credits"]["usages"]["controle"]["mode_bareme"] == "manuel"
+    t = attendre_vision(s, s.reussir("image", description="un putois")["id"])
+    v = t["controle"]["vision"]
+    assert not v["fait"] and v["cause"] == "manuel", v
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0
+
+
+def test_simulation_des_credits_imposee(atelier_neuf):
+    """Une variable déjà posée sur la machine ne rend pas l'appel réel pendant un essai en simulation."""
+    s = atelier_neuf()
+    s.env["CREDITS_API_SIMULATION"] = "0"
+    s.env["CREDITS_API_DOSSIER"] = os.path.join(s.dossier, "ailleurs")
+    s.demarrer()
+    t = attendre_vision(s, s.reussir("image", description="une fouine")["id"])
+    assert t["controle"]["vision"]["fait"] and t["controle"]["vision"]["fournisseur"] == "api"
+    assert s.appel("GET", "/api/reglages")["credits"]["simulation"]
+    assert os.path.isdir(os.path.join(s.projets, "credits_simulation")) and not os.path.exists(
+        os.path.join(s.dossier, "ailleurs"))
+
+
+# ------------------------------------------------------------------ arrêts, verdicts gardés
+def test_controle_coupe_par_un_arret_brutal_repris_au_demarrage(atelier_neuf):
+    s = atelier_neuf()
+    s.env["ATELIER_SIMULATION_DELAI_CONTROLE"] = "30"  # le contrôle n'aura pas le temps de finir
+    s.demarrer()
+    t = s.reussir("image", description="une hermine")
+    assert t["controle"]["vision"] == {"fait": False, "en_attente": True, "raison": "contrôle par vision en cours"}
+    s.tuer()
+    del s.env["ATELIER_SIMULATION_DELAI_CONTROLE"]
+    s.demarrer()
+    v = attendre_vision(s, t["id"])["controle"]["vision"]
+    assert v["fait"] and v["demande"] == t["id"], "le contrôle coupé est reparti tout seul au démarrage"
+    assert element(s, v["cle"])["vision_resume"] == "8/10"
+
+
+def test_arret_propre_attend_le_controle_parti(atelier_neuf):
+    s = atelier_neuf()
+    s.env["ATELIER_SIMULATION_DELAI_CONTROLE"] = "1.5"
+    s.demarrer()
+    t = s.reussir("image", description="un loir")
+    s.appel("POST", "/api/arret", {"mode": "apres"})
+    assert s.attendre_arret(40) == 0
+    with open(os.path.join(s.nuit, "controles.json"), encoding="utf-8") as f:  # à côté des avis du projet
+        assert [v["fait"] for v in json.load(f).values()] == [True], "le verdict est rangé avant la sortie"
+    s.demarrer()
+    assert attendre_vision(s, t["id"])["controle"]["vision"]["fait"]
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 1, "contrôlé une seule fois"
+
+
+def test_ligne_de_commande_attend_le_verdict(atelier_neuf):
+    """« --attendre » rend la demande avec sa note, pas seulement « contrôle en cours »."""
+    s = atelier_neuf()
+    s.env["ATELIER_SIMULATION_DELAI_CONTROLE"] = "1.0"
+    s.demarrer()
+    code, sortie, erreur = s.cli("demande", "image", "--description", "une martre", "--attendre")
+    vision = sortie["resultats"][0]["controle"]["vision"]
+    assert code == 0 and vision["fait"] and vision["note"] == 8, sortie
+    assert "contrôle par vision en cours" in erreur
+
+
+def test_un_verdict_paye_n_est_pas_ecrase(atelier_neuf):
+    s = atelier_neuf().demarrer()
+    t = attendre_vision(s, s.reussir("tout_en_un", criteres=LOUP)["id"])
+    cle, ident = t["controle"]["vision"]["cle"], t["resultat"]["cle"][3:]
+    appels = lambda: s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
+    assert appels() == 1
+    # Nouveau regard demandé : payé une fois, et la demande d'origine porte le nouveau verdict.
+    v = s.clic("/api/controles", {"cle": cle})
+    assert v["fait"] and v["demande"] == "" and appels() == 2
+    assert s.appel("GET", f"/api/demandes/{t['id']}")["controle"]["vision"]["demande"] == ""
+    # Ce nouveau regard range la même empreinte que le contrôle automatique : refaire les sons ne repaie pas.
+    attendre_vision(s, s.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)["id"])
+    assert appels() == 2
+    # Réglage désactivé : ni un passage suivant ni le bouton n'effacent la note déjà payée.
+    regler(s, controle="desactive")
+    t2 = s.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)
+    time.sleep(0.5)
+    assert "en_attente" not in (s.appel("GET", f"/api/demandes/{t2['id']}")["controle"].get("vision") or {})
+    assert element(s, cle)["vision"]["fait"] and element(s, cle)["vision_resume"] == "8/10"
+    v = s.clic("/api/controles", {"cle": cle})
+    assert v["fait"] and v["note"] == 8 and v["dernier_essai"]["cause"] == "desactive"
+    assert element(s, cle)["vision_resume"] == "8/10" and appels() == 2
+    # L'origine « Atelier » reste réservée, aussi par la route « Tout-en-un depuis un élément ».
+    r = s.appel("POST", "/api/tout_en_un/depuis", {"cle": cle, "etapes": ["sons"], "origine": "Atelier"})
+    assert s.attendre(r["id"])["origine"] == "Claude"
+
+
 # ------------------------------------------------------------------ descriptions traduites
 def test_traduction_des_descriptions(atelier_neuf):
     s = atelier_neuf().demarrer()
@@ -314,6 +446,16 @@ def test_traduction_des_descriptions(atelier_neuf):
         assert json.load(f)["etapes"]["prompt"]["prompt"].startswith("simulated subject, ")
     t = s.reussir("image", brut=True, params={"prompt_brut": "a red fox, studio light", "description": "renard"})
     assert t["resultat"]["prompt"] == "a red fox, studio light"
+    # La traduction se fait dans le travail, pas dans la requête : une demande refusée ne coûte rien, et un
+    # modèle 3D traduit lui aussi son sujet.
+    avant = s.appel("GET", "/api/reglages")["credits"]["usages"]["prompts"]["appels"]
+    with pytest.raises(Refus):
+        s.demander("image", description="une salamandre jamais vue", categorie="creature", nombre=99)
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["prompts"]["appels"] == avant
+    attendu = s.demander("modele3d", attendre=False, description="un triton crêté")
+    assert s.appel("GET", f"/api/demandes/{attendu['id']}")["params"]["prompt_brut"].startswith("un triton crêté")
+    assert s.attendre(attendu["id"])["resultat"]["prompt"].startswith("simulated subject, ")
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["prompts"]["appels"] == avant + 1
 
 
 def test_traduction_sans_credit_la_description_part_telle_quelle(atelier_neuf, tmp_path):
@@ -333,11 +475,66 @@ def test_verdict_en_file_ne_remplace_pas_le_verdict_rendu(tmp_path):
     rendu = vision.noter(p, "image:a.png", {"fait": True, "ok": True, "note": 7, "defauts": [], "demande_controle": "c1"})
     garde = vision.noter(p, "image:a.png", {"fait": False, "raison": "en file", "cause": "en_file", "en_file": "c1"})
     assert garde["fait"] and garde["note"] == 7 and vision.controles(p)["image:a.png"]["note"] == rendu["note"]
-    # L'annonce d'un NOUVEAU contrôle, elle, remplace l'ancien verdict.
-    garde = vision.noter(p, "image:a.png", {"fait": False, "raison": "en file", "cause": "en_file", "en_file": "c2"})
+    # L'annonce d'un NOUVEAU contrôle remplace l'ancien verdict si les fichiers ont changé…
+    garde = vision.noter(p, "image:a.png", {"fait": False, "raison": "en file", "cause": "en_file", "en_file": "c2",
+                                            "empreinte": "autre"})
     assert not garde["fait"] and vision.resume(garde) == "non contrôlé : en file"
+    # … mais sur des fichiers inchangés, un « non contrôlé » n'efface jamais une note rendue.
+    vision.noter(p, "image:b.png", {"fait": True, "ok": False, "note": 3, "defauts": ["x"], "empreinte": "e1"})
+    garde = vision.noter(p, "image:b.png", {"fait": False, "raison": "enveloppe vide", "cause": "plafond", "empreinte": "e1"})
+    assert garde["fait"] and garde["note"] == 3 and garde["dernier_essai"]["cause"] == "plafond"
     assert vision.resume(None) == "non contrôlé"
     assert vision.resume({"fait": True, "note": 3, "defauts": ["a", "b"]}) == "3/10 · 2 défauts"
+
+
+def test_un_appel_payant_a_la_fois(tmp_path, monkeypatch):
+    """Le module des crédits vérifie le plafond avant l'appel et note la dépense après : des contrôles lancés en même
+    temps passeraient tous la vérification. L'Atelier n'en laisse partir qu'un à la fois."""
+    import threading
+
+    from noyau import vision
+    vus = {"ensemble": 0, "max": 0}
+    verrou = threading.Lock()
+
+    class FauxCredits:
+        class modes:
+            mode_de = staticmethod(lambda usage, mode=None: "auto")
+
+        @staticmethod
+        def controle_visuel(images, description="", **k):
+            with verrou:
+                vus["ensemble"] += 1
+                vus["max"] = max(vus["max"], vus["ensemble"])
+            time.sleep(0.05)
+            with verrou:
+                vus["ensemble"] -= 1
+            return {"fait": True, "ok": True, "note": 9, "defauts": [], "resume": "", "cout": 0.01, "fournisseur": "api"}
+
+    monkeypatch.setattr(vision, "credits", lambda: FauxCredits)
+    image = tmp_path / "a.png"
+    image.write_bytes(b"x")
+    p = {"id": "essai", "validation": str(tmp_path / "validation.json")}
+    fils = [threading.Thread(target=vision.controler, args=(p, f"image:{i}.png", [str(image)]), kwargs={"reglage": "api"})
+            for i in range(6)]
+    for fil in fils:
+        fil.start()
+    for fil in fils:
+        fil.join(20)
+    assert vus["max"] == 1 and len(vision.controles(p)) == 6
+
+
+def test_le_sujet_montre_au_controle(tmp_path):
+    """Le contrôle compare le résultat à ce qui était demandé, pas à un nom de fichier."""
+    from noyau import vision
+    assert vision._sujet({"params": {"description": "un renard roux"}}) == "un renard roux"
+    assert vision._sujet({"params": {"description": "2026-12-01_10-00_7.png", "prompt_brut": "un renard roux, assis",
+                                     "version_de": "image:2026-12-01_10-00_7.png"}}) == "un renard roux, assis"
+    fiche = tmp_path / "resultat.json"
+    fiche.write_text(json.dumps({"plan": {"criteres": {"description": "un loup gris"}}}), encoding="utf-8")
+    reprise = {"titre": "tout_x (refaire sons)", "params": {"reprendre": "tout_x", "etapes": ["sons"]},
+               "resultat": {"resultat": str(fiche), "cle": "3d:tout_x"}}
+    assert vision._sujet(reprise) == "un loup gris"
+    assert vision._sujet({"titre": "sans rien", "params": {}}) == "sans rien"
 
 
 def test_quoi_regarder_selon_le_resultat(tmp_path):
@@ -367,7 +564,9 @@ def test_aucun_appel_a_l_api_hors_du_module_des_credits():
     test ne se trouve pas lui-même)."""
     interdits = [re.compile(m, re.I) for m in (
         "api\\." + "anthropic" + "\\.com", "x-api" + "-key", "ANTHROPIC" + "_API_KEY", "sk-" + "ant-",
-        r"^\s*(import|from)\s+" + "anthropic" + r"\b", "anthropic" + r"-version", r"/v1/" + "messages")]
+        r"^\s*(import|from)\b.*\b" + "anthropic" + r"\b", "anthropic" + r"-version", r"/v1/" + "messages",
+        r"import_module\(\s*['\"]" + "anthropic", r"\blire" + "_cle\\(", r"\bappel\." + "_requete",
+        r"\bc\." + r"appel(er)?\b", r"credits_api\." + "(appel|noyau)")]
     trouves, lus = [], 0
     for racine, dossiers, fichiers in os.walk(ATELIER):
         dossiers[:] = [d for d in dossiers if d not in ("__pycache__", ".pytest_cache")]

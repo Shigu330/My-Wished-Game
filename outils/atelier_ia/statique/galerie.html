@@ -127,6 +127,7 @@ function montrerVision(x) {
   if (v && v.fait) {
     z.appendChild(document.createTextNode(` (${v.fournisseur === 'local' ? 'modèle local' : 'API'}${v.date ? ', ' + v.date : ''})`));
     if (v.resume) { const r = document.createElement('div'); r.textContent = v.resume; z.appendChild(r); }
+    if (v.dernier_essai && v.dernier_essai.raison) { const r = document.createElement('div'); r.className = 'note'; r.textContent = `Verdict gardé. Dernier essai de nouveau regard (${v.dernier_essai.date || ''}) : ${v.dernier_essai.raison}`; z.appendChild(r); }
     if ((v.defauts || []).length) {
       const ul = document.createElement('ul'); ul.style.margin = '2px 0'; ul.style.paddingLeft = '18px';
       v.defauts.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
@@ -139,7 +140,7 @@ function montrerVision(x) {
     bouton.disabled = true; bouton.textContent = 'Contrôle en cours…';
     const r = await fetch('/api/controles', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle})});
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { x.vision = j; x.vision_resume = j.fait ? `${j.note}/10` + ((j.defauts || []).length ? ` · ${j.defauts.length} défaut(s)` : '') : 'non contrôlé : ' + (j.raison || ''); }
+    if (r.ok) { x.vision = j; x.vision_resume = j.fait ? `${j.note}/10` + ((j.defauts || []).length ? ` · ${j.defauts.length} défaut${j.defauts.length > 1 ? 's' : ''}` : '') : 'non contrôlé : ' + (j.raison || ''); }
     else { x.vision_resume = 'contrôle impossible : ' + (j.detail || r.status); }
     montrerVision(x);
   };

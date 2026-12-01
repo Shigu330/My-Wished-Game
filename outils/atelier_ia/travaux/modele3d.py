@@ -4,7 +4,7 @@ import shutil
 
 from PIL import Image
 
-from noyau import file, projets, registre, simulation
+from noyau import file, projets, registre, simulation, vision
 from noyau.config import C, python_venv
 from noyau.outils import ecrire_infos, horodate, lancer, lire_json
 from noyau.stockage import ecrire_json, modifier_json
@@ -27,7 +27,8 @@ def reference(t, p, d):
         return ref, ""
     pr = projets.prompts(p)
     cat = q.get("categorie", "creature")
-    prompt = q.get("prompt_brut") or (q["description"] + ", " + pr.get(cat, pr.get("creature", ""))).strip(", ")
+    prompt = vision.prompt_traduit(q, q.get("prompt_brut") or (q["description"] + ", " + pr.get(cat, pr.get(
+        "creature", ""))).strip(", "))
     m_img = registre.verifier("image", q.get("modele_image"))
     img = travail_image.generer(m_img, prompt, pr.get("negatif_3d", ""), 1024, 1024, int(q.get("graine", 7)))
     img.save(ref)

@@ -144,7 +144,7 @@
    "mesures": 0,
    "disponible": false,
    "recommande": true,
-   "forces": "Pas encore installé : attend l'accord écrit de jonathan à la session du PC. Regarde plusieurs images à la fois, sans crédit API."
+   "forces": "Pas encore installé : attend l'accord écrit de jonathan à la session du PC. Regarde plusieurs images à la fois, sans crédit API. À l'installation : mesurer la mémoire prise sur la carte (environ 17 Go annoncés en pleine précision, pour une carte de 12 Go) ; s'il ne tient pas, prendre la version 4B ou une version compressée."
   },
   "quaternius": {
    "nom": "Squelettes Quaternius (Blender)",

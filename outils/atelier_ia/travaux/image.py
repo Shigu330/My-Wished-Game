@@ -57,7 +57,8 @@ def faire_image(t, p):
     q = t["params"]
     w, h, _ = format_de(q.get("format", "carre"))
     desc = q.get("description", "")
-    prompt = q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"), traduire=True)
+    prompt = vision.prompt_traduit(q, q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"),
+                                                                           traduire=True))
     neg = q.get("eviter") or projets.prompts(p).get("negatif_image", "")
     dossier = os.path.join(p["resultats"], "images")
     nombre = max(1, int(q.get("nombre", 1) or 1))

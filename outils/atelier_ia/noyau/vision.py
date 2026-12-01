@@ -8,9 +8,11 @@ Réglage par usage (`reglages.json`, dans le dossier des projets ; page « Table
 - « local »     : le modèle de vision local, sur la carte graphique, sans crédit ;
 - « desactive » : rien.
 
-Le contrôle se fait APRÈS le travail, à part : il ne retarde aucune demande et ne peut pas la faire échouer. Par
-l'API, il part tout de suite (il n'utilise pas la carte). Par le modèle local, c'est une demande « controle_vision »
-de la file, servie après tout le reste : la carte reste à un seul modèle à la fois. Chaque élément de la Galerie porte
+Le contrôle se fait APRÈS le travail, à part : il ne peut pas faire échouer une demande. Par l'API, il part tout de
+suite et ne retarde rien (il n'utilise pas la carte). Par le modèle local, c'est une demande « controle_vision » de
+la file, servie après toutes celles qui attendent : la carte reste à un seul modèle à la fois. Limite connue : si la
+file est vide, il prend la carte aussitôt, et la demande suivante attend la fin de ce contrôle (à revoir avec
+l'ordonnanceur, P-119). Chaque élément de la Galerie porte
 ensuite sa note et ses défauts, ou « non contrôlé » avec la raison (`controles.json` du projet)."""
 import hashlib
 import os
@@ -39,23 +41,26 @@ VUES = ("face", "dos", "profil", "dessus")
 _local = threading.local()  # ce que le contrôle en cours concerne (lu par le fournisseur local)
 _attente = queue.Queue()
 _fil = {"lance": False}
-_credits = {"module": None, "cherche": False, "raison": ""}
+_credits = {"module": None, "raison": ""}
+_verrou_appel = threading.Lock()  # un appel payant à la fois : le plafond est vérifié avant, la dépense écrite après
 _verrou = threading.Lock()
 
 
 # ------------------------------------------------------------------ le module des crédits
 def credits():
-    """Le module commun `credits_api`, ou None s'il est introuvable (copie de l'Atelier sans le dépôt du jeu)."""
+    """Le module commun `credits_api`, ou None s'il est introuvable (copie de l'Atelier sans le dépôt du jeu).
+    Seule une réussite est retenue : un dépôt mis à jour sur le PC est vu sans redémarrer l'Atelier."""
     with _verrou:
-        if _credits["cherche"]:
+        if _credits["module"] is not None:
             return _credits["module"]
-        _credits["cherche"] = True
-        if simulation.active():  # tests et essais : aucun appel réseau, et un journal à part du vrai mois
-            os.environ.setdefault("CREDITS_API_SIMULATION", "1")
-            os.environ.setdefault("CREDITS_API_DOSSIER", os.path.join(C["projets"], "credits_simulation"))
+        if simulation.active():  # tests et essais : aucun appel réseau, et un journal à part du vrai mois.
+            # Imposé, pas « par défaut » : une variable déjà posée sur la machine ne doit pas rendre l'appel réel.
+            os.environ["CREDITS_API_SIMULATION"] = "1"
+            os.environ["CREDITS_API_DOSSIER"] = os.path.join(C["projets"], "credits_simulation")
         racines = [os.path.dirname(C["atelier"])]  # dans le dépôt : outils/atelier_ia à côté de outils/credits_api
         if C.get("depot_jeu"):
             racines.append(os.path.join(str(C["depot_jeu"]), "outils"))  # copie du PC : le dépôt du jeu
+        _credits["raison"] = ""
         for racine in racines:
             if not os.path.isfile(os.path.join(racine, "credits_api", "__init__.py")):
                 continue
@@ -67,11 +72,25 @@ def credits():
                 _credits["module"] = credits_api
                 break
             except Exception as e:
-                _credits["raison"] = f"module des crédits illisible ({type(e).__name__} : {e})"
+                sys.modules.pop("credits_api", None)  # un import raté ne reste pas en mémoire à moitié fait
+                _credits["raison"] = (f"module des crédits illisible ou trop ancien ({type(e).__name__} : {e}) : "
+                                      "mettre à jour le dépôt du jeu sur le PC")
         if _credits["module"] is None and not _credits["raison"]:
             _credits["raison"] = ("module des crédits introuvable (outils/credits_api : mettre à jour le dépôt du jeu "
                                   "sur le PC)")
         return _credits["module"]
+
+
+def _mode(c, reglage, usage):
+    """Le mode demandé au module des crédits. Le réglage « API » de l'Atelier veut dire « API puis local » (auto),
+    SAUF si le barème de jonathan dit autre chose pour cet usage (manuel, désactivé, local) : le barème l'emporte."""
+    if reglage != "api":
+        return MODE_CREDITS[reglage]
+    try:
+        bareme = c.modes.mode_de(usage, None)
+    except Exception:
+        bareme = "auto"
+    return None if bareme in ("manuel", "desactive", "local") else "auto"
 
 
 # ------------------------------------------------------------------ réglages
@@ -124,7 +143,8 @@ def etat():
             actif, simule = r.get("actif"), r.get("simulation")
             for reglage, usage in USAGES.items():
                 u = (r.get("usages") or {}).get(usage) or {}
-                usages[reglage] = {"usage": usage, "plafond": u.get("plafond"), "depense": u.get("depense"),
+                usages[reglage] = {"usage": usage, "mode_bareme": c.modes.mode_de(usage, None),
+                                   "plafond": u.get("plafond"), "depense": u.get("depense"),
                                    "appels": u.get("appels"), "disponible": round(float(c.disponible(usage)), 2)}
         except Exception as e:
             usages = {"erreur": f"{type(e).__name__} : {e}"}
@@ -147,8 +167,9 @@ def controles(p):
 
 
 def _empreinte(fichiers):
-    """Ce qui a été regardé, par son CONTENU : si un fichier change (élément refait), l'ancien verdict ne vaut plus ;
-    s'il est seulement réécrit à l'identique (vues recalculées à chaque passage), il vaut toujours."""
+    """Ce qui a été regardé, par son CONTENU seul (ni nom ni date : la Galerie montre une copie du modèle sous un
+    autre nom) : si un fichier change (élément refait), l'ancien verdict ne vaut plus ; s'il est seulement réécrit à
+    l'identique, il vaut toujours."""
     out = []
     for f in fichiers:
         try:
@@ -156,9 +177,9 @@ def _empreinte(fichiers):
             with open(f, "rb") as fic:
                 for bloc in iter(lambda: fic.read(1 << 20), b""):
                     h.update(bloc)
-            out.append(f"{os.path.basename(str(f))}:{h.hexdigest()[:16]}")
+            out.append(h.hexdigest()[:16])
         except OSError:
-            out.append(os.path.basename(str(f)) + ":absent")
+            out.append("absent")
     return "|".join(out)
 
 
@@ -171,14 +192,21 @@ def temoins(r, images):
 
 
 def noter(p, cle, verdict):
-    """Range le verdict d'un élément (le dernier remplace le précédent) et rend celui qui est en vigueur."""
+    """Range le verdict d'un élément et rend celui qui est en vigueur. Le dernier remplace le précédent, sauf deux cas
+    où l'ancien reste : l'annonce « en file » arrivée après le verdict qu'elle annonce, et un « non contrôlé »
+    (désactivé, enveloppe vide, panne) sur des fichiers inchangés déjà notés (un verdict payé ne se perd pas ; l'essai
+    manqué est gardé à côté, dans `dernier_essai`)."""
     verdict = dict(verdict, cle=cle, date=time.strftime("%Y-%m-%d %H:%M"))
     def ranger(v):
         v = v if isinstance(v, dict) else {}
         ancien = v.get(cle) if isinstance(v.get(cle), dict) else {}
-        # « en file » arrivé après le verdict du contrôle local qu'il annonce : le verdict reste.
-        if not (verdict.get("en_file") and ancien.get("demande_controle") == verdict["en_file"]):
-            v[cle] = verdict
+        if verdict.get("en_file") and ancien.get("demande_controle") == verdict["en_file"]:
+            return v
+        if ancien.get("fait") and not verdict.get("fait") and ancien.get("empreinte") == verdict.get("empreinte"):
+            essai = {k: verdict.get(k) for k in ("raison", "cause", "date", "en_file") if verdict.get(k)}
+            v[cle] = dict(ancien, dernier_essai=essai)
+            return v
+        v[cle] = verdict
         return v
     garde = modifier_json(fichier_controles(p), {}, ranger)[cle]
     try:
@@ -231,10 +259,18 @@ def cibles(type_, r):
 
 
 def _sujet(t):
+    """Ce qui était demandé, pour que le contrôle compare le résultat à la bonne description."""
     q = t.get("params") or {}
+    r = t.get("resultat") if isinstance(t.get("resultat"), dict) else {}
     plan = q.get("plan") if isinstance(q.get("plan"), dict) else {}
-    return str(q.get("description") or (plan.get("criteres") or {}).get("description") or q.get("prompt")
-               or t.get("titre") or "")[:600]
+    sujet = (plan.get("criteres") or {}).get("description") or ""
+    if not sujet and q.get("version_de"):  # « nouvelle version » depuis la Galerie : la description est un nom de fichier
+        sujet = q.get("prompt_brut") or ""
+    if not sujet and r.get("resultat"):  # reprise d'un Tout-en-un : la description est dans le fichier du sujet
+        fiche = lire_json(str(r["resultat"]), {})
+        if isinstance(fiche, dict):
+            sujet = ((fiche.get("plan") or {}).get("criteres") or {}).get("description") or ""
+    return str(sujet or q.get("description") or q.get("prompt_brut") or r.get("prompt") or t.get("titre") or "")[:600]
 
 
 def _contexte(t, images):
@@ -248,6 +284,15 @@ def _contexte(t, images):
 
 
 # ------------------------------------------------------------------ le contrôle
+def a_controler(type_, r):
+    """Vrai si ce résultat sera regardé : la file le note avec l'état « fini », pour qu'un contrôle coupé par un arrêt
+    soit repris au démarrage et que la ligne de commande sache qu'un verdict va suivre."""
+    try:
+        return type_ != "controle_vision" and reglages()["controle"] != "desactive" and bool(cibles(type_, r))
+    except Exception:
+        return False
+
+
 def controler(p, cle, images, description="", contexte="", demande="", reglage=None, force=True, temoins=None):
     """Contrôle un élément maintenant et range le verdict. Ne lève jamais d'exception.
     Rend le verdict : {fait, ok, note, defauts, resume, fournisseur, modele, cout} ou {fait: False, raison, cause}.
@@ -256,7 +301,7 @@ def controler(p, cle, images, description="", contexte="", demande="", reglage=N
     reglage = reglage or reglages()["controle"]
     base = {"demande": demande, "empreinte": _empreinte(temoins or images), "reglage": reglage,
             "images": [os.path.basename(str(f)) for f in images]}
-    if not force and reglage != "desactive":
+    if not force:
         ancien = controles(p).get(cle)
         if isinstance(ancien, dict) and ancien.get("fait") and ancien.get("empreinte") == base["empreinte"]:
             return ancien
@@ -272,10 +317,18 @@ def controler(p, cle, images, description="", contexte="", demande="", reglage=N
             else:
                 _local.cible = {"projet": p["id"], "cle": cle, "demande": demande, "empreinte": base["empreinte"]}
                 try:
-                    v = c.controle_visuel([str(f) for f in images], description, usage=USAGES["controle"],
-                                          contexte=contexte, mode=MODE_CREDITS[reglage])
+                    with _verrou_appel:
+                        if simulation.active() and reglage == "api":
+                            simulation.attendre_controle()
+                        v = c.controle_visuel([str(f) for f in images], description, usage=USAGES["controle"],
+                                              contexte=contexte, mode=_mode(c, reglage, USAGES["controle"]),
+                                              simulation=True if simulation.active() else None)
                 finally:
                     _local.cible = None
+    except (AttributeError, TypeError) as e:  # le module du dépôt du jeu n'a pas (encore) cette fonction
+        traceback.print_exc()
+        v = {"fait": False, "cause": "module_absent",
+             "raison": f"module des crédits trop ancien ({e}) : mettre à jour le dépôt du jeu sur le PC"}
     except Exception as e:  # le contrôle ne doit jamais rien casser
         traceback.print_exc()
         v = {"fait": False, "raison": f"contrôle en erreur : {type(e).__name__} : {e}", "cause": "autre"}
@@ -301,6 +354,42 @@ def _controle_local(images, description="", usage="", contexte=""):
                           cible["projet"], "Atelier")
     return {"fait": False, "raison": f"en file : le modèle local passera après les travaux (demande {numero})",
             "cause": "en_file", "demande_controle": numero}
+
+
+def controle_local_sans_verdict(t):
+    """Une demande « controle_vision » a fini en échec ou annulée : l'élément ne reste pas « en file » pour toujours,
+    il dit pourquoi il n'a pas été regardé."""
+    q = t.get("params") or {}
+    if t.get("type") != "controle_vision" or not q.get("cle"):
+        return
+    try:
+        p = projets.charger(t["projet"])
+        en_vigueur = controles(p).get(q["cle"]) or {}
+        annonce = en_vigueur.get("en_file") or (en_vigueur.get("dernier_essai") or {}).get("en_file")
+        if annonce != t["id"]:
+            return  # un autre verdict est arrivé depuis
+        quoi = "annulé" if t.get("etat") == "annulé" else "en échec"
+        noter(p, q["cle"], {"fait": False, "cause": "local_erreur", "demande": q.get("pour") or "",
+                            "empreinte": q.get("empreinte") or "", "reglage": reglages()["controle"],
+                            "raison": f"contrôle local {quoi} : {str(t.get('message') or '')[:300]} (demande {t['id']})"})
+        from . import file
+        file.rafraichir_vision(t["projet"], q["cle"])
+    except Exception:
+        traceback.print_exc()
+
+
+def reprendre(travaux):
+    """Au démarrage de l'Atelier : les contrôles qu'un arrêt a coupés repartent (demandes finies dont le verdict
+    était encore attendu), et les contrôles locaux abandonnés pendant l'arrêt disent pourquoi."""
+    for t in travaux:
+        try:
+            if t.get("type") == "controle_vision":
+                if t.get("etat") in ("échec", "annulé"):
+                    controle_local_sans_verdict(t)
+            elif t.get("etat") == "fini" and ((t.get("controle") or {}).get("vision") or {}).get("en_attente"):
+                apres_travail(t)
+        except Exception:
+            traceback.print_exc()
 
 
 def apres_travail(t):
@@ -331,13 +420,12 @@ def _controler_travail(t):
     verdicts = [controler(p, cle, images, _sujet(t), _contexte(t, images), t["id"], reglage, force=False,
                           temoins=temoins(t.get("resultat"), images))
                 for cle, images in cibles(t["type"], t.get("resultat"))]
-    if verdicts:
-        from . import file
-        file.noter_vision(t["id"], [v["cle"] for v in verdicts])
-        for v in verdicts:
-            if v.get("fait") and not v.get("ok"):
-                print(f"CONTRÔLE · demande {t['id']} · {t.get('titre')} : {resume(v)} · "
-                      + " ; ".join(v.get("defauts") or [])[:300], flush=True)
+    from . import file
+    file.noter_vision(t["id"], [v["cle"] for v in verdicts])  # sans verdict : retire seulement la marque d'attente
+    for v in verdicts:
+        if v.get("fait") and not v.get("ok") and v.get("demande") == t["id"]:
+            print(f"CONTRÔLE · demande {t['id']} · {t.get('titre')} : {resume(v)} · "
+                  + " ; ".join(v.get("defauts") or [])[:300], flush=True)
 
 
 def attendre_fin(delai=30.0):
@@ -374,7 +462,10 @@ def sujet_anglais(description, categorie="", appeler=False):
         c = credits() if appeler else None
         if c is None:
             return description
-        r = c.traduire_prompt(description, categorie, usage=USAGES["prompts"], mode=MODE_CREDITS[reglage])
+        with _verrou_appel:
+            r = c.traduire_prompt(description, categorie, usage=USAGES["prompts"],
+                                  mode=_mode(c, reglage, USAGES["prompts"]),
+                                  simulation=True if simulation.active() else None)
         if not r.get("fait") or not str(r.get("texte_en") or "").strip():
             return description
         texte = str(r["texte_en"]).strip()
@@ -387,3 +478,12 @@ def sujet_anglais(description, categorie="", appeler=False):
     except Exception:
         traceback.print_exc()
         return description
+
+
+def prompt_traduit(q, prompt):
+    """Dans le TRAVAIL (jamais dans la requête qui crée la demande : un appel réseau n'y a pas sa place) : remplace
+    le sujet français en tête d'un prompt assemblé par l'Atelier par sa traduction, si le réglage le demande."""
+    sujet = str(q.get("sujet_fr") or "")
+    if not sujet or not q.get("prompt_assemble") or not str(prompt).startswith(sujet):
+        return prompt
+    return sujet_anglais(sujet, str(q.get("categorie_sujet") or ""), appeler=True) + str(prompt)[len(sujet):]

@@ -148,7 +148,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
     p = projets.charger(projet)  # projet inconnu : refusé tout de suite, avec la liste des projets
     origine = d.get("origine") or origine_defaut
     if origine == "Atelier":  # origine réservée aux contrôles que l'Atelier lance lui-même
-        origine = origine_defaut
+        origine = origine_defaut if origine_defaut != "Atelier" else "Claude"
     recus = _objet(d.get("params") or {}, "params")
     params = dict(PARAMS_DEFAUT.get(type_, {}), **recus)
     for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine",
@@ -170,8 +170,16 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         if params.get("prompt_brut"):
             params["brut"] = True  # visible dans la file et l'historique
         elif not params.get("image"):
-            params["prompt_brut"], neg = prompt_final(d, params, p, traduire=True)
+            # Assemblé ici SANS appel réseau (une traduction déjà gardée est reprise). Si le réglage « prompts »
+            # demande une traduction, c'est le travail qui la fait (vision.prompt_traduit), pas cette requête.
+            params["prompt_brut"], neg = prompt_final(d, params, p)
             params["prompt_assemble"] = True
+            if type_ != "sol":
+                crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
+                cat = d.get("categorie") or params.get("categorie")
+                params["sujet_fr"] = str(crit.get("description") or params.get("description") or "").strip()
+                params["categorie_sujet"] = "" if type_ == "image" and not cat and not crit else (
+                    cat or tout_en_un.categorie_prompt(dict(crit, description=params["sujet_fr"])))
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
     for k, conv in (("duree", float), ("hauteur", float), ("nombre", int), ("graine", int)):
@@ -679,8 +687,15 @@ def controler_element(corps=Depends(corps_json)):
     if not images:
         _erreur("cet élément n'a ni vignette ni vue à montrer")
     noms = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in images)
-    return vision.controler(p, e["cle"], images, str(e.get("prompt") or e.get("titre") or "")[:600],
-                            f"Élément de la Galerie de l'Atelier IA ({e['type']}). Images montrées : {noms}.")
+    # Mêmes témoins que le contrôle automatique (référence + modèle) : un nouveau regard ne fait pas repayer ensuite.
+    glb, ref = galerie.chemin_de(e.get("glb") or ""), galerie.chemin_de(e.get("reference") or "")
+    temoins = [f for f in (ref, glb) if f and os.path.isfile(f)] if e["cle"].startswith("3d:") and glb and os.path.isfile(
+        glb) else None
+    v = vision.controler(p, e["cle"], images, str(e.get("prompt") or e.get("titre") or "")[:600],
+                         f"Élément de la Galerie de l'Atelier IA ({e['type']}). Images montrées : {noms}.",
+                         temoins=temoins)
+    file.rafraichir_vision(p["id"], e["cle"])  # les demandes qui ont produit cet élément portent le nouveau verdict
+    return v
 
 
 @routeur.get("/prompts")

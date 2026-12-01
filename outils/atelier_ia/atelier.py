@@ -198,8 +198,29 @@ def attendre(ids, lot=None):
                 if t["etat"] == "échec":
                     _dire(f"{i} : ÉCHEC : {t.get('message', '')}\n{t.get('fin_du_journal', '')}")
         if len(finis) == len(ids):
-            return [finis[i] for i in ids]
+            return _avec_verdicts([finis[i] for i in ids])
         version = appel("GET", f"/api/suivi?depuis={version}&attente=25&limite=1", delai=40)["version"]
+
+
+def _avec_verdicts(finis, delai=120):
+    """Le contrôle par vision part APRÈS la fin d'une demande : on attend son verdict (2 minutes au plus) pour que la
+    sortie de la commande porte la note et les défauts, pas seulement « contrôle en cours »."""
+    attendu = lambda t: t["etat"] == "fini" and ((t.get("controle") or {}).get("vision") or {}).get("en_attente")
+    limite, version, dit = time.time() + delai, 0, False
+    while any(attendu(t) for t in finis) and time.time() < limite:
+        if not dit:
+            _dire("contrôle par vision en cours…")
+            dit = True
+        version = appel("GET", f"/api/suivi?depuis={version}&attente=5&limite=1", delai=20)["version"]
+        finis = [appel("GET", f"/api/demandes/{t['id']}") if attendu(t) else t for t in finis]
+    for t in finis:
+        v = (t.get("controle") or {}).get("vision") or {}
+        for a in (t.get("controle") or {}).get("alertes", []):
+            if a.startswith("vision : "):
+                _dire(f"{t['id']} : ALERTE du contrôle par vision : {a[9:]}")
+        if v.get("en_attente"):
+            _dire(f"{t['id']} : le verdict du contrôle par vision n'est pas encore arrivé (atelier.py etat {t['id']})")
+    return finis
 
 
 def sortir(x, lisible=False):
@@ -528,7 +549,7 @@ def serveur(navigateur=False, avec_interface=True):
 
     import uvicorn
 
-    from noyau import file, journal, materiel, projets
+    from noyau import file, journal, materiel, projets, vision
     from noyau.config import C
     from noyau.outils import IMAGES
     from web import api
@@ -546,6 +567,8 @@ def serveur(navigateur=False, avec_interface=True):
 
     def quitter(redemarrer=False):
         """Appelé par la file une fois arrêtée proprement : plus aucun travail ne tourne."""
+        if not vision.attendre_fin(45):  # les contrôles par vision partis finissent ; sinon ils reprendront
+            print("Arrêt : un contrôle par vision n'a pas fini, il reprendra au prochain démarrage.", flush=True)
         IMAGES.arreter()
         try:
             if os.path.exists(C["verrou_atelier"]):
@@ -561,7 +584,7 @@ def serveur(navigateur=False, avec_interface=True):
         """Arrêt après N minutes sans page ouverte, sans appel d'API et sans travail : la carte est libérée."""
         while True:
             time.sleep(30)
-            if not file.occupee() and time.time() - api.ACTIVITE["t"] > C["veille_secondes"]:
+            if not file.occupee() and not vision.en_attente() and time.time() - api.ACTIVITE["t"] > C["veille_secondes"]:
                 print("Veille : rien depuis", C["veille_secondes"], "s, arrêt.", flush=True)
                 file.demander_arret("apres")
                 return

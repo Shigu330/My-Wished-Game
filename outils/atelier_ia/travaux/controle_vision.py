@@ -63,6 +63,7 @@ def faire(t, p):
                                              reglage=vision.reglages()["controle"],
                                              images=[os.path.basename(f) for f in images],
                                              empreinte=q.get("empreinte") or vision._empreinte(images)))
-    if q.get("pour"):
-        file.noter_vision(q["pour"], [q["cle"]] if not file.cles_vision(q["pour"]) else None)
+    if q.get("pour") and not file.cles_vision(q["pour"]):
+        file.noter_vision(q["pour"], [q["cle"]])
+    file.rafraichir_vision(t["projet"], q["cle"])
     return {"vision": verdict, "cle": q["cle"]}, "Contrôle local : " + vision.resume(verdict)

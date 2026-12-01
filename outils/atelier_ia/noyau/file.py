@@ -210,6 +210,8 @@ def annuler(ident):
             sauver()
             _signaler()
             journal.ecrire(ident, "annulée avant de commencer")
+            if t["type"] == "controle_vision":
+                threading.Thread(target=vision.controle_local_sans_verdict, args=(dict(t),), daemon=True).start()
             return True, f"Demande {ident} annulée."
         if t["etat"] != "en cours":
             return False, f"La demande {ident} est déjà « {t['etat']} »."
@@ -379,39 +381,55 @@ def noter_vision(ident, cles=None):
     """Le verdict du contrôle par vision arrive après la fin de la demande : il est recopié dans son contrôle (et
     dans ses alertes s'il a trouvé des défauts), pour que le suivi d'un lot et la ligne de commande le voient.
     `cles` : les éléments de la Galerie que la demande a produits (retenus pour les passages suivants). Les verdicts
-    sont relus dans `controles.json` du projet, seule source : l'ordre d'arrivée ne peut pas les mélanger."""
+    sont relus dans `controles.json` du projet, seule source : l'ordre d'arrivée ne peut pas les mélanger. Sans
+    verdict à recopier, la marque « contrôle en cours » est seulement retirée."""
     with verrou:
         t = next((x for x in travaux if x["id"] == ident), None)
         if t is None:
             return False
         c = dict(t.get("controle") or {"ok": True, "alertes": [], "details": {}})
-        cles = list(cles or c.get("vision_cles") or [])
-        if not cles:
-            return False
-        try:
-            vus = vision.controles(projets.charger(t["projet"]))
-        except Exception:
-            return False
-        verdicts = [vus[k] for k in cles if isinstance(vus.get(k), dict)]
+        cles = list(cles if cles is not None else c.get("vision_cles") or [])
+        verdicts = []
+        if cles:
+            try:
+                vus = vision.controles(projets.charger(t["projet"]))
+                verdicts = [vus[k] for k in cles if isinstance(vus.get(k), dict)]
+            except Exception:
+                traceback.print_exc()
         if not verdicts:
-            return False
-        c["vision_cles"] = cles
-        c["vision"] = verdicts[0] if len(verdicts) == 1 else {
-            "fait": any(v.get("fait") for v in verdicts), "elements": verdicts,
-            "ok": all(v.get("ok", True) for v in verdicts if v.get("fait"))}
-        mauvais = [v for v in verdicts if v.get("fait") and v.get("ok") is False]
-        alertes = [a for a in c.get("alertes", []) if not a.startswith("vision : ")]
-        avait = len(alertes) != len(c.get("alertes", []))
-        c["alertes"] = alertes + ["vision : " + (f"{v.get('cle')} : " if len(verdicts) > 1 else "") + vision.resume(v)
-                                  + " · " + " ; ".join(v.get("defauts") or [])[:300] for v in mauvais]
-        if mauvais:
-            c["ok"] = False
-        elif avait and not alertes:
-            c["ok"] = True  # un nouveau regard ne trouve plus rien, et rien d'autre n'était signalé
+            if not (c.get("vision") or {}).get("en_attente"):
+                return False
+            c.pop("vision")
+        else:
+            c["vision_cles"] = cles
+            c["vision"] = verdicts[0] if len(verdicts) == 1 else {
+                "fait": any(v.get("fait") for v in verdicts), "elements": verdicts,
+                "ok": all(v.get("ok", True) for v in verdicts if v.get("fait"))}
+            mauvais = [v for v in verdicts if v.get("fait") and v.get("ok") is False]
+            alertes = [a for a in c.get("alertes", []) if not a.startswith("vision : ")]
+            avait = len(alertes) != len(c.get("alertes", []))
+            c["alertes"] = alertes + ["vision : " + (f"{v.get('cle')} : " if len(verdicts) > 1 else "")
+                                      + vision.resume(v) + " · " + " ; ".join(v.get("defauts") or [])[:300]
+                                      for v in mauvais]
+            if mauvais:
+                c["ok"] = False
+            elif avait and not alertes:
+                c["ok"] = True  # un nouveau regard ne trouve plus rien, et rien d'autre n'était signalé
         t["controle"] = c
         sauver()
         _signaler()
     return True
+
+
+def rafraichir_vision(projet, cle):
+    """Un élément a un nouveau verdict (nouveau regard demandé, contrôle local fini ou raté) : toutes les demandes qui
+    l'ont produit le recopient."""
+    with verrou:
+        ids = [t["id"] for t in travaux if t["projet"] == projet
+               and cle in ((t.get("controle") or {}).get("vision_cles") or [])]
+    for ident in ids:
+        noter_vision(ident)
+    return ids
 
 
 def cles_vision(ident):
@@ -648,6 +666,8 @@ def _executer(t):
                     registre.mesurer(t["modele"], duree / max(n, 1))
                 except Exception:
                     journal.noter("durée non mesurée :\n" + traceback.format_exc())
+            if vision.a_controler(t["type"], resultat):  # enregistré avec « fini » : repris si un arrêt le coupe
+                verif["vision"] = {"fait": False, "en_attente": True, "raison": "contrôle par vision en cours"}
             final = {"resultat": resultat, "message": message, "controle": verif, "etat": "fini", "progression": 1.0,
                      "etape": ""}
         except outils.Annule:
@@ -681,11 +701,13 @@ def _executer(t):
                 _actifs.pop(ident, None)
                 sauver()
                 _signaler()
-            if final["etat"] == "fini":  # contrôle par vision : à part, il ne retient ni ne casse la demande
-                try:
+            try:  # contrôle par vision : à part, il ne retient ni ne casse la demande
+                if final["etat"] == "fini":
                     vision.apres_travail(dict(t))
-                except Exception:
-                    traceback.print_exc()
+                elif final["etat"] in FINAUX:  # un contrôle local raté dit pourquoi l'élément n'a pas été regardé
+                    vision.controle_local_sans_verdict(dict(t))
+            except Exception:
+                traceback.print_exc()
 
 
 def _besoin_carte(t):
@@ -845,5 +867,8 @@ def demarrer():
     journal.nettoyer()
     reprendre()
     sauver()
+    with verrou:
+        copie = [dict(t) for t in travaux]
+    vision.reprendre(copie)  # contrôles coupés par l'arrêt : ils repartent, ou disent pourquoi ils n'ont pas eu lieu
     sonde.demarrer()
     threading.Thread(target=boucle, daemon=True, name="repartiteur").start()
