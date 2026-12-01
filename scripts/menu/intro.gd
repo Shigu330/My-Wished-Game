@@ -78,7 +78,7 @@ func _ready() -> void:
 	racine.add_child(_texte)
 
 	_titre = Label.new()
-	_titre.text = "Le Pacte de Cendre"
+	_titre.text = "Pacte de Cendre"
 	_titre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_titre.offset_top = 500
 	_titre.offset_bottom = -80

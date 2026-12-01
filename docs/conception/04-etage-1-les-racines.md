@@ -135,13 +135,13 @@ Le gardien
 
 Une créature-arbre colossale, plus vieille que le hameau. Les bâtisseurs l'ont liée à la racine maîtresse pour garder l'escalier. Son écorce est à moitié grise : elle souffre comme le reste du bois, et elle se bat lentement, comme quelqu'un de très fatigué.
 
-ÉlémentFlore
+Élément : Flore
 
-Niveau8
+Niveau : 8
 
-Rangéeavant
+Rangée : avant
 
-Repousse5 % / tour
+Repousse : 5 % / tour
 
 - Faible au Feu, au Vent et à la Faune (les bêtes la broutent), selon la Boussole.
 - Nourrie par l'Eau et la Terre : les attaquer avec ces éléments la soigne. C'est la vraie leçon du combat.

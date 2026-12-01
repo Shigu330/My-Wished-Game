@@ -90,7 +90,7 @@ func _construire() -> void:
 	gauche.add_theme_constant_override("separation", 6)
 	add_child(gauche)
 	var titre := Label.new()
-	titre.text = ProjectSettings.get_setting("application/config/name", "Le Pacte De Cendre")
+	titre.text = ProjectSettings.get_setting("application/config/name", "Pacte de Cendre")
 	titre.add_theme_font_override("font", Charte.police("titre"))
 	titre.add_theme_font_size_override("font_size", 52)
 	titre.add_theme_color_override("font_color", Charte.couleur("or_pale"))
