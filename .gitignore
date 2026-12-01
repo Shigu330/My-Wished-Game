@@ -38,3 +38,7 @@ assets/creatures/ornements/*_Atlas.png
 !/assets/decors/village_mk/*.png
 !/assets/decors/donjon_kk/*.png
 !/assets/decors/foret_kk/*.png
+
+# Python (outils)
+__pycache__/
+*.pyc

@@ -1,0 +1,49 @@
+{
+ "_doc": "Barème des crédits API Claude (P-92). Montants en dollars US par période (un mois, à partir de jour_renouvellement). Chaque usage a son enveloppe : vide, il s'arrête sans toucher aux autres. La réserve ne sert qu'aux usages prioritaires. Rien ne se dépense au-delà de plafond_global (la marge reste intacte). actif=false coupe tout. La clé API n'est JAMAIS ici.",
+ "actif": true,
+ "credit_mensuel": 200,
+ "plafond_global": 195,
+ "reserve": 40,
+ "jour_renouvellement": 1,
+ "usages": {
+  "controle_atelier": {
+   "nom": "Contrôle qualité de l'Atelier IA",
+   "plafond": 50, "prioritaire": true, "actif": true,
+   "modele": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 4000
+  },
+  "verif_captures": {
+   "nom": "Vérification des captures à chaque PR",
+   "plafond": 40, "prioritaire": true, "actif": true,
+   "modele": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 4000
+  },
+  "textes_jeu": {
+   "nom": "Textes du jeu (Codex, objets, dialogues secondaires)",
+   "plafond": 25, "prioritaire": false, "actif": true,
+   "modele": "claude-opus-5-5", "effort": "high", "max_tokens": 16000
+  },
+  "traduction_jeu": {
+   "nom": "Traduction anglaise du jeu (en lots)",
+   "plafond": 25, "prioritaire": false, "actif": true,
+   "modele": "claude-opus-5-5", "effort": "medium", "max_tokens": 16000
+  },
+  "analyse_parties": {
+   "nom": "Analyse des parties de jonathan",
+   "plafond": 10, "prioritaire": false, "actif": true,
+   "modele": "claude-sonnet-5-5", "effort": "high", "max_tokens": 16000
+  },
+  "prompts_atelier": {
+   "nom": "Prompts de l'Atelier traduits en anglais",
+   "plafond": 5, "prioritaire": false, "actif": true,
+   "modele": "claude-haiku-5-5", "effort": "low", "max_tokens": 1000
+  }
+ },
+ "tarifs": {
+  "_doc": "Dollars par million de jetons, tarifs Anthropic du 03/11/2026. Écriture en cache (5 min) = 1,25 × entrée. Lots (Message Batches) = moitié prix sur tout.",
+  "claude-opus-5-5":   {"entree": 4.0, "sortie": 20.0, "cache_lu": 0.20},
+  "claude-sonnet-5-5": {"entree": 2.0, "sortie": 10.0, "cache_lu": 0.10},
+  "claude-haiku-5-5":  {"entree": 0.10, "sortie": 0.50, "cache_lu": 0.01},
+  "claude-opus-5":     {"entree": 5.0, "sortie": 25.0, "cache_lu": 0.50},
+  "claude-sonnet-5":   {"entree": 2.0, "sortie": 10.0, "cache_lu": 0.20},
+  "claude-opus-4-8":   {"entree": 5.0, "sortie": 25.0, "cache_lu": 0.50}
+ }
+}
