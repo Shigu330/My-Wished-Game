@@ -1,10 +1,10 @@
 {
 	"combattants": {
-		"sena": {"competences": ["fleche", "rafale", "racines", "chant", "affaiblir", "defendre"]},
+		"sena": {"competences": ["fleche", "rafale", "affaiblir", "defendre", "racines"]},
 		"sanglier_ronce": {
 			"nom": "Sanglier ronce", "camp": "ennemis", "role": "bête", "elements": ["flore", "faune"], "rangee": "avant",
-			"pv_max": 130, "attaque": 15, "defense": 10, "magie": 3, "resistance": 6, "vitesse": 7,
-			"precision": 90, "esquive": 4, "critique": 8, "degats_crit": 50,
+			"niveau": 2, "pv_max": 130, "attaque": 15, "defense": 10, "magie": 3, "resistance": 6, "vitesse": 7,
+			"precision": 90, "esquive": 4, "critique": 8, "degats_crit": 50, "volonte": 8,
 			"competences": ["morsure"]
 		}
 	}
