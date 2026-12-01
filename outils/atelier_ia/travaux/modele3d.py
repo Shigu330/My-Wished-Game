@@ -163,7 +163,8 @@ def faire_modele3d(t, p, progression=None):
     galerie = au_catalogue(p, ident, final, dict(q, prompt_brut=prompt or q.get("prompt_brut", "")), nom, t["modele"],
                            bool(q.get("squelette")),
                            next((x for x in (os.path.join(d, "forme.glb.rgba.png"), ref) if os.path.exists(x)), ""))
-    return {"glb": final, "reference": ref, "miniature": mini, "galerie": galerie, "cle": "3d:" + ident}, nom
+    return {"glb": final, "reference": ref, "miniature": mini, "galerie": galerie, "cle": "3d:" + ident,
+            "prompt": prompt or q.get("prompt_brut", "")}, nom
 
 
 def faire_squelette(t, p):

@@ -118,6 +118,51 @@ def construire(quitter):
                 gr.Button("Annuler").click(lambda i: file.annuler((i or "").strip())[1], a_annuler, occupe)
                 b_dossier = gr.Button("Ouvrir le dossier des résultats du projet")
                 gr.Button("Quitter (libère la carte graphique)", variant="stop").click(quitter, outputs=occupe)
+            with gr.Accordion("Voir et modifier le prompt d'une demande (n° de la file)", open=False):
+                with gr.Row():
+                    v_id = gr.Textbox(label="N° de la demande", max_lines=1, scale=1)
+                    v_voir = gr.Button("Voir", scale=0)
+                v_info = gr.Markdown("")
+                v_prompt = gr.Textbox(label="Prompt exact envoyé au modèle (modifiable)", lines=4)
+                v_relancer = gr.Button("Relancer avec ce prompt", variant="primary")
+                v_msg = gr.Markdown("")
+                v_details = gr.Code(label="Tous les réglages de la demande", language="json", interactive=False)
+
+                def voir(ident):
+                    t = file.trouver((ident or "").strip())
+                    if t is None:
+                        return "Demande introuvable.", "", ""
+                    q, r = t.get("params") or {}, t.get("resultat") if isinstance(t.get("resultat"), dict) else {}
+                    if t["type"] == "tout_en_un":
+                        pr = (q.get("plan") or {}).get("prompt") or ""
+                        if not pr and r.get("resultat"):
+                            pr = (json.load(open(r["resultat"], encoding="utf-8"))["etapes"].get("prompt") or {}).get("prompt", "")
+                    else:
+                        pr = r.get("prompt") or q.get("prompt_brut") or q.get("description", "")
+                    modele = registre.tous().get(t.get("modele") or "", {}).get("nom", t.get("modele") or "")
+                    info = (f"**{t['type']}** · {t['etat']} · projet {t['projet']} · origine {t.get('origine', 'page')}"
+                            f"{(' · modèle ' + modele) if modele else ''}"
+                            f"{(' · [page du résultat](' + r['page'] + ')') if r.get('page') else ''}")
+                    return info, pr, json.dumps({"params": q, "resultat": t.get("resultat")}, ensure_ascii=False, indent=1)
+
+                def relancer_prompt(ident, prompt):
+                    t = file.trouver((ident or "").strip())
+                    if t is None or not (prompt or "").strip():
+                        return "Indique une demande et un prompt."
+                    q = dict(t.get("params") or {})
+                    if t["type"] == "tout_en_un":
+                        if q.get("reprendre"):
+                            return "Pour un Tout-en-un repris, ouvre sa page et modifie le prompt là."
+                        plan = dict(q["plan"], prompt=prompt.strip())
+                        return envoyer({"type": "tout_en_un", "projet": t["projet"], "plan": plan,
+                                        "titre": t["titre"] + " (prompt modifié)"})
+                    q["prompt_brut"] = prompt.strip()
+                    q["version_de"] = q.get("version_de", "")
+                    q.pop("graine", None)
+                    return envoyer({"type": t["type"], "projet": t["projet"], "modele": t.get("modele"),
+                                    "titre": t["titre"] + " (prompt modifié)", "params": q})
+                v_voir.click(voir, v_id, [v_info, v_prompt, v_details])
+                v_relancer.click(relancer_prompt, [v_id, v_prompt], v_msg)
 
         with gr.Tab("Tableau de bord"):
             h_tableau = gr.HTML()

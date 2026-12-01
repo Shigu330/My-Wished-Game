@@ -39,7 +39,7 @@ def faire_musique(t, p):
     ecrire_infos(sortie[:-4], {"Description": prompt, "Duree": q.get("duree", 60), "Bouclable": q.get("bouclable", True),
                                "Rapport": ligne, "Modele_id": t["modele"], "Projet": p["id"]})
     catalogue_audio(p, cat, "musique", prompt, ligne)
-    return {"son": sortie, "galerie": cat}, ligne[11:]
+    return {"son": sortie, "galerie": cat, "prompt": prompt}, ligne[11:]
 
 
 def faire_bruitage(t, p):
@@ -60,7 +60,7 @@ def faire_bruitage(t, p):
     ecrire_infos(sortie[:-4], {"Description": prompt, "Duree": q.get("duree", 2), "Rapport": ligne,
                                "Modele_id": t["modele"], "Projet": p["id"]})
     catalogue_audio(p, cat, "bruitage", prompt, ligne)
-    return {"son": sortie, "galerie": cat}, ligne[12:]
+    return {"son": sortie, "galerie": cat, "prompt": prompt}, ligne[12:]
 
 
 def ecrire_page_ecoute(p):

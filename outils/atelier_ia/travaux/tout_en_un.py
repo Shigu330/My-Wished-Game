@@ -194,8 +194,9 @@ def faire(t, p):
             fait(e, {"sons": sons})
         elif e == "icone":
             c = plan["criteres"]
-            pr = (f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
-                  + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
+            pr = plan.get("prompt_icone") or (
+                f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
+                + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
             img = travail_image.generer(plan.get("modele_icone") or registre.recommande("image"), pr, "", 1024, 1024, 7)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))

@@ -292,7 +292,7 @@ def elements(projet=None):
     for k, v in lire_json(os.path.join(p["audio"], "catalogue_audio.json"), {}).items():
         ajouter("audio:" + k, "audio", v.get("description", k)[:70], "",
                 "ACE-Step" if v.get("type") == "musique" else "Stable Audio Open", "", audio=url(v.get("fichier", "")),
-                extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120])
+                extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120], prompt=v.get("description", ""))
     par_base = {}
     for e in out:
         if e["version_de"]:
@@ -337,6 +337,11 @@ def relancer(projet, cle, prompt, origine="page"):
     p = projets.charger(projet)
     genre, nom = cle.split(":", 1)
     g = random.randint(0, 2**31 - 1)
+    if genre == "3d" and lire_json(p["catalogue_3d"], {}).get(nom, {}).get("tout_en_un"):
+        # Sujet Tout-en-un : on refait son image (et la 3D, le squelette, la finition) avec le nouveau prompt.
+        return file.ajouter("tout_en_un", f"{nom} (refaire avec un prompt modifié)",
+                            {"reprendre": nom, "etapes": ["prompt"], "plan_modifie": {"prompt": prompt}, "graine": g,
+                             "estimation_s": 400}, p["id"], origine)
     if genre in ("3d", "comparatif"):
         base = nom.rsplit("_", 1)[0] if genre == "comparatif" else nom
         s = sujets_nuit().get(base, {})
@@ -349,6 +354,14 @@ def relancer(projet, cle, prompt, origine="page"):
                             {"description": base, "prompt_brut": prompt, "squelette": s.get("squelette", ""),
                              "hauteur": float(h), "graine": g, "version_de": cle, "comparer": base},
                             p["id"], origine, modele)
+    if genre == "audio":
+        v = lire_json(os.path.join(p["audio"], "catalogue_audio.json"), {}).get(nom, {})
+        type_ = v.get("type", "bruitage")
+        infos = lire_json(os.path.join(p["resultats"], type_ + "s", nom[:-4] + ".json"), {})
+        duree = float(infos.get("Duree") or (60 if type_ == "musique" else 2))
+        return file.ajouter(type_, f"{nom} (nouvelle version)", {"description": prompt, "prompt_brut": prompt,
+                                                                  "duree": duree, "bouclable": True, "graine": g},
+                            p["id"], origine)
     if genre == "sol":
         return file.ajouter("sol", f"{nom} (nouvelle version)",
                             {"description": nom, "palette": "", "froid": nom.endswith("froid"), "graine": g,

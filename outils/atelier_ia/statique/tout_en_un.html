@@ -34,7 +34,13 @@ button,select{background:#323a45;color:var(--texte);border:1px solid var(--trait
   <button class="ba" onclick="avis('à refaire')">À refaire</button>
   <textarea id="note" rows="2" placeholder="Note (facultatif)"></textarea>
   <h2>Refaire seulement une étape</h2><div class="etapes" id="etapes"></div><div class="note" id="msg"></div>
-  <h2>Prompt</h2><div class="note" id="prompt"></div>
+  <h2>Prompts utilisés (modifiables)</h2>
+  <div class="note">Image de référence (la 3D, le squelette et la finition sont refaits à la suite) :</div>
+  <textarea id="p-image" rows="3"></textarea><button onclick="refairePrompt('prompt', {prompt: $('p-image').value})">Refaire l'image et la 3D avec ce prompt</button>
+  <div class="note" style="margin-top:8px">Icône :</div>
+  <textarea id="p-icone" rows="2"></textarea><button onclick="refairePrompt('icone', {prompt_icone: $('p-icone').value})">Refaire l'icône avec ce prompt</button>
+  <div class="note" style="margin-top:8px">Sons (anglais conseillé) :</div><div id="p-sons"></div>
+  <button onclick="refaireSons()">Refaire les sons avec ces prompts</button>
   <h2>Critères et plan</h2><div class="note" id="plan"></div>
 </div>
 </main>
@@ -47,7 +53,18 @@ $('sous').textContent = `${D.criteres.nature} · ${D.criteres.mouvement} · ${D.
 $('nom').textContent = D.carte.nom || ''; $('texte').textContent = D.carte.texte || ''; $('chaine').textContent = D.chaine;
 if (D.icone) $('icone').src = D.icone; if (D.reference) $('ref').src = D.reference;
 $('sons').innerHTML = D.sons.map(s => `<div><b>${echap(s.nom)}</b> <span class="note">${echap(s.prompt)}</span><audio controls src="${s.url}"></audio></div>`).join('') || '<span class="note">aucun</span>';
-$('prompt').textContent = D.prompt; $('statut').textContent = '(statut : ' + D.statut + ')'; $('note').value = D.note || '';
+$('p-image').value = D.prompt;
+$('p-icone').value = D.prompt_icone || '';
+$('p-sons').innerHTML = (D.plan.sons || []).map((s, i) => `<label class="note">${echap(s.nom)} (${s.duree} s)</label><textarea rows="2" data-i="${i}">${echap(s.prompt)}</textarea>`).join('');
+async function refairePrompt(etape, modif) {
+  const r = await (await fetch(`/tout_en_un/${D.ident}/refaire`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({projet: D.projet, etapes: [etape], plan_modifie: modif})})).json();
+  $('msg').textContent = r.id ? `Demande ${r.id} ajoutée à la file avec ton prompt. Recharge la page quand elle est finie.` : 'Erreur : ' + JSON.stringify(r);
+}
+function refaireSons() {
+  const sons = (D.plan.sons || []).map((s, i) => ({...s, prompt: document.querySelector(`#p-sons textarea[data-i="${i}"]`).value}));
+  refairePrompt('sons', {sons});
+} $('statut').textContent = '(statut : ' + D.statut + ')'; $('note').value = D.note || '';
 $('plan').innerHTML = `Squelette : ${echap(D.plan.squelette || 'aucun')} — ${echap(D.plan.raison_squelette || '')}<br>Modèles : image ${echap(D.plan.modele_image)}, 3D ${echap(D.plan.modele_3d)}, sons ${echap(D.plan.modele_son)}`;
 function tourner(p, o) { const t = (o ? o.tangage : 0) * Math.PI / 180, l = (o ? o.lacet : 0) * Math.PI / 180;
   const y1 = p[1] * Math.cos(t) - p[2] * Math.sin(t), z1 = p[1] * Math.sin(t) + p[2] * Math.cos(t);

@@ -78,6 +78,7 @@ def page_tout_en_un(ident: str, projet: str = ""):
                     "sons": [{"nom": s["nom"], "url": galerie.url(s["fichier"]), "prompt": s["prompt"]}
                              for s in et.get("sons", {}).get("sons", [])],
                     "carte": et.get("carte", {}), "prompt": et.get("prompt", {}).get("prompt", ""),
+                    "prompt_icone": et.get("icone", {}).get("prompt", ""),
                     "chaine": et.get("3d", {}).get("chaine", ""), "criteres": c, "plan": plan,
                     "squelette_info": et.get("squelette", {}), "actuel": elem.get("actuel", ""),
                     "orient": elem.get("orient"), "orient_actuel": elem.get("orient_actuel"),
@@ -91,7 +92,8 @@ def page_tout_en_un(ident: str, projet: str = ""):
 async def refaire(ident: str, req: Request):
     d = await req.json()
     r = api.creer_demande({"type": "tout_en_un", "projet": d.get("projet"), "reprendre": ident,
-                           "etapes": d.get("etapes") or [], "origine": "page"}, "page")
+                           "etapes": d.get("etapes") or [], "plan_modifie": d.get("plan_modifie") or {},
+                           "origine": "page"}, "page")
     return JSONResponse(r)
 
 

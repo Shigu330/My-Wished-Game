@@ -71,7 +71,8 @@ def creer_demande(d, origine_defaut="Claude"):
     if type_ == "tout_en_un" and d.get("reprendre"):  # « Refaire seulement cette étape »
         return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{d['reprendre']} (refaire {', '.join(d.get('etapes') or [])})",
                                    {"reprendre": d["reprendre"], "etapes": d.get("etapes") or [],
-                                    "graine": params["graine"], "estimation_s": 120}, projet, origine)}
+                                    "plan_modifie": d.get("plan_modifie") or {}, "graine": params["graine"],
+                                    "estimation_s": 120}, projet, origine)}
     if type_ == "tout_en_un":
         plan = d.get("plan") or tout_en_un.choisir(d.get("criteres") or params.get("criteres") or {})
         plan.update(d.get("plan_modifie") or {})

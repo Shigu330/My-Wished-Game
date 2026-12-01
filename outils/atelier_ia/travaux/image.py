@@ -62,7 +62,7 @@ def faire_image(t, p):
             img.save(os.path.join(d, nom + ".png"), pnginfo=meta)
             ecrire_infos(os.path.join(d, nom), infos)
         sorties.append(os.path.join(dossier, nom + ".png"))
-    return {"images": sorties}, f"{len(sorties)} image(s)"
+    return {"images": sorties, "prompt": prompt}, f"{len(sorties)} image(s)"
 
 
 def rendre_repetable(src, dst):
@@ -104,5 +104,5 @@ def faire_sol(t, p):
     ecrire_infos(base, {"Description": q["description"], "Prompt": prompt, "Version_de": q.get("version_de", ""),
                         "Palette": q.get("palette", ""), "Froid": q.get("froid", False), "Graine": q.get("graine", 7),
                         "Modele": registre.entree(t["modele"])["nom"], "Modele_id": t["modele"], "Projet": p["id"]})
-    return {"texture": base + ".png", "normale": base + "_normale.png", "apercu_3x3": base + "_3x3.png"}, \
+    return {"texture": base + ".png", "normale": base + "_normale.png", "apercu_3x3": base + "_3x3.png", "prompt": prompt}, \
         "texture répétable + normale"
