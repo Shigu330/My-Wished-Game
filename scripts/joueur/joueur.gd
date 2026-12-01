@@ -15,6 +15,12 @@ var animations: AnimationPlayer
 var bloque := false
 
 const Sons := preload("res://scripts/systeme/sons.gd")
+const Options := preload("res://scripts/systeme/options.gd")
+## Vitesse en marchant (touche « Marcher ») : sous le seuil de course de la détection des bêtes
+## (donnees/detection.json › regles › vitesse_course), leur ouïe ne porte alors qu'à moitié (SUIVI P-91).
+const VITESSE_MARCHE := 2.0
+## Vrai quand le héros marche (touche maintenue, ou basculée selon l'option « marche_bascule »).
+var marche := false
 ## Temps avant le prochain bruit de pas.
 var _pas := 0.0
 
@@ -54,7 +60,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		direction = Vector3(entree.x, 0.0, entree.y)
 
-	var cible := direction * vitesse
+	_lire_marche()
+	var cible := direction * (VITESSE_MARCHE if marche else vitesse)
 	velocity.x = move_toward(velocity.x, cible.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, cible.z, acceleration * delta)
 
@@ -68,6 +75,18 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_choisir_animation()
 	_bruit_de_pas(delta)
+
+
+## Touche « Marcher » : maintenir (par défaut) ou basculer (option « marche_bascule »).
+func _lire_marche() -> void:
+	if not InputMap.has_action("marcher"):
+		marche = false
+		return
+	if Options.valeur("marche_bascule", false):
+		if Input.is_action_just_pressed("marcher"):
+			marche = not marche
+	else:
+		marche = Input.is_action_pressed("marcher")
 
 
 ## Bruits de pas (sons.json › effets › pas, silencieux sans fichier), plus serrés en courant.
