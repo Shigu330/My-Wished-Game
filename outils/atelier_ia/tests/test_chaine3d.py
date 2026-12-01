@@ -183,18 +183,35 @@ def blender_note(monkeypatch, tmp_path):
     from travaux import modele3d
     os.makedirs(C["rig"], exist_ok=True)
     simulation.ecrire_glb(os.path.join(C["rig"], "fox_copie.glb"), os_=1)
-    etat = {"commandes": [], "sortie": "RIG OK {}", "ecrire": True}
+    # `queues` : ce que chaque étendue de queue ferait au modèle ; `mesures` : les mesures d'animations de chacune ;
+    # `echec` : l'étendue pour laquelle le faux script du squelette s'arrête en erreur.
+    etat = {"commandes": [], "sortie": "RIG OK {}", "ecrire": True, "queues": {}, "mesures": {}, "echec": "",
+            "queue_de": {}}
+    calme = {"animations": {"Walk": {"sol": 0.0, "flotte": 0.0, "decolle": 0.0, "etire": 0.0}}}
 
     def lancer(cmd, delai=3600, **_):
         etat["commandes"].append([str(c) for c in cmd])
         args = [str(c) for c in cmd[cmd.index("--") + 1:]]
+        if "animations.py" in " ".join(map(str, cmd)):
+            if not etat["ecrire"]:
+                return etat["sortie"]
+            with open(args[1], "w", encoding="utf-8") as f:
+                json.dump(etat["mesures"].get(etat["queue_de"].get(args[0])) or calme, f)
+            return "ANIMATIONS OK"
         if etat["ecrire"]:
             if "rigger.py" in " ".join(map(str, cmd)):
+                queue = args[6] if args[6] != "auto" else "moyenne"
+                if queue == etat["echec"]:
+                    return "ERREUR RIG : poids impossibles avec cette queue"
+                etat["queue_de"][args[2]] = queue
                 simulation.ecrire_glb(args[2], os_=1)
+                with open(args[2], "ab") as f:  # marque du test : de quelle étendue de queue vient ce fichier
+                    f.write(b"\nqueue " + queue.encode())
                 with open(args[args.index("--rapport") + 1], "w", encoding="utf-8") as f:
                     json.dump({"sens": {"source": "lacet" if "--lacet" in args else "supposition",
                                         "verifie": "--lacet" in args, "retourne": "--retourner" in args},
-                               "etirement": 1.9}, f)
+                               "etirement": etat["queues"].get(queue, 1.9), "queue": queue,
+                               "queues": etat["queues"]}, f)
             elif "finition_jeu.py" in " ".join(map(str, cmd)):
                 simulation.ecrire_glb(args[1])
                 with open(args[2], "w", encoding="utf-8") as f:
@@ -210,19 +227,83 @@ def test_la_commande_du_squelette(blender_note):
     from noyau.config import C
     glb, sortie = simulation.ecrire_glb(str(d / "modele.glb")), str(d / "modele_anime.glb")
     rapport = modele3d.riguer(glb, "fox", sortie, lacet=-37.5, retourner=True)
-    cmd, = etat["commandes"]
+    cmd, mesure = etat["commandes"]
     assert cmd[:6] == [C["blender"], "-b", "--factory-startup", "--python-exit-code", "1", "-P"]
     assert cmd[6] == os.path.join(ATELIER, "externes", "rig", "rigger.py"), "le script de l'Atelier, mis à jour avec lui"
     assert os.path.isfile(cmd[6]) and cmd[7] == "--"
-    assert cmd[8:15] == [os.path.join(C["rig"], "fox_copie.glb"), glb, sortie, "0", "auto", "1", "longue"]
+    # « auto », « auto » : l'échelle des déplacements est lue dans le fichier du squelette, la queue est choisie par
+    # le script (P-124 ; avant : « 1 » et « longue », la cause des pieds immobiles et de l'arrière-train tiré).
+    assert cmd[8:15] == [os.path.join(C["rig"], "fox_copie.glb"), glb, sortie, "0", "auto", "auto", "auto"]
+    # Puis les animations du modèle animé sont mesurées, avec l'animal d'origine du squelette pour référence.
+    assert mesure[6] == os.path.join(ATELIER, "externes", "rig", "animations.py") and os.path.isfile(mesure[6])
+    assert mesure[7:] == ["--", sortie, str(d / "modele_anime_animations.json"), "--reference",
+                          os.path.join(C["rig"], "fox_copie.glb")]
     assert cmd[15:] == ["--rapport", str(d / "modele_anime_rig.json"), "--lacet", "-37.5", "--retourner"]
     assert rapport["sens"] == {"source": "lacet", "verifie": True, "retourne": True}
     assert modele3d.alertes_rig(rapport) == [
         "squelette : modèle étiré en longueur (× 1.90) pour tenir sur ce squelette : essaie un squelette d'une autre taille"]
     # Sans lacet : ni --lacet ni --retourner, et le rapport fait naître l'alerte « sens non vérifié ».
     rapport = modele3d.riguer(glb, "fox", sortie)
-    assert "--lacet" not in etat["commandes"][-1] and "--retourner" not in etat["commandes"][-1]
+    assert "--lacet" not in etat["commandes"][-2] and "--retourner" not in etat["commandes"][-2]
     assert "sens tête / queue non vérifié" in modele3d.alertes_rig(rapport)[0]
+
+
+def test_le_squelette_essaie_d_autres_queues(blender_note):
+    """Contrôler, corriger, recontrôler (P-124) : si les animations font moins bien que l'animal d'origine, les autres
+    étendues de queue qui déforment peu le modèle sont essayées, et la plus juste est gardée (le blaireau de jonathan
+    sur le renard : galop sous le sol de 20 % avec « moyenne », de 3 % avec « courte »)."""
+    modele3d, etat, d = blender_note
+    glb, sortie = simulation.ecrire_glb(str(d / "modele.glb")), str(d / "modele_anime.glb")
+    rapport_fichier, mesures_fichier = str(d / "modele_anime_rig.json"), str(d / "modele_anime_animations.json")
+
+    def mesure(sol, origine=0.02):
+        return {"animations": {"Walk": {"sol": sol, "flotte": 0.0, "decolle": 0.0, "etire": 0.0}},
+                "reference": {"animations": {"Walk": {"sol": origine, "flotte": 0.0, "decolle": 0.0, "etire": 0.0}}}}
+
+    def scripts():
+        return [(os.path.basename(c[6]), c[14] if "rigger" in c[6] else "") for c in etat["commandes"]]
+
+    def restes():
+        return sorted(f for f in os.listdir(d) if "essai" in f)
+    # « longue » déformerait le modèle de 40 % : jamais essayée. « courte » fait mieux : elle est gardée.
+    etat.update(queues={"courte": 0.86, "moyenne": 1.01, "longue": 1.40},
+                mesures={"moyenne": mesure(0.20), "courte": mesure(0.08)})
+    r = modele3d.riguer(glb, "fox", sortie, lacet=0)
+    assert scripts() == [("rigger.py", "auto"), ("animations.py", ""), ("rigger.py", "courte"), ("animations.py", "")]
+    assert r["queue"] == "courte" and r["etirement"] == 0.86 and restes() == [], restes()
+    assert r["essais_queue"] == [{"queue": "moyenne", "etirement": 1.01, "defaut": 0.18},
+                                 {"queue": "courte", "etirement": 0.86, "defaut": 0.06}]
+    with open(rapport_fichier, encoding="utf-8") as f:
+        assert json.load(f) == r, "le rapport écrit est celui de l'essai gardé"
+    with open(mesures_fichier, encoding="utf-8") as f:
+        assert json.load(f) == mesure(0.08) == r["mesures_animations"]
+    assert octets(sortie).endswith(b"queue courte"), "le fichier gardé est celui de l'essai gardé"
+    assert modele3d.alertes_rig(r) == [
+        "animations : le corps passe sous le sol (Walk 8 %, en part de la hauteur) : le squelette n'a pas les "
+        "proportions du modèle, essaie-en un autre"]
+    # L'autre étendue fait moins bien : le premier résultat reste, avec la trace de l'essai.
+    del etat["commandes"][:]
+    etat["mesures"] = {"moyenne": mesure(0.20), "courte": mesure(0.30)}
+    r = modele3d.riguer(glb, "fox", sortie, lacet=0)
+    assert r["queue"] == "moyenne" and [e["defaut"] for e in r["essais_queue"]] == [0.18, 0.28] and restes() == []
+    assert octets(sortie).endswith(b"queue moyenne")
+    with open(mesures_fichier, encoding="utf-8") as f:
+        assert json.load(f) == mesure(0.20)
+    # Un gain trop petit (moins de 2 % de la hauteur) ne change rien non plus.
+    etat["mesures"] = {"moyenne": mesure(0.20), "courte": mesure(0.19)}
+    assert modele3d.riguer(glb, "fox", sortie, lacet=0)["queue"] == "moyenne"
+    # L'essai d'une autre étendue échoue : le premier résultat reste entier, l'échec est noté.
+    etat.update(mesures={"moyenne": mesure(0.20), "courte": mesure(0.08)}, echec="courte")
+    r = modele3d.riguer(glb, "fox", sortie, lacet=0)
+    assert r["queue"] == "moyenne" and octets(sortie).endswith(b"queue moyenne") and restes() == []
+    assert r["essais_queue"][1] == {"queue": "courte", "etirement": 0.86,
+                                    "erreur": "squelette : poids impossibles avec cette queue"}
+    # Pas de défaut de plus que l'animal d'origine (lui aussi passe un peu sous le sol) : un seul passage.
+    del etat["commandes"][:]
+    etat.update(mesures={"moyenne": mesure(0.20, origine=0.17)}, echec="")
+    r = modele3d.riguer(glb, "fox", sortie, lacet=0)
+    assert scripts() == [("rigger.py", "auto"), ("animations.py", "")] and "essais_queue" not in r
+    assert modele3d.alertes_rig(r) == []
 
 
 def test_un_squelette_rate_ne_laisse_pas_de_faux_resultat(blender_note):
@@ -255,7 +336,7 @@ def test_un_squelette_introuvable_garde_l_ancien_resultat(blender_note):
     avant, rapport = octets(sortie), octets(str(d / "modele_anime_rig.json"))
     with pytest.raises(RuntimeError) as e:
         modele3d.riguer(glb, "licorne", sortie)
-    assert "introuvable sur ce PC" in str(e.value) and len(etat["commandes"]) == 1, "Blender n'est même pas lancé"
+    assert "introuvable sur ce PC" in str(e.value) and len(etat["commandes"]) == 2, "Blender n'est même pas lancé"
     assert octets(sortie) == avant and octets(str(d / "modele_anime_rig.json")) == rapport
 
 
@@ -388,3 +469,28 @@ def test_le_controle_compte_les_trous_pas_les_coutures(tmp_path):
     (tmp_path / "faux.glb").write_bytes(b"glTF" + b"\0" * 40)
     assert "bords_ouverts" not in controle.resultat("modele3d", {"glb": str(tmp_path / "faux.glb")})["details"]["modele"]["mesures"]
     assert controle.resultat("modele3d", {"glb": simulation.ecrire_glb(str(tmp_path / "simu.glb"), parties=("yeux",))})["ok"]
+
+
+def test_les_alertes_des_animations():
+    """Mesures des animations (SUIVI P-124) : ce qui dépasse l'animal d'origine du squelette devient une alerte, au
+    plus fort d'abord ; un défaut que l'animal d'origine a déjà dans la même animation n'en est pas une."""
+    from travaux import modele3d
+    ref = {"animations": {"Death": {"sol": 0.11, "flotte": 0.0, "etire": 0.0}, "Walk": {"sol": 0.015, "flotte": 0.0, "etire": 0.0},
+                          "Idle": {"sol": 0.0, "flotte": 0.0, "etire": 0.0}}}
+    propre = {"animations": {"Death": {"sol": 0.13, "flotte": 0.0, "etire": 0.004}, "Walk": {"sol": 0.03, "flotte": 0.0, "etire": 0.0},
+                             "Idle": {"sol": 0.0, "flotte": 0.01, "etire": 0.0}}, "reference": ref}
+    assert modele3d.alertes_animations(propre) == [], "« Death » couché passe déjà sous le sol chez l'animal d'origine"
+    mauvais = {"animations": {"Death": {"sol": 0.25, "flotte": 0.0, "etire": 0.006}, "Walk": {"sol": 0.14, "flotte": 0.0, "etire": 0.021},
+                              "Idle": {"sol": 0.0, "flotte": 0.38, "etire": 0.0}}, "reference": ref}
+    sol, flotte, etire = modele3d.alertes_animations(mauvais)
+    assert sol.startswith("animations : le corps passe sous le sol (Death 25 %, Walk 14 %, en part de la hauteur)")
+    assert flotte == "animations : le modèle ne touche pas le sol (Idle 38 %, en part de la hauteur)"
+    assert etire.startswith("animations : maillage étiré (Walk 2,1 % des arêtes)")
+    # Sans animal d'origine, les mesures comptent telles quelles ; plus de quatre animations : le reste est compté.
+    seul = {"animations": {f"A{k}": {"sol": 0.06 + k / 100, "flotte": 0.0, "etire": 0.0} for k in range(6)}}
+    assert modele3d.alertes_animations(seul)[0].startswith(
+        "animations : le corps passe sous le sol (A5 11 %, A4 10 %, A3 9 %, A2 8 % et 2 autre(s), en part")
+    # Une mesure impossible se dit, et ne coûte pas le squelette ; pas de mesure du tout (simulation) : rien.
+    assert modele3d.alertes_animations({"non_mesure": "Blender introuvable"}) == ["animations : non mesurées (Blender introuvable)"]
+    assert modele3d.alertes_animations(None) == [] and modele3d.alertes_animations({}) == []
+    assert modele3d.alertes_rig({"sens": {"verifie": True}, "etirement": 1.0, "mesures_animations": mauvais})[0] == sol

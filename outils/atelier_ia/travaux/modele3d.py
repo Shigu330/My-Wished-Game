@@ -1,4 +1,5 @@
 """Travaux « modele3d » (image de référence -> forme 3D texturée, squelette en option) et « squelette »."""
+import math
 import os
 import re
 import shutil
@@ -15,8 +16,16 @@ ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Scripts Blender du squelette et des miniatures : ceux de l'Atelier (dossier externes), mis à jour avec lui. Les
 # squelettes eux-mêmes (<id>_copie.glb, copies des animaux du jeu) restent dans le dossier « rig » du PC.
 RIGGER = os.path.join(ICI, "externes", "rig", "rigger.py")
+ANIMATIONS = os.path.join(ICI, "externes", "rig", "animations.py")  # mesures des animations d'un modèle animé
 MINIATURE = os.path.join(ICI, "externes", "nuit_3d", "miniature.py")
 ETIREMENT_MAX = 1.6  # au-delà (ou en dessous de 1 / 1,6), le squelette choisi déforme nettement le modèle
+# Animations (SUIVI P-124), en part de la hauteur du modèle. Mesuré le 01/12 : les animaux d'origine passent de 0 à
+# 4 % sous le sol (jusqu'à 21 % couchés dans « Death ») ; un blaireau sur le squelette du renard, 14 % en marchant.
+QUEUE_ETIREMENT_MAX = 1.25  # un autre réglage de queue n'est essayé que s'il déforme le modèle de moins de 25 %
+QUEUE_GAIN_MIN = 0.02  # … et n'est gardé que s'il fait vraiment mieux (2 % de la hauteur, toutes animations)
+SOL_MAX = 0.05     # enfoncement sous le sol en plus de celui de l'animal d'origine dans la même animation
+FLOTTE_MAX = 0.05  # écart au sol qui ne se referme jamais pendant l'animation
+ETIRE_MAX = 0.01   # part d'arêtes étirées de plus de 3 fois, en plus de celle de l'animal d'origine
 # Squelettes Quaternius (fichiers <rig>\<id>_copie.glb) : libellé -> identifiant.
 SQUELETTES = {"Aucun (statique)": "", "Renard (petit quadrupède, longue queue)": "fox", "Loup": "wolf",
               "Cerf (bois)": "stag", "Biche / chèvre": "deer", "Raton / blaireau (petit, trapu)": "raccoon",
@@ -157,15 +166,85 @@ def riguer(glb, squelette, sortie, moteur="quaternius", lacet=None, retourner=Fa
         if not os.path.exists(sortie):
             raise RuntimeError("squelette : " + out[-300:])
         return {}
+    r = _riguer_blender(source, glb, sortie, rapport, "auto", lacet, retourner)
+    # Contrôler, corriger, recontrôler (P-124, P-129) : si les animations font moins bien que l'animal d'origine du
+    # squelette, les autres étendues de queue qui déforment peu le modèle sont essayées, et celle dont les animations
+    # sont les plus justes est gardée. Un défaut que l'animal d'origine a aussi (raton qui flotte au repos) ne se
+    # corrige pas ainsi : pas d'essai pour lui.
+    essais = [{"queue": r.get("queue"), "etirement": r.get("etirement"), "defaut": defaut_animations(r)}]
+    if essais[0]["defaut"] is not None and essais[0]["defaut"] > SOL_MAX:
+        autres = sorted(((q, e) for q, e in (r.get("queues") or {}).items()
+                         if q != r.get("queue") and 1 / QUEUE_ETIREMENT_MAX <= e <= QUEUE_ETIREMENT_MAX),
+                        key=lambda qe: abs(math.log(qe[1])))
+        for q, e in autres:
+            essai = sortie[:-4] + f"_essai_{q}.glb"
+            fichiers = [essai, essai[:-4] + "_rig.json", essai[:-4] + "_animations.json"]
+            try:
+                r2 = _riguer_blender(source, glb, essai, fichiers[1], q, lacet, retourner)
+            except RuntimeError as err:
+                essais.append({"queue": q, "etirement": e, "erreur": str(err)[:200]})
+                _effacer(*fichiers)
+                continue
+            essais.append({"queue": q, "etirement": r2.get("etirement"), "defaut": defaut_animations(r2)})
+            if essais[-1]["defaut"] is not None and essais[-1]["defaut"] < defaut_animations(r) - QUEUE_GAIN_MIN:
+                os.replace(essai, sortie)
+                os.replace(fichiers[2], sortie[:-4] + "_animations.json")
+                r = r2
+            _effacer(*fichiers)
+    if len(essais) > 1:
+        r["essais_queue"] = essais
+    ecrire_json(rapport, r)
+    return r
+
+
+def _riguer_blender(source, glb, sortie, rapport, queue, lacet, retourner):
+    """Un passage du script du squelette puis la mesure de ses animations. Rend le rapport ; lève si le rig échoue."""
+    _effacer(sortie, rapport)
     with file.processeur():
-        out = blender(RIGGER, source, glb, sortie, "0", "auto", "1", "longue" if squelette == "fox" else "courte",
+        # « auto » : les translations des animations prennent l'échelle de l'armature lue dans le fichier (P-124).
+        out = blender(RIGGER, source, glb, sortie, "0", "auto", "auto", queue,
                       "--rapport", rapport, *(["--lacet", lacet] if lacet is not None else []),
                       *(["--retourner"] if retourner else []))
     if "RIG OK" not in out or not os.path.exists(sortie):
         erreur = re.findall(r"ERREUR RIG : (.+)", out)
         _effacer(sortie, sauf=glb)  # un fichier écrit avant une erreur ne passe pas pour un squelette réussi
         raise RuntimeError("squelette : " + (erreur[-1].strip() if erreur else out[-300:]))
-    return lire_json(rapport, {})
+    r = lire_json(rapport, {})
+    r["mesures_animations"] = mesurer_animations(sortie, source)
+    ecrire_json(rapport, r)
+    return r
+
+
+def defaut_animations(rapport):
+    """Un seul nombre pour comparer deux essais de squelette : la somme, sur les animations, de ce qui dépasse
+    l'animal d'origine (sol traversé, arêtes étirées) et de ce qui flotte. None si rien n'a été mesuré."""
+    mesures = rapport.get("mesures_animations") or {}
+    if mesures.get("non_mesure") or not mesures.get("animations"):
+        return None
+    ref = (mesures.get("reference") or {}).get("animations") or {}
+    total = 0.0
+    for nom, m in mesures["animations"].items():
+        r = ref.get(nom) or {}
+        total += max(0.0, m.get("sol", 0) - r.get("sol", 0)) + max(0.0, (m.get("flotte") or 0) - (r.get("flotte") or 0))
+        total += max(0.0, m.get("etire", 0) - r.get("etire", 0))
+    return round(total, 4)
+
+
+def mesurer_animations(glb, reference=""):
+    """Mesures des animations d'un modèle animé (externes/rig/animations.py) : pour chaque animation, le corps
+    passe-t-il sous le sol, flotte-t-il, s'étire-t-il ? `reference` : l'animal d'origine du squelette, mesuré de la
+    même façon. Ne fait jamais échouer le squelette : sans mesure, rend {non_mesure: raison}."""
+    fichier = glb[:-4] + "_animations.json"
+    _effacer(fichier)
+    try:
+        with file.processeur():
+            out = blender(ANIMATIONS, glb, fichier, *(["--reference", reference] if reference else []), delai=600)
+    except Exception as e:
+        return {"non_mesure": f"{type(e).__name__} : {e}"[:200]}
+    if "ANIMATIONS OK" not in out or not os.path.exists(fichier):
+        erreur = re.findall(r"ERREUR ANIMATIONS : (.+)", out)
+        return {"non_mesure": (erreur[-1].strip() if erreur else out[-200:])}
+    return lire_json(fichier, {})
 
 
 def alertes_rig(rapport):
@@ -183,6 +262,39 @@ def alertes_rig(rapport):
     if "repli" in methode or "os le plus proche" in methode:
         alertes.append(f"squelette : poids automatiques en échec, remplacés ({methode}) : les déformations sont à "
                        "regarder de près")
+    return alertes + alertes_animations(rapport.get("mesures_animations"))
+
+
+def alertes_animations(mesures):
+    """Phrases tirées des mesures des animations : ce qui dépasse l'animal d'origine du squelette, au plus fort
+    d'abord. Un défaut que l'animal d'origine a déjà dans la même animation n'est pas compté."""
+    if not isinstance(mesures, dict) or not mesures:
+        return []
+    if mesures.get("non_mesure"):
+        return ["animations : non mesurées (" + str(mesures["non_mesure"]) + ")"]
+    ref = (mesures.get("reference") or {}).get("animations") or {}
+    sol, flotte, etire = [], [], []
+    for nom, m in (mesures.get("animations") or {}).items():
+        r = ref.get(nom) or {}
+        if m.get("sol", 0) - r.get("sol", 0) > SOL_MAX:
+            sol.append((m["sol"], nom))
+        if (m.get("flotte") or 0) > FLOTTE_MAX:
+            flotte.append((m["flotte"], nom))
+        if m.get("etire", 0) - r.get("etire", 0) > ETIRE_MAX:
+            etire.append((m["etire"], nom))
+
+    def liste(cas, decimales=0):
+        return ", ".join(f"{nom} {v * 100:.{decimales}f} %".replace(".", ",") for v, nom in sorted(cas, reverse=True)[:4]) + (
+            f" et {len(cas) - 4} autre(s)" if len(cas) > 4 else "")
+    alertes = []
+    if sol:
+        alertes.append(f"animations : le corps passe sous le sol ({liste(sol)}, en part de la hauteur) : le squelette "
+                       "n'a pas les proportions du modèle, essaie-en un autre")
+    if flotte:
+        alertes.append(f"animations : le modèle ne touche pas le sol ({liste(flotte)}, en part de la hauteur)")
+    if etire:
+        alertes.append(f"animations : maillage étiré ({liste(etire, 1)} des arêtes) : regarde les pattes et les "
+                       "articulations")
     return alertes
 
 

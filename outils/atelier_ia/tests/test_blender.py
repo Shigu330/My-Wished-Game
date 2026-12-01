@@ -11,6 +11,7 @@ Il faut Blender : soit le programme (variable ATELIER_BLENDER = chemin de blende
     python -m pytest outils/atelier_ia/tests/test_blender.py -q"""
 import importlib.util
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -391,3 +392,99 @@ def test_parties_puis_squelette_puis_finition(chaine):
     assert m["animations"] == ["Idle", "Walk"] and m["decroches"] == 0 and m["objets"][0]["sans_poids"] == 0
     assert tete_du_cote_des_oreilles(m) and rapport["apres"]["os"] == rapport_rig["os"]
     assert controle.trous(sortie)["bords_longueur"] <= controle.trous(parties["glb"])["bords_longueur"] + 0.2
+
+
+# ---------------------------------------------------------------- animations fidèles (SUIVI P-124)
+def squelette_a_pieds(chaine):
+    """Le squelette d'essai bâti comme le renard de Quaternius (pieds à part, animés par des déplacements), sous le
+    nom « wolf »."""
+    source = chaine["essais"]("squelette", "--doubles", "--pieds")
+    shutil.copy(source, str(chaine["dossier"] / "rig" / "wolf_copie.glb"))
+    return source
+
+
+def ecart_des_poses(a, b):
+    """Plus grand écart entre deux relevés « poses » (animation, os, distance), sur les animations au nom court."""
+    pire = (0.0, "", "")
+    for nom, os_ in a.items():
+        if "|" in nom:
+            continue
+        for o, p in os_.items():
+            d = sum((x - y) ** 2 for x, y in zip(p, b[nom][o])) ** 0.5
+            if d > pire[0]:
+                pire = (d, nom, o)
+    return pire
+
+
+def test_les_pieds_suivent_les_pattes(chaine):
+    """Le défaut vu par jonathan sur le blaireau (01/12, « squelette bizarre pour certaines animations ») : les pieds
+    de ces squelettes sont des os à part, animés par des déplacements. Passés à l'échelle 1 au lieu de celle de
+    l'armature (100), ils restaient presque immobiles pendant que les pattes tournaient."""
+    modele3d = chaine["modele3d"]
+    source = squelette_a_pieds(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    assert rapport["fidelite"]["echelle_armature"] == rapport["fidelite"]["echelle_translations"] == 100.0
+    assert rapport["fidelite"]["ecart"] < 0.001 and rapport["fidelite"]["ecart_fichier"] < 0.001
+    assert rapport["noms_animations"] == ["Attack", "Couche", "Idle", "Walk"]
+    # L'étendue de queue est choisie par le script : celle qui déforme le moins le modèle, parmi les trois.
+    assert sorted(rapport["queues"]) == ["courte", "longue", "moyenne"]
+    assert rapport["etirement"] == rapport["queues"][rapport["queue"]]
+    assert all(abs(math.log(e)) >= abs(math.log(rapport["etirement"])) - 1e-6 for e in rapport["queues"].values())
+    origine, m = mesurer(source), mesurer(sortie)
+    # Mesure à part de celle du script : dans le fichier écrit, le pied se lève de 0,30 au milieu de « Walk »…
+    leve = m["poses"]["Walk"]["FrontFoot.L"][2] - m["os"]["FrontFoot.L"][2]
+    assert abs(leve - 0.30) < 0.003, leve
+    # … et chaque os est, dans chaque animation, là où l'animal d'origine le met.
+    assert ecart_des_poses(origine["poses"], m["poses"])[0] < 0.003, ecart_des_poses(origine["poses"], m["poses"])
+    # Un os sans clé vaut sa pose de repos : « Attack » ne garde ni le corps ni le pied déplacés par « Couche ».
+    for os_nom in ("Body", "FrontFoot.R", "FrontFoot.L"):
+        assert max(abs(x - y) for x, y in zip(m["poses"]["Attack"][os_nom], m["os"][os_nom])) < 0.003, os_nom
+    assert abs(m["poses"]["Couche"]["Body"][2] - m["os"]["Body"][2] + 0.40) < 0.004
+
+
+def test_des_animations_infideles_sont_refusees(chaine):
+    """L'ancienne échelle (1) : le script s'en aperçoit lui-même, s'arrête et ne laisse aucun fichier."""
+    modele3d = chaine["modele3d"]
+    source = squelette_a_pieds(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0))
+    sortie, rapport = str(chaine["dossier"] / "essai.glb"), str(chaine["dossier"] / "essai.json")
+    out = modele3d.blender(modele3d.RIGGER, source, glb, sortie, "0", "auto", "1", "courte", "--lacet", 0,
+                           "--rapport", rapport)
+    assert "ERREUR RIG : animations infidèles" in out and "RIG OK" not in out and not os.path.exists(sortie)
+    with open(rapport, encoding="utf-8") as f:
+        r = json.load(f)
+    # Le pire os est nommé avec son animation (ici un os que le corps emmène dans « Couche », ou un pied).
+    assert r["fidelite"]["ecart"] > 0.05 and " / " in r["fidelite"]["pire"] and "infidèles" in r["erreur"]
+    assert r["fidelite"]["echelle_armature"] == 100.0 and r["fidelite"]["echelle_translations"] == 1.0
+
+
+def test_les_animations_sont_mesurees(chaine):
+    """Après le squelette, chaque animation est mesurée (sol traversé, modèle qui flotte, arêtes étirées), avec
+    l'animal d'origine du squelette pour référence ; ce qui dépasse devient une alerte de la demande."""
+    modele3d = chaine["modele3d"]
+    squelette_a_pieds(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    mes = rapport["mesures_animations"]
+    assert sorted(mes["animations"]) == ["Attack", "Couche", "Idle", "Walk"] == sorted(mes["reference"]["animations"])
+    assert os.path.isfile(sortie[:-4] + "_animations.json")
+    idle, couche = mes["animations"]["Idle"], mes["animations"]["Couche"]
+    assert idle["sol"] < 0.02 and idle["flotte"] < 0.02 and idle["etire"] == 0
+    # « Couche » descend le corps de 0,40 : le modèle (haut de 1,40) passe sous le sol de 0,40 / 1,40. L'animal
+    # d'origine du squelette fait pareil dans la même animation : ce n'est pas un défaut du modèle, pas d'alerte.
+    assert abs(couche["sol"] - 0.40 / 1.40) < 0.02 and couche["flotte"] == 0, couche
+    assert abs(mes["reference"]["animations"]["Couche"]["sol"] - couche["sol"]) < 0.02
+    assert [a for a in modele3d.alertes_rig(rapport) if a.startswith("animations")] == []
+    # Sans l'animal d'origine pour comparer, le même relevé devient une alerte.
+    seul = modele3d.mesurer_animations(sortie)
+    assert "reference" not in seul and seul["animations"]["Couche"]["sol"] == couche["sol"]
+    alertes = modele3d.alertes_animations(seul)
+    assert len(alertes) == 1 and alertes[0].startswith("animations : le corps passe sous le sol (Couche 29 %"), alertes
+    # Un fichier illisible ne fait pas échouer le squelette : la mesure dit seulement pourquoi elle manque.
+    faux = str(chaine["dossier"] / "pas_un_modele.glb")
+    with open(faux, "wb") as f:
+        f.write(b"rien")
+    assert modele3d.alertes_animations(modele3d.mesurer_animations(faux))[0].startswith("animations : non mesurées (")
