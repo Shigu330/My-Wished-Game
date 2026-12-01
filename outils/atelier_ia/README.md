@@ -117,10 +117,17 @@ Toute génération passe par `atelier.py` ou l'API, avec **sujet + catégorie + 
 - `--apercu` montre le prompt final (et le négatif) sans rien lancer.
 
 Catégories :
-- `creature`, `humain`, `volant` ;
-- `eveil`, `legendaire` ;
+- `creature` (quadrupède), `humain`, `volant`, `nageur`, `rampant` : la pose suit le mouvement. Un Tout-en-un la choisit seul d'après `--mouvement` ; une plante qui bouge prend la pose de son mouvement, pas celle d'un décor ;
+- `eveil`, `legendaire` : `eveil` garde la pose du mouvement du sujet (`{base}` dans son modèle) ;
 - `decor`, `objet` ;
 - `portrait`, `concept`, `icone`.
+
+Ce que les blocs du projet respectent (leçons de la première passe de régénération du 01/12, 9 images bonnes sur 19) :
+- **Tout est dit en positif.** Le négatif n'est envoyé qu'à Qwen normal. Qwen rapide (le modèle par défaut), Z-Image et FLUX l'ignorent. Une contrainte s'écrit donc dans un bloc, en positif : « pure white all around and beneath the subject », pas « no ground ».
+- **Un bloc ne nomme pas une partie que tous les sujets n'ont pas.** « legs, paws and tail » donnait des pattes à l'anguille et une queue à la rainette. Les nageurs et les rampants ont leur pose, sans pattes imposées : c'est la description qui dit ce que le corps a.
+- **Les effets d'élément restent sur le corps** (marques, yeux, touffes). Des braises, des gouttes ou des feuilles autour du sujet deviennent un sol ou un fond, et la 3D les prend pour de la matière.
+- **Pas de « frame »** dans un bloc : le modèle dessine un cadre. Le cadrage se dit par la marge blanche autour du sujet (bloc `cadrage`).
+- Un projet dont les prompts n'ont pas une catégorie (anciens fichiers sans `nageur`) prend le modèle `creature`.
 
 Critères :
 - `--nature`, `--mouvement`, `--taille` ;
