@@ -231,8 +231,10 @@ func _process(_d: float) -> bool:
 		verifier("Sac : l'ilvl d'une pièce est écrit", avec_ilvl)
 		var cases: Array = _menu._contenu.find_children("*", "PanelContainer", true, false).filter(func(p): return p.has_meta("qualite"))
 		verifier("Sac : chaque objet a sa case colorée", cases.size() == P.inventaire.size(), "%d / %d" % [cases.size(), P.inventaire.size()])
-		var infob := cases.filter(func(p): return p.get_child_count() > 0 and str(p.get_child(0).get("bb")).contains("ilvl") or str(p.get_child(0).get("bb")).contains("Commun") or str(p.get_child(0).get("bb")).contains("quête"))
-		verifier("Sac : chaque case ouvre une infobulle", infob.size() == cases.size(), "%d / %d" % [infob.size(), cases.size()])
+		# Toute la ligne de l'objet (pas seulement sa case) ouvre l'infobulle, cadre de la couleur de qualité.
+		var lignes_sac: Array = _boutons_de(_menu._contenu).filter(func(b): return b.has_meta("objet"))
+		var infob := lignes_sac.filter(func(b): return str(b.get("bb")) != "" and b.get("bordure") == Qualite.couleur(str(b.get_meta("objet"))))
+		verifier("Sac : chaque ligne ouvre une infobulle de la couleur de sa qualité", infob.size() == P.inventaire.size(), "%d / %d" % [infob.size(), P.inventaire.size()])
 		_menu._choisir_onglet(_menu.ONGLETS.find("Équipement"))
 		_menu._emplacement_choisi = "accessoire_1"
 		_menu._maj_contenu()

@@ -2354,98 +2354,293 @@ func _onglet_sac() -> void:
 		lb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_contenu.add_child(lb)
 		_contenu.add_child(_label("En combat, chaque héros n'utilise que les objets de sa besace, %d de chacun au plus. Change de personnage pour régler la besace d'un autre." % int(br.get("par_emplacement", 5)), 13, Charte.couleur("brume")))
-	var ids: Array = Partie.inventaire.keys()
+	_sac_categories()
+	var ids: Array = Partie.inventaire.keys().filter(func(i): return int(Partie.inventaire[i]) > 0 and (_sac_sous == "Tout" or categorie_sac(str(i)) == _sac_sous))
 	if ids.is_empty():
-		_contenu.add_child(_label("Le sac est vide.", 14, Charte.couleur("brume")))
+		_contenu.add_child(_label("Le sac est vide." if Partie.inventaire.is_empty() else "Rien dans cette catégorie.", 14, Charte.couleur("brume")))
 		return
-	# Consommables d'abord, puis le reste, puis les objets de quête.
+	_contenu.add_child(_label("Clic, clic droit, Entrée ou bouton A sur un objet : ses actions. Survol : sa fiche complète.", 13, Charte.couleur("brume")))
+	# Par catégorie (combat, équipement, matériaux, quête), puis de la meilleure qualité à la plus simple, puis par nom.
 	ids.sort_custom(func(a, b):
-		var oa: Dictionary = table.get(a, {})
-		var ob: Dictionary = table.get(b, {})
-		var ra := 0 if oa.get("combat", false) else (2 if oa.get("quete", false) else 1)
-		var rb := 0 if ob.get("combat", false) else (2 if ob.get("quete", false) else 1)
-		return ra < rb if ra != rb else str(a) < str(b))
+		var ca := SOUS_SAC.find(categorie_sac(str(a)))
+		var cb := SOUS_SAC.find(categorie_sac(str(b)))
+		if ca != cb:
+			return ca < cb
+		if Qualite.rang(str(a)) != Qualite.rang(str(b)):
+			return Qualite.rang(str(a)) > Qualite.rang(str(b))
+		return str(table.get(a, {}).get("nom", a)) < str(table.get(b, {}).get("nom", b)))
+	var garde: Button = null
+	var premier: Button = null
 	for id in ids:
-		var o: Dictionary = table.get(id, {})
-		var genre := "combat" if o.get("combat", false) else ("quête" if o.get("quete", false) else ("pièce" if o.has("equipement") else "divers"))
-		var ilvl := Qualite.ilvl(str(id))
-		var titre := _label("%s  · %s%s" % [Voies.nom_piece(str(id)) if o.has("equipement") else o.get("nom", id), genre,
-			("  · ilvl %d" % ilvl) if ilvl >= 0 else ""], 16, Qualite.couleur(str(id)))
-		var d := _label(o.get("desc", ""), 13, Charte.couleur("brume"))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# L'icône peinte de l'objet, à gauche du nom et de la description.
-		var rang := HBoxContainer.new()
-		rang.add_theme_constant_override("separation", 10)
-		rang.add_child(Icones.case_objet(str(id), 48, int(Partie.inventaire[id]), Infobulle.objet(str(id), hb if hb != "" else _heros_sel())))
-		var textes := VBoxContainer.new()
-		textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		textes.add_theme_constant_override("separation", 2)
-		textes.add_child(titre)
-		textes.add_child(d)
-		rang.add_child(textes)
-		_contenu.add_child(rang)
-		# Objet de combat : dans la besace du héros choisi, ou non.
-		if o.get("combat", false) and hb != "":
-			var dedans := str(id) in Voies.besace(hb)
-			var objet_b: String = id
-			var nom_hb := Partie.nom_heros(str(hb))
-			var bb := _bouton_ligne("    %s la besace de %s" % ["Retirer de" if dedans else "Mettre dans", nom_hb],
-				"dans la besace" if dedans else "%d / %d" % [Voies.besace(hb).size(), int(br.get("emplacements", 6))],
-				Charte.couleur("cristal") if dedans else Charte.couleur("ivoire"),
-				func(): _basculer_besace(hb, objet_b), func(): pass)
-			bb.set_meta("cle", objet_b + ":besace")
-			_contenu.add_child(bb)
-		# Hors combat, un soin se donne à un membre blessé du groupe.
-		var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
-		if soin > 0.0:
-			for e in _ordre:
-				var cle: String = e.cle
-				var pvm: int = _c[cle].c.pv_max
-				var pv := _pv(e, pvm)
-				if pv >= pvm:
-					continue
-				var gain := mini(pvm - pv, int(round(pvm * soin / 100.0)))
-				var objet: String = id
-				var bt := _bouton_ligne("    Donner à %s  (+%d PV)" % [e.nom, gain], "%d / %d" % [pv, pvm], Charte.couleur("ivoire"),
-					func(): _soigner_hors_combat(objet, cle, gain), func(): pass)
-				bt.set_meta("cle", objet + ":" + cle)
-				_contenu.add_child(bt)
-		# Essence d'élément : sur une créature, hors combat.
-		var es: Dictionary = o.get("essence", {})
-		if not es.is_empty():
+		var b := _ligne_sac(str(id), hb)
+		_contenu.add_child(b)
+		if premier == null:
+			premier = b
+		if str(id) == _sac_garder:
+			garde = b
+	(garde if garde else premier).grab_focus.call_deferred()
+
+
+## Catégories du sac (sous-onglets), comme les sacs des grands RPG.
+const SOUS_SAC := ["Tout", "Combat", "Équipement", "Matériaux", "Quête"]
+var _sac_sous := "Tout"
+## L'objet sur lequel garder le curseur après une action.
+var _sac_garder := ""
+## Le menu d'actions ouvert (PopupMenu) et ses actions, dans l'ordre de ses lignes.
+var _menu_sac: PopupMenu = null
+var _actions_menu: Array = []
+
+
+## Catégorie d'un objet : Combat (utilisable en combat), Équipement (pièce), Quête, ou Matériaux (le reste).
+static func categorie_sac(id: String) -> String:
+	var o := Donnees.entree("objets", "objets", id)
+	if o.get("quete", false):
+		return "Quête"
+	if o.has("equipement"):
+		return "Équipement"
+	if o.get("combat", false):
+		return "Combat"
+	return "Matériaux"
+
+
+func _sac_categories() -> void:
+	var barre := HBoxContainer.new()
+	barre.add_theme_constant_override("separation", 4)
+	_contenu.add_child(barre)
+	for s in SOUS_SAC:
+		var nom_s: String = s
+		var nb := 0
+		for i in Partie.inventaire:
+			if int(Partie.inventaire[i]) > 0 and (nom_s == "Tout" or categorie_sac(str(i)) == nom_s):
+				nb += 1
+		var b := Button.new()
+		b.text = "%s  %d" % [nom_s, nb]
+		b.flat = true
+		b.focus_mode = Control.FOCUS_ALL
+		b.set_meta("sous_sac", nom_s)
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", Charte.couleur("cristal") if nom_s == _sac_sous else Charte.couleur("brume"))
+		b.add_theme_color_override("font_hover_color", Charte.couleur("ivoire"))
+		if nom_s == _sac_sous:
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(Charte.couleur("cristal"), 0.10)
+			st.border_width_bottom = 2
+			st.border_color = Charte.couleur("cristal")
+			st.set_content_margin_all(6)
+			b.add_theme_stylebox_override("normal", st)
+		b.mouse_entered.connect(func(): b.grab_focus())
+		b.pressed.connect(func():
+			_sac_sous = nom_s
+			_sac_garder = ""
+			_maj_contenu())
+		barre.add_child(b)
+	_contenu.add_child(_espace(4))
+
+
+## Une ligne d'objet du sac : case colorée par la qualité, nom, ilvl, description courte ;
+## infobulle complète au survol ; clic (gauche ou droit), Entrée ou A : le menu de ses actions.
+func _ligne_sac(id: String, hb: String) -> Button:
+	var o := Donnees.entree("objets", "objets", id)
+	var bt := Button.new()
+	Infobulle.sur_bouton(bt, Infobulle.objet(id, hb if hb != "" else _heros_sel()), Qualite.couleur(id))
+	bt.focus_mode = Control.FOCUS_ALL
+	bt.set_meta("objet", id)
+	bt.custom_minimum_size.y = 58
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0, 0, 0, 0)
+	normal.border_width_bottom = 1
+	normal.border_color = Color("1f2a35")
+	var on := normal.duplicate() as StyleBoxFlat
+	on.bg_color = Color(Qualite.couleur(id), 0.10)
+	on.border_width_left = 3
+	on.border_color = Qualite.couleur(id)
+	bt.add_theme_stylebox_override("normal", normal)
+	for etat in ["focus", "hover", "pressed"]:
+		bt.add_theme_stylebox_override(etat, on)
+	bt.mouse_entered.connect(func(): bt.grab_focus())
+	bt.focus_entered.connect(func(): Sons.jouer("ui_deplacer", 0.0))
+	bt.pressed.connect(func(): ouvrir_actions(id, bt))
+	bt.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+			bt.accept_event()
+			ouvrir_actions(id, bt))
+	var rang := HBoxContainer.new()
+	rang.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rang.offset_left = 6
+	rang.offset_right = -8
+	rang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rang.add_theme_constant_override("separation", 10)
+	rang.add_child(Icones.case_objet(id, 44, int(Partie.inventaire.get(id, 0))))
+	var textes := VBoxContainer.new()
+	textes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textes.alignment = BoxContainer.ALIGNMENT_CENTER
+	textes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textes.add_theme_constant_override("separation", 0)
+	var ilvl := Qualite.ilvl(id)
+	var titre := _label(Voies.nom_piece(id) if o.has("equipement") else str(o.get("nom", id)), 16, Qualite.couleur(id))
+	titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textes.add_child(titre)
+	var d := _label(str(o.get("desc", "")), 13, Charte.couleur("brume"))
+	d.clip_text = true
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	textes.add_child(d)
+	rang.add_child(textes)
+	var dr := _label(("ilvl %d" % ilvl) if ilvl >= 0 else (categorie_sac(id).to_lower() if categorie_sac(id) != "Matériaux" else ""), 14, Charte.couleur("brume"), "chiffres")
+	if hb != "" and id in Voies.besace(hb):
+		dr.text = "besace  " + dr.text
+		dr.add_theme_color_override("font_color", Charte.couleur("cristal"))
+	dr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rang.add_child(dr)
+	bt.add_child(rang)
+	return bt
+
+
+## Les actions possibles sur un objet du sac : [{texte, action: Callable}]. Le menu les montre dans cet ordre.
+func actions_objet(id: String, hb := "") -> Array:
+	var l: Array = []
+	var o := Donnees.entree("objets", "objets", id)
+	if int(Partie.inventaire.get(id, 0)) <= 0:
+		return l
+	if hb == "":
+		hb = _heros_besace()
+	# Objet de combat : dans la besace du héros choisi, ou non.
+	if o.get("combat", false) and hb != "":
+		var dedans := id in Voies.besace(hb)
+		var br := Voies.besace_regles()
+		l.append({"texte": ("Retirer de la besace de %s" if dedans else "Mettre dans la besace de %s (%d / %d)") % ([Partie.nom_heros(hb)] if dedans else
+			[Partie.nom_heros(hb), Voies.besace(hb).size(), int(br.get("emplacements", 6))]), "action": func(): _basculer_besace(hb, id)})
+	# Hors combat, un soin se donne à un membre blessé du groupe.
+	var soin := float(o.get("effet", {}).get("soin_pct", 0.0))
+	if soin > 0.0:
+		for e in _ordre:
+			var cle: String = e.cle
+			if not _c.has(cle):
+				continue
+			var pvm: int = _c[cle].c.pv_max
+			var pv := _pv(e, pvm)
+			if pv >= pvm:
+				continue
+			var gain := mini(pvm - pv, int(round(pvm * soin / 100.0)))
+			l.append({"texte": "Donner à %s (+%d PV, %d / %d)" % [e.nom, gain, pv, pvm], "action": func(): _soigner_hors_combat(id, cle, gain)})
+	# Essence d'élément : sur une créature.
+	var es: Dictionary = o.get("essence", {})
+	if not es.is_empty():
+		for e in _ordre:
+			if not e.creature or not _c.has(e.cle) or not _c[e.cle].has("etat"):
+				continue
+			var cle_e: String = e.cle
+			var avant := float(_c[cle_e].etat.get("points", {}).get(es.element, 0.0))
+			l.append({"texte": "Donner à %s (%s %s → %s)" % [e.nom, Elements.nom(str(es.element)), Voies._fmt("", avant), Voies._fmt("", avant + float(es.get("points", 5)))],
+				"action": func(): _essence(id, cle_e)})
+	# Rite de purification, Cierge de serment : sur un héros.
+	var ef: Dictionary = o.get("effet", {})
+	if ef.has("emprise") or ef.get("serments_repares", false):
+		for h in Partie.equipe_active():
+			var hid := str(h)
+			if ef.has("emprise") and Alignement.emprise(hid) <= 0.0:
+				continue
+			if not ef.has("emprise") and Alignement.serments(hid).filter(func(x): return Alignement.rompu(hid, str(x)) > 0).is_empty():
+				continue
+			l.append({"texte": "Utiliser sur %s" % Partie.nom_heros(hid), "action": func(): _objet_sur_heros(id, hid)})
+	# Pièce d'équipement : l'équiper sur un héros (à l'emplacement que montre la comparaison), ou sur une créature.
+	if o.has("equipement"):
+		var em_o := str(o.equipement.get("emplacement", ""))
+		if em_o in Creature.EMPLACEMENTS:
 			for e in _ordre:
 				if not e.creature or not _c.has(e.cle) or not _c[e.cle].has("etat"):
 					continue
-				var cr_e: Dictionary = _c[e.cle].etat
-				var objet_e: String = id
-				var cle_e: String = e.cle
-				var be := _bouton_ligne("    Donner à %s" % e.nom, "%s %s → %s" % [Elements.nom(str(es.element)), Voies._fmt("", float(cr_e.get("points", {}).get(es.element, 0.0))),
-					Voies._fmt("", float(cr_e.get("points", {}).get(es.element, 0.0)) + float(es.get("points", 5)))], Charte.couleur("ivoire"),
-					func(): _essence(objet_e, cle_e), func(): pass)
-				be.set_meta("cle", objet_e + ":" + cle_e)
-				_contenu.add_child(be)
-		# Rite de purification, Cierge de serment : sur un héros, hors combat.
-		var ef: Dictionary = o.get("effet", {})
-		if ef.has("emprise") or ef.get("serments_repares", false):
+				var etat_c: Dictionary = _c[e.cle].etat
+				var cle_c: String = e.cle
+				l.append({"texte": "Équiper sur %s (%s)" % [e.nom, Creature.NOMS_EMPLACEMENTS.get(em_o, em_o)], "action": func():
+					Creature.equiper(etat_c, em_o, id)
+					var garde_sel := _sel
+					_sel = cle_c
+					_recalculer_creature()
+					_sel = garde_sel
+					_maj_contenu()})
+		else:
 			for h in Partie.equipe_active():
-				var hid := str(h)
-				var nom_h := Partie.nom_heros(str(hid))
-				var droite := ""
-				if ef.has("emprise"):
-					if Alignement.emprise(hid) <= 0.0:
-						continue
-					droite = "Emprise %d → %d" % [int(Alignement.emprise(hid)), int(maxf(0.0, Alignement.emprise(hid) + float(ef.emprise)))]
-				else:
-					var n_r := Alignement.serments(hid).filter(func(x): return Alignement.rompu(hid, str(x)) > 0).size()
-					if n_r == 0:
-						continue
-					droite = "%d Serment%s rompu%s" % [n_r, "s" if n_r > 1 else "", "s" if n_r > 1 else ""]
-				var objet_h: String = id
-				var bh := _bouton_ligne("    Utiliser sur %s" % nom_h, droite, Charte.couleur("ivoire"),
-					func(): _objet_sur_heros(objet_h, hid), func(): pass)
-				bh.set_meta("cle", objet_h + ":" + hid)
-				_contenu.add_child(bh)
-		_contenu.add_child(_espace(8))
+				var hid2 := str(h)
+				var cmp := Voies.comparer(hid2, id)
+				if cmp.is_empty():
+					continue
+				var em2: String = cmp.emplacement
+				l.append({"texte": "Équiper sur %s (%s) : %s" % [Partie.nom_heros(hid2), Voies.NOMS_EMPLACEMENTS.get(em2, em2), _sans_bb(Voies.texte_deltas(cmp.deltas))],
+					"action": func():
+						Voies.equiper(hid2, em2, id)
+						_recalculer(hid2)
+						_maj_contenu()})
+	# Jeter : jamais un objet de quête ni une pièce unique. Le menu demande de confirmer.
+	if not o.get("quete", false) and not o.get("unique", false):
+		l.append({"texte": "Jeter…", "jeter": true, "action": func(): ouvrir_jeter(id)})
+	return l
+
+
+func _sans_bb(t: String) -> String:
+	var r := RegEx.new()
+	r.compile("\\[[^\\]]*\\]")
+	return r.sub(t, "", true)
+
+
+## Ouvre le menu des actions d'un objet, sous sa ligne (ou à la souris).
+func ouvrir_actions(id: String, depuis: Control = null) -> void:
+	_sac_garder = id
+	var acts := actions_objet(id)
+	if acts.is_empty():
+		return
+	_montrer_menu(acts, depuis)
+
+
+## Le menu « Jeter » : un, ou tout, ou annuler.
+func ouvrir_jeter(id: String) -> void:
+	var n := int(Partie.inventaire.get(id, 0))
+	var nom := str(Donnees.entree("objets", "objets", id).get("nom", id))
+	var acts: Array = [{"texte": "Jeter 1 %s" % nom, "action": func(): jeter(id, 1)}]
+	if n > 1:
+		acts.append({"texte": "Jeter les %d" % n, "action": func(): jeter(id, n)})
+	acts.append({"texte": "Annuler", "action": func(): _maj_contenu()})
+	_montrer_menu(acts, null)
+
+
+func jeter(id: String, n: int) -> void:
+	var o := Donnees.entree("objets", "objets", id)
+	if o.get("quete", false) or o.get("unique", false):
+		return
+	n = mini(n, int(Partie.inventaire.get(id, 0)))
+	if n <= 0:
+		return
+	Partie.ajouter_objet(id, -n)
+	for h in Partie.equipe_active():
+		if int(Partie.inventaire.get(id, 0)) <= 0 and id in Voies.besace(str(h)):
+			Voies.basculer_besace(str(h), id)
+	Journal.info("Jeté : %s ×%d." % [o.get("nom", id), n])
+	_maj_contenu()
+
+
+func _montrer_menu(acts: Array, depuis: Control) -> void:
+	if _menu_sac and is_instance_valid(_menu_sac):
+		_menu_sac.queue_free()
+	_actions_menu = acts
+	var m := PopupMenu.new()
+	m.add_theme_font_size_override("font_size", 16)
+	m.add_theme_font_override("font", Charte.police("texte"))
+	m.add_theme_color_override("font_color", Charte.couleur("ivoire"))
+	m.add_theme_color_override("font_hover_color", Charte.couleur("cristal"))
+	m.add_theme_stylebox_override("hover", Charte.cadre(Charte.couleur("cristal"), Color(Charte.couleur("cristal"), 0.12), 0, 4))
+	m.add_theme_stylebox_override("panel", Charte.cadre(Color(Charte.couleur("or"), 0.7), Color("0f161d"), 1, 8))
+	for i in acts.size():
+		m.add_item(str(acts[i].texte), i)
+	m.id_pressed.connect(func(i: int):
+		Sons.jouer("ui_valider", 0.0)
+		(_actions_menu[i].action as Callable).call())
+	add_child(m)
+	_menu_sac = m
+	var pos := get_viewport().get_mouse_position()
+	if depuis and depuis.is_inside_tree() and not depuis.get_global_rect().has_point(pos):
+		pos = depuis.get_global_rect().position + Vector2(60, depuis.size.y)
+	m.position = Vector2i(pos) + (get_window().position if not get_viewport().gui_embed_subwindows else Vector2i.ZERO)
+	m.popup()
 
 
 ## Le héros dont on règle la besace : le personnage choisi, ou le maître de la créature choisie.

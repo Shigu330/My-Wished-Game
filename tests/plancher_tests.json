@@ -10,7 +10,7 @@
 		"test_coffres": 50,
 		"test_coffres_places": 122,
 		"test_competences_creatures": 140,
-		"test_compilation": 173,
+		"test_compilation": 174,
 		"test_controles": 12,
 		"test_effets_affiches": 17,
 		"test_embrasement": 10,
@@ -25,6 +25,7 @@
 		"test_qualite": 70,
 		"test_recoltes": 37,
 		"test_routines": 47,
+		"test_sac": 42,
 		"test_troncons": 4,
 		"test_zones_sauvages": 169
 	}
