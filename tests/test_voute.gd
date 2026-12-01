@@ -63,6 +63,9 @@ func _initialize() -> void:
 				ombres += 1
 		verifier("%s : la voûte ne fait aucune ombre" % id, ombres == 0, "%d" % ombres)
 		racine.free()
+		verifier("%s : le plafond est au sommet au centre et au bord contre la paroi" % id,
+			is_equal_approx(Voute.hauteur_plafond(donnees, paroi, 0.0), float(r.hauteur_sommet))
+			and absf(Voute.hauteur_plafond(donnees, paroi, paroi) - float(r.hauteur_bord)) < 1.0)
 	verifier("Au moins un étage a sa voûte (l'étage 1)", avec >= 1, str(avec))
 	# Un mod sans « voute » : l'étage garde son ciel ouvert (aucune erreur).
 	var mod := Node3D.new()

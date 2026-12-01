@@ -13,6 +13,10 @@ const Racines := preload("res://scripts/monde/racines.gd")
 const Voute := preload("res://scripts/monde/voute.gd")
 ## Hauteur du tronc de la racine maîtresse (plus haute sous une voûte : il monte dans l'oculus).
 var _hauteur_tronc := 90.0
+## Voûte de l'étage (etages.json › « voute »), son centre et le rayon de la paroi : les puits de lumière en partent.
+var _voute: Dictionary = {}
+var _centre_voute := Vector3.ZERO
+var _rayon_paroi := 0.0
 
 ## Un tronçon est chargé quand le héros est à moins de CHARGE mètres de son bord,
 ## et retiré au-delà de DECHARGE (l'écart évite de charger et retirer en boucle).
@@ -225,6 +229,9 @@ func _creer_tour() -> void:
 		var voute = Etages.etage(id_etage).get("voute", null)
 		if voute is Dictionary:
 			Voute.construire(self, centre, rayon_paroi, voute, _materiau_paroi(0.8))
+			_voute = voute
+			_centre_voute = centre
+			_rayon_paroi = rayon_paroi
 			# Le tronc de la racine maîtresse monte jusque dans l'oculus (sinon il s'arrête en l'air).
 			_hauteur_tronc = maxf(_hauteur_tronc, float(voute.get("hauteur_sommet", Voute.DEFAUTS.hauteur_sommet)) + 8.0)
 	_reperes(c)
@@ -1094,7 +1101,21 @@ func _reperes(c: Dictionary) -> void:
 		var pos := Vector3(float(p[0]), float(p[1]), float(p[2]))
 		match str(d.get("type", "puits")):
 			_:
-				_puits_de_lumiere(pos, float(d.get("rayon", 6.0)), Color(str(d.get("couleur", "#cfeff0"))))
+				_puits_de_lumiere(pos, float(d.get("rayon", 6.0)), Color(str(d.get("couleur", "#cfeff0"))), hauteur_plafond(pos))
+	# Sous une voûte : un large cône de lumière tombe de l'oculus, très doux (on est souvent dedans).
+	if not _voute.is_empty():
+		var ro := Voute.rayon_oculus(_voute, _rayon_paroi)
+		_puits_de_lumiere(_centre_voute * Vector3(1, 0, 1), ro * 0.55, Color(str(_voute.get("cristal", Voute.DEFAUTS.cristal))),
+			Voute.hauteur_plafond(_voute, _rayon_paroi, ro), ro * 0.95, 0.09, "Lumiere_oculus", false)
+
+
+## Hauteur de la voûte au-dessus de « pos » (88 m sans voûte, la hauteur de la paroi).
+## Les tronçons s'en servent pour ce qui tombe du plafond (filets d'eau de l'étang).
+func hauteur_plafond(pos: Vector3) -> float:
+	if _voute.is_empty():
+		return 88.0
+	var d := Vector2(pos.x - _centre_voute.x, pos.z - _centre_voute.z).length()
+	return Voute.hauteur_plafond(_voute, _rayon_paroi, d) + 2.0
 
 
 const SHADER_PUITS := """
@@ -1118,17 +1139,19 @@ void fragment() {
 static var _shader_puits: Shader = null
 
 
-func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color) -> void:
+func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0, rayon_haut := -1.0, force := 0.28, nom := "", tache_au_sol := true) -> void:
 	if _shader_puits == null:
 		_shader_puits = Shader.new()
 		_shader_puits.code = SHADER_PUITS
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_puits
 	mat.set_shader_parameter("couleur", couleur)
-	var haut := 88.0
+	mat.set_shader_parameter("force", force)
 	var colonne := MeshInstance3D.new()
+	if nom != "":
+		colonne.name = nom
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = rayon * 1.25
+	cyl.top_radius = rayon_haut if rayon_haut > 0.0 else rayon * 1.25
 	cyl.bottom_radius = rayon
 	cyl.height = haut
 	cyl.radial_segments = 32
@@ -1139,6 +1162,8 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color) -> void:
 	colonne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	colonne.position = pos + Vector3(0.0, haut / 2.0, 0.0)
 	add_child(colonne)
+	if not tache_au_sol:
+		return
 	# La tache de lumière au sol.
 	var tache := OmniLight3D.new()
 	tache.light_color = couleur

@@ -172,24 +172,65 @@ func _roseaux(p: Vector3, h: RandomNumberGenerator) -> void:
 			tige.add_child(epi)
 
 
+const SHADER_FILET := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec4 couleur : source_color = vec4(0.55, 0.78, 0.88, 1.0);
+void fragment() {
+	// Un ruban d'eau qui coule (bandes qui descendent), plus dense au centre qu'aux bords.
+	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.5);
+	float flot = 0.55 + 0.45 * sin(UV.y * 90.0 + TIME * 7.0 + sin(UV.x * 6.2832) * 2.0);
+	// Plus discret en haut (un suintement), plus plein en bas où l'eau s'est rassemblée.
+	ALBEDO = couleur.rgb * 0.3 * bord * flot * mix(0.35, 1.0, UV.y);
+}
+"""
+static var _shader_filet: Shader = null
+
+
+## Un filet d'eau qui suinte de la voûte jusque dans l'étang : il part du plafond (quand l'étage en
+## a un), s'élargit en tombant, et fait une petite gerbe d'écume en touchant l'eau.
 func _filet(p: Vector3) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.62, 0.85, 0.95, 0.45)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(0.45, 0.70, 0.85)
-	mat.emission_energy_multiplier = 0.8
+	var haut := 40.0
+	if etage_parent != null and etage_parent.has_method("hauteur_plafond"):
+		haut = maxf(10.0, float(etage_parent.hauteur_plafond(position + p)) - p.y)
+	if _shader_filet == null:
+		_shader_filet = Shader.new()
+		_shader_filet.code = SHADER_FILET
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader_filet
 	var f := MeshInstance3D.new()
 	var c := CylinderMesh.new()
-	c.top_radius = 0.03
-	c.bottom_radius = 0.06
-	c.height = 40.0
-	c.radial_segments = 6
+	c.top_radius = 0.12
+	c.bottom_radius = 0.45
+	c.height = haut
+	c.radial_segments = 10
+	c.rings = 1
+	c.cap_top = false
+	c.cap_bottom = false
 	c.material = mat
 	f.mesh = c
-	f.position = p + Vector3(0.0, 20.0, 0.0)
+	f.position = p + Vector3(0.0, haut / 2.0, 0.0)
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(f)
+	# La gerbe : un anneau d'écume pâle à la surface.
+	var ecume := MeshInstance3D.new()
+	var e := CylinderMesh.new()
+	e.top_radius = 0.9
+	e.bottom_radius = 1.1
+	e.height = 0.12
+	e.radial_segments = 16
+	var me := StandardMaterial3D.new()
+	me.albedo_color = Color(0.90, 0.96, 1.0, 0.45)
+	me.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	me.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	e.material = me
+	ecume.mesh = e
+	ecume.position = p + Vector3(0.0, 0.04, 0.0)
+	ecume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ecume)
+	var t := create_tween().set_loops()
+	t.tween_property(ecume, "scale", Vector3(1.25, 1.0, 1.25), 0.9).set_trans(Tween.TRANS_SINE)
+	t.tween_property(ecume, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 func _nenuphar(p: Vector3) -> Node3D:
