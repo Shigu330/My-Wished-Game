@@ -83,15 +83,28 @@ func _construire_decor() -> void:
 	# Tentes rouges de l'Empire.
 	for p in [CENTRE + Vector3(-6, 0, -4), CENTRE + Vector3(-5, 0, 3), CENTRE + Vector3(5, 0, 3)]:
 		# Vraie tente, teinte du rouge de l'Empire.
-		if _batiment("tente", p, atan2(-(p - CENTRE).x, -(p - CENTRE).z), Color(0.62, 0.16, 0.20), {"teinte": [1.5, 0.55, 0.5], "hauteur": 2.6}):
+		var vraie := _batiment("tente", p, atan2(-(p - CENTRE).x, -(p - CENTRE).z), Color(0.62, 0.16, 0.20), {"teinte": [1.5, 0.55, 0.5], "hauteur": 2.6})
+		if vraie:
+			vraie.set_meta("tente", true)
 			continue
+		# Tente de secours (modèle absent) : solide elle aussi, elle cache le héros aux rondes (SUIVI P-106).
+		var corps_tente := StaticBody3D.new()
+		corps_tente.set_meta("tente", true)
+		corps_tente.position = p
 		var tente := MeshInstance3D.new()
 		var pr := PrismMesh.new()
 		pr.size = Vector3(3.2, 2.2, 3.0)
 		pr.material = toile_mat
 		tente.mesh = pr
-		tente.position = p + Vector3(0.0, 1.1, 0.0)
-		add_child(tente)
+		tente.position.y = 1.1
+		corps_tente.add_child(tente)
+		var forme_tente := CollisionShape3D.new()
+		var boite_tente := BoxShape3D.new()
+		boite_tente.size = Vector3(2.9, 2.2, 2.7)
+		forme_tente.shape = boite_tente
+		forme_tente.position.y = 1.1
+		corps_tente.add_child(forme_tente)
+		add_child(corps_tente)
 		_marquer_bati(p, Vector2(3.2, 3.0), Color(0.62, 0.16, 0.20))
 	# Bannière.
 	var mat_b := MeshInstance3D.new()
