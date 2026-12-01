@@ -1,0 +1,4 @@
+Marque du jeu, faite pour le jeu.
+
+fichier | origine | licence
+ecran_demarrage.png | écran de démarrage composé par Claude avec Python (PIL) ; texte en Marcellus (assets/ui/polices, SIL OFL 1.1) | à nous (la police reste sous OFL)

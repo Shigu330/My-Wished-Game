@@ -1,0 +1,6 @@
+Cartes des étages (fonds de la carte et de la minicarte), faites pour le jeu.
+
+Chaque etage_N.jpg / montee.jpg est une vue de dessus du niveau, rendue par le moteur avec
+tests/generer_cartes.gd à partir des scènes du jeu ; le .json voisin donne le cadrage (centre, taille).
+Aucune ressource extérieure en plus de celles des niveaux eux-mêmes (voir les SOURCES.txt des décors).
+Licence : à nous.
