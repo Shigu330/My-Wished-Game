@@ -28,6 +28,10 @@ const ACTIONS := {
 	"combat_auto": {"nom": "Combat : automatique", "touches": [KEY_O], "bouton": JOY_BUTTON_LEFT_SHOULDER},
 	"carte": {"nom": "Agrandir la carte", "touches": [KEY_TAB], "bouton": JOY_BUTTON_BACK},
 	"pause": {"nom": "Menu pause", "touches": [KEY_ESCAPE], "bouton": JOY_BUTTON_START},
+	# Menu Équipe (SUIVI P-104) : avant, des touches fixes hors du menu des touches.
+	"personnage_precedent": {"nom": "Équipe : personnage précédent", "touches": [KEY_Q], "bouton": JOY_BUTTON_INVALID},
+	"personnage_suivant": {"nom": "Équipe : personnage suivant", "touches": [KEY_E], "bouton": JOY_BUTTON_INVALID},
+	"voie_secondaire": {"nom": "Équipe : Voie secondaire (aussi le clic droit)", "touches": [KEY_S], "bouton": JOY_BUTTON_INVALID},
 }
 
 static var _installe := false

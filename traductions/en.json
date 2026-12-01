@@ -52,5 +52,8 @@
 	"Inspecter les combattants": "Inspect fighters",
 	"Fin de la démo": "End of the demo",
 	"Marcher (approcher sans bruit)": "Walk (approach quietly)",
+	"Équipe : personnage précédent": "Party: previous character",
+	"Équipe : personnage suivant": "Party: next character",
+	"Équipe : Voie secondaire (aussi le clic droit)": "Party: secondary Path (also right click)",
 	"Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)": "Walk: one press toggles between walking and running (otherwise, hold the key)"
 }
