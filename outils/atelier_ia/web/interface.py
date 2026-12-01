@@ -195,8 +195,8 @@ def construire(quitter):
                 u_raison = gr.Markdown("")
                 u_sons = gr.Textbox(label="Sons, choisis selon la nature : VOIX pour un humain, CRI (et cri d'attaque) pour un animal ou une créature, BRUITAGE pour un objet, AMBIANCE pour une plante — un par ligne : nom | prompt anglais | durée en s", lines=3)
                 u_prompt = gr.Textbox(label="Prompt de l'image de référence (modifiable ; vide = automatique)", lines=2)
-                gr.Markdown("*Par parties* : coche l'étape « Parties (yeux, sabots, bois…) » ci-dessus (découpe Blender ; "
-                            "PartCrafter s'y ajoutera une fois installé).")
+                gr.Markdown("*Par parties* : coche l'étape « Parties (yeux, sabots, bois…) » ci-dessus (découpe Blender). "
+                            "Ensuite, dans « Travailler le sujet », chaque partie peut être régénérée par PartCrafter.")
                 u_estim = gr.Markdown("")
             u_go = gr.Button("Lancer le Tout-en-un", variant="primary")
             u_statut = gr.Markdown("")

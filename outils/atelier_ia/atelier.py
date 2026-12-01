@@ -19,7 +19,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   Règle : on envoie le sujet, --categorie (creature, humain, volant, decor, objet, portrait, concept, icone…) et les
   critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ; l'Atelier assemble le
   prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
-  atelier.py file [--projet ID]
+  atelier.py file [--projet ID] [--limite N | --tout]         (en cours, en attente, puis les 40 dernières terminées)
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
   atelier.py annuler <id>                                    (en attente ou en cours)
@@ -327,8 +327,10 @@ def cli(argv):
         return 0 if not r["termine"] or r["reussis"] == r["nombre"] else 1
     if cmd == "lot-annuler":
         return sortir(appel("DELETE", f"/api/lots/{_un(pos, 'le lot')}"), lisible)
-    if cmd == "file":
-        return sortir(appel("GET", "/api/file" + q_projet), lisible)
+    if cmd == "file":  # en cours, en attente, puis les dernières terminées (40 par défaut ; --tout : jusqu'à 500)
+        q = urlencode(dict({k: o[k] for k in ("projet",) if k in o},
+                           **({"limite": 500 if o.get("tout") else o["limite"]} if o.get("tout") or o.get("limite") else {})))
+        return sortir(appel("GET", "/api/file" + ("?" + q if q else "")), lisible)
     if cmd == "etat":
         ident = _un(pos, "le numéro de la demande")
         if o.get("attendre"):
@@ -501,6 +503,23 @@ def _prendre_port(hote, port, delai=90):
         time.sleep(1)
 
 
+class _PageFermee:
+    """Filtre du journal « asyncio » : sous Windows, une page qu'on ferme pendant un échange laisse une trace
+    « ConnectionResetError [WinError 10054] » (ou ConnectionAbortedError) sans aucun effet. Elle salissait le journal
+    du serveur et faisait croire à une panne. Toute autre erreur passe."""
+
+    def filter(self, record):
+        erreur = record.exc_info[1] if record.exc_info else None
+        return not isinstance(erreur, (ConnectionResetError, ConnectionAbortedError, BrokenPipeError))
+
+
+def _taire_les_pages_fermees():
+    import logging
+    journal_asyncio = logging.getLogger("asyncio")
+    if not any(isinstance(f, _PageFermee) for f in journal_asyncio.filters):
+        journal_asyncio.addFilter(_PageFermee())
+
+
 def serveur(navigateur=False, avec_interface=True):
     if os.environ.get("ATELIER_SANS_INTERFACE"):  # tests et essais : l'API et les pages, sans les onglets Gradio
         avec_interface = False
@@ -520,6 +539,7 @@ def serveur(navigateur=False, avec_interface=True):
                         ("HF_HUB_OFFLINE", "1"), ("GRADIO_ANALYTICS_ENABLED", "False")):
         os.environ.setdefault(cle, valeur)
     journal.brancher_serveur()  # tout ce que le serveur écrit va aussi dans son journal, lisible depuis le site
+    _taire_les_pages_fermees()
     materiel.poser_environnement()  # réglage automatique selon la VRAM, transmis aux sous-processus
     projets.initialiser()
     app = creer_application(avec_interface)

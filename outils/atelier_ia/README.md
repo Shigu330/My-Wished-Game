@@ -198,7 +198,7 @@ Notes sur ces commandes :
 | `GET /api/modeles?type=image` | Registre des modèles, le recommandé en premier, avec `etiquette`. |
 | `POST /api/demandes` | Une demande (format ci-dessous). Rend `{id}`, ou `{comparaison, ids, page}` si `comparer` est donné. |
 | `POST /api/tout_en_un/plan {criteres}` | Plan Tout-en-un proposé. Rien n'est lancé. |
-| `GET /api/file?projet=` | File : en cours, en attente (avec `fin_estimee_s`), terminées. |
+| `GET /api/file?projet=&limite=` | File : en cours, en attente (avec `fin_estimee_s`), puis les dernières terminées (40 par défaut, 500 au plus ; `atelier.py file --tout`). |
 | `GET /api/demandes/<id>` | État, `etape`, `progression`, `resultat` (chemins), `cle_galerie`. |
 | `POST /api/demandes/<id>/relancer` | Remet dans la file une demande en échec ou annulée ; ses étapes déjà faites sont gardées. |
 | `DELETE /api/demandes/<id>` | Annule une demande en attente ou en cours (son programme est arrêté). |

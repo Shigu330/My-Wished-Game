@@ -152,7 +152,7 @@ def finir(glb, categorie="creature", etage="", options=()):
 
 
 def decouper(glb, d, plan, reference=""):
-    """Découpe en parties (voie Blender, sans IA ; PartCrafter se branchera ici une fois installé) : yeux, sabots,
+    """Découpe en parties (voie Blender, sans IA ; les parties par IA sont dans travaux/parties_ia.py) : yeux, sabots,
     bois ou cornes séparés, chacun avec son matériau. Rend {glb, parties, lacet, outil}."""
     c = plan.get("criteres", {})
     desc = (c.get("description") or "").lower()

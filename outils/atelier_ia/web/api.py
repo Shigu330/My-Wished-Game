@@ -10,7 +10,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   POST   /api/demandes                      une demande (voir plus bas)   -> {id} ou {comparaison, ids}
   POST   /api/apercu                        le prompt final qu'une demande utiliserait (rien n'est lancé)
   POST   /api/tout_en_un/plan               {criteres}                    -> plan proposé (rien n'est lancé)
-  GET    /api/file?projet=…                 état de la file (en cours, en attente avec fin estimée, terminées)
+  GET    /api/file?projet=…&limite=40       état de la file (en cours, en attente avec fin estimée, dernières terminées)
   GET    /api/suivi?depuis=<version>&projet=…&attente=25
                                             suivi en direct : répond dès que la file change (ou après `attente` s)
   GET    /api/demandes/<id>                 avancement (etat, etape, progression), contrôle et chemins des résultats
@@ -483,9 +483,10 @@ def post_depuis(req: Request, corps=Depends(corps_json)):
 
 
 @routeur.get("/file")
-def etat_file(projet: str = ""):
+def etat_file(projet: str = "", limite: int = 40):
+    """En cours, en attente, puis les `limite` dernières terminées (40 par défaut, 500 au plus)."""
     _toucher()
-    return file.etat_file(projet or None)
+    return file.etat_file(projet or None, max(1, min(int(limite), 500)))
 
 
 @routeur.get("/suivi")
