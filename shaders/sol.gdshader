@@ -24,7 +24,7 @@ uniform vec4 humide_couleur : source_color = vec4(0.25, 0.30, 0.18, 1.0);
 uniform sampler2D terre : filter_linear_mipmap, repeat_enable;
 // Sol plat de l'étage : carrés laissés au sol d'un relief (centre x, z et demi-côté).
 uniform int nb_trous = 0;
-uniform vec4 trous[8];
+uniform vec4 trous[16];
 
 varying vec3 monde;
 varying vec4 peinture;

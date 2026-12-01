@@ -15,6 +15,11 @@ const VUES := {
 		["sortie_est", Vector3(22.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.15)],
 		["coin_coffre", Vector3(-16.0, 0.0, 14.0), Vector3(-0.7, 0.0, 1.0)],
 	],
+	"hameau": [["vers_colline", Vector3(-2.0, 0.0, -21.0), Vector3(1.0, 0.0, -0.05)]],
+	"bois": [["vers_colline", Vector3(4.0, 0.0, -4.0), Vector3(-1.0, 0.0, -0.8)]],
+	"route": [["vers_crete", Vector3(4.0, 0.0, 10.0), Vector3(-1.0, 0.0, -0.3)]],
+	"poste": [["vers_colline", Vector3(-24.0, 0.0, -6.0), Vector3(0.4, 0.0, -1.0)]],
+	"etang": [["vers_etang", Vector3(8.0, 0.0, -16.0), Vector3(-0.4, 0.0, 1.0)]],
 }
 
 var n := 0
@@ -120,4 +125,4 @@ func _suivre(h: CharacterBody3D) -> void:
 func _capturer(nom: String) -> void:
 	var f := "relief_%s_%s.png" % [troncon, nom]
 	root.get_viewport().get_texture().get_image().save_png(sortie + f)
-	print("Capture : " + f)
+	print("Capture : %s (caméra %s, héros %s)" % [f, str(cam.global_position.snapped(Vector3.ONE * 0.1)), str(current_scene.heros.global_position.snapped(Vector3.ONE * 0.1))])

@@ -57,10 +57,17 @@ static func hauteur_monde(p: Vector3) -> float:
 	return 0.0
 
 
+## Le nom d'une zone dans donnees/relief.json : celui de sa scène (ex. « etage_1_combe » pour une
+## zone sauvage, dont toutes partagent le même script), sinon celui de son script.
+static func cle_de(zone: Node) -> String:
+	var sc := str(zone.scene_file_path)
+	return sc.get_file().get_basename() if sc != "" else zone._nom_zone()
+
+
 ## Construit le relief d'une zone (si donnees/relief.json en a pour elle) et pose sur le sol tout
 ## ce que la zone a déjà construit. Rend le relief, ou null.
 static func appliquer(zone: Node3D) -> Node3D:
-	var reg := donnees_de(zone._nom_zone())
+	var reg := donnees_de(cle_de(zone))
 	if reg.is_empty():
 		return null
 	var r: Node3D = load("res://scripts/monde/relief.gd").new()
@@ -69,7 +76,7 @@ static func appliquer(zone: Node3D) -> Node3D:
 	r.reglages = reg
 	# Un relief déjà calculé (le tronçon revient quand on repasse) est repris tel quel.
 	var plats: Array = r._plats(zone)
-	var cle := "%s|%s|%s" % [zone._nom_zone(), str(r.taille), str(plats)]
+	var cle := "%s|%s|%s" % [cle_de(zone), str(r.taille), str(plats)]
 	var deja: Array = _cache.get(cle, [])
 	if deja.is_empty():
 		r._calculer(plats)
@@ -185,7 +192,7 @@ func _calculer(plats: Array) -> void:
 func _plats(zone: Node3D) -> Array:
 	var plats: Array = []
 	for e in zone.carte:
-		if str(e.get("type", "")) == "bati":
+		if str(e.get("type", "")) == "bati" and bool(reglages.get("aplanir_bati", true)):
 			plats.append([e.pos, (e.taille as Vector2) / 2.0, bool(e.get("rond", false)), 2.0])
 	for p in reglages.get("plat", []):
 		var c: Array = p.get("pos", [0, 0])
@@ -210,7 +217,7 @@ func _aplanir(plats: Array) -> void:
 			var a := TAU * k / 16.0
 			for d in [1.0, 2.0, 4.0]:
 				var p := c + Vector3(cos(a) * (t.x + d), 0.0, sin(a) * (t.y + d))
-				ecart = maxf(ecart, absf(hauteur_locale(p) - cible) / d * 2.0)
+				ecart = maxf(ecart, absf(hauteur_locale(p) - cible))
 		var marge := maxf(float(pl[3]), ecart * 3.2)
 		var x0 := maxi(0, int(floor((c.x - t.x - marge + demi) / PAS_VISUEL)))
 		var x1 := mini(_n - 1, int(ceil((c.x + t.x + marge + demi) / PAS_VISUEL)))
@@ -222,7 +229,8 @@ func _aplanir(plats: Array) -> void:
 				var x := -demi + ix * PAS_VISUEL
 				var dehors := 0.0
 				if pl[2]:
-					dehors = Vector2(x - c.x, z - c.z).length() - t.x
+					# Ellipse (une mare) : distance approchée à son bord.
+					dehors = (Vector2((x - c.x) / t.x, (z - c.z) / t.y).length() - 1.0) * minf(t.x, t.y)
 				else:
 					dehors = Vector2(maxf(absf(x - c.x) - t.x, 0.0), maxf(absf(z - c.z) - t.y, 0.0)).length()
 				if dehors >= marge:
@@ -380,17 +388,29 @@ func _poser_le_decor(zone: Node3D) -> void:
 		if n == self or not n is Node3D or n is Light3D or n is Camera3D or n.name == "Sol" \
 				or n.has_meta("bande") or n == zone.get("heros"):
 			continue
-		var p := (n as Node3D).position
-		(n as Node3D).position.y += _hauteur_pied(p)
+		(n as Node3D).position.y += _hauteur_pied(n as Node3D)
 	for k in zone.points_arrivee:
 		var a: Vector3 = zone.points_arrivee[k]
 		a.y += hauteur_locale(a)
 		zone.points_arrivee[k] = a
 
 
-## Hauteur où poser un objet : la plus basse sous son pied (sur une pente, rien ne flotte).
-func _hauteur_pied(p: Vector3) -> float:
-	var h := hauteur_locale(p)
-	for d in [Vector3(0.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0, -0.4)]:
-		h = minf(h, hauteur_locale(p + d))
+## Hauteur où poser un objet : la plus basse sous son emprise (sur une pente, rien ne flotte).
+## L'emprise : ses boîtes de collision (un mur de haie de 12 m), sinon 40 cm autour de son pied.
+func _hauteur_pied(n: Node3D) -> float:
+	var p := n.position
+	var points: Array = [p]
+	for c in n.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+			var demi: Vector3 = ((c as CollisionShape3D).shape as BoxShape3D).size / 2.0
+			var t: Transform3D = n.transform * (c as CollisionShape3D).transform
+			for i in 5:
+				for j in 5:
+					points.append(t * Vector3(lerpf(-demi.x, demi.x, i / 4.0), 0.0, lerpf(-demi.z, demi.z, j / 4.0)))
+	if points.size() == 1:
+		for d in [Vector3(0.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0, -0.4)]:
+			points.append(p + d)
+	var h := INF
+	for q in points:
+		h = minf(h, hauteur_locale(q))
 	return h
