@@ -43,6 +43,19 @@ static func construire(parent: Node3D, centre: Vector3, rayon_paroi: float, regl
 	return v
 
 
+## Hauteur du plafond (sans les bosses) à une distance « d » du centre : sert aux puits de lumière,
+## qui partent de la voûte au lieu de s'arrêter à mi-hauteur.
+static func hauteur_plafond(reglages: Dictionary, rayon_paroi: float, d: float) -> float:
+	var r := DEFAUTS.duplicate()
+	r.merge(reglages, true)
+	return Forme.new(rayon_paroi + 0.5, float(r.hauteur_bord), float(r.hauteur_sommet), rayon_paroi * float(r.oculus)).hauteur(d)
+
+
+## Rayon de l'oculus (m).
+static func rayon_oculus(reglages: Dictionary, rayon_paroi: float) -> float:
+	return rayon_paroi * float(reglages.get("oculus", DEFAUTS.oculus))
+
+
 ## Profil de la coupole : hauteur du plafond à une distance « d » du centre.
 class Forme:
 	var rayon: float
