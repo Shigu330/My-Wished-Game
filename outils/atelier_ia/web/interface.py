@@ -256,7 +256,8 @@ def construire(quitter):
                                 placeholder="Ex. : un blaireau roux avec une écharpe bleue assis sur un tonneau, style anime")
             i_eviter = gr.Textbox(label="À éviter (facultatif, Qwen seulement)", max_lines=2)
             i_cat = gr.Dropdown([("aucune (description seule)", ""), ("Créature", "creature"), ("Humain / PNJ", "humain"),
-                                 ("Volant", "volant"), ("Décor", "decor"), ("Objet", "objet"), ("Portrait", "portrait"),
+                                 ("Volant", "volant"), ("Nageur", "nageur"), ("Rampant", "rampant"), ("Décor", "decor"),
+                                 ("Objet", "objet"), ("Portrait", "portrait"),
                                  ("Concept art", "concept"), ("Icône", "icone")], value="",
                                 label="Catégorie (ajoute ses blocs : pose, détails, style, fond — onglet Prompts)")
             i_final = gr.Textbox(label="Prompt final envoyé au modèle (modifiable)", lines=3)
@@ -402,13 +403,18 @@ def construire(quitter):
                         "catégories qui l'utilisent changent. Le site, l'API et Claude assemblent le prompt de la même "
                         "façon : description + précisions + modèle de la catégorie. En anglais (les modèles le "
                         "comprennent mieux). Chaque projet a les siens (Essais libres : styles neutres).")
-            noms_blocs = [("style", "Style"), ("pose_quadrupede", "Pose (quadrupède)"), ("pose_humain", "Pose (humain, A-pose)"),
-                          ("pose_volant", "Pose (volant)"), ("pose_objet", "Pose (objet, décor)"),
+            noms_blocs = [("style", "Style"), ("cadrage", "Cadrage (sujet entier, marge blanche)"),
+                          ("pose_quadrupede", "Pose (quadrupède)"), ("pose_humain", "Pose (humain, A-pose)"),
+                          ("pose_volant", "Pose (volant)"), ("pose_nageur", "Pose (nageur)"), ("pose_rampant", "Pose (rampant)"),
+                          ("pose_objet", "Pose (objet, décor)"),
                           ("fond_lumiere", "Fond et lumière"), ("details_creature", "Détails (créature : yeux, museau, pelage…)"),
+                          ("details_volant", "Détails (volant : yeux, bec, plumes, serres)"),
+                          ("details_corps_libre", "Détails (nageur, rampant : yeux, tête, peau, écailles)"),
                           ("details_humain", "Détails (humain : visage, mains, vêtements)"), ("qualite", "Qualité (Qwen : Ultra HD, 4K)"),
-                          ("negatif", "Négatif commun")]
+                          ("negatif", "Négatif commun (envoyé à Qwen normal seulement)")]
             noms_p = [("creature", "Créature (quadrupède)"), ("humain", "Humain / PNJ"), ("volant", "Volant"),
-                      ("eveil", "Éveil"), ("legendaire", "Forme légendaire"), ("decor", "Décor"), ("objet", "Objet"),
+                      ("nageur", "Nageur"), ("rampant", "Rampant"), ("eveil", "Éveil ({base} = la pose du mouvement)"),
+                      ("legendaire", "Forme légendaire"), ("decor", "Décor"), ("objet", "Objet"),
                       ("sol", "Texture de sol"), ("concept", "Concept art"), ("portrait", "Portrait"), ("icone", "Icône"),
                       ("negatif_3d", "Négatif (images pour la 3D)"), ("negatif_image", "Négatif (images)")]
             with gr.Accordion("Blocs", open=True):

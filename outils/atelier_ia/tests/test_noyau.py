@@ -1,6 +1,7 @@
 """Tests « en direct » du noyau : écritures sûres, contrôle automatique des résultats, faux moteurs."""
 import json
 import os
+import re
 import threading
 import wave
 
@@ -113,3 +114,92 @@ def test_controle_ne_plante_jamais():
     r = controle.resultat("image", {"images": ["/chemin/qui/n/existe/pas.png"], "glb": "/pas/la.glb"}, {})
     assert not r["ok"] and len(r["alertes"]) == 2
     assert controle.resultat("image", None, None)["ok"]
+
+
+# ------------------------------------------------------------------ blocs de prompt du projet (P-135)
+BLOCS_PACTE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "exemples", "prompts_pacte_de_cendre.json")
+
+
+def _projet_pacte(tmp_path, retirer=()):
+    """Un projet d'essai dont les prompts sont ceux livrés pour Pacte de Cendre (moins les clés de `retirer`)."""
+    d = stockage.lire_json(BLOCS_PACTE)
+    for cle in retirer:
+        d.pop(cle)
+    f = str(tmp_path / "prompts.json")
+    stockage.ecrire_json(f, d)
+    return {"id": "essai", "prompts": f, "prompts_origine": f}
+
+
+def test_la_categorie_de_prompt_suit_le_mouvement():
+    """Première passe du 01/12 : l'anguille (nageur) et la racine vive (plante rampante) prenaient la pose d'un
+    quadrupède ou d'un décor, d'où des pattes et un cadre."""
+    from travaux.tout_en_un import categorie_prompt
+    cas = [({"nature": "animal", "mouvement": "nageur"}, "nageur"), ({"nature": "animal", "mouvement": "rampant"}, "rampant"),
+           ({"nature": "plante", "mouvement": "rampant"}, "rampant"), ({"nature": "plante", "mouvement": "immobile"}, "decor"),
+           ({"nature": "plante"}, "decor"), ({"nature": "plante", "mouvement": "quadrupede"}, "creature"),
+           ({"nature": "animal", "mouvement": "volant"}, "volant"), ({"nature": "animal", "mouvement": "quadrupede"}, "creature"),
+           ({"nature": "elementaire", "mouvement": "bipede"}, "creature"), ({"nature": "animal", "mouvement": "immobile"}, "decor"),
+           ({"nature": "humain", "mouvement": "nageur"}, "humain"), ({"nature": "objet", "mouvement": "volant"}, "objet"), ({}, "creature")]
+    for criteres, attendu in cas:
+        assert categorie_prompt(criteres) == attendu, criteres
+
+
+def test_les_blocs_du_projet_n_ajoutent_rien_au_sujet(tmp_path):
+    """Les blocs livrés n'imposent ni pattes ni queue à un nageur ou un rampant, ne dessinent ni cadre ni sol, et
+    gardent les effets d'élément sur le corps. Tout est dit en positif : le négatif n'arrive pas aux modèles rapides."""
+    from noyau import projets
+    from travaux.tout_en_un import assembler
+    p = _projet_pacte(tmp_path)
+    sujets = {"anguille": {"description": "une anguille", "nature": "animal", "mouvement": "nageur", "element": "foudre"},
+              "racine": {"description": "une racine vive", "nature": "plante", "mouvement": "rampant", "element": "flore"},
+              "milan": {"description": "un milan noir", "nature": "animal", "mouvement": "volant", "element": "feu"},
+              "loutre": {"description": "une loutre", "nature": "animal", "mouvement": "quadrupede", "element": "eau"},
+              "rocher": {"description": "un rocher moussu", "nature": "objet", "mouvement": "immobile", "element": "terre"}}
+    prompts = {nom: assembler(p, c) for nom, c in sujets.items()}
+    for nom, texte in prompts.items():
+        assert "{" not in texte, f"{nom} : un bloc n'a pas été remplacé"
+        assert "frame" not in texte, f"{nom} : « frame » fait dessiner un cadre"
+        assert "wide empty white margin on every side" in texte and "beneath the subject" in texte, nom
+        assert "on the body only" in texte, f"{nom} : l'effet d'élément reste sur le corps"
+    for nom in ("anguille", "racine"):
+        for mot in ("legs", "paws", "tail", "claws", "hooves", "muzzle", "stone", "prop"):
+            assert not re.search(rf"\b{mot}\b", prompts[nom]), f"{nom} : « {mot} » serait ajouté au sujet"
+    assert "floating in empty white space" in prompts["anguille"] and "resting low" in prompts["racine"]
+    assert "both wing tips" in prompts["milan"] and "beak" in prompts["milan"] and "four legs" not in prompts["milan"]
+    assert "standing on all four legs" in prompts["loutre"] and not re.search(r"\btail\b", prompts["loutre"]), \
+        "un bloc ne nomme pas la queue : la rainette en recevait une"
+    for cle, texte in projets.prompts(p).items():  # guides des modèles : moins de 200 mots, description comprise
+        assert not isinstance(texte, str) or cle.startswith("_") or len(texte.split()) <= 140, f"{cle} : modèle trop long"
+    # Les mots qui donnaient un sol ou un fond (flaques, braises, feuilles, poussière) ne sont plus dans les éléments.
+    bruts = projets.prompts_bruts(p)
+    for element, texte in bruts["elements"].items():
+        assert "on the body only" in texte, element
+        for mot in ("embers", "droplets", "dust", "shards", "trails", "pollen", "vines", "arcs", "claw marks"):
+            assert mot not in texte, f"élément {element} : « {mot} » se dessine autour du sujet"
+    # Aucune négation hors du bloc négatif (elle n'est pas comprise, ou fait apparaître ce qu'elle nomme).
+    for cle, texte in list(bruts["blocs"].items()) + [(k, v) for k, v in bruts.items() if isinstance(v, str)]:
+        if cle.startswith(("negatif", "_")):
+            continue
+        for mot in (" no ", "without", " not ", "never"):
+            assert mot not in f" {texte} ", f"{cle} : négation « {mot.strip()} »"
+
+
+def test_l_eveil_garde_la_pose_du_mouvement(tmp_path):
+    from travaux.tout_en_un import assembler
+    p = _projet_pacte(tmp_path)
+    aigle = assembler(p, {"description": "un aigle éveillé", "nature": "animal", "mouvement": "volant"}, "eveil")
+    cerf = assembler(p, {"description": "un cerf éveillé", "nature": "animal", "mouvement": "quadrupede"}, "eveil")
+    seul = assembler(p, {"description": "un cerf éveillé"}, "eveil")
+    assert "{" not in aigle + cerf + seul
+    assert "mythical awakened form" in aigle and "both wing tips" in aigle and "four legs" not in aigle
+    assert "mythical awakened form" in cerf and "standing on all four legs" in cerf
+    assert "standing on all four legs" in seul, "sans critères : la pose du quadrupède, comme avant"
+
+
+def test_un_projet_sans_les_nouvelles_categories_garde_creature(tmp_path):
+    """Des prompts d'avant (sans « nageur » ni « rampant ») continuent de marcher : le modèle « creature » sert."""
+    from noyau import projets
+    from travaux.tout_en_un import assembler
+    p = _projet_pacte(tmp_path, retirer=("nageur", "rampant"))
+    creature = projets.prompts(p)["creature"]
+    assert assembler(p, {"description": "une anguille", "nature": "animal", "mouvement": "nageur"}) == "une anguille, " + creature

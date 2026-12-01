@@ -72,7 +72,7 @@ def _toucher():
     ACTIVITE["t"] = time.time()
 
 
-CATEGORIES = ("creature", "humain", "volant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
+CATEGORIES = ("creature", "humain", "volant", "nageur", "rampant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
 
 
 def prompt_final(d, params, p, traduire=False):

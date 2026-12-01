@@ -118,15 +118,17 @@ def estimer(etapes, n_sons=1):
 
 
 def categorie_prompt(c):
-    """Modèle de prompt selon les critères : humain, volant, objet/décor, ou créature (quadrupède par défaut)."""
+    """Modèle de prompt selon les critères : humain, objet, décor (ce qui ne bouge pas), puis la pose du mouvement :
+    volant, nageur, rampant, ou créature (quadrupède par défaut). Une plante qui bouge est une créature : elle prend
+    la pose de son mouvement, pas celle d'un décor."""
     if c.get("nature") == "humain":
         return "humain"
     if c.get("nature") in ("objet",):
         return "objet"
-    if c.get("nature") == "plante" or c.get("mouvement") == "immobile":
+    if c.get("mouvement") == "immobile" or (c.get("nature") == "plante" and not c.get("mouvement")):
         return "decor"
-    if c.get("mouvement") == "volant":
-        return "volant"
+    if c.get("mouvement") in ("volant", "nageur", "rampant"):
+        return c["mouvement"]
     return "creature"
 
 
@@ -146,14 +148,17 @@ def assembler(p, c, categorie=None, traduire=False):
         indices.append("female character, a woman")  # Qwen comprend mal le féminin en français
     taille = {"petit": "small", "moyen": "", "grand": "large", "gigantesque": "huge towering"}.get(c.get("taille"), "")
     el = (pr.get("elements") or {}).get(c.get("element", "")) or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
-                                                                  ELEMENTS_EN[c["element"]] + " elemental details")
+                                                                  ELEMENTS_EN[c["element"]] + " elemental markings on the body only")
     ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
     parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
     # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
     # seule une traduction déjà faite est reprise. Réglage éteint (défaut) : la description telle quelle.
     sujet = vision.sujet_anglais(desc, categorie or categorie_prompt(c), appeler=traduire)
     corps = ", ".join(x for x in [sujet] + indices + [parties, taille, el, ali] if x)
+    # Une catégorie que le projet n'a pas (anciens prompts sans « nageur ») prend le modèle « creature ».
     modele = pr.get(categorie or categorie_prompt(c)) or pr.get("creature", "")
+    if "{base}" in modele:  # « eveil » : la forme éveillée garde la pose du mouvement du sujet
+        modele = modele.replace("{base}", pr.get(categorie_prompt(c)) or pr.get("creature", ""))
     return corps + ", " + modele
 
 

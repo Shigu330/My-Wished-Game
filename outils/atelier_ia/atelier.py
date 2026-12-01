@@ -17,9 +17,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
   atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
-  Règle : on envoie le sujet, --categorie (creature, humain, volant, decor, objet, portrait, concept, icone…) et les
-  critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ; l'Atelier assemble le
-  prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
+  Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,
+  icone…) et les critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ;
+  l'Atelier assemble le prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
   atelier.py file [--projet ID] [--limite N | --tout]         (en cours, en attente, puis les 40 dernières terminées)
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
