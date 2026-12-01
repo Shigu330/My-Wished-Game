@@ -32,7 +32,7 @@ const projet = new URLSearchParams(location.search).get('projet') || '';
 const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const duree = s => s == null ? '' : s < 90 ? `~${Math.round(s)} s` : `~${Math.round(s / 60)} min`;
 const rendu = {
-  file: s => `<table>${s.travaux.map(t => `<tr><td class="etat e-${t.etat.split(' ')[0]}">${echap(t.etat)}</td><td>${echap(t.type)}</td>
+  file: s => `${carteGraphique(s.carte)}<table>${s.travaux.map(t => `<tr><td class="etat e-${t.etat.split(' ')[0]}">${echap(t.etat)}</td><td>${echap(t.type)}</td>
      <td>${echap(t.titre)}${t.etape ? `<br><span class="note">${echap(t.etape)}</span>` : ''}${t.message ? `<br><span class="note">${echap(t.message)}</span>` : ''}</td>
      <td><span class="origine ${echap(t.origine)}">${echap(t.origine)}</span></td><td class="note">${t.etat.startsWith('en') ? duree(t.fin_estimee_s) : ''}</td></tr>`).join('') || '<tr><td>La file est vide.</td></tr>'}</table>`,
   validation: s => `<div class="compteurs"><div class="v"><b>${s.compteurs['validé'] || 0}</b>validés</div><div class="r"><b>${s.compteurs['rejeté'] || 0}</b>rejetés</div>
@@ -45,6 +45,18 @@ const rendu = {
   documents: s => `<ul>${s.documents.map(d => `<li><a href="${d.url}" target="_blank">${echap(d.titre)}</a></li>`).join('')}</ul>`,
   liens: s => `<div class="liens">${s.liens.map(l => `<button ${l.existe ? '' : 'disabled title="introuvable"'} onclick="ouvrir(${s.index},${l.index})">${echap(l.titre)}</button>`).join('')}</div>`,
 };
+// Occupation de la carte graphique (P-119) : la dernière période de travail (un lot jusqu'à la file vide), puis
+// depuis le démarrage, et l'heure à laquelle la file devrait être finie.
+function carteGraphique(c) {
+  if (!c) return '';
+  const pc = x => x == null ? '—' : Math.round(100 * x) + ' %';
+  const p = c.periode || {};
+  const morceaux = [`Carte graphique occupée ${pc(p.taux)} du temps ${p.en_cours ? 'depuis le début de ce travail' : 'pendant le dernier travail'}${p.duree_s ? ' (' + duree(p.duree_s).replace('~', '') + ')' : ''}`,
+    `${pc(c.taux)} depuis le démarrage`];
+  if (c.fin_heure) morceaux.push(`file finie vers ${echap(c.fin_heure)}`);
+  if (c.cedees) morceaux.push(`${c.cedees} contrôle${c.cedees > 1 ? 's' : ''} local${c.cedees > 1 ? 'aux' : ''} ${c.cedees > 1 ? 'ont' : 'a'} rendu la carte`);
+  return `<p class="note">${morceaux.join(' · ')}</p>`;
+}
 async function ouvrir(section, index) {
   await fetch('/tableau/ouvrir', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet, section, index})});
 }
