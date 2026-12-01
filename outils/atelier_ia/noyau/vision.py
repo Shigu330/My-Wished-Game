@@ -42,7 +42,9 @@ _local = threading.local()  # ce que le contrôle en cours concerne (lu par le f
 _attente = queue.Queue()
 _fil = {"lance": False}
 _credits = {"module": None, "raison": ""}
-_verrou_appel = threading.Lock()  # un appel payant à la fois : le plafond est vérifié avant, la dépense écrite après
+# Un appel payant à la fois. Le module des crédits réserve désormais lui-même le montant avant l'appel (P-122) ; ce
+# verrou reste pour une copie plus ancienne du module sur le PC, et pour ne pas charger l'API de contrôles en rafale.
+_verrou_appel = threading.Lock()
 _verrou = threading.Lock()
 
 

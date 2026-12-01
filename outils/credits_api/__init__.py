@@ -10,21 +10,23 @@ Interface :
     traduire_prompt(texte_fr, categorie) -> dict       ne lève jamais
     disponible(usage) -> float                         dollars encore utilisables
     rapport() -> dict, rapport_texte() -> str          état de la période
-    enregistrer(usage, modele, jetons, lot=True)       pour les lots récupérés plus tard
+    reserver(usage, estimation) -> id                  réserve le pire cas d'un lot (avant envoi)
+    enregistrer(usage, modele, jetons, lot=True, reservation=id)   coût réel d'un lot récupéré
+    annuler(id)                                        lot abandonné
     definir_fournisseur_local(controle_visuel=f1, traduire_prompt=f2)   modèle local (Atelier)
     lister_manuel(), repondre_manuel(id, resultat), reponse_manuelle(id)  mode manuel
 Modes par usage (bareme.json) : api, local, auto, manuel, desactive (P-109).
 Mode sans réseau : CREDITS_API_SIMULATION=1 (ou simulation=True).
 """
 from .appel import Reponse, appeler
-from .noyau import (ApiAbsente, ErreurCredits, PlafondAtteint, charger_bareme, disponible,
-                    enregistrer, rapport, rapport_texte, simulation_active)
+from .noyau import (ApiAbsente, ErreurCredits, PlafondAtteint, annuler, charger_bareme,
+                    disponible, enregistrer, reserver, rapport, rapport_texte, simulation_active)
 from .modes import (definir_fournisseur_local, lister_manuel, repondre_manuel,
                     reponse_manuelle)
 from .usages import controle_visuel, traduire_prompt
 
 __all__ = [
-    "ApiAbsente", "ErreurCredits", "PlafondAtteint", "Reponse", "appeler", "charger_bareme",
+    "ApiAbsente", "ErreurCredits", "PlafondAtteint", "Reponse", "annuler", "appeler", "reserver", "charger_bareme",
     "controle_visuel", "definir_fournisseur_local", "disponible", "lister_manuel",
     "repondre_manuel", "reponse_manuelle", "enregistrer", "rapport", "rapport_texte",
     "simulation_active", "traduire_prompt",
