@@ -11,7 +11,7 @@
 		"test_coffres": 50,
 		"test_coffres_places": 122,
 		"test_competences_creatures": 140,
-		"test_compilation": 191,
+		"test_compilation": 196,
 		"test_contact": 18,
 		"test_controles": 12,
 		"test_detection": 26,
@@ -38,6 +38,7 @@
 		"test_reperes_options": 26,
 		"test_routines": 47,
 		"test_sac": 42,
+		"test_scenes_ecouter": 16,
 		"test_troncons": 4,
 		"test_zones_sauvages": 169
 	}
