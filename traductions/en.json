@@ -50,5 +50,7 @@
 	"Défense": "Defense",
 	"Apprivoiser": "Tame",
 	"Inspecter les combattants": "Inspect fighters",
-	"Fin de la démo": "End of the demo"
+	"Fin de la démo": "End of the demo",
+	"Marcher (approcher sans bruit)": "Walk (approach quietly)",
+	"Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)": "Walk: one press toggles between walking and running (otherwise, hold the key)"
 }
