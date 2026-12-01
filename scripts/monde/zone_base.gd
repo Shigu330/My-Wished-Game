@@ -1254,7 +1254,8 @@ func _cristal_palier(pos: Vector3) -> void:
 	tw.tween_property(cristal, "rotation:y", TAU, 6.0).from(0.0)
 	carte.append({"type": "passage", "pos": pos, "texte": "Palier", "ouvert": true})
 	_ajouter_lieu("Cristal de palier", PackedStringArray(), pos, "E : voyager", func(): await _voyager(id_etage), 2.6)
-	_appeles_palier(id_etage, pos)
+	# Après le reste de la zone (feu de camp compris) : la scène à écouter se pose à l'écart (SUIVI P-82).
+	_appeles_palier.call_deferred(id_etage, pos)
 
 
 ## Les autres Appelés au palier (donnees/paliers.json). En Solitaire, ceux qu'on a délivrés attendent là
@@ -1289,11 +1290,13 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 		if paire.all(func(x): return str(x) in eq2):
 			var noms := paire.map(func(x): return Partie.nom_heros(str(x)))
 			var scene: Dictionary = sc
-			_ajouter_lieu("%s et %s" % noms, PackedStringArray(), _place_libre(pos + Vector3(0.0, 0.0, 2.8), 1.2), "E : écouter", func():
+			var lieu_scene: Node3D
+			lieu_scene = _scene_a_ecouter(paire, "%s et %s" % noms, _place_libre(pos + Vector3(0.0, 0.0, 3.2), 3.5, true), func():
 				if Partie.drapeaux.get(cle, false):
 					await _dire("Palier", ["Ils se taisent. Tout a été dit pour cette fois."])
 					return
 				Partie.drapeaux[cle] = true
+				_dissiper_spectres(lieu_scene)
 				var bloc: Array = []
 				var qui := ""
 				for l in scene.get("lignes", []):
@@ -1303,8 +1306,77 @@ func _appeles_palier(id_etage: String, pos: Vector3) -> void:
 					qui = str(l[0])
 					bloc.append(str(l[1]))
 				if not bloc.is_empty():
-					await _dire(qui, bloc), 2.0)
+					await _dire(qui, bloc))
 			return
+
+
+## Une scène à écouter (SUIVI P-82) : tant qu'elle n'a pas été vue, les héros qui la jouent sont là en
+## formes spectrales (silhouettes lumineuses qui se font face), sous un titre lisible. Écouter les dissipe.
+func _scene_a_ecouter(ids: Array, titre: String, pos: Vector3, action: Callable) -> Node3D:
+	var lieu := _ajouter_lieu(titre, PackedStringArray(), pos, "E : écouter", action, 0.0)
+	lieu.add_to_group("scene_a_ecouter")
+	var spectre := ShaderMaterial.new()
+	spectre.shader = load("res://shaders/spectre.gdshader")
+	var n := ids.size()
+	for i in n:
+		var corps: Node3D = Personnages.creer(Personnages.apparence_combattant(str(ids[i])), true)
+		if corps == null:
+			continue
+		corps.name = "Spectre_%s" % str(ids[i])
+		corps.add_to_group("spectre")
+		# En demi-cercle, tournés l'un vers l'autre.
+		var a := (float(i) - (n - 1) / 2.0) * 1.1
+		corps.position = Vector3(a, 0.0, 0.0)
+		corps.rotation.y = -PI / 2.0 if a < 0.0 else PI / 2.0
+		for m in corps.find_children("*", "GeometryInstance3D", true, false):
+			(m as GeometryInstance3D).material_override = spectre
+			(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lieu.add_child(corps)
+	var lueur := OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.light_color = Color(0.62, 0.89, 0.88)
+	lueur.light_energy = 0.9
+	lueur.omni_range = 4.0
+	lueur.shadow_enabled = false
+	lueur.position.y = 1.2
+	lueur.add_to_group("spectre")
+	lieu.add_child(lueur)
+	# Le titre, lisible même près d'un feu : grand, cerné, au-dessus des têtes.
+	var t := Label3D.new()
+	t.name = "TitreScene"
+	t.text = titre
+	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	t.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
+	t.font_size = 46
+	t.outline_size = 16
+	t.fixed_size = true
+	t.pixel_size = Pnj.PIXEL_FIXE * 1.15
+	t.modulate = Color(0.80, 0.97, 0.96)
+	t.outline_modulate = Color(0.04, 0.06, 0.09, 0.95)
+	t.position.y = 2.45
+	t.no_depth_test = true
+	t.render_priority = 10
+	t.outline_render_priority = 9
+	t.visibility_range_end = 12.0
+	t.visibility_range_end_margin = 2.0
+	t.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	t.add_to_group("spectre")
+	lieu.add_child(t)
+	return lieu
+
+
+## La scène est écoutée : les formes spectrales s'effacent.
+func _dissiper_spectres(lieu: Node3D) -> void:
+	if lieu == null or not is_instance_valid(lieu):
+		return
+	for s in lieu.get_children():
+		if s.is_in_group("spectre"):
+			if s is Node3D and not s is Light3D:
+				var tw := create_tween()
+				tw.tween_property(s, "scale", Vector3(1.0, 1.15, 1.0), 0.6)
+				tw.tween_callback(s.queue_free)
+			else:
+				s.queue_free()
 
 
 ## Alignement moyen de l'équipe : bon, neutre ou chaos.
