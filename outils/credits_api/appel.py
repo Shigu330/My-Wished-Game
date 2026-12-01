@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import socket
 import struct
 import time
@@ -65,7 +66,7 @@ def bloc_image(chemin: str | Path) -> tuple[dict, int]:
 # ---------------------------------------------------------------- estimation
 
 def estimer_jetons_entree(system: str | None, messages: list[dict], jetons_images: int = 0) -> int:
-    """Estimation large (≈ 3 caractères par jeton, plus les images)."""
+    """Estimation large (≈ 2 caractères par jeton, plus les images) : on préfère trop réserver."""
     texte = len(system or "")
     for m in messages:
         c = m.get("content")
@@ -75,13 +76,20 @@ def estimer_jetons_entree(system: str | None, messages: list[dict], jetons_image
             for b in c:
                 if b.get("type") == "text":
                     texte += len(b.get("text", ""))
-    return texte // 3 + 50 + jetons_images
+    return texte // 2 + 100 + jetons_images
 
 
-def estimer_cout(bareme: dict, modele: str, jetons_entree: int, max_tokens: int, lot=False) -> float:
-    """Coût maximal : toute l'entrée écrite en cache, toute la sortie utilisée."""
-    return noyau.cout(bareme, modele, {"cache_creation_input_tokens": jetons_entree,
-                                       "output_tokens": max_tokens}, lot)
+def estimer_cout(bareme: dict, modele: str, jetons_entree: int, max_tokens: int, lot=False,
+                 repli: bool = False) -> float:
+    """Coût maximal : toute l'entrée écrite en cache, toute la sortie utilisée. Avec le repli
+    automatique, l'API peut finir sur un autre modèle : on compte alors le plus cher connu."""
+    jetons = {"cache_creation_input_tokens": jetons_entree, "output_tokens": max_tokens}
+    montant = noyau.cout(bareme, modele, jetons, lot)
+    if repli:
+        for nom in bareme.get("tarifs", {}):
+            if not nom.startswith("_"):
+                montant = max(montant, noyau.cout(bareme, nom, jetons, lot))
+    return montant
 
 
 # ---------------------------------------------------------------- appel
@@ -110,11 +118,17 @@ def _requete(cle: str, corps: dict, beta: list[str], delai: float) -> dict:
     raise derniere
 
 
-def _simuler(modele: str, jetons_entree: int, simulation_texte: str | None) -> dict:
+def _simuler(modele: str, jetons_entree: int, max_tokens: int, simulation_texte: str | None) -> dict:
+    """Réponse factice au pire cas (toute l'entrée estimée, toute la sortie permise), pour que
+    les essais de plafond en simulation soient aussi stricts qu'en vrai.
+    CREDITS_API_SIMULATION_DELAI (secondes) imite la durée d'un vrai appel."""
+    delai = float(os.environ.get("CREDITS_API_SIMULATION_DELAI") or 0)
+    if delai > 0:
+        time.sleep(delai)
     texte = simulation_texte if simulation_texte is not None else "Réponse simulée."
     return {"model": modele, "stop_reason": "end_turn",
             "content": [{"type": "text", "text": texte}],
-            "usage": {"input_tokens": jetons_entree, "output_tokens": max(1, len(texte) // 3)}}
+            "usage": {"input_tokens": jetons_entree, "output_tokens": max_tokens}}
 
 
 def appeler(usage: str, messages: list[dict] | str, *, system: str | None = None,
@@ -155,7 +169,7 @@ def appeler(usage: str, messages: list[dict] | str, *, system: str | None = None
         dernier["content"] = blocs + list(contenu)
 
     jetons_entree = estimer_jetons_entree(system, messages, jetons_images)
-    noyau.verifier(usage, estimer_cout(bareme, modele, jetons_entree, max_tokens), bareme)
+    repli = modele.startswith(("claude-opus-5", "claude-sonnet-5-5", "claude-fable"))
 
     corps: dict = {"model": modele, "max_tokens": max_tokens, "messages": messages}
     if system:
@@ -170,24 +184,35 @@ def appeler(usage: str, messages: list[dict] | str, *, system: str | None = None
     if config:
         corps["output_config"] = config
     beta = []
-    if modele.startswith(("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable", "claude-opus-5")):
+    if repli:
         # Si un filtre de sécurité refuse à tort, l'API relance sur un modèle de repli.
         corps["fallbacks"] = "default"
         beta.append(BETA_REPLI)
 
-    if simulation:
-        brut = _simuler(modele, jetons_entree, simulation_texte)
-    else:
+    cle = None
+    if not simulation:
         cle = noyau.lire_cle()
         if not cle:
             raise noyau.ApiAbsente(
                 "Pas de clé API : définir ANTHROPIC_API_KEY ou créer le fichier "
                 f"{noyau.dossier_local() / 'cle_api.txt'} (voir outils/credits_api/README.md).")
-        brut = _requete(cle, corps, beta, delai)
+
+    # Vérification et réservation du pire cas en un seul geste (appels parallèles compris).
+    estimation = estimer_cout(bareme, modele, jetons_entree, max_tokens, repli=repli)
+    reservation = noyau.reserver(usage, estimation, bareme)
+    try:
+        if simulation:
+            brut = _simuler(modele, jetons_entree, max_tokens, simulation_texte)
+        else:
+            brut = _requete(cle, corps, beta, delai)
+    except BaseException:
+        noyau.annuler(reservation)
+        raise
 
     modele_reel = brut.get("model", modele)
     jetons = brut.get("usage", {})
-    montant = noyau.enregistrer(usage, modele_reel, jetons, note=note, bareme=bareme)
+    montant = noyau.enregistrer(usage, modele_reel, jetons, note=note, bareme=bareme,
+                               reservation=reservation)
     texte = "".join(b.get("text", "") for b in brut.get("content", []) if b.get("type") == "text")
     return Reponse(texte=texte, modele=modele_reel, cout=montant, jetons=jetons,
                    arret=brut.get("stop_reason", ""), simulation=simulation, brut=brut)

@@ -168,9 +168,14 @@ class TestAppels(Base):
         self.assertTrue(str(noyau.chemin_journal()).endswith("journal_simulation.jsonl"))
         credits_api.appeler("prompts_atelier", "bonjour")
         lignes = noyau.lire_journal()
-        self.assertEqual(len(lignes), 1)
-        self.assertTrue(lignes[0]["simulation"])
-        self.assertNotIn("bonjour", json.dumps(lignes[0]))
+        # Une réservation avant l'appel, puis la dépense réelle qui la remplace.
+        self.assertEqual([l["type"] for l in lignes], ["reservation", "depense"])
+        self.assertEqual(lignes[1]["reservation"], lignes[0]["id"])
+        self.assertTrue(all(l["simulation"] for l in lignes))
+        self.assertNotIn("bonjour", json.dumps(lignes))
+        e = credits_api.rapport()["usages"]["prompts_atelier"]
+        self.assertEqual((e["appels"], e["en_cours"]), (1, 0.0))
+        self.assertAlmostEqual(e["depense"], lignes[1]["cout"], places=4)
 
     def test_corps_de_requete(self):
         envoye = {}
@@ -339,6 +344,100 @@ class TestModes(Base):
         self.assertEqual(credits_api.lister_manuel(), [])
         rep = credits_api.reponse_manuelle(r["demande"])
         self.assertEqual((rep["fournisseur"], rep["cout"], rep["note"]), ("manuel", 0.0, 9))
+
+
+LANCEUR = r"""
+import os, sys
+sys.path.insert(0, sys.argv[1])
+import credits_api
+try:
+    credits_api.appeler("prompts_atelier", "bonjour", max_tokens=1000)
+    print("OK")
+except credits_api.PlafondAtteint:
+    print("PLAFOND")
+"""
+
+
+class TestConcurrence(Base):
+    """Les plafonds tiennent strictement avec des appels en parallèle (fils et processus)."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ["CREDITS_API_SIMULATION_DELAI"] = "0.3"
+        # Plafond de l'usage = 10 appels au pire cas.
+        b = noyau.charger_bareme()
+        from credits_api import appel
+        self.un_appel = appel.estimer_cout(
+            b, "claude-haiku-5-5", appel.estimer_jetons_entree(None, [{"role": "user", "content": "bonjour"}]), 1000)
+        b["usages"]["prompts_atelier"]["plafond"] = round(self.un_appel * 10 + self.un_appel / 2, 6)
+        self.plafond = b["usages"]["prompts_atelier"]["plafond"]
+        chemin = self.dossier / "bareme.json"
+        chemin.write_text(json.dumps(b), encoding="utf-8")
+        os.environ["CREDITS_API_BAREME"] = str(chemin)
+
+    def tearDown(self):
+        os.environ.pop("CREDITS_API_SIMULATION_DELAI", None)
+        os.environ.pop("CREDITS_API_BAREME", None)
+        super().tearDown()
+
+    def verifier_strict(self, reussis):
+        e = credits_api.rapport()["usages"]["prompts_atelier"]
+        self.assertLessEqual(e["depense"], self.plafond + 1e-6)
+        self.assertEqual(reussis, 10)
+        self.assertEqual(e["appels"], 10)
+        self.assertEqual(e["en_cours"], 0.0)
+
+    def test_quarante_fils_en_parallele(self):
+        import concurrent.futures as cf
+
+        def un():
+            try:
+                credits_api.appeler("prompts_atelier", "bonjour", max_tokens=1000)
+                return True
+            except credits_api.PlafondAtteint:
+                return False
+        with cf.ThreadPoolExecutor(40) as ex:
+            resultats = list(ex.map(lambda _: un(), range(40)))
+        self.verifier_strict(sum(resultats))
+
+    def test_vingt_processus_en_parallele(self):
+        import subprocess
+        import sys
+        outils = str(Path(noyau.ICI).parent)
+        procs = [subprocess.Popen([sys.executable, "-c", LANCEUR, outils], stdout=subprocess.PIPE,
+                                  text=True, env=dict(os.environ)) for _ in range(20)]
+        sorties = [p.communicate(timeout=60)[0].strip() for p in procs]
+        self.assertEqual(sorted(set(sorties)), ["OK", "PLAFOND"])
+        self.verifier_strict(sorties.count("OK"))
+
+    def test_appel_echoue_annule_la_reservation(self):
+        os.environ["ANTHROPIC_API_KEY"] = "cle-de-test"
+
+        def panne(*a, **kw):
+            raise credits_api.ApiAbsente("réseau coupé")
+        with mock.patch("credits_api.appel._requete", panne):
+            with self.assertRaises(credits_api.ApiAbsente):
+                credits_api.appeler("prompts_atelier", "bonjour", max_tokens=1000, simulation=False)
+        e = credits_api.rapport()["usages"]["prompts_atelier"]
+        self.assertEqual((e["depense"], e["en_cours"], e["appels"]), (0.0, 0.0, 0))
+
+    def test_reservation_en_cours_compte_puis_expire(self):
+        ident = noyau.reserver("prompts_atelier", self.un_appel * 4)
+        e = credits_api.rapport()["usages"]["prompts_atelier"]
+        self.assertAlmostEqual(e["en_cours"], self.un_appel * 4, places=5)
+        self.assertAlmostEqual(noyau.disponible("prompts_atelier"), self.plafond - self.un_appel * 4, places=5)
+        plus_tard = dt.datetime.now() + noyau.DUREE_RESERVATION + dt.timedelta(minutes=1)
+        self.assertEqual(noyau.etat(maintenant=plus_tard)["usages"]["prompts_atelier"]["en_cours"], 0.0)
+        noyau.annuler(ident)
+        self.assertEqual(credits_api.rapport()["usages"]["prompts_atelier"]["en_cours"], 0.0)
+
+    def test_repli_reserve_au_tarif_le_plus_cher(self):
+        from credits_api import appel
+        b = noyau.charger_bareme()
+        sans = appel.estimer_cout(b, "claude-sonnet-5-5", 1000, 1000)
+        avec = appel.estimer_cout(b, "claude-sonnet-5-5", 1000, 1000, repli=True)
+        self.assertAlmostEqual(avec, (1000 * 5 * 1.25 + 1000 * 25) / 1e6)
+        self.assertGreater(avec, sans)
 
 
 if __name__ == "__main__":
