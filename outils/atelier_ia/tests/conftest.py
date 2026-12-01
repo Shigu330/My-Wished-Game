@@ -1,7 +1,7 @@
 """Tests automatiques de l'Atelier IA, en MODE SIMULATION : aucun modèle d'IA, pas de carte graphique, pas de
 Blender. Tout le reste est le vrai code (file, projets, prompts, API, pages, ligne de commande).
 
-    pip install fastapi uvicorn pillow numpy pytest
+    pip install -r outils/atelier_ia/tests/requirements.txt
     python -m pytest outils/atelier_ia/tests -q
 
 Deux façons de tester :

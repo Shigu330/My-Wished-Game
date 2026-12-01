@@ -19,7 +19,7 @@ Le raccourci **Atelier IA** du Bureau démarre le serveur s'il ne tourne pas. Il
 | `atelier.py` | Point d'entrée : le serveur (sans argument), ou la ligne de commande (sous-commandes, voir « Pour Claude »). |
 | `config.json` | Tous les chemins. Aucun chemin n'est écrit en dur dans le code. Le jeton Hugging Face n'y est jamais : seulement le chemin de son fichier. |
 | `modeles.json` | Registre des modèles d'IA : nom, type, licence, venv, VRAM, temps moyen mesuré, recommandé, forces. Pour ajouter un modèle, on ajoute une entrée. |
-| `noyau/` | `config` (configuration), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique), `materiel` (VRAM, réglage automatique), `outils`. |
+| `noyau/` | `config` (configuration), `stockage` (écritures JSON sûres : jamais de fichier à moitié écrit), `projets` (projets, prompts, validation, historique), `registre` (modèles), `file` (LA file unique : jeton de la carte graphique, priorités, reprise, arrêt propre), `journal` (un journal par demande), `controle` (contrôle automatique de chaque résultat), `simulation` (faux moteurs pour les tests), `materiel` (VRAM, réglage automatique), `outils`. |
 | `travaux/` | Une fonction par type de demande : `image` (image, sol), `modele3d` (3D, squelette, finition), `audio` (musique, bruitage), `tout_en_un`. |
 | `web/` | `api` (API JSON `/api`), `galerie`, `pages` (Tout-en-un, comparaison, documents, visionneuse), `tableau` (tableau de bord), `interface` (onglets Gradio). |
 | `statique/` | Pages HTML (`galerie`, `tableau`, `tout_en_un`, `comparaison`), `model-viewer.min.js` (Google, Apache 2.0) et icône. |
@@ -27,6 +27,7 @@ Le raccourci **Atelier IA** du Bureau démarre le serveur s'il ne tourne pas. Il
 | `finition/` | Finition jeu (Blender, processeur seulement) et rapport de performance par modèle. La finition réduit les polygones, cuit les normales, fait les LOD, enlève l'éclairage cuit, harmonise les couleurs et met les textures à la bonne taille. |
 | `parties/` | Découpe en parties dans Blender, sans IA : yeux, sabots, bois ou cornes séparés, chacun avec son matériau. |
 | `installation/` | `installer.ps1` : vérifie les prérequis, recrée les venvs, le code des outils et les extensions, retélécharge les poids et recrée les raccourcis. `exporter.ps1` : archive pour un autre PC. On y trouve aussi les requirements figés, `poids.json` (révisions figées) et nos correctifs. |
+| `tests/` | Tests automatiques (pytest) en mode simulation : voir « Tests et mode simulation ». |
 | `externes/` | Scripts d'appui que l'Atelier appelle à leur place d'origine. `installer.ps1` les y remet. |
 
 ### Projets
@@ -94,6 +95,10 @@ Cette section est pour une future session Claude qui doit se servir de l'Atelier
 - Les demandes venues de Claude portent l'origine « Claude ». Elles sont visibles dans la file et sur le tableau de bord.
 - Ne jamais écrire ni afficher le jeton Hugging Face.
 - Ne rien mettre dans le jeu sans l'accord de jonathan. La Galerie et la validation servent à ça.
+- **Seul jonathan valide.** Un script (donc Claude) peut noter « à refaire », « rejeté » ou « à juger » sous son nom (`atelier.py avis`), jamais « validé ». Si jonathan a écrit son oui dans la conversation, on le transmet avec `--statut valide --auteur jonathan --note "sa phrase"` : l'historique de l'élément garde « jonathan (transmis par un script) ».
+- Codes de retour de la ligne de commande : 0 = tout va bien ; 1 = l'Atelier a refusé, ou un travail attendu a échoué ; 2 = commande mal écrite ; 3 = le serveur ne répond pas. Les résultats sont en JSON sur la sortie standard ; l'avancement et les erreurs vont sur la sortie d'erreur.
+- Chaque résultat porte un `controle` (`ok`, `alertes`, `mesures`) : image vide ou unie, modèle sans maillage, son muet… Une alerte ne remplace pas le regard : on ouvre quand même le fichier avant de le montrer.
+- Après une mise à jour du code de l'Atelier : `atelier.py redemarrer`. Les travaux commencés finissent d'abord (ou `--maintenant` : ils sont interrompus et reprendront à l'étape en cours). La file n'est jamais perdue.
 
 ### Règle des prompts (obligatoire)
 
@@ -143,11 +148,17 @@ python atelier.py demande tout-en-un --nature animal --mouvement quadrupede --ta
 python atelier.py demande tout-en-un --reprendre tout_2026-12-01_10-58-34 --etapes icone
 python atelier.py lot demandes.json --attendre
 python atelier.py lot C:\MyGame\essais_ia\nuit_3d\file_nuit.json
+python atelier.py lot-etat <lot> --attendre
+python atelier.py lot-annuler <lot>
 python atelier.py file
 python atelier.py etat <id> --attendre
+python atelier.py journal <id> --suivre
 python atelier.py annuler <id>
 python atelier.py galerie --type créature --statut a_refaire
 python atelier.py validation --statut valide
+python atelier.py avis 3d:tout_2026-12-01_10-58-34 --statut a_refaire --note "la queue traverse la patte arrière"
+python atelier.py arreter
+python atelier.py redemarrer
 python atelier.py prompts --projet essais_libres
 python atelier.py prompts --projet essais_libres --mettre nouveaux_prompts.json
 ```
@@ -155,23 +166,32 @@ python atelier.py prompts --projet essais_libres --mettre nouveaux_prompts.json
 Notes sur ces commandes :
 - `--attendre` affiche l'avancement sur la sortie d'erreur, puis le JSON final, avec les chemins des résultats.
 - `demande tout-en-un --reprendre … --etapes icone` refait seulement une étape. Les étapes qui en dépendent sont refaites aussi.
+- `lot` est « tout ou rien » : si une seule demande du fichier est refusée, aucune n'est lancée, et le message donne son numéro. Il rend `{lot, ids}` ; `lot-etat <lot>` donne le bilan (finies, en échec, restantes).
+- `journal <id>` montre tout ce que la demande a fait (programmes lancés, sorties, erreurs). C'est la première chose à lire après un échec.
+- `annuler <id>` marche aussi sur une demande en cours : son programme est arrêté.
+- `arreter` et `redemarrer` laissent finir les travaux commencés ; avec `--maintenant`, ils sont interrompus et reprendront. Un fichier `STOP` posé dans le dossier des projets fait la même chose sans ligne de commande.
 - `lot …\file_nuit.json` convertit les sujets restants de l'ancienne file de nuit en demandes de la file unique, avec l'origine « nuit ».
 
 ### API (même serveur, JSON)
 
 | Méthode et chemin | Effet |
 |---|---|
-| `GET /api/sante` | L'Atelier répond ; nombre de demandes en attente. |
+| `GET /api/sante` | L'Atelier répond ; demandes en attente et en cours, qui tient la carte graphique, arrêt demandé ou non, mode simulation. N'empêche pas la mise en veille. |
+| `GET /api/materiel` | Carte graphique, mémoire, réglage automatique. |
 | `GET /api/projets` · `POST /api/projets {nom, description}` | Liste des projets · nouveau projet. |
 | `GET /api/modeles?type=image` | Registre des modèles, le recommandé en premier, avec `etiquette`. |
 | `POST /api/demandes` | Une demande (format ci-dessous). Rend `{id}`, ou `{comparaison, ids, page}` si `comparer` est donné. |
 | `POST /api/tout_en_un/plan {criteres}` | Plan Tout-en-un proposé. Rien n'est lancé. |
 | `GET /api/file?projet=` | File : en cours, en attente (avec `fin_estimee_s`), terminées. |
 | `GET /api/demandes/<id>` | État, `etape`, `progression`, `resultat` (chemins), `cle_galerie`. |
-| `DELETE /api/demandes/<id>` | Annule une demande en attente. |
+| `DELETE /api/demandes/<id>` | Annule une demande en attente ou en cours (son programme est arrêté). |
+| `GET /api/demandes/<id>/journal?depuis=` | Journal de la demande (texte), à partir d'une position ; rend `suite` pour lire la suite. |
+| `POST /api/lots {demandes: […], projet}` · `GET /api/lots/<lot>` · `DELETE /api/lots/<lot>` | Lot « tout ou rien » · son bilan · annuler ce qu'il en reste. |
+| `GET /api/suivi?depuis=<version>&attente=<s>&projet=` | Suivi en direct : la réponse arrive dès que la file change (ou au bout de `attente` secondes). Plus besoin d'interroger en boucle. |
+| `POST /api/arret {mode: "apres" ou "maintenant", redemarrer}` | Arrêt propre, ou redémarrage. |
 | `GET /api/comparaisons/<groupe>` · `POST …/garder {id}` | Résultats côte à côte · garder un résultat : il est validé, les autres sont rejetés. |
 | `GET /api/galerie?projet&type&statut&texte&etage&outil&trop_lourd` | Éléments de la Galerie, avec statut, note et rapport de performance. |
-| `GET /api/validation?projet&statut` · `POST /api/validation {projet, cle, statut, note}` | Choix et notes de jonathan · poser un statut. |
+| `GET /api/validation?projet&statut` · `POST /api/validation {projet, cle, statut, note, auteur}` | Avis et notes, avec l'historique de chaque élément (qui, quand, quoi) · poser un avis (« validé » : réservé à jonathan, voir les règles). |
 | `GET /api/prompts?projet=` · `PUT /api/prompts?projet=` | Styles de prompt du projet. |
 
 Format d'une demande :
@@ -206,6 +226,21 @@ Clés de Galerie :
 - `audio:<fichier>` ;
 - `comparatif:<sujet>_<chaine>` ;
 - `concept:…` et `portrait:…`.
+
+### Tests et mode simulation
+
+Le mode simulation remplace les modèles d'IA et Blender par de faux moteurs qui écrivent de vraies images, de vrais `.glb` et de vrais `.wav` en quelques millisecondes. Tout le reste est le vrai code : file, projets, prompts, API, pages, ligne de commande. Il sert aux tests et à essayer une modification sans carte graphique. Un bandeau rouge « MODE SIMULATION » s'affiche sur chaque page, pour ne jamais confondre un faux résultat avec un vrai.
+
+```
+pip install -r outils/atelier_ia/tests/requirements.txt
+python -m pytest outils/atelier_ia/tests -q
+```
+
+- Les tests lancent un vrai serveur (`atelier.py serveur --sans-interface`) dans un dossier temporaire : rien n'est écrit dans le dépôt ni dans `C:\MyGame`.
+- Ils couvrent chaque onglet (image, sol, 3D, squelette, musique, bruitage, Tout-en-un, comparaison, Galerie, tableau de bord), la file (une seule génération à la fois sur la carte, priorités, annulation, lots), l'arrêt et la reprise après coupure, la ligne de commande et la sécurité.
+- La vérification GitHub « Tests Atelier » les lance sur chaque PR qui touche `outils/atelier_ia/`.
+- Pour passer en simulation à la main : variable d'environnement `ATELIER_SIMULATION=1`, ou `"simulation": true` dans un `config.json` d'essai (jamais dans celui du PC). `ATELIER_SIMULATION_DELAI` règle le faux temps de calcul.
+- Un résultat testé en simulation est « testé », pas « validé » : l'essai avec les vrais modèles se fait sur le PC.
 
 ### Où sont les fichiers
 
