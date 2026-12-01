@@ -13,7 +13,7 @@ import shutil
 from noyau import file, projets, registre, vision
 from noyau.outils import dans, horodate, lire_json
 from noyau.stockage import ecrire_json, modifier_json
-from . import audio, image as travail_image, modele3d
+from . import audio, boucle, image as travail_image, modele3d
 
 NATURES = {"humain": "humain / humanoïde", "animal": "animal / créature", "elementaire": "élémentaire / magique",
            "plante": "plante", "objet": "objet / décor"}
@@ -36,6 +36,7 @@ def est_feminin(description):
     d = (description or "").lower().strip()
     return d.startswith("une ") or bool(re.search(r"\b(" + "|".join(FEMININ) + r")s?\b", d))
 ETAPES = ("prompt", "image", "3d", "parties", "squelette", "finition", "sons", "icone", "carte")
+BRIQUES_3D = ("3d", "parties", "squelette", "finition")  # ce qui se bâtit sur l'image de référence
 NOMS_ETAPES = {"prompt": "Prompt", "image": "Image de référence", "3d": "Modèle 3D texturé",
                "parties": "Parties (yeux, sabots, bois…)",
                "squelette": "Squelette et animations", "finition": "Finition jeu (polygones, LOD, textures)", "sons": "Sons", "icone": "Icône", "carte": "Carte (nom et texte)"}
@@ -358,6 +359,11 @@ def faire(t, p):
                 and {"parties", "squelette", "finition"} & set(etapes):
             raise ValueError("le modèle 3D de ce sujet est rangé aux archives : refais d'abord la brique « Modèle 3D » "
                              "(elle repart de l'image de référence), la suite se refait avec elle")
+        if not (res.get("etapes", {}).get("3d") or {}).get("glb") and "3d" not in etapes \
+                and {"parties", "squelette", "finition"} & set(etapes):
+            refus = (res.get("etapes", {}).get("image") or {}).get("refusee")
+            raise ValueError("ce sujet n'a pas encore de modèle 3D" + (f" ({refus})" if refus else "")
+                             + " : refais l'image, ou lance d'abord la brique « Modèle 3D »")
         if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
                 and "finition" not in etapes:
             etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os
@@ -412,21 +418,53 @@ def faire(t, p):
     graine = plan["graine"] = int(q.get("graine", plan.get("graine", 7)))
     ecrire(lambda r: r.update(plan=plan))  # le plan (retouché ou nouveau) est noté avant de commencer
 
+    # La 3D demandée en toutes lettres (« Lancer la 3D quand même », ou `forcer_3d`) part même d'une image refusée ;
+    # celle qui ne fait que suivre une image (sujet neuf, « refaire l'image et la suite ») attend l'avis de jonathan.
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in (q.get("etapes") or [])))
+
+    def laisser(e):
+        """Pas de 3D sur une image refusée (P-128, P-129) : la brique, et celles bâties dessus, sont laissées telles
+        quelles (ni archivées ni refaites), et le sujet note ce qui attend l'avis de jonathan."""
+        if e not in BRIQUES_3D:
+            return False
+        refus = (res["etapes"].get("image") or {}).get("refusee")
+        attente = res.get("attente") or {}
+        if not ((e == "3d" and refus and not expres) or (e != "3d" and attente.get("demande") == t["id"])):
+            return False
+        ecrire(lambda r: r.update(attente={"demande": t["id"], "raison": refus or attente.get("raison"),
+                                           "briques": list(dict.fromkeys(attente.get("briques", []) + [e]))}))
+        return True
+
+    def oublier_attente(r):
+        r.pop("attente", None)  # rien n'est rendu : `modifier_json` prendrait la valeur rendue pour le fichier entier
+
     def executer(e):
         if e == "prompt":
             fait(e, {"prompt": plan.get("prompt") or prompt_de(plan, p, traduire=True)})
         elif e == "image":
             pr = res["etapes"].get("prompt", {}).get("prompt") or prompt_de(plan, p)
             modele = registre.verifier("image", plan.get("modele_image"))
-            img = travail_image.generer(modele, pr, projets.prompts(p).get("negatif_3d", ""), 1024, 1024, graine)
-            img.save(ref)
-            fait(e, {"reference": ref, "modele": modele, "graine": graine})
+            negatif = projets.prompts(p).get("negatif_3d", "")
+
+            def fabriquer(essai, ajout):
+                # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
+                g = graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
+                return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+            rang = etapes.index(e)
+            fiche = boucle.image_de_reference(
+                fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
+                essais_max=1 if plan.get("boucle") is False else None,
+                annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
+            fait(e, dict(fiche, reference=ref, modele=modele))
+            if not fiche.get("refusee"):
+                ecrire(oublier_attente)
         elif e == "3d":
             if not os.path.exists(ref):
                 raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
             modele = registre.verifier("modele3d", plan.get("modele_3d"))
             glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
             fait(e, {"glb": glb, "chaine": nom, "modele": modele})
+            ecrire(oublier_attente)
         elif e == "parties":
             fait(e, modele3d.decouper(res["etapes"]["3d"]["glb"], d, plan, ref))
         elif e == "squelette":
@@ -495,6 +533,8 @@ def faire(t, p):
     try:
         for k, e in enumerate(etapes):
             file.progresser(t, f"{k + 1}/{n} · {NOMS_ETAPES.get(e, e)}", k / max(n, 1))
+            if file.etape(t, "attente:" + e, lambda e=e: laisser(e)):
+                continue
             if reprise:
                 file.etape(t, "archive:" + e, lambda e=e: archiver(e) or True)
             file.etape(t, "brique:" + e, lambda e=e: executer(e))
@@ -504,8 +544,11 @@ def faire(t, p):
         erreur.resultat = {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}",
                            "partiel": True}
         raise
+    # Briques laissées de côté par cette demande (3D non lancée sur une image refusée) : elles ne sont pas « refaites ».
+    attente = res.get("attente") if (res.get("attente") or {}).get("demande") == t["id"] else None
+    laissees = set(attente["briques"]) if attente else set()
     if reprise:
-        ecrire(lambda r: marquer_perimes(r, etapes))
+        ecrire(lambda r: marquer_perimes(r, [e for e in etapes if e not in laissees]))
     # Sujet de la Galerie : le .glb final (animé s'il y a un squelette) au catalogue 3D du projet.
     file.progresser(t, "miniatures et Galerie", 0.97)
     glb = glb_final(res["etapes"])
@@ -519,6 +562,11 @@ def faire(t, p):
                               res["etapes"].get("3d", {}).get("chaine", "") + " (Tout-en-un)",
                               plan.get("modele_3d"), est_anime(res["etapes"]), ref, tout_en_un=fichier)
         ecrire(lambda r: r.update(miniature=mini))
+    elif os.path.exists(ref):
+        # Pas (encore) de modèle : le sujet est quand même dans la Galerie, avec son image et la raison.
+        raison = (res["etapes"].get("image") or {}).get("refusee") or "pas encore de modèle 3D"
+        modele3d.au_catalogue_sans_modele(p, ident, fichier, raison, res["etapes"].get("prompt", {}).get("prompt", ""),
+                                          plan)
     ecrire(lambda r: r.update(fini=True))
     # Un sujet déjà validé dont on refait des briques n'est plus celui que jonathan a validé : il repasse « à juger »
     # (son historique garde l'ancien avis). Une seule fois par demande, même après une reprise.
@@ -529,6 +577,11 @@ def faire(t, p):
             + ") : à rejuger", "Atelier") and True)
     # Ce que les briques à jour demandent de regarder (sens du squelette non vérifié, yeux non trouvés…).
     alertes = []
+    refus = (res["etapes"].get("image") or {}).get("refusee")
+    if refus:
+        alertes.append(refus + (" : la 3D n'a pas été lancée (regarde l'image : « Refaire l'image », ou « Lancer la 3D "
+                                "quand même »)" if attente else " : la 3D a été faite quand même, à ta demande"
+                                if "3d" in etapes else ""))
     for e in ("parties", "squelette"):
         brique = res["etapes"].get(e) or {}
         if not brique.get("perime"):

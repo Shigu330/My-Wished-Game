@@ -211,7 +211,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
                                    {"reprendre": sujet, "etapes": etapes,
                                     "plan_modifie": _objet(d.get("plan_modifie") or {}, "plan_modifie"),
                                     "graine": params["graine"], "suite": bool(d.get("suite", True)),
-                                    "sons_seuls": d.get("sons_seuls") or [],
+                                    "sons_seuls": d.get("sons_seuls") or [], "forcer_3d": bool(d.get("forcer_3d")),
                                     "estimation_s": tout_en_un.estimer(etapes, 1)}, p["id"], origine, lot=lot)}
     if type_ == "tout_en_un":
         criteres = _objet(d.get("criteres") or params.get("criteres") or (d.get("plan") or {}).get("criteres") or {},
@@ -229,7 +229,9 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         inconnues = [e for e in plan.get("etapes") or [] if e not in tout_en_un.ETAPES]
         if inconnues or not plan.get("etapes"):
             raise ValueError(f"plan.etapes : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(map(str, inconnues)) or 'rien'})")
-        params = {"plan": plan, "graine": params["graine"], "estimation_s": plan.get("estimation_s")}
+        # `forcer_3d` : la 3D part même si l'image de référence est refusée par le contrôle (sinon elle attend).
+        params = {"plan": plan, "graine": params["graine"], "estimation_s": plan.get("estimation_s"),
+                  "forcer_3d": bool(d.get("forcer_3d"))}
         if recus.get("ident"):
             params["ident"] = recus["ident"]
         titre = d.get("titre") or ("Tout-en-un : " + plan["criteres"]["description"])

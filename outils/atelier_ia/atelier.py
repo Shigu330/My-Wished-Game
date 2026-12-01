@@ -14,6 +14,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
                            [--origine Claude] [--attendre]
       types : image, sol, modele3d, squelette, musique, bruitage, tout-en-un
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
+                   [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
   atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
   Règle : on envoie le sujet, --categorie (creature, humain, volant, decor, objet, portrait, concept, icone…) et les
@@ -304,6 +305,8 @@ def cli(argv):
                 d["params"] = params
             if o.get("reprendre"):
                 d.update(reprendre=o["reprendre"], etapes=[e for e in str(o.get("etapes", "")).split(",") if e])
+            if o.get("forcer_3d"):  # la 3D part même sur une image de référence refusée par le contrôle
+                d["forcer_3d"] = True
         else:
             for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
                       "categorie"):

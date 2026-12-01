@@ -58,6 +58,7 @@ def sonde():
         return dict(_sonde)
 
 
+CADRE = "cadre simulé"  # ces mots dans un prompt : la fausse image a un cadre sombre (voir image())
 PANNE = "panne simulée"  # ces mots dans une description font échouer le faux moteur d'images
 PANNE_PASSAGERE = "panne passagère"  # ceux-ci : seulement la première fois (pour essayer « relancer »)
 _deja_tombe = set()
@@ -102,6 +103,10 @@ def image(prompt, w, h, graine):
     for k, ligne in enumerate(str(prompt)[i:i + 60] for i in range(0, min(len(str(prompt)), 240), 60)):
         d.text((16, 30 + 14 * k), ligne, fill=(40, 40, 40))
     d.text((16, h - 20), f"graine {graine}", fill=(40, 40, 40))
+    # « cadre simulé » dans le prompt : un cadre sombre autour du sujet, comme l'image du nain de jonathan. Il part
+    # quand le prompt reçoit la consigne « no frame » (la boucle de reprise l'ajoute) ; « cadre simulé tenace » reste.
+    if CADRE in str(prompt) and (CADRE + " tenace" in str(prompt) or "no frame" not in str(prompt)):
+        d.rectangle([0, 0, int(w) - 1, int(h) - 1], outline=(55, 50, 45), width=max(8, int(min(w, h) * 0.07)))
     return img
 
 
@@ -307,12 +312,18 @@ def attendre_controle():
         time.sleep(delai)
 
 
-def verdict_vision(images, description=""):
-    """Faux modèle de vision local : même forme de verdict que l'API."""
+def verdict_vision(images, description="", contexte=""):
+    """Faux modèle de vision local : même forme de verdict que l'API. « défaut simulé jusqu'à l'essai N » dans la
+    description : le défaut n'est vu que pendant les N premiers essais de la boucle de reprise (le contexte dit
+    « essai n sur m »), pour essayer une reprise qui finit par réussir."""
     with _sur_la_carte():
         _attendre()
     if PANNE_VISION in str(description):
         raise RuntimeError("panne simulée du modèle de vision local")
+    jusque = re.search(DEFAUT_VISION + r" jusqu'à l'essai (\d+)", str(description))
+    essai = re.search(r"essai (\d+) sur \d+", str(contexte))
+    if jusque and essai and int(essai.group(1)) > int(jusque.group(1)):
+        return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : défaut corrigé."}
     if DEFAUT_VISION in str(description):
         return {"ok": False, "note": 4, "defauts": ["vue face : défaut simulé (demandé par la description)"],
                 "resume": "Contrôle local simulé : un défaut."}
