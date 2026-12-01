@@ -10,6 +10,9 @@ extends "res://scripts/monde/zone_base.gd"
 const CharteUI := preload("res://scripts/systeme/charte.gd")
 const Sol := preload("res://scripts/monde/sol.gd")
 const Racines := preload("res://scripts/monde/racines.gd")
+const Voute := preload("res://scripts/monde/voute.gd")
+## Hauteur du tronc de la racine maîtresse (plus haute sous une voûte : il monte dans l'oculus).
+var _hauteur_tronc := 90.0
 
 ## Un tronçon est chargé quand le héros est à moins de CHARGE mètres de son bord,
 ## et retiré au-delà de DECHARGE (l'écart évite de charger et retirer en boucle).
@@ -218,6 +221,12 @@ func _creer_tour() -> void:
 			v.rotation.z = (i % 5 - 2) * 0.08
 			add_child(v)
 		_relief(centre, rayon_paroi)
+		# La voûte de roche au-dessus de l'étage (etages.json › « voute »), avec son oculus de cristal.
+		var voute = Etages.etage(id_etage).get("voute", null)
+		if voute is Dictionary:
+			Voute.construire(self, centre, rayon_paroi, voute, _materiau_paroi(0.8))
+			# Le tronc de la racine maîtresse monte jusque dans l'oculus (sinon il s'arrête en l'air).
+			_hauteur_tronc = maxf(_hauteur_tronc, float(voute.get("hauteur_sommet", Voute.DEFAUTS.hauteur_sommet)) + 8.0)
 	_reperes(c)
 	if not c.is_empty():
 		match str(c.get("type", "racine")):
@@ -253,11 +262,11 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = rayon * 0.8
 	cyl.bottom_radius = rayon
-	cyl.height = 90.0
+	cyl.height = _hauteur_tronc
 	cyl.radial_segments = 40
 	cyl.material = ecorce
 	tronc.mesh = cyl
-	tronc.position.y = 45.0
+	tronc.position.y = _hauteur_tronc / 2.0
 	# Sous le plafond de cristal, la lumière vient de partout : le tronc ne noie pas la zone d'ombre.
 	tronc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corps.add_child(tronc)
