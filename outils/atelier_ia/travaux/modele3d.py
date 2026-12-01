@@ -115,6 +115,31 @@ def finir(glb, categorie="creature", etage="", options=()):
     return sortie, lire_json(rapport, {})
 
 
+def decouper(glb, d, plan, reference=""):
+    """Découpe en parties (voie Blender, sans IA ; PartCrafter se branchera ici une fois installé) : yeux, sabots,
+    bois ou cornes séparés, chacun avec son matériau. Rend {glb, parties, lacet, outil}."""
+    c = plan.get("criteres", {})
+    desc = (c.get("description") or "").lower()
+    if c.get("mouvement") == "volant":
+        cat = "oiseau"
+    elif any(m in desc for m in ("cerf", "bois", "corne", "bouc", "taureau", "antler", "horn")):
+        cat = "cerf"
+    elif c.get("mouvement") == "quadrupede":
+        cat = "quadrupede"
+    else:
+        cat = "autre"
+    orienter(glb, reference)
+    lacet = lire_json(os.path.join(C["nuit"], "orientations.json"), {}).get(glb, {}).get("lacet", 0.0)
+    sortie, rapport = os.path.join(d, "modele_parties.glb"), os.path.join(d, "parties.json")
+    out = lancer([C["blender"], "-b", "--factory-startup", "-P", os.path.join(ICI, "parties", "parties_blender.py"), "--",
+                  glb, sortie, rapport, str(lacet), cat], 900)
+    if not os.path.exists(sortie):
+        raise RuntimeError("découpe en parties : " + out[-300:])
+    r = lire_json(rapport, {})
+    return {"glb": sortie, "parties": r.get("parties", {}), "lacet": lacet, "categorie": cat,
+            "outil": "Blender (découpe par couleur)"}
+
+
 def orienter(glb, image=""):
     """Axe avant du nouveau modèle (orientations.py), tout de suite, pour que la Galerie le montre de face."""
     lancer([C["python_outils"], os.path.join(ICI, "orientations.py"), "--fichier", glb]

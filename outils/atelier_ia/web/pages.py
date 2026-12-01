@@ -84,8 +84,98 @@ def page_tout_en_un(ident: str, projet: str = ""):
                     "orient": elem.get("orient"), "orient_actuel": elem.get("orient_actuel"),
                     "boite": elem.get("boite"), "boite_actuel": elem.get("boite_actuel"),
                     "statut": elem.get("statut", "à juger"), "note": elem.get("note", ""),
-                    "etapes_faites": list(et), "noms_etapes": __import__("travaux.tout_en_un", fromlist=["x"]).NOMS_ETAPES}
+                    "etapes_faites": list(et), "noms_etapes": __import__("travaux.tout_en_un", fromlist=["x"]).NOMS_ETAPES,
+                    # Écran « Travailler les briques » : état brut de chaque brique, ses versions et son avis.
+                    "briques": {k: _urls(v) for k, v in et.items()},
+                    "versions": {k: [_urls(x) for x in v] for k, v in r.get("versions", {}).items()},
+                    "avis": {c.split("#", 1)[1]: v for c, v in projets.validation(p).items() if c.startswith(f"3d:{ident}#")},
+                    "squelettes": __import__("travaux.modele3d", fromlist=["x"]).SQUELETTES, "source": r.get("source", "")}
     return _page("tout_en_un.html").replace("/*DONNEES*/null", json.dumps(donnees_page, ensure_ascii=False))
+
+
+def _urls(x):
+    """Chemins disque -> URL servies (pour que la page affiche images, sons et modèles des briques)."""
+    if isinstance(x, str) and os.path.isfile(x):
+        return galerie.url(x) or x
+    if isinstance(x, dict):
+        return {k: _urls(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_urls(v) for v in x]
+    return x
+
+
+def _sujet(projet, ident):
+    p = projets.charger(projet or None)
+    f = os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json")
+    r = lire_json(f, None)
+    if r is None:
+        raise HTTPException(status_code=404, detail="sujet Tout-en-un introuvable")
+    return p, f, r
+
+
+def _enregistrer(f, r):
+    json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def _recataloguer(p, ident, r):
+    """Le sujet change de modèle final (version remise, partie recolorée) : Galerie et miniature à jour."""
+    from travaux import modele3d
+    et = r["etapes"]
+    glb = (et.get("finition", {}).get("glb") or et.get("squelette", {}).get("glb") or et.get("3d", {}).get("glb"))
+    if glb and os.path.exists(glb):
+        c = r["plan"]["criteres"]
+        modele3d.au_catalogue(p, ident, glb, {"categorie": r["plan"]["categorie"], "hauteur": r["plan"].get("hauteur", 1.0),
+                                              "description": c["description"], "comparer": r["plan"].get("comparer", ""),
+                                              "prompt_brut": et.get("prompt", {}).get("prompt", ""), "graine": 7},
+                              et.get("3d", {}).get("chaine", "") + " (Tout-en-un)", r["plan"].get("modele_3d"),
+                              bool(r["plan"].get("squelette")), et.get("image", {}).get("reference", ""))
+        cat = lire_json(p["catalogue_3d"], {})
+        if ident in cat:
+            cat[ident]["tout_en_un"] = os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json")
+            json.dump(cat, open(p["catalogue_3d"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+@routeur.post("/tout_en_un/{ident}/version")
+async def remettre_version(ident: str, req: Request):
+    """Remet une ancienne version d'une brique (la version actuelle est gardée dans les versions)."""
+    d = await req.json()
+    p, f, r = _sujet(d.get("projet"), ident)
+    e, n = d["etape"], int(d["n"])
+    vs = r.get("versions", {}).get(e, [])
+    if not 1 <= n <= len(vs):
+        raise HTTPException(status_code=400, detail="version inconnue")
+    actuelle = r["etapes"].get(e)
+    r["etapes"][e] = {k: v for k, v in vs[n - 1].items() if k != "date"}
+    if actuelle:
+        vs.append(dict(actuelle, date="remplacée"))
+    _enregistrer(f, r)
+    _recataloguer(p, ident, r)
+    return {"ok": True}
+
+
+@routeur.post("/tout_en_un/{ident}/carte")
+async def ecrire_carte(ident: str, req: Request):
+    d = await req.json()
+    p, f, r = _sujet(d.get("projet"), ident)
+    r["etapes"]["carte"] = dict(r["etapes"].get("carte", {}), nom=d.get("nom", ""), texte=d.get("texte", ""), propose=False)
+    _enregistrer(f, r)
+    return {"ok": True}
+
+
+@routeur.post("/tout_en_un/{ident}/partie")
+async def recolorer_partie(ident: str, req: Request):
+    """« Retexturer seule » une partie : matériau uni de la couleur choisie (Blender, processeur, quelques secondes)."""
+    from noyau.outils import lancer
+    d = await req.json()
+    p, f, r = _sujet(d.get("projet"), ident)
+    glb = r["etapes"].get("parties", {}).get("glb")
+    if not glb:
+        raise HTTPException(status_code=400, detail="pas encore de parties : lance d'abord la brique « Parties »")
+    script = os.path.join(C["atelier"], "parties", "recolorer_partie.py")
+    out = lancer([C["blender"], "-b", "--factory-startup", "-P", script, "--", glb, glb, d["partie"], d["couleur"]], 300)
+    if "RECOLORE OK" not in out:
+        raise HTTPException(status_code=500, detail=out[-300:])
+    return {"ok": True}
 
 
 @routeur.post("/tout_en_un/{ident}/refaire")
@@ -93,6 +183,7 @@ async def refaire(ident: str, req: Request):
     d = await req.json()
     r = api.creer_demande({"type": "tout_en_un", "projet": d.get("projet"), "reprendre": ident,
                            "etapes": d.get("etapes") or [], "plan_modifie": d.get("plan_modifie") or {},
+                           "suite": d.get("suite", True), "sons_seuls": d.get("sons_seuls") or [],
                            "origine": "page"}, "page")
     return JSONResponse(r)
 
@@ -185,7 +276,8 @@ def document(f: str):
 @routeur.get("/voir", response_class=HTMLResponse)
 def voir(glb: str, titre: str = ""):
     return ("<!doctype html><html lang='fr'><meta charset='utf-8'><title>" + html.escape(titre or glb) +
-            "</title><script type='module' src='/statique/model-viewer.min.js'></script><style>body{margin:0;"
+            "</title><script type='module' src='/statique/model-viewer.min.js'></script>"
+            "<script src='/statique/animations.js'></script><style>body{margin:0;"
             "background:#d0d6ca;font-family:Segoe UI}model-viewer{width:100vw;height:100vh}</style>"
             f"<model-viewer src='{html.escape(glb)}' camera-controls autoplay shadow-intensity='0.6' "
             "camera-orbit='30deg 70deg auto'></model-viewer></html>")

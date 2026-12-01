@@ -202,7 +202,8 @@ def elements(projet=None):
                     "boite": boites.get(chemin_de(glb)), "boite_actuel": boites.get(chemin_de(actuel)),
                     "orient": orients.get(chemin_de(glb)), "orient_actuel": orients.get(chemin_de(actuel)),
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
-                    "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None})
+                    "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
+                    "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
 
     # Modèles 3D du catalogue du projet (Atelier, Tout-en-un, et pour le jeu : la file de nuit).
     for k, e in cat.items():
@@ -299,8 +300,10 @@ def elements(projet=None):
             par_base.setdefault(e["version_de"], []).append({"cle": e["cle"], "glb": e["glb"], "boite": e["boite"],
                                                               "orient": e["orient"], "vignette": e["vignette"],
                                                               "anime": e["anime"]})
+    noms_jeu = {u: k for k, u in act.items()}
     for e in out:
         e["versions"] = par_base.get(e["cle"], [])
+        e["actuel_nom"] = noms_jeu.get(e["actuel"], "")
     tous = sorted({chemin_de(e["glb"]) for e in out if e["glb"]} | {chemin_de(e["actuel"]) for e in out if e["actuel"]})
     calculer_boites(tous)
     calculer_orientations(tous)

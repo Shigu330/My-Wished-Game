@@ -27,6 +27,9 @@ SPHERES = "--spheres" in argv
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=ENTREE)
+# Seulement les maillages visibles (les formes d'os cachées du rig, comme « Icosphere », restent à part).
+for o in [o for o in bpy.data.objects if o.type == "MESH" and not o.visible_get()]:
+    bpy.data.objects.remove(o, do_unlink=True)
 maillages = [o for o in bpy.data.objects if o.type == "MESH"]
 if len(maillages) > 1:  # un seul objet pour travailler
     bpy.ops.object.select_all(action="DESELECT")

@@ -59,6 +59,36 @@ Cette section est pour une future session Claude qui doit se servir de l'Atelier
 - Ne jamais écrire ni afficher le jeton Hugging Face.
 - Ne rien mettre dans le jeu sans l'accord de jonathan. La Galerie et la validation servent à ça.
 
+### Règle des prompts (obligatoire)
+
+Toute génération passe par `atelier.py` ou l'API, avec **sujet + catégorie + critères**. L'Atelier assemble lui-même le prompt complet avec les **blocs** du projet : style, pose, fond et lumière, détails par partie, négatif. Ce sont les mêmes que sur le site, et on les modifie dans l'onglet Prompts.
+
+- Un prompt brut (`--prompt-brut`) est **refusé**.
+- Il ne passe qu'avec `--brut` : l'option est notée dans la demande et dans l'historique, et doit rester exceptionnelle.
+- `--apercu` montre le prompt final (et le négatif) sans rien lancer.
+
+Catégories :
+- `creature`, `humain`, `volant` ;
+- `eveil`, `legendaire` ;
+- `decor`, `objet` ;
+- `portrait`, `concept`, `icone`.
+
+Critères :
+- `--nature`, `--mouvement`, `--taille` ;
+- `--element` (feu, eau, terre, vent, foudre, flore, faune) ;
+- `--alignement` (ordre, chaos) ;
+- `--details` : détails des parties, en anglais, par exemple « small glossy black eyes clearly separated from the white fur ».
+
+Pour un mot difficile (le féminin surtout), mettre l'anglais entre parenthèses dans la description. L'Atelier ajoute « female character » tout seul pour un humain au féminin.
+
+Exemples :
+
+```
+python atelier.py demande modele3d --categorie creature --description "une hermine blanche (a white stoat)" --taille petit --details "small round glossy black eyes clearly separated from the white fur, pink nose, black tail tip" --apercu
+python atelier.py demande modele3d --categorie humain --nature humain --description "une forgeronne naine au tablier de cuir" --details "braided copper hair, clear green eyes, small steel hammer" --attendre
+python atelier.py demande image --categorie icone --description "une potion de soin rouge dans une fiole ronde" --element feu
+```
+
 ### Ligne de commande
 
 `atelier.py` n'utilise que la bibliothèque standard, donc n'importe quel Python convient. Il démarre le serveur en arrière-plan s'il ne répond pas. Toutes les sorties sont en JSON, et `--lisible` les indente.

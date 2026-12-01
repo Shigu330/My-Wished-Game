@@ -48,15 +48,53 @@ def _toucher():
     ACTIVITE["t"] = time.time()
 
 
+CATEGORIES = ("creature", "humain", "volant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
+
+
+def prompt_final(d, params, p):
+    """Prompt complet assemblé par l'Atelier à partir du sujet, de la catégorie et des critères (mêmes blocs que le
+    site). Rend (prompt, negatif) ; prompt vide = le travail l'assemble lui-même (sols, sons)."""
+    type_ = d.get("type")
+    crit = dict(d.get("criteres") or {})
+    crit.setdefault("description", params.get("description", ""))
+    cat = d.get("categorie") or params.get("categorie")
+    if cat and cat not in CATEGORIES:
+        raise ValueError(f"catégorie inconnue : {cat} (catégories : {', '.join(CATEGORIES)})")
+    pr = projets.prompts(p)
+    if type_ in ("image", "modele3d"):
+        if not cat and not d.get("criteres") and type_ == "image":
+            from travaux import image as t_image
+            return t_image.prompt_image(p, crit["description"], params.get("format", "carre")), pr.get("negatif_image", "")
+        return tout_en_un.assembler(p, crit, cat), pr.get("negatif_3d" if type_ == "modele3d" else "negatif_image", "")
+    if type_ == "tout_en_un":
+        return tout_en_un.assembler(p, crit), pr.get("negatif_3d", "")
+    if type_ == "sol":
+        from travaux import image as t_image
+        return t_image.prompt_sol(p, crit["description"], params.get("palette", ""), params.get("froid", False)), ""
+    return params.get("prompt_brut") or crit["description"], ""
+
+
 def creer_demande(d, origine_defaut="Claude"):
-    """Valide et ajoute une demande (utilisé par l'API et par les onglets)."""
+    """Valide et ajoute une demande (utilisé par l'API et par les onglets).
+    Règle : hors de la page (Claude, lots, nuit), un prompt brut est REFUSÉ, sauf avec "brut": true (noté dans
+    l'historique). On envoie le sujet, la catégorie et les critères : l'Atelier assemble le prompt avec ses blocs."""
     type_ = d.get("type")
     projet = d.get("projet") or None
     origine = d.get("origine") or origine_defaut
     params = dict(PARAMS_DEFAUT.get(type_, {}), **(d.get("params") or {}))
-    for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine"):
+    for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine",
+              "categorie"):
         if k in d and k not in (d.get("params") or {}):
             params[k] = d[k]
+    if origine != "page" and type_ in ("image", "sol", "modele3d") and not d.get("reprendre"):
+        if params.get("prompt_brut") and not d.get("brut"):
+            raise ValueError("prompt brut refusé : envoie la description, la catégorie et les critères (l'Atelier "
+                             "assemble le prompt avec ses blocs), ou ajoute \"brut\": true (option --brut) si c'est voulu")
+        if params.get("prompt_brut"):
+            params["brut"] = True  # visible dans la file et l'historique
+        elif not params.get("image"):
+            params["prompt_brut"], neg = prompt_final(d, params, projets.charger(projet))
+            params["prompt_assemble"] = True
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
     for k, conv in (("duree", float), ("hauteur", float), ("nombre", int), ("graine", int)):
@@ -72,7 +110,8 @@ def creer_demande(d, origine_defaut="Claude"):
         return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{d['reprendre']} (refaire {', '.join(d.get('etapes') or [])})",
                                    {"reprendre": d["reprendre"], "etapes": d.get("etapes") or [],
                                     "plan_modifie": d.get("plan_modifie") or {}, "graine": params["graine"],
-                                    "estimation_s": 120}, projet, origine)}
+                                    "suite": d.get("suite", True), "sons_seuls": d.get("sons_seuls") or [],
+                                    "estimation_s": tout_en_un.estimer(d.get("etapes") or [], 1)}, projet, origine)}
     if type_ == "tout_en_un":
         plan = d.get("plan") or tout_en_un.choisir(d.get("criteres") or params.get("criteres") or {})
         plan.update(d.get("plan_modifie") or {})
@@ -158,11 +197,97 @@ async def demande(req: Request):
         _erreur(e)
 
 
+@routeur.post("/apercu")
+async def apercu(req: Request):
+    """Le prompt final (et le négatif) qu'une demande utiliserait, sans rien lancer."""
+    _toucher()
+    d = await req.json()
+    try:
+        params = dict(PARAMS_DEFAUT.get(d.get("type"), {}), **(d.get("params") or {}))
+        for k in ("description", "format", "categorie"):
+            if k in d:
+                params[k] = d[k]
+        pr, neg = prompt_final(d, params, projets.charger(d.get("projet") or None))
+        return {"prompt": pr, "negatif": neg, "mots": len(pr.split())}
+    except (ValueError, KeyError) as e:
+        _erreur(e)
+
+
 @routeur.post("/tout_en_un/plan")
 async def plan(req: Request):
     _toucher()
     d = await req.json()
     return tout_en_un.choisir(d.get("criteres") or d)
+
+
+def _element(projet, cle):
+    """Élément de la Galerie (ou « jeu:<nom> » = modèle actuel du jeu, lu en lecture seule)."""
+    if cle.startswith("jeu:"):
+        u = galerie.actuels().get(cle[4:])
+        if not u:
+            raise ValueError(f"modèle du jeu inconnu : {cle[4:]}")
+        return {"cle": cle, "titre": cle[4:], "glb": u, "type": "créature", "comparer": cle[4:], "anime": False}
+    el = next((e for e in galerie.elements(projet) if e["cle"] == cle), None)
+    if el is None or not el.get("glb"):
+        raise ValueError(f"élément sans modèle 3D : {cle}")
+    return el
+
+
+def proposition_depuis(projet, cle):
+    """Ce que le Tout-en-un garderait et ce qu'il lancerait pour un élément existant (rien n'est créé)."""
+    el = _element(projet, cle)
+    crit = tout_en_un.criteres_de(el)
+    plan = tout_en_un.choisir(crit)
+    faites = ["3d"] + (["image"] if el.get("reference") else []) + (["prompt"] if el.get("prompt") else []) + \
+        (["squelette"] if el.get("anime") else [])
+    manquantes = [e for e in plan["etapes"] if e not in faites]
+    return {"element": {k: el.get(k) for k in ("cle", "titre", "type", "glb", "reference", "prompt", "anime")},
+            "criteres": crit, "faites": faites, "a_lancer": manquantes, "toutes": list(tout_en_un.ETAPES),
+            "noms": tout_en_un.NOMS_ETAPES, "plan": plan}
+
+
+def lancer_depuis(projet, cle, etapes, criteres=None, origine="Claude"):
+    p = projets.charger(projet or None)
+    el = _element(p["id"], cle)
+    if criteres:
+        el = dict(el, titre=criteres.get("description") or el.get("titre"))
+    glb = galerie.chemin_de(el["glb"])
+    ref = galerie.chemin_de(el.get("reference") or "")
+    ident, plan, faites = tout_en_un.preparer_depuis(p, el, glb, ref, el.get("prompt", ""), bool(el.get("anime")),
+                                                     source=cle)
+    if criteres:  # critères retouchés dans le formulaire
+        import json, os
+        f = os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json")
+        r = json.load(open(f, encoding="utf-8"))
+        r["plan"]["criteres"].update({k: v for k, v in criteres.items() if v is not None})
+        nouveau = tout_en_un.choisir(r["plan"]["criteres"])
+        for k in ("sons", "squelette", "raison_squelette", "categorie", "hauteur"):
+            if not (k == "squelette" and r["plan"].get("squelette") == "existant"):
+                r["plan"][k] = nouveau[k]
+        json.dump(r, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    d = creer_demande({"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": list(etapes),
+                       "suite": False, "origine": origine,
+                       "titre": f"Tout-en-un depuis {cle} : {', '.join(etapes)}"}, origine)
+    return {"ident": ident, "id": d["id"], "gardees": faites, "page": f"/tout_en_un/{ident}?projet={p['id']}"}
+
+
+@routeur.get("/tout_en_un/depuis")
+def get_depuis(projet: str = "", cle: str = ""):
+    _toucher()
+    try:
+        return proposition_depuis(projet or None, cle)
+    except ValueError as e:
+        _erreur(e)
+
+
+@routeur.post("/tout_en_un/depuis")
+async def post_depuis(req: Request):
+    _toucher()
+    d = await req.json()
+    try:
+        return lancer_depuis(d.get("projet"), d["cle"], d.get("etapes") or [], d.get("criteres"), d.get("origine", "Claude"))
+    except (ValueError, KeyError) as e:
+        _erreur(e)
 
 
 @routeur.get("/file")

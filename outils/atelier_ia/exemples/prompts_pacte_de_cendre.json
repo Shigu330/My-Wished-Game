@@ -1,0 +1,49 @@
+{
+ "_doc": "Modèles de prompt du projet Pacte de Cendre (v2, plus détaillés). Le prompt final = description du sujet + le modèle de sa catégorie. Un modèle peut reprendre un BLOC avec {nom_du_bloc} : les blocs (style, pose, fond et lumière, détails, négatifs) se modifient une fois et servent partout. En anglais : les modèles d'image le comprennent mieux (Qwen comprend le français, mais ajoute l'anglais pour le féminin et les mots rares). Longueur : rester sous ~120 mots par prompt final (FLUX lit 256 jetons, Qwen et Z-Image davantage ; SPAR3D/TripoSG ne lisent pas de texte, seulement l'image). Règles tirées des guides officiels (voir _sources) : sujet d'abord puis style, phrases positives (les « no … » vont dans les négatifs : Qwen conseille de ne pas écrire de négation, et Z-Image/FLUX ignorent les négatifs), moins de 200 mots.",
+ "blocs": {
+  "style": "anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading",
+  "pose_quadrupede": "full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, legs, paws and tail entirely inside the frame",
+  "pose_humain": "full body in a relaxed A-pose, arms slightly away from the body, three-quarter front view, feet visible, whole figure inside the frame",
+  "pose_volant": "full body perched with wings partly open, three-quarter front view, wings, tail and feet entirely inside the frame",
+  "pose_objet": "single object centered and entirely inside the frame, three-quarter view from slightly above",
+  "fond_lumiere": "isolated on a plain pure white background, soft even diffuse light, the subject alone with empty space around it",
+  "details_creature": "large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, only one tail",
+  "details_humain": "clear readable face with distinct eyes and eyebrows, clean hair shapes, clothing with clear material zones (leather, cloth, metal), readable hands with five fingers",
+  "negatif": "blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts",
+  "qualite": "Ultra HD, 4K, sharp clean details"
+ },
+ "creature": "{pose_quadrupede}, {details_creature}, {style}, {fond_lumiere}, {qualite}",
+ "humain": "{pose_humain}, {details_humain}, {style}, {fond_lumiere}, {qualite}",
+ "volant": "{pose_volant}, {details_creature}, {style}, {fond_lumiere}, {qualite}",
+ "eveil": "mythical awakened form, glowing elemental details in the element color, {pose_quadrupede}, {details_creature}, {style}, {fond_lumiere}, {qualite}",
+ "legendaire": "legendary mythical creature, imposing size and presence, majestic noble pose, strong distinctive features (wings, horns, manes of flame, crystals, elemental effects), {details_creature}, {style}, highly detailed, {fond_lumiere}, {qualite}",
+ "decor": "{pose_objet}, stylized JRPG 3D game prop, clean material zones (stone, wood, moss, metal) with crisp edges, {style}, {fond_lumiere}, {qualite}",
+ "objet": "{pose_objet}, small game item, clean material zones with crisp edges, {style}, {fond_lumiere}, {qualite}",
+ "sol": "seen from directly above, flat ground texture covering the whole image edge to edge, small details scattered evenly, hand-painted with soft flat brush strokes, stylized anime game art, even soft light",
+ "concept": "anime JRPG concept art, hand-painted, underground world inside a buried tower, glowing faceted crystal vault overhead, slate-blue stone with old gold accents, cinematic wide shot, rich detail",
+ "portrait": "anime JRPG character portrait, bust, facing the viewer, head and shoulders, clear distinct eyes, clean cel shading, plain flat light grey background",
+ "icone": "game inventory icon, single subject centered and large, bold readable silhouette, clean toon shading, plain flat light background",
+ "negatif_3d": "{negatif}, ground, floor, shadow on the ground, scenery, text",
+ "negatif_image": "blurry, text, letters, watermark, signature, logo, extra fingers, deformed anatomy",
+ "elements": {
+  "feu": "fire element: ember-orange accents (#F0764C), rising embers, warm glow",
+  "eau": "water element: clear blue accents (#6A9CF2), droplets and soft reflections",
+  "terre": "earth element: sandy brown accents (#C49A6C), rock shards and dust",
+  "vent": "wind element: pale sky-blue accents (#7EC3D6), swirling air trails and leaves",
+  "foudre": "lightning element: bright yellow accents (#F0C63A), small crackling arcs",
+  "flore": "flora element: fresh green accents (#5FC276), small vines, leaves and pollen",
+  "faune": "fauna element: soft pink accents (#EF7FA6), wild fur tufts and claw marks"
+ },
+ "alignements": {
+  "ordre": "orderly and noble look: symmetrical markings, calm posture, clean golden accents",
+  "chaos": "chaotic and wild look: asymmetrical jagged markings, tense posture, slightly glowing eyes"
+ },
+ "_sources": [
+  "Qwen-Image (carte et réécriture officielle des prompts : sujet, traits, style, cadrage ; moins de 200 mots ; pas de négation dans le prompt) : https://huggingface.co/Qwen/Qwen-Image , https://github.com/QwenLM/Qwen-Image/blob/main/src/examples/tools/prompt_utils.py",
+  "Z-Image-Turbo (descriptions longues et détaillées ; guidage 0 : le prompt négatif est ignoré) : https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+  "FLUX.1-schnell (256 jetons T5, guidage 0, pas de négatif) : https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+  "Image vers 3D (un seul objet, centré, fond retiré, recadré) : https://huggingface.co/stabilityai/stable-point-aware-3d , https://huggingface.co/VAST-AI/TripoSG , https://github.com/microsoft/TRELLIS",
+  "Stable Audio Open (anglais court et descriptif, « The sound of … », négatif « Low quality. ») : https://huggingface.co/stabilityai/stable-audio-open-1.0",
+  "ACE-Step (étiquettes séparées par des virgules ; paroles avec [verse] [chorus]) : https://github.com/ace-step/ACE-Step"
+ ]
+}

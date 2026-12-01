@@ -27,7 +27,9 @@ PALETTES = {"Étage 1 · Les Racines (verts chauds, ocre)": "warm greens and och
 def generer(modele, prompt, negatif, w, h, graine):
     """Une image avec un modèle du registre (le moteur reste chargé pour l'image suivante)."""
     m = registre.entree(modele)
-    neg = negatif if m["moteur"].startswith("qwen") else ""
+    # Prompt négatif : seulement Qwen normal (30 étapes). Avec Lightning, il double le temps (guidage) pour un gain
+    # faible ; Z-Image et FLUX schnell tournent sans guidage et l'ignorent. Les « no … » du prompt positif restent.
+    neg = negatif if m["moteur"] == "qwen" else ""
     return IMAGES.generer(m["moteur"], prompt, neg, w, h, int(graine), m.get("venv") or "venv_flux")
 
 

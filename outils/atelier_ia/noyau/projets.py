@@ -131,7 +131,8 @@ def creer(nom, description="", ident=None):
 
 
 # ------------------------------------------------------------------ prompts, validation, historique
-def prompts(p):
+def prompts_bruts(p):
+    """prompts.json tel quel (avec ses {blocs}) : c'est ce que l'onglet Prompts montre et modifie."""
     for f in (p["prompts"], p["prompts_origine"]):
         try:
             return json.load(open(f, encoding="utf-8"))
@@ -140,9 +141,28 @@ def prompts(p):
     return dict(STYLES_NEUTRES)
 
 
+def resoudre_blocs(texte, blocs, profondeur=0):
+    """Remplace {nom} par le bloc du même nom (un bloc peut en reprendre un autre)."""
+    if not isinstance(texte, str) or profondeur > 4:
+        return texte
+    nouveau = re.sub(r"\{(\w+)\}", lambda m: blocs.get(m.group(1), m.group(0)), texte)
+    return resoudre_blocs(nouveau, blocs, profondeur + 1) if nouveau != texte else nouveau
+
+
+def prompts(p):
+    """Modèles de prompt prêts à l'emploi : les {blocs} sont remplacés par leur texte."""
+    d = prompts_bruts(p)
+    blocs = d.get("blocs", {}) if isinstance(d.get("blocs"), dict) else {}
+    return {k: (resoudre_blocs(v, blocs) if isinstance(v, str) else v) for k, v in d.items()}
+
+
 def ecrire_prompts(p, valeurs):
-    d = prompts(p)
-    d.update({k: v for k, v in valeurs.items() if isinstance(v, str)})
+    d = prompts_bruts(p)
+    for k, v in valeurs.items():
+        if k.startswith("bloc:") and isinstance(v, str):
+            d.setdefault("blocs", {})[k[5:]] = v
+        elif isinstance(v, (str, dict)):
+            d[k] = v
     json.dump(d, open(p["prompts"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return d
 
@@ -150,7 +170,7 @@ def ecrire_prompts(p, valeurs):
 def prompts_origine(p):
     if os.path.exists(p["prompts_origine"]):
         shutil.copy(p["prompts_origine"], p["prompts"])
-    return prompts(p)
+    return prompts_bruts(p)
 
 
 def validation(p):

@@ -241,7 +241,11 @@ def construire(quitter):
             i_desc = gr.Textbox(label="Décris ton image", lines=3,
                                 placeholder="Ex. : un blaireau roux avec une écharpe bleue assis sur un tonneau, style anime")
             i_eviter = gr.Textbox(label="À éviter (facultatif, Qwen seulement)", max_lines=2)
-            i_final = gr.Textbox(label="Prompt final envoyé au modèle (modifiable)", lines=2)
+            i_cat = gr.Dropdown([("aucune (description seule)", ""), ("Créature", "creature"), ("Humain / PNJ", "humain"),
+                                 ("Volant", "volant"), ("Décor", "decor"), ("Objet", "objet"), ("Portrait", "portrait"),
+                                 ("Concept art", "concept"), ("Icône", "icone")], value="",
+                                label="Catégorie (ajoute ses blocs : pose, détails, style, fond — onglet Prompts)")
+            i_final = gr.Textbox(label="Prompt final envoyé au modèle (modifiable)", lines=3)
             with gr.Row():
                 i_format = gr.Radio(list(t_image.NOMS_FORMATS), value="Carré (1024 × 1024)", label="Format")
                 i_nombre = gr.Slider(1, 4, value=1, step=1, label="Nombre d'images")
@@ -257,10 +261,14 @@ def construire(quitter):
             i_res = gr.Gallery(label="Dernier résultat", columns=2, height="auto")
             with gr.Accordion("Historique du projet", open=False):
                 i_histo = gr.Gallery(columns=6, height=380, allow_preview=True)
-            i_desc.change(lambda d, f: (d or "").strip() + t_image.format_de(f)[2] if (d or "").strip() else "",
-                          [i_desc, i_format], i_final)
-            i_format.change(lambda d, f: (d or "").strip() + t_image.format_de(f)[2] if (d or "").strip() else "",
-                            [i_desc, i_format], i_final)
+            def final_image(d, f, cat, p):
+                if not (d or "").strip():
+                    return ""
+                if cat:
+                    return t_teu.assembler(projets.charger(p), {"description": d.strip()}, cat)
+                return d.strip() + t_image.format_de(f)[2]
+            for _c in (i_desc, i_format, i_cat):
+                _c.change(final_image, [i_desc, i_format, i_cat, projet], i_final)
 
             def demande_image(p, modele, desc, eviter, fmt, n, g, garder, final, cmp, nouvelle=False):
                 gg = graine_de(g, garder, nouvelle)
@@ -375,28 +383,65 @@ def construire(quitter):
 
         # ---------------------------------------------------------- Prompts du projet
         with gr.Tab("Prompts"):
-            gr.Markdown("Les **modèles de prompt du projet** : le prompt final = description + ce texte. Chaque projet a "
-                        "les siens (Essais libres : styles neutres). En anglais, les modèles le comprennent mieux.")
-            noms_p = [("creature", "Créature"), ("eveil", "Éveil"), ("legendaire", "Forme légendaire"), ("decor", "Décor"),
-                      ("sol", "Sol"), ("concept", "Concept art"), ("portrait", "Portrait"), ("icone", "Icône"),
-                      ("negatif_3d", "Prompt négatif (3D)"), ("negatif_image", "Prompt négatif (images)")]
-            champs_p = [gr.Textbox(label=lbl, lines=2) for _, lbl in noms_p]
+            gr.Markdown("Les **prompts du projet** sont faits de **blocs** (style, pose, fond et lumière, détails, négatif) "
+                        "que chaque catégorie reprend avec `{nom_du_bloc}`. On modifie un bloc une fois : toutes les "
+                        "catégories qui l'utilisent changent. Le site, l'API et Claude assemblent le prompt de la même "
+                        "façon : description + précisions + modèle de la catégorie. En anglais (les modèles le "
+                        "comprennent mieux). Chaque projet a les siens (Essais libres : styles neutres).")
+            noms_blocs = [("style", "Style"), ("pose_quadrupede", "Pose (quadrupède)"), ("pose_humain", "Pose (humain, A-pose)"),
+                          ("pose_volant", "Pose (volant)"), ("pose_objet", "Pose (objet, décor)"),
+                          ("fond_lumiere", "Fond et lumière"), ("details_creature", "Détails (créature : yeux, museau, pelage…)"),
+                          ("details_humain", "Détails (humain : visage, mains, vêtements)"), ("qualite", "Qualité (Qwen : Ultra HD, 4K)"),
+                          ("negatif", "Négatif commun")]
+            noms_p = [("creature", "Créature (quadrupède)"), ("humain", "Humain / PNJ"), ("volant", "Volant"),
+                      ("eveil", "Éveil"), ("legendaire", "Forme légendaire"), ("decor", "Décor"), ("objet", "Objet"),
+                      ("sol", "Texture de sol"), ("concept", "Concept art"), ("portrait", "Portrait"), ("icone", "Icône"),
+                      ("negatif_3d", "Négatif (images pour la 3D)"), ("negatif_image", "Négatif (images)")]
+            with gr.Accordion("Blocs", open=True):
+                champs_b = [gr.Textbox(label=lbl, lines=2) for _, lbl in noms_blocs]
+            with gr.Accordion("Modèles par catégorie (avec leurs {blocs})", open=False):
+                champs_p = [gr.Textbox(label=lbl, lines=2) for _, lbl in noms_p]
+            with gr.Accordion("Éléments et alignements (indices visuels ajoutés au sujet)", open=False):
+                champ_el = gr.Code(language="json", label="elements et alignements")
+            with gr.Row():
+                pr_cat = gr.Dropdown([(lbl, k) for k, lbl in noms_p], value="creature", label="Aperçu d'une catégorie")
+                pr_desc = gr.Textbox(label="Sujet pour l'aperçu", value="une hermine blanche au bout de queue noir")
+            pr_apercu = gr.Textbox(label="Prompt final assemblé (aperçu, rien n'est lancé)", lines=4, interactive=False)
             pr_statut = gr.Markdown("")
             with gr.Row():
+                pr_voir = gr.Button("Voir l'aperçu")
                 pr_save = gr.Button("Enregistrer", variant="primary")
                 pr_reset = gr.Button("Revenir aux valeurs d'origine")
 
             def lire_p(p):
-                d = projets.prompts(projets.charger(p))
-                return [d.get(k, "") for k, _ in noms_p]
+                d = projets.prompts_bruts(projets.charger(p))
+                b = d.get("blocs", {})
+                return ([b.get(k, "") for k, _ in noms_blocs] + [d.get(k, "") for k, _ in noms_p]
+                        + [json.dumps({"elements": d.get("elements", {}), "alignements": d.get("alignements", {})},
+                                      ensure_ascii=False, indent=1)])
 
             def ecrire_p(p, *vals):
-                projets.ecrire_prompts(projets.charger(p), {k: v for (k, _), v in zip(noms_p, vals)})
+                nb = len(noms_blocs)
+                v = {"bloc:" + k: x for (k, _), x in zip(noms_blocs, vals[:nb])}
+                v.update({k: x for (k, _), x in zip(noms_p, vals[nb:nb + len(noms_p)])})
+                try:
+                    v.update(json.loads(vals[-1] or "{}"))
+                except ValueError:
+                    return "⚠ Éléments et alignements : JSON invalide, rien n'est enregistré."
+                projets.ecrire_prompts(projets.charger(p), v)
                 return "Prompts du projet enregistrés."
-            pr_save.click(ecrire_p, [projet] + champs_p, pr_statut)
-            pr_reset.click(lambda p: [projets.prompts_origine(projets.charger(p)).get(k, "") for k, _ in noms_p]
-                           + ["Valeurs d'origine remises."], projet, champs_p + [pr_statut])
 
+            def apercu_p(p, cat, desc):
+                pp = projets.charger(p)
+                if cat in ("sol",):
+                    return t_image.prompt_sol(pp, desc, "", False)
+                pr = t_teu.assembler(pp, {"description": desc}, cat)
+                return f"{pr}\n\n({len(pr.split())} mots)"
+            tous_p = champs_b + champs_p + [champ_el]
+            pr_save.click(ecrire_p, [projet] + tous_p, pr_statut)
+            pr_voir.click(apercu_p, [projet, pr_cat, pr_desc], pr_apercu)
+            pr_reset.click(lambda p: (projets.prompts_origine(projets.charger(p)), lire_p(p))[1] + ["Valeurs d'origine remises."],
+                           projet, tous_p + [pr_statut])
         # ---------------------------------------------------------- projet courant
         def cadres(p):
             q = f"?projet={p}"
@@ -405,7 +450,7 @@ def construire(quitter):
 
         def changer(p):
             return [p, *cadres(p), *lire_p(p)]
-        sorties_projet = [projet, h_tableau, h_galerie] + champs_p
+        sorties_projet = [projet, h_tableau, h_galerie] + tous_p
         p_choix.change(changer, p_choix, sorties_projet)
 
         def creer(nom):

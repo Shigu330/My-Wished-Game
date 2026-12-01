@@ -14,6 +14,10 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       types : image, sol, modele3d, squelette, musique, bruitage, tout-en-un
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
+  atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
+  Règle : on envoie le sujet, --categorie (creature, humain, volant, decor, objet, portrait, concept, icone…) et les
+  critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ; l'Atelier assemble le
+  prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
   atelier.py file [--projet ID]
   atelier.py etat <id> [--attendre]
   atelier.py annuler <id>
@@ -127,7 +131,7 @@ def sortir(x, lisible=False):
     print(json.dumps(x, ensure_ascii=False, indent=None if not lisible else 1))
 
 
-CRITERES = ("nature", "mouvement", "taille", "element", "etage", "description", "comparer_jeu")
+CRITERES = ("nature", "mouvement", "taille", "element", "alignement", "etage", "description", "details", "comparer_jeu")
 
 
 def cli(argv):
@@ -159,12 +163,20 @@ def cli(argv):
             if o.get("reprendre"):
                 d.update(reprendre=o["reprendre"], etapes=str(o.get("etapes", "")).split(","))
         else:
-            for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine"):
+            for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
+                      "categorie"):
                 if k in o:
                     params[k] = o[k]
             d["params"] = params
+            crit = {k: o[k] for k in CRITERES if k in o and k != "description"}
+            if crit:
+                d["criteres"] = dict(crit, description=o.get("description", ""))
+            if o.get("brut"):
+                d["brut"] = True  # prompt brut voulu : noté dans l'historique
         if o.get("comparer"):
             d["comparer"] = str(o["comparer"]).split(",")
+        if o.get("apercu"):  # rien n'est lancé : on montre le prompt final assemblé par l'Atelier
+            return sortir(appel("POST", "/api/apercu", d), lisible)
         r = appel("POST", "/api/demandes", d)
         if o.get("attendre"):
             ids = r.get("ids") or [r["id"]]
