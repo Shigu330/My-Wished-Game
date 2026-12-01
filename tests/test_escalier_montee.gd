@@ -36,7 +36,7 @@ func _process(_d):
 	var chemin: String = sc.scene_file_path
 	var bassins: String = load("res://scripts/monde/zones/montee.gd").BASSINS
 	# Les Rives du Bas vivent dans la scène de l'étage 2 (étage à zones) : on y arrive, ou à la zone seule.
-	if chemin == bassins or chemin.ends_with("etage_2.tscn") or chemin.ends_with("fin_demo.tscn"):
+	if chemin == bassins or chemin.ends_with("etage_2.tscn"):
 		_fin(true, "ESCALIER OK : %s atteint, zone %s (hauteur max %.2f, image %d)" % [chemin.get_file(), P.zone.get_file(), max_y, n])
 		return false
 	if not chemin.ends_with("montee.tscn") or sc.heros == null:

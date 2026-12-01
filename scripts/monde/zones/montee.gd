@@ -5,7 +5,6 @@ extends "res://scripts/monde/zone_base.gd"
 ## Formes provisoires : rampes et paliers en boîtes, écorce en planches.
 
 const POSTE := "res://scenes/zones/poste.tscn"
-const FIN_DEMO := "res://scenes/menu/fin_demo.tscn"
 const BASSINS := "res://scenes/zones/bassins_rives.tscn"
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 
@@ -710,11 +709,7 @@ func _escalier(ouvert: bool) -> void:
 			corps.bloque = true
 			Partie.sauver(chemin_scene(), points_arrivee["sommet"] + global_position)
 			# L'étage 2 : on sort aux Rives du Bas, en haut de l'escalier.
-			if ResourceLoader.exists(BASSINS):
-				Partie.changer_zone(get_tree(), BASSINS, "escalier")
-			else:
-				Partie.zone = chemin_scene()
-				get_tree().change_scene_to_file.call_deferred(FIN_DEMO))
+			Partie.changer_zone(get_tree(), BASSINS, "escalier"))
 
 
 ## Le choix après la victoire : Libérer, Honorer ou Absorber.
