@@ -204,7 +204,9 @@ def finir(glb, categorie="creature", etage="", options=(), lacet=None):
     (un modèle animé a ses os de tête, le lacet ne lui sert pas)."""
     sortie = glb[:-4] + "_jeu.glb"
     rapport = glb[:-4] + "_jeu_rapport.json"
-    _effacer(sortie, rapport)
+    # Tout ce que la finition écrit à côté : une finition ratée ne laisse ni vieille carte de normales ni vieux LOD.
+    voisins = [glb[:-4] + suffixe for suffixe in ("_jeu_normales.png", "_jeu_lod1.glb", "_jeu_lod2.glb")]
+    _effacer(sortie, rapport, *voisins)
     with file.processeur():
         if simulation.active():
             simulation.finir(glb, sortie, rapport, categorie)
@@ -213,7 +215,7 @@ def finir(glb, categorie="creature", etage="", options=(), lacet=None):
                           *(["--etage", etage] if str(etage).isdigit() else []),
                           *(["--lacet", lacet] if lacet is not None else []), *options)
             if "FINITION OK" not in out or not os.path.exists(sortie):
-                _effacer(sortie, rapport)
+                _effacer(sortie, rapport, *voisins)
                 erreurs = [l.split("ERREUR FINITION :", 1)[1].strip() for l in out.splitlines() if "ERREUR FINITION :" in l]
                 raise RuntimeError("finition jeu : " + (erreurs[-1] if erreurs else out[-300:]))
     return sortie, lire_json(rapport, {})

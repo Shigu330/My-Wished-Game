@@ -326,21 +326,26 @@ def test_la_finition_n_ouvre_pas_de_trous(chaine):
     assert rapport["avant"]["bords_ouverts"] == 0 and rapport["apres"]["bords_ouverts"] == 0
     assert rapport["apres"]["triangles"] < rapport["avant"]["triangles"]
     # Sans réunir les sommets (l'ancien comportement) : le contrôle des trous refuse, aucun fichier ne reste.
-    glb2 = copie(chaine, source, "sans.glb")
+    dossier2 = chaine["dossier"] / "refus"
+    dossier2.mkdir()
+    glb2 = shutil.copy(source, str(dossier2 / "sans.glb"))
+    (dossier2 / "sans_jeu_lod2.glb").write_bytes(b"vieux")  # reste d'une finition précédente
     with pytest.raises(RuntimeError) as e:
-        modele3d.finir(glb2, "creature", lacet=30, options=("--sans-cuisson", "--sans-soudure"))
+        modele3d.finir(glb2, "creature", lacet=30, options=("--sans-soudure",))
     assert "le modèle allégé a des trous" in str(e.value)
-    assert not os.path.exists(glb2[:-4] + "_jeu.glb") and not os.path.exists(glb2[:-4] + "_jeu_lod1.glb")
+    assert sorted(os.listdir(dossier2)) == ["sans.glb"], "ni modèle, ni LOD, ni carte de normales, ni rapport"
 
 
-def test_la_finition_retire_l_eclairage_sans_toucher_aux_normales(chaine):
-    source = chaine["essais"]("animal", "--lacet", 30, "--normales", "--eclairage", "cote")
+@pytest.mark.parametrize("lacet", [0, 30, 90])
+def test_la_finition_retire_l_eclairage_sans_toucher_aux_normales(chaine, lacet):
+    """Le flanc de l'animal dépend du sens du modèle : l'éclairage de côté est retiré quel que soit le lacet."""
+    source = chaine["essais"]("animal", "--lacet", lacet, "--normales", "--eclairage", "cote")
     glb = copie(chaine, source)
 
     def images(m):
         return {u: i for i in m["images"] for u in i["usages"]}
     avant = images(mesurer(glb))
-    sortie, rapport = chaine["modele3d"].finir(glb, "creature", lacet=30)
+    sortie, rapport = chaine["modele3d"].finir(glb, "creature", lacet=lacet)
     assert "reduction" not in rapport["etapes"], "ce modèle est déjà dans le budget : rien à réduire ni à cuire"
     apres = images(mesurer(sortie))
     for canal in range(3):
@@ -348,8 +353,21 @@ def test_la_finition_retire_l_eclairage_sans_toucher_aux_normales(chaine):
         assert abs(apres["normales"]["ecart_canaux"][canal] - avant["normales"]["ecart_canaux"][canal]) < 0.004
     contraste = lambda i: i["lum_p90"] - i["lum_p10"]
     assert contraste(avant["couleur"]) > 0.05, "le modèle d'essai n'a plus son flanc sombre"
-    assert contraste(apres["couleur"]) < 0.6 * contraste(avant["couleur"]), "l'éclairage de côté est resté"
+    assert contraste(apres["couleur"]) < 0.4 * contraste(avant["couleur"]), "l'éclairage de côté est resté"
     assert avant["normales"]["nom"] in rapport["etapes"]["textures"]["laissees"]
+
+
+def test_un_decor_n_a_pas_de_tete_a_proteger(chaine):
+    """Le « quart avant haut » n'est une tête que pour une créature : un décor ou un objet est allégé partout
+    pareil (sinon un coin du rocher prenait la moitié des triangles)."""
+    source = chaine["essais"]("animal", "--lacet", 30, "--finesse", 3)
+    _, creature = chaine["modele3d"].finir(copie(chaine, source, "c.glb"), "creature", lacet=30,
+                                          options=("--sans-cuisson", "--sans-lod"))
+    _, decor = chaine["modele3d"].finir(copie(chaine, source, "d.glb"), "decor", lacet=30,
+                                       options=("--sans-cuisson", "--sans-lod"))
+    assert creature["etapes"]["reduction"]["sommets_proteges"] > 0, "une créature a une tête du côté de l'avant"
+    assert decor["etapes"]["reduction"]["protection"] is False and decor["etapes"]["reduction"]["sommets_proteges"] == 0
+    assert decor["apres"]["triangles"] <= decor["avant"]["budget_triangles"][1] and decor["apres"]["bords_ouverts"] == 0
 
 
 # ---------------------------------------------------------------- la chaîne entière

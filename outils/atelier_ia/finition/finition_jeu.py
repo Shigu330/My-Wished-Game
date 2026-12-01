@@ -6,7 +6,7 @@
      s'ouvre en trous le long des coutures). À la fin, les trous sont comptés (bords ouverts) : une finition qui
      en a ouvert s'arrête en erreur et ne laisse aucun fichier ;
      les DÉTAILS PROTÉGÉS gardent leurs triangles (jusqu'à 30 % du budget) : la tête (os Head, Ear… d'un modèle
-     animé, ou le quart avant haut si on donne --lacet) et les petites parties (yeux, sabots : tout matériau
+     animé, ou le quart avant haut d'une créature si on donne --lacet) et les petites parties (yeux, sabots : tout matériau
      qui n'est pas le corps) ;
   2. cuisson haute -> basse : carte de normales tirée du modèle d'origine, appliquée au modèle léger (Cycles CPU).
      Tous les maillages cuisent dans la même carte (une partie n'efface pas l'autre) ;
@@ -226,9 +226,14 @@ def etaler(img, masque, passes=8):
     return img, masque
 
 
-def normales_en_uv(im, objets):
+def normales_en_uv(im, objets, lacet=None):
     """Carte (h, w, 3) de l'orientation de la surface (normale, repère du monde) pour les triangles qui portent
-    l'image `im` en couleur ; et le masque des pixels utilisés."""
+    l'image `im` en couleur ; et le masque des pixels utilisés. Avec `lacet`, les normales sont remises « de face »
+    (avant du modèle vers −Y) : l'axe X est alors vraiment le flanc de l'animal, quel que soit le sens du fichier."""
+    face = np.eye(3)
+    if lacet is not None:
+        c, s_ = math.cos(math.radians(lacet)), math.sin(math.radians(lacet))
+        face = np.array([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]])
     w, h = im.size
     uvs, vals = [], []
     for o in objets:
@@ -237,7 +242,7 @@ def normales_en_uv(im, objets):
             continue
         me.calc_loop_triangles()
         uv = me.uv_layers.active.data
-        rot = np.array(o.matrix_world.to_3x3())
+        rot = face @ np.array(o.matrix_world.to_3x3())
         avec = [k for k, m in enumerate(me.materials) if image_de(m, "Base Color") == im]
         if not avec:
             continue
@@ -252,8 +257,10 @@ def normales_en_uv(im, objets):
     return remplir_triangles(h, w, uvs, vals)
 
 
-def delighter(rgb, normales, masque, force=0.8):
-    """Retire la part de luminosité qui suit l'orientation de la surface. Rend (rgb corrigé, mesures)."""
+def delighter(rgb, normales, masque, force=0.8, flanc_connu=True):
+    """Retire la part de luminosité qui suit l'orientation de la surface. Rend (rgb corrigé, mesures).
+    `flanc_connu` faux (modèle sans squelette dont on ne connaît pas le sens) : on ne sait pas quel axe est le
+    flanc, les deux axes horizontaux sont alors traités avec prudence (à moitié, et peu)."""
     lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     utiles = masque & (lum > 0.02)
     if utiles.sum() < 200:
@@ -274,8 +281,13 @@ def delighter(rgb, normales, masque, force=0.8):
     pente[1] *= 0.5
     pente[2] = 0.5 * max(pente[2], 0.0)
     nrm = normales.astype(np.float64)
-    log_cote = -(nrm[..., 0] * pente[0])
-    log_reste = -(nrm[..., 1] * pente[1] + nrm[..., 2] * pente[2])
+    if flanc_connu:
+        log_cote = -(nrm[..., 0] * pente[0])
+        log_reste = -(nrm[..., 1] * pente[1] + nrm[..., 2] * pente[2])
+    else:
+        pente[0] *= 0.5
+        log_cote = np.zeros(nrm.shape[:2])
+        log_reste = -(nrm[..., 0] * pente[0] + nrm[..., 1] * pente[1] + nrm[..., 2] * pente[2])
     gain = np.clip(np.exp(log_cote - log_cote[utiles].mean()), 0.6, 1.6) \
         * np.clip(np.exp(log_reste - log_reste[utiles].mean()), 0.8, 1.25)
     gain = gain.astype(np.float32)
@@ -287,6 +299,9 @@ def delighter(rgb, normales, masque, force=0.8):
 
 
 # ---------------------------------------------------------------- détails protégés
+AVEC_TETE = ("creature", "boss", "legendaire")  # un décor ou un objet n'a pas de tête à chercher du côté de l'avant
+
+
 def proteger(objets, lacet):
     """Trois groupes de sommets sur chaque maillage (poids 1 = dedans) : « _parties » (les petites parties : yeux,
     sabots, tout matériau qui n'est pas le corps), « _tete » (la tête, sans les parties) et « _proteger » (les deux).
@@ -316,7 +331,7 @@ def proteger(objets, lacet):
         if os_tete:
             tete |= {v.index for v in o.data.vertices
                      if sum(e.weight for e in v.groups if e.group in os_tete) > 0.3}
-        elif devant is not None:
+        elif devant is not None and CAT in AVEC_TETE:
             for v in o.data.vertices:
                 p = o.matrix_world @ v.co
                 a = p.x * devant[0] + p.y * devant[1]
@@ -544,11 +559,11 @@ for im in [i for i in bpy.data.images if i.size[0] > 0]:
         a = a.reshape(h, w, 4)
         rgb = a[..., :3]
         if "--sans-delighting" not in OPT:
-            normales, masque = normales_en_uv(im, maillages)
+            normales, masque = normales_en_uv(im, maillages, LACET)
             if normales is None:
                 etapes["delighting"][im.name] = {"saute": "image sans triangles"}
             else:
-                rgb, mesures = delighter(rgb, normales, masque)
+                rgb, mesures = delighter(rgb, normales, masque, flanc_connu=LACET is not None or avant["os"] > 0)
                 etapes["delighting"][im.name] = mesures
         if "--sans-harmonisation" not in OPT and etage in PALETTES:
             import colorsys
@@ -598,7 +613,7 @@ apres = rapport_perf()
 # Contrôle des trous : la finition ne doit pas en ouvrir. Un modèle troué n'est jamais rendu comme un résultat.
 TROUS_TOLERES = 0.5  # longueur de bords ouverts en plus, en tailles du modèle
 if apres["bords_longueur"] > avant["bords_longueur"] * 1.25 + TROUS_TOLERES:
-    for f in [SORTIE] + [l["fichier"] for l in etapes.get("lod", {}).values()]:
+    for f in [SORTIE, os.path.splitext(SORTIE)[0] + "_normales.png"] + [l["fichier"] for l in etapes.get("lod", {}).values()]:
         if os.path.isfile(f):
             os.remove(f)
     raise SystemExit(f"ERREUR FINITION : le modèle allégé a des trous ({apres['bords_ouverts']} bords ouverts, "
