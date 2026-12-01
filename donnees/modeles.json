@@ -1,5 +1,5 @@
 {
- "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. masquer : noms de morceaux du modèle à retirer (une arme qu'un habitant paisible ne doit pas porter). ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
+ "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. masquer : noms de morceaux du modèle à retirer (une arme qu'un habitant paisible ne doit pas porter). ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. sans_animations : rôles du pack à ne pas jouer (ex. [\"Death\"] quand elle enfonce la bête dans le sol) ; sans Death, la bête tombe sur le flanc et reste posée. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
  "modeles": {
   "arbre": {
    "fichiers": [
@@ -496,7 +496,8 @@
     0.92,
     0.92,
     0.95
-   ]
+   ],
+      "sans_animations": ["Death"]
   },
   "taureau": {
    "fichiers": [
@@ -885,7 +886,8 @@
     0.7,
     0.6
    ],
-   "gris": 0.5
+   "gris": 0.5,
+      "sans_animations": ["Death"]
   },
   "fane": {
    "fichiers": [
@@ -1082,7 +1084,8 @@
     1.0,
     0.82,
     0.5
-   ]
+   ],
+      "sans_animations": ["Death"]
   },
   "etincelle_vivante": {
    "fichiers": [
