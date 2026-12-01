@@ -1,0 +1,388 @@
+"""Interface Gradio de l'Atelier (montée sur « / »). Elle ne fait que remplir la file commune (via
+api.creer_demande, comme l'API et la CLI) et montrer les résultats ; tout le travail est dans travaux/.
+
+En haut : le projet (sélecteur + « Nouveau projet »), puis la file. Onglets : Tableau de bord, Galerie, Tout-en-un,
+Image, Texture de sol, Modèle 3D, Squelette, Musique, Bruitage, Prompts. Chaque onglet propose le choix du modèle
+(le recommandé d'abord, avec ses forces, son temps et sa VRAM) et « Comparer » (la même demande sur plusieurs modèles,
+en série dans la file, résultats côte à côte)."""
+import glob
+import json
+import os
+import random
+import threading
+import time
+
+import gradio as gr
+
+from noyau import file, projets, registre
+from noyau.config import C
+from noyau.outils import IMAGES
+from travaux import image as t_image, modele3d as t_3d, tout_en_un as t_teu
+from . import api
+
+AMBIANCES = ["", "calme, exploration", "mystérieux", "joyeux, village", "tendu, combat", "épique, boss", "triste", "héroïque"]
+
+
+def choix_modeles(type_):
+    return [(registre.etiquette(k), k) for k in registre.du_type(type_)]
+
+
+def noms_comparables(type_):
+    return [(registre.entree(k)["nom"], k) for k in registre.du_type(type_, True)]
+
+
+def graine_de(g, garder=True, nouvelle=False):
+    chiffres = "".join(ch for ch in str(g or "") if ch.isdigit())
+    return int(chiffres) if (chiffres and garder and not nouvelle) else random.randint(0, 2**31 - 1)
+
+
+def envoyer(d):
+    """Ajoute à la file (origine « page ») et rend un message lisible."""
+    try:
+        r = api.creer_demande(dict(d, origine="page"), "page")
+    except (ValueError, KeyError) as e:
+        return f"⚠ {e}"
+    if "comparaison" in r:
+        return (f"Comparaison **{r['comparaison']}** : {len(r['ids'])} demandes ajoutées à la file. "
+                f"[Voir côte à côte]({r['page']})")
+    return f"Demande **{r['id']}** ajoutée à la file."
+
+
+def tableau_file():
+    noms = {p["id"]: p["nom"] for p in projets.lister()}
+    lignes = []
+    for t in file.etat_file(limite=25)[:30]:
+        if t["etat"] == "en cours":
+            et = f"▶ en cours{(' · ' + t['etape']) if t.get('etape') else ''}"
+            temps = f"encore ~{t.get('reste_s', 0)} s"
+        elif t["etat"] == "en attente":
+            et, temps = f"en attente (n° {t['position']})", f"fini dans ~{t['fin_estimee_s']} s"
+        else:
+            et = t["etat"]
+            temps = (f"{t['fin'] - t['debut']:.0f} s" if t.get("fin") and t.get("debut") else "") + \
+                (" — " + t["message"][:80] if t.get("message") else "")
+        modele = registre.tous().get(t.get("modele") or "", {}).get("nom", t.get("modele") or "")
+        lignes.append([t["id"], noms.get(t["projet"], t["projet"]), t.get("origine", "page"), t["type"], modele,
+                       t["titre"], et, temps])
+    return lignes or [["", "", "", "", "", "La file est vide.", "", ""]]
+
+
+def resultat_normal(type_, r):
+    """Résultat en dictionnaire (les demandes d'avant les projets rendaient une liste ou un chemin)."""
+    if isinstance(r, dict):
+        return r
+    if isinstance(r, list) and type_ == "sol" and len(r) == 3:
+        return {"texture": r[0], "normale": r[1], "apercu_3x3": r[2]}
+    if isinstance(r, list):
+        return {"images": r}
+    if isinstance(r, str):
+        return {"son": r}
+    return {}
+
+
+def dernier(type_, projet):
+    """Résultat de la dernière demande finie de ce type dans le projet."""
+    finis = [t for t in file.etat_file(projet, limite=60) if t["type"] == type_ and t["etat"] == "fini"]
+    return resultat_normal(type_, finis[0].get("resultat")) if finis else {}
+
+
+def histo(p, dossier, motif="*.png", exclure=("_brut", "_normale", "_3x3")):
+    fs = sorted(glob.glob(os.path.join(p["resultats"], dossier, motif)), key=os.path.getmtime, reverse=True)
+    fs = [f for f in fs if not any(x in os.path.basename(f) for x in exclure)][:40]
+    out = []
+    for f in fs:
+        j = f[:-4] + ".json"
+        desc = json.load(open(j, encoding="utf-8")).get("Description", "") if os.path.exists(j) else ""
+        out.append((f, desc[:70]))
+    return out
+
+
+def construire(quitter):
+    liste = projets.lister()
+    defaut = liste[0]["id"]
+    with gr.Blocks(title="Atelier IA") as page:
+        projet = gr.State(defaut)
+        with gr.Row():
+            gr.Markdown("## Atelier IA\nTout se fait sur ta carte graphique, sans connexion : **une seule génération à la "
+                        "fois**, pour tous les projets (les demandes de Claude passent par la même file).")
+            p_choix = gr.Dropdown([(p["nom"], p["id"]) for p in liste], value=defaut, label="Projet", scale=0, min_width=260)
+            with gr.Column(scale=0, min_width=260):
+                p_nouveau = gr.Textbox(label="Nouveau projet", placeholder="nom du projet", max_lines=1)
+                p_creer = gr.Button("Créer", size="sm")
+        with gr.Accordion("File d'attente (tous projets ; en cours, en attente, terminées)", open=True):
+            occupe = gr.Markdown("")
+            file_t = gr.Dataframe(headers=["N°", "Projet", "Origine", "Type", "Modèle", "Demande", "État", "Temps"],
+                                  interactive=False, wrap=True)
+            with gr.Row():
+                a_annuler = gr.Textbox(label="N° de la demande à annuler (seulement « en attente »)", max_lines=1)
+                gr.Button("Annuler").click(lambda i: file.annuler((i or "").strip())[1], a_annuler, occupe)
+                b_dossier = gr.Button("Ouvrir le dossier des résultats du projet")
+                gr.Button("Quitter (libère la carte graphique)", variant="stop").click(quitter, outputs=occupe)
+
+        with gr.Tab("Tableau de bord"):
+            h_tableau = gr.HTML()
+        with gr.Tab("Galerie"):
+            h_galerie = gr.HTML()
+
+        # ---------------------------------------------------------- Tout-en-un
+        with gr.Tab("Tout-en-un"):
+            gr.Markdown("Décris le sujet et coche ses **critères** : l'Atelier propose les étapes (squelette, sons, "
+                        "icône, carte). Tu peux tout modifier avant de lancer. Une seule demande dans la file, "
+                        "avec l'avancement étape par étape.")
+            with gr.Row():
+                u_desc = gr.Textbox(label="Description", lines=2, scale=3,
+                                    placeholder="Ex. : un renard de braise aux yeux d'ambre")
+                u_etage = gr.Dropdown(["", "1", "2", "3", "4", "5", "6", "7"], value="", label="Étage", scale=0, min_width=110)
+            with gr.Row():
+                u_nature = gr.Radio([(v, k) for k, v in t_teu.NATURES.items()], value="animal", label="Nature")
+                u_mouv = gr.Radio([(v, k) for k, v in t_teu.MOUVEMENTS.items()], value="quadrupede", label="Déplacement")
+            with gr.Row():
+                u_taille = gr.Radio([(v[0], k) for k, v in t_teu.TAILLES.items()], value="moyen", label="Taille")
+                u_elem = gr.Dropdown([(v, k) for k, v in t_teu.ELEMENTS.items()], value="", label="Élément")
+            u_proposer = gr.Button("Proposer les étapes")
+            with gr.Group():
+                u_etapes = gr.CheckboxGroup([(v, k) for k, v in t_teu.NOMS_ETAPES.items()], label="Étapes")
+                with gr.Row():
+                    u_sq = gr.Dropdown([("aucun", "")] + [(k, v) for k, v in t_3d.SQUELETTES.items() if v],
+                                       value="", label="Squelette")
+                    u_m3d = gr.Dropdown(choix_modeles("modele3d"), value=registre.recommande("modele3d"), label="Modèle 3D")
+                u_raison = gr.Markdown("")
+                u_sons = gr.Textbox(label="Sons (un par ligne : nom | prompt anglais | durée en s)", lines=3)
+                u_prompt = gr.Textbox(label="Prompt de l'image de référence (modifiable ; vide = automatique)", lines=2)
+                u_parties = gr.Checkbox(label="Par parties (yeux, cornes, sabots… séparés) — préparé, pas encore activé",
+                                        interactive=False)
+                u_estim = gr.Markdown("")
+            u_go = gr.Button("Lancer le Tout-en-un", variant="primary")
+            u_statut = gr.Markdown("")
+
+            def proposer(desc, nat, mouv, taille, elem, etage, p):
+                plan = t_teu.choisir({"description": desc, "nature": nat, "mouvement": mouv, "taille": taille,
+                                      "element": elem, "etage": etage})
+                sons = "\n".join(f"{s['nom']} | {s['prompt']} | {s['duree']}" for s in plan["sons"])
+                return (plan["etapes"], plan["squelette"], plan["modele_3d"], f"*{plan['raison_squelette']}*", sons,
+                        t_teu.prompt_de(plan, projets.charger(p)) if desc else "",
+                        f"Temps estimé : **~{plan['estimation_s'] // 60} min**")
+            entrees_crit = [u_desc, u_nature, u_mouv, u_taille, u_elem, u_etage, projet]
+            u_proposer.click(proposer, entrees_crit, [u_etapes, u_sq, u_m3d, u_raison, u_sons, u_prompt, u_estim])
+
+            def lancer_teu(desc, nat, mouv, taille, elem, etage, p, etapes, sq, m3d, sons, prompt):
+                if not (desc or "").strip():
+                    return "Écris d'abord une description."
+                plan = t_teu.choisir({"description": desc, "nature": nat, "mouvement": mouv, "taille": taille,
+                                      "element": elem, "etage": etage})
+                if etapes:
+                    plan["etapes"] = [e for e in t_teu.ETAPES if e in etapes]
+                plan["squelette"] = sq or ""
+                if not plan["squelette"]:
+                    plan["etapes"] = [e for e in plan["etapes"] if e != "squelette"]
+                elif "squelette" not in plan["etapes"]:
+                    plan["etapes"].insert(plan["etapes"].index("3d") + 1, "squelette")
+                plan["modele_3d"] = m3d or plan["modele_3d"]
+                plan["sons"] = []
+                for l in (sons or "").splitlines():
+                    morceaux = [x.strip() for x in l.split("|")]
+                    if len(morceaux) >= 2 and morceaux[1]:
+                        plan["sons"].append({"nom": morceaux[0] or "son", "prompt": morceaux[1],
+                                             "duree": float(morceaux[2]) if len(morceaux) > 2 and morceaux[2] else 2.0})
+                if (prompt or "").strip():
+                    plan["prompt"] = prompt.strip()
+                plan["estimation_s"] = t_teu.estimer(plan["etapes"], len(plan["sons"]))
+                return envoyer({"type": "tout_en_un", "projet": p, "plan": plan})
+            u_go.click(lancer_teu, entrees_crit + [u_etapes, u_sq, u_m3d, u_sons, u_prompt], u_statut)
+
+        # ---------------------------------------------------------- Image
+        with gr.Tab("Image"):
+            i_modele = gr.Radio(choix_modeles("image"), value=registre.recommande("image"), label="Modèle")
+            i_desc = gr.Textbox(label="Décris ton image", lines=3,
+                                placeholder="Ex. : un blaireau roux avec une écharpe bleue assis sur un tonneau, style anime")
+            i_eviter = gr.Textbox(label="À éviter (facultatif, Qwen seulement)", max_lines=2)
+            i_final = gr.Textbox(label="Prompt final envoyé au modèle (modifiable)", lines=2)
+            with gr.Row():
+                i_format = gr.Radio(list(t_image.NOMS_FORMATS), value="Carré (1024 × 1024)", label="Format")
+                i_nombre = gr.Slider(1, 4, value=1, step=1, label="Nombre d'images")
+            with gr.Row():
+                i_graine = gr.Textbox(label="Graine (numéro du tirage)", max_lines=1, placeholder="vide = au hasard")
+                i_garder = gr.Checkbox(label="Garder la graine")
+            i_cmp = gr.CheckboxGroup(noms_comparables("image"), label="Comparer (la même demande sur chaque modèle coché, "
+                                                                        "en série ; résultats côte à côte)")
+            with gr.Row():
+                i_go = gr.Button("Ajouter à la file", variant="primary")
+                i_var = gr.Button("Variante (même description, autre tirage)")
+            i_statut = gr.Markdown("")
+            i_res = gr.Gallery(label="Dernier résultat", columns=2, height="auto")
+            with gr.Accordion("Historique du projet", open=False):
+                i_histo = gr.Gallery(columns=6, height=380, allow_preview=True)
+            i_desc.change(lambda d, f: (d or "").strip() + t_image.format_de(f)[2] if (d or "").strip() else "",
+                          [i_desc, i_format], i_final)
+            i_format.change(lambda d, f: (d or "").strip() + t_image.format_de(f)[2] if (d or "").strip() else "",
+                            [i_desc, i_format], i_final)
+
+            def demande_image(p, modele, desc, eviter, fmt, n, g, garder, final, cmp, nouvelle=False):
+                gg = graine_de(g, garder, nouvelle)
+                return envoyer({"type": "image", "projet": p, "modele": modele, "comparer": cmp or None,
+                                "titre": desc or final, "params": {
+                                    "description": (desc or final or "").strip(), "eviter": (eviter or "").strip(),
+                                    "format": t_image.NOMS_FORMATS[fmt], "nombre": int(n), "graine": gg,
+                                    "prompt_brut": (final or "").strip()}}), str(gg)
+            e_i = [projet, i_modele, i_desc, i_eviter, i_format, i_nombre, i_graine, i_garder, i_final, i_cmp]
+            i_go.click(demande_image, e_i, [i_statut, i_graine])
+            i_var.click(lambda *a: demande_image(*a, nouvelle=True), e_i, [i_statut, i_graine])
+
+        # ---------------------------------------------------------- Texture de sol
+        with gr.Tab("Texture de sol"):
+            s_modele = gr.Radio(choix_modeles("image"), value="zimage", label="Modèle")
+            s_desc = gr.Textbox(label="Décris le sol", lines=2, placeholder="Ex. : herbe claire de clairière avec quelques fleurs jaunes")
+            s_palette = gr.Dropdown(list(t_image.PALETTES), value=list(t_image.PALETTES)[0], label="Palette (étage)")
+            s_froid = gr.Checkbox(label="Version froide")
+            s_graine = gr.Textbox(label="Graine (facultatif)", max_lines=1)
+            s_final = gr.Textbox(label="Prompt final envoyé au modèle (modifiable)", lines=3)
+            s_cmp = gr.CheckboxGroup(noms_comparables("image"), label="Comparer")
+            for _c in (s_desc, s_palette, s_froid):
+                _c.change(lambda d, pal, fr, p: t_image.prompt_sol(projets.charger(p), d, pal, fr) if (d or "").strip() else "",
+                          [s_desc, s_palette, s_froid, projet], s_final)
+            s_go = gr.Button("Ajouter à la file", variant="primary")
+            s_statut = gr.Markdown("")
+            with gr.Row():
+                s_tex = gr.Image(label="Texture répétable (1024²)", height=300)
+                s_norm = gr.Image(label="Normale", height=300)
+                s_3x3 = gr.Image(label="Aperçu 3×3 (raccords)", height=300)
+            s_go.click(lambda p, m, d, pal, fr, g, f, cmp: envoyer({
+                "type": "sol", "projet": p, "modele": m, "comparer": cmp or None, "params": {
+                    "description": (d or "").strip(), "palette": pal, "froid": bool(fr), "graine": graine_de(g),
+                    "prompt_brut": (f or "").strip()}}),
+                [projet, s_modele, s_desc, s_palette, s_froid, s_graine, s_final, s_cmp], s_statut)
+
+        # ---------------------------------------------------------- Modèle 3D
+        with gr.Tab("Modèle 3D"):
+            gr.Markdown("Donne **une description** (l'image de référence est dessinée d'abord) **ou dépose une image** "
+                        "(un seul sujet, fond simple).")
+            with gr.Row():
+                m_desc = gr.Textbox(label="Description", lines=3, placeholder="Ex. : un renard roux à la queue touffue")
+                m_img = gr.Image(label="… ou une image", type="filepath", height=220)
+            m_modele = gr.Radio(choix_modeles("modele3d"), value=registre.recommande("modele3d"), label="Modèle 3D")
+            with gr.Row():
+                m_sq = gr.Dropdown(list(t_3d.SQUELETTES), value="Aucun (statique)", label="Animer (squelette)")
+                m_msq = gr.Radio(choix_modeles("squelette"), value=registre.recommande("squelette"), label="Outil de squelette")
+            with gr.Row():
+                m_h = gr.Number(label="Hauteur dans la galerie (mètres)", value=1.0)
+                m_graine = gr.Textbox(label="Graine (facultatif)", max_lines=1)
+                m_parties = gr.Checkbox(label="Par parties — préparé, pas encore activé", interactive=False)
+            m_final = gr.Textbox(label="Prompt final de l'image de référence (modifiable ; ignoré si tu déposes une image)", lines=3)
+            m_desc.change(lambda d, p: (d.strip() + ", " + projets.prompts(projets.charger(p)).get("creature", ""))
+                          if (d or "").strip() else "", [m_desc, projet], m_final)
+            m_cmp = gr.CheckboxGroup(noms_comparables("modele3d"), label="Comparer (même image de référence, chaque modèle "
+                                                                           "coché en série ; résultats côte à côte)")
+            m_go = gr.Button("Ajouter à la file", variant="primary")
+            m_statut = gr.Markdown("")
+            with gr.Row():
+                m_vue = gr.Model3D(label="Aperçu 3D", height=420, clear_color=(0.85, 0.88, 0.82, 1.0))
+                m_mini = gr.Image(label="Face, dos, profil, dessus", height=420)
+
+            def demande_3d(p, modele, desc, img, sq, msq, h, g, final, cmp):
+                return envoyer({"type": "modele3d", "projet": p, "modele": modele, "comparer": cmp or None,
+                                "titre": (desc or "").strip() or ("image " + os.path.basename(img or "")),
+                                "params": {"description": (desc or "").strip(), "image": img,
+                                           "squelette": t_3d.SQUELETTES[sq], "modele_squelette": msq,
+                                           "hauteur": float(h or 1.0), "graine": graine_de(g),
+                                           "prompt_brut": "" if img else (final or "").strip()}})
+            m_go.click(demande_3d, [projet, m_modele, m_desc, m_img, m_sq, m_msq, m_h, m_graine, m_final, m_cmp], m_statut)
+
+        # ---------------------------------------------------------- Squelette
+        with gr.Tab("Squelette"):
+            gr.Markdown("Dépose un modèle **.glb** (sans squelette) : il reçoit un squelette et ses animations.")
+            q_modele = gr.Radio(choix_modeles("squelette"), value=registre.recommande("squelette"), label="Outil")
+            q_glb = gr.File(label="Modèle .glb", file_types=[".glb"])
+            q_sq = gr.Dropdown([k for k in t_3d.SQUELETTES if t_3d.SQUELETTES[k]],
+                               value="Renard (petit quadrupède, longue queue)", label="Squelette")
+            q_go = gr.Button("Ajouter à la file", variant="primary")
+            q_statut = gr.Markdown("")
+            with gr.Row():
+                q_vue = gr.Model3D(label="Modèle animé", height=420, clear_color=(0.85, 0.88, 0.82, 1.0))
+                q_mini = gr.Image(label="Vues", height=420)
+            q_go.click(lambda p, m, f, sq: envoyer({"type": "squelette", "projet": p, "modele": m, "titre": os.path.basename(f or ""),
+                                                     "params": {"glb": f, "squelette": t_3d.SQUELETTES[sq]}}) if f
+                       else "Dépose d'abord un fichier .glb.", [projet, q_modele, q_glb, q_sq], q_statut)
+
+        # ---------------------------------------------------------- Musique / Bruitage
+        with gr.Tab("Musique"):
+            mu_modele = gr.Radio(choix_modeles("musique"), value=registre.recommande("musique"), label="Modèle")
+            mu_desc = gr.Textbox(label="Décris la musique", lines=2,
+                                 placeholder="Ex. : forêt souterraine paisible, flûte et harpe, cristaux qui scintillent")
+            mu_amb = gr.Dropdown(AMBIANCES, value="calme, exploration", label="Ambiance")
+            with gr.Row():
+                mu_duree = gr.Slider(15, 180, value=60, step=5, label="Durée (secondes)")
+                mu_boucle = gr.Checkbox(value=True, label="Bouclable")
+            mu_go = gr.Button("Ajouter à la file", variant="primary")
+            mu_statut = gr.Markdown("")
+            mu_son = gr.Audio(label="Dernière musique", type="filepath")
+            mu_go.click(lambda p, m, d, a, du, b: envoyer({"type": "musique", "projet": p, "modele": m, "params": {
+                "description": (d or "").strip(), "ambiance": a, "duree": float(du), "bouclable": bool(b)}}),
+                [projet, mu_modele, mu_desc, mu_amb, mu_duree, mu_boucle], mu_statut)
+        with gr.Tab("Bruitage"):
+            b_modele = gr.Radio(choix_modeles("bruitage"), value=registre.recommande("bruitage"), label="Modèle")
+            b_desc = gr.Textbox(label="Décris le bruit", lines=2, placeholder="Ex. : pas sur de l'herbe sèche ; coffre qui s'ouvre")
+            b_duree = gr.Slider(0.5, 10, value=2, step=0.5, label="Durée (secondes)")
+            b_go = gr.Button("Ajouter à la file", variant="primary")
+            b_statut = gr.Markdown("")
+            b_son = gr.Audio(label="Dernier bruitage", type="filepath")
+            b_go.click(lambda p, m, d, du: envoyer({"type": "bruitage", "projet": p, "modele": m, "params": {
+                "description": (d or "").strip(), "duree": float(du)}}), [projet, b_modele, b_desc, b_duree], b_statut)
+
+        # ---------------------------------------------------------- Prompts du projet
+        with gr.Tab("Prompts"):
+            gr.Markdown("Les **modèles de prompt du projet** : le prompt final = description + ce texte. Chaque projet a "
+                        "les siens (Essais libres : styles neutres). En anglais, les modèles le comprennent mieux.")
+            noms_p = [("creature", "Créature"), ("eveil", "Éveil"), ("legendaire", "Forme légendaire"), ("decor", "Décor"),
+                      ("sol", "Sol"), ("concept", "Concept art"), ("portrait", "Portrait"), ("icone", "Icône"),
+                      ("negatif_3d", "Prompt négatif (3D)"), ("negatif_image", "Prompt négatif (images)")]
+            champs_p = [gr.Textbox(label=lbl, lines=2) for _, lbl in noms_p]
+            pr_statut = gr.Markdown("")
+            with gr.Row():
+                pr_save = gr.Button("Enregistrer", variant="primary")
+                pr_reset = gr.Button("Revenir aux valeurs d'origine")
+
+            def lire_p(p):
+                d = projets.prompts(projets.charger(p))
+                return [d.get(k, "") for k, _ in noms_p]
+
+            def ecrire_p(p, *vals):
+                projets.ecrire_prompts(projets.charger(p), {k: v for (k, _), v in zip(noms_p, vals)})
+                return "Prompts du projet enregistrés."
+            pr_save.click(ecrire_p, [projet] + champs_p, pr_statut)
+            pr_reset.click(lambda p: [projets.prompts_origine(projets.charger(p)).get(k, "") for k, _ in noms_p]
+                           + ["Valeurs d'origine remises."], projet, champs_p + [pr_statut])
+
+        # ---------------------------------------------------------- projet courant
+        def cadres(p):
+            q = f"?projet={p}"
+            return (f"<iframe src='/tableau{q}' style='width:100%;height:82vh;border:0;border-radius:8px'></iframe>",
+                    f"<iframe src='/galerie{q}' style='width:100%;height:82vh;border:0;border-radius:8px'></iframe>")
+
+        def changer(p):
+            return [p, *cadres(p), *lire_p(p)]
+        sorties_projet = [projet, h_tableau, h_galerie] + champs_p
+        p_choix.change(changer, p_choix, sorties_projet)
+
+        def creer(nom):
+            if not (nom or "").strip():
+                return gr.update(), ""
+            p = projets.creer(nom.strip())
+            return gr.update(choices=[(x["nom"], x["id"]) for x in projets.lister()], value=p["id"]), ""
+        p_creer.click(creer, p_nouveau, [p_choix, p_nouveau])
+        b_dossier.click(lambda p: os.startfile(projets.charger(p)["resultats"]), projet)
+
+        # ---------------------------------------------------------- rafraîchissement
+        def rafraichir(p):
+            api.ACTIVITE["t"] = time.time()
+            occ = ("La carte graphique est utilisée par un autre programme : l'Atelier attend."
+                   if file.carte_occupee() else "")
+            r = {k: dernier(k, p) for k in ("image", "sol", "modele3d", "squelette", "musique", "bruitage")}
+            return (tableau_file(), occ, r["image"].get("images"), r["sol"].get("texture"), r["sol"].get("normale"),
+                    r["sol"].get("apercu_3x3"), r["modele3d"].get("glb"), r["modele3d"].get("miniature"),
+                    r["squelette"].get("glb"), r["squelette"].get("miniature"), r["musique"].get("son"),
+                    r["bruitage"].get("son"))
+        sorties = [file_t, occupe, i_res, s_tex, s_norm, s_3x3, m_vue, m_mini, q_vue, q_mini, mu_son, b_son]
+        gr.Timer(3.0).tick(rafraichir, projet, sorties)
+        gr.Timer(20.0).tick(lambda p: histo(projets.charger(p), "images"), projet, i_histo)
+        page.load(changer, p_choix, sorties_projet).then(rafraichir, projet, sorties)
+    return page
