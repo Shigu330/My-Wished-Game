@@ -14,8 +14,12 @@ Ce que fait ce script, dans l'ordre (chaque étape peut être sautée, voir les 
 Aucun chemin n'est écrit en dur : tout vient de ..\config.json. Rien n'est téléchargé hors des sources officielles.
 Usage :  powershell -ExecutionPolicy Bypass -File installer.ps1 [-Verifier] [-SansVenv] [-SansCode] [-SansPoids] [-SansRaccourcis]
          -Verifier : seulement l'étape 1 (rien n'est modifié).
+         -Archive atelier_ia_<date>.zip            : reprend les réglages d'un autre PC (fait par exporter.ps1) :
+                                                     projets, prompts, validation, catalogues, orientations, squelettes
+         -ArchiveResultats atelier_ia_resultats_<date>.zip : reprend aussi les résultats (images, modèles, sons)
 #>
-param([switch]$Verifier, [switch]$SansVenv, [switch]$SansCode, [switch]$SansPoids, [switch]$SansRaccourcis)
+param([switch]$Verifier, [switch]$SansVenv, [switch]$SansCode, [switch]$SansPoids, [switch]$SansRaccourcis,
+      [string]$Archive = "", [string]$ArchiveResultats = "")
 $ErrorActionPreference = 'Stop'
 $ICI = $PSScriptRoot
 $ATELIER = Split-Path $ICI -Parent
@@ -55,6 +59,43 @@ Verif "Dépôt du jeu ($($C.depot_jeu)) — pour les squelettes Quaternius et le
 Verif "Jeton Hugging Face (fichier $($C.jeton_hf_fichier), contenu non affiché)" (Test-Path $C.jeton_hf_fichier) 'https://huggingface.co/settings/tokens (accepter aussi les licences des modèles marqués « jeton » dans poids.json)'
 if ($Verifier) { if ($manque.Count) { Write-Host "`n$($manque.Count) prérequis manquant(s)." } else { Write-Host "`nTout est prêt." }; return }
 if ($manque -contains 'Git' -or -not $pyver) { throw "Installe d'abord Python 3.12 et Git (liens ci-dessus), puis relance." }
+
+# ---------------------------------------------------------------- reprise d'un autre PC (archives d'exporter.ps1)
+if ($Archive) {
+    Write-Host "Reprise des réglages : $Archive"
+    $tmp = Join-Path $env:TEMP 'atelier_reprise'
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    Expand-Archive $Archive $tmp
+    New-Item -ItemType Directory -Force $C.projets, $C.nuit, $C.rig | Out-Null
+    if (Test-Path "$tmp\projets") { Copy-Item "$tmp\projets\*" $C.projets -Recurse -Force }
+    if (Test-Path "$tmp\donnees_jeu") { Copy-Item "$tmp\donnees_jeu\*" $C.nuit -Recurse -Force }
+    if (Test-Path "$tmp\rig") { Copy-Item "$tmp\rig\*" $C.rig -Force }
+    Write-Host "  [ok] projets, prompts, validation, catalogues, squelettes"
+    # Chemins de l'ancien PC -> chemins de ce PC, dans tous les fichiers JSON repris (catalogues, file, orientations…).
+    $m = Get-Content "$tmp\manifeste.json" -Raw -Encoding utf8 -ErrorAction SilentlyContinue | ConvertFrom-Json
+    if ($m -and $m.base -ne $C.base) {
+        $ancien = $m.base.Replace('\', '\\'); $nouveau = $C.base.Replace('\', '\\')
+        Get-ChildItem $C.projets, $C.nuit -Recurse -Filter *.json -ErrorAction SilentlyContinue | ForEach-Object {
+            $t = Get-Content $_.FullName -Raw -Encoding utf8
+            if ($t.Contains($ancien)) { Set-Content $_.FullName $t.Replace($ancien, $nouveau) -NoNewline -Encoding utf8 }
+        }
+        Write-Host "  [ok] chemins réécrits : $($m.base) -> $($C.base)"
+    }
+    Remove-Item $tmp -Recurse -Force
+}
+if ($ArchiveResultats) {
+    Write-Host "Reprise des résultats : $ArchiveResultats"
+    $tmp = Join-Path $env:TEMP 'atelier_reprise_res'
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    Expand-Archive $ArchiveResultats $tmp
+    foreach ($d in Get-ChildItem $tmp -Directory) {
+        # « resultats » vient d'un projet, le reste (atelier, modeles, audio, images, miniatures) de nuit_3d.
+        if ($d.Name -eq 'resultats') { continue }
+        Copy-Item $d.FullName (Join-Path $C.nuit $d.Name) -Recurse -Force
+    }
+    Write-Host "  [ok] résultats copiés"
+    Remove-Item $tmp -Recurse -Force
+}
 
 # ---------------------------------------------------------------- 2. environnements Python
 $venvs = Get-ChildItem $ICI -Filter 'requirements_*.txt' | ForEach-Object { $_.BaseName -replace '^requirements_', '' }

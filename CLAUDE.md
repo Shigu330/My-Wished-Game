@@ -21,6 +21,7 @@ Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (READ
 - Les `.glb`, `.vrm`, `.png`… passent par Git LFS, et LFS est bloqué depuis le cloud. On met les petites images en exception dans `.gitattributes`, sinon on les fait pousser par le PC. Après chaque push, vérifier avec `git ls-remote`.
 - Dans les `.import` suivis, toujours mettre `gltf/embedded_image_handling=3`.
 - Les outils de test n'écrivent jamais `options.json` ni la vraie sauvegarde (`Partie.sans_sauvegarde = true`).
+- Toute génération IA passe par `outils/atelier_ia/atelier.py` (ou son API) avec catégorie + critères, jamais de prompt brut : l'Atelier assemble le prompt avec ses blocs (voir la section « Pour Claude » de son README).
 
 ## Tests et preuves
 

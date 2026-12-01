@@ -42,3 +42,4 @@ assets/creatures/ornements/*_Atlas.png
 # Python (outils)
 __pycache__/
 *.pyc
+.pytest_cache/

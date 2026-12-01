@@ -1,18 +1,47 @@
 """Registre des modèles d'IA (modeles.json) : quels modèles existent pour chaque type de travail, lequel est
-recommandé, et leur temps moyen mesuré (mis à jour après chaque travail réussi)."""
-import json
+recommandé, et leur temps moyen mesuré.
+
+modeles.json décrit les modèles (nom, licence, venv, forces…) et n'est JAMAIS réécrit par le serveur : c'est un
+fichier du dépôt. Ce qui est mesuré sur ce PC (temps moyen, nombre de mesures, pic de VRAM) va dans
+<projets>\\mesures.json et recouvre les valeurs de départ de modeles.json à la lecture."""
 import os
 import threading
 
 from . import materiel
 from .config import C
+from .stockage import lire_json, modifier_json
 
 FICHIER = os.path.join(C["atelier"], "modeles.json")
+MESURES = os.path.join(C["projets"], "mesures.json")
 _verrou = threading.Lock()
+_cache = {"date": None, "modeles": None}
 
 
 def _lire():
-    return json.load(open(FICHIER, encoding="utf-8"))
+    """modeles.json (relu seulement s'il a changé) + les mesures de ce PC."""
+    with _verrou:
+        try:
+            date = os.path.getmtime(FICHIER)
+        except OSError:
+            date = None
+        if _cache["modeles"] is None or _cache["date"] != date:
+            _cache["modeles"] = (lire_json(FICHIER, {}) or {}).get("modeles", {})
+            _cache["date"] = date
+        modeles = {k: dict(v) for k, v in _cache["modeles"].items()}
+        # Les mesures aussi ne sont relues que si leur fichier a changé : la file et la Galerie appellent tous()
+        # pour chaque demande et chaque élément (des centaines de fois par page).
+        try:
+            date_mesures = os.path.getmtime(MESURES)
+        except OSError:
+            date_mesures = None
+        if _cache.get("date_mesures", 0) != date_mesures or _cache.get("mesures") is None:
+            _cache["mesures"] = (lire_json(MESURES, {}) or {}).get("modeles", {}) if date_mesures else {}
+            _cache["date_mesures"] = date_mesures
+        mesures = _cache["mesures"]
+    for k, m in mesures.items():
+        if k in modeles and isinstance(m, dict):
+            modeles[k].update({c: m[c] for c in ("temps_moyen_s", "mesures", "vram_go") if m.get(c) is not None})
+    return {"modeles": modeles}
 
 
 def tous():
@@ -69,18 +98,21 @@ def etiquette(ident):
 
 
 def mesurer(ident, secondes, vram_go=None):
-    """Moyenne glissante du temps (et pic de VRAM s'il est connu) après un travail réussi."""
-    with _verrou:
-        d = _lire()
-        m = d["modeles"].get(ident)
-        if m is None:
-            return
-        n = int(m.get("mesures", 0))
-        ancien = m.get("temps_moyen_s") or secondes
-        m["temps_moyen_s"] = round((ancien * n + secondes) / (n + 1), 1) if n else round(secondes, 1)
+    """Moyenne du temps (et pic de VRAM s'il est connu) après un travail réussi, rangée dans mesures.json.
+    La moyenne suit les 20 derniers travaux : elle s'adapte si le PC ou le modèle change."""
+    depart = tous().get(ident)
+    if depart is None:
+        return
+
+    def maj(d):
+        m = d.setdefault("modeles", {}).setdefault(ident, {})
+        n = int(m.get("mesures", depart.get("mesures") or 0) or 0)
+        ancien = m.get("temps_moyen_s") or depart.get("temps_moyen_s") or secondes
+        poids = min(n, 19)
+        m["temps_moyen_s"] = round((ancien * poids + secondes) / (poids + 1), 1) if n else round(secondes, 1)
         m["mesures"] = n + 1
         if vram_go is not None:
-            m["vram_go"] = round(max(vram_go, m.get("vram_go") or 0), 1)
-        tmp = FICHIER + ".tmp"
-        json.dump(d, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        os.replace(tmp, FICHIER)
+            m["vram_go"] = round(max(vram_go, m.get("vram_go") or depart.get("vram_go") or 0), 1)
+    modifier_json(MESURES, {}, maj)
+    with _verrou:
+        _cache["mesures"] = None  # relues au prochain appel
