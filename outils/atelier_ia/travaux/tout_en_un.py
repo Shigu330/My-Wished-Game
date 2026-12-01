@@ -6,12 +6,13 @@
    -> icône -> carte (nom et description proposés) ;
 3) le résultat est UN sujet de la Galerie (catalogue 3D du projet, clé 3d:<ident>) avec sa page /tout_en_un/<ident>.
 « Refaire seulement cette étape » = une nouvelle demande tout_en_un avec params {reprendre: <ident>, etapes: [...]}."""
-import json
 import os
+import re
 import shutil
 
 from noyau import file, projets, registre
-from noyau.outils import IMAGES, horodate, lire_json
+from noyau.outils import dans, horodate, lire_json
+from noyau.stockage import ecrire_json, modifier_json
 from . import audio, image as travail_image, modele3d
 
 NATURES = {"humain": "humain / humanoïde", "animal": "animal / créature", "elementaire": "élémentaire / magique",
@@ -25,8 +26,18 @@ ELEMENTS_EN = {"feu": "fire, embers and flames", "eau": "water, flowing droplets
                "vent": "wind, swirling air", "foudre": "lightning, crackling sparks", "flore": "leaves, vines and flowers",
                "faune": "wild fur and feathers", "glace": "ice and frost", "ombre": "shadow and dark mist",
                "lumiere": "radiant light"}
-ETAPES = ("prompt", "image", "3d", "squelette", "finition", "sons", "icone", "carte")
+FEMININ = ("forgeronne", "naine", "guerrière", "reine", "prêtresse", "fille", "femme", "sorcière", "chasseuse",
+           "marchande", "gardienne", "paysanne", "soldate", "archère", "magicienne", "herboriste âgée", "vieille")
+
+
+def est_feminin(description):
+    """Vrai si la description parle d'une femme : son article en tête (« une … ») ou un mot féminin entier.
+    Un « une » au milieu de la phrase (« un forgeron avec une hache ») ne compte pas."""
+    d = (description or "").lower().strip()
+    return d.startswith("une ") or bool(re.search(r"\b(" + "|".join(FEMININ) + r")s?\b", d))
+ETAPES = ("prompt", "image", "3d", "parties", "squelette", "finition", "sons", "icone", "carte")
 NOMS_ETAPES = {"prompt": "Prompt", "image": "Image de référence", "3d": "Modèle 3D texturé",
+               "parties": "Parties (yeux, sabots, bois…)",
                "squelette": "Squelette et animations", "finition": "Finition jeu (polygones, LOD, textures)", "sons": "Sons", "icone": "Icône", "carte": "Carte (nom et texte)"}
 
 
@@ -44,19 +55,35 @@ def _squelette(nature, mouvement, taille):
     return "", "ce déplacement n'a pas encore de squelette — modèle statique"
 
 
-def _sons(nature, mouvement, element, description):
+def _sons(nature, mouvement, element, description, taille="moyen"):
+    """Sons proposés selon la NATURE (règle de jonathan) : un humain a une VOIX (sons vocaux sans paroles), un animal
+    ou une créature a un CRI (et un cri d'attaque), un objet inanimé a un BRUITAGE (SFX), une plante ou un
+    élémentaire a une AMBIANCE. Prompts en anglais court, à la manière conseillée par Stable Audio Open
+    (« The sound of … ») ; la description française reste entre parenthèses pour garder le sujet."""
     el = ELEMENTS_EN.get(element, "")
+    gros = {"petit": "small", "moyen": "medium-sized", "grand": "large", "gigantesque": "huge"}.get(taille, "")
+    sujet = f"({description})" if description else ""
     if nature == "humain":
-        return [{"nom": "voix", "prompt": f"short non-verbal human vocal sound, effort grunt and breath, no words, "
-                                          f"game character, {description}", "duree": 1.5}]
-    if nature == "animal":
-        return [{"nom": "cri", "prompt": f"animal call of {description}, natural creature vocalization", "duree": 2.0},
-                {"nom": "cri_attaque", "prompt": f"aggressive attack roar of {description}, short and fierce", "duree": 1.5}]
+        femme = est_feminin(description)
+        qui = "a woman" if femme else "a man"
+        return [{"nom": "voix_effort", "prompt": f"The sound of {qui} making a short effort grunt and breath, "
+                                                 f"non-verbal, no words, game character voice {sujet}", "duree": 1.5},
+                {"nom": "voix_douleur", "prompt": f"The sound of {qui} making a short pained exclamation, non-verbal, "
+                                                  f"no words {sujet}", "duree": 1.2}]
+    if nature == "animal" or (nature == "elementaire" and mouvement != "immobile"):
+        bete = "bird" if mouvement == "volant" else "creature"
+        cri = "screech" if mouvement == "volant" else "call"
+        attaque = "fierce screech" if mouvement == "volant" else "aggressive growl and roar"
+        el_txt = f", with {el}" if el and nature == "elementaire" else ""
+        return [{"nom": "cri", "prompt": f"The {cri} of a {gros} wild {bete}{el_txt}, natural animal vocalization {sujet}",
+                 "duree": 2.0},
+                {"nom": "cri_attaque", "prompt": f"The {attaque} of a {gros} wild {bete} attacking, short {sujet}",
+                 "duree": 1.5}]
     if nature == "objet":
-        return [{"nom": "effet", "prompt": f"sound effect of {description} being used or moved, foley", "duree": 2.0}]
-    return [{"nom": "ambiance", "prompt": f"magical ambience of {el or description}, soft elemental hum, loopable",
-             "duree": 6.0}]
-
+        return [{"nom": "bruitage", "prompt": f"The sound of an object being picked up, moved and set down, foley "
+                                              f"sound effect {sujet}", "duree": 2.0}]
+    return [{"nom": "ambiance", "prompt": f"Soft magical ambience of {el or 'rustling leaves and gentle wind'}, "
+                                          f"calm elemental hum, loopable {sujet}", "duree": 6.0}]
 
 def choisir(criteres):
     """Plan proposé (modifiable avant le lancement) à partir des critères du formulaire."""
@@ -71,7 +98,7 @@ def choisir(criteres):
     return {"criteres": {"nature": nature, "mouvement": mouvement, "taille": taille, "element": element,
                          "etage": criteres.get("etage", ""), "description": desc},
             "etapes": etapes, "squelette": sq, "raison_squelette": raison, "animations": bool(sq),
-            "sons": _sons(nature, mouvement, element, desc), "categorie": categorie,
+            "sons": _sons(nature, mouvement, element, desc, taille), "categorie": categorie,
             "hauteur": TAILLES.get(taille, ("", 1.0))[1],
             "modele_image": registre.recommande("image"), "modele_3d": registre.recommande("modele3d"),
             "modele_squelette": registre.recommande("squelette"), "modele_son": registre.recommande("bruitage"),
@@ -87,13 +114,43 @@ def estimer(etapes, n_sons=1):
     return round(sum(t.get(e, 30) for e in etapes) + 90)  # + miniatures et chargements
 
 
+
+
+def categorie_prompt(c):
+    """Modèle de prompt selon les critères : humain, volant, objet/décor, ou créature (quadrupède par défaut)."""
+    if c.get("nature") == "humain":
+        return "humain"
+    if c.get("nature") in ("objet",):
+        return "objet"
+    if c.get("nature") == "plante" or c.get("mouvement") == "immobile":
+        return "decor"
+    if c.get("mouvement") == "volant":
+        return "volant"
+    return "creature"
+
+
 def prompt_de(plan, p):
-    c = plan["criteres"]
+    """Prompt de l'image de base d'un Tout-en-un (voir assembler)."""
+    return assembler(p, plan["criteres"])
+
+
+def assembler(p, c, categorie=None):
+    """LE prompt assemblé (site, API, CLI, Claude) : description (+ précision anglaise), détails des parties, taille,
+    élément, alignement, puis le modèle de la catégorie (pose, détails, style, fond et lumière, tous en blocs).
+    Ordre conseillé par les guides des modèles : le sujet d'abord, le style ensuite."""
     pr = projets.prompts(p)
-    el = ELEMENTS_EN.get(c.get("element", ""), "")
+    desc = c["description"].strip()
+    indices = []
+    if c.get("nature") == "humain" and est_feminin(desc):
+        indices.append("female character, a woman")  # Qwen comprend mal le féminin en français
     taille = {"petit": "small", "moyen": "", "grand": "large", "gigantesque": "huge towering"}.get(c.get("taille"), "")
-    corps = ", ".join(x for x in (c["description"], taille, (el + " elemental details") if el else "") if x)
-    return corps + ", " + pr.get(plan["categorie"], pr.get("creature", ""))
+    el = (pr.get("elements") or {}).get(c.get("element", "")) or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
+                                                                  ELEMENTS_EN[c["element"]] + " elemental details")
+    ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
+    parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
+    corps = ", ".join(x for x in [desc] + indices + [parties, taille, el, ali] if x)
+    modele = pr.get(categorie or categorie_prompt(c)) or pr.get("creature", "")
+    return corps + ", " + modele
 
 
 def _carte(plan, ident):
@@ -120,6 +177,134 @@ def _carte(plan, ident):
     return {"nom": nom, "texte": texte, "propose": True, "ident": ident}
 
 
+OISEAUX = ("aigle", "milan", "martinet", "heron", "chouette", "haute_aile", "rafale")
+
+
+def criteres_de(element):
+    """Critères devinés pour un élément existant de la Galerie (modifiables avant le lancement)."""
+    cle = element.get("cle", "")
+    nom = cle.split(":", 1)[-1]
+    type_ = element.get("type", "")
+    objet = type_ in ("décor", "sol") or element.get("categorie") == "decor"
+    vole = any(o in nom for o in OISEAUX)
+    h = float(element.get("hauteur") or 1.0)
+    elem = next((e for e in ELEMENTS if e and nom.endswith("_" + e)), "")
+    return {"description": (element.get("titre") or nom).replace("_", " "),
+            "nature": "objet" if objet else "animal", "taille": "petit" if h < 0.5 else "moyen" if h < 1.2 else
+            "grand" if h < 2.5 else "gigantesque", "mouvement": "immobile" if objet else "volant" if vole else "quadrupede",
+            "element": elem, "etage": str(element.get("etage") or "")}
+
+
+def preparer_depuis(p, element, glb, reference="", prompt="", anime=False, source=""):
+    """Prépare un sujet Tout-en-un à partir d'un modèle existant (Galerie ou jeu, toujours COPIÉ) : les étapes déjà
+    faites sont notées « gardées » ; rend (ident, plan, faites). Les étapes à lancer passent ensuite par une reprise."""
+    crit = criteres_de(element)
+    plan = choisir(crit)
+    ident = f"tout_{horodate()}"
+    d = os.path.join(p["resultats"], "tout_en_un", ident)
+    os.makedirs(d, exist_ok=True)
+    etapes = {}
+    if prompt:
+        etapes["prompt"] = {"prompt": prompt, "garde": True}
+    if reference and os.path.exists(reference):
+        shutil.copy(reference, os.path.join(d, "reference.png"))
+        etapes["image"] = {"reference": os.path.join(d, "reference.png"), "garde": True}
+    dst = os.path.join(d, "modele_anime.glb" if anime else "modele.glb")
+    shutil.copy(glb, dst)
+    etapes["3d"] = {"glb": dst, "chaine": "existant (" + (source or os.path.basename(glb)) + ")", "garde": True}
+    if anime:
+        etapes["squelette"] = {"glb": dst, "squelette": "existant", "garde": True}
+        plan["squelette"] = plan.get("squelette") or "existant"
+    plan["comparer"] = element.get("comparer") or element.get("actuel_nom", "")
+    res = {"ident": ident, "plan": plan, "etapes": etapes, "projet": p["id"], "source": source or element.get("cle", "")}
+    ecrire_json(os.path.join(d, "resultat.json"), res)
+    return ident, plan, list(etapes)
+
+
+def glb_final(etapes):
+    """Le modèle à montrer d'un sujet : fini pour le jeu, sinon animé, sinon la forme brute."""
+    for e in ("finition", "squelette", "3d"):
+        brique = etapes.get(e) or {}
+        if brique.get("glb") and not brique.get("perime"):
+            return brique["glb"]
+    return etapes.get("3d", {}).get("glb")
+
+
+def est_anime(etapes):
+    """Vrai si le modèle final porte un squelette à jour (une finition à jour est bâtie dessus)."""
+    sq = etapes.get("squelette") or {}
+    return bool(sq.get("glb")) and not sq.get("perime")
+
+
+# Ce qui dépend de quoi : refaire une brique rend « périmées » celles bâties dessus (nouvelle image -> nouvelle 3D
+# -> nouveau squelette -> nouvelle finition).
+SUITE = {"prompt": ["image", "3d", "parties", "squelette", "finition", "icone"],
+         "image": ["3d", "parties", "squelette", "finition", "icone"],
+         "3d": ["parties", "squelette", "finition"], "parties": ["finition"], "squelette": ["finition"]}
+
+
+def marquer_perimes(r, refaites):
+    """Dans resultat.json : les briques qui dépendent d'une brique refaite, et qui n'ont pas été refaites avec elle,
+    sont marquées « périmées » (la page le montre, et le modèle final ne les prend plus)."""
+    refaites = list(refaites)
+    for e in refaites:
+        for suivante in SUITE.get(e, []):
+            brique = r.get("etapes", {}).get(suivante)
+            if suivante not in refaites and isinstance(brique, dict) and not brique.get("saute"):
+                brique["perime"] = f"bâtie sur l'ancienne version de « {NOMS_ETAPES.get(e, e)} » : à refaire"
+
+
+def _archiver(d, e, numero, brique, date):
+    """Copie les fichiers d'une brique dans versions\\<brique>_<n>\\ et rend sa fiche d'archive (chemins des copies,
+    et où chaque fichier était, pour pouvoir le remettre en place)."""
+    dv = os.path.join(d, "versions", f"{e}_{numero}")
+    os.makedirs(dv, exist_ok=True)
+    origines = {}
+
+    def copier(x):
+        if isinstance(x, str) and os.path.isfile(x) and dans(x, d):
+            dst = os.path.join(dv, os.path.basename(x))
+            if os.path.abspath(x) != os.path.abspath(dst):
+                shutil.copy(x, dst)
+            if not dans(x, os.path.join(d, "versions")):
+                origines[os.path.basename(x)] = os.path.relpath(x, d)
+            return dst
+        if isinstance(x, dict):
+            return {k: copier(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [copier(v) for v in x]
+        return x
+    fiche = copier({k: v for k, v in brique.items() if k not in ("date", "_origines", "perime")})
+    return dict(fiche, date=date, _origines=dict(brique.get("_origines") or {}, **origines))
+
+
+def remettre_version(d, r, e, n):
+    """Remet la version n d'une brique : ses fichiers reprennent leur place (c'est là que les briques suivantes les
+    lisent), et la version qu'elle remplace est archivée avec ses fichiers. À appeler dans modifier_json."""
+    vs = r.get("versions", {}).get(e, [])
+    if not 1 <= n <= len(vs):
+        raise ValueError("version inconnue")
+    choisie = vs[n - 1]
+    actuelle = r.setdefault("etapes", {}).get(e)
+    if actuelle:
+        vs.append(_archiver(d, e, len(vs) + 1, actuelle, "remplacée " + horodate()))
+    origines = choisie.get("_origines") or {}
+
+    def replacer(x):
+        if isinstance(x, str) and os.path.isfile(x) and dans(x, os.path.join(d, "versions")):
+            dst = os.path.join(d, origines.get(os.path.basename(x), os.path.basename(x)))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy(x, dst)
+            return dst
+        if isinstance(x, dict):
+            return {k: replacer(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [replacer(v) for v in x]
+        return x
+    r["etapes"][e] = replacer({k: v for k, v in choisie.items() if k not in ("date", "_origines")})
+    marquer_perimes(r, [e])
+
+
 def faire(t, p):
     q = t["params"]
     reprise = q.get("reprendre")
@@ -129,97 +314,184 @@ def faire(t, p):
         if res is None:
             raise ValueError(f"sujet Tout-en-un introuvable : {reprise}")
         plan = res["plan"]
-        plan.update({k: v for k, v in q.get("plan_modifie", {}).items()})
+        modif = q.get("plan_modifie", {})
+        plan.update({k: v for k, v in modif.items()})
+        if "criteres" in modif and "prompt" not in modif:
+            plan.pop("prompt", None)  # critères changés : le prompt est réassemblé, l'ancien texte ne prime plus
         # Refaire une étape refait aussi celles qui en dépendent (nouvelle image -> nouvelle 3D -> nouveau rig).
-        suite = {"prompt": ["image", "3d", "squelette", "finition"], "image": ["3d", "squelette", "finition"],
-                 "3d": ["squelette", "finition"], "squelette": ["finition"]}
+        # « refaire la suite » (par défaut) : aussi les briques qui dépendent de celle-ci ; sinon, la brique seule.
+        suite = SUITE
         voulues = set(q.get("etapes") or [])
-        for e in list(voulues):
-            voulues |= set(suite.get(e, []))
+        if "prompt" in voulues and (modif.get("prompt") or "").strip():
+            voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
+        if q.get("suite", True):
+            for e in list(voulues):
+                voulues |= set(suite.get(e, []))
+        if "3d" in voulues and plan.get("squelette") == "existant":
+            # Le squelette d'origine était posé sur l'ancienne forme : il ne va pas sur la nouvelle.
+            plan["squelette"] = ""
+            plan["raison_squelette"] = ("squelette d'origine retiré : la forme 3D a été refaite ; choisis un squelette "
+                                        "pour l'animer")
+            voulues.add("squelette")
+        if "parties" in voulues and not ("parties" in res.get("etapes", {}) or "parties" in (q.get("etapes") or [])):
+            voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
+        retirer_squelette = "squelette" in voulues and not plan.get("squelette")
         etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
+        if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
+                and "finition" not in etapes:
+            etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os
         ident = reprise
     else:
+        retirer_squelette = False
         plan = q["plan"]
-        etapes, ident = plan["etapes"], q.get("ident") or f"tout_{horodate()}"
+        etapes = [e for e in ETAPES if e in plan["etapes"]]  # toujours dans l'ordre des briques
+        ident = file.etape(t, "ident", lambda: q.get("ident") or f"tout_{horodate()}")
         d = os.path.join(p["resultats"], "tout_en_un", ident)
         os.makedirs(d, exist_ok=True)
-        res = {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
+        # Reprise après un arrêt de l'Atelier : les étapes déjà faites sont dans resultat.json, on les garde.
+        res = (lire_json(os.path.join(d, "resultat.json"), None) if t.get("reprises") else None) or \
+            {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
     res.setdefault("etapes", {})
     n = len(etapes)
+    fichier = os.path.join(d, "resultat.json")
+    ref = os.path.join(d, "reference.png")
+
+    def ecrire(changer):
+        """Change resultat.json en le relisant juste avant (la page peut y écrire pendant le travail : nom de la
+        carte, version remise) ; `res` suit le fichier."""
+        nouveau = modifier_json(fichier, res, changer)
+        if nouveau is not res:
+            res.clear()
+            res.update(nouveau)
+        res.setdefault("etapes", {})
 
     def fait(e, quoi):
-        res["etapes"][e] = quoi
-        json.dump(res, open(os.path.join(d, "resultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ecrire(lambda r: r.setdefault("etapes", {}).__setitem__(e, quoi))
 
-    for k, e in enumerate(etapes):
-        file.progresser(t, f"{k + 1}/{n} · {NOMS_ETAPES.get(e, e)}", k / max(n, 1))
+    def archiver(e):
+        """Avant de refaire une brique : sa version actuelle (fichiers compris) part dans versions\\<brique>_<n>\\."""
+        def ranger(r):
+            ancien = r.get("etapes", {}).get(e)
+            if not ancien:
+                return
+            vs = r.setdefault("versions", {}).setdefault(e, [])
+            vs.append(_archiver(d, e, len(vs) + 1, ancien, horodate()))
+        ecrire(ranger)
+
+    if retirer_squelette and "squelette" in res["etapes"]:
+        # Squelette retiré : sa brique est archivée puis enlevée, pour que la finition et la Galerie ne reprennent
+        # pas l'ancien modèle animé.
+        def retirer():
+            archiver("squelette")
+            ecrire(lambda r: r["etapes"].__setitem__("squelette", {"saute": plan.get("raison_squelette") or "squelette retiré"}))
+            return True
+        file.etape(t, "retrait:squelette", retirer)
+
+    # Une seule graine pour tout le sujet (image, sons, icône) : celle de la demande, sinon celle du plan, sinon 7.
+    graine = plan["graine"] = int(q.get("graine", plan.get("graine", 7)))
+    ecrire(lambda r: r.update(plan=plan))  # le plan (retouché ou nouveau) est noté avant de commencer
+
+    def executer(e):
         if e == "prompt":
             fait(e, {"prompt": plan.get("prompt") or prompt_de(plan, p)})
         elif e == "image":
             pr = res["etapes"].get("prompt", {}).get("prompt") or prompt_de(plan, p)
-            img = travail_image.generer(plan["modele_image"], pr, projets.prompts(p).get("negatif_3d", ""), 1024, 1024,
-                                        int(q.get("graine", plan.get("graine", 7))))
-            img.save(os.path.join(d, "reference.png"))
-            fait(e, {"reference": os.path.join(d, "reference.png"), "modele": plan["modele_image"]})
+            modele = registre.verifier("image", plan.get("modele_image"))
+            img = travail_image.generer(modele, pr, projets.prompts(p).get("negatif_3d", ""), 1024, 1024, graine)
+            img.save(ref)
+            fait(e, {"reference": ref, "modele": modele, "graine": graine})
         elif e == "3d":
-            IMAGES.arreter()
-            moteur = registre.entree(registre.verifier("modele3d", plan["modele_3d"]))["moteur"]
-            glb, nom = modele3d.forme(moteur, os.path.join(d, "reference.png"), d)
-            fait(e, {"glb": glb, "chaine": nom, "modele": plan["modele_3d"]})
+            if not os.path.exists(ref):
+                raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
+            modele = registre.verifier("modele3d", plan.get("modele_3d"))
+            glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
+            fait(e, {"glb": glb, "chaine": nom, "modele": modele})
+        elif e == "parties":
+            fait(e, modele3d.decouper(res["etapes"]["3d"]["glb"], d, plan, ref))
         elif e == "squelette":
-            if not plan.get("squelette"):
+            if plan.get("squelette") == "existant":
+                fait(e, dict(res["etapes"].get("squelette", {}),
+                             note="squelette d'origine gardé : choisis un squelette pour le refaire"))
+            elif not plan.get("squelette"):
                 fait(e, {"saute": plan.get("raison_squelette", "pas de squelette")})
-                continue
-            rig = os.path.join(d, "modele_anime.glb")
-            modele3d.riguer(res["etapes"]["3d"]["glb"], plan["squelette"], rig,
-                            registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"])
-            fait(e, {"glb": rig, "squelette": plan["squelette"]})
+            else:
+                rig = os.path.join(d, "modele_anime.glb")
+                modele3d.riguer(res["etapes"]["3d"]["glb"], plan["squelette"], rig,
+                                registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"])
+                fait(e, {"glb": rig, "squelette": plan["squelette"]})
         elif e == "finition":
-            src = res["etapes"].get("squelette", {}).get("glb") or res["etapes"]["3d"]["glb"]
-            cat = "decor" if plan["categorie"] == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
-                                                               else "creature")
+            src = res["etapes"]["squelette"]["glb"] if est_anime(res["etapes"]) else res["etapes"]["3d"]["glb"]
+            cat = "decor" if plan.get("categorie") == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
+                                                                    else "creature")
             glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""))
             fait(e, {"glb": glb_jeu, "hd": src, "rapport": rapport.get("apres", {}),
                      "avant": rapport.get("avant", {}).get("triangles")})
         elif e == "sons":
-            IMAGES.arreter()
+            seuls = set(q.get("sons_seuls") or [])  # refaire un seul son : les autres sont gardés
+            anciens = {s["nom"]: s for s in res["etapes"].get("sons", {}).get("sons", [])}
             sons = []
-            for s in plan.get("sons", []):
+            for rang, s in enumerate(plan.get("sons", [])):
+                if seuls and s["nom"] not in seuls and s["nom"] in anciens:
+                    sons.append(anciens[s["nom"]])
+                    continue
                 tt = {"params": {"description": s["prompt"], "prompt_brut": s["prompt"], "duree": s.get("duree", 2),
-                                 "graine": 7}, "modele": plan.get("modele_son") or "stable_audio_open"}
+                                 "graine": graine + rang},
+                      "modele": registre.verifier("bruitage", plan.get("modele_son"))}
                 r, _ = audio.faire_bruitage(tt, p)
                 dst = os.path.join(d, f"son_{s['nom']}.wav")
                 shutil.copy(r["son"], dst)
-                sons.append({"nom": s["nom"], "fichier": dst, "prompt": s["prompt"]})
+                sons.append({"nom": s["nom"], "fichier": dst, "prompt": s["prompt"], "graine": graine + rang})
             fait(e, {"sons": sons})
         elif e == "icone":
             c = plan["criteres"]
-            pr = (f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
-                  + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
-            img = travail_image.generer(plan.get("modele_icone") or registre.recommande("image"), pr, "", 1024, 1024, 7)
+            pr = plan.get("prompt_icone") or (
+                f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
+                + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
+            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone")), pr, "", 1024, 1024, graine)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))
-            fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr})
+            fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})
         elif e == "carte":
             fait(e, _carte(plan, ident))
+        return True
+
+    try:
+        for k, e in enumerate(etapes):
+            file.progresser(t, f"{k + 1}/{n} · {NOMS_ETAPES.get(e, e)}", k / max(n, 1))
+            if reprise:
+                file.etape(t, "archive:" + e, lambda e=e: archiver(e) or True)
+            file.etape(t, "brique:" + e, lambda e=e: executer(e))
+    except Exception as erreur:
+        # Panne en cours de route : ce qui est déjà fait reste trouvable (page du sujet), et « atelier.py relancer »
+        # reprendra à la brique en panne.
+        erreur.resultat = {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}",
+                           "partiel": True}
+        raise
+    if reprise:
+        ecrire(lambda r: marquer_perimes(r, etapes))
     # Sujet de la Galerie : le .glb final (animé s'il y a un squelette) au catalogue 3D du projet.
-    glb = (res["etapes"].get("finition", {}).get("glb") or res["etapes"].get("squelette", {}).get("glb")
-           or res["etapes"].get("3d", {}).get("glb"))
+    file.progresser(t, "miniatures et Galerie", 0.97)
+    glb = glb_final(res["etapes"])
     if glb and os.path.exists(glb):
         mini = modele3d.miniature(glb, os.path.join(d, "vues"))
         c = plan["criteres"]
-        modele3d.au_catalogue(p, ident, glb, {"categorie": plan["categorie"], "hauteur": plan.get("hauteur", 1.0),
+        modele3d.au_catalogue(p, ident, glb, {"categorie": plan.get("categorie"), "hauteur": plan.get("hauteur", 1.0),
                                               "description": c["description"], "comparer": plan.get("comparer", ""),
                                               "prompt_brut": res["etapes"].get("prompt", {}).get("prompt", ""),
-                                              "squelette": plan.get("squelette", ""), "graine": 7},
+                                              "squelette": plan.get("squelette", ""), "graine": graine},
                               res["etapes"].get("3d", {}).get("chaine", "") + " (Tout-en-un)",
-                              plan.get("modele_3d"), bool(plan.get("squelette")), os.path.join(d, "reference.png"))
-        cat = lire_json(p["catalogue_3d"], {})
-        if ident in cat:
-            cat[ident]["tout_en_un"] = os.path.join(d, "resultat.json")
-            json.dump(cat, open(p["catalogue_3d"], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        res["miniature"] = mini
-    res["fini"] = True
-    json.dump(res, open(os.path.join(d, "resultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return {"dossier": d, "resultat": os.path.join(d, "resultat.json"), "page": f"/tout_en_un/{ident}?projet={p['id']}",
-            "cle": "3d:" + ident, "glb": glb}, f"{n} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
+                              plan.get("modele_3d"), est_anime(res["etapes"]), ref, tout_en_un=fichier)
+        ecrire(lambda r: r.update(miniature=mini))
+    ecrire(lambda r: r.update(fini=True))
+    # Un sujet déjà validé dont on refait des briques n'est plus celui que jonathan a validé : il repasse « à juger »
+    # (son historique garde l'ancien avis). Une seule fois par demande, même après une reprise.
+    cle = "3d:" + ident
+    if reprise and etapes and projets.validation(p).get(cle, {}).get("statut") == "validé":
+        file.etape(t, "rejuger", lambda: projets.valider(
+            p, cle, "à juger", "refait après validation (" + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
+            + ") : à rejuger", "Atelier") and True)
+    return {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}",
+            "cle": "3d:" + ident, "glb": glb, "reference": ref if os.path.exists(ref) else "",
+            "sons": [s["fichier"] for s in res["etapes"].get("sons", {}).get("sons", [])],
+            "icone": res["etapes"].get("icone", {}).get("icone", "")}, \
+        f"{n} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)

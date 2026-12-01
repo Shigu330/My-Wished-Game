@@ -1,38 +1,56 @@
 """API locale JSON de l'Atelier (même serveur que la page, http://127.0.0.1:7860/api/…). Les sessions Claude et
 les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par elle : une seule file pour tout.
 
-  GET    /api/sante                         l'Atelier répond ; nombre de demandes en attente
+  GET    /api/journal?lignes=300            journal du serveur + derniers travaux en échec
+  GET    /api/sante                         l'Atelier répond ; file, carte, simulation (ne compte pas comme activité)
+  GET    /api/materiel                      carte graphique, mémoire, taux d'occupation de la carte
   GET    /api/projets                       projets (Pacte de Cendre par défaut, Essais libres, …)
   POST   /api/projets                       {nom, description}            -> nouveau projet
   GET    /api/modeles?type=image            registre des modèles (recommandé en premier)
   POST   /api/demandes                      une demande (voir plus bas)   -> {id} ou {comparaison, ids}
+  POST   /api/apercu                        le prompt final qu'une demande utiliserait (rien n'est lancé)
   POST   /api/tout_en_un/plan               {criteres}                    -> plan proposé (rien n'est lancé)
   GET    /api/file?projet=…                 état de la file (en cours, en attente avec fin estimée, terminées)
-  GET    /api/demandes/<id>                 avancement (etat, etape, progression) et chemins des résultats
-  DELETE /api/demandes/<id>                 annule une demande en attente
+  GET    /api/suivi?depuis=<version>&projet=…&attente=25
+                                            suivi en direct : répond dès que la file change (ou après `attente` s)
+  GET    /api/demandes/<id>                 avancement (etat, etape, progression), contrôle et chemins des résultats
+  GET    /api/demandes/<id>/journal?depuis=0  journal complet de la demande (programmes lancés, erreurs)
+  POST   /api/demandes/<id>/relancer        relance une demande en échec ou annulée (étapes faites gardées)
+  DELETE /api/demandes/<id>                 annule une demande en attente OU en cours (son programme est arrêté)
+  POST   /api/lots                          {demandes: […], projet, origine, titre} -> {lot, ids} (tout ou rien)
+  GET    /api/lots/<lot>                    bilan du lot : compteurs, alertes, demandes, clés de Galerie
+  DELETE /api/lots/<lot>                    annule tout ce qui reste du lot
   GET    /api/comparaisons/<groupe>         les résultats côte à côte d'une comparaison
   POST   /api/comparaisons/<groupe>/garder  {id}                          -> validé ; les autres : rejetés
   GET    /api/galerie?projet&type&statut&texte&etage&outil
-  GET    /api/validation?projet&statut      choix et notes de jonathan
-  POST   /api/validation                    {projet, cle, statut, note}
+  GET    /api/validation?projet&statut      choix et notes de jonathan (avec l'historique de chaque élément)
+  POST   /api/validation                    {projet, cle, statut, note, auteur}
   GET    /api/prompts?projet=…   PUT /api/prompts?projet=…  {cle: texte, …}
+  POST   /api/arret                         {mode: "apres" | "maintenant" | "annuler", redemarrer: false}
 
 Demande : {"type": "image|sol|modele3d|squelette|musique|bruitage|tout_en_un", "projet": "pacte_de_cendre",
            "modele": "spar3d" (facultatif : le recommandé sinon), "comparer": ["spar3d", "triposg"] (facultatif),
            "origine": "Claude" (défaut pour l'API), "titre": "…", "params": {…}}
 Pour tout_en_un : "criteres": {nature, mouvement, taille, element, etage, description} ; "plan" facultatif (sinon
-le plan proposé par les critères, éventuellement retouché par "plan_modifie")."""
+le plan proposé par les critères, éventuellement retouché par "plan_modifie").
+
+Erreurs : 400 avec {"detail": "explication en français"} pour une demande mal formée, 404 pour un identifiant
+inconnu, 409 pour une annulation impossible."""
+import os
 import random
+import re
 import time
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
-from noyau import file, projets, registre
+from noyau import file, journal, materiel, projets, registre, simulation
+from noyau.stockage import modifier_json
+from travaux import image as t_image
 from travaux import tout_en_un
 from . import galerie
 
 routeur = APIRouter(prefix="/api")
-ACTIVITE = {"t": time.time()}
+ACTIVITE = {"t": time.time()}  # dernière requête d'une page ou d'un script (web/__init__.py la met à jour)
 
 PARAMS_DEFAUT = {
     "image": {"description": "", "format": "carre", "nombre": 1, "eviter": ""},
@@ -42,21 +60,106 @@ PARAMS_DEFAUT = {
     "musique": {"description": "", "ambiance": "", "duree": 60, "bouclable": True},
     "bruitage": {"description": "", "duree": 2.0},
 }
+BORNES = {"nombre": (1, 4), "duree": (0.5, 240.0), "hauteur": (0.01, 50.0)}  # garde-fous des demandes
 
 
 def _toucher():
     ACTIVITE["t"] = time.time()
 
 
-def creer_demande(d, origine_defaut="Claude"):
-    """Valide et ajoute une demande (utilisé par l'API et par les onglets)."""
+CATEGORIES = ("creature", "humain", "volant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
+
+
+def prompt_final(d, params, p):
+    """Prompt complet assemblé par l'Atelier à partir du sujet, de la catégorie et des critères (mêmes blocs que le
+    site). Rend (prompt, negatif) ; prompt vide = le travail l'assemble lui-même (sols, sons)."""
     type_ = d.get("type")
+    crit = dict(d.get("criteres") or {})
+    crit.setdefault("description", params.get("description", ""))
+    cat = d.get("categorie") or params.get("categorie")
+    if cat and cat not in CATEGORIES:
+        raise ValueError(f"catégorie inconnue : {cat} (catégories : {', '.join(CATEGORIES)})")
+    pr = projets.prompts(p)
+    if type_ in ("image", "modele3d"):
+        if not cat and not d.get("criteres") and type_ == "image":
+            from travaux import image as t_image
+            return t_image.prompt_image(p, crit["description"], params.get("format", "carre")), pr.get("negatif_image", "")
+        return tout_en_un.assembler(p, crit, cat), pr.get("negatif_3d" if type_ == "modele3d" else "negatif_image", "")
+    if type_ == "tout_en_un":
+        return tout_en_un.assembler(p, crit), pr.get("negatif_3d", "")
+    if type_ == "sol":
+        from travaux import image as t_image
+        return t_image.prompt_sol(p, crit["description"], params.get("palette", ""), params.get("froid", False)), ""
+    return params.get("prompt_brut") or crit["description"], ""
+
+
+async def corps_json(req: Request):
+    """Corps JSON de la requête. Il est lu ici, à part, pour que les routes qui écrivent restent des fonctions
+    ordinaires : le serveur les fait alors tourner hors de sa boucle, et une écriture un peu longue (gros fichier,
+    antivirus qui tient un fichier, Blender) ne fige ni les pages ni le suivi en direct."""
+    try:
+        return await req.json()
+    except ValueError:
+        raise ValueError("le corps de la requête doit être du JSON")
+
+
+def _objet(d, quoi="la demande"):
+    if not isinstance(d, dict):
+        raise ValueError(f"{quoi} doit être un objet JSON {{…}}")
+    return d
+
+
+def _verifier_fichier(genre, chemin):
+    """Refuse tout de suite (et pas après une attente dans la file) un fichier absent ou qui n'est pas ce qu'il dit."""
+    if not os.path.isfile(chemin):
+        raise ValueError(f"{genre} : fichier introuvable sur le PC de l'Atelier ({chemin})")
+    if genre == "glb":
+        with open(chemin, "rb") as f:
+            if f.read(4) != b"glTF":
+                raise ValueError(f"glb : ce fichier n'est pas un modèle .glb ({chemin})")
+    else:
+        from PIL import Image
+        try:
+            with Image.open(chemin) as im:
+                im.verify()
+        except Exception:
+            raise ValueError(f"image : ce fichier n'est pas une image lisible ({chemin})")
+
+
+def creer_demande(d, origine_defaut="Claude", lot=None):
+    """Valide et ajoute une demande (utilisé par l'API et par les onglets).
+    Règle : hors de la page (Claude, lots, nuit), un prompt brut est REFUSÉ, sauf avec "brut": true (noté dans
+    l'historique). On envoie le sujet, la catégorie et les critères : l'Atelier assemble le prompt avec ses blocs."""
+    d = _objet(d)
+    type_ = str(d.get("type") or "").replace("-", "_")
+    if type_ not in file.types():
+        raise ValueError(f"type inconnu : {type_ or '(vide)'} (types : {', '.join(file.types())})")
     projet = d.get("projet") or None
+    p = projets.charger(projet)  # projet inconnu : refusé tout de suite, avec la liste des projets
     origine = d.get("origine") or origine_defaut
-    params = dict(PARAMS_DEFAUT.get(type_, {}), **(d.get("params") or {}))
-    for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine"):
-        if k in d and k not in (d.get("params") or {}):
+    recus = _objet(d.get("params") or {}, "params")
+    params = dict(PARAMS_DEFAUT.get(type_, {}), **recus)
+    for k in ("description", "glb", "squelette", "duree", "format", "nombre", "image", "prompt_brut", "graine",
+              "categorie"):
+        if k in d and k not in recus:
             params[k] = d[k]
+    if not params.get("description") and isinstance(d.get("criteres"), dict) and d["criteres"].get("description"):
+        params["description"] = d["criteres"]["description"]  # le sujet peut être donné dans les critères
+    # Le sujet d'abord : sans lui, l'assemblage ne produirait que les blocs de style (une image de « rien »).
+    if type_ in ("image", "sol", "modele3d", "musique", "bruitage") and not str(
+            params.get("description") or params.get("prompt_brut") or params.get("image") or "").strip():
+        raise ValueError(f"{type_} : il faut une description (ou un prompt_brut, ou une image pour la 3D)")
+    if type_ == "image" and str(params.get("format") or "carre") not in t_image.FORMATS:
+        raise ValueError(f"format inconnu : {params['format']} (formats : {', '.join(t_image.FORMATS)})")
+    if origine != "page" and type_ in ("image", "sol", "modele3d"):
+        if params.get("prompt_brut") and not d.get("brut"):
+            raise ValueError("prompt brut refusé : envoie la description, la catégorie et les critères (l'Atelier "
+                             "assemble le prompt avec ses blocs), ou ajoute \"brut\": true (option --brut) si c'est voulu")
+        if params.get("prompt_brut"):
+            params["brut"] = True  # visible dans la file et l'historique
+        elif not params.get("image"):
+            params["prompt_brut"], neg = prompt_final(d, params, p)
+            params["prompt_assemble"] = True
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
     for k, conv in (("duree", float), ("hauteur", float), ("nombre", int), ("graine", int)):
@@ -65,39 +168,121 @@ def creer_demande(d, origine_defaut="Claude"):
                 params[k] = conv(float(params[k])) if conv is int else conv(params[k])
             except (TypeError, ValueError):
                 raise ValueError(f"{k} doit être un nombre (reçu : {params[k]!r})")
+            if k in BORNES and not BORNES[k][0] <= params[k] <= BORNES[k][1]:
+                raise ValueError(f"{k} doit être entre {BORNES[k][0]} et {BORNES[k][1]} (reçu : {params[k]})")
     for k in ("froid", "bouclable"):
         if isinstance(params.get(k), str):
             params[k] = params[k].lower() in ("1", "true", "oui", "vrai")
+    if params.get("ident") and not re.fullmatch(r"[\w.-]{1,80}", str(params["ident"])):
+        raise ValueError("ident : lettres, chiffres, « _ », « - » et « . » seulement (il nomme un dossier)")
+    for k in ("image", "glb"):  # fichiers donnés par leur chemin : ils doivent exister sur ce PC et être du bon type
+        if params.get(k):
+            _verifier_fichier(k, str(params[k]))
     if type_ == "tout_en_un" and d.get("reprendre"):  # « Refaire seulement cette étape »
-        return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{d['reprendre']} (refaire {', '.join(d.get('etapes') or [])})",
-                                   {"reprendre": d["reprendre"], "etapes": d.get("etapes") or [],
-                                    "graine": params["graine"], "estimation_s": 120}, projet, origine)}
+        sujet = str(d["reprendre"])
+        if not re.fullmatch(r"[\w.-]{1,80}", sujet) or not os.path.exists(
+                os.path.join(p["resultats"], "tout_en_un", sujet, "resultat.json")):
+            raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {sujet}")
+        etapes = [e for e in (d.get("etapes") or []) if e]
+        inconnues = [e for e in etapes if e not in tout_en_un.ETAPES]
+        if inconnues or not etapes:
+            raise ValueError(f"étapes à refaire : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(inconnues) or 'rien'})")
+        return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} (refaire {', '.join(etapes)})",
+                                   {"reprendre": sujet, "etapes": etapes,
+                                    "plan_modifie": _objet(d.get("plan_modifie") or {}, "plan_modifie"),
+                                    "graine": params["graine"], "suite": bool(d.get("suite", True)),
+                                    "sons_seuls": d.get("sons_seuls") or [],
+                                    "estimation_s": tout_en_un.estimer(etapes, 1)}, p["id"], origine, lot=lot)}
     if type_ == "tout_en_un":
-        plan = d.get("plan") or tout_en_un.choisir(d.get("criteres") or params.get("criteres") or {})
-        plan.update(d.get("plan_modifie") or {})
+        criteres = _objet(d.get("criteres") or params.get("criteres") or (d.get("plan") or {}).get("criteres") or {},
+                          "criteres")
+        plan = tout_en_un.choisir(criteres)  # plan complet proposé, puis ce que la demande impose
+        plan.update(_objet(d.get("plan") or {}, "plan"))
+        plan.update(_objet(d.get("plan_modifie") or {}, "plan_modifie"))
         if d.get("modele"):
-            plan["modele_3d"] = registre.verifier("modele3d", d["modele"])
-        if not plan["criteres"].get("description"):
+            plan["modele_3d"] = d["modele"]
+        for cle, genre in (("modele_image", "image"), ("modele_3d", "modele3d"), ("modele_icone", "image"),
+                           ("modele_son", "bruitage")):
+            plan[cle] = registre.verifier(genre, plan.get(cle))  # modèle inconnu ou indisponible : refusé ici
+        if not str(_objet(plan.get("criteres"), "plan.criteres").get("description") or "").strip():
             raise ValueError("Tout-en-un : la description est vide (criteres.description)")
+        inconnues = [e for e in plan.get("etapes") or [] if e not in tout_en_un.ETAPES]
+        if inconnues or not plan.get("etapes"):
+            raise ValueError(f"plan.etapes : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(map(str, inconnues)) or 'rien'})")
         params = {"plan": plan, "graine": params["graine"], "estimation_s": plan.get("estimation_s")}
+        if recus.get("ident"):
+            params["ident"] = recus["ident"]
         titre = d.get("titre") or ("Tout-en-un : " + plan["criteres"]["description"])
-        return {"id": file.ajouter("tout_en_un", titre, params, projet, origine)}
-    if type_ in ("image", "sol", "modele3d", "musique", "bruitage") and not str(params.get("description") or
-                                                                               params.get("prompt_brut") or
-                                                                               params.get("image") or "").strip():
-        raise ValueError(f"{type_} : il faut une description (ou un prompt_brut, ou une image pour la 3D)")
-    if type_ == "squelette" and not params.get("glb"):
-        raise ValueError("squelette : il faut le chemin d'un .glb (params.glb)")
+        return {"id": file.ajouter("tout_en_un", titre, params, p["id"], origine, lot=lot)}
+    if type_ == "squelette":
+        if not params.get("glb"):
+            raise ValueError("squelette : il faut le chemin d'un .glb (params.glb)")
+        from travaux import modele3d
+        connus = [v for v in modele3d.SQUELETTES.values() if v]
+        if params.get("squelette") not in connus:
+            raise ValueError(f"squelette inconnu : {params.get('squelette')} (squelettes : {', '.join(connus)})")
+    if type_ == "parties":  # PartCrafter, HoloPart, « Régénérer avec un prompt » : le moteur choisit le modèle
+        from travaux import parties_ia
+        modele = parties_ia.verifier(params, p)
+        titre = d.get("titre") or f"Parties ({params['moteur']})"
+        return {"id": file.ajouter("parties", titre, params, p["id"], origine, modele, lot=lot)}
     titre = d.get("titre") or params.get("description") or params.get("glb") or type_
     if d.get("comparer"):
-        groupe, ids = file.ajouter_comparaison(type_, titre, params, list(d["comparer"]), projet, origine)
+        modeles = d["comparer"].split(",") if isinstance(d["comparer"], str) else list(d["comparer"])
+        groupe, ids = file.ajouter_comparaison(type_, titre, params, [m.strip() for m in modeles if m.strip()],
+                                               p["id"], origine, lot)
         return {"comparaison": groupe, "ids": ids, "page": f"/comparaison/{groupe}"}
-    return {"id": file.ajouter(type_, titre, params, projet, origine, d.get("modele"))}
+    return {"id": file.ajouter(type_, titre, params, p["id"], origine, d.get("modele"), lot=lot)}
+
+
+def creer_lot(d, origine_defaut="lot"):
+    """Un lot = plusieurs demandes suivies ensemble. Tout ou rien : si une demande est refusée, celles déjà ajoutées
+    sont retirées et l'erreur dit laquelle (numéro et raison)."""
+    d = _objet(d, "le lot")
+    demandes = d.get("demandes")
+    if not isinstance(demandes, list) or not demandes:
+        raise ValueError("lot : il faut une liste « demandes » non vide")
+    lot = file.preparer_lot()  # les demandes s'ajoutent sans démarrer tant que le lot n'est pas complet
+    ids = []
+    try:
+        for k, x in enumerate(demandes):
+            x = dict(_objet(x, f"la demande n° {k + 1}"))
+            x.setdefault("projet", d.get("projet"))
+            x.setdefault("origine", d.get("origine") or origine_defaut)
+            try:
+                r = creer_demande(x, origine_defaut, lot)
+            except (ValueError, KeyError) as e:
+                raise ValueError(f"demande n° {k + 1} du lot refusée : {e}")
+            ids += r.get("ids") or [r["id"]]
+    except BaseException:
+        file.abandonner_lot(lot)
+        raise
+    file.lancer_lot(lot)
+    return {"lot": lot, "ids": ids, "nombre": len(ids)}
+
+
+def bilan_lot(lot):
+    """Où en est un lot : compteurs par état, alertes du contrôle automatique, et chaque demande en une ligne."""
+    ts = file.du_lot(lot)
+    if not ts:
+        raise HTTPException(status_code=404, detail=f"lot {lot} introuvable")
+    etats = {}
+    for t in ts:
+        etats[t["etat"]] = etats.get(t["etat"], 0) + 1
+    finis = sum(n for e, n in etats.items() if e in file.FINAUX)
+    reste = sum(file.estimation(t) for t in ts if t["etat"] not in file.FINAUX)
+    return {"lot": lot, "nombre": len(ts), "etats": etats, "termine": finis == len(ts),
+            "reussis": etats.get("fini", 0), "echecs": etats.get("échec", 0), "annules": etats.get("annulé", 0),
+            "avec_alertes": sum(1 for t in ts if (t.get("controle") or {}).get("alertes")),
+            "reste_estime_s": round(reste),
+            "demandes": [{"id": t["id"], "type": t["type"], "titre": t["titre"], "etat": t["etat"],
+                          "etape": t.get("etape", ""), "message": t.get("message", ""),
+                          "alertes": (t.get("controle") or {}).get("alertes", []), "cle_galerie": cle_resultat(t),
+                          "resultat": t.get("resultat")} for t in ts]}
 
 
 def cle_resultat(t):
     """Clé de Galerie (validation) du résultat d'une demande terminée."""
-    import os
     r = t.get("resultat") or {}
     if not isinstance(r, dict):
         return ""
@@ -118,10 +303,31 @@ def _erreur(e):
 
 @routeur.get("/sante")
 def sante():
-    _toucher()
-    return {"ok": True, "en_attente": sum(1 for t in file.etat_file() if t["etat"] == "en attente"),
-            "en_cours": next((t["id"] for t in file.etat_file() if t["etat"] == "en cours"), None),
-            "projets": [p["id"] for p in projets.lister()]}
+    """L'Atelier répond. Ne compte PAS comme une activité : un script qui surveille l'Atelier ne l'empêche pas de
+    se mettre en veille."""
+    r = file.resume()
+    dernier = (file.echecs(1) or [None])[0]
+    return {"ok": True, "simulation": simulation.active(), "en_attente": r["en_attente"],
+            "en_cours": (r["en_cours"] or [None])[0], "travaux_en_cours": r["en_cours"],
+            "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"],
+            "projets": [p["id"] for p in projets.lister()],
+            "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
+            **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
+
+
+@routeur.get("/journal")
+def api_journal(lignes: int = 300, echecs: int = 20):
+    """Journal du serveur (dernières lignes) et derniers travaux en échec : ce qu'affichait la fenêtre console."""
+    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes), "echecs": file.echecs(echecs)}
+
+
+@routeur.get("/materiel")
+def api_materiel():
+    r = file.resume()
+    return {"carte": materiel.nom_carte(), "vram_go": materiel.vram_go(), "memoire_vive_go": materiel.memoire_vive_go(),
+            "profil": materiel.profil(), "etapes_processeur": file.places_processeur(),
+            "travaux_simultanes": file.travaux_simultanes(), "occupation": r["occupation"],
+            "simulation": simulation.active()}
 
 
 @routeur.get("/projets")
@@ -132,12 +338,12 @@ def liste_projets():
 
 
 @routeur.post("/projets")
-async def nouveau_projet(req: Request):
+def nouveau_projet(req: Request, corps=Depends(corps_json)):
     _toucher()
-    d = await req.json()
-    if not (d.get("nom") or "").strip():
+    d = _objet(corps)
+    if not str(d.get("nom") or "").strip():
         _erreur("il faut un nom")
-    p = projets.creer(d["nom"].strip(), d.get("description", ""))
+    p = projets.creer(str(d["nom"]).strip()[:80], str(d.get("description", ""))[:400])
     return {"id": p["id"], "nom": p["nom"], "resultats": p["resultats"]}
 
 
@@ -148,26 +354,144 @@ def modeles(type: str = ""):
     return {k: dict(v, etiquette=registre.etiquette(k)) for k, v in m.items()}
 
 
+@routeur.post("/lots")
+def nouveau_lot(req: Request, corps=Depends(corps_json)):
+    return creer_lot(corps)
+
+
+@routeur.get("/lots/{lot}")
+def un_lot(lot: str):
+    return bilan_lot(lot)
+
+
+@routeur.delete("/lots/{lot}")
+def annuler_lot(lot: str):
+    if not file.du_lot(lot):
+        raise HTTPException(status_code=404, detail=f"lot {lot} introuvable")
+    return {"ok": True, "annulees": file.annuler_lot(lot)}
+
+
 @routeur.post("/demandes")
-async def demande(req: Request):
+def demande(req: Request, corps=Depends(corps_json)):
     _toucher()
     try:
-        return creer_demande(await req.json())
+        return creer_demande(corps)
+    except (ValueError, KeyError) as e:
+        _erreur(e)
+
+
+@routeur.post("/apercu")
+def apercu(req: Request, corps=Depends(corps_json)):
+    """Le prompt final (et le négatif) qu'une demande utiliserait, sans rien lancer."""
+    _toucher()
+    d = _objet(corps)
+    try:
+        params = dict(PARAMS_DEFAUT.get(d.get("type"), {}), **_objet(d.get("params") or {}, "params"))
+        for k in ("description", "format", "categorie"):
+            if k in d:
+                params[k] = d[k]
+        pr, neg = prompt_final(d, params, projets.charger(d.get("projet") or None))
+        return {"prompt": pr, "negatif": neg, "mots": len(pr.split())}
     except (ValueError, KeyError) as e:
         _erreur(e)
 
 
 @routeur.post("/tout_en_un/plan")
-async def plan(req: Request):
+def plan(req: Request, corps=Depends(corps_json)):
     _toucher()
-    d = await req.json()
-    return tout_en_un.choisir(d.get("criteres") or d)
+    d = _objet(corps)
+    return tout_en_un.choisir(_objet(d.get("criteres") or d, "criteres"))
+
+
+def _element(projet, cle):
+    """Élément de la Galerie (ou « jeu:<nom> » = modèle actuel du jeu, lu en lecture seule)."""
+    if cle.startswith("jeu:"):
+        u = galerie.actuels().get(cle[4:])
+        if not u:
+            raise ValueError(f"modèle du jeu inconnu : {cle[4:]}")
+        return {"cle": cle, "titre": cle[4:], "glb": u, "type": "créature", "comparer": cle[4:], "anime": False}
+    el = next((e for e in galerie.elements(projet) if e["cle"] == cle), None)
+    if el is None or not el.get("glb"):
+        raise ValueError(f"élément sans modèle 3D : {cle}")
+    return el
+
+
+def proposition_depuis(projet, cle):
+    """Ce que le Tout-en-un garderait et ce qu'il lancerait pour un élément existant (rien n'est créé)."""
+    el = _element(projet, cle)
+    crit = tout_en_un.criteres_de(el)
+    plan = tout_en_un.choisir(crit)
+    faites = ["3d"] + (["image"] if el.get("reference") else []) + (["prompt"] if el.get("prompt") else []) + \
+        (["squelette"] if el.get("anime") else [])
+    manquantes = [e for e in plan["etapes"] if e not in faites]
+    return {"element": {k: el.get(k) for k in ("cle", "titre", "type", "glb", "reference", "prompt", "anime")},
+            "criteres": crit, "faites": faites, "a_lancer": manquantes, "toutes": list(tout_en_un.ETAPES),
+            "noms": tout_en_un.NOMS_ETAPES, "plan": plan}
+
+
+def lancer_depuis(projet, cle, etapes, criteres=None, origine="Claude"):
+    p = projets.charger(projet or None)
+    el = _element(p["id"], cle)
+    if criteres:
+        el = dict(el, titre=criteres.get("description") or el.get("titre"))
+    glb = galerie.chemin_de(el["glb"])
+    ref = galerie.chemin_de(el.get("reference") or "")
+    ident, plan, faites = tout_en_un.preparer_depuis(p, el, glb, ref, el.get("prompt", ""), bool(el.get("anime")),
+                                                     source=cle)
+    if criteres:  # critères retouchés dans le formulaire
+        def retoucher(r):
+            r["plan"]["criteres"].update({k: v for k, v in criteres.items() if v is not None})
+            nouveau = tout_en_un.choisir(r["plan"]["criteres"])
+            for k in ("sons", "squelette", "raison_squelette", "categorie", "hauteur"):
+                if not (k == "squelette" and r["plan"].get("squelette") == "existant"):
+                    r["plan"][k] = nouveau[k]
+        modifier_json(os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json"), {}, retoucher)
+    d = creer_demande({"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": list(etapes),
+                       "suite": False, "origine": origine,
+                       "titre": f"Tout-en-un depuis {cle} : {', '.join(etapes)}"}, origine)
+    return {"ident": ident, "id": d["id"], "gardees": faites, "page": f"/tout_en_un/{ident}?projet={p['id']}"}
+
+
+@routeur.get("/tout_en_un/depuis")
+def get_depuis(projet: str = "", cle: str = ""):
+    _toucher()
+    try:
+        return proposition_depuis(projet or None, cle)
+    except ValueError as e:
+        _erreur(e)
+
+
+@routeur.post("/tout_en_un/depuis")
+def post_depuis(req: Request, corps=Depends(corps_json)):
+    _toucher()
+    d = _objet(corps)
+    if not d.get("cle"):
+        _erreur("il faut la clé de l'élément de la Galerie (cle)")
+    return lancer_depuis(d.get("projet"), str(d["cle"]), d.get("etapes") or [], d.get("criteres"), d.get("origine", "Claude"))
 
 
 @routeur.get("/file")
 def etat_file(projet: str = ""):
     _toucher()
     return file.etat_file(projet or None)
+
+
+@routeur.get("/suivi")
+def suivi(depuis: int = -1, projet: str = "", attente: float = 25.0, limite: int = 40):
+    """Suivi en direct sans interroger en boucle : la réponse arrive dès que la file a changé depuis la version
+    `depuis` (ou après `attente` secondes, 60 au plus). Rend la nouvelle version, à renvoyer à l'appel suivant."""
+    _toucher()
+    v = file.attendre_changement(depuis, min(max(float(attente), 0.0), 60.0)) if depuis >= 0 else file.version()
+    return {"version": v, "file": file.etat_file(projet or None, max(1, min(int(limite), 500))), "resume": file.resume()}
+
+
+@routeur.get("/demandes/{ident}/journal")
+def journal_demande(ident: str, depuis: int = 0):
+    """Journal complet de la demande à partir de l'octet `depuis` ; `suite` est la position à redemander."""
+    if file.trouver(ident) is None and not os.path.exists(journal.chemin(ident)):
+        raise HTTPException(status_code=404, detail=f"demande {ident} introuvable")
+    texte, suite = journal.lire(ident, depuis)
+    return {"id": ident, "texte": texte, "suite": suite}
 
 
 @routeur.get("/demandes/{ident}")
@@ -177,9 +501,27 @@ def une_demande(ident: str):
     if t is None:
         raise HTTPException(status_code=404, detail=f"demande {ident} introuvable")
     if t["etat"] in ("en attente", "en cours"):
-        t["fin_estimee_s"] = next((x.get("fin_estimee_s") for x in file.etat_file() if x["id"] == ident), None)
+        vu = next((x for x in file.etat_file() if x["id"] == ident), {})
+        for k in ("fin_estimee_s", "position", "sur_la_carte", "attend_la_carte"):
+            if k in vu:
+                t[k] = vu[k]
     t["cle_galerie"] = cle_resultat(t)
+    if t["etat"] == "échec":
+        t["fin_du_journal"] = journal.fin(ident)
     return t
+
+
+@routeur.post("/demandes/{ident}/relancer")
+def relancer(ident: str):
+    """Remet dans la file une demande en échec ou annulée, en gardant ses étapes déjà faites."""
+    _toucher()
+    try:
+        file.relancer(ident)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"demande {ident} introuvable")
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    return {"ok": True, "id": ident, "message": "relancée : elle reprend à l'étape qui avait échoué"}
 
 
 @routeur.delete("/demandes/{ident}")
@@ -204,21 +546,27 @@ def comparaison(groupe: str):
 
 
 @routeur.post("/comparaisons/{groupe}/garder")
-async def garder(groupe: str, req: Request):
+def garder(groupe: str, req: Request, corps=Depends(corps_json)):
     _toucher()
-    d = await req.json()
+    d = _objet(corps)
     ts = file.du_groupe(groupe)
+    if not ts:
+        raise HTTPException(status_code=404, detail="comparaison introuvable")
     if not any(t["id"] == d.get("id") for t in ts):
         _erreur("cette demande ne fait pas partie de la comparaison")
+    if next(t for t in ts if t["id"] == d["id"])["etat"] != "fini":
+        _erreur("ce résultat n'est pas fini : on ne garde qu'un résultat qu'on a pu voir")
+    auteur = auteur_de(req, d.get("auteur"), "validé")
     p = projets.charger(ts[0]["projet"])
     for t in ts:
         cle = cle_resultat(t)
         if not cle:
             continue
         if t["id"] == d["id"]:
-            projets.valider(p, cle, "validé", f"gardé dans la comparaison {groupe} ({t.get('modele')})")
+            projets.valider(p, cle, "validé", f"gardé dans la comparaison {groupe} ({t.get('modele')})", auteur)
         else:
-            projets.valider(p, cle, "rejeté", f"comparaison {groupe} : un autre modèle a été gardé")
+            projets.valider(p, cle, "rejeté", f"comparaison {groupe} : un autre modèle a été gardé", auteur)
+    galerie.oublier_cache()
     return {"ok": True}
 
 
@@ -226,11 +574,23 @@ async def garder(groupe: str, req: Request):
 def api_galerie(projet: str = "", type: str = "", statut: str = "", texte: str = "", etage: str = "", outil: str = "",
                 trop_lourd: bool = False):
     _toucher()
-    try:
-        return galerie.filtrer(galerie.elements(projet or None), type, projets.statut_normal(statut), texte, etage,
-                               outil, trop_lourd)
-    except ValueError as e:
-        _erreur(e)
+    return galerie.filtrer(galerie.elements(projet or None), type, projets.statut_normal(statut), texte, etage,
+                           outil, trop_lourd)
+
+
+def auteur_de(req, donne=None, statut=None):
+    """Qui pose cet avis. Une page de l'Atelier (le navigateur envoie Origin ou Sec-Fetch-Site) : c'est jonathan.
+    Un script ou la ligne de commande : « Claude » par défaut. Seul jonathan valide : un script ne peut poser
+    « validé » que s'il transmet un oui de jonathan (auteur « jonathan »), et l'historique garde la trace de ce relais."""
+    if req.headers.get("origin") or req.headers.get("sec-fetch-site") == "same-origin":
+        return "jonathan"
+    auteur = " ".join(str(donne or "Claude").split())[:40] or "Claude"
+    if auteur.lower() == "jonathan":
+        return "jonathan (transmis par un script)"
+    if projets.statut_normal(statut) == "validé":
+        raise ValueError("seul jonathan valide : il le fait dans la Galerie. S'il l'a demandé dans la conversation, "
+                         "envoie « auteur » : « jonathan » et recopie sa phrase dans la note.")
+    return auteur
 
 
 @routeur.get("/validation")
@@ -242,10 +602,13 @@ def api_validation(projet: str = "", statut: str = ""):
 
 
 @routeur.post("/validation")
-async def poser_validation(req: Request):
+def poser_validation(req: Request, corps=Depends(corps_json)):
     _toucher()
-    d = await req.json()
-    return projets.valider(projets.charger(d.get("projet") or None), d["cle"], d["statut"], d.get("note", ""))
+    d = _objet(corps)
+    r = projets.valider(projets.charger(d.get("projet") or None), d.get("cle"), d.get("statut"), str(d.get("note") or ""),
+                        auteur_de(req, d.get("auteur"), d.get("statut")))
+    galerie.oublier_cache()
+    return r
 
 
 @routeur.get("/prompts")
@@ -255,6 +618,21 @@ def lire_prompts(projet: str = ""):
 
 
 @routeur.put("/prompts")
-async def ecrire_prompts(req: Request, projet: str = ""):
+def ecrire_prompts(req: Request, projet: str = "", corps=Depends(corps_json)):
     _toucher()
-    return projets.ecrire_prompts(projets.charger(projet or None), await req.json())
+    return projets.ecrire_prompts(projets.charger(projet or None), corps)
+
+
+@routeur.post("/arret")
+def arret(req: Request, corps=Depends(corps_json)):
+    """Arrêt propre de l'Atelier. « apres » : les travaux commencés finissent, puis l'Atelier s'arrête. « maintenant » :
+    les travaux en cours sont rendus à la file et reprendront au prochain démarrage. « annuler » : on ne s'arrête
+    plus. Avec "redemarrer": true, l'Atelier se relance tout seul une fois arrêté (mise à jour du code)."""
+    d = _objet(corps)
+    mode = d.get("mode") or "apres"
+    if mode == "annuler":
+        file.annuler_arret()
+        return {"arret": None}
+    if mode not in ("apres", "maintenant"):
+        _erreur("mode : apres, maintenant ou annuler")
+    return file.demander_arret(mode, redemarrer=bool(d.get("redemarrer")))
