@@ -23,6 +23,7 @@ var seulement: PackedStringArray = []
 var _f_dir: Array = []
 var _dir := Vector3.FORWARD
 var _recul := 3.4
+var _caches: Array = []
 
 
 func _initialize() -> void:
@@ -158,7 +159,7 @@ func _suivre(f: Array) -> void:
 		# Chaque angle (et deux reculs) reçoit un score : visées bouchées, caméra dans un objet.
 		var obstacles := _obstacles(p)
 		var meilleur := INF
-		for recul in [3.4, 2.4]:
+		for recul in [3.4, 2.4, 1.8]:
 			for essai in [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 150.0, -150.0, 180.0]:
 				var d := dir.rotated(Vector3.UP, deg_to_rad(essai))
 				var oeil: Vector3 = p.global_position + d * recul + Vector3(0.0, 1.5, 0.0)
@@ -185,14 +186,39 @@ func _suivre(f: Array) -> void:
 					var q := PhysicsRayQueryParameters3D.create(oeil, p.global_position + Vector3(0.0, h, 0.0) + d * 0.45)
 					if not espace.intersect_ray(q).is_empty():
 						score += 1.0
-				score += 0.3 if recul < 3.0 else 0.0
+				score += 0.0 if recul > 3.0 else (0.3 if recul > 2.0 else 0.6)
 				if score < meilleur:
 					meilleur = score
 					_dir = d
 					_recul = recul
+		if meilleur >= 1.0:
+			print("  angle imparfait pour %s (score %.1f, %d obstacles)" % [_court(p.nom), meilleur, obstacles.size()])
 	dir = _dir
 	cam.global_position = p.global_position + dir * _recul + Vector3(0.0, 1.5, 0.0)
 	cam.look_at(p.global_position + Vector3(0.0, 0.9, 0.0))
+	_estomper(cam.global_position, p.global_position + Vector3(0.0, 0.9, 0.0))
+
+
+## Comme la caméra du jeu : les décors « estompables » (arbres…) qui coupent la vue sont
+## retirés de l'image, sinon une branche au premier plan cache l'habitant.
+func _estomper(a: Vector3, b: Vector3) -> void:
+	for d in _caches:
+		if is_instance_valid(d):
+			d.visible = true
+	_caches.clear()
+	var a2 := Vector2(a.x, a.z)
+	var ab := Vector2(b.x, b.z) - a2
+	var l2 := maxf(ab.length_squared(), 0.0001)
+	for n in root.get_tree().get_nodes_in_group("estompable"):
+		var d := n as Node3D
+		if d == null or not d.is_inside_tree() or not d.visible:
+			continue
+		var p2 := Vector2(d.global_position.x, d.global_position.z)
+		var r := float(d.get_meta("rayon_estompe", 1.0))
+		var t := clampf((p2 - a2).dot(ab) / l2, 0.0, 1.0)
+		if t < 0.98 and (a2 + ab * t).distance_to(p2) <= r + 0.4:
+			d.visible = false
+			_caches.append(d)
 
 
 ## Boîtes englobantes (dans le monde) de tout ce qui peut boucher la vue, sauf l'habitant
