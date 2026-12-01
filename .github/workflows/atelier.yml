@@ -47,3 +47,32 @@ jobs:
 
       - name: Lancer les tests de l'Atelier
         run: python -m pytest outils/atelier_ia/tests -q
+
+  blender:
+    # Les scripts Blender de la chaîne 3D (squelette, parties, finition), avec le vrai Blender (module bpy).
+    name: Tests Atelier (Blender)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ATELIER_BLENDER_OBLIGATOIRE: "1"
+    steps:
+      - name: Récupérer le dépôt (sans LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: outils/atelier_ia/tests/requirements.txt
+
+      - name: Bibliothèques dont Blender a besoin
+        run: sudo apt-get update && sudo apt-get install -y libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libgl1 libegl1 libsm6 libxrender1
+
+      - name: Installer de quoi tester, et Blender en module Python
+        run: python -m pip install -r outils/atelier_ia/tests/requirements.txt bpy==5.3.0
+
+      - name: Lancer les tests des scripts Blender
+        run: python -m pytest outils/atelier_ia/tests/test_blender.py -q

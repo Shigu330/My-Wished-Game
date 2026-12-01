@@ -225,12 +225,21 @@ def preparer_depuis(p, element, glb, reference="", prompt="", anime=False, sourc
 
 
 def glb_final(etapes):
-    """Le modèle à montrer d'un sujet : fini pour le jeu, sinon animé, sinon la forme brute."""
-    for e in ("finition", "squelette", "3d"):
+    """Le modèle à montrer d'un sujet : fini pour le jeu, sinon animé, sinon découpé en parties, sinon la forme."""
+    for e in ("finition", "squelette", "parties", "3d"):
         brique = etapes.get(e) or {}
         if brique.get("glb") and not brique.get("perime"):
             return brique["glb"]
     return etapes.get("3d", {}).get("glb")
+
+
+def forme_a_jour(etapes):
+    """(modèle, brique) sur lequel poser le squelette ou faire la finition d'un modèle sans squelette : le modèle
+    découpé en parties s'il est à jour (les parties ne sont pas perdues en route), sinon la forme 3D."""
+    parties = etapes.get("parties") or {}
+    if parties.get("glb") and not parties.get("perime") and os.path.exists(parties["glb"]):
+        return parties["glb"], "parties"
+    return etapes["3d"]["glb"], "3d"
 
 
 def est_anime(etapes):
@@ -243,7 +252,7 @@ def est_anime(etapes):
 # -> nouveau squelette -> nouvelle finition).
 SUITE = {"prompt": ["image", "3d", "parties", "squelette", "finition", "icone"],
          "image": ["3d", "parties", "squelette", "finition", "icone"],
-         "3d": ["parties", "squelette", "finition"], "parties": ["finition"], "squelette": ["finition"]}
+         "3d": ["parties", "squelette", "finition"], "parties": ["squelette", "finition"], "squelette": ["finition"]}
 
 
 def marquer_perimes(r, refaites):
@@ -330,6 +339,8 @@ def faire(t, p):
         if q.get("suite", True):
             for e in list(voulues):
                 voulues |= set(suite.get(e, []))
+        if "3d" in voulues and "retourner" not in modif:
+            plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
         if "3d" in voulues and plan.get("squelette") == "existant":
             # Le squelette d'origine était posé sur l'ancienne forme : il ne va pas sur la nouvelle.
             plan["squelette"] = ""
@@ -418,17 +429,33 @@ def faire(t, p):
             elif not plan.get("squelette"):
                 fait(e, {"saute": plan.get("raison_squelette", "pas de squelette")})
             else:
+                source, brique = forme_a_jour(res["etapes"])
                 rig = os.path.join(d, "modele_anime.glb")
-                modele3d.riguer(res["etapes"]["3d"]["glb"], plan["squelette"], rig,
-                                registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"])
-                fait(e, {"glb": rig, "squelette": plan["squelette"]})
+                if os.path.abspath(rig) in (os.path.abspath(source), os.path.abspath(res["etapes"]["3d"]["glb"])):
+                    # Sujet bâti sur un modèle déjà animé (copié sous ce nom) : le nouveau squelette ne s'écrit ni
+                    # sur le modèle qu'il lit (l'ancien et le nouveau rig se mélangeraient à chaque passage), ni
+                    # sur le modèle d'origine du sujet quand il part des parties (le sujet perdrait son modèle).
+                    rig = os.path.join(d, "modele_squelette.glb")
+                # Le sens (où est la tête) se lit sur l'image de référence ; les parties sont dans le même repère.
+                lacet, d_ou = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)
+                rapport = modele3d.riguer(source, plan["squelette"], rig,
+                                          registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"],
+                                          lacet, bool(plan.get("retourner")))
+                fait(e, {"glb": rig, "squelette": plan["squelette"], "source": brique,
+                         "sens": dict(rapport.get("sens") or {}, origine=d_ou), "etirement": rapport.get("etirement"),
+                         "poids": rapport.get("poids") or {}, "materiaux": rapport.get("materiaux") or [],
+                         "alertes": modele3d.alertes_rig(rapport)})
         elif e == "finition":
-            src = res["etapes"]["squelette"]["glb"] if est_anime(res["etapes"]) else res["etapes"]["3d"]["glb"]
+            if est_anime(res["etapes"]):
+                src, brique, lacet = res["etapes"]["squelette"]["glb"], "squelette", None
+            else:  # sans squelette : le lacet dit où est la tête, dont la finition garde les détails
+                src, brique = forme_a_jour(res["etapes"])
+                lacet = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)[0]
             cat = "decor" if plan.get("categorie") == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
                                                                     else "creature")
-            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""))
-            fait(e, {"glb": glb_jeu, "hd": src, "rapport": rapport.get("apres", {}),
-                     "avant": rapport.get("avant", {}).get("triangles")})
+            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet)
+            fait(e, {"glb": glb_jeu, "hd": src, "source": brique, "rapport": rapport.get("apres", {}),
+                     "avant": rapport.get("avant", {}).get("triangles"), "lacet": lacet})
         elif e == "sons":
             seuls = set(q.get("sons_seuls") or [])  # refaire un seul son : les autres sont gardés
             anciens = {s["nom"]: s for s in res["etapes"].get("sons", {}).get("sons", [])}
@@ -493,7 +520,14 @@ def faire(t, p):
         file.etape(t, "rejuger", lambda: projets.valider(
             p, cle, "à juger", "refait après validation (" + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
             + ") : à rejuger", "Atelier") and True)
-    return {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}",
+    # Ce que les briques à jour demandent de regarder (sens du squelette non vérifié, yeux non trouvés…).
+    alertes = []
+    for e in ("parties", "squelette"):
+        brique = res["etapes"].get(e) or {}
+        if not brique.get("perime"):
+            alertes += [f"parties : {n}" for n in brique.get("notes") or []] if e == "parties" else \
+                list(brique.get("alertes") or [])
+    return {"dossier": d, "resultat": fichier, "page": f"/tout_en_un/{ident}?projet={p['id']}", "alertes": alertes,
             "cle": "3d:" + ident, "glb": glb, "reference": ref if os.path.exists(ref) else "",
             "sons": [s["fichier"] for s in res["etapes"].get("sons", {}).get("sons", [])],
             "icone": res["etapes"].get("icone", {}).get("icone", "")}, \

@@ -3,12 +3,12 @@ Après chaque travail, l'Atelier ouvre ce qu'il a produit et vérifie le minimum
 
 - image : elle s'ouvre, elle a la bonne taille, elle n'est pas unie (toute noire, toute blanche) ;
 - modèle 3D (.glb) : fichier glTF valide, des triangles, pas vide ; nombre de matériaux, de textures, d'os,
-  d'animations (un modèle « animé » sans animation est signalé) ;
+  d'animations (un modèle « animé » sans animation est signalé) ; trous et déchirures (bords ouverts) ;
 - son (.wav) : durée proche de la demande, pas de silence, pas de saturation.
 
 Le résultat du contrôle ({ok, alertes, mesures}) est rangé avec la demande et montré dans la Galerie : une alerte
 ne rejette rien, elle dit seulement à jonathan et à Claude où regarder d'abord. Bibliothèque standard seulement
-(plus Pillow pour les images, déjà utilisé partout)."""
+(plus Pillow pour les images et numpy pour les trous, déjà utilisés partout)."""
 import json
 import os
 import struct
@@ -110,6 +110,125 @@ def son(fichier, duree=None):
     return _rapport(m, alertes)
 
 
+# Longueur des bords ouverts, en tailles du modèle, au-delà de laquelle on signale des trous. Mesuré le 01/12 : un
+# modèle d'IA brut donne 0 à 0,1 ; un modèle déchiré par l'ancienne finition 23 à 99 ; les modèles faits à la main
+# du jeu (surfaces ouvertes voulues : feuillages, vêtements) 1 à 7 pour les créatures.
+TROUS_ALERTE = 3.0
+_COMPOSANTS = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+
+
+def trous(fichier):
+    """Les trous d'un .glb : {bords_ouverts, bords_longueur} ou {} si la mesure est impossible (géométrie
+    compressée, numpy absent). Un bord ouvert est une arête qui ne touche qu'un triangle, une fois réunis les sommets
+    posés au même endroit (un .glb coupe le maillage à chaque couture de texture : ce ne sont pas des trous).
+    La longueur est rapportée à la plus grande dimension du modèle : une finition qui a déchiré le modèle le long
+    de ses coutures en donne des dizaines, un modèle fermé zéro."""
+    try:
+        import numpy as np
+    except ImportError:
+        return {}
+    with open(fichier, "rb") as f:
+        donnees = f.read()
+    longueur_json = struct.unpack_from("<I", donnees, 12)[0]
+    g = json.loads(donnees[20:20 + longueur_json].decode("utf-8"))
+    debut = 20 + longueur_json
+    if len(donnees) < debut + 8 or struct.unpack_from("<I", donnees, debut + 4)[0] != 0x004E4942:  # « BIN »
+        return {}
+    binaire = memoryview(donnees)[debut + 8:debut + 8 + struct.unpack_from("<I", donnees, debut)[0]]
+    acc, vues = g.get("accessors", []), g.get("bufferViews", [])
+
+    def lire(i, largeur):
+        a = acc[i]
+        if "sparse" in a or "bufferView" not in a or a["componentType"] not in _COMPOSANTS:
+            raise ValueError("accesseur non lu")
+        v = vues[a["bufferView"]]
+        if v.get("buffer", 0) != 0:
+            raise ValueError("tampon externe")
+        genre = np.dtype(_COMPOSANTS[a["componentType"]])
+        depart = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        pas = v.get("byteStride") or genre.itemsize * largeur
+        if pas == genre.itemsize * largeur:
+            return np.frombuffer(binaire, genre, a["count"] * largeur, depart).reshape(-1, largeur)
+        brut = np.frombuffer(binaire, np.uint8, (a["count"] - 1) * pas + genre.itemsize * largeur, depart)
+        lignes = np.lib.stride_tricks.as_strided(brut, (a["count"], genre.itemsize * largeur), (pas, 1))
+        return np.ascontiguousarray(lignes).view(genre).reshape(-1, largeur)
+
+    def matrice(n):
+        if "matrix" in n:
+            return np.array(n["matrix"], np.float64).reshape(4, 4).T
+        m = np.eye(4)
+        x, y, z, w = n.get("rotation", (0, 0, 0, 1))
+        m[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+        m[:3, :3] *= np.array(n.get("scale", (1, 1, 1)), np.float64)
+        m[:3, 3] = n.get("translation", (0, 0, 0))
+        return m
+    noeuds = g.get("nodes", [])
+    parent = {e: k for k, n in enumerate(noeuds) for e in n.get("children", [])}
+
+    def monde(k):
+        m, vus = matrice(noeuds[k]), {k}
+        while k in parent and parent[k] not in vus:
+            k = parent[k]
+            vus.add(k)
+            m = matrice(noeuds[k]) @ m
+        return m
+    points, triangles, decalage = [], [], 0
+    try:
+        for k, n in enumerate(noeuds):
+            if "mesh" not in n:
+                continue
+            # Un maillage animé est placé par ses os : la norme dit d'ignorer la transformation de son nœud.
+            m = np.eye(4) if "skin" in n else monde(k)
+            for prim in g["meshes"][n["mesh"]].get("primitives", []):
+                if prim.get("mode", 4) != 4 or "POSITION" not in prim.get("attributes", {}) or prim.get("extensions"):
+                    continue
+                pos = lire(prim["attributes"]["POSITION"], 3).astype(np.float64)
+                ind = lire(prim["indices"], 1).astype(np.int64).ravel() if "indices" in prim else np.arange(len(pos))
+                points.append(pos @ m[:3, :3].T + m[:3, 3])
+                triangles.append(ind[:len(ind) // 3 * 3].reshape(-1, 3) + decalage)
+                decalage += len(pos)
+    except (ValueError, IndexError, KeyError, TypeError):
+        return {}
+    if not points:
+        return {}
+    points, triangles = np.concatenate(points), np.concatenate(triangles)
+    taille = float((points.max(0) - points.min(0)).max())
+    if taille <= 0 or not len(triangles):
+        return {}
+    # Sommets au même endroit (à un cent-millième de la taille près) réunis, puis arêtes comptées.
+    _, soude = np.unique(np.round((points - points.min(0)) / (taille * 1e-5)).astype(np.int64), axis=0,
+                         return_inverse=True)
+    t = soude.ravel()[triangles]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    aretes = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+    uniques, premier, compte = np.unique(aretes, axis=0, return_index=True, return_counts=True)
+    bords = uniques[compte == 1]
+    if not len(bords):
+        return {"bords_ouverts": 0, "bords_longueur": 0.0}
+    # Positions d'un sommet de chaque groupe soudé, pour mesurer la longueur des bords.
+    position = np.zeros((int(soude.max()) + 1, 3))
+    position[soude.ravel()] = points
+    longueur = float(np.linalg.norm(position[bords[:, 0]] - position[bords[:, 1]], axis=1).sum())
+    return {"bords_ouverts": int(len(bords)), "bords_longueur": round(longueur / taille, 2)}
+
+
+def modele_avec_trous(fichier, anime=None):
+    """modele() + la mesure des trous (plus longue : elle lit toute la géométrie). Un modèle déchiré est signalé."""
+    r = modele(fichier, anime)
+    try:
+        t = trous(fichier) if r["mesures"].get("triangles") else {}
+    except Exception:  # fichier abîmé, format inattendu : la mesure manque, le reste du contrôle tient
+        t = {}
+    r["mesures"].update(t)
+    if t.get("bords_longueur", 0) > TROUS_ALERTE:
+        r["alertes"].append(f"modèle troué : {t['bords_ouverts']} bords ouverts, {t['bords_longueur']:.0f} fois la "
+                            "taille du modèle (déchirures ou trous : regarde-le de près avant de t'en servir)")
+        r["ok"] = False
+    return r
+
+
 def resultat(type_, r, params=None):
     """Contrôle du résultat d'une demande terminée (dictionnaire de chemins rendu par le travail).
     Rend {ok, alertes, details} ; ne lève jamais d'exception."""
@@ -125,11 +244,13 @@ def resultat(type_, r, params=None):
         if r.get("reference") and os.path.exists(str(r["reference"])):
             details["reference"] = image(r["reference"])
         if r.get("glb"):
-            details["modele"] = modele(r["glb"], anime=bool(params.get("squelette")) or None)
+            details["modele"] = modele_avec_trous(r["glb"], anime=bool(params.get("squelette")) or None)
         if r.get("son"):
             details["son"] = son(r["son"], params.get("duree"))
         for nom, d in details.items():
             alertes += [f"{nom} : {a}" for a in d["alertes"]]
+        # Ce que le travail lui-même demande de regarder (squelette au sens non vérifié, modèle étiré…).
+        alertes += [str(a) for a in r.get("alertes") or [] if a]
     except Exception as e:  # le contrôle ne doit jamais faire échouer un travail réussi
         alertes.append(f"contrôle impossible : {type(e).__name__} {e}")
     return {"ok": not alertes, "alertes": alertes, "details": details}

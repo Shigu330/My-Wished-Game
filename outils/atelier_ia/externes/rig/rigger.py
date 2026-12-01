@@ -1,14 +1,46 @@
 """Cale un modèle (GLB) sur le squelette d'un animal Quaternius (GLB, copie) et exporte un GLB animé.
-Usage : blender -b --factory-startup -P rigger.py -- squelette.glb modele.glb sortie.glb rot_z_deg mode [ech_translations] [queue]
+Usage : blender -b --factory-startup --python-exit-code 1 -P rigger.py -- squelette.glb modele.glb sortie.glb
+            rot_z_deg mode [ech_translations] [queue] [--lacet deg] [--retourner] [--rapport fichier.json] [--nom nom]
   queue = courte | moyenne | longue (jusqu'où la queue du modèle IA s'étend le long des os de queue)
-  mode = auto (poids automatiques de Blender) ou transfert (poids copiés depuis le maillage d'origine de l'animal)."""
-import bpy, sys, math
-from mathutils import Vector, Matrix
+  mode  = auto (poids automatiques de Blender) ou transfert (poids copiés depuis le maillage d'origine de l'animal)
+  --lacet deg  : sens du modèle, tel que le calcule orientations.py (rotation autour de la verticale qui amène son
+                 avant vers +Z glTF = −Y Blender). Sans lui, le sens tête / queue est seulement supposé (la tête du
+                 côté +Y de l'axe du corps) et le rapport le dit : « sens non vérifié ».
+  --retourner  : demi-tour du modèle (quand on a vu l'animal marcher à reculons)
+  --rapport    : mesures écrites en JSON (sens, étirement, poids, maillages réunis, matériaux)
+
+Le modèle peut avoir plusieurs maillages et plusieurs matériaux (modèle découpé en parties) : ils sont réunis en un
+seul maillage, chaque partie garde son matériau. Aucun sommet ne sort sans poids : ceux que les poids automatiques
+laissent de côté prennent les poids du sommet pesé le plus proche. S'il en reste, le script s'arrête en erreur."""
+import bpy, sys, math, json, os
+from mathutils import Vector, Matrix, kdtree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-src_squelette, src_modele, sortie = argv[0], argv[1], argv[2]
-rot_z = float(argv[3]) if len(argv) > 3 else 180.0
-mode = argv[4] if len(argv) > 4 else "auto"
+positionnels = []
+for a in argv:
+    if a.startswith("--"):
+        break
+    positionnels.append(a)
+nommes = argv[len(positionnels):]
+
+
+def option(nom, defaut=None):
+    """Valeur d'une option nommée (« --lacet 30 ») ; pour un drapeau (« --retourner »), rend True s'il est là."""
+    if nom not in nommes:
+        return defaut
+    i = nommes.index(nom)
+    return nommes[i + 1] if i + 1 < len(nommes) and not nommes[i + 1].startswith("--") else True
+
+
+src_squelette, src_modele, sortie = positionnels[0], positionnels[1], positionnels[2]
+rot_z = float(positionnels[3]) if len(positionnels) > 3 else 180.0
+mode = positionnels[4] if len(positionnels) > 4 else "auto"
+lacet = option("--lacet")
+lacet = float(lacet) if lacet not in (None, True) else None
+retourner = bool(option("--retourner", False))
+fichier_rapport = option("--rapport")
+nom_modele = option("--nom", "Modele")
+rapport = {"squelette": src_squelette, "modele": src_modele, "mode": mode}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -20,12 +52,14 @@ def boite_monde(objs):
 
 # 1) Squelette + animations de l'animal.
 bpy.ops.import_scene.gltf(filepath=src_squelette)
-arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+if arm is None:
+    raise SystemExit("ERREUR RIG : pas de squelette dans " + src_squelette)
 arm.data.pose_position = "REST"
 # L'armature Quaternius a une échelle x100 et une rotation : on les applique (échelle 1, sans rotation)
 # pour que le maillage du modèle IA soit dans le même espace que le squelette.
 ech_arm = arm.matrix_world.to_scale()[0]
-ech_loc = float(argv[5]) if len(argv) > 5 else ech_arm
+ech_loc = float(positionnels[5]) if len(positionnels) > 5 else ech_arm
 enfants = [o for o in bpy.data.objects if o.parent == arm]
 bpy.ops.object.select_all(action="DESELECT")
 arm.select_set(True)
@@ -62,38 +96,81 @@ bpy.context.view_layer.update()
 corps_anim = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == arm]
 autres = [o for o in bpy.data.objects if o.type == "MESH" and o.parent != arm]
 bpy.context.view_layer.update()
-a_mn, a_mx = boite_monde(corps_anim)
+a_mn, a_mx = boite_monde(corps_anim) if corps_anim else boite_monde([arm])
 print("boite animal", a_mn, a_mx)
+# Os qui déforment vraiment l'animal d'origine (les os d'aide, cibles d'IK par exemple, n'ont pas de sommets).
+os_utiles = set()
+for o in corps_anim:
+    utilises = {g.group for v in o.data.vertices for g in v.groups if g.weight > 0.001}
+    os_utiles |= {g.name for g in o.vertex_groups if g.index in utilises}
+os_utiles &= {b.name for b in arm.data.bones}
 
-# 2) Modèle IA : un seul maillage, transformations appliquées.
-avant = set(bpy.data.objects)
+# 2) Modèle IA : un seul maillage (les parties gardent leur matériau), transformations appliquées.
+deja_la = set(bpy.data.objects)
+actions_du_squelette = set(bpy.data.actions)
 bpy.ops.import_scene.gltf(filepath=src_modele)
-nouveaux = [o for o in bpy.data.objects if o not in avant]
-maillages = [o for o in nouveaux if o.type == "MESH"]
+nouveaux = [o for o in bpy.data.objects if o not in deja_la]
+# Un modèle déjà animé arrive avec les animations de son ANCIEN squelette : elles ne valent rien sur le nouveau
+# (os absents ou placés ailleurs) et le jeu, qui prend la première action du bon nom, jouait celles-là.
+anciennes = [a for a in bpy.data.actions if a not in actions_du_squelette]
+rapport["animations_retirees"] = sorted(a.name for a in anciennes)
+for a in anciennes:
+    bpy.data.actions.remove(a)
+# Un modèle déjà animé arrive aussi avec les formes de ses os (« Icosphere », cachée) : ce ne sont pas des parties.
+formes = {pb.custom_shape for o in nouveaux if o.type == "ARMATURE" for pb in o.pose.bones if pb.custom_shape}
+maillages = [o for o in nouveaux if o.type == "MESH" and len(o.data.polygons) and o not in formes and o.visible_get()]
+if not maillages:
+    raise SystemExit("ERREUR RIG : aucun maillage dans " + src_modele)
+# Les noms d'abord : une fois les maillages réunis, les objets absorbés n'existent plus (les lire plante).
+a_retirer = [o.name for o in nouveaux if o not in maillages]
 bpy.ops.object.select_all(action="DESELECT")
 for o in maillages:
     o.select_set(True)
 bpy.context.view_layer.objects.active = maillages[0]
 bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+for o in maillages:  # un modèle déjà animé : son ancien squelette ne doit pas déformer ni laisser ses poids
+    for m in [m for m in o.modifiers if m.type == "ARMATURE"]:
+        o.modifiers.remove(m)
+    o.vertex_groups.clear()
+rapport["maillages_reunis"] = len(maillages)
 if len(maillages) > 1:
     bpy.ops.object.join()
 modele = bpy.context.view_layer.objects.active
-modele.name = "Blaireau"
-for o in nouveaux:
-    if o != modele and o.name in bpy.data.objects:
+modele.name = nom_modele
+for nom in a_retirer:
+    o = bpy.data.objects.get(nom)
+    if o is not None and o != modele:
         bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.object.select_all(action="DESELECT")
+modele.select_set(True)
+bpy.context.view_layer.objects.active = modele
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-# Orientation : même sens que l'animal.
-# Axe du corps : analyse en composantes principales dans le plan horizontal.
+rapport["materiaux"] = [m.name for m in modele.data.materials if m]
+
+# Orientation : même sens que l'animal. L'axe du corps vient d'une analyse en composantes principales dans le plan
+# horizontal ; son SENS (où est la tête) vient du lacet donné (image de référence), jamais d'une habitude.
 import numpy as np
 P = np.array([v.co[:] for v in modele.data.vertices])
 c = P[:, :2] - P[:, :2].mean(0)
 w, vecs = np.linalg.eigh(c.T @ c)
 ax = vecs[:, np.argmax(w)]
-if ax[1] < 0:  # la tête du modèle SF3D regarde vers +Y de Blender (−Z glTF)
-    ax = -ax
-theta = -math.pi / 2 - math.atan2(ax[1], ax[0]) + math.radians(rot_z)
-print("axe du corps", ax, "rotation appliquée (deg)", math.degrees(theta))
+allonge = bool(w.max() > 1.4 * max(w.min(), 1e-12))
+if lacet is not None:
+    # Avant du modèle dans son propre repère : le lacet l'amène sur −Y de Blender, donc avant = Rz(−lacet)·(0, −1).
+    l = math.radians(lacet)
+    devant = np.array([-math.sin(l), -math.cos(l)])
+    if allonge and abs(float(ax @ devant)) >= math.cos(math.radians(50)):
+        tete = ax if float(ax @ devant) > 0 else -ax  # l'axe long est plus précis que le lacet ; le lacet donne le sens
+    else:
+        tete = devant  # modèle trapu, ou plus large que long (ailes ouvertes) : l'axe long n'est pas celui du corps
+    rapport["sens"] = {"source": "lacet", "lacet": lacet, "verifie": True}
+else:
+    tete = ax if ax[1] >= 0 else -ax  # supposition : la tête du côté +Y (vrai pour certaines sorties seulement)
+    rapport["sens"] = {"source": "supposition", "verifie": False}
+theta = -math.pi / 2 - math.atan2(tete[1], tete[0]) + math.radians(rot_z) + (math.pi if retourner else 0.0)
+rapport["sens"]["retourne"] = retourner
+rapport["sens"]["axe_long"] = allonge
+print("axe du corps", ax, "tête vers", tete, "rotation appliquée (deg)", math.degrees(theta))
 modele.data.transform(Matrix.Rotation(theta, 4, "Z"))
 modele.data.update()
 bpy.context.view_layer.update()
@@ -103,9 +180,9 @@ m_mn, m_mx = boite_monde([modele])
 os_ = {b.name: arm.matrix_world @ b.head_local for b in arm.data.bones}
 os_bout = {b.name: arm.matrix_world @ b.tail_local for b in arm.data.bones}
 # Sens de l'animal : la tête (ou le haut du cou) est-elle vers −Y ou +Y ?
-tete = next((os_[n] for n in ("Head", "Neck3", "Neck2") if n in os_), None)
+os_tete = next((os_[n] for n in ("Head", "Neck3", "Neck2", "Neck1", "Neck") if n in os_), None)
 centre_y = (a_mn.y + a_mx.y) / 2
-avant = -1 if (tete is None or tete.y < centre_y) else 1
+avant = -1 if (os_tete is None or os_tete.y < centre_y) else 1
 if avant > 0:  # le modèle IA a la tête vers −Y : on le retourne
     modele.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
     modele.data.update()
@@ -116,15 +193,16 @@ noms_queue = sorted([n for n in os_ if n.startswith("Tail") and not n.endswith("
                     key=lambda n: (len(n), n))
 racine_q = os_[noms_queue[0]] if noms_queue else Vector((0, centre_y, 0))
 bout_q = os_bout[noms_queue[-1]] if noms_queue else racine_q
-queue = argv[6] if len(argv) > 6 else "courte"
+queue = positionnels[6] if len(positionnels) > 6 else "courte"
 frac = {"courte": 0.2, "moyenne": 0.55, "longue": 1.0}.get(queue, 0.2)
 arriere = racine_q.y + frac * (bout_q.y - racine_q.y)
 nez = a_mn.y if avant < 0 else a_mx.y
 pieds_z = a_mn.z
 haut = a_mx.z - pieds_z
-s = haut / (m_mx.z - m_mn.z)
-s_y = abs(arriere - nez) / (m_mx.y - m_mn.y)
+s = haut / max(m_mx.z - m_mn.z, 1e-9)
+s_y = abs(arriere - nez) / max(m_mx.y - m_mn.y, 1e-9)
 cx = (m_mn.x + m_mx.x) / 2
+rapport["etirement"] = round(s_y / s, 3)  # 1 = proportions gardées ; loin de 1 = le modèle a été déformé en longueur
 print("sens", avant, "queue", queue, "echelle hauteur/largeur", s, "echelle longueur", s_y, "etirement", s_y / s)
 for v in modele.data.vertices:
     p = v.co
@@ -143,13 +221,19 @@ bpy.ops.object.mode_set(mode="OBJECT")
 bpy.ops.object.shade_smooth()
 
 # 3) Poids.
-if mode == "transfert":
-    source = corps_anim[0]
-    bpy.ops.object.select_all(action="DESELECT")
-    modele.select_set(True)
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.parent_set(type="ARMATURE_NAME")
+def sans_poids():
+    return [v.index for v in modele.data.vertices if not any(g.weight > 0.001 for g in v.groups)]
+
+
+def transferer():
+    """Poids copiés depuis le maillage d'origine de l'animal (au plus près)."""
+    source = max(corps_anim, key=lambda o: len(o.data.vertices))
+    if not any(m.type == "ARMATURE" for m in modele.modifiers):
+        bpy.ops.object.select_all(action="DESELECT")
+        modele.select_set(True)
+        arm.select_set(True)
+        bpy.context.view_layer.objects.active = arm
+        bpy.ops.object.parent_set(type="ARMATURE_NAME")
     dt = modele.modifiers.new("transfert", "DATA_TRANSFER")
     dt.object = source
     dt.use_vert_data = True
@@ -162,22 +246,129 @@ if mode == "transfert":
     bpy.context.view_layer.objects.active = modele
     bpy.ops.object.modifier_move_to_index(modifier="transfert", index=0)
     bpy.ops.object.modifier_apply(modifier="transfert")
+
+
+def os_le_plus_proche(manquants):
+    """Dernier recours (aucun sommet pesé) : chaque sommet suit l'os qui déforme le plus proche de lui."""
+    segments = [(b.name, arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local) for b in arm.data.bones
+                if (b.name in os_utiles if os_utiles else b.use_deform)]
+    for i in manquants:
+        p = modele.matrix_world @ modele.data.vertices[i].co
+
+        def distance(seg):
+            a, b = seg[1], seg[2]
+            t = max(0.0, min(1.0, (p - a).dot(b - a) / max((b - a).length_squared, 1e-12)))
+            return (p - (a + (b - a) * t)).length
+        nom = min(segments, key=distance)[0]
+        (modele.vertex_groups.get(nom) or modele.vertex_groups.new(name=nom)).add([i], 1.0, "REPLACE")
+
+
+def voisins(manquants):
+    """Les sommets sans poids prennent ceux du sommet pesé le plus proche (petits morceaux isolés, intérieurs…)."""
+    manquants = set(manquants)
+    peses = [v for v in modele.data.vertices if v.index not in manquants]
+    arbre = kdtree.KDTree(len(peses))
+    for k, v in enumerate(peses):
+        arbre.insert(v.co, k)
+    arbre.balance()
+    for i in manquants:
+        _, k, _ = arbre.find(modele.data.vertices[i].co)
+        for g in peses[k].groups:
+            if g.weight > 0.001:
+                modele.vertex_groups[g.group].add([i], g.weight, "REPLACE")
+
+
+methode = []
+if mode == "transfert" and corps_anim:
+    transferer()
+    methode.append("transfert")
 else:
     bpy.ops.object.select_all(action="DESELECT")
     modele.select_set(True)
     arm.select_set(True)
     bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    try:
+        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    except RuntimeError as e:
+        print("poids automatiques refusés :", e)
+    methode.append("automatique")
+# Tests seulement (tests/test_blender.py) : « vides » fait comme si les poids automatiques n'avaient rien donné,
+# « sans_transfert » ferme en plus le premier repli, « trous » retire les poids d'un sommet sur sept (morceaux que
+# Blender ne sait pas peser). Sans cette variable, rien ne change.
+ESSAI_POIDS = os.environ.get("ATELIER_ESSAI_POIDS", "")
+if "vides" in ESSAI_POIDS or "trous" in ESSAI_POIDS:  # les groupes des os existent, des sommets n'y sont plus
+    pas = 1 if "vides" in ESSAI_POIDS else 7
+    for g in modele.vertex_groups:
+        g.remove([v.index for v in modele.data.vertices if v.index % pas == 0])
+if not any(m.type == "ARMATURE" for m in modele.modifiers):
+    modele.parent = arm
+    modele.matrix_parent_inverse = arm.matrix_world.inverted()
+    modele.modifiers.new("Armature", "ARMATURE").object = arm
+n_sommets = len(modele.data.vertices)
+manquants = sans_poids()
+rapport["poids"] = {"sommets": n_sommets, "sans_poids_avant": len(manquants)}
+if (len(manquants) > 0.5 * n_sommets and "transfert" not in methode and "sans_transfert" not in ESSAI_POIDS
+        and any(len(o.vertex_groups) for o in corps_anim)):
+    # Les poids automatiques ont échoué (maillage en plusieurs coques, faces intérieures) : poids de l'animal d'origine.
+    transferer()
+    methode.append("transfert (repli)")
+    manquants = sans_poids()
+if manquants and len(manquants) == n_sommets:
+    os_le_plus_proche(manquants)
+    methode.append("os le plus proche")
+    manquants = sans_poids()
+if manquants:
+    voisins(manquants)
+    methode.append("voisins")
+# Au plus 4 os par sommet (limite du format et du jeu), poids ramenés à un total de 1.
+bpy.ops.object.select_all(action="DESELECT")
+modele.select_set(True)
+bpy.context.view_layer.objects.active = modele
+if modele.vertex_groups:
+    bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
+restants = sans_poids()
+rapport["poids"].update(methode=" + ".join(methode), sans_poids=len(restants), groupes=len(modele.vertex_groups))
+print("RESULTAT groupes", len(modele.vertex_groups), "sommets sans poids", len(restants), "/", n_sommets,
+      "méthode", rapport["poids"]["methode"])
 
-sans_poids = sum(1 for v in modele.data.vertices if not any(g.weight > 0.001 for g in v.groups))
-print("RESULTAT groupes", len(modele.vertex_groups), "sommets sans poids", sans_poids, "/", len(modele.data.vertices))
+
+def ecrire_rapport():
+    if fichier_rapport and fichier_rapport is not True:
+        with open(fichier_rapport, "w", encoding="utf-8") as f:
+            json.dump(rapport, f, ensure_ascii=False, indent=1)
+
+
+if restants:
+    rapport["erreur"] = f"{len(restants)} sommets sans poids"
+    ecrire_rapport()
+    raise SystemExit(f"ERREUR RIG : {len(restants)} sommets sans poids sur {n_sommets}")
 
 # 4) On retire l'animal d'origine et les objets parasites, on exporte avec toutes les animations.
 for o in corps_anim + autres:
     bpy.data.objects.remove(o, do_unlink=True)
 arm.data.pose_position = "POSE"
+# Une seule action par nom : les packs gardent parfois deux copies (« Walk » et « AnimalArmature|Walk »). On garde
+# la moins préfixée et on lui donne le nom nu, celui que le jeu cherche.
+gardees, doublons = {}, []
+for a in sorted(bpy.data.actions, key=lambda a: (a.name.count("|"), a.name)):
+    court = a.name.rsplit("|", 1)[-1]
+    if court in gardees:
+        doublons.append(a)
+    else:
+        gardees[court] = a
+rapport["animations_en_double"] = len(doublons)
+for a in doublons:
+    bpy.data.actions.remove(a)
+for court, a in gardees.items():
+    a.name = court
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_animations=True,
                           export_animation_mode="ACTIONS", export_skins=True, export_yup=True,
                           export_image_format="AUTO")
+rapport["os"] = len(arm.data.bones)
+rapport["animations"] = len(bpy.data.actions)
+rapport["noms_animations"] = sorted(a.name for a in bpy.data.actions)
+ecrire_rapport()
 print("EXPORT", sortie)
+print("RIG OK", json.dumps(rapport, ensure_ascii=False))
