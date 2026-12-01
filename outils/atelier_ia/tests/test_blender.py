@@ -424,7 +424,10 @@ def test_les_pieds_suivent_les_pattes(chaine):
     source = squelette_a_pieds(chaine)
     glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0))
     sortie = str(chaine["dossier"] / "modele_anime.glb")
-    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    # Sans le recalage au sol (lot 7), qui remonte exprès le corps de « Couche » : ici on vérifie que le fichier
+    # écrit rejoue les animations de l'animal d'origine telles quelles.
+    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0, recaler=False)
+    assert rapport["ajustement"]["methode"] == "boite" and "sol" not in rapport
     assert rapport["fidelite"]["echelle_armature"] == rapport["fidelite"]["echelle_translations"] == 100.0
     assert rapport["fidelite"]["ecart"] < 0.001 and rapport["fidelite"]["ecart_fichier"] < 0.001
     assert rapport["noms_animations"] == ["Attack", "Couche", "Idle", "Walk"]
@@ -467,7 +470,9 @@ def test_les_animations_sont_mesurees(chaine):
     squelette_a_pieds(chaine)
     glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0))
     sortie = str(chaine["dossier"] / "modele_anime.glb")
-    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    # Sans le recalage au sol (lot 7) : c'est la mesure elle-même qu'on vérifie, sur une animation qui passe sous le
+    # sol. Avec le recalage, la même mesure tombe à la tolérance (vérifié à la fin).
+    rapport = modele3d.riguer(glb, "wolf", sortie, lacet=0, recaler=False)
     mes = rapport["mesures_animations"]
     assert sorted(mes["animations"]) == ["Attack", "Couche", "Idle", "Walk"] == sorted(mes["reference"]["animations"])
     assert os.path.isfile(sortie[:-4] + "_animations.json")
@@ -488,3 +493,184 @@ def test_les_animations_sont_mesurees(chaine):
     with open(faux, "wb") as f:
         f.write(b"rien")
     assert modele3d.alertes_animations(modele3d.mesurer_animations(faux))[0].startswith("animations : non mesurées (")
+    # Avec le recalage au sol, « Couche » ne passe plus sous le sol que de la tolérance (1,5 % de la hauteur aux clés, 2,5 % au plus entre elles).
+    recale = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    assert recale["mesures_animations"]["animations"]["Couche"]["sol"] <= 0.025 and recale["sol"]["Couche"]["Body"] > 0.2
+
+
+# ---------------------------------------------------------------- squelette ajusté aux pattes, recalage au sol (P-124)
+def squelette_haut_sur_pattes(chaine):
+    """Le squelette d'essai avec un maillage d'origine à quatre pattes hautes (ventre à 56 % de la hauteur), sous le
+    nom « wolf »."""
+    source = chaine["essais"]("squelette", "--doubles", "--pieds", "--pattes")
+    shutil.copy(source, str(chaine["dossier"] / "rig" / "wolf_copie.glb"))
+    return source
+
+
+def test_le_squelette_s_ajuste_aux_pattes_courtes(chaine):
+    """Le cas du blaireau de jonathan (01/12) : un animal bas sur pattes posé sur le squelette d'un animal haut sur
+    pattes. Avant, le modèle était mis dans la boîte du squelette : les os des pattes arrivaient dans son corps et
+    les déplacements des animations, taillés pour de longues pattes, l'enfonçaient dans le sol. Maintenant le
+    squelette est ajusté aux pattes du modèle et les animations sont recalées au sol."""
+    modele3d = chaine["modele3d"]
+    squelette_haut_sur_pattes(chaine)
+    origine = chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28)
+    glb = copie(chaine, origine)
+    # L'ancienne façon reproduit le défaut : le corps passe sous le sol quand l'animal s'accroupit, et l'animal
+    # reste en l'air dans « Plane ».
+    ancien = str(chaine["dossier"] / "ancien.glb")
+    avant = modele3d.riguer(glb, "wolf", ancien, lacet=0, ajuster=False, recaler=False)
+    assert avant["ajustement"] == {"methode": "boite", "raison": "squelette : ajustement non demandé"}
+    assert "sol" not in avant
+    mes = avant["mesures_animations"]["animations"]
+    assert mes["Accroupi"]["sol"] > 0.20 and mes["Plane"]["flotte"] > 0.15, mes
+    assert any(a.startswith("animations : le modèle ne touche pas le sol (Plane ") for a in modele3d.alertes_rig(avant))
+    # La nouvelle façon.
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    r = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    aj = r["ajustement"]
+    assert aj["methode"] == "pattes" and r["etirement"] == 1.0 and "queues" not in r and "essais_queue" not in r
+    assert aj["animal"]["ventre"] > 0.5 and aj["modele"]["ventre"] < 0.2, aj
+    assert all(0.2 < k < 0.4 for k in aj["pattes"]), aj  # pattes du modèle : un tiers de celles de l'animal d'origine
+    assert aj["os_tournes"] < 0.01, "les os ne tournent pas : les rotations des animations gardent leur sens"
+    assert aj["pieds_a_part"] == {"FrontFoot.L": "FrontLowerLeg.L", "FrontFoot.R": "FrontLowerLeg.R"}
+    assert r["fidelite"]["ecart"] < 0.001 and r["fidelite"]["ecart_fichier"] < 0.001
+    assert r["poids"]["sans_poids"] == 0 and r["noms_animations"] == ["Accroupi", "Attack", "Couche", "Idle", "Jump",
+                                                                    "Plane", "Queue", "Walk"]
+    # Le modèle garde ses proportions (l'ancienne façon l'étirait en longueur pour tenir dans la boîte du squelette).
+    def allongement(m):
+        return (m["boite"][1][1] - m["boite"][0][1]) / (m["boite"][1][2] - m["boite"][0][2])
+    m0, m, m_ancien = mesurer(origine), mesurer(sortie), mesurer(ancien)
+    assert abs(allongement(m) / allongement(m0) - 1) < 0.02
+    assert abs(allongement(m_ancien) / allongement(m0) - 1) > 0.10 and avant["etirement"] != 1.0
+    # Les os sont dans le modèle : genou sous le ventre, pied au sol sous la patte du modèle, colonne dans le corps.
+    haut = m["boite"][1][2] - m["boite"][0][2]
+    ventre = aj["modele"]["ventre"] * haut
+    assert 0.0 < m["os"]["FrontLowerLeg.L"][2] < ventre < m["os"]["Back"][2] < aj["modele"]["dos"] * haut
+    assert m_ancien["os"]["FrontLowerLeg.L"][2] > ventre, "avant, le genou du squelette était dans le corps du modèle"
+    largeur = m["boite"][1][0] - m["boite"][0][0]
+    assert abs(abs(m["os"]["FrontFoot.L"][0]) - 0.14 / 0.48 * largeur) < 0.12 * largeur, "pied sous la patte du modèle"
+    assert m["os"]["FrontFoot.L"][2] < 0.1 * haut
+    # Les déplacements sont à l'échelle des pattes : le pied se lève de 0,30 dans l'animal d'origine, d'un tiers ici.
+    leve = m["poses"]["Walk"]["FrontFoot.L"][2] - m["os"]["FrontFoot.L"][2]
+    assert 0.2 * 0.30 < leve < 0.4 * 0.30, leve
+    # Les animations : plus rien ne passe sous le sol de plus de 2,5 %, plus rien ne flotte, rien n'est étiré.
+    mes = dict(r["mesures_animations"]["animations"])
+    saut, queue = mes.pop("Jump"), mes.pop("Queue")
+    assert max(v["sol"] for v in mes.values()) <= 0.025 and max(v["flotte"] for v in mes.values()) <= 0.01, mes
+    assert max(v["etire"] for v in mes.values()) == 0 and saut["etire"] == 0, mes
+    # Un saut garde sa hauteur (à l'échelle des pattes : 0,30 dans l'animal d'origine) : il n'est pas redescendu, et
+    # ce n'est pas une alerte.
+    assert 0.2 * 0.30 < saut["flotte"] * haut < 0.4 * 0.30 and "Jump" not in r["sol"], saut
+    # Une queue qui plonge toute seule ne soulève pas l'animal (vu sur l'hermine : la queue soulevait le corps, les
+    # pattes ne touchaient plus le sol). Le corps reste posé, la queue sous le sol est notée à part.
+    assert "Queue" not in r["sol"] and r["queue_sous_le_sol"]["Queue"] > 0.10, r
+    assert queue["sol"] <= 0.025 and queue["flotte"] <= 0.01 and queue["queue"] > 0.10, queue
+    assert modele3d.alertes_rig(r) == [], "le rapport entier : ni le saut, ni la queue (celle du squelette fait pire)"
+    # Le recalage dit ce qu'il a fait : « Couche » et « Accroupi » remontés, « Plane » redescendu, pieds avec le corps.
+    assert r["sol"]["Couche"]["Body"] > 0.03 and r["sol"]["Couche"]["FrontFoot.R"] >= r["sol"]["Couche"]["Body"]
+    assert r["sol"]["Plane"]["Body"] < -0.03 and r["sol"]["Plane"]["FrontFoot.L"] == r["sol"]["Plane"]["Body"]
+    assert "Walk" not in r["sol"] and "Idle" not in r["sol"]
+
+
+def test_un_modele_au_ras_du_sol_garde_l_ancienne_facon(chaine):
+    """Pattes introuvables sur le modèle (ventre au ras du sol) : le squelette est posé à l'ancienne, la demande le
+    dit, et le recalage au sol s'applique quand même."""
+    modele3d = chaine["modele3d"]
+    squelette_haut_sur_pattes(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.17))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    r = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    assert r["ajustement"] == {"methode": "boite", "raison": "modèle : corps au ras du sol"}
+    assert r["queue"] in r["queues"] and r["poids"]["sans_poids"] == 0
+    alertes = modele3d.alertes_rig(r)
+    assert ("squelette : pattes non lues sur le modèle (corps au ras du sol) : squelette posé sans être ajusté à ses "
+            "pattes, regarde les animations de près") in alertes
+    mes = r["mesures_animations"]["animations"]
+    assert max(v["sol"] for v in mes.values()) <= 0.025 and mes["Plane"]["flotte"] <= 0.01, mes
+    assert r["sol"]["Accroupi"]["Body"] > 0.1 and r["sol"]["Plane"]["Body"] < -0.1 and "Jump" not in r["sol"]
+    assert mes["Jump"]["flotte"] > 0.15, "un saut garde sa hauteur"
+    assert not any("ne touche pas le sol" in a for a in alertes), "et ce n'est pas une alerte"
+    assert "Queue" not in r["sol"], "la queue qui plonge ne soulève pas l'animal, à l'ancienne façon non plus"
+
+
+def test_le_recalage_au_sol_garde_les_pieds_avec_le_corps(chaine):
+    """Le corps remonté par le recalage emmène les pieds à part attachés à ses pattes (sinon les pattes s'étirent :
+    vu sur le blaireau couché, pieds restés au sol sous un corps remonté de 39 % de la hauteur)."""
+    modele3d = chaine["modele3d"]
+    squelette_haut_sur_pattes(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    r = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    m = mesurer(sortie)
+    # « Accroupi » : seules les pattes arrière (du corps) passaient sous le sol ; les pieds avant, restés posés comme
+    # dans l'animal d'origine, montent pourtant d'autant que le corps.
+    haut = m["boite"][1][2] - m["boite"][0][2]
+    monte = r["sol"]["Accroupi"]["Body"]
+    assert r["sol"]["Accroupi"]["FrontFoot.L"] == r["sol"]["Accroupi"]["FrontFoot.R"] == monte > 0.03
+    for pied in ("FrontFoot.L", "FrontFoot.R"):
+        assert abs(m["poses"]["Accroupi"][pied][2] - m["os"][pied][2] - monte * haut) < 0.01 * haut, pied
+    # Le corps, lui, descend quand même (à l'échelle des pattes), moins ce dont il est remonté.
+    descente = m["os"]["Body"][2] - m["poses"]["Accroupi"]["Body"][2]
+    assert 0.0 < descente < 0.4 * 0.40 - monte * haut + 0.01 * haut, descente
+
+
+
+def test_le_sol_est_le_bas_du_modele_au_repos(chaine):
+    """Le jeu pose un modèle par le bas de ses maillages au repos, pas par le zéro du fichier. Le raton de Quaternius a
+    sa pose de repos au-dessus de ce zéro : recalées sur lui, toutes les animations auraient été enterrées en jeu."""
+    modele3d = chaine["modele3d"]
+    source = chaine["essais"]("squelette", "--doubles", "--pieds", "--pattes", "--repos", 0.30)
+    shutil.copy(source, str(chaine["dossier"] / "rig" / "wolf_copie.glb"))
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    r = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    m = mesurer(sortie)
+    haut = m["boite"][1][2] - m["boite"][0][2]
+    assert abs(m["boite"][0][2] - 0.30) < 0.01, "le modèle au repos est posé comme l'animal d'origine, au-dessus du zéro"
+    assert r["mesures_animations"]["repos_sol"] > 0.1
+    # « Idle » et « Walk » restent au niveau du repos (le sol du jeu) : rien n'est redescendu vers le zéro du fichier.
+    assert r["ajustement"]["methode"] == "pattes" and "Idle" not in r["sol"] and "Walk" not in r["sol"], r["sol"]
+    assert abs(m["poses"]["Idle"]["Body"][2] - m["os"]["Body"][2]) < 0.003
+    # « Couche » passait sous ce sol : remonté. « Plane » était au-dessus : redescendu. Le saut garde sa hauteur.
+    assert r["sol"]["Couche"]["Body"] > 0.03 and r["sol"]["Plane"]["Body"] < -0.03 and "Jump" not in r["sol"]
+    mes = dict(r["mesures_animations"]["animations"])
+    saut = mes.pop("Jump")
+    assert max(v["sol"] for v in mes.values()) <= 0.025 and max(v["flotte"] for v in mes.values()) <= 0.01, mes
+    assert 0.2 * 0.30 < saut["flotte"] * haut < 0.4 * 0.30, saut
+    assert modele3d.alertes_rig(r) == []
+
+
+def test_un_os_de_patte_reste_avec_son_pied(chaine):
+    """Le jarret du cerf est derrière ses sabots arrière. Placé comme un os du corps, il partait dans la croupe du
+    modèle (vu sur le bouc : jarret à 65 % de la hauteur, pied arrière levé jusqu'au-dessus du ventre). Un os de patte
+    se place par rapport à son pied, à l'échelle de sa patte."""
+    modele3d = chaine["modele3d"]
+    source = chaine["essais"]("squelette", "--doubles", "--pieds", "--pattes", "--jarret")
+    shutil.copy(source, str(chaine["dossier"] / "rig" / "wolf_copie.glb"))
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28))
+    sortie = str(chaine["dossier"] / "modele_anime.glb")
+    r = modele3d.riguer(glb, "wolf", sortie, lacet=0)
+    aj, m = r["ajustement"], mesurer(sortie)
+    assert aj["methode"] == "pattes"
+    haut, longueur = m["boite"][1][2] - m["boite"][0][2], m["boite"][1][1] - m["boite"][0][1]
+    jarret, genou = m["os"]["BackLowerLeg.L"], m["os"]["FrontLowerLeg.L"]
+    # Sous le ventre, à la hauteur du genou avant (0,48 dans l'animal d'origine pour les deux).
+    assert jarret[2] < aj["modele"]["ventre"] * haut and abs(jarret[2] - genou[2]) < 0.03 * haut, (jarret, genou)
+    # Derrière le pied arrière de 0,30 à l'échelle de la patte (un tiers), pas à celle de l'arrière du corps.
+    entre_pieds = (aj["modele"]["pieds"][1] - aj["modele"]["pieds"][0]) * longueur
+    recul = abs(jarret[1] - genou[1]) - entre_pieds
+    assert abs(recul - 0.30 * aj["pattes"][1]) < 0.06, (recul, aj)
+
+
+def test_une_queue_au_sol_n_est_pas_prise_pour_des_pieds(chaine):
+    """Une queue qui traîne au sol, dans l'axe du corps : les pieds restent ceux des pattes (lus de part et d'autre
+    de l'axe), sinon les pattes arrière du squelette partaient dans la queue."""
+    modele3d = chaine["modele3d"]
+    squelette_haut_sur_pattes(chaine)
+    glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28, "--queue-au-sol"))
+    r = modele3d.riguer(glb, "wolf", str(chaine["dossier"] / "modele_anime.glb"), lacet=0)
+    aj = r["ajustement"]
+    assert aj["methode"] == "pattes", aj
+    # Du museau (−0,81) au bout de la queue (0,98) : pattes avant à 0,28 de la longueur, pattes arrière à 0,62.
+    assert abs(aj["modele"]["pieds"][0] - 0.28) < 0.05 and abs(aj["modele"]["pieds"][1] - 0.62) < 0.05, aj

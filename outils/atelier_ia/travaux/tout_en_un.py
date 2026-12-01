@@ -490,9 +490,11 @@ def faire(t, p):
                 lacet, d_ou = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)
                 rapport = modele3d.riguer(source, plan["squelette"], rig,
                                           registre.entree(plan.get("modele_squelette") or "quaternius")["moteur"],
-                                          lacet, bool(plan.get("retourner")))
+                                          lacet, bool(plan.get("retourner")),
+                                          ajuster=modele3d.voulu(plan.get("ajuster")))
                 fait(e, {"glb": rig, "squelette": plan["squelette"], "source": brique,
                          "sens": dict(rapport.get("sens") or {}, origine=d_ou), "etirement": rapport.get("etirement"),
+                         "ajustement": rapport.get("ajustement"),
                          "poids": rapport.get("poids") or {}, "materiaux": rapport.get("materiaux") or [],
                          "alertes": modele3d.alertes_rig(rapport)})
         elif e == "finition":
