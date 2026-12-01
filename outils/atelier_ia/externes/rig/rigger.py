@@ -1,7 +1,10 @@
 """Cale un modèle (GLB) sur le squelette d'un animal Quaternius (GLB, copie) et exporte un GLB animé.
 Usage : blender -b --factory-startup --python-exit-code 1 -P rigger.py -- squelette.glb modele.glb sortie.glb
             rot_z_deg mode [ech_translations] [queue] [--lacet deg] [--retourner] [--rapport fichier.json] [--nom nom]
-  queue = courte | moyenne | longue (jusqu'où la queue du modèle IA s'étend le long des os de queue)
+  ech_translations = auto (l'échelle de l'armature lue dans le fichier : c'est la bonne) ou un nombre (essais)
+  queue = courte | moyenne | longue (jusqu'où la queue du modèle IA s'étend le long des os de queue), ou auto :
+          celle des trois qui déforme le moins le modèle en longueur (un blaireau posé sur le squelette du renard
+          n'a pas sa longue queue : étiré jusqu'au bout, son arrière-train suivait les pattes arrière)
   mode  = auto (poids automatiques de Blender) ou transfert (poids copiés depuis le maillage d'origine de l'animal)
   --lacet deg  : sens du modèle, tel que le calcule orientations.py (rotation autour de la verticale qui amène son
                  avant vers +Z glTF = −Y Blender). Sans lui, le sens tête / queue est seulement supposé (la tête du
@@ -11,7 +14,12 @@ Usage : blender -b --factory-startup --python-exit-code 1 -P rigger.py -- squele
 
 Le modèle peut avoir plusieurs maillages et plusieurs matériaux (modèle découpé en parties) : ils sont réunis en un
 seul maillage, chaque partie garde son matériau. Aucun sommet ne sort sans poids : ceux que les poids automatiques
-laissent de côté prennent les poids du sommet pesé le plus proche. S'il en reste, le script s'arrête en erreur."""
+laissent de côté prennent les poids du sommet pesé le plus proche. S'il en reste, le script s'arrête en erreur.
+
+Les animations doivent rester celles de l'animal d'origine : la place de chaque os est relevée avant et après la mise
+à l'échelle du squelette, pour chaque animation. Un écart arrête le script (« animations infidèles »). Cas vu le
+01/12 (SUIVI P-124) : les translations passées à l'échelle 1 au lieu de 100 laissaient les pieds (os à part, animés
+par des déplacements) presque immobiles pendant que les pattes tournaient."""
 import bpy, sys, math, json, os
 from mathutils import Vector, Matrix, kdtree
 
@@ -59,7 +67,58 @@ arm.data.pose_position = "REST"
 # L'armature Quaternius a une échelle x100 et une rotation : on les applique (échelle 1, sans rotation)
 # pour que le maillage du modèle IA soit dans le même espace que le squelette.
 ech_arm = arm.matrix_world.to_scale()[0]
-ech_loc = float(positionnels[5]) if len(positionnels) > 5 else ech_arm
+ech_txt = positionnels[5] if len(positionnels) > 5 else "auto"
+ech_loc = ech_arm if ech_txt in ("", "auto") else float(ech_txt)
+
+
+def pose_de_repos(armature):
+    """Un os sans clé dans une animation vaut sa pose de repos (comme dans le jeu), pas la pose laissée par une autre."""
+    for pb in armature.pose.bones:
+        pb.location, pb.scale = (0, 0, 0), (1, 1, 1)
+        pb.rotation_quaternion, pb.rotation_euler = (1, 0, 0, 0), (0, 0, 0)
+
+
+def places_des_os(armature):
+    """{animation: [place de chaque os dans le monde, sur 4 images]} : ce que le squelette fait vraiment."""
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    ancienne, pose = armature.animation_data.action, armature.data.pose_position
+    armature.data.pose_position = "POSE"
+    places = {}
+    for act in bpy.data.actions:
+        pose_de_repos(armature)
+        armature.animation_data.action = act
+        if getattr(act, "slots", None) and len(act.slots):
+            armature.animation_data.action_slot = act.slots[0]
+        debut, fin = act.frame_range
+        images = []
+        for k in range(4):
+            bpy.context.scene.frame_set(int(round(debut + (fin - debut) * k / 3)))
+            images.append({pb.name: (armature.matrix_world @ pb.head).copy() for pb in armature.pose.bones})
+        places[act.name] = images
+    pose_de_repos(armature)
+    armature.animation_data.action = ancienne
+    armature.data.pose_position = pose
+    bpy.context.view_layer.update()
+    return places
+
+
+def ecart_des_os(avant, apres, noms=None):
+    """(écart le plus grand en part de la taille du squelette, « animation / os ») entre deux relevés. `noms` :
+    {animation du second relevé: animation du premier}."""
+    premier = next(iter(avant.values()))[0] if avant else {}
+    pts = list(premier.values())
+    taille = max((max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3)), default=0.0) if pts else 0.0
+    ecart, pire = 0.0, ""
+    for nom, images in apres.items():
+        for a_, b_ in zip(avant.get((noms or {}).get(nom, nom), []), images):
+            for os_nom, p in b_.items():
+                if os_nom in a_ and (p - a_[os_nom]).length > ecart:
+                    ecart, pire = (p - a_[os_nom]).length, f"{nom} / {os_nom}"
+    return ecart / max(taille, 1e-9), pire
+
+
+places_avant = places_des_os(arm)
 enfants = [o for o in bpy.data.objects if o.parent == arm]
 bpy.ops.object.select_all(action="DESELECT")
 arm.select_set(True)
@@ -88,6 +147,11 @@ for act in bpy.data.actions:
                 k.handle_right.y *= ech_loc
             n_loc += 1
 print("echelle armature appliquee", ech_arm, "courbes de translation corrigees", n_loc)
+# Vérification : chaque os est-il, dans chaque animation, là où il était avant la mise à l'échelle ?
+ecart_rel, pire = ecart_des_os(places_avant, places_des_os(arm))
+rapport["fidelite"] = {"ecart": round(ecart_rel, 4), "pire": pire, "echelle_armature": round(ech_arm, 4),
+                       "echelle_translations": round(ech_loc, 4)}
+print("fidélité des animations : écart", round(ecart_rel, 4), pire)
 for o in enfants:
     if o.type == "MESH":
         o.parent = arm
@@ -194,13 +258,24 @@ noms_queue = sorted([n for n in os_ if n.startswith("Tail") and not n.endswith("
 racine_q = os_[noms_queue[0]] if noms_queue else Vector((0, centre_y, 0))
 bout_q = os_bout[noms_queue[-1]] if noms_queue else racine_q
 queue = positionnels[6] if len(positionnels) > 6 else "courte"
-frac = {"courte": 0.2, "moyenne": 0.55, "longue": 1.0}.get(queue, 0.2)
-arriere = racine_q.y + frac * (bout_q.y - racine_q.y)
+FRACTIONS = {"courte": 0.2, "moyenne": 0.55, "longue": 1.0}
 nez = a_mn.y if avant < 0 else a_mx.y
 pieds_z = a_mn.z
 haut = a_mx.z - pieds_z
 s = haut / max(m_mx.z - m_mn.z, 1e-9)
-s_y = abs(arriere - nez) / max(m_mx.y - m_mn.y, 1e-9)
+
+
+def echelle_longueur(q):
+    fin = racine_q.y + FRACTIONS[q] * (bout_q.y - racine_q.y)
+    return abs(fin - nez) / max(m_mx.y - m_mn.y, 1e-9)
+
+
+if queue not in FRACTIONS:  # auto : la queue qui garde le mieux les proportions du modèle
+    queue = min(FRACTIONS, key=lambda q: abs(math.log(max(echelle_longueur(q), 1e-9) / s)))
+rapport["queue"] = queue
+# Ce que chaque étendue ferait au modèle (1 = proportions gardées) : pour essayer les autres si les animations clochent.
+rapport["queues"] = {q: round(echelle_longueur(q) / s, 3) for q in FRACTIONS}
+s_y = echelle_longueur(queue)
 cx = (m_mn.x + m_mx.x) / 2
 rapport["etirement"] = round(s_y / s, 3)  # 1 = proportions gardées ; loin de 1 = le modèle a été déformé en longueur
 print("sens", avant, "queue", queue, "echelle hauteur/largeur", s, "echelle longueur", s_y, "etirement", s_y / s)
@@ -329,6 +404,9 @@ if modele.vertex_groups:
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
 restants = sans_poids()
 rapport["poids"].update(methode=" + ".join(methode), sans_poids=len(restants), groupes=len(modele.vertex_groups))
+if rapport["fidelite"]["ecart"] > 0.01:
+    rapport["erreur"] = (f"animations infidèles : les os s'écartent de {rapport['fidelite']['ecart'] * 100:.0f} % de la "
+                         f"taille du squelette ({rapport['fidelite']['pire']})")
 print("RESULTAT groupes", len(modele.vertex_groups), "sommets sans poids", len(restants), "/", n_sommets,
       "méthode", rapport["poids"]["methode"])
 
@@ -339,6 +417,9 @@ def ecrire_rapport():
             json.dump(rapport, f, ensure_ascii=False, indent=1)
 
 
+if rapport.get("erreur"):  # animations infidèles : rien n'est écrit, la demande dit pourquoi
+    ecrire_rapport()
+    raise SystemExit("ERREUR RIG : " + rapport["erreur"])
 if restants:
     rapport["erreur"] = f"{len(restants)} sommets sans poids"
     ecrire_rapport()
@@ -350,18 +431,26 @@ for o in corps_anim + autres:
 arm.data.pose_position = "POSE"
 # Une seule action par nom : les packs gardent parfois deux copies (« Walk » et « AnimalArmature|Walk »). On garde
 # la moins préfixée et on lui donne le nom nu, celui que le jeu cherche.
-gardees, doublons = {}, []
+gardees, doublons, origine_de = {}, [], {}
 for a in sorted(bpy.data.actions, key=lambda a: (a.name.count("|"), a.name)):
     court = a.name.rsplit("|", 1)[-1]
     if court in gardees:
         doublons.append(a)
     else:
         gardees[court] = a
+        origine_de[court] = a.name
 rapport["animations_en_double"] = len(doublons)
 for a in doublons:
     bpy.data.actions.remove(a)
 for court, a in gardees.items():
     a.name = court
+# Pose de repos avant l'export : un os sans clé dans une animation doit y valoir sa pose de repos. Sans cela, la
+# première animation exportée gardait, sur ces os, la pose laissée par la dernière animation lue (queue et pieds
+# déplacés pendant « Attack » sur le renard).
+if arm.animation_data:
+    arm.animation_data.action = None
+pose_de_repos(arm)
+bpy.context.view_layer.update()
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_animations=True,
                           export_animation_mode="ACTIONS", export_skins=True, export_yup=True,
@@ -369,6 +458,25 @@ bpy.ops.export_scene.gltf(filepath=sortie, export_format="GLB", export_animation
 rapport["os"] = len(arm.data.bones)
 rapport["animations"] = len(bpy.data.actions)
 rapport["noms_animations"] = sorted(a.name for a in bpy.data.actions)
-ecrire_rapport()
 print("EXPORT", sortie)
+
+# 5) Le fichier écrit est relu : ses os bougent-ils, dans chaque animation, comme ceux de l'animal d'origine ?
+for a in list(bpy.data.actions):
+    bpy.data.actions.remove(a)
+avant_relecture = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=sortie)
+relu = next((o for o in bpy.data.objects if o not in avant_relecture and o.type == "ARMATURE"), None)
+if relu is None:
+    ecart_fichier, pire_fichier = 1.0, "pas de squelette dans le fichier écrit"
+else:
+    ecart_fichier, pire_fichier = ecart_des_os(places_avant, places_des_os(relu), origine_de)
+rapport["fidelite"].update(ecart_fichier=round(ecart_fichier, 4), pire_fichier=pire_fichier)
+print("fidélité du fichier écrit : écart", round(ecart_fichier, 4), pire_fichier)
+if ecart_fichier > 0.01:
+    rapport["erreur"] = (f"animations infidèles dans le fichier écrit : les os s'écartent de {ecart_fichier * 100:.0f} % "
+                         f"de la taille du squelette ({pire_fichier})")
+    ecrire_rapport()
+    os.remove(sortie)
+    raise SystemExit("ERREUR RIG : " + rapport["erreur"])
+ecrire_rapport()
 print("RIG OK", json.dumps(rapport, ensure_ascii=False))
