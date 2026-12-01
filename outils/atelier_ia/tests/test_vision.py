@@ -33,6 +33,17 @@ def attendre_vision(s, ident, pret=lambda v: not v.get("en_attente"), delai=30):
         time.sleep(0.05)
 
 
+def controles_rendus(s, delai=60):
+    """Attend que plus aucun contrôle ne soit en route. L'Atelier d'essai est partagé entre les fichiers de tests :
+    le contrôle d'un résultat fait par un test précédent peut encore être en cours (vu sous Windows, plus lent),
+    et il serait compté avec ceux du test qui commence."""
+    limite = time.time() + delai
+    while [t for t in s.appel("GET", "/api/file?limite=500")
+           if t.get("etat") == "fini" and ((t.get("controle") or {}).get("vision") or {}).get("en_attente")]:
+        assert time.time() < limite, "des contrôles par vision sont restés en attente"
+        time.sleep(0.05)
+
+
 def regler(s, page=False, **valeurs):
     entetes = {"Origin": f"http://127.0.0.1:{s.port}"} if page else None
     return s.appel("PUT", "/api/reglages", valeurs, entetes=entetes)
@@ -68,6 +79,7 @@ def test_reglages_par_defaut(atelier):
 
 def test_chaque_resultat_porte_son_verdict(atelier):
     """Image, sol, modèle 3D, Tout-en-un : le verdict arrive seul après le travail, par l'API (simulée)."""
+    controles_rendus(atelier)
     avant = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
     cles = []
     for type_, corps in (("image", {"description": "un renard roux"}), ("sol", {"description": "mousse"}),
@@ -102,6 +114,7 @@ def test_refaire_une_brique_ne_repaie_pas_le_controle_du_modele(atelier):
     """Refaire seulement les sons d'un sujet : son modèle n'a pas changé, son verdict reste, rien n'est dépensé."""
     t = attendre_vision(atelier, atelier.reussir("tout_en_un", criteres=LOUP)["id"])
     ident, date = t["resultat"]["cle"][3:], t["controle"]["vision"]
+    controles_rendus(atelier)
     avant = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
     t2 = attendre_vision(atelier, atelier.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)["id"])
     assert t2["controle"]["vision"]["demande"] == t["id"], "le verdict gardé est celui du premier contrôle"
@@ -111,6 +124,7 @@ def test_refaire_une_brique_ne_repaie_pas_le_controle_du_modele(atelier):
     forme = attendre_vision(atelier, atelier.reussir("tout_en_un", reprendre=ident, etapes=["3d"], suite=False,
                                                      params={"graine": 5})["id"])
     assert forme["controle"]["vision"]["demande"] == forme["id"], "la forme refaite est regardée"
+    controles_rendus(atelier)
     avant = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
     with open(forme["resultat"]["glb"], "ab") as f:  # le faux moteur rend toujours la même forme : on la marque
         f.write(b"    ")
