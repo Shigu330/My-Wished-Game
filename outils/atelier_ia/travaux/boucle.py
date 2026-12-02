@@ -427,8 +427,9 @@ MOTS_BLOQUANTS_SOL = ("perspective", "isométri", "isometri", "en biais", "plong
                       "ombre portée", "plusieurs matières", "mauvaise matière", "flou", "délav", "delav", "unie",
                       "couture", "dédoubl", "dedoubl")
 CORRECTIONS_SOL = (
+    # Sans « square grid layout » (02/12 : il changeait une herbe en dallage).
     (("perspective", "isométri", "isometri", "biais", "plongée", "losange", "horizon"),
-     "strictly top-down orthographic view, flat surface parallel to the picture plane, square grid layout"),
+     "strictly top-down orthographic view, flat surface parallel to the picture plane"),
     (("scène", "scene", "paysage", "objet", "arbre", "buisson", "rocher", "personnage", "bâtiment"),
      "only the surface material itself, uniform coverage edge to edge"),
     (("ombre",), "flat even lighting"),
