@@ -69,7 +69,16 @@ def faire_image(t, p):
             file.progresser(t, f"image {i + 1}/{nombre}", i / nombre)
 
         def une(g=g):
-            img = generer(t["modele"], prompt, neg, w, h, g)
+            if q.get("source") and registre.entree(t["modele"])["moteur"].startswith("qwen") and not simulation.active():
+                # Image-à-image (02/12) : une image existante (un rendu du dos d'un modèle 3D, par exemple) redessinée
+                # avec le prompt, sa composition gardée ; `force` de 0 (rien ne change) à 1 (tout est redessiné).
+                m = registre.entree(t["modele"])
+                with file.carte("image:" + m["moteur"]), Image.open(q["source"]) as src:
+                    img = IMAGES.generer(m["moteur"], prompt, neg, w, h, g,
+                                         m.get("venv") or "venv_flux",
+                                         retouche={"image": src.convert("RGB"), "force": float(q.get("force", 0.4))})
+            else:
+                img = generer(t["modele"], prompt, neg, w, h, g)
             nom = f"{horodate()}_{g}"
             infos = {"Description": desc, "Prompt": prompt, "Version_de": q.get("version_de", ""), "A eviter": neg,
                      "Format": q.get("format", "carre"), "Graine": str(g), "Modele": registre.entree(t["modele"])["nom"],
@@ -185,14 +194,14 @@ def faire_sol(t, p):
     # Raccord des bords : « rouleau » (Qwen : la texture est répétable dès la génération, voir modeles_images.rouleau),
     # « retouche » (la croix du milieu redessinée ; essai du 02/12 : une bande lisse et fade, refusée par le contrôle)
     # ou « fondu » (les autres moteurs, et la simulation).
-    raccord = C.get("sol_raccord", "rouleau") if m["moteur"] == "qwen" and not simulation.active() else "fondu"
+    raccord = C.get("sol_raccord", "rouleau") if m["moteur"].startswith("qwen") and not simulation.active() else "fondu"
 
     def fabriquer(n, consignes, b):
         graine = int(q.get("graine", 7)) + (n - 1) * 7919
         pr = ", ".join([prompt] + consignes)
 
         def brut():
-            if q.get("source") and m["moteur"] == "qwen" and not simulation.active():
+            if q.get("source") and m["moteur"].startswith("qwen") and not simulation.active():
                 # Image-à-image depuis une texture CC0 déjà vue du dessus et sans couture : le modèle la repeint
                 # dans le style du jeu, la forme d'ensemble (vue, motif) reste celle de la source.
                 with file.carte("image:" + m["moteur"]), Image.open(q["source"]) as src:
