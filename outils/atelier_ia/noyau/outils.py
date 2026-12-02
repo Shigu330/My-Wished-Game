@@ -181,6 +181,7 @@ class TravailleurImages:
     def __init__(self):
         self.modele, self.proc, self.conn = None, None, None
         self.demande = None  # demande servie en ce moment (pour l'annulation)
+        self._en_charge = None  # processus qui charge son modèle (pas encore prêt) : la pause doit pouvoir le tuer
         self._verrou = threading.RLock()
 
     def arreter(self):
@@ -203,10 +204,11 @@ class TravailleurImages:
                 _tuer(proc)
 
     def tuer(self):
-        """Arrêt immédiat (annulation pendant une génération) : le processus est tué, la mémoire est rendue."""
+        """Arrêt immédiat (annulation ou pause pendant une génération ou un chargement) : le processus est tué, la
+        mémoire de la carte est rendue."""
         with self._verrou:
-            proc = self.proc
-        if proc is not None:
+            procs = [p for p in (self.proc, self._en_charge) if p is not None]
+        for proc in procs:
             _tuer(proc)
 
     def pret(self, moteur, venv="venv_flux", delai=1200):
@@ -220,25 +222,46 @@ class TravailleurImages:
         with Listener(("127.0.0.1", 0), authkey=cle) as ecoute:
             proc = subprocess.Popen([python_venv(venv), os.path.join(C["local"], "travailleur_images.py"), moteur,
                                      str(ecoute.address[1]), cle.hex()], cwd=C["local"], creationflags=SANS_FENETRE)
-            # accept() bloquerait pour toujours si le processus meurt avant de se connecter : on surveille.
-            ecoute._listener._socket.settimeout(2.0)
-            conn = None
-            while conn is None:
-                try:
-                    conn = ecoute.accept()
-                except OSError:  # délai de 2 s écoulé
-                    if proc.poll() is not None:
-                        raise RuntimeError(f"le travailleur d'images s'est arrêté au démarrage (code {proc.returncode})")
-                    if time.time() - t0 > delai:
-                        _tuer(proc)
-                        raise RuntimeError("le travailleur d'images ne répond pas")
+            with self._verrou:
+                self._en_charge = proc
+            try:
+                # accept() bloquerait pour toujours si le processus meurt avant de se connecter : on surveille.
+                ecoute._listener._socket.settimeout(2.0)
+                conn = None
+                while conn is None:
+                    try:
+                        conn = ecoute.accept()
+                    except OSError:  # délai de 2 s écoulé
+                        if proc.poll() is not None:
+                            point_de_controle()  # tué par une pause ou une annulation : on le dit comme tel
+                            raise RuntimeError(f"le travailleur d'images s'est arrêté au démarrage (code {proc.returncode})")
+                        if time.time() - t0 > delai:
+                            _tuer(proc)
+                            raise RuntimeError("le travailleur d'images ne répond pas")
+            except BaseException:
+                with self._verrou:
+                    self._en_charge = None
+                raise
         try:
-            if not conn.poll(delai):
-                raise RuntimeError("chargement du modèle d'image trop long")
+            # Attente du modèle par tranches de 2 s : une pause ou une annulation pendant le chargement (plus d'une
+            # minute) coupe tout de suite, au lieu d'attendre la fin du chargement puis de l'image (vu le 02/12).
+            while not conn.poll(2.0):
+                point_de_controle()
+                if proc.poll() is not None:
+                    raise EOFError("processus arrêté")
+                if time.time() - t0 > delai:
+                    raise RuntimeError("chargement du modèle d'image trop long")
             quoi, info = conn.recv()
+        except (Annule, Interrompu, EnPause, Cede):
+            _tuer(proc)
+            raise
         except (EOFError, OSError, RuntimeError) as e:
             _tuer(proc)
+            point_de_controle()
             raise RuntimeError(f"chargement du modèle d'image : {e or 'processus arrêté'}")
+        finally:
+            with self._verrou:
+                self._en_charge = None
         if quoi != "pret":
             _tuer(proc)
             raise RuntimeError(f"chargement du modèle d'image : {info}")
@@ -248,9 +271,12 @@ class TravailleurImages:
 
     def generer(self, moteur, prompt, negatif, w, h, graine, venv="venv_flux", delai=1800):
         point_de_controle()
-        self.pret(moteur, venv)
+        # La demande est notée AVANT le chargement : une pause ou une annulation pendant le chargement tue aussi
+        # le travailleur (interrompre() regarde IMAGES.demande).
         self.demande = journal.courant()
         try:
+            self.pret(moteur, venv)
+            point_de_controle()
             self.conn.send((prompt, negatif, w, h, graine))
             if not self.conn.poll(delai):
                 self.tuer()
