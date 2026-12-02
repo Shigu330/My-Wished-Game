@@ -269,7 +269,8 @@ class TravailleurImages:
         with self._verrou:
             self.modele, self.proc, self.conn = moteur, proc, conn
 
-    def generer(self, moteur, prompt, negatif, w, h, graine, venv="venv_flux", delai=1800):
+    def generer(self, moteur, prompt, negatif, w, h, graine, venv="venv_flux", delai=1800, retouche=None):
+        """`retouche` (Qwen seulement) : {image, force, masque} pour l'image-à-image ou la retouche d'une zone."""
         point_de_controle()
         # La demande est notée AVANT le chargement : une pause ou une annulation pendant le chargement tue aussi
         # le travailleur (interrompre() regarde IMAGES.demande).
@@ -277,7 +278,7 @@ class TravailleurImages:
         try:
             self.pret(moteur, venv)
             point_de_controle()
-            self.conn.send((prompt, negatif, w, h, graine))
+            self.conn.send((prompt, negatif, w, h, graine) + ((retouche,) if retouche else ()))
             if not self.conn.poll(delai):
                 self.tuer()
                 raise RuntimeError(f"image : délai dépassé ({delai} s)")

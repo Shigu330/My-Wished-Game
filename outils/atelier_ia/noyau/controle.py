@@ -38,6 +38,36 @@ def image(fichier, largeur=None, hauteur=None):
     return _rapport(m, alertes)
 
 
+# Textures de sol (02/12). Mesures sur 47 textures du PC, image réduite à 512 px : les Z-Image jugées floues et ternes
+# par jonathan ont un détail fin (écart moyen à l'image floutée, × 100) de 0,1 à 0,5 et un contraste (écart type de la
+# luminosité) de 0,01 à 0,08 ; les Qwen nettes, de 1,1 à 2,3 et de 0,11 à 0,19. Avec ces deux seuils, 25 Z-Image sur
+# 25 sont signalées et 12 Qwen sur 12 passent.
+TEXTURE_NETTETE_MIN = 0.6
+TEXTURE_CONTRASTE_MIN = 0.09
+
+
+def texture(fichier):
+    """Netteté et contraste d'une texture de sol (sans IA). La perspective, les objets posés et les coutures sont
+    laissés au contrôle par vision : aucune mesure simple ne les séparait sur les essais du 02/12."""
+    try:
+        from PIL import Image, ImageFilter
+        import numpy as np
+        with Image.open(fichier) as im:
+            g = im.convert("L").resize((512, 512), Image.LANCZOS)
+        a = np.asarray(g, np.float32) / 255
+        flou = np.asarray(g.filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+        m = {"nettete": round(float(np.abs(a - flou).mean() * 100), 2), "contraste": round(float(a.std()), 3)}
+    except Exception as e:
+        return _rapport({}, [f"texture illisible : {type(e).__name__}"])
+    alertes = []
+    if m["nettete"] < TEXTURE_NETTETE_MIN:
+        alertes.append(f"texture floue (netteté {m['nettete']} ; il faut au moins {TEXTURE_NETTETE_MIN})")
+    if m["contraste"] < TEXTURE_CONTRASTE_MIN:
+        alertes.append(f"texture terne ou presque unie (contraste {m['contraste']} ; il faut au moins "
+                       f"{TEXTURE_CONTRASTE_MIN})")
+    return _rapport(m, alertes)
+
+
 # Bords d'une image de référence (SUIVI P-128). La 3D se fait depuis UNE image : un cadre, un décor ou un sol autour
 # du sujet finissent dans le modèle (cas du nain de jonathan, 01/12 : cadre de pierre sombre au lieu du fond blanc).
 BORD_LARGEUR = 0.03      # bande regardée sur chaque côté : 3 % du petit côté de l'image
@@ -398,6 +428,9 @@ def resultat(type_, r, params=None):
             details[f"image_{k + 1}"] = image(f)
         if r.get("texture"):
             details["texture"] = image(r["texture"], 1024, 1024)
+            t = texture(r["texture"])
+            details["texture"]["alertes"] += t["alertes"]
+            details["texture"]["mesures"].update(t["mesures"])
         if r.get("reference") and os.path.exists(str(r["reference"])):
             details["reference"] = image(r["reference"])
         if r.get("glb"):

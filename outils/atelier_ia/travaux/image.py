@@ -101,11 +101,8 @@ def _sans_couture(a, axe):
     return a * poids + np.roll(a, n // 2, axe) * (1 - poids)
 
 
-def rendre_repetable(src, dst):
-    """Texture répétable (demi-décalage et fondu des bords, un axe puis l'autre), normale dérivée, aperçu 3×3."""
-    a = np.asarray(Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS), np.float32)
-    a = _sans_couture(_sans_couture(a, 1), 0)
-    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+def _finir_texture(img, dst):
+    """Enregistre la texture, sa normale dérivée et son aperçu 3 × 3."""
     img.save(dst)
     lum = np.asarray(img.convert("L").filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255.0
     dx = (np.roll(lum, -1, 1) - np.roll(lum, 1, 1)) * 2.0
@@ -119,6 +116,44 @@ def rendre_repetable(src, dst):
         for j in range(3):
             planche.paste(petite, (i * 341, j * 341))
     planche.save(dst.replace(".png", "_3x3.png"))
+
+
+def rendre_repetable(src, dst):
+    """Texture répétable par fondu (demi-décalage et fondu des bords, un axe puis l'autre), normale, aperçu 3×3.
+    Méthode de secours (moteurs sans retouche) : là où les deux copies se croisent, elles se superposent (la
+    « croix floue » vue au milieu des textures du 02/12)."""
+    a = np.asarray(Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS), np.float32)
+    a = _sans_couture(_sans_couture(a, 1), 0)
+    _finir_texture(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), dst)
+
+
+# Raccord par retouche (02/12) : l'image est décalée d'une demi-largeur dans les deux sens ; ses bords deviennent son
+# ancien milieu (continu, donc la texture se répète sans couture) et les anciens bords forment une croix au milieu.
+# Le modèle REDESSINE cette croix (retouche d'une zone, Qwen), au lieu de superposer deux images : plus de croix floue.
+RACCORD_BANDE = 0.07   # demi-largeur de la croix refaite, en part du côté (14 % du côté en tout)
+RACCORD_FONDU = 0.03   # fondu entre le dessin refait et l'image, de chaque côté de la croix
+RACCORD_FORCE = 0.95   # force de la retouche dans la croix (1 = tout redessiner)
+
+
+def masque_croix(n, bande=RACCORD_BANDE, fondu=RACCORD_FONDU):
+    """(masque doux 0-1 pour le collage, masque net pour le modèle) d'une croix centrée sur une image n × n."""
+    x = np.abs(np.arange(n) + 0.5 - n / 2) / n
+    ligne = np.clip((bande + fondu - x) / fondu, 0, 1)
+    doux = np.maximum(ligne[None, :], ligne[:, None])
+    return doux, Image.fromarray(((doux > 0) * 255).astype(np.uint8))
+
+
+def raccorder(src, dst, refaire):
+    """Texture répétable par retouche : `refaire(image décalée, masque)` rend l'image avec la croix redessinée. Hors
+    de la croix, les pixels d'origine sont recollés : les bords restent exactement continus d'un côté à l'autre."""
+    a = np.asarray(Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS), np.float32)
+    n = a.shape[0]
+    decale = np.roll(np.roll(a, n // 2, 0), n // 2, 1)
+    doux, net = masque_croix(n)
+    refait = np.asarray(refaire(Image.fromarray(decale.astype(np.uint8)), net).convert("RGB").resize((n, n)),
+                        np.float32)
+    m = doux[:, :, None]
+    _finir_texture(Image.fromarray(np.clip(decale * (1 - m) + refait * m, 0, 255).astype(np.uint8)), dst)
 
 
 def prompt_sol(p, desc, palette, froid):
@@ -137,17 +172,46 @@ NEGATIF_SOL = ("isometric view, perspective, horizon, scene, landscape, objects,
 
 
 def faire_sol(t, p):
+    """Texture de sol : image brute, raccords (redessinés par Qwen ; fondu pour les autres moteurs), normale, aperçu
+    3 × 3 ; puis contrôle (mesures et vision) et nouvel essai si elle est refusée (travaux/boucle.texture_de_sol)."""
+    from travaux import boucle
     q = t["params"]
     prompt = q.get("prompt_brut") or prompt_sol(p, q["description"], q.get("palette", ""), q.get("froid", False))
     base = file.etape(t, "nom", lambda: os.path.join(p["resultats"], "sols", f"{horodate()}_{q.get('graine', 7)}"))
     os.makedirs(os.path.dirname(base), exist_ok=True)
+    m = registre.entree(t["modele"])
+    retouche = m["moteur"] == "qwen" and not simulation.active() and C.get("sol_raccord", "retouche") == "retouche"
 
-    def brut():
-        generer(t["modele"], prompt, NEGATIF_SOL, 1024, 1024, int(q.get("graine", 7))).save(base + "_brut.png")
-        return base + "_brut.png"
-    rendre_repetable(file.etape(t, "image", brut), base + ".png")
+    def fabriquer(n, consignes, b):
+        graine = int(q.get("graine", 7)) + (n - 1) * 7919
+        pr = ", ".join([prompt] + consignes)
+
+        def brut():
+            generer(t["modele"], pr, NEGATIF_SOL, 1024, 1024, graine).save(b + "_brut.png")
+            return b + "_brut.png"
+        src = file.etape(t, f"image_{n}", brut)
+        if retouche:
+            def refaire(img, masque):
+                with file.carte("image:" + m["moteur"]):
+                    return IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine,
+                                          m.get("venv") or "venv_flux",
+                                          retouche={"image": img, "masque": masque, "force": RACCORD_FORCE})
+            raccorder(src, b + ".png", refaire)
+        else:
+            rendre_repetable(src, b + ".png")
+        return graine
+
+    cle = "sol:atelier_" + os.path.basename(base + "_3x3.png")
+    fiche = boucle.texture_de_sol(fabriquer, base, p, cle, q["description"], t.get("id", ""),
+                                  essais_max=1 if q.get("boucle") is False else q.get("essais"),
+                                  annoncer=lambda x: file.progresser(t, "texture : " + x, 0))
     ecrire_infos(base, {"Description": q["description"], "Prompt": prompt, "Version_de": q.get("version_de", ""),
-                        "Palette": q.get("palette", ""), "Froid": q.get("froid", False), "Graine": q.get("graine", 7),
-                        "Modele": registre.entree(t["modele"])["nom"], "Modele_id": t["modele"], "Projet": p["id"]})
-    return {"texture": base + ".png", "normale": base + "_normale.png", "apercu_3x3": base + "_3x3.png", "prompt": prompt}, \
-        "texture répétable + normale"
+                        "Palette": q.get("palette", ""), "Froid": q.get("froid", False), "Graine": fiche["graine"],
+                        "Modele": m["nom"], "Modele_id": t["modele"], "Projet": p["id"],
+                        "Raccord": "retouche" if retouche else "fondu", "Essais": len(fiche["essais"]),
+                        "Refusee": fiche.get("refusee", "")})
+    r = {"texture": base + ".png", "normale": base + "_normale.png", "apercu_3x3": base + "_3x3.png", "prompt": prompt,
+         "essais": fiche["essais"], "garde": fiche["garde"]}
+    if fiche.get("refusee"):
+        r["alertes"] = [fiche["refusee"]]
+    return r, f"texture répétable + normale ({len(fiche['essais'])} essai{'s' if len(fiche['essais']) > 1 else ''}"         + (", refusée" if fiche.get("refusee") else "") + ")"

@@ -129,7 +129,21 @@ def _qwen(lightning):
 
     pas, cfg_negatif = (8, 2.5) if lightning else (30, 4.0)
 
-    def gen(pr, neg, w, h, g):
+    retouches = {}
+
+    def retoucheur(masque):
+        """Image-à-image (sans masque) ou retouche d'une zone (avec masque), sur les MÊMES modules que le pipeline
+        principal, déjà chargés. Pas de from_pipe : il finit par `.to(dtype=float32)` sur tous les modules (essai du
+        02/12 : 26 Go demandés à une carte de 12 Go, l'encodeur float8 et le transformer GGUF repassés en float32)."""
+        from diffusers import QwenImageImg2ImgPipeline, QwenImageInpaintPipeline
+        cls = QwenImageInpaintPipeline if masque else QwenImageImg2ImgPipeline
+        if cls not in retouches:
+            retouches[cls] = cls(scheduler=p.scheduler, vae=p.vae, text_encoder=p.text_encoder, tokenizer=p.tokenizer,
+                                 transformer=p.transformer)
+        return retouches[cls]
+
+    def gen(pr, neg, w, h, g, retouche=None):
+        """`retouche` : {image (PIL), force (0-1), masque (PIL, blanc = à refaire ; facultatif)}."""
         e, m = encoder(pr)
         kw = dict(prompt_embeds=e.cuda(), prompt_embeds_mask=m.cuda() if m is not None else None,
                   num_inference_steps=pas, true_cfg_scale=1.0, height=h, width=w,
@@ -138,5 +152,12 @@ def _qwen(lightning):
             ne, nm = encoder(neg)
             kw.update(true_cfg_scale=cfg_negatif, negative_prompt_embeds=ne.cuda(),
                       negative_prompt_embeds_mask=nm.cuda() if nm is not None else None)
+        if retouche:
+            masque = retouche.get("masque")
+            kw.update(image=retouche["image"].convert("RGB").resize((w, h)), strength=float(retouche.get("force", 0.6)))
+            if masque is not None:
+                kw["mask_image"] = masque.convert("L").resize((w, h))
+            with torch.no_grad():
+                return retoucheur(masque is not None)(**kw).images[0]
         return p(**kw).images[0]
     return gen
