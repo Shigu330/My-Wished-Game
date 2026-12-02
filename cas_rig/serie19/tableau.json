@@ -1,0 +1,1829 @@
+[
+ {
+  "sujet": "aigle_royal",
+  "ident": "tout_2026-12-01_17-37-05",
+  "demande": "9ba77dc4",
+  "etat": "fini",
+  "message": "2 étape(s) : Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "gardée",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Les ailes sont largement déployées et écartées, alors que la description demande des ailes repliées le long du corps. ; Une ombre portée est visible sous les serres, alors que le contexte exige un sujet sans sol ni ombre. ; L'aile de droite est floue et fondue dans le fond, avec une teinte bleutée p)",
+  "essais_image": [
+   4,
+   5,
+   5
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D d'aigle est inutilisable : ailes ouvertes au lieu d'être repliées, dos incohérent, texture bleue délavée et vues déformées, et la référence montre une ombre au sol.",
+  "defauts_fini": [
+   "Référence : ombre portée et sol visibles sous les serres, alors que le sujet doit être seul, sans sol ni ombre.",
+   "Référence : ailes grandes ouvertes au lieu d'être repliées le long du corps comme demandé ; l'aile droite est floue et fondue.",
+   "Face : ailes écartées au lieu d'être repliées, et les serres sont petites par rapport au corps.",
+   "Dos : dos incohérent avec l'avant, taches floues bleu-gris sans le brun foncé du plumage, texture ondulée comme étirée.",
+   "Dos : la queue est bleu clair, les ailes sont ouvertes et la nuque dorée est fondue en tache jaune pâle.",
+   "Profil : couleurs incohérentes avec la référence, plumage bleu clair à la place du brun foncé, ailes et queue délavées.",
+   "Profil : tête et bec flous, œil à peine lisible, texture déformée en bavures.",
+   "Dessus : modèle écrasé et déformé, tête et corps mal lisibles, ailes en moignons flous, serres tournées vers l'avant de façon étrange.",
+   "Toutes les vues 3D : texture bleue qui déborde sur les plumes, couleurs différentes de la référence brun foncé et dorée."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Les ailes sont largement déployées et écartées, alors que la description demande des ailes repliées le long du corps. ; Une ombre portée est visible sous les serres, alors que le contexte exige un sujet sans sol ni ombre. ; L'aile de droite est floue et fondue dans le fond, avec une teinte bleutée p) : la 3D a été faite quand même, à ta demande",
+   "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Vue de dos : dos incohérent avec l'avant, plumage bleu pâle et jaune délavé en taches floues au lieu du brun foncé de la référence. ; Vue de profil : texture baveuse et étirée, ailes et queue bleu clair délavé, loin du brun foncé de la référence.)",
+   "image de référence refusée après 3 essais (Les ailes sont largement déployées et écartées, alors que la description demande des ailes repliées le long du corps. ; Une ombre portée est visible sous les serres, alors que le contexte exige un sujet sans sol ni ombre. ; L'aile de droite est floue et fondue dans le fond, avec une teinte bleutée p) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 9 défauts · Référence : ombre portée et sol visibles sous les serres, alors que le sujet doit être seul, sans sol ni ombre. ; Référence : ailes grandes ouvertes au lieu d'être repliées le long du corps comme demandé ; l'aile droite est floue et fondue. ; Face : ailes écartées au lieu d'être repliées, et les ser"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 197
+ },
+ {
+  "sujet": "milan_noir",
+  "ident": "tout_2026-12-01_17-37-05_2",
+  "demande": "d4765eab",
+  "etat": "fini",
+  "message": "2 étape(s) : Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "gardée",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Les ailes sont grand ouvertes et écartées alors que la description demande un oiseau perché, ailes repliées le long du corps. ; La queue est très longue et pointue, sans fourche visible ; elle part vers l'arrière gauche et ne ressemble pas à celle d'un milan noir. ; Une ombre portée violacée est vis)",
+  "essais_image": [
+   5,
+   4,
+   4
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est flou et incohérent d'une vue à l'autre, avec un dos qui ne continue pas l'avant et une pose écartée qui ne correspond pas à la description, et la référence montre une ombre au sol.",
+  "defauts_fini": [
+   "Référence : ombre portée et reflet au sol sous l'oiseau, alors que le sujet doit être seul, sans sol ni ombre.",
+   "Référence : les ailes sont déployées et écartées, pas repliées le long du corps comme demandé.",
+   "Référence : la queue ne paraît pas fourchue et le plumage est presque noir avec des flammes marquées, loin d'un milan brun sombre avec quelques braises.",
+   "Dos : dos incohérent avec l'avant, aplat brun-gris flou sans détail de plumes, avec des taches orange éparses.",
+   "Dos : la tête ressemble à un bloc informe avec deux flammes sur le dessus, et les ailes sont écartées.",
+   "Profil : le modèle est déformé et la couleur est incohérente avec la face (bleu-violet, orange, jaune), avec une aile flottante et floue.",
+   "Profil : le corps est mince et la queue très longue et pointue, très différents de la référence.",
+   "Dessus : la forme est écrasée et illisible, la tête est floue et les ailes sont écartées en triangles, loin de la pose repliée voulue.",
+   "Face, dos et dessus : les ailes sont écartées, sans lien avec la pose perchée ailes repliées.",
+   "Toutes les vues du modèle : texture floue et bruitée, avec des contours baveux sur les plumes."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Les ailes sont grand ouvertes et écartées alors que la description demande un oiseau perché, ailes repliées le long du corps. ; La queue est très longue et pointue, sans fourche visible ; elle part vers l'arrière gauche et ne ressemble pas à celle d'un milan noir. ; Une ombre portée violacée est vis) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (4/10, 2 essais : Les ailes sont étalées et écartées en face et en dos, alors que la description demande des ailes repliées le long du corps ; en profil l'aile se fond dans le flanc. ; Vue de profil : la forme ne correspond pas à la référence, corps fin de petit oiseau avec longue queue pointue, tête de profil écrasé)",
+   "image de référence refusée après 3 essais (Les ailes sont grand ouvertes et écartées alors que la description demande un oiseau perché, ailes repliées le long du corps. ; La queue est très longue et pointue, sans fourche visible ; elle part vers l'arrière gauche et ne ressemble pas à celle d'un milan noir. ; Une ombre portée violacée est vis) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 10 défauts · Référence : ombre portée et reflet au sol sous l'oiseau, alors que le sujet doit être seul, sans sol ni ombre. ; Référence : les ailes sont déployées et écartées, pas repliées le long du corps comme demandé. ; Référence : la queue ne paraît pas fourchue et le plumage est presque noir avec des flamme"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 276
+ },
+ {
+  "sujet": "martinet_noir",
+  "ident": "tout_2026-12-01_17-37-05_3",
+  "demande": "eb7294fb",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (Mauvaise espèce : c'est une hirondelle rustique (gorge brun-roux, poitrine blanche, longue queue fourchue) et non un martinet noir entièrement brun-noir. ; Des feuilles flottent autour de l'oiseau (haut, droite, bas, gauche) alors que le sujet doit être seul, sans feuilles.)",
+  "essais_image": [
+   3,
+   3,
+   4
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 2,
+  "resume_fini": "Le modèle est celui d'une hirondelle au plumage clair, pas d'un martinet noir, avec une référence qui contient des feuilles, des traînées de vent et des vues 3D floues, sales et incohérentes entre elles.",
+  "defauts_fini": [
+   "Référence : c'est une hirondelle rustique (gorge rousse, ventre blanc, longue queue très fourchue), pas un martinet noir brun-noir sans blanc.",
+   "Référence : ventre blanc et gorge orange vif, contraires à la description (ventre brun-noir, gorge grisâtre).",
+   "Référence : queue longue à filets, alors qu'elle devrait être courte et à peine fourchue.",
+   "Référence : feuilles qui volent autour de l'oiseau, alors que la description demande aucune feuille.",
+   "Référence : ailes larges et arrondies, pas étroites en faucille.",
+   "Référence : flou de mouvement et traînées sur les ailes et la queue.",
+   "Vue dos : dos incohérent avec l'avant, taches bleutées floues sans lien avec le plumage sombre de la référence.",
+   "Vues face, profil et dessus : texture pâle bleutée et nacrée, couleurs sans rapport avec la référence noire.",
+   "Vues face, dos, profil et dessus : petits fragments qui flottent près de l'oiseau, morceaux détachés de la géométrie.",
+   "Vues du modèle : texture floue et déformée, tête et yeux mal définis, pattes mal formées en face.",
+   "Vue de dessus : forme tordue, tête mal lisible, ailes asymétriques."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Mauvaise espèce : c'est une hirondelle rustique (gorge brun-roux, poitrine blanche, longue queue fourchue) et non un martinet noir entièrement brun-noir. ; Des feuilles flottent autour de l'oiseau (haut, droite, bas, gauche) alors que le sujet doit être seul, sans feuilles.) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Des petits fragments flottent séparés du corps, vus de face, de profil et de dessus. ; Dos incohérent avec l'avant : la vue de dos est bleu-gris délavé et baveux, sans le noir de la référence.)",
+   "image de référence refusée après 3 essais (Mauvaise espèce : c'est une hirondelle rustique (gorge brun-roux, poitrine blanche, longue queue fourchue) et non un martinet noir entièrement brun-noir. ; Des feuilles flottent autour de l'oiseau (haut, droite, bas, gauche) alors que le sujet doit être seul, sans feuilles.) : la 3D a été faite quand même, à ta demande",
+   "vision : 2/10 · 11 défauts · Référence : c'est une hirondelle rustique (gorge rousse, ventre blanc, longue queue très fourchue), pas un martinet noir brun-noir sans blanc. ; Référence : ventre blanc et gorge orange vif, contraires à la description (ventre brun-noir, gorge grisâtre). ; Référence : queue longue à filets, alors qu"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1793
+ },
+ {
+  "sujet": "heron_cendre",
+  "ident": "tout_2026-12-01_17-41-25",
+  "demande": "b7e3bdde",
+  "etat": "fini",
+  "message": "2 étape(s) : Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "gardée",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Les ailes sont largement écartées et déployées vers l'extérieur, alors que la description demande des ailes repliées ; la pose n'est pas utilisable telle quelle pour le modèle 3D. ; Une ombre portée bleutée est visible au sol sous les pattes, alors que le contexte exige un sujet sans sol ni ombre. ;)",
+  "essais_image": [
+   5,
+   4,
+   5
+  ],
+  "note_forme": 5,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    5
+   ],
+   [
+    "triposg",
+    5
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 4,
+  "resume_fini": "Le modèle 3D du héron ressemble vaguement à la référence, mais sa texture est floue et délavée, son dos est incohérent et ses ailes ouvertes contredisent la description, donc il n'est pas utilisable en l'état.",
+  "defauts_fini": [
+   "Référence : une ombre portée et un reflet de sol sont visibles sous les pattes, alors que la référence doit être sans sol ni ombre.",
+   "Référence et vues 3D : les ailes sont largement déployées alors que la description demande des ailes repliées.",
+   "Vue de dos : dos incohérent avec l'avant, le dos est un aplat bleu pâle flou sans les plumes grises détaillées, et la tête est un blob sombre sans forme lisible.",
+   "Vue de dos : une masse sombre floue sous le corps, entre les pattes, ressemble à un artefact.",
+   "Vue de profil : les ailes sont repliées alors que la face et le dessus les montrent déployées, la pose est incohérente entre les vues.",
+   "Vue de profil : le plumage est délavé, bleu-blanc au lieu du gris de la référence, avec une texture floue et des couleurs irisées.",
+   "Vue de dessus : la tête et le bec sont écrasés, les pattes sont déformées et orientées de façon bizarre, la silhouette est peu lisible.",
+   "Toutes les vues 3D : texture basse résolution, floue, aux couleurs pâles et bleutées, sans les taches noires nettes ni le sourcil noir de la référence.",
+   "Vue de face : la tête est minuscule et vue en raccourci, l'œil jaune et le sourcil noir sont presque invisibles."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Les ailes sont largement écartées et déployées vers l'extérieur, alors que la description demande des ailes repliées ; la pose n'est pas utilisable telle quelle pour le modèle 3D. ; Une ombre portée bleutée est visible au sol sous les pattes, alors que le contexte exige un sujet sans sol ni ombre. ;) : la 3D a été faite quand même, à ta demande",
+   "peinture du modèle à revoir d'après le contrôle par vision (5/10, 2 essais : Plumage très délavé sur toutes les vues : le gris cendré de la référence devient blanc bleuté pâle, les ailes sont presque blanches. ; Texture floue et baveuse sur les ailes et le corps, avec des reflets irisés étirés, surtout en vue de dos et de dessus.)",
+   "image de référence refusée après 3 essais (Les ailes sont largement écartées et déployées vers l'extérieur, alors que la description demande des ailes repliées ; la pose n'est pas utilisable telle quelle pour le modèle 3D. ; Une ombre portée bleutée est visible au sol sous les pattes, alors que le contexte exige un sujet sans sol ni ombre. ;) : la 3D a été faite quand même, à ta demande",
+   "vision : 4/10 · 9 défauts · Référence : une ombre portée et un reflet de sol sont visibles sous les pattes, alors que la référence doit être sans sol ni ombre. ; Référence et vues 3D : les ailes sont largement déployées alors que la description demande des ailes repliées. ; Vue de dos : dos incohérent avec l'avant, le dos est "
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 592
+ },
+ {
+  "sujet": "haute_aile",
+  "ident": "tout_2026-12-01_17-44-11",
+  "demande": "3e4e61bb",
+  "etat": "fini",
+  "message": "2 étape(s) : Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "gardée",
+  "note_image": 6,
+  "image_refusee": "image de référence refusée après 3 essais (Une ombre portée bleutée est visible sur le sol à gauche des serres, alors que le sujet doit être sans ombre ni sol. ; Les ailes sont grandes ouvertes et dressées, pas à demi repliées comme demandé, ce qui complique la fabrication du modèle 3D. ; L'aile de droite (arrière-plan) est floue et délavée,)",
+  "essais_image": [
+   6,
+   6,
+   6
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est très dégradé : dos incohérent, texture irisée et floue, profil et dessus déformés, et la référence contient une ombre portée, donc il est inutilisable en l'état.",
+  "defauts_fini": [
+   "Référence : une ombre portée au sol est visible sous l'oiseau, alors que la référence doit montrer le sujet seul, sans sol ni ombre.",
+   "Vue dos : dos incohérent avec l'avant, avec des taches floues bleutées sans détail de plumes, un aspect irisé et des couleurs différentes du gris argenté de la référence.",
+   "Vue dos : la texture est ondulée et striée de bandes irisées, le modèle paraît fondu et la tête est mal définie.",
+   "Vue profil : le corps est aplati et déformé, avec une longue queue pointue absente de la référence, et une aile plaquée de façon incohérente avec la pose ailes ouvertes.",
+   "Vue profil : les plumes sont étirées et les couleurs sont délavées par rapport à la référence.",
+   "Vue de dessus : la silhouette est déformée, les ailes sont fines et plates, les serres sont mal placées et il y a des reflets arc-en-ciel parasites.",
+   "Face : le modèle est plus blanc et bleu pâle que gris argenté, avec un visage peu net, sans regard perçant et sans bec rapace marqué, ce qui s'écarte de la référence.",
+   "Face : les plumes sont floues et peu définies, et la crête a la forme de petites cornes."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Une ombre portée bleutée est visible sur le sol à gauche des serres, alors que le sujet doit être sans ombre ni sol. ; Les ailes sont grandes ouvertes et dressées, pas à demi repliées comme demandé, ce qui complique la fabrication du modèle 3D. ; L'aile de droite (arrière-plan) est floue et délavée,) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (4/10, 2 essais : Vue de profil : le corps est étroit et plat, les ailes forment une lame verticale fondue contre le corps, la silhouette ne ressemble plus à l'oiseau imposant de la référence. ; Vue de dos : texture baveuse, bleutée et ondulée avec des franges irisées, sans les plumes grises détaillées de l'avant ; d)",
+   "image de référence refusée après 3 essais (Une ombre portée bleutée est visible sur le sol à gauche des serres, alors que le sujet doit être sans ombre ni sol. ; Les ailes sont grandes ouvertes et dressées, pas à demi repliées comme demandé, ce qui complique la fabrication du modèle 3D. ; L'aile de droite (arrière-plan) est floue et délavée,) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 8 défauts · Référence : une ombre portée au sol est visible sous l'oiseau, alors que la référence doit montrer le sujet seul, sans sol ni ombre. ; Vue dos : dos incohérent avec l'avant, avec des taches floues bleutées sans détail de plumes, un aspect irisé et des couleurs différentes du gris argenté de la référ"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 592
+ },
+ {
+  "sujet": "tortue",
+  "ident": "tout_2026-12-01_17-47-57",
+  "demande": "937986c7",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Du sable et des cailloux sont posés sur le sol au premier plan (bas de l'image, à gauche et à droite), alors que la description demande ni sable, ni cailloux, ni sol.)",
+  "essais_image": [
+   5,
+   4,
+   5
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 4,
+  "resume_fini": "Le modèle de tortue terrestre est reconnaissable, mais la référence contient du sol et des cailloux, et les vues 3D sont floues, délavées et incohérentes avec la référence.",
+  "defauts_fini": [
+   "Référence : sable, cailloux au sol et ombre portée présents alors que la description demande un fond blanc uni sans sol.",
+   "Référence : cailloux gris posés sur la carapace, absents des vues du modèle 3D.",
+   "Référence : carapace brun foncé contrastée, alors que les vues 3D sont pâles, jaunâtres et délavées, donc couleurs incohérentes.",
+   "Vue de face : tête petite, sans détail, enfoncée sous la carapace, yeux noirs sans l'iris brun de la référence.",
+   "Vue de dessus : taches floues rosées et violettes sur la carapace, et tête avec reflet bleuté flou.",
+   "Vue de profil : œil noir plat et tête de style différent de la référence, rendu plastique de statue.",
+   "Dos incohérent avec l'avant : carapace lisse et pâle, sans les plaques brun foncé détaillées de la référence.",
+   "Style qui jure : référence en 3D cartoon lisse, vues du modèle en rendu flou et de type figurine."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Du sable et des cailloux sont posés sur le sol au premier plan (bas de l'image, à gauche et à droite), alors que la description demande ni sable, ni cailloux, ni sol.) : la 3D a été faite quand même, à ta demande",
+   "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Toutes les vues du modèle : texture délavée, pâle et floue, très loin des bruns foncés contrastés de la carapace de la référence. ; Vue de dos : dos incohérent avec l'avant, la carapace est lisse et beige pâle, sans les plaques brunes détaillées ni les taches de la référence.)",
+   "image de référence refusée après 3 essais (Du sable et des cailloux sont posés sur le sol au premier plan (bas de l'image, à gauche et à droite), alors que la description demande ni sable, ni cailloux, ni sol.) : la 3D a été faite quand même, à ta demande",
+   "vision : 4/10 · 8 défauts · Référence : sable, cailloux au sol et ombre portée présents alors que la description demande un fond blanc uni sans sol. ; Référence : cailloux gris posés sur la carapace, absents des vues du modèle 3D. ; Référence : carapace brun foncé contrastée, alors que les vues 3D sont pâles, jaunâtres et déla"
+  ],
+  "squelette": "wolf",
+  "animations": {
+   "Attack": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0613,
+    "etire": 0.0021,
+    "image_sol": 18,
+    "image_etire": 5
+   },
+   "Death": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0003,
+    "etire": 0.0047,
+    "image_sol": 18,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0033,
+    "etire": 0.0014,
+    "image_sol": 17,
+    "image_etire": 9
+   },
+   "Gallop": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0058,
+    "image_sol": 13,
+    "image_etire": 7
+   },
+   "Gallop_Jump": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.2119,
+    "etire": 0.0083,
+    "image_sol": 3,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0018,
+    "queue": 0.0018,
+    "flotte": 0.0,
+    "decolle": 0.0004,
+    "etire": 0.0001,
+    "image_sol": 46,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0045,
+    "queue": 0.0045,
+    "flotte": 0.0,
+    "decolle": 0.0009,
+    "etire": 0.0001,
+    "image_sol": 46,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0003,
+    "decolle": 0.0047,
+    "etire": 0.0001,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0003,
+    "decolle": 0.0262,
+    "etire": 0.0004,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0023,
+    "queue": 0.0023,
+    "flotte": 0.0,
+    "decolle": 0.0033,
+    "etire": 0.0004,
+    "image_sol": 5,
+    "image_etire": 0
+   },
+   "Jump_ToIdle": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.1381,
+    "etire": 0.0078,
+    "image_sol": 27,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0027,
+    "image_sol": 25,
+    "image_etire": 21
+   }
+  },
+  "duree_s": 1111
+ },
+ {
+  "sujet": "racine_vive",
+  "ident": "tout_2026-12-01_17-50-25",
+  "demande": "ebd420ef",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (Mauvais sujet : la créature est un lézard/serpent à tête reptilienne, pas une petite souche de racines comme demandé. ; Écailles hexagonales et peau de reptile sur la tête, le cou et le ventre, alors que la description les interdit expressément. ; Corps allongé de lézard avec longue queue enroulée, )",
+  "essais_image": [
+   4,
+   3,
+   4
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    2
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle est un lézard à écailles et non une souche de racines, la référence a un sol et une ombre, et les vues dos et dessus sont incohérentes et floues.",
+  "defauts_fini": [
+   "Référence : tête de lézard à écailles vertes, museau et ventre écailleux de reptile, alors que la description interdit écailles et peau de reptile.",
+   "Référence : corps de lézard allongé avec une queue, au lieu d'un corps de petite souche.",
+   "Référence : ombre portée et sol visibles sous la créature, alors que la référence doit montrer le sujet seul, sans sol ni ombre.",
+   "Référence : grands yeux verts ronds de reptile sur les côtés de la tête, pas des yeux lumineux dans l'écorce.",
+   "Face : modèle flou et écrasé, avec un visage de reptile clair et lisse qui ne correspond pas à une souche d'écorce.",
+   "Dos : vue sans rapport avec la face, forme ronde de bulbe avec une queue enroulée, couleurs et matières différentes, dos incohérent avec l'avant.",
+   "Profil : corps allongé de lézard avec une crête et une queue de reptile, ce qui ne correspond pas à une souche rampant sur quatre radicelles.",
+   "Dessus : modèle déformé en taches floues, avec un chapeau vert étrange à la place des feuilles et des membres tordus, texture brouillée.",
+   "Textures floues et couleurs pâles et délavées sur toutes les vues du modèle 3D, avec des pattes peu lisibles."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Mauvais sujet : la créature est un lézard/serpent à tête reptilienne, pas une petite souche de racines comme demandé. ; Écailles hexagonales et peau de reptile sur la tête, le cou et le ventre, alors que la description les interdit expressément. ; Corps allongé de lézard avec longue queue enroulée, ) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Le modèle 3D ne correspond pas à la description : c'est un lézard à tête de reptile, alors qu'on attend une créature de racines en forme de petite souche, sans peau de reptile. ; Vue de dos : la forme est confuse et déformée, la queue et le corps se fondent en une masse ronde avec une grosse boucle )",
+   "image de référence refusée après 3 essais (Mauvais sujet : la créature est un lézard/serpent à tête reptilienne, pas une petite souche de racines comme demandé. ; Écailles hexagonales et peau de reptile sur la tête, le cou et le ventre, alors que la description les interdit expressément. ; Corps allongé de lézard avec longue queue enroulée, ) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 9 défauts · Référence : tête de lézard à écailles vertes, museau et ventre écailleux de reptile, alors que la description interdit écailles et peau de reptile. ; Référence : corps de lézard allongé avec une queue, au lieu d'un corps de petite souche. ; Référence : ombre portée et sol visibles sous la créature, "
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1080
+ },
+ {
+  "sujet": "chouette_effraie",
+  "ident": "tout_2026-12-01_17-52-15",
+  "demande": "5c31e223",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Les deux ailes sont écartées et tendues vers l'extérieur, alors que la demande est des ailes repliées le long du corps ; elles sont de plus floues et très étalées, ce qui gêne la fabrication d'un modèle 3D. ; L'aile gauche de l'image est floue, sa base n'est pas rattachée au corps de façon lisible e)",
+  "essais_image": [
+   5,
+   5,
+   4
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est loin de la référence : ailes ouvertes au lieu de repliées, texture bleutée et floue, dos incohérent avec l'avant, et la référence montre une ombre au sol et des aigrettes.",
+  "defauts_fini": [
+   "Référence : ombre portée au sol sous la chouette, alors que le sujet doit être seul et sans ombre.",
+   "Référence : ailes écartées et déployées, au lieu d'être repliées le long du corps comme demandé.",
+   "Référence : petites aigrettes visibles de chaque côté du sommet de la tête, alors que la description demande « sans aigrettes ».",
+   "Vue dos : texture en taches floues et ondulées, bleutée et délavée, sans rapport avec le dos doré moucheté de gris attendu ; dos incohérent avec l'avant.",
+   "Vue dos : le modèle n'a pas de vrai dos doré moucheté, la couleur est dominée par le bleu pâle.",
+   "Face, dos, profil, dessus : ailes déployées sur les côtés au lieu d'être repliées le long du corps.",
+   "Profil et dessus : texture brouillée avec des motifs déformés et des couleurs bleues saturées, incohérents avec la référence.",
+   "Vue dessus : forme aplatie et confuse, tête mal définie, pattes et bec à peine lisibles.",
+   "Face : visage très flou, face en cœur peu nette et yeux petits, moins lisibles que sur la référence.",
+   "Vues du modèle : petits pieds et pattes mal définis, avec une base écrasée en profil et dessus."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Les deux ailes sont écartées et tendues vers l'extérieur, alors que la demande est des ailes repliées le long du corps ; elles sont de plus floues et très étalées, ce qui gêne la fabrication d'un modèle 3D. ; L'aile gauche de l'image est floue, sa base n'est pas rattachée au corps de façon lisible e) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (4/10, 2 essais : Les ailes sont écartées de part et d'autre du corps sur toutes les vues, alors que la chouette doit être perchée, ailes repliées le long du corps. ; Vue de dos : texture baveuse et étirée, bleutée et délavée, sans les plumes dorées mouchetées de gris : dos incohérent avec l'avant. ; Vue de profil : )",
+   "image de référence refusée après 3 essais (Les deux ailes sont écartées et tendues vers l'extérieur, alors que la demande est des ailes repliées le long du corps ; elles sont de plus floues et très étalées, ce qui gêne la fabrication d'un modèle 3D. ; L'aile gauche de l'image est floue, sa base n'est pas rattachée au corps de façon lisible e) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 10 défauts · Référence : ombre portée au sol sous la chouette, alors que le sujet doit être seul et sans ombre. ; Référence : ailes écartées et déployées, au lieu d'être repliées le long du corps comme demandé. ; Référence : petites aigrettes visibles de chaque côté du sommet de la tête, alors que la description"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1072
+ },
+ {
+  "sujet": "anguille_electrique",
+  "ident": "tout_2026-12-01_17-53-38",
+  "demande": "501e0ceb",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (Deux pattes avec griffes visibles sur le côté droit du corps, alors que l'anguille doit être sans pattes et sans griffes. ; Deux nageoires pectorales près de la tête et une petite nageoire ventrale, qui donnent un aspect de salamandre ou de lézard plutôt que d'anguille.)",
+  "essais_image": [
+   3,
+   3,
+   4
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    2
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle garde des pattes griffues interdites, la référence a une ombre au sol, et le dos et les vues de côté sont flous, déformés et incohérents avec l'avant.",
+  "defauts_fini": [
+   "Référence : deux pattes avec griffes sur le côté droit du corps alors que l'anguille doit être sans pattes ni griffes.",
+   "Référence : ombre portée au sol sous le modèle, alors que la référence doit être sans sol ni ombre.",
+   "Référence : petites nageoires pectorales près de la tête, et pas de longue nageoire le long du ventre comme demandé.",
+   "Face : les pattes avec griffes sont reprises sur le modèle 3D (côté droit et près du ventre).",
+   "Dos : dos incohérent avec l'avant, couleurs violacées et jaunes en taches floues, texture écaillée en motif quadrillé.",
+   "Dos : forme déformée et illisible, tête écrasée, patte qui traverse le corps, éclairs jaunes devenus des taches.",
+   "Profil : texture floue et pixelisée, motif quadrillé qui jure avec les écailles de la référence.",
+   "Profil : pattes avec griffes visibles à gauche, et tête grise lisse aux reflets bleutés différente de la référence.",
+   "Dessus : modèle écrasé et aplati, tête massive disproportionnée, œil à peine visible, couleurs incohérentes avec la référence.",
+   "Toutes les vues : corps en C enroulé qui ne ressemble pas à une anguille droite serpentine, et sa pose enroulée gêne l'usage en jeu."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Deux pattes avec griffes visibles sur le côté droit du corps, alors que l'anguille doit être sans pattes et sans griffes. ; Deux nageoires pectorales près de la tête et une petite nageoire ventrale, qui donnent un aspect de salamandre ou de lézard plutôt que d'anguille.) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Vue dos : la tête est fondue avec le corps et une patte, la forme est confuse et illisible. ; Vue de dessus et vue de profil : une patte ou nageoire se fond dans le corps, la forme est confuse. ; Vue dos : texture baveuse, quadrillée et étirée, avec des taches jaunes irrégulières, incohérente avec l)",
+   "image de référence refusée après 3 essais (Deux pattes avec griffes visibles sur le côté droit du corps, alors que l'anguille doit être sans pattes et sans griffes. ; Deux nageoires pectorales près de la tête et une petite nageoire ventrale, qui donnent un aspect de salamandre ou de lézard plutôt que d'anguille.) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 10 défauts · Référence : deux pattes avec griffes sur le côté droit du corps alors que l'anguille doit être sans pattes ni griffes. ; Référence : ombre portée au sol sous le modèle, alors que la référence doit être sans sol ni ombre. ; Référence : petites nageoires pectorales près de la tête, et pas de longue na"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1045
+ },
+ {
+  "sujet": "ondoire",
+  "ident": "tout_2026-12-01_17-55-51",
+  "demande": "97392b8c",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (bords : sol, ombre ou décor en bas de l'image (37 % du bord du bas) ; Le serpent pose sur une surface d'eau avec reflets, ondulations et gouttes, alors que la description demande « sans eau, sans flaque, sans reflets au sol ». ; Le serpent a des pattes griffues (une visible au premier plan, une flou)",
+  "essais_image": [
+   4,
+   4,
+   4
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est déformé et incohérent entre les vues, et la référence montre de l'eau, un reflet et des pattes qui contredisent la description, donc il est inutilisable en l'état.",
+  "defauts_fini": [
+   "Référence : de l'eau avec reflets, ondulations et gouttes au sol, alors que la description demande sans eau, sans flaque, sans reflets.",
+   "Référence : le serpent a des pattes griffues (deux au sol), alors qu'il doit être sans pattes.",
+   "Référence : ombre et reflet portés sous le corps, donc pas de sujet seul sans sol.",
+   "Face : le corps est une colonne raide, sans ondulation en S, et la tête est petite et floue.",
+   "Dos : incohérent avec l'avant, avec des taches floues et une forme étrange, et le corps n'est pas lisible comme un serpent.",
+   "Dos : un élément pâle en forme de feuille ou de voile pend sur le corps, sans rapport avec le modèle.",
+   "Dessus : forme confuse, texture écaillée mal définie, avec un morceau de nageoire qui flotte au-dessus de la tête.",
+   "Profil : le corps en S est conservé, mais la tête est floue, l'œil est mal défini et la texture est délavée.",
+   "Profil : des pattes griffues sont conservées sous le corps et la queue.",
+   "Les vues du modèle sont pâles et baveuses, avec des couleurs irisées qui ne correspondent pas à la référence."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (bords : sol, ombre ou décor en bas de l'image (37 % du bord du bas) ; Le serpent pose sur une surface d'eau avec reflets, ondulations et gouttes, alors que la description demande « sans eau, sans flaque, sans reflets au sol ». ; Le serpent a des pattes griffues (une visible au premier plan, une flou) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Vue de face : le corps est un long cylindre vertical dressé, sans le S ondulant de la référence ; la silhouette est méconnaissable. ; Vue de dos : le modèle est écrasé et creux, comme une bouteille de verre, avec une forme de feuille ou de nageoire qui pend sur le côté ; la tête et la crête ne se li)",
+   "image de référence refusée après 3 essais (bords : sol, ombre ou décor en bas de l'image (37 % du bord du bas) ; Le serpent pose sur une surface d'eau avec reflets, ondulations et gouttes, alors que la description demande « sans eau, sans flaque, sans reflets au sol ». ; Le serpent a des pattes griffues (une visible au premier plan, une flou) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 10 défauts · Référence : de l'eau avec reflets, ondulations et gouttes au sol, alors que la description demande sans eau, sans flaque, sans reflets. ; Référence : le serpent a des pattes griffues (deux au sol), alors qu'il doit être sans pattes. ; Référence : ombre et reflet portés sous le corps, donc pas de suj"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1729
+ },
+ {
+  "sujet": "paresseux",
+  "ident": "tout_2026-12-01_17-58-18",
+  "demande": "e41073c4",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 7,
+  "image_refusee": null,
+  "essais_image": [
+   5,
+   7
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est correct de face et de profil, mais le dos est incohérent, avec une queue en trop et des textures floues, et la référence montre un sol avec une ombre, ce qui le rend inutilisable en l'état.",
+  "defauts_fini": [
+   "Vue dos : dos incohérent avec l'avant, taches vertes floues et couleurs violacées sans rapport avec la fourrure brune, et une grosse queue touffue alors que le sujet doit être sans queue.",
+   "Vue dos : la forme est déformée et illisible, on ne reconnaît plus un paresseux (ressemble à un écureuil ou un ours).",
+   "Vue dessus : anatomie confuse, la tête est écrasée en bas et le corps est une masse floue verte et violette, les couleurs diffèrent de la référence.",
+   "Vue face : texture floue et baveuse, les trois griffes sont peu nettes, la résolution est faible.",
+   "Vue profil : le pelage est lissé, les feuilles sont devenues des taches vertes et le museau est plus clair que sur la référence.",
+   "Image de référence : le sol et l'ombre portée sont visibles sous le paresseux, alors que la référence doit montrer le sujet seul sans sol ni ombre.",
+   "Référence : une petite touffe en forme de queue est visible à l'arrière, alors que la description demande un sujet sans queue.",
+   "Couleurs et matières incohérentes entre les vues : brun-rose et vert vif en 3D contre brun foncé et vert feuille en référence."
+  ],
+  "alertes": [
+   "forme à revoir d'après le contrôle par vision (4/10, 2 essais : Vue de dos : la queue épaisse et touffue n'existe pas sur la référence ni dans la description (sans queue), et la forme du dos est déformée, sans rapport avec le paresseux. ; Vue de dos : texture baveuse aux couleurs vert fluo saturées, incohérente avec l'avant brun et ses feuilles bien distinctes. )",
+   "vision : 3/10 · 8 défauts · Vue dos : dos incohérent avec l'avant, taches vertes floues et couleurs violacées sans rapport avec la fourrure brune, et une grosse queue touffue alors que le sujet doit être sans queue. ; Vue dos : la forme est déformée et illisible, on ne reconnaît plus un paresseux (ressemble à un écureuil ou un"
+  ],
+  "squelette": "wolf",
+  "animations": {
+   "Attack": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0432,
+    "etire": 0.0037,
+    "image_sol": 27,
+    "image_etire": 5
+   },
+   "Death": {
+    "sol": 0.0283,
+    "queue": 0.0283,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.003,
+    "image_sol": 14,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.0011,
+    "queue": 0.0011,
+    "flotte": 0.0,
+    "decolle": 0.0132,
+    "etire": 0.0007,
+    "image_sol": 9,
+    "image_etire": 26
+   },
+   "Gallop": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0563,
+    "etire": 0.0044,
+    "image_sol": 7,
+    "image_etire": 6
+   },
+   "Gallop_Jump": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.266,
+    "etire": 0.0063,
+    "image_sol": 9,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0026,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0043,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0006,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0123,
+    "queue": 0.0123,
+    "flotte": 0.0,
+    "decolle": 0.0136,
+    "etire": 0.0005,
+    "image_sol": 5,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0061,
+    "queue": 0.0061,
+    "flotte": 0.0,
+    "decolle": 0.0111,
+    "etire": 0.0005,
+    "image_sol": 5,
+    "image_etire": 0
+   },
+   "Jump_ToIdle": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.2651,
+    "etire": 0.0053,
+    "image_sol": 9,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.0159,
+    "queue": 0.0159,
+    "flotte": 0.0,
+    "decolle": 0.0299,
+    "etire": 0.0031,
+    "image_sol": 0,
+    "image_etire": 21
+   }
+  },
+  "duree_s": 930
+ },
+ {
+  "sujet": "rainette",
+  "ident": "tout_2026-12-01_18-00-18",
+  "demande": "dc154b61",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Le sujet est un crapaud ou une grenouille trapue, pas une rainette : la silhouette massive et le corps rond ne correspondent pas à une tree frog élancée.)",
+  "essais_image": [
+   5,
+   4,
+   4
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D de rainette reprend les taches bleues et la référence a des gouttes et une ombre au sol, avec un dos incohérent et des textures floues, donc inutilisable en l'état.",
+  "defauts_fini": [
+   "Référence : ombre portée sur le sol sous la grenouille, alors que le sujet doit être seul et sans ombre.",
+   "Référence : gouttes d'eau sur la peau et sur le menton, alors que la description demande « sans gouttes d'eau ».",
+   "Référence : taches bleues sur les pattes et le flanc, alors que la description demande « sans taches bleues ».",
+   "Référence : un seul œil doré est bien visible, l'autre est tronqué et déformé en haut à gauche du crâne.",
+   "Vues face, profil et dessus : taches bleues sur les flancs et les pattes, contraire à la description.",
+   "Vue dos : texture floue vert pâle délavé, avec des taches bleues, qui ne continue pas l'avant (pas de bande sombre) : dos incohérent avec l'avant.",
+   "Vue dessus : texture lavée et pâteuse, forme du corps déformée, œil à peine lisible et pattes avant mal définies.",
+   "Vues du modèle : textures floues et couleurs pâles et délavées, bien différentes de la référence plus saturée.",
+   "Face et profil : bande sombre irrégulière, ventouses des doigts peu lisibles, pattes sombres écrasées."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Le sujet est un crapaud ou une grenouille trapue, pas une rainette : la silhouette massive et le corps rond ne correspondent pas à une tree frog élancée.) : la 3D a été faite quand même, à ta demande",
+   "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Vue de dos : dos incohérent avec l'avant, vert pâle délavé et taches floues sans rapport avec la peau détaillée de la face. ; Taches bleues sur les flancs et les pattes (face, profil, dos), alors que la description demande sans taches bleues.)",
+   "squelette : pattes non lues sur le modèle (corps au ras du sol) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "image de référence refusée après 3 essais (Le sujet est un crapaud ou une grenouille trapue, pas une rainette : la silhouette massive et le corps rond ne correspondent pas à une tree frog élancée.) : la 3D a été faite quand même, à ta demande",
+   "squelette : pattes non lues sur le modèle (corps au ras du sol) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "vision : 3/10 · 9 défauts · Référence : ombre portée sur le sol sous la grenouille, alors que le sujet doit être seul et sans ombre. ; Référence : gouttes d'eau sur la peau et sur le menton, alors que la description demande « sans gouttes d'eau ». ; Référence : taches bleues sur les pattes et le flanc, alors que la description"
+  ],
+  "squelette": "fox",
+  "animations": {
+   "Attack": {
+    "sol": 0.0156,
+    "queue": 0.0156,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0039,
+    "image_sol": 23,
+    "image_etire": 23
+   },
+   "Death": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0059,
+    "image_sol": 7,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0025,
+    "image_sol": 9,
+    "image_etire": 17
+   },
+   "Gallop": {
+    "sol": 0.0166,
+    "queue": 0.0166,
+    "flotte": 0.0,
+    "decolle": 0.0134,
+    "etire": 0.007,
+    "image_sol": 0,
+    "image_etire": 6
+   },
+   "Gallop_Jump": {
+    "sol": 0.0166,
+    "queue": 0.0166,
+    "flotte": 0.0,
+    "decolle": 0.3109,
+    "etire": 0.0097,
+    "image_sol": 0,
+    "image_etire": 9
+   },
+   "Idle": {
+    "sol": 0.0039,
+    "queue": 0.0039,
+    "flotte": 0.0,
+    "decolle": 0.0001,
+    "etire": 0.0002,
+    "image_sol": 34,
+    "image_etire": 23
+   },
+   "Idle_2": {
+    "sol": 0.0064,
+    "queue": 0.0064,
+    "flotte": 0.0,
+    "decolle": 0.0001,
+    "etire": 0.0002,
+    "image_sol": 34,
+    "image_etire": 34
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0005,
+    "queue": 0.0005,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0007,
+    "image_sol": 41,
+    "image_etire": 41
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0007,
+    "image_sol": 7,
+    "image_etire": 2
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.01,
+    "queue": 0.01,
+    "flotte": 0.0,
+    "decolle": 0.0001,
+    "etire": 0.0012,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Jump_ToIdle": {
+    "sol": 0.0166,
+    "queue": 0.0166,
+    "flotte": 0.0,
+    "decolle": 0.3293,
+    "etire": 0.0097,
+    "image_sol": 0,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.0162,
+    "queue": 0.0162,
+    "flotte": 0.0,
+    "decolle": 0.0044,
+    "etire": 0.004,
+    "image_sol": 18,
+    "image_etire": 18
+   }
+  },
+  "duree_s": 1468
+ },
+ {
+  "sujet": "ecureuil_roux",
+  "ident": "tout_2026-12-01_18-02-21",
+  "demande": "cc505cc4",
+  "etat": "fini",
+  "message": "3 étape(s) : Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "gardée",
+  "note_image": null,
+  "image_refusee": null,
+  "essais_image": [],
+  "note_forme": 3,
+  "moteur": "triposg",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D de l'écureuil a une texture en taches floues, un dos incohérent avec l'avant et une queue délavée sans panache, et la référence contient un sol avec ombre et un décor végétal : inutilisable en l'état.",
+  "defauts_fini": [
+   "Référence : ombre portée au sol sous l'écureuil, alors que la référence doit être sans sol ni ombre.",
+   "Référence : branche fleurie et petites baies qui flottent autour de la queue, un décor non demandé.",
+   "Dos : dos incohérent avec l'avant, avec des taches floues gris, vert et rose sans rapport avec le pelage roux de la face.",
+   "Dos : la queue apparaît comme un grand disque gris pâle aplati, sans forme de panache.",
+   "Profil : texture en taches floues grises, vertes et brunes, avec un pelage peu net et des couleurs incohérentes avec la référence.",
+   "Profil : queue grise et tachetée qui ne ressemble pas à la grande queue rousse en panache de la référence.",
+   "Face : queue à gauche de la tête, étroite et délavée, avec des plaques grises et un modèle flou et écrasé.",
+   "Face : pinceaux de poils au bout des oreilles quasi absents.",
+   "Dessus : texture en gros aplats verts et gris, sans lien avec la référence, et queue grise délavée.",
+   "Toutes les vues : modèle petit et flou, les fleurs et feuilles de la référence sont devenues des taches vertes."
+  ],
+  "alertes": [
+   "peinture du modèle à revoir d'après le contrôle par vision (3/10, 2 essais : Vue de dos : dos incohérent avec l'avant, taches floues grises, vertes et rouges sans rapport avec le pelage roux de la face. ; Vue de profil : texture baveuse sur tout le corps et la queue, taches grises et vertes à la place du pelage roux. ; Vue de dessus : queue et dos en aplats flous gris, rose )",
+   "squelette : pattes non lues sur le modèle (pattes avant et arrière non séparées) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "squelette : pattes non lues sur le modèle (pattes avant et arrière non séparées) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "vision : 3/10 · 10 défauts · Référence : ombre portée au sol sous l'écureuil, alors que la référence doit être sans sol ni ombre. ; Référence : branche fleurie et petites baies qui flottent autour de la queue, un décor non demandé. ; Dos : dos incohérent avec l'avant, avec des taches floues gris, vert et rose sans rapport avec "
+  ],
+  "squelette": "fox",
+  "animations": {
+   "Attack": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0009,
+    "image_sol": 23,
+    "image_etire": 23
+   },
+   "Death": {
+    "sol": 0.0229,
+    "queue": 0.0229,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0002,
+    "image_sol": 11,
+    "image_etire": 7
+   },
+   "Eating": {
+    "sol": 0.0078,
+    "queue": 0.0078,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0003,
+    "image_sol": 26,
+    "image_etire": 17
+   },
+   "Gallop": {
+    "sol": 0.0024,
+    "queue": 0.0024,
+    "flotte": 0.0,
+    "decolle": 0.1123,
+    "etire": 0.0012,
+    "image_sol": 4,
+    "image_etire": 11
+   },
+   "Gallop_Jump": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.3412,
+    "etire": 0.0015,
+    "image_sol": 3,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0001,
+    "image_sol": 0,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0001,
+    "image_sol": 0,
+    "image_etire": 5
+   },
+   "Jump_ToIdle": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.3178,
+    "etire": 0.001,
+    "image_sol": 5,
+    "image_etire": 0
+   },
+   "Walk": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0002,
+    "image_sol": 21,
+    "image_etire": 11
+   }
+  },
+  "duree_s": 831
+ },
+ {
+  "sujet": "loutre",
+  "ident": "tout_2026-12-01_18-04-17",
+  "demande": "c6a7cc6b",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (Taches bleues sur le pelage (flanc, dos et épaule), alors que la description demande un pelage brun uni sans aucune tache bleue.)",
+  "essais_image": [
+   4,
+   4,
+   4
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle de loutre est inutilisable : taches bleues interdites, dos rose incohérent, queue ou pattes dédoublées et référence avec ombre et sol.",
+  "defauts_fini": [
+   "Référence : taches bleues sur le pelage (flanc, dos), alors que la description demande un pelage brun uni sans tache bleue.",
+   "Référence : ombre portée et sol visibles sous la loutre, alors que la référence doit montrer le sujet seul, sans sol ni ombre.",
+   "Vue dos : dos incohérent avec l'avant, silhouette rose pâle floue sans pelage brun ni détails, avec des pattes sombres qui dépassent de façon étrange.",
+   "Vue face : pattes arrière écartées comme des nageoires sombres de chaque côté du corps, anatomie confuse, et corps très court et trapu.",
+   "Vue de dessus : deux longues formes en pointe vers le haut (queue dédoublée ou oreilles géantes), couleur rose délavée et taches bleues sur le dos.",
+   "Vue profil : taches bleues sur le flanc et le dos, et deux queues apparentes à l'arrière (queue plus patte arrière sombre qui ressemble à une seconde queue).",
+   "Couleurs incohérentes entre les vues : brun foncé en face, rose pâle au dos et au-dessus.",
+   "Texture floue et basse définition sur toutes les vues du modèle 3D."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Taches bleues sur le pelage (flanc, dos et épaule), alors que la description demande un pelage brun uni sans aucune tache bleue.) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Vue de dos : le modèle est un blob rose lisse, sans forme de loutre lisible, avec des membres informes et une queue fondue dans le corps. ; Vue de profil : la queue est dédoublée (deux appendices à l'arrière), une queue en trop. ; Vue de face : des excroissances sombres en forme de nageoires ou patt)",
+   "squelette : pattes non lues sur le modèle (pattes avant et arrière non séparées) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "image de référence refusée après 3 essais (Taches bleues sur le pelage (flanc, dos et épaule), alors que la description demande un pelage brun uni sans aucune tache bleue.) : la 3D a été faite quand même, à ta demande",
+   "squelette : pattes non lues sur le modèle (pattes avant et arrière non séparées) : squelette posé sans être ajusté à ses pattes, regarde les animations de près",
+   "vision : 3/10 · 8 défauts · Référence : taches bleues sur le pelage (flanc, dos), alors que la description demande un pelage brun uni sans tache bleue. ; Référence : ombre portée et sol visibles sous la loutre, alors que la référence doit montrer le sujet seul, sans sol ni ombre. ; Vue dos : dos incohérent avec l'avant, silhou"
+  ],
+  "squelette": "fox",
+  "animations": {
+   "Attack": {
+    "sol": 0.0248,
+    "queue": 0.0248,
+    "flotte": 0.0,
+    "decolle": 0.0211,
+    "etire": 0.0026,
+    "image_sol": 23,
+    "image_etire": 23
+   },
+   "Death": {
+    "sol": 0.0155,
+    "queue": 0.0155,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0044,
+    "image_sol": 4,
+    "image_etire": 7
+   },
+   "Eating": {
+    "sol": 0.0155,
+    "queue": 0.0155,
+    "flotte": 0.0,
+    "decolle": 0.0168,
+    "etire": 0.0038,
+    "image_sol": 9,
+    "image_etire": 17
+   },
+   "Gallop": {
+    "sol": 0.0235,
+    "queue": 0.0235,
+    "flotte": 0.0,
+    "decolle": 0.0786,
+    "etire": 0.0056,
+    "image_sol": 7,
+    "image_etire": 6
+   },
+   "Gallop_Jump": {
+    "sol": 0.0307,
+    "queue": 0.0307,
+    "flotte": 0.0,
+    "decolle": 0.3723,
+    "etire": 0.0085,
+    "image_sol": 6,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0013,
+    "etire": 0.0003,
+    "image_sol": 0,
+    "image_etire": 23
+   },
+   "Idle_2": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0021,
+    "etire": 0.0003,
+    "image_sol": 0,
+    "image_etire": 46
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0025,
+    "queue": 0.0025,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0007,
+    "image_sol": 41,
+    "image_etire": 41
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0004,
+    "queue": 0.0004,
+    "flotte": 0.0,
+    "decolle": 0.0003,
+    "etire": 0.0021,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0067,
+    "etire": 0.002,
+    "image_sol": 0,
+    "image_etire": 5
+   },
+   "Jump_ToIdle": {
+    "sol": 0.0413,
+    "queue": 0.0413,
+    "flotte": 0.0,
+    "decolle": 0.3957,
+    "etire": 0.0075,
+    "image_sol": 5,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.0297,
+    "queue": 0.0297,
+    "flotte": 0.0,
+    "decolle": 0.0118,
+    "etire": 0.0014,
+    "image_sol": 18,
+    "image_etire": 21
+   }
+  },
+  "duree_s": 1247
+ },
+ {
+  "sujet": "pangolin",
+  "ident": "tout_2026-12-01_18-06-17",
+  "demande": "8aa17df0",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 5,
+  "image_refusee": null,
+  "essais_image": [
+   5
+  ],
+  "note_forme": 4,
+  "moteur": "triposg",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 4,
+  "resume_fini": "Le modèle 3D est flou et incohérent avec la référence, qui contient elle-même des cailloux et une ombre portée interdits, donc il n'est pas utilisable en l'état.",
+  "defauts_fini": [
+   "Référence : des cailloux gris sont incrustés dans les écailles du dos et du flanc, alors que la description demande « sans cailloux ».",
+   "Référence : une ombre portée est visible sur le sol sous l'animal, alors que la référence doit être sans sol et sans ombre.",
+   "Vues du modèle 3D (face, dos, profil, dessus) : texture floue, en taches, où les écailles ne sont plus lisibles comme des tuiles qui se chevauchent.",
+   "Vue « dos » : dos incohérent avec l'avant, avec des taches grises et bleutées absentes de la référence.",
+   "Vue « dessus » : la queue et l'arrière sont bleu-gris, couleurs sans rapport avec les écailles brunes de la référence.",
+   "Profil : la tête est trop floue, l'œil et le museau sont à peine lisibles, et la queue est courte et lisse, sans écailles visibles.",
+   "Face : la tête et le visage sont absents ou illisibles, la vue montre surtout un ventre rose et des pattes sombres floues."
+  ],
+  "alertes": [
+   "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Texture baveuse et floue sur tout le modèle (face, dos, profil, dessus) : les écailles nettes de la référence deviennent des taches brouillées. ; Dos incohérent avec l'avant : la vue de dos montre des taches grises et floues sur la croupe et la queue, alors que la référence a des écailles brunes bie)",
+   "animations : maillage étiré (Gallop_Jump 1,0 % des arêtes) : regarde les pattes et les articulations",
+   "animations : maillage étiré (Gallop_Jump 1,0 % des arêtes) : regarde les pattes et les articulations",
+   "vision : 4/10 · 7 défauts · Référence : des cailloux gris sont incrustés dans les écailles du dos et du flanc, alors que la description demande « sans cailloux ». ; Référence : une ombre portée est visible sur le sol sous l'animal, alors que la référence doit être sans sol et sans ombre. ; Vues du modèle 3D (face, dos, profil,"
+  ],
+  "squelette": "fox",
+  "animations": {
+   "Attack": {
+    "sol": 0.0197,
+    "queue": 0.0197,
+    "flotte": 0.0,
+    "decolle": 0.0054,
+    "etire": 0.0022,
+    "image_sol": 27,
+    "image_etire": 5
+   },
+   "Death": {
+    "sol": 0.0151,
+    "queue": 0.0151,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0035,
+    "image_sol": 7,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.004,
+    "image_sol": 9,
+    "image_etire": 9
+   },
+   "Gallop": {
+    "sol": 0.015,
+    "queue": 0.0365,
+    "flotte": 0.0,
+    "decolle": 0.0194,
+    "etire": 0.0053,
+    "image_sol": 11,
+    "image_etire": 7
+   },
+   "Gallop_Jump": {
+    "sol": 0.015,
+    "queue": 0.1029,
+    "flotte": 0.0,
+    "decolle": 0.1053,
+    "etire": 0.0101,
+    "image_sol": 3,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0013,
+    "queue": 0.0013,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 46,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.003,
+    "queue": 0.003,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 46,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0005,
+    "image_sol": 41,
+    "image_etire": 41
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0178,
+    "queue": 0.0178,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0004,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0201,
+    "queue": 0.0201,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0004,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Jump_ToIdle": {
+    "sol": 0.015,
+    "queue": 0.102,
+    "flotte": 0.0,
+    "decolle": 0.0519,
+    "etire": 0.0096,
+    "image_sol": 23,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.0186,
+    "queue": 0.0186,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0024,
+    "image_sol": 25,
+    "image_etire": 4
+   }
+  },
+  "duree_s": 683
+ },
+ {
+  "sujet": "le_mur",
+  "ident": "tout_2026-12-01_18-08-11",
+  "demande": "59716736",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 3,
+  "image_refusee": "image de référence refusée après 3 essais (Mauvais sujet : on voit un colosse mi-ours mi-blaireau couvert de fourrure brune, et non une muraille vivante en maçonnerie. ; Tête d'animal avec museau, truffe, oreilles et yeux orange, alors que la description exige une tête de pierre sans visage d'animal. ; Fourrure brune abondante sur le cou, le)",
+  "essais_image": [
+   3,
+   3,
+   3
+  ],
+  "note_forme": 2,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    2
+   ],
+   [
+    "triposg",
+    2
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 2,
+  "resume_fini": "Le modèle 3D représente un ours à fourrure avec des gantelets de pierre au lieu d'un colosse de maçonnerie, avec un dos incohérent, des morceaux flottants et une référence avec ombre au sol : inutilisable.",
+  "defauts_fini": [
+   "Référence : le sujet est un ours/blaireau à fourrure avec un visage d'animal et une queue, alors qu'on demande un colosse de maçonnerie sans fourrure, sans visage d'animal et sans queue.",
+   "Référence : une ombre portée et un sol sont visibles sous les pieds, alors que la référence doit montrer le sujet seul, sans sol ni ombre.",
+   "Face : tête d'animal à fourrure avec museau et yeux, au lieu d'une tête de pierre.",
+   "Face : torse et jambes recouverts de fourrure brune, sans corps de muraille en blocs jointoyés.",
+   "Dos : dos incohérent avec l'avant, grande masse rose lisse et floue sans blocs de pierre ni fourrure détaillée.",
+   "Dos : textures irisées et couleurs sans rapport avec l'avant, avec une queue en forme de cuillère.",
+   "Profil : des morceaux flottent, une pointe de griffe et un petit fragment sont détachés du corps, à droite.",
+   "Profil : le modèle est déformé et voûté, avec une grosse bosse arrondie dans le dos, un museau d'ours et des textures bleutées floues.",
+   "Dessus : textures floues et irisées, tête d'animal avec museau, queue visible, dos rose sans blocs de pierre.",
+   "Toutes les vues : le modèle ne correspond pas à la description du Mur, avec une queue et des griffes d'animal."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Mauvais sujet : on voit un colosse mi-ours mi-blaireau couvert de fourrure brune, et non une muraille vivante en maçonnerie. ; Tête d'animal avec museau, truffe, oreilles et yeux orange, alors que la description exige une tête de pierre sans visage d'animal. ; Fourrure brune abondante sur le cou, le) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (2/10, 2 essais : Le sujet ne correspond pas à la description : la référence montre un colosse à tête de blaireau/ours fourrée, alors que « Le Mur » doit avoir une tête de pierre, sans fourrure ni visage d'animal. ; Queue présente (référence et vue de profil) alors que la description demande « sans queue ». ; Profil )",
+   "image de référence refusée après 3 essais (Mauvais sujet : on voit un colosse mi-ours mi-blaireau couvert de fourrure brune, et non une muraille vivante en maçonnerie. ; Tête d'animal avec museau, truffe, oreilles et yeux orange, alors que la description exige une tête de pierre sans visage d'animal. ; Fourrure brune abondante sur le cou, le) : la 3D a été faite quand même, à ta demande",
+   "vision : 2/10 · 10 défauts · Référence : le sujet est un ours/blaireau à fourrure avec un visage d'animal et une queue, alors qu'on demande un colosse de maçonnerie sans fourrure, sans visage d'animal et sans queue. ; Référence : une ombre portée et un sol sont visibles sous les pieds, alors que la référence doit montrer le suj"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1388
+ },
+ {
+  "sujet": "eboulis_vivant",
+  "ident": "tout_2026-12-01_18-10-05",
+  "demande": "bb0c7f48",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 3,
+  "image_refusee": "image de référence refusée après 3 essais (Mauvais sujet : on voit une créature mammifère à fourrure (type blaireau ou furet) portant des rochers sur le dos, et non un tas de rochers vivant. ; La tête est un visage d'animal (museau, truffe, oreilles, moustaches) alors que la description demande explicitement un sujet sans visage d'animal. ; )",
+  "essais_image": [
+   3,
+   3,
+   3
+  ],
+  "note_forme": 3,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    3
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle représente un petit animal à fourrure et à visage mignon portant des rochers sur le dos, et non un éboulis vivant en pierre. Le dos est incohérent et flou, et la référence a une ombre au sol.",
+  "defauts_fini": [
+   "Écart avec la description : le sujet est un animal à fourrure (type blaireau/pangolin) avec un visage de mammifère, museau, oreilles et moustaches, alors qu'on demande un tas de rochers sans fourrure ni visage d'animal.",
+   "Référence : ombre portée au sol visible sous les pattes, alors que le sujet doit être seul et sans ombre.",
+   "Vue dos : dos incohérent avec l'avant, masse bleuâtre floue sans les motifs bruns et crème de l'avant.",
+   "Vue dos : trou clair en forme de fente au milieu du dos, texture baveuse et artefacts de couleur.",
+   "Vue dessus : texture brouillée, formes illisibles, avec un trou ou une cavité au centre de la carapace.",
+   "Couleurs incohérentes entre les vues : les rochers sont gris et ocre dans la référence, mais bleutés dans le profil, le dos et le dessus.",
+   "Face : modèle de faible résolution et flou, les yeux de cristal sont petits et la tête reste celle d'un animal.",
+   "Pattes en griffes sombres de mammifère, pas des pattes de pierre."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Mauvais sujet : on voit une créature mammifère à fourrure (type blaireau ou furet) portant des rochers sur le dos, et non un tas de rochers vivant. ; La tête est un visage d'animal (museau, truffe, oreilles, moustaches) alors que la description demande explicitement un sujet sans visage d'animal. ; ) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (3/10, 2 essais : Le sujet ne correspond pas à la description : c'est une créature à fourrure avec un visage d'animal (museau, oreilles, moustaches), alors qu'on demande un éboulis de pierre sans fourrure ni visage d'animal. ; Les pattes sont en fourrure beige et brune avec des griffes, pas en pierre comme demandé (t)",
+   "image de référence refusée après 3 essais (Mauvais sujet : on voit une créature mammifère à fourrure (type blaireau ou furet) portant des rochers sur le dos, et non un tas de rochers vivant. ; La tête est un visage d'animal (museau, truffe, oreilles, moustaches) alors que la description demande explicitement un sujet sans visage d'animal. ; ) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 8 défauts · Écart avec la description : le sujet est un animal à fourrure (type blaireau/pangolin) avec un visage de mammifère, museau, oreilles et moustaches, alors qu'on demande un tas de rochers sans fourrure ni visage d'animal. ; Référence : ombre portée au sol visible sous les pattes, alors que le sujet do"
+  ],
+  "squelette": "wolf",
+  "animations": {
+   "Attack": {
+    "sol": 0.0151,
+    "queue": 0.0151,
+    "flotte": 0.0,
+    "decolle": 0.0182,
+    "etire": 0.0023,
+    "image_sol": 23,
+    "image_etire": 5
+   },
+   "Death": {
+    "sol": 0.0269,
+    "queue": 0.0269,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0047,
+    "image_sol": 4,
+    "image_etire": 11
+   },
+   "Eating": {
+    "sol": 0.0069,
+    "queue": 0.0069,
+    "flotte": 0.0,
+    "decolle": 0.0042,
+    "etire": 0.0015,
+    "image_sol": 43,
+    "image_etire": 9
+   },
+   "Gallop": {
+    "sol": 0.0121,
+    "queue": 0.0121,
+    "flotte": 0.0,
+    "decolle": 0.0378,
+    "etire": 0.0066,
+    "image_sol": 11,
+    "image_etire": 6
+   },
+   "Gallop_Jump": {
+    "sol": 0.0038,
+    "queue": 0.0038,
+    "flotte": 0.0,
+    "decolle": 0.195,
+    "etire": 0.0095,
+    "image_sol": 13,
+    "image_etire": 6
+   },
+   "Idle": {
+    "sol": 0.0002,
+    "queue": 0.0002,
+    "flotte": 0.0,
+    "decolle": 0.0001,
+    "etire": 0.0002,
+    "image_sol": 46,
+    "image_etire": 11
+   },
+   "Idle_2": {
+    "sol": 0.0033,
+    "queue": 0.0033,
+    "flotte": 0.0,
+    "decolle": 0.0002,
+    "etire": 0.0002,
+    "image_sol": 46,
+    "image_etire": 11
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0023,
+    "etire": 0.0003,
+    "image_sol": 0,
+    "image_etire": 41
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.015,
+    "queue": 0.015,
+    "flotte": 0.0,
+    "decolle": 0.0008,
+    "etire": 0.0006,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.014,
+    "queue": 0.014,
+    "flotte": 0.0,
+    "decolle": 0.0027,
+    "etire": 0.0006,
+    "image_sol": 5,
+    "image_etire": 2
+   },
+   "Jump_ToIdle": {
+    "sol": 0.006,
+    "queue": 0.006,
+    "flotte": 0.0,
+    "decolle": 0.1898,
+    "etire": 0.0084,
+    "image_sol": 27,
+    "image_etire": 9
+   },
+   "Walk": {
+    "sol": 0.0171,
+    "queue": 0.0171,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0033,
+    "image_sol": 0,
+    "image_etire": 21
+   }
+  },
+  "duree_s": 969
+ },
+ {
+  "sujet": "automate",
+  "ident": "tout_2026-12-01_18-11-58",
+  "demande": "2b481123",
+  "etat": "fini",
+  "message": "4 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 5,
+  "image_refusee": "image de référence refusée après 3 essais (Des cailloux sont posés au sol devant le robot (en bas à droite), alors que la description demande « sans cailloux ». ; Le robot a deux yeux : un gros œil jaune lumineux à droite et un oculaire en bronze à gauche, au lieu d'une seule fente lumineuse.)",
+  "essais_image": [
+   3,
+   5,
+   5
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    4
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 4,
+  "resume_fini": "Le modèle 3D est flou et lavé, son dos ne continue pas l'avant, et la référence montre un sol, une ombre, des cailloux et deux yeux au lieu d'une seule fente.",
+  "defauts_fini": [
+   "Référence : ombre portée au sol et cailloux posés devant les pieds, alors que la description demande un sujet seul, sans sol ni cailloux.",
+   "Référence : deux yeux (un oculaire en bronze à gauche et une fente lumineuse ronde à droite) au lieu d'une seule fente lumineuse.",
+   "Vue de face : modèle flou et très lavé, la pierre devient blanc-bleuté, avec des couleurs différentes de la référence (gris et bronze nets).",
+   "Vue de face : la tête n'a qu'un seul disque clair, la fente lumineuse est devenue une tache floue peu lisible.",
+   "Dos incohérent avec l'avant : dos presque uni bleuté sans taches de bronze, les rouages de la référence sont remplacés par une grande forme dorée floue en forme d'ailes.",
+   "Vue de dos : visage et tête sans détail, un trou sombre au niveau du torse, géométrie brouillonne.",
+   "Profil : la tête paraît coiffée d'un casque, le bras est très épais et massif, les mains sont des blocs sans doigts nets, et le rouage du dos est une plaque plate.",
+   "Vue de dessus : forme écrasée et confuse, difficile à lire, avec des taches orange floues et des pièces dorées qui dépassent comme des cornes.",
+   "Textures du modèle 3D floues et baveuses, sans les craquelures et les rouages nets de la référence."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Des cailloux sont posés au sol devant le robot (en bas à droite), alors que la description demande « sans cailloux ». ; Le robot a deux yeux : un gros œil jaune lumineux à droite et un oculaire en bronze à gauche, au lieu d'une seule fente lumineuse.) : la 3D a été faite quand même, à ta demande",
+   "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Texture délavée et floue sur tout le modèle 3D : la pierre grise de la référence devient blanchâtre, et le bronze et le cuivre sont pâles (face, dos, profil). ; Dos incohérent avec l'avant : dos presque uni gris-bleu sans fissures ni plaques cuivrées, rouages dorés en grosse masse floue.)",
+   "image de référence refusée après 3 essais (Des cailloux sont posés au sol devant le robot (en bas à droite), alors que la description demande « sans cailloux ». ; Le robot a deux yeux : un gros œil jaune lumineux à droite et un oculaire en bronze à gauche, au lieu d'une seule fente lumineuse.) : la 3D a été faite quand même, à ta demande",
+   "vision : 4/10 · 9 défauts · Référence : ombre portée au sol et cailloux posés devant les pieds, alors que la description demande un sujet seul, sans sol ni cailloux. ; Référence : deux yeux (un oculaire en bronze à gauche et une fente lumineuse ronde à droite) au lieu d'une seule fente lumineuse. ; Vue de face : modèle flou et"
+  ],
+  "squelette": "",
+  "animations": {},
+  "duree_s": 1440
+ },
+ {
+  "sujet": "coeur_orage",
+  "ident": "tout_2026-12-01_18-13-53",
+  "demande": "976502bc",
+  "etat": "fini",
+  "message": "5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)",
+  "image": "refaite",
+  "note_image": 4,
+  "image_refusee": "image de référence refusée après 3 essais (Mauvais sujet : la tête est celle d'un animal à fourrure (raton laveur ou panthère) avec moustaches et poils, alors que la description demande une tête allongée de métal sans fourrure ni moustaches. ; Un tuyau avec une lame ou un objet pointu part du dos, en position incohérente avec la demande ; il)",
+  "essais_image": [
+   3,
+   4,
+   4
+  ],
+  "note_forme": 4,
+  "moteur": "spar3d",
+  "essais_forme": [
+   [
+    "spar3d",
+    4
+   ],
+   [
+    "triposg",
+    3
+   ]
+  ],
+  "forme_refusee": null,
+  "note_finie": 3,
+  "resume_fini": "Le modèle 3D est flou et incohérent, avec un dos sans détails et une tête de fauve à fourrure qui ne respecte pas la description d'une tête de métal ; la référence montre aussi une ombre au sol.",
+  "defauts_fini": [
+   "Référence : la tête est un museau de panthère/raton laveur avec fourrure et moustaches, alors que la description demande une tête de métal sans fourrure ni moustaches.",
+   "Référence : une ombre portée au sol sous les pattes, alors que la référence doit montrer le sujet seul et sans ombre.",
+   "Référence : un tuyau avec une lame sort du dos et flotte dans le vide ; les tubes ne pendent pas des flancs comme demandé.",
+   "Référence : le nuage d'orage et l'éclair flottent au-dessus de la tête et du dos, pas accrochés aux épaules.",
+   "Face, profil, dessus : textures floues et fondues, rivets et plaques de cuivre illisibles, couleurs jaunâtres délavées.",
+   "Face et dessus : deux grandes cornes ou lames pointent du dos, absentes de la référence sous cette forme, et la tête du dessus est un museau gris informe.",
+   "Dos : dos incohérent avec l'avant, une masse verte floue sans détails de rivets ni tubes, avec une queue rayée en tache.",
+   "Profil : le cœur de cristal bleu est presque invisible, et les pattes sont déformées et mal posées, avec des pieds en taches orange.",
+   "Toutes vues modèle : les pattes et les pieds sont flous et mal définis, avec des membres qui se fondent dans le corps."
+  ],
+  "alertes": [
+   "image de référence refusée après 3 essais (Mauvais sujet : la tête est celle d'un animal à fourrure (raton laveur ou panthère) avec moustaches et poils, alors que la description demande une tête allongée de métal sans fourrure ni moustaches. ; Un tuyau avec une lame ou un objet pointu part du dos, en position incohérente avec la demande ; il) : la 3D a été faite quand même, à ta demande",
+   "forme à revoir d'après le contrôle par vision (4/10, 2 essais : Profil et dessus : le tube de pompe avec sa lame est devenu deux lames/cornes métalliques qui dépassent du dos, ce qui ne correspond pas à la référence. ; Face : deux grandes cornes pointues sortent des épaules ou du dos, absentes de la référence. ; Dos : la vue montre une masse verte floue et lisse)",
+   "image de référence refusée après 3 essais (Mauvais sujet : la tête est celle d'un animal à fourrure (raton laveur ou panthère) avec moustaches et poils, alors que la description demande une tête allongée de métal sans fourrure ni moustaches. ; Un tuyau avec une lame ou un objet pointu part du dos, en position incohérente avec la demande ; il) : la 3D a été faite quand même, à ta demande",
+   "vision : 3/10 · 9 défauts · Référence : la tête est un museau de panthère/raton laveur avec fourrure et moustaches, alors que la description demande une tête de métal sans fourrure ni moustaches. ; Référence : une ombre portée au sol sous les pattes, alors que la référence doit montrer le sujet seul et sans ombre. ; Référence "
+  ],
+  "squelette": "stag",
+  "animations": {
+   "Attack_Headbutt": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0049,
+    "etire": 0.0005,
+    "image_sol": 0,
+    "image_etire": 8
+   },
+   "Attack_Kick": {
+    "sol": 0.0196,
+    "queue": 0.0196,
+    "flotte": 0.0,
+    "decolle": 0.0798,
+    "etire": 0.0041,
+    "image_sol": 8,
+    "image_etire": 11
+   },
+   "Death": {
+    "sol": 0.0447,
+    "queue": 0.0447,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0042,
+    "image_sol": 11,
+    "image_etire": 15
+   },
+   "Eating": {
+    "sol": 0.0013,
+    "queue": 0.0013,
+    "flotte": 0.0,
+    "decolle": 0.0019,
+    "etire": 0.0006,
+    "image_sol": 124,
+    "image_etire": 83
+   },
+   "Gallop": {
+    "sol": 0.0163,
+    "queue": 0.0163,
+    "flotte": 0.0,
+    "decolle": 0.0517,
+    "etire": 0.0055,
+    "image_sol": 5,
+    "image_etire": 5
+   },
+   "Gallop_Jump": {
+    "sol": 0.0045,
+    "queue": 0.0045,
+    "flotte": 0.0,
+    "decolle": 0.4079,
+    "etire": 0.0068,
+    "image_sol": 33,
+    "image_etire": 24
+   },
+   "Idle": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0016,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0022,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 23
+   },
+   "Idle_Headlow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0029,
+    "etire": 0.0004,
+    "image_sol": 0,
+    "image_etire": 11
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0156,
+    "etire": 0.0002,
+    "image_sol": 0,
+    "image_etire": 5
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0092,
+    "etire": 0.0002,
+    "image_sol": 0,
+    "image_etire": 5
+   },
+   "Jump_toIdle": {
+    "sol": 0.0158,
+    "queue": 0.0158,
+    "flotte": 0.0,
+    "decolle": 0.3351,
+    "etire": 0.0065,
+    "image_sol": 10,
+    "image_etire": 10
+   },
+   "Walk": {
+    "sol": 0.0151,
+    "queue": 0.0151,
+    "flotte": 0.0,
+    "decolle": 0.0159,
+    "etire": 0.0024,
+    "image_sol": 16,
+    "image_etire": 20
+   }
+  },
+  "duree_s": 1012
+ }
+]

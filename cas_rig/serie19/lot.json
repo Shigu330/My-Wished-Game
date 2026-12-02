@@ -1,0 +1,593 @@
+{
+ "demandes": [
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-37-05",
+   "etapes": [
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "etapes": [
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : aigle_royal"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-37-05_2",
+   "etapes": [
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "etapes": [
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : milan_noir"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-37-05_3",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "volant",
+     "taille": "petit",
+     "element": "vent",
+     "etage": "5",
+     "description": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièrement brun-noir, longues ailes étroites en faucille, petite gorge grisâtre, ventre brun-noir sans blanc, queue courte à peine fourchue, ailes entièrement dans le cadre, sans traînées de vent ni feuilles"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : martinet_noir"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-41-25",
+   "etapes": [
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "etapes": [
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : heron_cendre"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-44-11",
+   "etapes": [
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "etapes": [
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : haute_aile"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-47-57",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "wolf",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "quadrupede",
+     "taille": "moyen",
+     "element": "terre",
+     "etage": "3",
+     "description": "une tortue terrestre (land tortoise) de taille normale, carapace bombée à plaques osseuses brunes, pattes écailleuses en colonnes, pas une tortue marine, posée sur le fond blanc uni, sans sable, sans cailloux, sans sol"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : tortue"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-50-25",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "objet ou plante : pas de squelette",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "plante",
+     "mouvement": "rampant",
+     "taille": "petit",
+     "element": "flore",
+     "etage": "1",
+     "description": "une racine vive : petite créature végétale faite uniquement de racines tordues entrelacées et d'écorce brune noueuse, corps comme une petite souche, sans écailles, sans peau de reptile, rampe sur quatre grosses radicelles en guise de pattes, petites feuilles vertes sur la tête, deux yeux verts lumineux dans l'écorce"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : racine_vive"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-52-15",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "volant : pas encore de squelette oiseau ou dragon (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "volant",
+     "taille": "moyen",
+     "element": "vent",
+     "etage": "5",
+     "description": "une chouette effraie (barn owl) perchée, ailes repliées le long du corps, face blanche en forme de cœur, dos doré moucheté de gris, ventre blanc, yeux noirs, sans aigrettes, sans feuilles ni traînées de vent"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : chouette_effraie"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-53-38",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "ce déplacement n'a pas encore de squelette — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "nageur",
+     "taille": "moyen",
+     "element": "foudre",
+     "etage": "6",
+     "description": "une anguille électrique (electric eel), long legless serpentine body, sans pattes, sans griffes, corps cylindrique gris-brun au ventre orangé, petite tête plate, longue nageoire le long du ventre, petits arcs électriques jaunes sur le corps"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : anguille_electrique"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-55-51",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "ce déplacement n'a pas encore de squelette — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "nageur",
+     "taille": "gigantesque",
+     "element": "eau",
+     "etage": "2",
+     "description": "Ondoire, gardien des Bassins : grand serpent d'eau, long legless serpentine body, écailles bleu-vert, crête de nageoires translucides le long du dos, corps ondulant en S, sans eau, sans flaque, sans reflets au sol"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : ondoire"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_17-58-18",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "wolf",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "quadrupede",
+     "taille": "moyen",
+     "element": "flore",
+     "etage": "1",
+     "description": "un paresseux (three-toed sloth) à quatre pattes au sol, sans queue, fourrure brune verdie d'algues, longs bras aux trois grandes griffes, visage doux au masque sombre"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : paresseux"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-00-18",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "fox",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "quadrupede",
+     "taille": "petit",
+     "element": "eau",
+     "etage": "2",
+     "description": "une rainette verte (European tree frog), tailless tree frog assise, peau lisse vert vif et brillante, bande sombre sur le flanc, gros yeux dorés, doigts à ventouses, sans gouttes d'eau, sans taches bleues"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : rainette"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-02-21",
+   "etapes": [
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "fox",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "etapes": [
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : ecureuil_roux"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-04-17",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "fox",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "quadrupede",
+     "taille": "petit",
+     "element": "",
+     "etage": "2",
+     "description": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps allongé et bas, pelage brun uni sans aucune tache bleue, gorge et ventre crème, queue épaisse et longue, museau à moustaches, pattes palmées"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : loutre"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-06-17",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "fox",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "animal",
+     "mouvement": "quadrupede",
+     "taille": "petit",
+     "element": "terre",
+     "etage": "3",
+     "description": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse, sans cailloux, sans sable, sans sol"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : pangolin"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-08-11",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "bipède : pas encore de squelette humanoïde (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "elementaire",
+     "mouvement": "bipede",
+     "taille": "gigantesque",
+     "element": "terre",
+     "etage": "3",
+     "description": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans visage d'animal, sans queue"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : le_mur"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-10-05",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "wolf",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "elementaire",
+     "mouvement": "quadrupede",
+     "taille": "moyen",
+     "element": "terre",
+     "etage": "3",
+     "description": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre pattes de pierre, sans fourrure, sans visage d'animal"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : eboulis_vivant"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-11-58",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "",
+    "raison_squelette": "bipède : pas encore de squelette humanoïde (UniRig indisponible) — modèle statique",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "objet",
+     "mouvement": "bipede",
+     "taille": "moyen",
+     "element": "terre",
+     "etage": "3",
+     "description": "l'automate des bâtisseurs : machine humanoïde ancienne de pierre et de bronze, rouages visibles, tête ronde à une seule fente lumineuse, seul sur un fond blanc uni, sans cadre, sans bordure, sans sol, sans cailloux"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : automate"
+  },
+  {
+   "type": "tout_en_un",
+   "reprendre": "tout_2026-12-01_18-13-53",
+   "etapes": [
+    "prompt",
+    "image",
+    "3d",
+    "squelette",
+    "finition"
+   ],
+   "suite": false,
+   "plan_modifie": {
+    "squelette": "stag",
+    "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+    "animations": true,
+    "modele_3d": "spar3d",
+    "criteres": {
+     "nature": "elementaire",
+     "mouvement": "quadrupede",
+     "taille": "grand",
+     "element": "foudre",
+     "etage": "6",
+     "description": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vivante, grand corps de bête à quatre pattes en cuivre ancien riveté et plaques vert-de-gris, poitrail ouvert sur un cœur de cristal bleu-blanc qui pulse d'éclairs, tubes de pompe arrachés qui pendent de ses flancs, tête allongée de métal sans fourrure ni moustaches, aux yeux de foudre, petites nuées d'orage accrochées aux épaules"
+    },
+    "etapes": [
+     "prompt",
+     "image",
+     "3d",
+     "squelette",
+     "finition"
+    ]
+   },
+   "titre": "Série 19 : coeur_orage"
+  }
+ ],
+ "projet": "pacte_de_cendre",
+ "origine": "Claude",
+ "titre": "Série 19 modèles du jeu"
+}

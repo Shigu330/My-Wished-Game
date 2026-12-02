@@ -1,0 +1,50 @@
+{
+ "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\modele_anime_jeu.glb",
+ "squelette": true,
+ "actions": [
+  "Attack",
+  "Death",
+  "Eating",
+  "Gallop",
+  "Gallop_Jump",
+  "Idle",
+  "Idle_2",
+  "Idle_2_HeadLow",
+  "Idle_HitReact_Left",
+  "Idle_HitReact_Right",
+  "Jump_ToIdle",
+  "Walk"
+ ],
+ "anims": {
+  "Idle": {
+   "action": "Idle",
+   "images": 81,
+   "sous_sol": 0.0,
+   "etirement": 1.005
+  },
+  "Walk": {
+   "action": "Walk",
+   "images": 26,
+   "sous_sol": 0.008,
+   "etirement": 0.989
+  },
+  "Attack": {
+   "action": "Attack",
+   "images": 33,
+   "sous_sol": 0.008,
+   "etirement": 1.0
+  },
+  "Hit": {
+   "action": "Idle_HitReact_Left",
+   "images": 17,
+   "sous_sol": 0.0,
+   "etirement": 1.037
+  },
+  "Death": {
+   "action": "Death",
+   "images": 26,
+   "sous_sol": 0.014,
+   "etirement": 1.038
+  }
+ }
+}
