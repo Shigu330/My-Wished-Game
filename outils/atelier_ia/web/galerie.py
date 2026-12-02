@@ -310,6 +310,33 @@ def elements(projet=None):
     return [dict(e) for e in out]
 
 
+TOUS = "*"  # « Tous les projets » dans la Galerie
+
+
+def elements_de_tous():
+    """Les éléments de tous les projets, chacun marqué de son projet (projet, projet_nom)."""
+    out = []
+    for p in projets.lister():
+        for e in elements(p["id"]):
+            e["projet"], e["projet_nom"] = p["id"], p.get("nom", p["id"])
+            out.append(e)
+    return out
+
+
+def nouveaux_ailleurs(projet=None):
+    """Pour chaque AUTRE projet : le nombre d'éléments « à juger » visibles (pas rangés aux archives). C'est ce que
+    la Galerie et le tableau de bord signalent en bandeau. Rend [{projet, nom, nouveaux}] (projets à 0 retirés)."""
+    ici = projets.charger(projet)["id"]
+    out = []
+    for p in projets.lister():
+        if p["id"] == ici:
+            continue
+        n = sum(1 for e in elements(p["id"]) if not e.get("rangee") and e.get("statut") == "à juger")
+        if n:
+            out.append({"projet": p["id"], "nom": p.get("nom", p["id"]), "nouveaux": n})
+    return out
+
+
 def element(projet, cle):
     return next((e for e in elements(projet) if e["cle"] == cle), None)
 

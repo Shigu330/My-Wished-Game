@@ -231,6 +231,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
                                     "graine": params["graine"], "suite": suite,
                                     "sons_seuls": d.get("sons_seuls") or [], "forcer_3d": bool(d.get("forcer_3d")),
                                     "dos_seul": bool(d.get("dos_seul")),
+                                    "premier_jet": None if d.get("premier_jet") is None else bool(d["premier_jet"]),
                                     "dos": t_modele3d.mode_dos(d["dos"]) if d.get("dos") not in (None, "") else "",
                                     "estimation_s": tout_en_un.estimer(briques or etapes, 1)}, p["id"], origine, lot=lot)}
     if type_ == "tout_en_un":
@@ -254,8 +255,11 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         if inconnues or not plan.get("etapes"):
             raise ValueError(f"plan.etapes : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(map(str, inconnues)) or 'rien'})")
         # `forcer_3d` : la 3D part même si l'image de référence est refusée par le contrôle (sinon elle attend).
-        params = {"plan": plan, "graine": params["graine"], "estimation_s": plan.get("estimation_s"),
-                  "forcer_3d": bool(d.get("forcer_3d"))}
+        premier = tout_en_un.premier_jet({"origine": origine}, d, plan)
+        params = {"plan": plan, "graine": params["graine"], "forcer_3d": bool(d.get("forcer_3d")),
+                  "premier_jet": None if d.get("premier_jet") is None else bool(d["premier_jet"]),
+                  "estimation_s": tout_en_un.estimer([e for e in plan["etapes"] if e in tout_en_un.PREMIER_JET], 1)
+                  if premier else plan.get("estimation_s")}
         if recus.get("ident"):
             params["ident"] = recus["ident"]
         titre = d.get("titre") or ("Tout-en-un : " + plan["criteres"]["description"])
@@ -792,6 +796,23 @@ def archiver_3d(req: Request, corps=Depends(corps_json)):
     if not bilan["essai"]:
         _toucher()
     return bilan
+
+
+@routeur.post("/pause")
+def pause(req: Request, corps=Depends(corps_json)):
+    """{"pause": true} : la file s'arrête TOUT DE SUITE (travaux en cours coupés et rendus à la file, sans reprise
+    comptée ; rien ne repart, même après un redémarrage). {"pause": false} : la file repart."""
+    d = _objet(corps)
+    _toucher()
+    return file.mettre_en_pause(d.get("pause", True) is not False)
+
+
+@routeur.post("/file/vider")
+def vider(req: Request, corps=Depends(corps_json)):
+    """Annule tout ce qui attend dans la file (pas les travaux en cours) ; {projet} pour un seul projet."""
+    d = _objet(corps)
+    _toucher()
+    return {"annulees": file.vider_la_file(d.get("projet") or None)}
 
 
 @routeur.post("/arret")
