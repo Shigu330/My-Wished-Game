@@ -29,64 +29,108 @@ NOTE_MIN = int(C.get("boucle_note_min", 6))  # sous cette note du contrôle par 
 # … sauf si le contrôle n'a trouvé que des défauts mineurs : alors la note peut descendre jusqu'ici.
 NOTE_MIN_MINEUR = int(C.get("boucle_note_min_mineur", 4))
 ESSAIS_3D_MAX = max(1, int(C.get("boucle_essais_3d", 2)))  # formes 3D essayées, chacune avec un autre moteur
+# Moteurs de secours, dans l'ordre, quand `boucle_moteurs_3d` ne dit rien. Essai du PC du 02/12 (V67, trois sujets) :
+# TripoSG avec texture projetée est un peu meilleur secours de SPAR3D que l'hybride, jamais gagnant.
+SECOURS_3D = ("triposg",)  # puis l'ordre du registre (le modèle recommandé d'abord)
+# Ce qui retient la suite (parties, squelette, finition) derrière une forme : « mesures » (par défaut) : seulement
+# ce qui est mesuré sans IA (modèle vide ou troué) ; « vision » : aussi un défaut de forme bloquant du contrôle par
+# vision (réglage du lot 12). Essai du PC du 02/12 (V68) : les trois formes qu'il jugeait bonnes à l'œil étaient
+# refusées par l'API (notes de 2 à 4), et toute série se serait arrêtée à la forme. Tant que le contrôle par vision
+# n'est pas calé, son avis fait essayer un autre moteur et reste écrit (alerte, note, défauts), sans rien retenir.
+FORME_BLOQUE = str(C.get("boucle_forme_bloque", "mesures"))
 
 # Défauts bloquants et défauts mineurs (demande du fil du PC après V54, 01/12 : la boucle refusait 10 images sur 10
 # pour des ailes ouvertes au lieu de repliées ou une ombre légère, alors que 8 étaient bonnes pour la 3D). Le
 # contrôleur classe lui-même chaque défaut ; un défaut qu'il n'a pas classé l'est par ses mots, sinon par la note.
-BLOQUANT, MINEUR = "[BLOQUANT]", "[MINEUR]"
+BLOQUANT, MINEUR, PEINTURE = "[BLOQUANT]", "[MINEUR]", "[PEINTURE]"
+# Essais du PC du 02/12 (V59 à V66) : deux renards bons à l'œil refusés trois fois pour « ombre portée au sol », parce
+# que la consigne rangeait l'ombre marquée dans les défauts bloquants. Une ombre n'empêche pas la 3D : le moteur
+# détoure le sujet, et un vrai sol qui va jusqu'aux bords est vu par le contrôle des bords, sans IA.
 GRAVITE = (
     "Regarde d'abord si l'image montre bien le sujet demandé (la bonne espèce d'animal, le bon objet) : sinon écris "
     "le défaut « mauvaise espèce » ou « mauvais sujet ». Commence chaque défaut par [BLOQUANT] ou par [MINEUR]. "
-    "[BLOQUANT] : ce qui empêche de fabriquer un bon modèle 3D depuis cette image (cadre, décor, sol ou ombre portée "
-    "marquée ; sujet coupé ou pas entier ; plusieurs sujets ; texte ; membre en trop, en moins ou fondu dans un "
-    "autre ; mauvaise espèce ou mauvais sujet). [MINEUR] : tout le reste (pose différente de la demande, ailes "
-    "ouvertes au lieu de repliées, ombre légère, détail de forme ou de couleur, style).")
+    "[BLOQUANT] : ce qui empêche de fabriquer un bon modèle 3D depuis cette image (cadre, décor ou paysage derrière "
+    "le sujet ; sujet coupé ou pas entier ; plusieurs sujets ; texte ; membre en trop, en moins ou fondu dans un "
+    "autre ; mauvaise espèce ou mauvais sujet). Un membre caché par le corps dans une vue de trois quarts n'est pas "
+    "un membre en moins. [MINEUR] : tout le reste (ombre portée sous le sujet, même marquée ; fond un peu gris ; "
+    "pose différente de la demande, ailes ouvertes au lieu de repliées, détail de forme ou de couleur, style).")
 MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol ", "coupé", "tronqu", "hors cadre",
                   "pas entier", "incomplet", "plusieurs", "en double", "deux sujets", "second sujet", "texte",
                   "filigrane", "logo", "en trop", "en moins", "manquant", "fondu", "mauvaise espèce", "mauvais sujet",
                   "pas le sujet", "n'est pas un", "au lieu d'un")
 
 
-# La même consigne pour la forme 3D, regardée sur ses vues à côté de l'image de référence.
+# La même consigne pour la forme 3D, regardée sur ses vues à côté de l'image de référence. Essais du PC du 02/12
+# (V67, V68) : presque toutes les formes étaient refusées (notes de 2 à 4) pour leur peinture (« dos incohérent »,
+# « texture baveuse »), pour la vue de dessus (« corps écrasé » : vu de dessus, un animal est toujours un ovale) ou
+# pour l'image de référence elle-même. La peinture se refait sans refaire la forme : elle ne bloque plus la suite.
 GRAVITE_3D = (
-    "Compare le modèle 3D à l'image de référence. Commence chaque défaut par [BLOQUANT] ou par [MINEUR]. [BLOQUANT] : "
-    "ce qui rend ce modèle inutilisable (ce n'est pas le sujet de l'image de référence ; membre, tête, aile ou queue "
-    "en trop, en moins ou fondu dans un autre ; forme écrasée, plate ou creuse ; trou visible ; dos incohérent avec "
-    "l'avant ; texture baveuse ou étirée sur une grande partie du modèle). [MINEUR] : tout le reste (petit détail de "
-    "forme ou de couleur, léger flou, pose).")
-MOTS_BLOQUANTS_3D = MOTS_BLOQUANTS + ("trou", "écras", "ecras", "aplati", "creuse", "incohérent", "incoherent",
-                                      "baveu", "étirée", "etiree")
+    "Compare le modèle 3D à l'image de référence. Ne juge pas l'image de référence elle-même (son ombre, son décor, "
+    "sa pose). La vue de dessus aplatit toujours le sujet : ne signale pas une forme écrasée ou illisible d'après "
+    "elle seule. Commence chaque défaut par [BLOQUANT], par [PEINTURE] ou par [MINEUR]. [BLOQUANT] : la forme est "
+    "inutilisable (ce n'est pas le sujet de l'image de référence ; membre, tête, aile ou queue en trop, en moins ou "
+    "fondu dans un autre ; forme écrasée, plate ou creuse vue de face ou de profil ; trou visible). [PEINTURE] : la "
+    "forme est bonne mais pas ses couleurs (dos incohérent avec l'avant ; texture baveuse, étirée, floue ou délavée "
+    "sur une grande partie du modèle ; couleurs loin de celles de la référence). [MINEUR] : tout le reste (petit "
+    "détail de forme ou de couleur, léger flou, pose).")
+MOTS_BLOQUANTS_3D = MOTS_BLOQUANTS + ("trou", "écras", "ecras", "aplati", "creuse", "déform", "deform", "dédoubl",
+                                      "dedoubl")
+MOTS_PEINTURE = ("texture", "baveu", "étiré", "etire", "incohérent", "incoherent", "couleur", "délav", "delav",
+                 "teinte", "flou", "pâle", "pale ")
+VUES_DE_COTE = ("face", "profil", " dos", "arrière", "l'avant")
 
 
-def gravite(defaut, mots=MOTS_BLOQUANTS):
-    """(gravité, texte sans marque) d'un défaut du contrôle par vision : « bloquant », « mineur » ou « inconnu »
-    (ni marque ni mot connu : c'est la note qui tranche, comme avant)."""
+def gravite(defaut, mots=MOTS_BLOQUANTS, forme=False):
+    """(gravité, texte sans marque) d'un défaut du contrôle par vision : « bloquant », « mineur », « peinture » (forme
+    3D seulement : ses couleurs, pas sa forme) ou « inconnu » (ni marque ni mot connu : c'est la note qui tranche,
+    comme avant). Quatre règles passent avant la marque du contrôleur, parce qu'il l'a mal posée aux essais du PC :
+    une ombre portée seule est mineure ; pour une forme 3D, un défaut de l'image de référence est mineur, un défaut
+    vu sur la seule vue de dessus aussi, et un défaut qui ne parle que de peinture n'est pas un défaut de forme."""
     texte = str(defaut).strip()
-    for marque, nom in ((BLOQUANT, "bloquant"), (MINEUR, "mineur")):
-        if texte.upper().startswith(marque):
-            return nom, texte[len(marque):].lstrip(" :-·")
+    marque = ""
+    for m, nom in ((BLOQUANT, "bloquant"), (MINEUR, "mineur"), (PEINTURE, "peinture")):
+        if texte.upper().startswith(m):
+            marque, texte = nom, texte[len(m):].lstrip(" :-·")
+            break
+    if marque == "mineur":
+        return marque, texte
     bas = texte.lower() + " "
-    return ("bloquant" if any(m in bas for m in mots) else "inconnu"), texte
+    graves = [m for m in mots if m in bas]
+    if "ombre" in bas and not [m for m in graves if m != "sol "]:
+        return "mineur", texte  # une ombre, sur un sol ou non, et rien d'autre
+    if forme and bas.startswith(("référence", "reference", "la référence", "la reference")):
+        return "mineur", texte  # « Référence : un sol et une ombre… » : ce n'est pas la forme qu'on juge
+    if forme and "dessus" in bas and not any(v in bas for v in VUES_DE_COTE):
+        return "mineur", texte  # vu de dessus seulement
+    if forme and any(m in bas for m in MOTS_PEINTURE) and not graves:
+        return "peinture", texte  # la peinture seule, même marquée bloquante
+    if marque == "peinture":
+        return ("peinture" if forme else "mineur"), texte
+    if marque:
+        return marque, texte
+    return ("bloquant" if graves else "inconnu"), texte
 
 
-def _verdict(v, mots=MOTS_BLOQUANTS):
-    """Ce que la boucle retient d'un verdict du contrôle par vision : (bon, note, bloquants, inconnus, mineurs).
-    Un défaut bloquant refuse ; des défauts mineurs seuls passent avec une note d'au moins NOTE_MIN_MINEUR, même si
-    le contrôleur a dit « pas ok » ; sinon son verdict et sa note (NOTE_MIN) tranchent. Pas regardé : bon."""
+def _verdict(v, mots=MOTS_BLOQUANTS, forme=False):
+    """Ce que la boucle retient d'un verdict du contrôle par vision : (bon, note, bloquants, inconnus, mineurs,
+    peintures). Un défaut bloquant refuse ; des défauts mineurs seuls passent avec une note d'au moins
+    NOTE_MIN_MINEUR, même si le contrôleur a dit « pas ok » ; sinon son verdict et sa note (NOTE_MIN) tranchent.
+    Pas regardé : bon. `peintures` (forme 3D seulement) : les défauts de couleur, que juger_forme range à part."""
     if not v.get("fait"):
-        return True, None, [], [], []
+        return True, None, [], [], [], []
     note = v.get("note")
-    classes = [gravite(d, mots) for d in (v.get("defauts") or [])]
+    classes = [gravite(d, mots, forme) for d in (v.get("defauts") or [])]
     bloquants = [d for g, d in classes if g == "bloquant"]
     inconnus = [d for g, d in classes if g == "inconnu"]
     mineurs = [d for g, d in classes if g == "mineur"]
+    peintures = [d for g, d in classes if g == "peinture"]
     if bloquants:
         bon = False
-    elif inconnus or not mineurs:
+    elif inconnus or not (mineurs or peintures):
         bon = v.get("ok") is not False and (note is None or note >= NOTE_MIN)
     else:
         bon = note is None or note >= NOTE_MIN_MINEUR
-    return bon, note, bloquants, inconnus, mineurs
+    return bon, note, bloquants, inconnus, mineurs, peintures
 
 # Défaut trouvé (mots français du contrôle) -> consigne ajoutée au prompt de l'essai suivant. Les consignes sont des
 # blocs fixes, comme le reste des prompts de l'Atelier : jamais le texte libre du contrôleur.
@@ -129,7 +173,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
     b = controle.bords(image)
     contexte = ("Résultat de l'Atelier IA : image de référence d'un sujet, qui servira à fabriquer son modèle 3D "
                 f"(essai {essai} sur {ESSAIS_MAX}). Le sujet doit être seul, entier et bien détaché sur un fond blanc "
-                "uni, sans sol, sans décor, sans cadre et sans ombre portée. " + GRAVITE + " "
+                "uni, sans sol dessiné, sans décor et sans cadre. " + GRAVITE + " "
                 + vision.regles_du_projet(p, "image", [image])).strip()
     reglage = vision.reglages()["controle"]
     if reglage == "desactive":
@@ -138,7 +182,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
         v = vision.controler(p, cle, [image], description, contexte, demande, reglage, force=True,
                              direct=_local_direct)
     vu = bool(v.get("fait"))
-    bon, note, bloquants, inconnus, mineurs = _verdict(v)
+    bon, note, bloquants, inconnus, mineurs, _ = _verdict(v)
     return {"ok": bool(b["ok"] and bon), "bords_ok": bool(b["ok"]), "bords": b["mesures"], "note": note,
             "defauts": list(b["alertes"]) + bloquants + inconnus + mineurs, "mineurs": mineurs,
             "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
@@ -188,9 +232,9 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
 # ------------------------------------------------------------------ la forme 3D (P-129, étape 2b)
 def moteurs_3d(choisi, boucle=True):
     """Les modèles 3D à essayer, dans l'ordre : celui du sujet, puis les autres modèles installés qui tiennent sur la
-    carte (réglage `boucle_moteurs_3d` : leur ordre ; sinon celui du registre), ESSAIS_3D_MAX en tout."""
+    carte (réglage `boucle_moteurs_3d` : leur ordre ; sinon SECOURS_3D puis le registre), ESSAIS_3D_MAX en tout."""
     autres = []
-    for k in list(C.get("boucle_moteurs_3d") or []) + list(registre.du_type("modele3d", True)):
+    for k in list(C.get("boucle_moteurs_3d") or SECOURS_3D) + list(registre.du_type("modele3d", True)):
         try:
             if k != choisi and k not in autres and registre.verifier("modele3d", k) == k:
                 autres.append(k)
@@ -203,8 +247,11 @@ def juger_forme(p, cle, glb, images, dos, description, essai, maxi, demande=""):
     """Un essai de forme 3D : mesures sans IA (modèle vide ou troué), dos mesuré par la brique, puis contrôle par
     vision de `images` (l'image de référence puis les vues du modèle ; rien si le contrôle est désactivé ou si les
     vues manquent). Rend la fiche de l'essai : {ok, refuse, note, defauts, mineurs, controle, mesures}.
-    `refuse` : modèle vide ou troué, défaut bloquant, ou note trop basse : rien ne se bâtit tout seul dessus.
-    `ok` : ni refusé, ni dos à revoir (un dos qui jure fait essayer un autre moteur, sans rien bloquer)."""
+    `refuse` : rien ne se bâtit tout seul dessus : modèle vide ou troué, et, avec le réglage `boucle_forme_bloque`
+    à « vision », forme jugée mauvaise par le contrôle par vision. `mauvaise` : ce jugement de la vision (défaut de
+    forme bloquant, ou note trop basse sans défaut classé). `peinture` : ses défauts de couleur (dos incohérent,
+    texture baveuse), qui ne jugent pas la forme. `ok` : ni refusé, ni forme mauvaise, ni peinture ou dos à revoir
+    (tout cela fait essayer un autre moteur)."""
     m = controle.modele_avec_trous(glb)
     a_revoir = list((dos or {}).get("alertes") or [])
     noms = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in images)
@@ -221,20 +268,26 @@ def juger_forme(p, cle, glb, images, dos, description, essai, maxi, demande=""):
         v = vision.controler(p, cle, images, description, contexte, demande, reglage, force=True,
                              direct=_local_direct)
     vu = bool(v.get("fait"))
-    bon, note, bloquants, inconnus, mineurs = _verdict(v, MOTS_BLOQUANTS_3D)
-    refuse = bool(m["alertes"]) or not bon
-    return {"ok": not refuse and not a_revoir, "refuse": refuse, "note": note,
+    bon, note, bloquants, inconnus, mineurs, peintures = _verdict(v, MOTS_BLOQUANTS_3D, forme=True)
+    # La peinture (dos, texture, couleurs) se refait sans refaire la forme (« Repeindre le dos », vraie vue de dos) :
+    # elle fait essayer un autre moteur, comme un dos qui jure, mais ne refuse pas la forme, quelle que soit la note
+    # (une note basse est alors celle de la peinture).
+    mauvaise = bool(bloquants) or (not peintures and not bon)  # la forme elle-même, d'après le contrôle par vision
+    refuse = bool(m["alertes"]) or (mauvaise and FORME_BLOQUE == "vision")
+    a_revoir = a_revoir + peintures
+    return {"ok": not refuse and not mauvaise and not a_revoir, "refuse": refuse, "note": note,
             "defauts": list(m["alertes"]) + bloquants + inconnus + a_revoir + mineurs, "mineurs": mineurs,
+            "peinture": peintures, "mauvaise": mauvaise,
             "mesures": {k: m["mesures"].get(k) for k in ("triangles", "bords_ouverts", "bords_longueur")},
             "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
                          else "mesures seulement : " + str(v.get("raison") or "vision indisponible"))}
 
 
 def _rang_forme(essai):
-    """Le meilleur essai de forme : accepté, puis pas refusé, puis la meilleure note ; à égalité, le premier (le
+    """Le meilleur essai de forme : accepté, puis pas refusé, puis forme pas jugée mauvaise, puis la meilleure note ; à égalité, le premier (le
     moteur choisi pour le sujet). Un essai en panne passe après tous les autres."""
     return ("erreur" not in essai, essai.get("ok", False), not essai.get("refuse", True),
-            essai["note"] if essai.get("note") is not None else NOTE_MIN, -essai["essai"])
+            not essai.get("mauvaise", False), essai["note"] if essai.get("note") is not None else NOTE_MIN, -essai["essai"])
 
 
 def _copier(fichiers, de, vers):
@@ -305,10 +358,17 @@ def forme_3d(moteurs, fabriquer, vues, fichiers, dossier, p, cle, description, d
     glb, chaine, dos = faits[garde["essai"]]
     fiche = {"glb": glb, "chaine": chaine, "modele": garde["modele"], "dos": dos,
              "alertes": list((dos or {}).get("alertes") or []), "essais": essais, "essai_garde": garde["essai"]}
+    graves = [x for x in garde["defauts"] if x not in garde["mineurs"]]
+    quoi = (" ; ".join(graves or garde["defauts"]) or f"note {garde['note']}/10")[:300]
     if garde["refuse"]:
-        graves = [x for x in garde["defauts"] if x not in garde["mineurs"]]
-        fiche["refusee"] = (f"forme 3D refusée après {len(essais)} essai{'s' if len(essais) > 1 else ''} ("
-                            + ((" ; ".join(graves or garde["defauts"]) or f"note {garde['note']}/10")[:300]) + ")")
+        fiche["refusee"] = f"forme 3D refusée après {len(essais)} essai{'s' if len(essais) > 1 else ''} ({quoi})"
+    elif garde.get("mauvaise") or garde.get("peinture"):
+        # Rien n'est retenu, mais rien n'est caché : jonathan le lit sur la demande, la page du sujet et la Galerie.
+        note = "" if garde.get("note") is None else f"{garde['note']}/10, "
+        fiche["a_revoir"] = (("forme" if garde.get("mauvaise") else "peinture du modèle")
+                             + f" à revoir d'après le contrôle par vision ({note}{len(essais)} essai"
+                             + f"{'s' if len(essais) > 1 else ''} : {quoi})")
+        fiche["alertes"].append(fiche["a_revoir"])
     return fiche
 
 
@@ -329,7 +389,7 @@ def resume_forme(brique):
     """La même ligne pour la forme 3D, seulement quand il y a quelque chose à dire (plusieurs essais, ou forme
     refusée) : « 3D : 2 essais (SPAR3D 3/10, Hybride 8/10), essai 2 gardé »."""
     essais = (brique or {}).get("essais") or []
-    if not essais or (len(essais) == 1 and not brique.get("refusee")):
+    if not essais or (len(essais) == 1 and not brique.get("refusee") and not brique.get("a_revoir")):
         return ""
     def un(e):
         nom = str((registre.tous().get(e.get("modele")) or {}).get("nom") or e.get("modele") or "?").split(" (")[0]
@@ -338,7 +398,7 @@ def resume_forme(brique):
     texte = f"3D : {len(essais)} essai{'s' if len(essais) > 1 else ''} ({', '.join(un(e) for e in essais)})"
     if len(essais) > 1:
         texte += f", essai {brique.get('essai_garde')} gardé"
-    return texte + (" · refusée" if brique.get("refusee") else "")
+    return texte + (" · refusée" if brique.get("refusee") else " · à revoir" if brique.get("a_revoir") else "")
 
 
 def resume_sujet(etapes):

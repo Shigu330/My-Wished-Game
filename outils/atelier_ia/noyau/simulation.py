@@ -235,11 +235,12 @@ def riguer(glb, squelette, sortie, rapport=None, lacet=None, retourner=False):
 DOS = "dos simulé"  # ces mots dans une description : le faux dos n'est pas cohérent (voir dos())
 
 
-def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
+def dos(glb, image, sortie, rapport, mode="auto", sujet="", vues_dos=()):
     """Fausse mesure du dos : le rapport de peindre_dos.py. Par défaut le dos est cohérent : rien n'est repeint, sauf
     en mode « toujours ». Dans la description du sujet : « dos simulé délavé » (le dos jure avec l'avant, il est
     repeint et cohérent après), « dos simulé tenace » (repeint, il jure encore), « dos simulé illisible » (la mesure
-    ne se fait pas)."""
+    ne se fait pas). `vues_dos` : les vraies vues de dos ; elles sont toutes « calées » plein dos, sauf celles dont
+    le nom de fichier contient « ratee », écartées."""
     import shutil
 
     from .stockage import ecrire_json
@@ -254,12 +255,21 @@ def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
     jure = dict(juste, clarte=0.31, saturation=0.5, incoherent=True, raisons=["dos délavé"])
     avant = jure if DOS + " délavé" in sujet or DOS + " tenace" in sujet else juste
     r.update(fait=True, camera={"lacet": 0.0, "tangage": 0.0, "silhouette": 1.0}, dos_avant=avant, dos_apres=avant)
+    vues = [{"image": v, "cherchee": "derrière", "silhouette": 0.4,
+             "ecartee": "sa silhouette ne ressemble pas à celle du modèle (0.40)"}
+            if "ratee" in os.path.basename(v).lower() else
+            {"image": v, "cherchee": "derrière", "silhouette": 0.9, "lacet": 180.0, "tangage": 0.0, "ecart_au_dos": 0.0}
+            for v in vues_dos or ()]
+    if vues:
+        r["vues"] = vues
     if mode == "toujours" or (mode == "auto" and avant["incoherent"]):
         shutil.copyfile(glb, sortie)
         with open(sortie, "ab") as f:
             f.write(b"\ndos repeint (simulation)")
         r.update(repeint=True, dos_apres=jure if DOS + " tenace" in sujet else juste,
                  parts={"vue": 0.4, "vues": 0.0, "miroir": 0.0, "moteur": 0.2, "recolore": 0.4})
+        if any("ecartee" not in v for v in vues):  # une vraie vue de dos : le côté caché vient d'elle
+            r["parts"] = {"vue": 0.4, "vues": 0.5, "miroir": 0.0, "moteur": 0.1, "recolore": 0.0}
     ecrire_json(rapport, r)
 
 
@@ -336,6 +346,7 @@ DEFAUT_VISION = "défaut simulé"  # ces mots dans une description : le faux mod
 DEFAUT_MINEUR = "petit défaut simulé"  # … un défaut mineur seulement : l'image part quand même en 3D
 MAUVAISE_ESPECE = "espèce simulée fausse"  # … un défaut bloquant, avec une bonne note : l'image est refaite
 FORME_RATEE = "forme simulée ratée"  # … un défaut bloquant sur la forme 3D seulement (pas sur l'image) : autre moteur
+PEINTURE_RATEE = "peinture simulée ratée"  # … la forme est bonne, pas ses couleurs : à revoir, sans rien retenir
 PANNE_VISION = "vision en panne"  # ces mots dans une description : le faux modèle de vision local plante
 
 
@@ -361,6 +372,13 @@ def verdict_vision(images, description="", contexte=""):
     essai = re.search(r"essai (\d+) sur \d+", str(contexte))
     if "forme 3D d'un sujet" in str(contexte):
         # La forme 3D a ses propres mots : « défaut simulé » ne vaut que pour l'image et le contrôle du résultat.
+        if PEINTURE_RATEE in str(description):
+            # Comme l'API aux essais du PC : elle marque la peinture « bloquant » ; la boucle la range à part.
+            return {"ok": False, "note": 3, "defauts": ["[BLOQUANT] Vue dos : texture baveuse et étirée, dos incohérent "
+                                                        "avec l'avant (peinture simulée ratée)",
+                                                        "[BLOQUANT] Vue de dessus : le corps est écrasé et illisible",
+                                                        "[BLOQUANT] Référence : une ombre portée est visible au sol"],
+                    "resume": "Contrôle local simulé : peinture ratée."}
         jusque = re.search(FORME_RATEE + r" jusqu'à l'essai (\d+)", str(description))
         if FORME_RATEE not in str(description) or (jusque and essai and int(essai.group(1)) > int(jusque.group(1))):
             return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : forme correcte."}

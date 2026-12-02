@@ -22,6 +22,7 @@ Commandes :
         --tete-tournee d : la tête (et ses oreilles) tourne de d degrés sur le cou, vers la gauche si d > 0
         --queue-au-sol : la queue descend jusqu'au sol, dans l'axe du corps (elle ne doit pas être prise pour des pieds)
         --normales    : le matériau porte aussi une carte de normales (pour vérifier qu'elle n'est pas repeinte)
+        --tordu       : grosse queue levée de côté (un vrai modèle n'est pas symétrique)
         --motif       : pelage à bandes sombres sur les flancs et tache claire sur la croupe (visible de dos seulement)
         --dos-delave l,t : tout ce qui tourne le dos à une caméra placée au lacet l et au tangage t (degrés) est
                         délavé et rosé, comme le dos inventé par un moteur 3D à partir d'une seule image
@@ -241,8 +242,11 @@ def animal(sortie):
     bas = option("--pattes", 0.40) - 0.40
     trapu = option("--trapu", False)  # corps presque aussi large que long : pas d'axe long à lire vu de dessus
     boule((0, 0, 0.47 + bas), (0.46 if trapu else 0.24, 0.50, 0.23), f=finesse_corps)      # 1 corps
+    tordu = option("--tordu", False)  # grosse queue levée de côté : le modèle n'est plus symétrique
     boule((0, -0.62, 0.64 + bas), (0.16, 0.19, 0.15), 32, 22)           # 2 tête (museau vers −Y)
-    if option("--queue-au-sol", False):
+    if tordu:
+        cylindre((0, 0.44, 0.50 + bas), (-0.45, 0.80, 0.75 + bas), 0.10, 0.06)  # 3 grosse queue levée de côté
+    elif option("--queue-au-sol", False):
         cylindre((0, 0.46, 0.50 + bas), (0, 0.95, 0.03), 0.05, 0.03)    # 3 queue qui traîne au sol, dans l'axe
     else:
         cylindre((0, 0.46, 0.50 + bas), (0, 0.86, 0.44 + bas), 0.05, 0.02)  # 3 queue
@@ -250,7 +254,8 @@ def animal(sortie):
     for x, y in ((ecart_pattes, -0.30), (-ecart_pattes, -0.30), (ecart_pattes, 0.30), (-ecart_pattes, 0.30)):
         cylindre((x, y, 0.0), (x, y, 0.40 + bas), 0.055, 0.065)         # 4 à 7 pattes
     for x in (0.09, -0.09):
-        cylindre((x, -0.56, 0.75 + bas), (x * 1.2, -0.55, 0.90 + bas), 0.04, 0.0, 8)  # 8 et 9 oreilles (le plus haut)
+        dx = 0.0
+        cylindre((x + dx, -0.56, 0.75 + bas), (x * 1.2 + dx, -0.55, 0.90 + bas), 0.04, 0.0, 8)  # 8 et 9 oreilles (le plus haut)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new("animal")
     bm.to_mesh(mesh)

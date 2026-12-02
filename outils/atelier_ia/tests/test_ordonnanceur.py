@@ -14,7 +14,7 @@ def test_lot_de_dix_tout_en_un_carte_occupee(atelier_neuf):
     """Le « fait quand » de P-119, en simulation : sur un lot de 10 sujets Tout-en-un, la carte est occupée au moins
     85 % du temps (mesure de l'Atelier, rendue par /api/materiel et le tableau de bord), jamais par deux générations
     à la fois ; les durées de chaque sujet sont mesurées pour l'heure de fin des suivants."""
-    a = atelier_neuf(delai=0.3).demarrer()
+    a = atelier_neuf(delai=0.6).demarrer()  # délai simulé assez long pour que le temps processeur réel d'un runner lent (Windows : 3,7 s sur 10 sujets) ne pèse pas sur le taux de la carte
     ids = [a.demander("tout_en_un", attendre=False, origine="lot",
                       criteres=dict(CERF, description=f"un cerf n° {k}"))["id"] for k in range(10)]
     file_ = [t for t in a.appel("GET", "/api/file") if t["id"] in ids]

@@ -789,6 +789,95 @@ def test_une_vraie_vue_de_dos_rend_les_details(chaine, delave):
     assert apres["croupe"] < 0.10 and apres["dos"] < 0.06 and apres["avant"] < 0.02, apres
 
 
+@pytest.mark.parametrize("lacet_vue, attendu", [(215, 180), (170, 135)])
+def test_une_vue_de_dos_sans_angle_est_calee_derriere_le_modele(chaine, delave, lacet_vue, attendu):
+    """Le « Fait quand » de P-125, étape 2b : une vue de dos fabriquée arrive sans son angle (le modèle d'images ne
+    suit sa consigne qu'à 45 degrés près). Posée dans `vues_dos` à côté du modèle, elle est calée du côté de
+    l'arrière (plein dos, ou trois quarts arrière : sa jumelle de trois quarts avant a la même silhouette) et le dos
+    retrouve la tache de la croupe, que l'image de face ne montre pas."""
+    vrai, modele, image = delave
+    dossier = os.path.join(os.path.dirname(modele), "vues_dos")
+    os.makedirs(dossier, exist_ok=True)
+    for vieux in os.listdir(dossier):
+        os.remove(os.path.join(dossier, vieux))
+    shutil.copyfile(photo(chaine, vrai, "une_vue.png", lacet_vue), os.path.join(dossier, "dos.png"))
+    m3 = chaine["modele3d"]
+    assert [os.path.basename(v) for v in m3.vues_de_dos(modele)[0]] == ["dos.png"]
+    r = m3.peindre_dos(modele, image)
+    vue = (r.get("vues") or [{}])[0]
+    assert r["repeint"] and "ecartee" not in vue and vue["cherchee"] == "derrière", (vue, chaine["sorties"][-1][-1500:])
+    assert vue["silhouette"] > 0.85 and abs(vue["lacet"] - attendu) < 12, vue
+    assert abs(vue["ecart_au_dos"] - abs(180 - attendu)) < 12, vue
+    # De trois quarts arrière, la vue montre moins du côté caché (et ne peint que ce qui regarde vers l'arrière).
+    assert r["parts"]["vues"] > (0.2 if attendu == 180 else 0.12), r["parts"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["croupe"] < 0.10 and apres["dos"] < 0.08 and apres["avant"] < 0.02, apres
+    resume = m3.resume_dos(r)
+    assert resume["vues"][0]["nom"] == "dos.png" and resume["alertes"] == [], resume
+    shutil.rmtree(dossier)
+
+
+def test_une_vue_de_dos_qui_ne_se_cale_pas_est_ecartee(chaine, delave):
+    """Une image sans sujet, ou d'un autre sujet, ne peint rien : le rapport dit pourquoi, et le dos est repeint
+    comme sans elle. Avec une bonne vue en plus, c'est elle qui sert."""
+    from PIL import Image, ImageDraw
+    vrai, modele, image = delave
+    vide = str(chaine["dossier"] / "vide.png")
+    Image.new("RGB", (256, 256), "white").save(vide)
+    autre = str(chaine["dossier"] / "autre.png")
+    barre = Image.new("RGB", (256, 256), "white")
+    ImageDraw.Draw(barre).rectangle([118, 10, 138, 246], fill=(120, 80, 40))
+    barre.save(autre)
+    # Une vraie vue de dos, mais avec un ciel derrière le sujet (vu sur la chouette du PC) : pas de détourage sûr.
+    ciel = str(chaine["dossier"] / "ciel.png")
+    with Image.open(photo(chaine, vrai, "dos_pour_ciel.png", 215)) as im:
+        im = im.convert("RGB")
+        fond = Image.new("RGB", im.size, (150, 215, 245))
+        fond.paste(im, mask=im.convert("L").point(lambda v: 255 if v < 250 else 0))
+        fond.save(ciel)
+    m3 = chaine["modele3d"]
+    r = m3.peindre_dos(modele, image, vues_dos=[vide, autre, ciel])
+    assert r["fait"] and r["repeint"], chaine["sorties"][-1][-1500:]
+    assert "image illisible" in r["vues"][0]["ecartee"] and "silhouette" in r["vues"][1]["ecartee"], r["vues"]
+    assert "fond n'est pas blanc" in r["vues"][2]["ecartee"] and r["vues"][2]["fond_blanc"] < 0.3, r["vues"]
+    assert r["parts"]["vues"] == 0 and not r["dos_apres"]["incoherent"], r["parts"]
+    sans_vue = ecarts(chaine, vrai, modele)
+    assert sans_vue["dos"] < 0.12 and sans_vue["avant"] < 0.02, sans_vue
+    assert "ecartee" in m3.resume_dos(r)["vues"][1]
+    # Deux bonnes vues et une mauvaise : la plus proche du plein dos passe devant, la mauvaise ne gêne pas.
+    plein_dos, trois_quarts = photo(chaine, vrai, "plein_dos.png", 215), photo(chaine, vrai, "trois_quarts.png", 170)
+    r = m3.peindre_dos(modele, image, vues_dos=[trois_quarts, autre, plein_dos])
+    assert [("ecartee" in v) for v in r["vues"]] == [False, True, False], r["vues"]
+    assert r["vues"][2]["ecart_au_dos"] < r["vues"][0]["ecart_au_dos"], r["vues"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["croupe"] < 0.10 and apres["dos"] < 0.08 and apres["avant"] < 0.02, apres
+
+
+def test_une_vue_de_l_avant_donnee_pour_une_vue_de_dos_est_ecartee(chaine):
+    """Vu sur la chouette du PC : le modèle d'images a rendu une vue de trois quarts avant pour la consigne « vue de
+    dos », et le script peignait un deuxième visage derrière la tête. Un vrai modèle n'est pas symétrique (ici : une
+    grosse queue levée de côté) : une vue de l'avant se cale mieux devant le modèle que derrière, elle est écartée.
+    La vraie vue de dos du même modèle, elle, se cale nettement mieux derrière, et sert."""
+    vrai = chaine["essais"]("animal", "--motif", "--tordu")
+    modele = copie(chaine, chaine["essais"]("animal", "--motif", "--tordu", "--dos-delave", "35,12"))
+    image = photo(chaine, vrai, "reference.png")
+    m3 = chaine["modele3d"]
+    r = m3.peindre_dos(modele, image, vues_dos=[photo(chaine, vrai, "de_face.png", -25)])
+    vue = r["vues"][0]
+    assert r["fait"] and not r["symetrie"]["utilisee"], r.get("symetrie")
+    assert m3.avant_du_dos(modele) is not None, "le sens du modèle est sûr : la vue est cherchée derrière"
+    assert "devant le modèle" in vue["ecartee"] and vue["silhouette_devant"] > vue["silhouette"], vue
+    assert r["parts"]["vues"] == 0, "la vue de l'avant n'a rien peint"
+    r = m3.peindre_dos(modele, image, vues_dos=[photo(chaine, vrai, "de_dos.png", 215)])
+    vue = r["vues"][0]
+    assert "ecartee" not in vue and vue["silhouette"] - vue["silhouette_devant"] > 0.15, vue
+    assert abs(vue["lacet"] - 180) < 12 and r["parts"]["vues"] > 0.12, (vue, r["parts"])  # 0,20 mesuré
+    apres = ecarts(chaine, vrai, modele)
+    # La grosse queue cache à la vue de dos un coin de la croupe : sa tache est un peu moins bien rendue (0,10 mesuré)
+    # que sur l'animal à queue fine (sous 0,10).
+    assert apres["dos"] < 0.08 and apres["croupe"] < 0.15 and apres["avant"] < 0.02, apres
+
+
 def test_un_dos_coherent_n_est_pas_touche(chaine):
     """Un modèle dont le dos est juste : mesuré, pas repeint (le fichier ne change pas). Forcé, il ne s'abîme pas.
     L'image est ici détourée (transparence), comme celle que le moteur 3D garde."""
@@ -921,6 +1010,9 @@ def test_le_sens_du_modele_est_lu_sur_son_plan_de_symetrie(chaine, lacet):
     r = m3.peindre_dos(modele, photo(chaine, vrai, "reference.png", 35 - lacet))
     assert r["fait"] and r["avant"]["sur"] and r["avant"]["symetrie"] > 0.9, r.get("avant")
     assert abs(r["avant"]["angle_camera"] - 35) < 10, r["avant"]
+    # La caméra est trouvée au-dessus de l'horizon, là où l'image a été prise (vu sur le PC le 02/12 : un pangolin et
+    # une tortue calés par en dessous, à 60 et 90 degrés de la vraie caméra, et leur sens en sortait faux).
+    assert 2 < r["camera"]["tangage"] < 22, r["camera"]
     avant = m3.avant_du_dos(modele)
     assert avant is not None and abs((avant - lacet + 180) % 360 - 180) < 8, (avant, lacet)
     # Les vues de contrôle (les machines des tests n'ont pas de carte graphique : on lit d'où chaque vue regarde).

@@ -19,14 +19,19 @@ le reste :
 
 Ce que l'image ne montre nulle part (ni en face, ni en miroir, ni sur une autre vue) garde les détails que le
 moteur a inventés : la couleur est juste, le dessin ne l'est pas forcément. Les vraies vues de dos (étape 2b de
-P-125) entrent par --vue.
+P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de dos.
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
-            rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...]
+            rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
                     l'image de référence (180 : de dos), à t degrés au-dessus de l'horizon
+  --vue-dos f     : une vue de l'arrière du sujet dont on ne sait pas l'angle (vue fabriquée par un modèle d'images :
+                    il ne suit sa consigne d'angle qu'à 45 degrés près). Son angle réel est cherché du côté de
+                    l'arrière du modèle, par la silhouette puis par la couleur, et écrit dans le rapport. Une vue qui
+                    ne se cale pas est écartée (le rapport dit pourquoi), sans arrêter le travail : fond pas blanc,
+                    silhouette trop différente, ou vue qui se cale aussi bien devant le modèle que derrière
 Écrit « DOS OK » et le rapport ; en cas d'échec « ERREUR DOS : … » et aucun modèle."""
 import json
 import math
@@ -41,6 +46,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 ENTREE, IMAGE, SORTIE, RAPPORT = argv[0], argv[1], argv[2], argv[3]
 MODE = argv[argv.index("--mode") + 1] if "--mode" in argv else "auto"
 VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
+VUES_DE_DOS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-dos"]
 
 # Seuils de la mesure (parts de 0 à 1 ; couleurs de 0 à 1). Calés sur les animaux d'essai, à revoir sur de vrais cas.
 HORS_TEINTE_MAX = 0.35   # part du côté caché dont la teinte n'existe pas du côté vu
@@ -51,10 +57,17 @@ CLARTE_RAPPORT = 0.60    # … ou côté caché sous cette part de la clarté du
                          # perdre 0,20 de clarté : son dos noirci ne passait pas le seuil d'au-dessus)
 SATURATION_MIN = 0.55    # saturation du côté caché, en part de celle du côté vu (si l'avant est coloré)
 DELAVE_CLARTE = 0.10     # plein dos plus clair que le côté vu de plus que cela…
-DELAVE_SOMBRES = 0.10    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé
+DELAVE_SOMBRES = 0.08    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé (0,10 avant le
+                         # 02/12 : le nouveau pangolin du PC, pâle partout d'après l'API, passait à 0,088)
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
 IOU_MIN = 0.55           # silhouette trop différente de l'image : on ne repeint pas
+IOU_VUE_DOS = 0.70       # --vue-dos : silhouette exigée d'une vue de dos (plus que pour l'image de référence : rien d'autre ne la vérifie)
+MARGE_DEVANT = 0.08      # --vue-dos : elle se cale derrière le modèle mieux que devant d'au moins cela (modèle non symétrique)
+FOND_BLANC_MIN = 0.70    # --vue-dos : part du bord de l'image qui est claire et neutre (sinon : ciel, décor, pas de détourage sûr)
+ARRIERE_FACE = 0.15      # --vue-dos : elle peint ce dont la normale est à moins de cela vers l'avant (fondu jusqu'à −0,15)
+ARRIERE_MIN = 75.0       # --vue-dos : la caméra est à plus de cet angle de l'avant du modèle (quand l'avant est sûr)
+SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux que les autres d'au moins cela pour être crue
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
 SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
@@ -111,6 +124,18 @@ def charger_image(chemin):
         c = np.clip(px[..., :3], 0.0, 1.0)
         px[..., :3] = np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.power(c, 1 / 2.4) - 0.055)
     return px
+
+
+def part_de_fond_blanc(px):
+    """Part du bord d'une image qui est claire et neutre (1 pour une image détourée). Une vue fabriquée avec un ciel
+    ou un sol ne se détoure pas sûrement : son sujet ne peut pas être calé sur le modèle."""
+    if px[..., 3].min() < 0.5:
+        return 1.0
+    rgb = px[..., :3]
+    e = max(2, min(rgb.shape[:2]) // 50)
+    bord = np.concatenate([rgb[:e].reshape(-1, 3), rgb[-e:].reshape(-1, 3), rgb[:, :e].reshape(-1, 3),
+                           rgb[:, -e:].reshape(-1, 3)])
+    return float(((bord.min(1) > 0.80) & (bord.max(1) - bord.min(1) < 0.10)).mean())
 
 
 def masque_du_sujet(px, pas_max=0.035, ecart_max=0.30):
@@ -390,11 +415,13 @@ class Vue:
         return poids, x, y, np.where(vu, face, -1.0)
 
 
-def caler_camera(pts, masque, autour=None):
+def caler_camera(pts, masque, autour=None, garder=None):
     """Lacet et tangage (radians) de la caméra dont la silhouette du modèle ressemble le plus au masque.
     Rend la liste des meilleures vues [(ressemblance, lacet, tangage)], la meilleure d'abord, espacées d'au moins
     14 degrés de lacet : la silhouette seule ne suffit pas à choisir (un animal de profil et le même de trois quarts
-    se ressemblent), c'est la couleur qui tranche ensuite."""
+    se ressemblent), c'est la couleur qui tranche ensuite.
+    `autour` (lacet, tangage) : la recherche se fait à 18 degrés de cet angle, et ne rend que la meilleure vue.
+    `garder(lacet, tangage)` : seules les vues pour lesquelles elle dit vrai sont essayées."""
     G = 128
     cible, (x0, x1, y0, y1) = reduire_masque(masque, G)
     forme_cible = (x1 - x0) / max(y1 - y0, 1)
@@ -414,7 +441,8 @@ def caler_camera(pts, masque, autour=None):
         tangages = autour[1] + np.radians(np.arange(-12, 12.1, 4))
     for tg in tangages:
         for lc in lacets:
-            essais.append((ressemblance(lc, tg), lc, tg))
+            if garder is None or garder(lc, tg):
+                essais.append((ressemblance(lc, tg), lc, tg))
     essais.sort(key=lambda e: -e[0])
     gardes = []
     for e in essais:
@@ -427,6 +455,8 @@ def caler_camera(pts, masque, autour=None):
         meilleur = (iou, lc, tg)
         for dt in np.radians([-6, -3, 0, 3, 6]):
             for dl in np.radians(np.arange(-6, 6.1, 1.5)):
+                if garder is not None and not garder(lc + dl, tg + dt):
+                    continue
                 v = ressemblance(lc + dl, tg + dt)
                 if v > meilleur[0]:
                     meilleur = (v, lc + dl, tg + dt)
@@ -741,6 +771,17 @@ try:
         iou = (sil & cible).sum() / max((sil | cible).sum(), 1) * min(forme / forme_cible, forme_cible / forme)
         return essayer(float(iou), lc, tg)
 
+    def choisir(essais):
+        """La meilleure vue. Une image de référence montre son sujet à hauteur d'yeux ou d'un peu au-dessus, presque
+        jamais d'en dessous : une caméra sous l'horizon ne gagne que si elle fait nettement mieux. Vu sur le PC
+        (02/12) : un pangolin et une tortue SPAR3D calés à −12 et −18 degrés, 60 à 90 degrés à côté de la vraie
+        caméra, pour 0,02 à 0,05 de mieux ; le sens du modèle, lu du côté de la caméra, en sortait faux."""
+        essais.sort(key=lambda e: -e[0])
+        dessus = [e for e in essais if e[4] > -1e-6]
+        if dessus and essais[0][4] < -1e-6 and essais[0][0] - dessus[0][0] < SOUS_HORIZON:
+            return dessus[0]
+        return essais[0]
+
     essais = [essayer(*c) for c in candidats]
     essais.sort(key=lambda e: -e[0])
     # La jumelle : un modèle symétrique vu de l'autre côté de son plan de symétrie, la caméra passée de l'autre côté
@@ -753,14 +794,12 @@ try:
             jumelle = -(axe - 2 * float(axe @ n_plan) * n_plan)
             essais.append(essayer_vue(math.atan2(jumelle[0], -jumelle[1]),
                                       math.asin(float(np.clip(jumelle[2], -1.0, 1.0)))))
-        essais.sort(key=lambda e: -e[0])
-    meilleur = essais[0]
+    meilleur = choisir(essais)
     # Affinage autour de la meilleure, sur la même note (silhouette et couleur).
     for dt in np.radians([-6.0, 0.0, 6.0]):
         for dl in np.radians([-6.0, -3.0, 3.0, 6.0] if dt == 0 else [-4.0, 0.0, 4.0]):
             essais.append(essayer_vue(meilleur[3] + dl, meilleur[4] + dt))
-    essais.sort(key=lambda e: -e[0])
-    _, ecart_cam, iou, lacet, tangage, vue0 = essais[0]
+    _, ecart_cam, iou, lacet, tangage, vue0 = choisir(essais)
     rapport["camera"] = {"lacet": round(math.degrees(lacet) % 360, 1), "tangage": round(math.degrees(tangage), 1),
                          "silhouette": round(float(iou), 3), "ecart_couleur": round(ecart_cam, 3),
                          "vues_essayees": len(essais)}
@@ -768,22 +807,6 @@ try:
         finir(f"la silhouette du modèle ne ressemble pas à l'image de référence ({iou:.2f})")
     if ecart_cam >= 1.0:
         finir("l'image ne montre presque rien du modèle (faces du maillage retournées ?)")
-
-    # Les autres vues (--vue image:lacet:tangage), calées autour de l'angle annoncé.
-    vues = []
-    for texte in VUES_EN_PLUS:
-        morceaux = texte.rsplit(":", 2)
-        if len(morceaux) != 3:
-            finir(f"--vue attend image:lacet:tangage (reçu : {texte})")
-        px = charger_image(morceaux[0])
-        vise = (lacet + math.radians(float(morceaux[1])), math.radians(float(morceaux[2])))
-        v_iou, v_lc, v_tg = caler_camera(pts - centre, masque_du_sujet(px)[0], autour=vise)[0]
-        vues.append(Vue(px, rotation(v_lc, v_tg), denses, centre))
-        rapport.setdefault("vues", []).append({"image": morceaux[0], "silhouette": round(float(v_iou), 3),
-                                               "lacet": round(math.degrees(v_lc - lacet) % 360, 1),
-                                               "tangage": round(math.degrees(v_tg), 1)})
-        if v_iou < IOU_MIN:
-            finir(f"la silhouette du modèle ne ressemble pas à la vue {morceaux[0]} ({v_iou:.2f})")
 
     # 2) Le miroir : plan de symétrie du modèle.
     part_sym, n_sym, d_sym = plan_de_symetrie(pts[:6000], denses)  # (refait : le même qu'au choix de la caméra)
@@ -803,6 +826,91 @@ try:
                         # Une image de plein profil ne dit pas de quel côté est la tête.
                         "sur": bool(angle <= AVANT_ANGLE_MAX)}
     rapport["symetrie"] = {"part": round(part_sym, 3), "utilisee": bool(symetrique)}
+
+    # Les autres vues (--vue image:lacet:tangage), calées autour de l'angle annoncé.
+    vues = []
+    for texte in VUES_EN_PLUS:
+        morceaux = texte.rsplit(":", 2)
+        if len(morceaux) != 3:
+            finir(f"--vue attend image:lacet:tangage (reçu : {texte})")
+        px = charger_image(morceaux[0])
+        vise = (lacet + math.radians(float(morceaux[1])), math.radians(float(morceaux[2])))
+        v_iou, v_lc, v_tg = caler_camera(pts - centre, masque_du_sujet(px)[0], autour=vise)[0]
+        vues.append(Vue(px, rotation(v_lc, v_tg), denses, centre))
+        rapport.setdefault("vues", []).append({"image": morceaux[0], "silhouette": round(float(v_iou), 3),
+                                               "lacet": round(math.degrees(v_lc - lacet) % 360, 1),
+                                               "tangage": round(math.degrees(v_tg), 1)})
+        if v_iou < IOU_MIN:
+            finir(f"la silhouette du modèle ne ressemble pas à la vue {morceaux[0]} ({v_iou:.2f})")
+
+    # Les vues de l'arrière dont l'angle n'est pas connu (--vue-dos) : cherchées du côté de l'arrière du modèle.
+    # Une vue de trois quarts arrière et la même de trois quarts avant ont la même silhouette sur un modèle
+    # symétrique : quand l'avant est sûr, seules les caméras placées derrière sont essayées. Entre celles qui
+    # restent, la couleur tranche, là où l'image de référence a montré le modèle (ailleurs, la texture est celle
+    # que le moteur a inventée : elle ne prouve rien, et compte comme un accord moyen).
+    vu_ref = vue0.voir(denses[sous], N[tri_d[sous]])[0] > 0.5
+    derriere = None
+    if rapport["avant"]["sur"]:
+        derriere = lambda lc, tg: float(rotation(lc, 0.0)[2] @ devant) < math.cos(math.radians(ARRIERE_MIN))
+    for chemin in VUES_DE_DOS:
+        fiche = {"image": chemin, "cherchee": "derrière" if derriere else "partout"}
+        rapport.setdefault("vues", []).append(fiche)
+        try:
+            px = charger_image(chemin)
+            fiche["fond_blanc"] = round(part_de_fond_blanc(px), 3)
+            masque_vue = masque_du_sujet(px)[0]
+            if masque_vue.sum() < 50:
+                raise ValueError("aucun sujet trouvé dans l'image")
+        except Exception as e:
+            fiche["ecartee"] = f"image illisible ({e})"
+            continue
+        if fiche["fond_blanc"] < FOND_BLANC_MIN:
+            fiche["ecartee"] = "son fond n'est pas blanc (ciel, sol, décor) : le sujet ne peut pas être détouré"
+            continue
+        essais_vue = []
+        for c_iou, c_lc, c_tg in caler_camera(pts - centre, masque_vue, garder=derriere)[:8]:
+            v = Vue(px, rotation(c_lc, c_tg), denses, centre)
+            w, x, y, _ = v.voir(denses[sous], N[tri_d[sous]])
+            ok = w > 0.5
+            connu = ok & vu_ref
+            e_connu = float(np.abs(lire(v.rgb, x[connu], y[connu]) - coul_d[connu]).mean()) if connu.sum() else 0.0
+            n0 = 0.1 * max(int(ok.sum()), 1)
+            ecart = (connu.sum() * e_connu + n0 * ecart_cam) / (connu.sum() + n0)
+            essais_vue.append((c_iou - POIDS_COULEUR * ecart, c_iou, c_lc, c_tg, v,
+                               float(connu.sum()) / max(int(ok.sum()), 1), e_connu))
+        if not essais_vue:
+            fiche["ecartee"] = "aucune caméra possible derrière le modèle"
+            continue
+        essais_vue.sort(key=lambda e: -e[0])
+        _, v_iou, v_lc, v_tg, v, part_connue, e_connu = essais_vue[0]
+        iou_devant = 0.0
+        if derriere:
+            # La même vue calée devant le modèle. Un vrai modèle n'est pas symétrique (queue, tête tournée) : une
+            # vraie vue de dos se pose nettement mieux derrière que devant (0,13 à 0,16 de mieux sur l'écureuil et le
+            # pangolin du PC), une vue de l'avant ou de côté non (0,02 à 0,04 : chouette vue de face, écureuil de
+            # trois quarts avant). Sur un modèle symétrique, les deux silhouettes se valent : rien à en tirer.
+            devant_vue = caler_camera(pts - centre, masque_vue, garder=lambda lc, tg: not derriere(lc, tg))
+            iou_devant = float(devant_vue[0][0]) if devant_vue else 0.0
+            fiche["silhouette_devant"] = round(iou_devant, 3)
+        fiche.update(silhouette=round(float(v_iou), 3), lacet=round(math.degrees(v_lc - lacet) % 360, 1),
+                     tangage=round(math.degrees(v_tg), 1), part_connue=round(part_connue, 3),
+                     ecart_connu=round(e_connu, 3))
+        if derriere and not symetrique and iou_devant > v_iou - MARGE_DEVANT:
+            fiche["ecartee"] = ("elle se cale aussi bien devant le modèle que derrière "
+                                f"({iou_devant:.2f} devant, {v_iou:.2f} derrière) : rien ne dit que c'est une vue de dos")
+        elif v_iou < IOU_VUE_DOS:
+            fiche["ecartee"] = f"sa silhouette ne ressemble pas à celle du modèle ({v_iou:.2f})"
+        elif part_connue > 0.5 and e_connu > ecart_cam + 0.08:
+            fiche["ecartee"] = "elle montre surtout l'avant, et ses couleurs n'y sont pas celles de l'image de référence"
+        else:
+            v.de_dos = True
+            v.loin_du_dos = abs((math.degrees(v_lc - lacet) + 180.0) % 360.0 - 180.0 - 180.0) % 360.0
+            v.loin_du_dos = min(v.loin_du_dos, 360.0 - v.loin_du_dos)  # écart à la caméra opposée à celle de l'image
+            fiche["ecart_au_dos"] = round(v.loin_du_dos, 1)
+            vues.append(v)
+    # Les vues à l'angle donné d'abord, dans l'ordre reçu ; puis les vues de dos, la plus proche du plein dos (la
+    # caméra opposée à celle de l'image de référence) en premier : c'est elle qui montre le plus de côté caché.
+    vues.sort(key=lambda v: getattr(v, "loin_du_dos", -1.0))
 
     # 3) Chaque pixel de chaque texture.
     cartes = []
@@ -875,8 +983,16 @@ try:
         somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
         for v in vues:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
-            somme += accorde(lire(v.rgb, xv, yv)) * wv[:, None]
-            poids_vues += wv
+            if getattr(v, "de_dos", False) and rapport["avant"]["sur"]:
+                # Une vue de dos ne peint que ce qui regarde vers l'arrière du sujet : sa tête n'a pas la même pose
+                # que celle du modèle, et son œil, posé sur la joue cachée, ferait un deuxième œil à côté du vrai.
+                wv = wv * np.clip((ARRIERE_FACE - c["nor"] @ devant) / (2 * ARRIERE_FACE), 0.0, 1.0)
+            # Deux vues d'un sujet fabriquées à part n'ont pas tout à fait la même pose : leur moyenne dédoublerait
+            # les détails (vu sur l'écureuil : une guirlande devenait trois guirlandes). Les vues sont donc posées
+            # l'une après l'autre, la mieux placée d'abord : une vue ne peint que ce que les précédentes ont laissé.
+            reste_a_peindre = 1.0 - poids_vues
+            somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
+            poids_vues += wv * reste_a_peindre
             plus_fort = np.maximum(plus_fort, wv)
         c["somme_vues"], c["poids_vues"], c["plus_fort"] = somme, poids_vues, plus_fort
 
