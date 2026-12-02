@@ -469,3 +469,37 @@ Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
 ## Retour arrière
 
 Revenir au commit du lot 14.
+
+# Lot 16 : corrections après la série de 19 et V78 (P-129, P-137, P-125) (PR #155)
+
+À installer après le lot 15. Même marche de mise à jour, puis **une étape de plus**, puis `python atelier.py redemarrer`. Rien n'est installé ni téléchargé.
+
+## Étape de plus : le script de projection de TripoSG
+
+L'Atelier lance `nuit_3d\projeter_texture.py` (réglage `nuit`), pas la copie du dépôt. Après la copie du code :
+
+1. Comparer `C:\MyGame\essais_ia\nuit_3d\projeter_texture.py` avec celui du dépôt d'avant ce lot (`git -C C:\MyGame\My-Wished-Game show dd08c51:outils/atelier_ia/externes/nuit_3d/projeter_texture.py`). S'ils diffèrent, ne pas écraser : me le dire d'abord.
+2. Sinon, garder l'ancien en `nuit_3d\projeter_texture_avant_lot16.py`, puis copier `local\atelier\externes\nuit_3d\projeter_texture.py` sur `nuit_3d\projeter_texture.py`.
+
+## Ce qui change
+
+- **Ombre détachée (V78)** : un morceau au sol sans bord net et sans teinte chaude est une ombre, il ne fait plus refuser l'image. Cloud, sur tes images : héron et anguille acceptés (0 morceau) ; renard, tortue et pangolin aux cailloux toujours refusés.
+- **Pangolin à l'envers** : la projection de texture de TripoSG calait l'image par en dessous pour 0,008 de mieux. Elle ne garde une caméra sous l'horizon que si elle cale mieux de 0,05, et sa silhouette n'est plus étirée avant d'être comparée (le pangolin était aussi calé 20 degrés trop de profil). Sa ligne de fin dit la caméra : « PROJECTION OK … caméra 315.0 / 6 … ». Cloud, sur ton `forme.glb` : caméra 315 / 6, puis script du dos : caméra 43,5 / 6, avant à 3 degrés, tête devant sur les vues.
+- **Couleurs pâles** : le script du dos ramène toute la texture aux couleurs de l'image de référence quand l'écart moyen dépasse 0,03 (`couleurs.ecart`, `couleurs.ramenees` dans `modele_dos.json`). Le modèle est écrit même si le dos n'est pas repeint ; celui du moteur reste dans `modele_avant_dos.glb`. Réglage `dos_couleurs: "moteur"` dans `config.json` pour revenir en arrière sans changer de code. Cloud, sur tes modèles SPAR3D : écureuil 0,09, pangolins 0,08, tortue 0,11, chouette 0,05, tous ramenés ; un TripoSG bien projeté n'est pas touché (0,003).
+- **Reprise** : `--etapes image 3d …` refait l'image, et la 3D ne part que si la nouvelle image est acceptée. La 3D part « quand même » seulement avec `--etapes 3d` seule ou `--forcer-3d`.
+
+## Vérifications
+
+| N° | Geste | Attendu |
+|---|---|---|
+| V79 | `python -c "from noyau import controle; print(controle.bords(r'<image>'))"` sur le héron, l'anguille et les 16 autres bonnes images de V78, puis sur le renard et la tortue de `cas_rig/sable` | Les 18 bonnes images : `ok` vrai. Renard et tortue : toujours « sol ou décor autour du sujet » |
+| V80 | Pangolin de la série : refaire la 3D avec TripoSG (`--reprendre SUJET --etapes 3d --sans-suite`, moteur TripoSG), puis regarder `modele_dos.json` et les vues | Ligne « PROJECTION OK » avec une caméra de tangage 0 ou plus ; `camera.tangage` du dos à 0 ou plus ; vue « face » : la tête ; vue « dos » : la queue. Puis le squelette : la tête bouge comme une tête |
+| V81 | Sur l'écureuil, la tortue et un pangolin SPAR3D : `--reprendre SUJET --etapes 3d --dos-seul --sans-suite` | `couleurs.ramenees` vrai, `couleurs.ecart` proche des valeurs ci-dessus ; à l'œil, le côté vu a les couleurs de l'image de référence, plus de rose ni de pêche pâle ; `modele_avant_dos.glb` est le modèle du moteur |
+| V82 | Un sujet dont l'image est refusée (le renard des sables) : `--reprendre SUJET --etapes image 3d squelette finition` | Si l'image est encore refusée : pas de 3D, alerte « la 3D n'a pas été lancée » |
+| V83 | Si V80 et V81 sont bonnes : refaire le contrôle par vision de 3 ou 4 sujets de la série après V81 | Me renvoyer les notes et les défauts écrits : je veux voir si « couleurs délavées » a disparu |
+
+Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
+
+## Retour arrière
+
+Revenir au commit du lot 15, et remettre `nuit_3d\projeter_texture_avant_lot16.py` sur `nuit_3d\projeter_texture.py`. Pour les couleurs seules : `dos_couleurs: "moteur"`.
