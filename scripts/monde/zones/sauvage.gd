@@ -131,10 +131,11 @@ func _mur(milieu: Vector3, horizontal: bool, longueur: float, h: RandomNumberGen
 	corps.set_meta("hauteur_estompe", 2.6)
 
 
-## Chaque impasse garde une récompense du détour (coffre), dans l'ordre de la liste.
+## Chaque impasse garde une récompense du détour (coffre), dans l'ordre de la liste ; s'il y a plus de
+## récompenses que d'impasses, les dernières vont dans les coffres déjà posés (même total, rien d'ajouté).
 func _recompenses(_h: RandomNumberGenerator) -> void:
-	var liste: Array = def.get("recompenses", [])
 	var impasses: Array = plan.impasses
+	var liste: Array = Labyrinthe.repartir_recompenses(def.get("recompenses", []), impasses.size())
 	for i in mini(liste.size(), impasses.size()):
 		var c: Vector2i = impasses[i]
 		var id := "sauv_%s_%s_%d" % [etage_parent.id_etage if etage_parent else "?", id_troncon, i]
