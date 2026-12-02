@@ -3,7 +3,7 @@ extends SceneTree
 ## (Idle) : pour régler la prise des armes (apparences.json › position / rotation).
 ## Lancer : godot --path . -s res://tests/capture_arme.gd -- <dossier de sortie> [id_heros] [animation] [options]
 ## options (séparées par des virgules) : « propre » = l'arme propre de l'apparence, sans l'équipement visible ;
-## « repos » = arme rangée (exploration).
+## « repos » = arme rangée (exploration) ; « equiper=<objet> » = le héros porte cet objet en arme.
 ## Prend arme_<id>_face.png, arme_<id>_profil.png, arme_<id>_34.png.
 var n := 0
 var sortie := "user://"
@@ -29,6 +29,11 @@ func _initialize():
 	var P = load("res://scripts/systeme/partie.gd")
 	P.sans_sauvegarde = true
 	var Personnages = load("res://scripts/monde/personnages.gd")
+	# « equiper=<objet> » : le héros porte cet objet en arme (ex. equiper=masse_cloutee, pour la masse P-12).
+	for o in options:
+		if o.begins_with("equiper="):
+			load("res://scripts/systeme/donnees.gd").assurer()
+			load("res://scripts/systeme/voies.gd").etat(id).equipement["arme"] = o.trim_prefix("equiper=")
 	var monde := Node3D.new()
 	root.add_child(monde)
 	var env := WorldEnvironment.new()

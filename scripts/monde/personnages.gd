@@ -522,7 +522,8 @@ static func _englobant(racine: Node3D) -> AABB:
 
 ## Place un objet .glb dans le gabarit de la forme simple : centré, sa plus grande dimension
 ## sur le plus grand axe du gabarit (et ainsi de suite), mis à l'échelle sur la plus grande.
-## « retourner » fait un demi-tour (pointe de l'autre côté) ; « objet_rotation » ajoute une rotation.
+## « retourner » fait un demi-tour (pointe de l'autre côté) ; « objet_rotation » ajoute une rotation ;
+## « prise_modele » : le point tenu en main, dans le repère du fichier (sinon le centre de la boîte).
 static func _ajuster_objet(o: Node3D, gabarit: Vector3, acc: Dictionary) -> Node3D:
 	var boite := _englobant(o)
 	var enveloppe := Node3D.new()
@@ -532,6 +533,12 @@ static func _ajuster_objet(o: Node3D, gabarit: Vector3, acc: Dictionary) -> Node
 	enveloppe.add_child(pivot)
 	pivot.add_child(o)
 	o.position = -boite.get_center()
+	# « prise_modele » (P-12) : le point du modèle où la main serre, dans les unités du fichier. Sans lui,
+	# la main tient le milieu de la boîte englobante : bon pour une épée, faux pour une masse dont la tête
+	# pèse la moitié de la longueur (la main serrait le col, juste sous la tête).
+	var prise = acc.get("prise_modele", null)
+	if prise is Array and prise.size() == 3:
+		o.position = -Vector3(float(prise[0]), float(prise[1]), float(prise[2]))
 	# Axes classés du plus grand au plus petit, pour l'objet et pour le gabarit.
 	var rang := func(v: Vector3) -> Array:
 		var ax := [0, 1, 2]
