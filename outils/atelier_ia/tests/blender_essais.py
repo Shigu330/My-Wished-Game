@@ -6,6 +6,7 @@ ou avec le module « bpy » de Python :
 
 Commandes :
   animal sortie.glb [--lacet 0] [--maillages 1] [--finesse 1] [--finesse-corps 1] [--pattes 0.40] [--queue-au-sol]
+                    [--trapu] [--tete-tournee 0]
                     [--yeux sombres|masque|clairs|aucun] [--eclairage dessus|cote]
                     [--parties] [--normales]
       Un quadrupède de boules et de cylindres, texturé (pelage brun, yeux, truffe, sabots). Son avant regarde −Y de
@@ -17,6 +18,8 @@ Commandes :
         --eclairage   : éclairage « cuit » dans la texture (dessus : ventre sombre ; cote : un flanc sombre)
         --parties     : un matériau par partie (corps, yeux, sabots), comme après la découpe
         --pattes h    : hauteur des pattes (0,40 par défaut ; 0,12 : un animal bas sur pattes, comme le blaireau)
+        --trapu       : corps presque aussi large que long (vu de dessus, pas d'axe long à suivre)
+        --tete-tournee d : la tête (et ses oreilles) tourne de d degrés sur le cou, vers la gauche si d > 0
         --queue-au-sol : la queue descend jusqu'au sol, dans l'axe du corps (elle ne doit pas être prise pour des pieds)
         --normales    : le matériau porte aussi une carte de normales (pour vérifier qu'elle n'est pas repeinte)
         --motif       : pelage à bandes sombres sur les flancs et tache claire sur la croupe (visible de dos seulement)
@@ -35,7 +38,8 @@ Commandes :
                     et le script du squelette garde l'ancienne façon de poser le modèle). Avec --pieds, deux
                     animations de plus : « Accroupi » (le corps descend de 0,40, pieds en place), « Plane » (tout
                     l'animal reste 0,30 au-dessus du sol), « Jump » (comme « Plane », sous un nom de saut) et
-                    « Queue » (seule la queue descend, de 2,5 : très loin sous le sol)
+                    « Queue » (seule la queue descend, de 2,5 : très loin sous le sol ; --queue-dz 0.025 pour
+                    choisir de combien)
         --jarret  : le bas des pattes arrière part de 0,30 derrière le pied (jarret du cerf, derrière ses sabots)
         --repos d : la pose de repos est d au-dessus du zéro du fichier (comme le raton de Quaternius) ; « Idle » y
                     reste, « Couche » descend dessous
@@ -235,13 +239,15 @@ def animal(sortie):
 
     # --pattes h : hauteur des pattes (0,40 par défaut). Plus courtes, tout le corps descend d'autant (blaireau).
     bas = option("--pattes", 0.40) - 0.40
-    boule((0, 0, 0.47 + bas), (0.24, 0.50, 0.23), f=finesse_corps)      # 1 corps
+    trapu = option("--trapu", False)  # corps presque aussi large que long : pas d'axe long à lire vu de dessus
+    boule((0, 0, 0.47 + bas), (0.46 if trapu else 0.24, 0.50, 0.23), f=finesse_corps)      # 1 corps
     boule((0, -0.62, 0.64 + bas), (0.16, 0.19, 0.15), 32, 22)           # 2 tête (museau vers −Y)
     if option("--queue-au-sol", False):
         cylindre((0, 0.46, 0.50 + bas), (0, 0.95, 0.03), 0.05, 0.03)    # 3 queue qui traîne au sol, dans l'axe
     else:
         cylindre((0, 0.46, 0.50 + bas), (0, 0.86, 0.44 + bas), 0.05, 0.02)  # 3 queue
-    for x, y in ((0.14, -0.30), (-0.14, -0.30), (0.14, 0.30), (-0.14, 0.30)):
+    ecart_pattes = 0.32 if trapu else 0.14
+    for x, y in ((ecart_pattes, -0.30), (-ecart_pattes, -0.30), (ecart_pattes, 0.30), (-ecart_pattes, 0.30)):
         cylindre((x, y, 0.0), (x, y, 0.40 + bas), 0.055, 0.065)         # 4 à 7 pattes
     for x in (0.09, -0.09):
         cylindre((x, -0.56, 0.75 + bas), (x * 1.2, -0.55, 0.90 + bas), 0.04, 0.0, 8)  # 8 et 9 oreilles (le plus haut)
@@ -284,6 +290,16 @@ def animal(sortie):
         normales.pack()
     mesh.materials.append(nouveau_materiau("pelage", image, normales=normales))
 
+    tournee = option("--tete-tournee", 0.0)
+    if tournee:  # la tête et les oreilles tournent sur le cou (texture comprise), le corps ne bouge pas
+        pivot = Vector((0.0, -0.45, 0.64 + bas))
+        rot = Matrix.Rotation(math.radians(tournee), 3, "Z")
+        attr = mesh.attributes["composant"].data
+        for p in mesh.polygons:
+            if attr[p.index].value in (2, 8, 9):
+                for i in p.vertices:
+                    mesh.vertices[i].co = pivot + rot @ (mesh.vertices[i].co - pivot)
+        mesh.update()
     if option("--parties", False):  # comme après parties_blender.py : yeux et sabots ont leur matériau uni
         mesh.materials.append(nouveau_materiau("yeux", couleur=SOMBRE))
         mesh.materials.append(nouveau_materiau("sabots", couleur=SABOT))
@@ -460,7 +476,8 @@ def squelette(sortie):
             arm.animation_data.action = action
             for image_ in (1, 10, 20):
                 for os_nom in {"Accroupi": ("Body",), "Queue": ("Tail1",)}.get(nom, ("Body", "FrontFoot.L", "FrontFoot.R")):
-                    dz = {"Accroupi": 0.004, "Queue": 0.025}[nom] * (image_ == 10) if nom in ("Accroupi", "Queue") else -0.003
+                    dz = {"Accroupi": 0.004, "Queue": float(option("--queue-dz", 0.025))}[nom] * (image_ == 10) \
+                        if nom in ("Accroupi", "Queue") else -0.003
                     pb = arm.pose.bones[os_nom]
                     pb.location = tuple(pb.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, -dz, 0.0)))
                     pb.keyframe_insert("location", frame=image_)

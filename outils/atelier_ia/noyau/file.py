@@ -834,6 +834,10 @@ def _executer(t):
             with verrou:
                 t.update(final)
                 _actifs.pop(ident, None)
+                if t.get("origine") not in FOND:
+                    # Le calme d'une tâche de fond se compte depuis la vraie fin du dernier travail, pas depuis le
+                    # dernier passage du répartiteur qui l'a vu en cours (jusqu'à une seconde plus tôt).
+                    _etat["dernier_travail"] = time.time()
                 sauver()
                 _signaler()
             try:  # contrôle par vision : à part, il ne retient ni ne casse la demande

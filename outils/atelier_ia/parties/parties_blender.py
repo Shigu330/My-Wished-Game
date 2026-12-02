@@ -108,6 +108,7 @@ parties = {"yeux": set(), "sabots": set(), "bois": set()}
 
 # Yeux : parmi les taches très sombres de la tête, la paire de petites taches compactes placées en miroir.
 notes = []
+yeux_tournes = []  # la paire trouvée par le second essai (tête tournée) : son angle, pour le rapport
 
 
 def taches(faces):
@@ -189,12 +190,46 @@ def trouver_yeux():
             if meilleure is None or score < meilleure[0]:
                 meilleure = (score, ta, tb)
     if meilleure is None:
+        meilleure = paire_tournee(nettes, larges, largeur, taille_t, hauteur_t, min(zs_t))
+    if meilleure is None:
+        uniques = {id(t): c for t, _, c in nettes + larges}
+        cotes = {(c.x - milieu) > 0 for c in uniques.values()}
         notes.append("yeux non trouvés : " + (
             "la zone sombre de la tête est trop grande (bandeau, pelage noir)" if plaques and not nettes
-            else "une seule petite tache sombre, sans sa jumelle de l'autre côté de la tête" if nettes
+            else "une seule petite tache sombre, sans sa jumelle de l'autre côté de la tête"
+            if len(nettes) == 1 and len(cotes) == 1
+            else f"{len(uniques)} petites taches sombres, mais aucune paire en miroir de part et d'autre de la "
+                 "tête (tête tournée, ou sens du modèle faux)" if nettes
             else "pas de petites taches sombres sur la tête"))
         return set()
     return {f.index for f in meilleure[1] + meilleure[2]}
+
+
+def paire_tournee(nettes, larges, largeur, taille_t, hauteur_t, z_bas):
+    """Deuxième essai, quand aucune paire n'est en miroir par rapport au plan du corps : la tête peut être tournée
+    sur le cou, ou le sens du modèle faux de plus que l'axe long ne rattrape (modèle trapu). Deux yeux restent à la
+    même hauteur, de même taille, et le plan qui les sépare en deux passe par le milieu de la tête (P-131)."""
+    centre_t = sum((info[f.index][2] for f in avant), Vector()) / max(len(avant), 1)
+    meilleure = None
+    for ta, aa, ca in nettes:
+        for tb, ab, cb in nettes + larges:
+            if tb is ta or max(aa, ab) > 4 * min(aa, ab):
+                continue
+            d = Vector((cb.x - ca.x, cb.y - ca.y, 0.0))
+            if not 0.15 * largeur < d.length < 1.1 * largeur or abs(ca.z - cb.z) > 0.12 * hauteur_t:
+                continue
+            u = d.normalized()
+            milieu_ab = (ca + cb) / 2
+            hors_plan = abs((Vector((milieu_ab.x - centre_t.x, milieu_ab.y - centre_t.y, 0.0))).dot(u)) / taille_t
+            if hors_plan > 0.15:
+                continue
+            score = hors_plan - 0.2 * ((ca.z + cb.z) / 2 - z_bas) / hauteur_t
+            if meilleure is None or score < meilleure[0]:
+                meilleure = (score, ta, tb, math.degrees(math.atan2(u.y, u.x)))
+    if meilleure is not None:
+        rotation = meilleure[3] if abs(meilleure[3]) <= 90 else meilleure[3] - math.copysign(180, meilleure[3])
+        yeux_tournes.append(round(rotation, 1))
+    return meilleure
 
 
 parties["yeux"] = trouver_yeux()
@@ -268,6 +303,8 @@ obj.name = "corps"
 obj.active_material.name = "corps"
 rapport["parties"]["corps"] = len(obj.data.polygons)
 rapport["notes"] = notes
+if yeux_tournes:  # pas un défaut : les yeux ont été trouvés, sur une tête tournée de tant de degrés
+    rapport["yeux_tete_tournee"] = yeux_tournes[0]
 
 if SPHERES and "yeux" in rapport["parties"]:
     # Option : deux sphères à la place des taches (centre de chaque moitié gauche/droite des faces « yeux »).

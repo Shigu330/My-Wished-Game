@@ -49,7 +49,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from noyau import archives, file, journal, materiel, projets, registre, simulation, vision
-from noyau.stockage import modifier_json
+from noyau.stockage import lire_json, modifier_json
 from travaux import image as t_image
 from travaux import modele3d as t_modele3d
 from travaux import tout_en_un
@@ -215,14 +215,23 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
             modif = dict(modif, dos=t_modele3d.mode_dos(modif["dos"]))
         if d.get("dos_seul") and etapes != ["3d"]:
             raise ValueError("dos_seul (repeindre le dos sans refaire la forme) : avec \"etapes\": [\"3d\"] seulement")
-        return {"id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} ("
+        # « Avec la suite » : par défaut pour un bouton de la page seulement. Une demande de Claude ou d'une série ne
+        # refait la suite que si elle le demande ("suite": true) : vu sur le PC, 13 sujets d'une série avaient refait
+        # leur 3D pour un simple « refaire le prompt » (P-131).
+        suite = bool(d["suite"]) if d.get("suite") is not None else origine == "page"
+        res = lire_json(os.path.join(p["resultats"], "tout_en_un", sujet, "resultat.json"), {}) or {}
+        plan = dict(res.get("plan") or {}, **modif)
+        briques, _ = tout_en_un.etapes_de_reprise(res, plan, {"etapes": etapes, "suite": suite,
+                                                              "dos_seul": bool(d.get("dos_seul"))}, modif)
+        return {"briques": briques, "suite": suite,
+                "id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} ("
                                    + ("repeindre le dos" if d.get("dos_seul") else f"refaire {', '.join(etapes)}") + ")",
                                    {"reprendre": sujet, "etapes": etapes, "plan_modifie": modif,
-                                    "graine": params["graine"], "suite": bool(d.get("suite", True)),
+                                    "graine": params["graine"], "suite": suite,
                                     "sons_seuls": d.get("sons_seuls") or [], "forcer_3d": bool(d.get("forcer_3d")),
                                     "dos_seul": bool(d.get("dos_seul")),
                                     "dos": t_modele3d.mode_dos(d["dos"]) if d.get("dos") not in (None, "") else "",
-                                    "estimation_s": tout_en_un.estimer(etapes, 1)}, p["id"], origine, lot=lot)}
+                                    "estimation_s": tout_en_un.estimer(briques or etapes, 1)}, p["id"], origine, lot=lot)}
     if type_ == "tout_en_un":
         criteres = _objet(d.get("criteres") or params.get("criteres") or (d.get("plan") or {}).get("criteres") or {},
                           "criteres")

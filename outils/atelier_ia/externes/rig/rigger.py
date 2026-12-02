@@ -829,6 +829,11 @@ pose_de_repos(arm)
 bpy.context.view_layer.update()
 
 
+# Une queue qui passe sous le sol n'est notée (« queue_sous_le_sol ») que si elle y passe nettement : au moins deux fois
+# la tolérance du recalage. Au ras de la tolérance (2 % environ), la mesure image par image la voit à peine (P-131).
+QUEUE_NETTE = 0.03
+
+
 def recaler_au_sol(tolerance=0.015):
     """Chaque racine du squelette (corps, pieds à part) est remontée, clé par clé, de ce dont ses sommets passent
     sous le sol (au-delà de la tolérance : 1,5 % de la hauteur, pour que la mesure faite ensuite image par image,
@@ -929,7 +934,7 @@ def recaler_au_sol(tolerance=0.015):
         if fait:
             bilan[act.name] = fait
         sous = max([0.0] + [-(z + c_) for z, c_ in zip(vraie, corps)])
-        if sous > tolerance * H:
+        if sous > QUEUE_NETTE * H:  # au ras de la tolérance, ce n'est pas à signaler (P-131)
             bilan_queue[act.name] = round(sous / H, 3)
     pose_de_repos(arm)
     arm.animation_data.action = None

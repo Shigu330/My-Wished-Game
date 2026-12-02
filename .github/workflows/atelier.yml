@@ -75,4 +75,4 @@ jobs:
         run: python -m pip install -r outils/atelier_ia/tests/requirements.txt bpy==5.3.0
 
       - name: Lancer les tests des scripts Blender
-        run: python -m pytest outils/atelier_ia/tests/test_blender.py -q
+        run: python -m pytest outils/atelier_ia/tests/test_blender.py outils/atelier_ia/tests/test_finitions_blender.py -q
