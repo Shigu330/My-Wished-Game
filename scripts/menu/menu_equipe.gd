@@ -108,10 +108,23 @@ func _ready() -> void:
 	barre.add_child(bh)
 	_titre = _label("Équipe", 26, Charte.couleur("ivoire"), "titre_sc")
 	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Cadrage (02/12) : le titre et les onglets ne poussent plus le menu hors d'une petite fenêtre
+	# (taille du texte 130 %) : le titre se coupe, les onglets défilent en largeur si besoin.
+	_titre.clip_text = true
+	_titre.custom_minimum_size.x = 60
 	bh.add_child(_titre)
+	var defil_onglets := ScrollContainer.new()
+	defil_onglets.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil_onglets.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	defil_onglets.follow_focus = true
+	defil_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defil_onglets.size_flags_stretch_ratio = 6.0
+	bh.add_child(defil_onglets)
 	_onglets = HBoxContainer.new()
 	_onglets.add_theme_constant_override("separation", 18)
-	bh.add_child(_onglets)
+	_onglets.alignment = BoxContainer.ALIGNMENT_END
+	_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defil_onglets.add_child(_onglets)
 	for i in ONGLETS.size():
 		if ONGLETS[i] == GROUPE[0]:
 			var sep := VSeparator.new()
@@ -138,16 +151,26 @@ func _ready() -> void:
 	_panneau_liste = pl
 	_liste = VBoxContainer.new()
 	_liste.add_theme_constant_override("separation", 2)
-	pl.add_child(_liste)
+	_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Cadrage (02/12) : la liste et le portrait défilent en hauteur au lieu d'agrandir le menu
+	# au-delà de la fenêtre (c'est ce qui poussait le bas de page hors de l'écran).
+	pl.add_child(_defilement_vertical(_liste))
 
 	var pp := PanelContainer.new()
-	pp.custom_minimum_size.x = 280
+	# 280 + la place de la barre de défilement (sinon elle recouvre « Rangée arrière »).
+	pp.custom_minimum_size.x = 294
 	pp.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 14))
 	corps.add_child(pp)
 	_panneau_portrait = pp
 	_portrait = VBoxContainer.new()
 	_portrait.add_theme_constant_override("separation", 8)
-	pp.add_child(_portrait)
+	_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Une réserve de 12 px à droite : le texte du portrait ne touche plus sa barre de défilement.
+	var marge_portrait := MarginContainer.new()
+	marge_portrait.add_theme_constant_override("margin_right", 12)
+	marge_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marge_portrait.add_child(_portrait)
+	pp.add_child(_defilement_vertical(marge_portrait))
 
 	var ps := PanelContainer.new()
 	ps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -158,22 +181,40 @@ func _ready() -> void:
 	ps.add_child(cc)
 	var defil := ScrollContainer.new()
 	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Auto en largeur : une ligne trop large défile au lieu d'élargir le menu hors de la fenêtre.
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	defil.follow_focus = true
 	cc.add_child(defil)
 	_contenu = VBoxContainer.new()
 	_contenu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_contenu.add_theme_constant_override("separation", 0)
-	defil.add_child(_contenu)
+	# Une gouttière de 8 px entre la liste et sa barre de défilement (avant : « AMÉL. » et la légende
+	# « bonus » collaient à la barre).
+	var gouttiere := MarginContainer.new()
+	gouttiere.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gouttiere.add_theme_constant_override("margin_right", 8)
+	gouttiere.add_child(_contenu)
+	defil.add_child(gouttiere)
+	# Le bas de page : un cadre de hauteur bornée qui défile si le texte est long (avant : il grandissait
+	# avec son texte et sortait de l'écran). Le même texte s'affiche aussi dans l'infobulle de la ligne.
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
-	_detail.fit_content = true
-	_detail.scroll_active = false
+	_detail.fit_content = false
+	_detail.scroll_active = true
+	_detail.size_flags_vertical = Control.SIZE_SHRINK_END
+	# Marges propres au cadre du bas de page : la dernière ligne ne touche plus la bordure du panneau.
+	var marges_detail := StyleBoxEmpty.new()
+	marges_detail.content_margin_top = 4
+	marges_detail.content_margin_bottom = 10
+	marges_detail.content_margin_right = 6
+	_detail.add_theme_stylebox_override("normal", marges_detail)
 	_detail.add_theme_color_override("default_color", Charte.couleur("brume"))
 	_detail.add_theme_font_override("normal_font", Charte.police("chiffres"))
 	_detail.add_theme_font_size_override("normal_font_size", 15)
 	_detail.add_theme_font_size_override("bold_font_size", 15)
 	cc.add_child(_detail)
+	_ajuster_detail()
+	get_viewport().size_changed.connect(_ajuster_detail)
 
 	_aide = _label("", 13, Charte.couleur("brume"))
 	col.add_child(_aide)
@@ -262,9 +303,17 @@ func _carte(e: Dictionary) -> Button:
 	var n := _label(("↳ " if lie else "") + str(e.nom), 14 if e.creature else 17, Charte.couleur("ivoire"), "titre" if not e.creature else "texte")
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.clip_text = true
+	# Un nom trop long finit par « … » au lieu d'être coupé net (« Chouette effrai ») ; il est entier sur la fiche.
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	n.name = "Nom"
 	h.add_child(n)
+	# Rangée lisible d'un coup d'œil dans la liste (héros et créatures) : « Av. » ou « Arr. ».
+	var rg := _label("Av." if str(c.rangee) == "avant" else "Arr.", 11, Charte.couleur("cristal") if str(c.rangee) == "avant" else Charte.couleur("brume"), "chiffres")
+	rg.name = "Rangee"
+	rg.tooltip_text = "Rangée avant" if str(c.rangee) == "avant" else "Rangée arrière"
+	rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(rg)
 	var niv := _label("Niv %d" % e.niveau, 12, Charte.couleur("brume"), "chiffres")
 	niv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(niv)
@@ -338,8 +387,8 @@ func _preparer() -> void:
 		_ordre.append({"cle": id, "nom": str(d.get("nom", id)), "niveau": int(d.get("niveau", 1)), "creature": false, "id_heros": id})
 		var cr := Partie.creature(id)
 		if not cr.is_empty() and not Creature.animal(cr.animal).is_empty():
-			# La créature du Pacte se place dans la rangée de son héros (comme en combat).
-			var fc := Creature.fiche_combat(cr, id, str(d.get("rangee", "avant")))
+			# La créature du Pacte : sa rangée choisie (Formation), sinon celle de son héros (comme en combat).
+			var fc := Creature.fiche_combat(cr, id, Creature.rangee(cr, str(d.get("rangee", "avant"))))
 			var cle: String = "creature_" + str(id)
 			_c[cle] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": cr}
 			_ordre.append({"cle": cle, "nom": Creature.nom(cr), "niveau": int(cr.niveau), "creature": true, "id_heros": id})
@@ -349,7 +398,7 @@ func _preparer() -> void:
 		var rc: Dictionary = Partie.portees[i]
 		if rc.is_empty() or Creature.animal(str(rc.get("animal", ""))).is_empty():
 			continue
-		var fr := Creature.fiche_combat(rc, "", Creature.animal(rc.animal).get("rangee", "avant"))
+		var fr := Creature.fiche_combat(rc, "", Creature.rangee(rc, str(Creature.animal(rc.animal).get("rangee", "avant"))))
 		var cle_r := "portee_%d" % i
 		_c[cle_r] = {"c": Combattant.creer(fr), "base": fr, "modifs": {}, "etat": rc}
 		_ordre.append({"cle": cle_r, "nom": Creature.nom(rc), "niveau": int(rc.niveau), "creature": true, "id_heros": "", "portee": i})
@@ -472,6 +521,9 @@ func _maj_portrait() -> void:
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	if not e.creature and not e.has("portee"):
 		_portrait.add_child(_ligne_formation(str(e.cle), str(c.rangee)))
+	elif e.creature and _c[e.cle].has("etat"):
+		# Formation propre aux créatures (demande de jonathan du 02/12) : liée ou portée.
+		_portrait.add_child(_ligne_formation_creature(e, str(c.rangee)))
 	# Titres gagnés aux Défis de Maîtrise.
 	if not e.creature and not e.has("portee"):
 		var noms_t := _noms_titres(str(e.cle))
@@ -676,6 +728,7 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 	for r in [["avant", "Rangée avant"], ["arriere", "Rangée arrière"]]:
 		var b := _bouton_choix(r[1], rangee == r[0], null)
 		b.set_meta("cle", "formation_" + r[0])
+		Infobulle.sur_bouton(b, texte_formation(r[0]))
 		b.pressed.connect(func():
 			if rangee == r[0]:
 				# Confirmer la rangée par défaut compte aussi comme un choix (fil principal, « Trouver sa place »).
@@ -694,11 +747,69 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 	return v
 
 
+## Formation propre aux créatures (demande de jonathan du 02/12) : la rangée de la créature, liée ou portée,
+## gardée dans son état (champ « rangee », dans la sauvegarde). Sans choix, elle suit son héros.
+func _ligne_formation_creature(e: Dictionary, rangee: String) -> Control:
+	var etat: Dictionary = _c[e.cle].etat
+	var choisie := Creature.rangee_choisie(etat)
+	var v := VBoxContainer.new()
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 6)
+	v.add_child(l)
+	l.add_child(_label("Formation :", 14, Charte.couleur("brume")))
+	for r in [["avant", "Rangée avant"], ["arriere", "Rangée arrière"]]:
+		var b := _bouton_choix(r[1], rangee == r[0], null)
+		b.set_meta("cle", "formation_creature_" + r[0])
+		Infobulle.sur_bouton(b, texte_formation(r[0], true))
+		b.pressed.connect(func():
+			var deja: bool = Creature.rangee_choisie(etat) and str(etat.get("rangee", "")) == r[0]
+			etat["rangee"] = r[0]
+			if deja:
+				return
+			Journal.info("Formation : %s passe en %s." % [Creature.nom(etat), r[1].to_lower()])
+			_rouvrir_sur(str(e.cle)))
+		l.add_child(b)
+	var txt := texte_formation(rangee, true)
+	if not choisie:
+		txt += " Pas encore choisie : %s." % ("elle suit son héros" if not e.has("portee") else "la rangée de son espèce ; en relais, celle du héros qu'elle rejoint")
+	var expl := _label(txt, 13, Charte.couleur("brume"))
+	expl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(expl)
+	return v
+
+
+## Cadrage (02/12) : un bloc qui défile en hauteur, pour qu'une colonne longue (liste des héros, portrait)
+## ne donne pas au menu une hauteur minimale plus grande que la fenêtre.
+func _defilement_vertical(contenu: Control) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	s.follow_focus = true
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(contenu)
+	return s
+
+
+## Hauteur du bas de page : environ un cinquième de la zone visible (entre 96 et 220), pour qu'il reste
+## toujours entièrement à l'écran ; au-delà, son texte défile (et l'infobulle de la ligne le montre en entier).
+func _ajuster_detail() -> void:
+	if _detail == null or not is_inside_tree():
+		return
+	var h := get_viewport().get_visible_rect().size.y
+	_detail.custom_minimum_size.y = clampf(h * 0.2, 96.0, 220.0)
+
+
 ## Effets de la rangée, en clair (mêmes règles que regles.gd et arene_regles.gd).
-static func texte_formation(rangee: String) -> String:
+## « creature » : le même effet, dit pour la créature (elle a sa propre rangée depuis le 02/12).
+static func texte_formation(rangee: String, creature := false) -> String:
+	if creature:
+		if rangee == "arriere":
+			return "Arrière : les coups au corps à corps ne l'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme)."
+		return "Avant : elle protège la rangée arrière des coups au corps à corps, mais tous les coups l'atteignent."
 	if rangee == "arriere":
-		return "Arrière : les coups au corps à corps ne t'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme). Ta créature te suit."
-	return "Avant : tu protèges la rangée arrière des coups au corps à corps, mais tous les coups t'atteignent. Ta créature te suit."
+		return "Arrière : les coups au corps à corps ne t'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme). Ta créature a sa propre rangée (sur sa fiche)."
+	return "Avant : tu protèges la rangée arrière des coups au corps à corps, mais tous les coups t'atteignent. Ta créature a sa propre rangée (sur sa fiche)."
 
 
 func _ligne_renommer(e: Dictionary) -> Control:
@@ -1019,6 +1130,10 @@ func _ligne_stats(cells: Array, entete := false, stat := "", icone: Texture2D = 
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
 		var bt := Button.new()
+		# Infobulle riche de la stat (titre, valeur, calcul en colonnes, effet) ; le bas de page garde la version courte.
+		Infobulle.dynamique(bt, func():
+			var riche := _infobulle_riche(stat)
+			return riche if riche != null else _detail.text)
 		bt.focus_mode = Control.FOCUS_ALL
 		bt.custom_minimum_size.y = 32
 		var normal := StyleBoxFlat.new()
@@ -1343,6 +1458,94 @@ func _detail_stat(s: String) -> void:
 			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "",
 			_am_cout(s), "s" if _am_cout(s) > 1 else "", moitie]
 	_detail.text = t
+
+
+## Première lettre en majuscule, le reste tel quel (capitalize() met une majuscule à chaque mot).
+static func _maj1(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1) if t != "" else t
+
+
+## Infobulle riche d'une ligne du tableau (02/12) : titre (icône, couleur de la famille), valeur en grand,
+## calcul ligne par ligne en colonnes, effet en jeu chiffré, amélioration. Le bas de page garde la version courte.
+func _infobulle_riche(s: String) -> Control:
+	if not _c.has(_sel):
+		return null
+	var ivoire := Charte.couleur("ivoire")
+	var vert := Color("9ee6b0")
+	var rouge := Color("f29a8f")
+	var gris := Charte.couleur("brume")
+	var c = _c[_sel].c
+	var d := {}
+	if s.begins_with("el:"):
+		var el := s.trim_prefix("el:")
+		var bonus := float(c.bonus_elements.get(el, 0.0))
+		var recus := Elements.multiplicateur(el, c.elements)
+		var coul := Elements.couleur(el)
+		d = {"titre": Elements.nom(el), "couleur": coul, "icone": Icones.element(el, 26, coul),
+			"sous_titre": "PAR ÉLÉMENT · ses éléments : %s" % ", ".join(c.elements.map(func(x): return Elements.nom(str(x)))),
+			"valeur": _texte_recus(recus)}
+		var lignes := [["Dégâts infligés de cet élément", "%+d %%" % int(round(bonus * 100.0)), vert if bonus > 0.0 else (rouge if bonus < 0.0 else gris)],
+			["Dégâts reçus de cet élément", _texte_recus(recus), rouge if recus > 1.0 else (vert if recus < 1.0 else ivoire)]]
+		for x in _c[_sel].base.get("_sources", {}).get("el_" + el, []):
+			lignes.append(["  par " + str(x[1]), EffetsSpeciaux.valeur("degats_bonus", float(x[0])), vert])
+		d.lignes = lignes
+		d.effet = "Un coup d'élément %s qui le touche : dégâts ×%s." % [Elements.nom(el), ("%.2f" % recus).replace(".", ",")] if recus >= 0.0 else _maj1(_texte_recus(recus, true)) + "."
+		if bonus == 0.0:
+			d.note = "Aucun bonus de cet élément pour l'instant (affixes « Dégâts de … », focus en main gauche, créature liée)."
+		return Infobulle.riche(d)
+	if s.begins_with("sp:"):
+		var k := s.trim_prefix("sp:")
+		var v := float(c.speciaux.get(k, 0.0))
+		d = {"titre": EffetsSpeciaux.nom(k), "couleur": Color("9ee6b0"), "sous_titre": "EFFET SPÉCIAL", "valeur": EffetsSpeciaux.valeur(k, v)}
+		var lignes2 := []
+		for x in _c[_sel].base.get("_sources", {}).get(k, []):
+			lignes2.append([_maj1(str(x[1])), EffetsSpeciaux.valeur(k, float(x[0])), vert])
+		if not lignes2.is_empty():
+			lignes2.append(["Total", EffetsSpeciaux.valeur(k, v), ivoire])
+		d.lignes = lignes2
+		d.effet = _maj1(EffetsSpeciaux.sens(k)) + "."
+		return Infobulle.riche(d)
+	if not s in Combattant.NOMS_STATS:
+		return null
+	var o := _origine(s)
+	var coul_f := Charte.couleur("or")
+	var fam_nom := ""
+	for fam in FAMILLES_STATS:
+		if s in fam[2]:
+			coul_f = Color(str(fam[1]))
+			fam_nom = str(fam[0])
+	d = {"titre": str(Combattant.NOMS_STATS[s]), "couleur": coul_f, "sous_titre": fam_nom,
+		"icone": Alterations.glyphe(str(Alterations.fiche(s).get("icone", "")), 26, coul_f), "valeur": _txt(s, o.total)}
+	# Le calcul, une source par ligne : « +14 par Tunique de lin » devient [Tunique de lin | +14].
+	var lignes3 := [["Base", _txt(s, o.base), Color("cfc8b6")]]
+	for brut in o.get("lignes", []):
+		var t := str(brut)
+		if t.ends_with(" de départ"):
+			continue
+		var i := t.find(" par ")
+		if i > 0:
+			var val := t.substr(0, i)
+			lignes3.append([_maj1(t.substr(i + 5)), val, rouge if val.begins_with("-") or val.begins_with("−") else vert])
+		else:
+			lignes3.append([t, "", gris])
+	if o.equip != 0.0 and o.get("lignes", []).is_empty():
+		lignes3.append(["Équipement", _txt(s, o.equip, true), Charte.couleur("or")])
+	if o.bonus != 0.0 and o.get("lignes", []).is_empty():
+		lignes3.append(["Bonus", _txt(s, o.bonus, true), vert if o.bonus > 0.0 else rouge])
+	lignes3.append(["Total", _txt(s, o.total), ivoire])
+	d.lignes = lignes3
+	var effet := str(SENS.get(s, ""))
+	if s == "volonte":
+		effet += " Ici : chaque perte réduite de %d %%." % int(round(100.0 - 10000.0 / (100.0 + o.total)))
+	elif s == "defense" or s == "resistance":
+		effet += " Ici : dégâts reçus ×%s." % ("%.2f" % (30.0 / (30.0 + o.total))).replace(".", ",")
+	d.effet = effet
+	if _am_possible() and Voies.ameliorable(s):
+		var taille := float(Voies.regles_amelio().get("taille", {}).get(s, 0.0))
+		var nb := _am_nb(s)
+		d.note = "[color=#%s]Amélioration : %s par achat · %d acheté%s · prochaine : %d point%s (libres : %d).[/color]" % [
+			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "", _am_cout(s), "s" if _am_cout(s) > 1 else "", _am_libres()]
+	return Infobulle.riche(d)
 
 
 # --- Améliorations : un héros (voies.gd) ou une créature (creature.gd), mêmes règles ---
@@ -1776,6 +1979,9 @@ func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callab
 		texte_bb := "", filet := Color(0, 0, 0, 0)) -> Button:
 	var bt := Button.new()
 	Infobulle.sur_bouton(bt, texte_bb, filet)
+	# Partout ailleurs, l'infobulle reprend le détail de la ligne (demande de jonathan du 02/12).
+	if texte_bb == "":
+		Infobulle.dynamique(bt, func(): return _detail.text)
 	bt.focus_mode = Control.FOCUS_ALL
 	bt.custom_minimum_size.y = 32
 	var normal := StyleBoxFlat.new()
@@ -1864,6 +2070,14 @@ func _texte_voie(id: String, k: String) -> String:
 	for f in v.get("armes", []) + v.get("armures", []):
 		fam.append(str(Voies.NOMS_FAMILLES.get(f, f)))
 	t += "Porte sans perte : %s\n" % ", ".join(fam)
+	t += _rangs_voie_bb(id, k)
+	return t
+
+
+## Les rangs d'une Voie en BBCode, une ligne par rang : atteints en ivoire, à venir en gris.
+func _rangs_voie_bb(id: String, k: String) -> String:
+	var v := Voies.voie(k)
+	var t := ""
 	var rangs: Array = Voies.regles().get("rangs", [])
 	var r := Voies.rang(id, k)
 	for i in rangs.size():
@@ -1879,8 +2093,49 @@ func _texte_voie(id: String, k: String) -> String:
 			cs.append("passif " + str(Voies.passif(bloc.passif).get("nom", bloc.passif)))
 		var col := Charte.couleur("ivoire") if i <= r else Color("4c5a66")
 		t += "[color=#%s]%s (%d Maîtrise, niv. %d) : %s[/color]\n" % [col.to_html(false), rangs[i].nom, int(rangs[i].maitrise), int(rangs[i].niveau), ", ".join(cs)]
-	return t
+	return t.trim_suffix("
+") + "
+"
 
+
+## Infobulle riche d'une Voie (02/12) : nom et rôle, rang en grand, stats de Voie en colonnes (vert / rouge),
+## Maîtrise, puis ce qu'elle fait, les armes portées sans perte et les rangs atteints / à venir.
+## « cond » : la condition d'ouverture d'une Voie fermée (en tête, en rouge).
+func _infobulle_voie(id: String, k: String, role := "", cond := "") -> Control:
+	var v := Voies.voie(k)
+	var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))
+	if cond != "":
+		col = Color("8a96a1")
+	var lignes: Array = []
+	for st in v.get("mods", {}):
+		var val := float(v.mods[st])
+		var txt := ("%+d" % int(val)) if st in Combattant.STATS_PLATES else ("%+d %%" % int(round(val * 100.0)))
+		lignes.append([str(Infobulle.NOMS_STATS.get(st, Voies.NOMS_STATS_COURTS.get(st, st))), txt, Color("9ee6b0") if val > 0 else Color("f29a8f")])
+	if cond == "":
+		var suiv := Voies.rang_suivant(id, k)
+		lignes.append(["Maîtrise", ("%d / %d" % [int(Voies.maitrise(id, k)), int(suiv.maitrise)]) if not suiv.is_empty() else "%d (rang max)" % int(Voies.maitrise(id, k)), Charte.couleur("ivoire")])
+	var fam: PackedStringArray = []
+	for f in v.get("armes", []) + v.get("armures", []):
+		fam.append(str(Voies.NOMS_FAMILLES.get(f, f)))
+	var effet := ""
+	if cond != "":
+		effet += "[color=#f29a8f]Pour l'ouvrir : %s[/color]
+" % cond
+	if cond == "" and Voies.en_sommeil(id, k):
+		effet += "[color=#f29a8f]En sommeil : demande l'alignement %s. Maîtrise et rang restent acquis.[/color]
+" % _maj1(str(v.get("condition", {}).get("alignement", "")))
+	effet += str(v.get("desc", "")) + "
+[color=#%s]Porte sans perte : %s[/color]" % [Charte.couleur("brume").to_html(false), ", ".join(fam)]
+	return Infobulle.riche({
+		"titre": str(v.get("nom", k)),
+		"sous_titre": (str(v.get("role", "")) + ((" · Voie " + role) if role != "" else (" · fermée" if cond != "" else ""))).to_upper(),
+		"couleur": col,
+		"icone": Icones.symbole("rang", 26, col),
+		"valeur": "fermée" if cond != "" else Voies.nom_rang(Voies.rang(id, k)),
+		"lignes": lignes,
+		"effet": effet,
+		"note": _rangs_voie_bb(id, k).strip_edges(),
+	})
 
 ## Noms des titres de Défis de Maîtrise gagnés par un héros (defis.json › defis › id › titre).
 func _noms_titres(id: String) -> Array:
@@ -1953,9 +2208,13 @@ func _onglet_voies() -> void:
 				continue
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
-			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), str(cond.get("texte", "Pas encore ouverte.")), Charte.couleur("brume"),
-				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [str(cond.get("texte", "Pas encore ouverte.")), _texte_voie(id, kv)],
-				func(): _detail.text = _texte_voie(id, kv), Icones.symbole("rang", 18, Color("4c5a66")))
+			# Le nom reste entier ; la condition (souvent longue) va dans le bas de page et l'infobulle, avec un
+			# résumé court à droite (avant : elle chevauchait le nom, « Briseur · fe… »).
+			var cond_txt := str(cond.get("texte", "Pas encore ouverte."))
+			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), "à débloquer (survol)", Charte.couleur("brume"),
+				func(): _detail.text = "[color=#f29a8f]Pour l'ouvrir : %s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)],
+				func(): _detail.text = "[color=#f29a8f]Pour l'ouvrir : %s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)], Icones.symbole("rang", 18, Color("4c5a66")))
+			Infobulle.dynamique(bv, func(): return _infobulle_voie(id, kv, "", cond_txt))
 			bv.set_meta("cle", "voie_" + kv)
 			_contenu.add_child(bv)
 			_contenu.add_child(_chemin_voie(id, kv, true))
@@ -1979,6 +2238,7 @@ func _onglet_voies() -> void:
 			func(): _detail.text = _texte_voie(id, kk),
 			Icones.symbole("rang", 18, col if role != "" else Color("4c5a66")))
 		b.set_meta("cle", "voie_" + kk)
+		Infobulle.dynamique(b, func(): return _infobulle_voie(id, kk, role))
 		b.gui_input.connect(func(ev):
 			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
 				ev is InputEventKey and not ev.echo and ev.is_action_pressed("voie_secondaire"))
@@ -3122,6 +3382,8 @@ func _vignette(id: String, num: int, fiche: Dictionary, vu: bool) -> Button:
 	var el := str(fiche.get("affinite", "neutre"))
 	var coul := Elements.couleur(el) if vu else Color("4c5a66")
 	var b := Button.new()
+	# Infobulle de la vignette : la fiche de l'animal, comme le bas de page.
+	Infobulle.dynamique(b, func(): return _detail.text)
 	b.custom_minimum_size = Vector2(118, 96)
 	b.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()

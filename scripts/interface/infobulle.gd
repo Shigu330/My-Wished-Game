@@ -122,6 +122,19 @@ static func panneau(texte_bb: String, filet := Color(0, 0, 0, 0)) -> Control:
 	r.add_theme_font_size_override("bold_font_size", 16)
 	r.text = texte_bb
 	p.add_child(r)
+	return _sans_fond(p)
+
+
+## Godot pose nos infobulles dans sa fenêtre d'infobulle (TooltipPanel), qui dessine son propre fond
+## rectangulaire sombre : il dépassait autour de notre cadre arrondi (double cadre). On retire ce fond pour
+## cette fenêtre seulement, dès qu'elle reçoit le panneau : seul notre cadre reste. Les infobulles simples
+## (tooltip_text sans panneau) gardent le fond de Godot, sinon leur texte serait sans fond.
+static func _sans_fond(p: Control) -> Control:
+	p.tree_entered.connect(func():
+		var w := p.get_parent()
+		if w is Window:
+			(w as Window).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			(w as Window).transparent_bg = true, CONNECT_ONE_SHOT)
 	return p
 
 
@@ -138,11 +151,141 @@ static func sur_bouton(b: Button, texte_bb: String, filet := Color(0, 0, 0, 0)) 
 	return b
 
 
+## Infobulle dont le texte est calculé à l'ouverture (« fournisseur » rend du BBCode, vide = pas d'infobulle).
+## Ne remplace pas une infobulle fixe déjà posée par sur_bouton().
+static func dynamique(b: Button, fournisseur: Callable, filet := Color(0, 0, 0, 0)) -> Button:
+	if b.get_script() == null:
+		b.set_script(load("res://scripts/interface/bouton_infobulle.gd"))
+	elif str(b.get("bb")) != "":
+		return b
+	b.set("fournisseur", fournisseur)
+	b.set("bordure", filet)
+	b.tooltip_text = " "
+	return b
+
+
+## Infobulle riche (02/12, « à la manière des meilleurs RPG du style ») : une hiérarchie nette au lieu d'un
+## paragraphe. « d » : titre, couleur (famille), icone (Texture2D, facultative), valeur (en grand, à droite),
+## sous_titre (petit, sous le titre), lignes ([libellé, valeur, Color] alignées en deux colonnes ; un libellé
+## vide fait une ligne de séparation), effet (BBCode : l'effet en jeu chiffré), note (BBCode : amélioration,
+## sources…). Largeur fixe (380), marges régulières (12), rien de coupé (le texte passe à la ligne).
+static func riche(d: Dictionary) -> Control:
+	var coul: Color = d.get("couleur", Charte.couleur("or"))
+	var p := PanelContainer.new()
+	p.set_meta("infobulle", true)
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("0f161d")
+	s.border_color = Color(coul, 0.7)
+	s.set_border_width_all(1)
+	s.border_width_top = 3
+	s.set_corner_radius_all(6)
+	s.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", s)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.custom_minimum_size.x = 380
+	p.add_child(v)
+	# Titre : icône, nom à la couleur de sa famille, valeur en grand à droite.
+	var tete := HBoxContainer.new()
+	tete.add_theme_constant_override("separation", 8)
+	v.add_child(tete)
+	var tex = d.get("icone", null)
+	if tex is Texture2D:
+		var ic := TextureRect.new()
+		ic.texture = tex
+		ic.custom_minimum_size = Vector2(26, 26)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tete.add_child(ic)
+	var bloc := VBoxContainer.new()
+	bloc.add_theme_constant_override("separation", 0)
+	bloc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tete.add_child(bloc)
+	bloc.add_child(_lbl(str(d.get("titre", "")), 17, coul.lightened(0.15), "titre"))
+	if str(d.get("sous_titre", "")) != "":
+		bloc.add_child(_lbl(str(d.sous_titre), 12, Charte.couleur("brume"), "chiffres"))
+	if str(d.get("valeur", "")) != "":
+		var val := _lbl(str(d.valeur), 26, Charte.couleur("ivoire"), "chiffres")
+		val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tete.add_child(val)
+	# Calcul ligne par ligne, en deux colonnes alignées.
+	var lignes: Array = d.get("lignes", [])
+	if not lignes.is_empty():
+		v.add_child(_filet(coul))
+		var g := GridContainer.new()
+		g.columns = 2
+		g.add_theme_constant_override("h_separation", 16)
+		g.add_theme_constant_override("v_separation", 3)
+		v.add_child(g)
+		for l in lignes:
+			var lib := str(l[0])
+			var gauche := _lbl(lib, 13, Charte.couleur("brume") if lib != "Total" else Charte.couleur("ivoire"), "texte")
+			gauche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			gauche.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			gauche.custom_minimum_size.x = 250
+			g.add_child(gauche)
+			var droite := _lbl(str(l[1]), 13 if lib != "Total" else 15, l[2] if l.size() > 2 else Charte.couleur("ivoire"), "chiffres")
+			droite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			g.add_child(droite)
+	for cle in ["effet", "note"]:
+		var txt := str(d.get(cle, ""))
+		if txt == "":
+			continue
+		v.add_child(_filet(coul))
+		var r := RichTextLabel.new()
+		r.bbcode_enabled = true
+		r.fit_content = true
+		r.scroll_active = false
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		r.custom_minimum_size.x = 380
+		r.add_theme_font_size_override("normal_font_size", 13 if cle == "effet" else 12)
+		r.add_theme_font_size_override("bold_font_size", 13)
+		r.add_theme_color_override("default_color", Charte.couleur("ivoire") if cle == "effet" else Charte.couleur("brume"))
+		r.text = txt
+		v.add_child(r)
+	return _sans_fond(p)
+
+
+static func _lbl(texte: String, taille: int, couleur: Color, police: String) -> Label:
+	var l := Label.new()
+	l.text = texte
+	l.add_theme_font_override("font", Charte.police(police))
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", couleur)
+	return l
+
+
+static func _filet(coul: Color) -> Control:
+	var f := ColorRect.new()
+	f.color = Color(coul, 0.25)
+	f.custom_minimum_size.y = 1
+	return f
+
+
 # --- Objets ---
 
 const NOMS_STATS := {"pv_max": "PV", "attaque": "Attaque", "defense": "Défense", "magie": "Magie", "resistance": "Résistance",
 	"vitesse": "Vitesse", "precision": "Précision", "esquive": "Esquive", "critique": "Critique", "degats_crit": "Dégâts critiques",
 	"parade": "Garde", "volonte": "Volonté"}
+
+
+## Comparaison d'objet en colonnes (02/12, comme les meilleurs RPG du style) : stat · actuel → avec la pièce,
+## le nouveau total en vert s'il monte, en rouge s'il baisse, l'écart entre parenthèses.
+static func _comparaison(id_heros: String, deltas: Dictionary, V) -> String:
+	if deltas.is_empty():
+		return "Si tu la portes : [color=#%s]aucun changement[/color]\n" % _hex(Charte.couleur("brume"))
+	var f: Dictionary = V.fiche(id_heros)
+	var gris := _hex(Charte.couleur("brume"))
+	var t := "Si tu la portes :\n[table=4]"
+	for st in deltas:
+		var pc := " %" if st in ["precision", "esquive", "critique", "degats_crit"] else ""
+		var avant := int(round(float(f.get(st, 0))))
+		var d := int(round(float(deltas[st])))
+		var col := "9ee6b0" if d > 0 else "f29a8f"
+		t += "[cell][color=#%s]%s[/color]   [/cell][cell][right]%d%s[/right][/cell][cell][color=#%s]  →  [/color][/cell][cell][color=#%s][b]%d%s[/b]  (%+d)[/color][/cell]" % [
+			gris, str(V.NOMS_STATS_COURTS.get(st, st)), avant, pc, gris, col, avant + d, pc, d]
+	return t + "[/table]\n"
 
 
 ## Fiche complète d'un objet en BBCode : nom de la couleur de sa qualité, qualité et ilvl (avec le calcul),
@@ -203,7 +346,7 @@ static func objet(id: String, id_heros := "", em := "") -> String:
 			else:
 				var ancien: String = ("[color=#%s]%s[/color]" % [Qualite.hexa(porte), V.nom_piece(porte)]) if porte != "" else "rien"
 				t += " [color=#%s]porte %s[/color]\n" % [gris, ancien]
-				t += "Si tu la portes : %s\n" % V.texte_deltas(V.comparer_sur(id_heros, id, e3))
+				t += _comparaison(id_heros, V.comparer_sur(id_heros, id, e3), V)
 			if not V.manie(id_heros, id):
 				t += "[color=#%s]Hors de sa Voie principale : −15 %% des stats de base.[/color]\n" % rouge
 	if str(o.get("desc", "")) != "":

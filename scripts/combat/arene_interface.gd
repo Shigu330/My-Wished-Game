@@ -52,6 +52,9 @@ func _creature_de(h):
 ## Ligne de la liste d'actions : symbole (facultatif), texte coloré, valeur à droite (coût, raccourci…).
 func _bouton(texte: String, couleur: Color, action: Callable, droite := "", element := "", peinte: Texture2D = null) -> Button:
 	var b := Button.new()
+	# Infobulle au survol : le calcul complet de la ligne (le même texte que la fiche, touche « carte »),
+	# seulement quand la fiche n'est pas déjà ouverte à l'écran.
+	load("res://scripts/interface/infobulle.gd").dynamique(b, func(): return "" if _fiche_panneau.visible else _fiche.text)
 	b.custom_minimum_size.y = 30
 	b.focus_mode = Control.FOCUS_ALL
 	var h := HBoxContainer.new()
@@ -941,7 +944,8 @@ func _dessiner_ordre(actif) -> void:
 		var est_actif := i == 0
 		var cote: Color = C_ALLIE if c.camp == "heros" else C_ENNEMI
 		var d := 46.0 if est_actif else 34.0
-		var jeton := PanelContainer.new()
+		# Jeton survolable : infobulle riche du combattant (PV, VIT, rangée, Moral, altérations, place dans l'ordre).
+		var jeton: PanelContainer = PanneauInfobulle.new()
 		jeton.custom_minimum_size = Vector2(d, d)
 		jeton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var s := StyleBoxFlat.new()
@@ -965,6 +969,7 @@ func _dessiner_ordre(actif) -> void:
 			var m := ShaderMaterial.new()
 			m.shader = _shader_rond()
 			tr.material = m
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			jeton.add_child(tr)
 		else:
 			var l := _label(_initiales(c), 17 if est_actif else 13, C_TEXTE, "chiffres")
@@ -972,7 +977,36 @@ func _dessiner_ordre(actif) -> void:
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			jeton.add_child(l)
 		jeton.tooltip_text = "%s · VIT %d" % [c.nom, int(c.stat("vitesse"))]
+		jeton.fournisseur = _infobulle_jeton.bind(c, i)
 		_ordre_box.add_child(jeton)
+
+
+
+## Infobulle riche d'un jeton de l'ordre des tours (02/12) : nom et camp, place dans l'ordre en grand,
+## PV (couleur selon la part restante), VIT, rangée, Moral, puis ses altérations avec leur durée.
+func _infobulle_jeton(c, rang: int) -> Control:
+	var cote: Color = C_ALLIE if c.camp == "heros" else C_ENNEMI
+	var pv_max := maxi(1, int(c.stat("pv_max")))
+	var lignes: Array = [
+		["PV", "%d / %d" % [int(c.pv), pv_max], _couleur_pv(float(c.pv) / float(pv_max))],
+		["Vitesse", str(int(c.stat("vitesse"))), C_TEXTE],
+		["Rangée", ("avant" if str(c.rangee) == "avant" else "arrière") + (" (couverte)" if c.couvert else ""), C_TEXTE],
+		["Moral", "%d · %s" % [int(c.moral), _texte_moral(c.etat_moral() if c.vivant() else "normal")], C_TEXTE],
+	]
+	var alt: PackedStringArray = []
+	for g in Alterations.groupes(c.effets, c.etat_moral() if c.vivant() else "normal"):
+		var nom := str(Alterations.fiche(str(g.cle)).get("nom", g.cle))
+		var ch := Alterations.chiffre(g)
+		alt.append("%s %s%s" % [Alterations.bb(g.effets[0], 14), nom, (" · %s" % ch) if ch != "" else ""])
+	return InfobulleRiche.riche({
+		"titre": str(c.nom),
+		"sous_titre": ("allié" if c.camp == "heros" else "ennemi").to_upper() + (" · NIV %d" % int(c.niveau) if int(c.niveau) > 0 else ""),
+		"couleur": cote,
+		"valeur": "maintenant" if rang == 0 else "%dᵉ" % (rang + 1),
+		"lignes": lignes,
+		"effet": "\n".join(alt) if not alt.is_empty() else "",
+		"note": "Joue maintenant." if rang == 0 else "Joue dans %d tour%s (ordre prévu selon la Vitesse)." % [rang, "" if rang == 1 else "s"],
+	})
 
 
 func _ecrire(texte: String) -> void:

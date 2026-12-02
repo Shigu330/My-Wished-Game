@@ -195,12 +195,14 @@ func _creer_equipes() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	if groupe.is_empty():
 		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
-	# Chaque héros est suivi de sa créature du Pacte, dans la même rangée.
+	# Chaque héros est suivi de sa créature du Pacte : dans la rangée choisie pour elle (menu Équipe ›
+	# Formation), sinon dans celle de son héros.
 	var camp_heros: Array = []
 	for d in _fiches(equipe):
 		camp_heros.append(d)
 		if Partie.a_une_creature(d.id):
-			var fc := Creature.fiche_combat(Partie.creature(d.id), d.id, d.get("rangee", "avant"))
+			var cr_d: Dictionary = Partie.creature(d.id)
+			var fc := Creature.fiche_combat(cr_d, d.id, Creature.rangee(cr_d, str(d.get("rangee", "avant"))))
 			fc.competences = fc.competences.filter(func(c): return COMPETENCES.has(c))
 			camp_heros.append(fc)
 	# Bêtes sauvages : les héros (pas les créatures) peuvent tenter de les apprivoiser.
