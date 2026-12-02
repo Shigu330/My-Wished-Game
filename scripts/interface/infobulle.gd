@@ -120,6 +120,10 @@ static func panneau(texte_bb: String, filet := Color(0, 0, 0, 0)) -> Control:
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.add_theme_font_size_override("normal_font_size", 14)
 	r.add_theme_font_size_override("bold_font_size", 16)
+	# L'italique (description d'un objet) prenait la taille par défaut du thème, plus grande que le texte :
+	# un cran plus petite que le texte normal, comme une note.
+	r.add_theme_font_size_override("italics_font_size", 13)
+	r.add_theme_font_size_override("bold_italics_font_size", 14)
 	r.text = texte_bb
 	p.add_child(r)
 	return _sans_fond(p)

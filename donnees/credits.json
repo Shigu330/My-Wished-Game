@@ -58,7 +58,7 @@
 			"Musiques CC0 : Alexander Ehlers, cesisco, CleytonKauffman, cynicmusic, Écrivain, RandomMind · opengameart.org",
 			"Bruitages et ambiances CC0 : AntumDeluge, Aj_, CaveboyTup, EZduzziteh, JaggedStone, Ogrebane, qubodup, Spring Spring, Thimras, TinyWorlds, WuxiaScrub · opengameart.org"
 		]},
-		{"titre": "Images", "lignes": ["Icônes d'objets et illustrations : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)", "Icônes des compétences : générées par Claude avec Z-Image-Turbo (Tongyi-MAI, Alibaba, licence Apache 2.0)"]},
+		{"titre": "Images", "lignes": ["Icônes d'objets et illustrations : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)", "Icônes des compétences : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)"]},
 		{"titre": "Merci", "lignes": ["À toutes celles et ceux qui testent la démo et créent des mods."]}
 	]
 }
