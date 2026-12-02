@@ -92,7 +92,7 @@ func _initialize() -> void:
 			a_bonus = true
 	verifier("Bonus d'élément : la source est notée (créature liée)", a_bonus == not fk.get("bonus_elements", {}).is_empty(), str(fk.get("bonus_elements", {})))
 	# Le menu Équipe montre les 7 éléments et les effets spéciaux.
-	var menu := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	var menu: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Menu Équipe › Stats : section « Par élément » (dégâts infligés et reçus)", menu.contains("func _stats_par_element()") and menu.contains("_stats_par_element()\n"))
 	verifier("Menu Équipe › Stats : section « Effets spéciaux »", menu.contains("func _stats_speciales()") and menu.contains("_stats_speciales()\n"))
 	verifier("Effet affiché en clair : Perforation 15 %", Es.valeur("perforation", 0.15) == "+15 %" and Es.nom("perforation") == "Perforation", Es.valeur("perforation", 0.15))
