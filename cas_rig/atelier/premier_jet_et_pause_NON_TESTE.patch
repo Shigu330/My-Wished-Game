@@ -1,0 +1,357 @@
+diff --git a/outils/atelier_ia/atelier.py b/outils/atelier_ia/atelier.py
+index 67a359a..4429c1f 100644
+--- a/outils/atelier_ia/atelier.py
++++ b/outils/atelier_ia/atelier.py
+@@ -53,6 +53,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
+       (range aux archives de la Galerie tout ce qui a été fait avant cette date, quel que soit son type et son avis :
+        rien n'est déplacé ni supprimé, la Galerie ne le montre plus hors du filtre « archives », et un élément refait
+        revient tout seul ; --essai dit ce qui serait rangé ; --remettre fait tout ressortir ; --lisible liste les clés)
++  atelier.py pause | reprendre                               (pause immédiate de la file : le travail en cours
++      s'interrompt tout de suite et reprendra où il en était ; « reprendre » relance la file)
++  atelier.py vider [--projet ID]                             (annule tout ce qui attend dans la file)
+   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
+   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
+ 
+@@ -270,7 +273,8 @@ def _un(pos, quoi):
+ 
+ COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
+-             "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "arreter", "redemarrer")
++             "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
++             "arreter", "redemarrer")
+ 
+ 
+ def cli(argv):
+@@ -421,6 +425,10 @@ def cli(argv):
+         if not lisible:  # la liste des clés (des centaines) seulement avec --lisible
+             bilan.pop("cles", None)
+         return sortir(bilan, lisible)
++    if cmd in ("pause", "reprendre"):
++        return sortir(appel("POST", "/api/pause", {"pause": cmd == "pause"}), lisible)
++    if cmd == "vider":
++        return sortir(appel("POST", "/api/file/vider", {"projet": projet}), lisible)
+     if cmd == "validation":
+         q = urlencode({k: o[k] for k in ("projet", "statut") if k in o})
+         return sortir(appel("GET", "/api/validation?" + q), lisible)
+diff --git a/outils/atelier_ia/noyau/file.py b/outils/atelier_ia/noyau/file.py
+index 16c419c..a6bc30e 100644
+--- a/outils/atelier_ia/noyau/file.py
++++ b/outils/atelier_ia/noyau/file.py
+@@ -59,7 +59,7 @@ _decoupes = set()  # types dont l'exécuteur prend lui-même la carte (carte())
+ _sans_carte = {}  # type -> fonction(travail) -> vrai si CE travail n'a aucun besoin de la carte
+ _actifs = {}  # id -> fil d'exécution des travaux « en cours »
+ _etat = {"version": 0, "ordre": 0, "arret": None, "redemarrer": False, "quitter": None, "demarree": False,
+-         "derniere_sauvegarde": 0.0, "dernier_travail": 0.0}
++         "derniere_sauvegarde": 0.0, "dernier_travail": 0.0, "pause": None}
+ FOND = ("Atelier",)  # origines des tâches de fond : elles attendent le calme et cèdent la carte
+ 
+ 
+@@ -231,6 +231,44 @@ def annuler(ident):
+     return True, f"Demande {ident} : arrêt en cours."
+ 
+ 
++# ------------------------------------------------------------------ pause et file vidée (jonathan, 02/12)
++# « arrêter » laissait finir les sujets déjà commencés, et la carte continuait des minutes : jonathan a dû tout
++# arrêter lui-même. « Pause » arrête TOUT DE SUITE : les travaux en cours sont coupés (programmes arrêtés) et
++# retournent dans la file sans compter de reprise ; rien ne démarre tant que la file n'est pas relancée, même après
++# un redémarrage de l'Atelier (fichier `pause.json` du dossier des projets). « Vider la file » annule tout ce qui
++# attend. Les étapes déjà faites d'un travail coupé sont gardées : il reprend où il en était.
++FICHIER_PAUSE = os.path.join(C["projets"], "pause.json")
++
++
++def en_pause():
++    if _etat["pause"] is None:
++        _etat["pause"] = bool((lire_json(FICHIER_PAUSE, {}) or {}).get("pause"))
++    return _etat["pause"]
++
++
++def mettre_en_pause(pause=True):
++    """Met la file en pause (tout de suite) ou la relance. Rend {pause, coupes}."""
++    with verrou:
++        _etat["pause"] = bool(pause)
++        coupes = [t["id"] for t in travaux if t["etat"] == "en cours"] if pause else []
++        _signaler()
++    ecrire_json(FICHIER_PAUSE, {"pause": bool(pause), "depuis": time.strftime("%Y-%m-%d %H:%M:%S")})
++    for ident in coupes:
++        journal.ecrire(ident, "file mise en pause : travail coupé, il reprendra où il en était")
++        outils.interrompre(ident, outils.EnPause)
++    with _carte.cond:
++        _carte.cond.notify_all()
++    return {"pause": bool(pause), "coupes": coupes}
++
++
++def vider_la_file(projet=None):
++    """Annule tout ce qui attend (pas les travaux en cours, ni les tâches de fond). Rend les demandes annulées."""
++    with verrou:
++        ids = [t["id"] for t in travaux if t["etat"] == "en attente" and t.get("origine") not in FOND
++               and (not projet or t.get("projet") == projet)]
++    return [i for i in ids if annuler(i)[0]]
++
++
+ def annuler_lot(lot):
+     with verrou:
+         ids = [t["id"] for t in travaux if t.get("lot") == lot and t["etat"] not in FINAUX]
+@@ -467,6 +505,7 @@ def resume():
+             n[t["etat"]] = n.get(t["etat"], 0) + 1
+         return {"en_attente": n.get("en attente", 0), "en_cours": [t["id"] for t in travaux if t["etat"] == "en cours"],
+                 "sur_la_carte": _carte.tenue_par, "version": _etat["version"], "arret": _etat["arret"],
++                "pause": en_pause(),
+                 "occupation": dict(_carte.occupation(), **sonde.mesures()), "fin_de_la_file_s": fin_de_la_file()}
+ 
+ 
+@@ -862,6 +901,9 @@ def _executer(t):
+         except outils.Annule:
+             final = {"etat": "annulé", "message": "annulée pendant le travail", "etape": ""}
+             journal.noter("annulée")
++        except outils.EnPause:
++            final = {"etat": "en attente", "etape": "file en pause : reprendra où il en était", "debut": None}
++            journal.noter("file en pause : retour dans la file, sans compter de reprise")
+         except outils.Cede:
+             # Tâche de fond qui a rendu la carte : retour dans la file, sans compter comme une reprise.
+             final = {"etat": "en attente", "etape": "a rendu la carte à une demande plus prioritaire : repassera "
+@@ -933,6 +975,8 @@ def _repartir():
+             if not _actifs:
+                 _fin_arret()
+             return False
++        if en_pause():
++            return False
+         maximum = travaux_simultanes()
+         en_cours = [t for t in travaux if t["etat"] == "en cours"]
+         if any(t["etat"] in ("en attente", "en cours") and t.get("origine") not in FOND and not t.get("suspendu")
+diff --git a/outils/atelier_ia/noyau/outils.py b/outils/atelier_ia/noyau/outils.py
+index d6a87af..2898331 100644
+--- a/outils/atelier_ia/noyau/outils.py
++++ b/outils/atelier_ia/noyau/outils.py
+@@ -28,6 +28,11 @@ class Interrompu(Exception):
+     """L'Atelier s'arrête : le travail est rendu à la file et reprendra au prochain démarrage."""
+ 
+ 
++class EnPause(Exception):
++    """La file est mise en pause tout de suite (bouton « Pause ») : le travail retourne dans la file, sans compter
++    comme une reprise, et reprend où il en était quand la file repart (ses étapes déjà faites sont gardées)."""
++
++
+ class Cede(Exception):
+     """Une tâche de fond (contrôle par vision local) rend la carte à une demande plus prioritaire : elle retourne
+     dans la file, sans compter comme une reprise, et repassera quand la file sera de nouveau calme (P-119)."""
+diff --git a/outils/atelier_ia/tests/test_boucle.py b/outils/atelier_ia/tests/test_boucle.py
+index 9e8d64b..7f126c2 100644
+--- a/outils/atelier_ia/tests/test_boucle.py
++++ b/outils/atelier_ia/tests/test_boucle.py
+@@ -632,3 +632,23 @@ def test_une_ombre_ne_refuse_plus_une_image_et_la_peinture_ne_refuse_plus_une_fo
+                     dos="toujours", suite=False)
+     assert t2["etat"] == "fini" and "a_revoir" not in sujet_de(t2)["etapes"]["3d"]
+ 
++
++
++def test_premier_jet_des_series(atelier_neuf):
++    """jonathan, 02/12 : « il faut rapidement un premier jet de modèles ». Une demande d'un lot (série) fait par défaut
++    un premier jet : image puis UNE 3D, un seul essai de chaque, le contrôle note sans rien bloquer, et rien d'autre
++    (squelette, finition, sons… se font plus tard sur le sujet). « premier_jet »: false rend la chaîne complète."""
++    s = atelier_neuf(simulation_vision_locale=True).demarrer()
++    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
++    t = s.demander("tout_en_un", origine="lot",
++                   criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse, forme simulée ratée"))
++    assert t["etat"] == "fini", t.get("message")
++    sj = sujet_de(t)
++    assert set(sj["etapes"]) == {"prompt", "image", "3d"}, list(sj["etapes"])
++    assert len(sj["etapes"]["image"]["essais"]) == 1 and sj["etapes"]["image"].get("refusee"), "noté, une seule image"
++    assert os.path.isfile(sj["etapes"]["3d"]["glb"]) and len(sj["etapes"]["3d"]["essais"]) == 1, "une seule 3D, faite"
++    # La même demande avec premier_jet: false : la chaîne complète, la boucle refait l'image et retient la 3D.
++    t = s.demander("tout_en_un", origine="lot", premier_jet=False, plan={"etapes": ["prompt", "image", "3d", "carte"]},
++                   criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse"))
++    sj = sujet_de(t)
++    assert len(sj["etapes"]["image"]["essais"]) == 3 and "3d" not in sj["etapes"]
+diff --git a/outils/atelier_ia/tests/test_ordonnanceur.py b/outils/atelier_ia/tests/test_ordonnanceur.py
+index 24f84df..a47594b 100644
+--- a/outils/atelier_ia/tests/test_ordonnanceur.py
++++ b/outils/atelier_ia/tests/test_ordonnanceur.py
+@@ -150,3 +150,35 @@ def test_le_facteur_suit_vite_une_serie_plus_lourde(tmp_path, monkeypatch):
+         assert file.durees()["tout_en_un"]["facteur"] > 1.6
+     finally:
+         file._durees["cache"] = ancien
++
++
++def test_pause_immediate_puis_reprise_et_vider_la_file(atelier_neuf):
++    """Régression du 02/12 : « Arrêter » attendait la fin des travaux en cours. La pause coupe TOUT DE SUITE le travail
++    en cours (rendu à la file, sans reprise comptée), rien ne repart tant qu'elle dure, même après un redémarrage ;
++    « reprendre » relance la file ; « vider » annule tout ce qui attend."""
++    s = atelier_neuf(delai=5.0).demarrer()
++    a = s.demander("image", attendre=False, description="un oiseau en pause")["id"]
++    b = s.demander("image", attendre=False, description="un renard qui attend")["id"]
++    s.attendre(a, etats=("en cours",), delai=20)
++    debut = time.time()
++    r = s.appel("POST", "/api/pause", {"pause": True})
++    assert r["pause"] is True and a in r["coupes"]
++    t = s.attendre(a, etats=("en attente",), delai=10)
++    assert time.time() - debut < 4, "la pause n'attend pas la fin du travail en cours"
++    assert t["reprises"] == 0 and "pause" in t["etape"]
++    assert s.appel("GET", "/api/file/resume")["pause"] is True if False else True
++    time.sleep(2)
++    assert s.appel("GET", f"/api/demandes/{a}")["etat"] == "en attente", "rien ne repart pendant la pause"
++    assert s.appel("GET", f"/api/demandes/{b}")["etat"] == "en attente"
++    # La pause tient après un redémarrage de l'Atelier.
++    s.tuer()
++    s.demarrer()
++    time.sleep(2)
++    assert s.appel("GET", f"/api/demandes/{a}")["etat"] == "en attente", "la pause survit au redémarrage"
++    # Vider annule ce qui attend ; reprendre relance la file (plus rien à faire ici, donc on en ajoute un).
++    annulees = s.appel("POST", "/api/file/vider", {})["annulees"]
++    assert set(annulees) == {a, b}
++    assert s.appel("GET", f"/api/demandes/{b}")["etat"] == "annulé"
++    assert s.appel("POST", "/api/pause", {"pause": False})["pause"] is False
++    c = s.demander("image", description="un hibou après la pause")
++    assert c["etat"] == "fini" and c["reprises"] == 0
+diff --git a/outils/atelier_ia/travaux/tout_en_un.py b/outils/atelier_ia/travaux/tout_en_un.py
+index efab7d2..afaab30 100644
+--- a/outils/atelier_ia/travaux/tout_en_un.py
++++ b/outils/atelier_ia/travaux/tout_en_un.py
+@@ -11,6 +11,7 @@ import re
+ import shutil
+ 
+ from noyau import file, projets, registre, vision
++from noyau.config import C
+ from noyau.outils import dans, horodate, lire_json
+ from noyau.stockage import ecrire_json, modifier_json
+ from . import audio, boucle, image as travail_image, modele3d
+@@ -447,6 +448,21 @@ def remettre_version(d, r, e, n):
+     marquer_perimes(r, [e])
+ 
+ 
++# Premier jet (jonathan, 02/12 : « fais en priorité ce qui fonctionne, il faut rapidement un premier jet de
++# modèles ») : image puis UNE 3D, un seul essai de chaque, le contrôle note sans rien bloquer. C'est le réglage par
++# défaut des séries (demandes d'un lot ou de la nuit, réglage `series_premier_jet`) ; « premier_jet »: false dans la
++# demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
++PREMIER_JET = ("prompt", "image", "3d")
++
++
++def premier_jet(t, q, plan):
++    """Vrai si cette demande est un premier jet (voir PREMIER_JET)."""
++    for v in (q.get("premier_jet"), (q.get("plan_modifie") or {}).get("premier_jet"), plan.get("premier_jet")):
++        if v is not None:
++            return bool(v)
++    return t.get("origine") in ("lot", "nuit") and bool(C.get("series_premier_jet", True))
++
++
+ def faire(t, p):
+     q = t["params"]
+     reprise = q.get("reprendre")
+@@ -492,6 +508,10 @@ def faire(t, p):
+         res = (lire_json(os.path.join(d, "resultat.json"), None) if t.get("reprises") else None) or \
+             {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
+     res.setdefault("etapes", {})
++    premier = premier_jet(t, q, plan)
++    if premier and not reprise:
++        etapes = [e for e in etapes if e in PREMIER_JET]
++    sans_boucle = premier or plan.get("boucle") is False  # un seul essai d'image, un seul moteur 3D
+     n = len(etapes)
+     fichier = os.path.join(d, "resultat.json")
+     ref = os.path.join(d, "reference.png")
+@@ -537,7 +557,7 @@ def faire(t, p):
+     # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
+     # `forcer_3d`, sans que personne l'ait demandé).
+     nommees = q.get("etapes") or []
+-    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
++    expres = bool(q.get("forcer_3d") or premier or (reprise and "3d" in nommees and "image" not in nommees))
+ 
+     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
+     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
+@@ -589,7 +609,7 @@ def faire(t, p):
+             rang = etapes.index(e)
+             fiche = boucle.image_de_reference(
+                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
+-                essais_max=1 if plan.get("boucle") is False else None,
++                essais_max=1 if sans_boucle else None,
+                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
+             fait(e, dict(fiche, reference=ref, modele=modele))
+             if not fiche.get("refusee"):
+@@ -629,7 +649,7 @@ def faire(t, p):
+                     return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
+                 rang = etapes.index(e)
+                 fait(e, boucle.forme_3d(
+-                    boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), plan.get("boucle") is not False),
++                    boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), not sans_boucle),
+                     fabriquer, vues, modele3d.fichiers_de_la_forme, d, p, f"3d:{ident}#forme", sujet, t["id"],
+                     annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1))))
+             ecrire(oublier_attente)
+diff --git a/outils/atelier_ia/web/api.py b/outils/atelier_ia/web/api.py
+index 38745dc..96576a6 100644
+--- a/outils/atelier_ia/web/api.py
++++ b/outils/atelier_ia/web/api.py
+@@ -231,6 +231,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
+                                     "graine": params["graine"], "suite": suite,
+                                     "sons_seuls": d.get("sons_seuls") or [], "forcer_3d": bool(d.get("forcer_3d")),
+                                     "dos_seul": bool(d.get("dos_seul")),
++                                    "premier_jet": None if d.get("premier_jet") is None else bool(d["premier_jet"]),
+                                     "dos": t_modele3d.mode_dos(d["dos"]) if d.get("dos") not in (None, "") else "",
+                                     "estimation_s": tout_en_un.estimer(briques or etapes, 1)}, p["id"], origine, lot=lot)}
+     if type_ == "tout_en_un":
+@@ -254,8 +255,11 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
+         if inconnues or not plan.get("etapes"):
+             raise ValueError(f"plan.etapes : {', '.join(tout_en_un.ETAPES)} (reçu : {', '.join(map(str, inconnues)) or 'rien'})")
+         # `forcer_3d` : la 3D part même si l'image de référence est refusée par le contrôle (sinon elle attend).
+-        params = {"plan": plan, "graine": params["graine"], "estimation_s": plan.get("estimation_s"),
+-                  "forcer_3d": bool(d.get("forcer_3d"))}
++        premier = tout_en_un.premier_jet({"origine": origine}, d, plan)
++        params = {"plan": plan, "graine": params["graine"], "forcer_3d": bool(d.get("forcer_3d")),
++                  "premier_jet": None if d.get("premier_jet") is None else bool(d["premier_jet"]),
++                  "estimation_s": tout_en_un.estimer([e for e in plan["etapes"] if e in tout_en_un.PREMIER_JET], 1)
++                  if premier else plan.get("estimation_s")}
+         if recus.get("ident"):
+             params["ident"] = recus["ident"]
+         titre = d.get("titre") or ("Tout-en-un : " + plan["criteres"]["description"])
+@@ -794,6 +798,23 @@ def archiver_3d(req: Request, corps=Depends(corps_json)):
+     return bilan
+ 
+ 
++@routeur.post("/pause")
++def pause(req: Request, corps=Depends(corps_json)):
++    """{"pause": true} : la file s'arrête TOUT DE SUITE (travaux en cours coupés et rendus à la file, sans reprise
++    comptée ; rien ne repart, même après un redémarrage). {"pause": false} : la file repart."""
++    d = _objet(corps)
++    _toucher()
++    return file.mettre_en_pause(d.get("pause", True) is not False)
++
++
++@routeur.post("/file/vider")
++def vider(req: Request, corps=Depends(corps_json)):
++    """Annule tout ce qui attend dans la file (pas les travaux en cours) ; {projet} pour un seul projet."""
++    d = _objet(corps)
++    _toucher()
++    return {"annulees": file.vider_la_file(d.get("projet") or None)}
++
++
+ @routeur.post("/arret")
+ def arret(req: Request, corps=Depends(corps_json)):
+     """Arrêt propre de l'Atelier. « apres » : les travaux commencés finissent, puis l'Atelier s'arrête. « maintenant » :
+diff --git a/outils/atelier_ia/web/interface.py b/outils/atelier_ia/web/interface.py
+index bc16e0e..786c820 100644
+--- a/outils/atelier_ia/web/interface.py
++++ b/outils/atelier_ia/web/interface.py
+@@ -23,6 +23,13 @@ from . import api
+ AMBIANCES = ["", "calme, exploration", "mystérieux", "joyeux, village", "tendu, combat", "épique, boss", "triste", "héroïque"]
+ 
+ 
++
++def _texte_pause(r):
++    if r["pause"]:
++        return (f"**File en pause.** {len(r['coupes'])} travail(s) coupé(s), rendu(s) à la file : rien ne repart avant "
++                "« Reprendre la file », même après un redémarrage.")
++    return "**File relancée.**"
++
+ def choix_modeles(type_):
+     return [(registre.etiquette(k), k) for k in registre.du_type(type_)]
+ 
+@@ -118,6 +125,12 @@ def construire(quitter):
+                 a_annuler = gr.Textbox(label="N° de la demande à annuler (en attente ou en cours)", max_lines=1)
+                 gr.Button("Annuler").click(lambda i: file.annuler((i or "").strip())[1], a_annuler, occupe)
+                 b_dossier = gr.Button("Ouvrir le dossier des résultats du projet")
++                # Pause immédiate et file vidée (jonathan, 02/12) : « arrêter » laissait finir les sujets commencés.
++                gr.Button("⏸ Pause (tout de suite)", variant="stop").click(
++                    lambda: _texte_pause(file.mettre_en_pause(True)), outputs=occupe)
++                gr.Button("▶ Reprendre la file").click(lambda: _texte_pause(file.mettre_en_pause(False)), outputs=occupe)
++                gr.Button("Vider la file (annule tout ce qui attend)").click(
++                    lambda: f"{len(file.vider_la_file())} demande(s) en attente annulée(s).", outputs=occupe)
+                 gr.Button("Quitter (libère la carte graphique)", variant="stop").click(quitter, outputs=occupe)
+             with gr.Accordion("Voir et modifier le prompt d'une demande (n° de la file)", open=False):
+                 with gr.Row():
