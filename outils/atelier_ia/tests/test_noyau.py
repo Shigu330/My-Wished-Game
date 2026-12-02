@@ -184,6 +184,67 @@ def test_les_blocs_du_projet_n_ajoutent_rien_au_sujet(tmp_path):
             assert mot not in f" {texte} ", f"{cle} : négation « {mot.strip()} »"
 
 
+def test_ce_qui_n_est_pas_un_animal_n_est_pas_decrit_comme_un_animal(tmp_path):
+    """Série du PC du 02/12 (SUIVI P-142) : Le Mur, l'Éboulis vivant et le Cœur-d'Orage prenaient le modèle des
+    animaux (quatre pattes, museau, fourrure, griffes) et sortaient en bêtes à poils ; la Racine vive en lézard ; la
+    loutre « sans aucune tache bleue » avec des taches bleues. Descriptions du PC, telles quelles."""
+    from noyau.config import C
+    from travaux.tout_en_un import assembler, negatif_de, sans_negations
+    p = _projet_pacte(tmp_path)
+    mur = {"nature": "elementaire", "mouvement": "bipede", "taille": "gigantesque", "element": "terre",
+           "description": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de "
+                          "muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans "
+                          "visage d'animal, sans queue"}
+    eboulis = {"nature": "elementaire", "mouvement": "quadrupede", "element": "terre",
+               "description": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre "
+                              "pattes de pierre, sans fourrure, sans visage d'animal"}
+    racine = {"nature": "plante", "mouvement": "rampant", "element": "flore",
+              "description": "une racine vive : petite créature végétale faite uniquement de racines tordues, sans "
+                             "écailles, sans peau de reptile, rampe sur quatre grosses radicelles"}
+    orage = {"nature": "elementaire", "mouvement": "quadrupede", "element": "vent",
+             "description": "grand corps de cuivre riveté, tête allongée de métal sans fourrure ni moustaches, aux "
+                            "yeux de foudre"}
+    loutre = {"nature": "animal", "mouvement": "quadrupede",
+              "description": "une loutre d'Europe, pelage brun uni sans aucune tache bleue, gorge et ventre crème"}
+    prompts = {nom: assembler(p, c) for nom, c in (("mur", mur), ("eboulis", eboulis), ("racine", racine),
+                                                   ("orage", orage), ("loutre", loutre))}
+    for nom, texte in prompts.items():
+        assert "{" not in texte, f"{nom} : un bloc n'a pas été remplacé"
+        for mot in ("sans", "without", " no ", " not ", "aucun", " ni "):
+            assert mot not in f" {texte} ", f"{nom} : négation « {mot.strip()} » dans le prompt"
+    for nom in ("mur", "eboulis", "racine", "orage"):  # rien de ce qui fait un animal
+        for mot in ("fur", "fourrure", "feathers", "scales", "écailles", "muzzle", "nose", "claws", "hooves", "paws",
+                    "moustaches", "queue", "reptile"):
+            assert not re.search(rf"\b{mot}\b", prompts[nom]), f"{nom} : « {mot} » ferait un animal"
+    for nom in ("mur", "eboulis", "orage"):
+        assert "built only from the material named in the description" in prompts[nom], nom
+    assert "made only of living plant matter" in prompts["racine"] and "resting low" in prompts["racine"]
+    # La pose suit le mouvement : Le Mur est debout (son prompt disait « standing on all four legs »).
+    assert "standing upright on two legs" in prompts["mur"] and "four legs" not in prompts["mur"]
+    assert "standing on all four legs" in prompts["eboulis"] and "poings de pierre, tête de pierre, huge" in prompts["mur"]
+    # L'effet d'élément d'un être de matière ne parle ni de fourrure ni de plumes (« vent » : touffes de poils).
+    assert "spiral grooves" in prompts["orage"] and "on the body only" in prompts["orage"]
+    # L'animal garde son modèle ; seule la négation part, et ce qu'elle nommait va au prompt négatif.
+    assert "pelage brun uni, gorge et ventre crème" in prompts["loutre"] and "bleue" not in prompts["loutre"]
+    assert "clean readable muzzle and nose" in prompts["loutre"] and "standing on all four legs" in prompts["loutre"]
+    assert negatif_de(p, loutre).endswith(", tache bleue") and negatif_de(p, loutre).startswith("blurry")
+    assert negatif_de(p, mur).endswith("fourrure, visage d'animal, queue")
+    assert sans_negations("un loup, with no tail and without fur, un renard") == ("un loup, un renard", ["tail", "fur"])
+    assert sans_negations("un renard roux") == ("un renard roux", [])
+    # Un animal debout prend la pose debout dans le modèle des animaux.
+    ours = assembler(p, {"description": "un ours dressé", "nature": "animal", "mouvement": "bipede"})
+    assert "standing upright on two legs" in ours and "four legs" not in ours and "muzzle" in ours
+    # Des prompts d'avant (sans « elementaire », « plante » ni pose debout) : comme avant, sans bloc resté ouvert.
+    vieux = _projet_pacte(tmp_path, retirer=("elementaire", "plante", "elements_matiere"))
+    assert "standing on all four legs" in assembler(vieux, eboulis) and "{" not in assembler(vieux, mur)
+    # Le réglage qui laisse la description telle quelle.
+    C["prompt_negations"] = "garder"
+    try:
+        assert "sans aucune tache bleue" in assembler(p, loutre) and "tache bleue" not in negatif_de(p, loutre)
+    finally:
+        C.pop("prompt_negations", None)
+
+
 def test_l_eveil_garde_la_pose_du_mouvement(tmp_path):
     from travaux.tout_en_un import assembler
     p = _projet_pacte(tmp_path)

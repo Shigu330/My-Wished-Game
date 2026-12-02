@@ -17,7 +17,7 @@ from travaux import boucle
 
 PAGE = {"origine": "page"}
 NAIN = {"nature": "animal", "mouvement": "quadrupede", "taille": "moyen"}
-FOND = "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow"
+FOND = "isolated on a plain pure white background, pure white all around and beneath the subject, soft even light"
 
 
 def octets(chemin):
@@ -81,7 +81,7 @@ def test_les_consignes_tirees_des_defauts():
     assert boucle.consignes(["bords : cadre ou décor autour du sujet (40 % du tour…)"]) == [FOND]
     c = boucle.consignes(["la patte avant gauche est en double", "un sol de pierre sous le sujet"])
     assert c[0] == FOND and "correct anatomy" in c[1] and "one single subject alone" in c[2] and len(c) == 3
-    assert "no text" in boucle.consignes(["un filigrane en bas à droite"])[0]
+    assert "clean blank picture" in boucle.consignes(["un filigrane en bas à droite"])[0]
     assert all(isinstance(bloc, str) and "défaut" not in bloc for _, bloc in boucle.CORRECTIONS)
     # Le résumé de la Galerie.
     essais = [{"essai": 1, "bords_ok": False, "note": 8}, {"essai": 2, "bords_ok": True, "note": 4},
