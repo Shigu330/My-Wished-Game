@@ -1,7 +1,7 @@
 extends SceneTree
 ## Zones sauvages (SUIVI P-30) : chaque zone de donnees/zones_sauvages.json a un tronçon dans
 ## etages.json, un plan connexe (toute cellule atteignable), au moins 2 impasses avec une
-## récompense et au moins 1 boucle ; ses groupes, modèles et objets existent ; les bêtes de sa
+## récompense, un coffre dans chaque impasse (P-140) et au moins 1 boucle ; ses groupes, modèles et objets existent ; les bêtes de sa
 ## vie sont de l'élément de son étage (D-4). Les zones sauvages n'ouvrent aucun raccourci entre
 ## deux tronçons que l'étage sépare exprès (bords fermés : palissade du Poste, Nid des Hauts-Vents…).
 ## Lancer : godot --headless --path . -s tests/test_zones_sauvages.gd
@@ -55,6 +55,9 @@ func _initialize() -> void:
 		verifier("%s : au moins 1 boucle" % cle, plan.ouverts.size() >= n * n, "%d passages" % plan.ouverts.size())
 		var recompenses: Array = z.get("recompenses", [])
 		verifier("%s : au moins 2 impasses récompensées" % cle, mini(plan.impasses.size(), recompenses.size()) >= 2,
+			"%d impasses, %d récompenses" % [plan.impasses.size(), recompenses.size()])
+		# P-140 : chaque impasse a son coffre (sinon le détour ne mène à rien, essai E-6).
+		verifier("%s : un coffre dans chaque impasse" % cle, recompenses.size() >= plan.impasses.size(),
 			"%d impasses, %d récompenses" % [plan.impasses.size(), recompenses.size()])
 		var manquants: PackedStringArray = []
 		for g in z.get("groupes", []):
