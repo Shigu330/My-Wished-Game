@@ -19,6 +19,7 @@ func verifier(nom: String, condition: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
+	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
 	var D = load("res://scripts/systeme/donnees.gd")
 	D.assurer()
 	var Pe = load("res://scripts/monde/personnages.gd")
@@ -37,6 +38,8 @@ func _initialize() -> void:
 	var masse: Array = D.valeur("apparences", "equipement_visible", {}).get("arme_masse", [])
 	verifier("arme_masse : la masse d'armes KayKit, avec un point de prise", masse.size() == 1 and str(masse[0].get("objet", "")) == chemin and masse[0].get("prise_modele") is Array,
 		str(masse))
+	env.free()
+	env2.free()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
 
