@@ -139,6 +139,10 @@ def test_une_image_refusee_ne_part_pas_en_3d_toute_seule(atelier):
     assert not t["resultat"]["glb"] and not t["controle"]["ok"]
     alerte, = t["resultat"]["alertes"]
     assert alerte.startswith("image de référence refusée après 3 essais") and "la 3D n'a pas été lancée" in alerte
+    # Le message de fin ne compte pas ce qui n'a pas été lancé (vu sur le PC : « 5 étape(s) » avec la 3D dedans).
+    fait, pas = t["message"].split(" · pas lancée(s) : ")
+    assert "Modèle 3D" not in fait and "Squelette" not in fait and fait.startswith(f"{len(fait.split(', '))} étape(s) : ")
+    assert pas.startswith("Modèle 3D texturé, Squelette et animations, Finition jeu")
     # Il est quand même dans la Galerie, avec son image et la raison.
     e = element(atelier, t["resultat"]["cle"])
     assert e["glb"] == "" and e["sans_modele"].startswith("image de référence refusée") and e["extra"].endswith("reference.png")
@@ -334,7 +338,7 @@ def test_une_forme_est_jugee_sans_ia_et_le_meilleur_essai_reprend_sa_place(tmp_p
     assert boucle.gravite("trou visible sous le ventre")[0] == "inconnu", "pour une image, ce mot ne dit rien"
     assert boucle.gravite("trou visible sous le ventre", boucle.MOTS_BLOQUANTS_3D)[0] == "bloquant"
     assert boucle.gravite("[MINEUR] dos incohérent avec l'avant", boucle.MOTS_BLOQUANTS_3D)[0] == "mineur"
-    assert boucle.moteurs_3d("spar3d") == ["spar3d", "hybride"] and boucle.moteurs_3d("spar3d", False) == ["spar3d"]
+    assert boucle.moteurs_3d("spar3d") == ["spar3d", "triposg"] and boucle.moteurs_3d("spar3d", False) == ["spar3d"]
     assert boucle.moteurs_3d("triposg") == ["triposg", "spar3d"], "le modèle recommandé est le premier secours"
     plein = str(tmp_path / "plein.glb")
     simulation.ecrire_glb(plein)
@@ -413,28 +417,29 @@ def test_une_forme_ratee_est_refaite_avec_un_autre_moteur(atelier_neuf):
     img, forme = sj["etapes"]["image"], sj["etapes"]["3d"]
     assert len(img["essais"]) == 2 and img["garde"] == 2, "l'image a été reprise"
     e1, e2 = forme["essais"]
-    assert (e1["ok"], e1["refuse"], e1["note"], e1["modele"]) == (False, True, 3, "spar3d")
-    assert (e2["ok"], e2["refuse"], e2["note"], e2["modele"]) == (True, False, 8, "hybride")
+    assert (e1["ok"], e1["refuse"], e1["mauvaise"], e1["note"], e1["modele"]) == (False, False, True, 3, "spar3d")
+    assert (e2["ok"], e2["refuse"], e2["mauvaise"], e2["note"], e2["modele"]) == (True, False, False, 8, "triposg")
     assert e1["defauts"][0].startswith("pattes arrière fondues") and e1["mineurs"] == ["texture un peu floue sur le flanc"]
     assert all(e["controle"] == "vision (local)" and os.path.isfile(e["vues"]) for e in forme["essais"])
-    assert forme["essai_garde"] == 2 and forme["modele"] == "hybride" and forme["chaine"] == "simulation (hybride)"
-    assert "refusee" not in forme and "attente" not in sj
+    assert forme["essai_garde"] == 2 and forme["modele"] == "triposg" and forme["chaine"] == "simulation (triposg)"
+    assert "refusee" not in forme and "a_revoir" not in forme and "attente" not in sj
     d = os.path.dirname(forme["glb"])
     assert octets(forme["glb"]) != octets(os.path.join(d, "essais_3d", "essai_1", "modele.glb"))
     assert {"squelette", "finition"} <= set(sj["etapes"]) and t["resultat"]["alertes"] == []
     e = element(s, t["resultat"]["cle"])
     assert e["essais"] == ("Image : 2 essais (bords, 8/10), essai 2 gardé · "
-                           "3D : 2 essais (SPAR3D 3/10, Hybride 8/10), essai 2 gardé")
-    assert e["chaine"] == "hybride", "la Galerie dit le moteur de l'essai gardé"
+                           "3D : 2 essais (SPAR3D 3/10, TripoSG + texture projetée 8/10), essai 2 gardé")
+    assert e["chaine"] == "triposg", "la Galerie dit le moteur de l'essai gardé"
     page = s.page(f"/tout_en_un/{sj['ident']}?projet=pacte_de_cendre")
     assert "Contrôle automatique de la forme" in page and "essais_3d/essai_1/vues/miniature.png" in page
     assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0, "aucun appel payé"
 
 
 def test_une_forme_refusee_n_a_pas_de_squelette_toute_seule(atelier_neuf):
-    """La forme reste ratée avec les deux moteurs : la boucle s'arrête, garde le premier essai (celui du moteur du
+    """Avec le réglage `boucle_forme_bloque` à « vision » (celui du lot 12, qui n'est plus le réglage par défaut). La
+    forme reste ratée avec les deux moteurs : la boucle s'arrête, garde le premier essai (celui du moteur du
     sujet), et le squelette et la finition attendent. Ils partent quand on les demande en toutes lettres."""
-    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s = atelier_neuf(simulation_vision_locale=True, boucle_forme_bloque="vision").demarrer()
     s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
     t = s.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un sanglier, forme simulée ratée"))
     assert t["etat"] == "fini", t.get("message")
@@ -452,7 +457,8 @@ def test_une_forme_refusee_n_a_pas_de_squelette_toute_seule(atelier_neuf):
     alerte, = t["resultat"]["alertes"]
     assert alerte.startswith("forme 3D refusée après 2 essais") and "n'a pas été lancée" in alerte and not t["controle"]["ok"]
     e = element(s, t["resultat"]["cle"])
-    assert e["glb"] and e["essais"] == "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 3/10, Hybride 3/10), essai 1 gardé · refusée"
+    assert e["glb"] and e["essais"] == \
+        "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 3/10, TripoSG + texture projetée 3/10), essai 1 gardé · refusée"
     page = s.page(f"/tout_en_un/{sj['ident']}?projet=pacte_de_cendre")
     assert "Lancer la suite quand même" in page and "forme 3D refusée" in page
     # « Lancer la suite quand même » : le squelette et la finition partent, l'alerte reste sur la demande.
@@ -500,4 +506,82 @@ def test_un_dos_qui_jure_fait_essayer_un_autre_moteur_sans_bloquer(atelier):
     assert forme["dos"]["repeint"] and os.path.isfile(forme["dos"]["avant"]), "le modèle du moteur est revenu avec lui"
     assert {"squelette", "finition"} <= set(sj["etapes"])
     assert element(atelier, t["resultat"]["cle"])["essais"] == \
-        "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 8/10, Hybride 8/10), essai 1 gardé"
+        "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 8/10, TripoSG + texture projetée 8/10), essai 1 gardé"
+
+
+# Défauts écrits par l'API aux essais du PC du 02/12 (V59 et V68), copiés tels quels avec la marque qu'elle leur
+# avait donnée : de bonnes images et de bonnes formes étaient refusées.
+RENARD_ESSAI_2 = [
+    "[BLOQUANT] Ombre portée bien visible au sol à gauche et sous le renard, alors que le fond doit être blanc uni "
+    "sans ombre ni sol.",
+    "[MINEUR] Sur le flanc et l'épaule, le pelage forme un motif d'écailles ou de plumes qui jure avec le poil "
+    "duveteux du reste du corps.",
+    "[MINEUR] Le fond n'est pas tout à fait uni : un léger dégradé gris et bleuté apparaît vers le bas."]
+FORME_V68 = {
+    "peinture": [
+        "[BLOQUANT] Vue dos : texture baveuse et étirée en stries rouges, roses et vertes, sans rapport avec le pelage "
+        "net de l'avant ; dos incohérent avec l'avant.",
+        "[BLOQUANT] Dos incohérent avec l'avant : la vue dos est bleutée et floue, avec un dos en pointillés, alors "
+        "que la référence montre un dos doré moucheté de gris.",
+        "[BLOQUANT] Couleurs incohérentes avec la référence : le modèle est rosé et beige pâle partout, alors que la "
+        "référence est brun foncé avec des écailles bien marquées."],
+    "mineur": [
+        "[BLOQUANT] Vue dessus : le corps est une forme ovale écrasée, avec la queue réduite à un moignon relevé et la "
+        "tête réduite à un museau étiré ; les proportions sont fausses.",
+        "[BLOQUANT] La vue de dessus est illisible : un volume écrasé et fragmenté, qui ne ressemble plus à une "
+        "chouette.",
+        "[BLOQUANT] Référence : une ombre portée et un sol sont visibles sous l'écureuil, alors que le sujet doit être "
+        "seul, sans sol ni ombre.",
+        "[BLOQUANT] La référence contient un sol, des cailloux, du sable et une ombre portée au lieu du sujet seul sur "
+        "fond uni."],
+    "bloquant": [
+        "[BLOQUANT] Forme déformée et creuse : le profil montre une tête et un corps déchiquetés, avec des trous et "
+        "des morceaux fondus, la queue et l'aile étant mal définies.",
+        "[BLOQUANT] Vue profil : la queue se dédouble, avec un filament vert et blanc flou qui part vers l'arrière, et "
+        "la texture est étirée sur tout le corps."]}
+
+
+def test_une_ombre_ne_refuse_plus_une_image_et_la_peinture_ne_refuse_plus_une_forme(atelier_neuf):
+    """Essais du PC du 02/12. V59 : un renard bon à l'œil était refusé trois fois pour son ombre portée. V68 : trois
+    formes bonnes à l'œil étaient refusées pour leur peinture, pour la vue de dessus ou pour l'image de référence.
+    Les mêmes défauts, avec la marque que l'API leur avait donnée, ne refusent plus rien ; un vrai défaut de forme
+    reste bloquant. Puis, en simulation : une forme jugée mauvaise par le contrôle fait essayer l'autre moteur et
+    porte une alerte, mais la suite est faite (réglage par défaut)."""
+    v = {"fait": True, "ok": False, "note": 5, "defauts": RENARD_ESSAI_2}
+    bon, _, bloquants, inconnus, mineurs, _ = boucle._verdict(v)
+    assert bon and not bloquants and not inconnus and len(mineurs) == 3, "le renard passe à son deuxième essai"
+    assert boucle.gravite("[BLOQUANT] ombre portée et décor de forêt derrière le sujet")[0] == "bloquant"
+    for attendu, defauts in FORME_V68.items():
+        for d in defauts:
+            assert boucle.gravite(d, boucle.MOTS_BLOQUANTS_3D, True)[0] == attendu, d
+    assert boucle.gravite("[PEINTURE] dos délavé", boucle.MOTS_BLOQUANTS_3D, True)[0] == "peinture"
+    assert boucle.gravite("[PEINTURE] dos délavé")[0] == "mineur", "pour une image, cette marque n'existe pas"
+    assert boucle.gravite("[MINEUR] texture baveuse", boucle.MOTS_BLOQUANTS_3D, True)[0] == "mineur"
+    assert "ombre portée sous le sujet" in boucle.GRAVITE and "[PEINTURE]" in boucle.GRAVITE_3D
+    assert "vue de dessus" in boucle.GRAVITE_3D.lower() and "Ne juge pas l'image de référence" in boucle.GRAVITE_3D
+
+    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
+    # La forme reste jugée mauvaise avec les deux moteurs : rien n'est retenu, tout est dit.
+    t = s.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un sanglier, forme simulée ratée"))
+    assert t["etat"] == "fini", t.get("message")
+    sj = sujet_de(t)
+    forme = sj["etapes"]["3d"]
+    assert [(e["ok"], e["refuse"], e["mauvaise"], e["note"]) for e in forme["essais"]] == [(False, False, True, 3)] * 2
+    assert forme["essai_garde"] == 1 and "refusee" not in forme and "attente" not in sj
+    assert forme["a_revoir"].startswith("forme à revoir d'après le contrôle par vision (3/10, 2 essais : pattes arrière")
+    assert {"squelette", "finition"} <= set(sj["etapes"]), "la suite est faite"
+    assert forme["a_revoir"] in t["resultat"]["alertes"] and not t["controle"]["ok"]
+    assert element(s, t["resultat"]["cle"])["essais"].endswith("essai 1 gardé · à revoir")
+    # La peinture seule (l'API la marquait bloquante, avec la vue de dessus et la référence) : pas un défaut de forme.
+    t = s.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un blaireau, peinture simulée ratée"))
+    forme = sujet_de(t)["etapes"]["3d"]
+    essai = forme["essais"][0]
+    assert t["etat"] == "fini" and not essai["refuse"] and not essai["mauvaise"] and not essai["ok"], essai
+    assert len(essai["peinture"]) == 1 and len(essai["mineurs"]) == 2 and len(forme["essais"]) == 2
+    assert forme["a_revoir"].startswith("peinture du modèle à revoir") and "refusee" not in forme
+    # « Repeindre le dos » : la peinture vient de changer, son ancien jugement ne reste pas sur la brique.
+    t2 = s.demander("tout_en_un", **PAGE, reprendre=sujet_de(t)["ident"], etapes=["3d"], dos_seul=True,
+                    dos="toujours", suite=False)
+    assert t2["etat"] == "fini" and "a_revoir" not in sujet_de(t2)["etapes"]["3d"]
+

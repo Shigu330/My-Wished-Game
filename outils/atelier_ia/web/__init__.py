@@ -8,6 +8,7 @@ Sécurité (l'Atelier n'écoute que sur ce PC, mais un site web ouvert dans le n
 - une page d'un autre site ne peut pas non plus charger une adresse de l'Atelier (image, script) : le navigateur
   l'annonce (Sec-Fetch-Site), et l'Atelier refuse.
 Les scripts et la ligne de commande n'envoient pas d'en-tête Origin : ils passent."""
+import asyncio
 import json
 import os
 import time
@@ -57,6 +58,18 @@ class Garde:
             if origine.netloc.lower() != (entetes.get("host") or "").lower():
                 refus = "origine refusée : cette requête ne vient pas d'une page de l'Atelier"
         if refus:
+            # Le corps de la requête est lu avant de répondre (1 Mo et 5 secondes au plus). Sinon la connexion est
+            # fermée avec des données pas lues, et Windows la coupe avant que l'appelant ait lu le refus : il voyait
+            # une connexion interrompue (WinError 10053) au lieu du 403 (vu dans les vérifications GitHub, 02/12).
+            try:
+                lu = 0
+                while lu < 1 << 20:
+                    m = await asyncio.wait_for(receive(), 5)
+                    lu += len(m.get("body") or b"")
+                    if m["type"] != "http.request" or not m.get("more_body"):
+                        break
+            except Exception:
+                pass
             corps = json.dumps({"detail": refus}, ensure_ascii=False).encode("utf-8")
             await send({"type": "http.response.start", "status": 403,
                         "headers": [(b"content-type", b"application/json; charset=utf-8"),

@@ -42,6 +42,15 @@ NOMS_ETAPES = {"prompt": "Prompt", "image": "Image de référence", "3d": "Modè
                "squelette": "Squelette et animations", "finition": "Finition jeu (polygones, LOD, textures)", "sons": "Sons", "icone": "Icône", "carte": "Carte (nom et texte)"}
 
 
+def message_fin(etapes, laissees=()):
+    """Le message de fin d'un travail : les étapes vraiment faites, puis celles que le contrôle a laissées de côté (vu
+    sur le PC le 02/12 : « 5 étape(s) : …, Modèle 3D, Squelette, Finition » pour une image refusée, sans aucune 3D)."""
+    faites = [e for e in etapes if e not in laissees]
+    non = [e for e in etapes if e in laissees]
+    return f"{len(faites)} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in faites) + (
+        " · pas lancée(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in non) if non else "")
+
+
 def _squelette(nature, mouvement, taille):
     """Squelette Quaternius selon la nature, le déplacement et la taille ; '' = aucun (avec la raison)."""
     if nature in ("animal", "elementaire") and mouvement == "quadrupede":
@@ -522,8 +531,11 @@ def faire(t, p):
                 # Le réglage de la demande (« Repeindre le dos » : toujours) vaut pour elle seule ; sinon celui du plan.
                 dos = modele3d.resume_dos(modele3d.peindre_dos(glb, modele3d.image_lue(d, ref), reglage_dos, sujet=sujet))
                 # La forme n'a pas changé : son jugement (essais, refus) reste celui de la brique.
-                fait(e, dict({k: ancien[k] for k in ("essais", "essai_garde", "refusee") if k in ancien},
-                             glb=glb, chaine=nom, modele=modele, dos=dos, alertes=dos["alertes"]))
+                # Le jugement de la peinture, lui, ne vaut plus : elle vient de changer.
+                garder = [k for k in ("essais", "essai_garde", "refusee", "a_revoir") if k in ancien
+                          and not (k == "a_revoir" and not str(ancien[k]).startswith("forme"))]
+                fait(e, dict({k: ancien[k] for k in garder}, glb=glb, chaine=nom, modele=modele, dos=dos,
+                             alertes=dos["alertes"] + ([ancien["a_revoir"]] if "a_revoir" in garder else [])))
             else:
                 # La forme est jugée avant que rien ne se bâtisse dessus (P-129, étape 2b) : mauvaise, elle est
                 # refaite avec un autre moteur 3D ; le meilleur essai est gardé.
@@ -683,4 +695,4 @@ def faire(t, p):
             "cle": "3d:" + ident, "glb": glb, "reference": ref if os.path.exists(ref) else "",
             "sons": [s["fichier"] for s in res["etapes"].get("sons", {}).get("sons", [])],
             "icone": res["etapes"].get("icone", {}).get("icone", "")}, \
-        f"{n} étape(s) : " + ", ".join(NOMS_ETAPES.get(e, e) for e in etapes)
+        message_fin(etapes, laissees)
