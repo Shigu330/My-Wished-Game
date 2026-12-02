@@ -3,7 +3,8 @@ extends SceneTree
 ## liste qui défile) doit rester entièrement visible, quelle que soit la fenêtre et la taille du texte.
 ## Mesure _detail.get_global_rect() contre la zone visible, sur Statistiques, Compétences, Voies et
 ## Équipement, à 1280x720, 1920x1080 et 1280x720 avec taille_texte 130 (content_scale_factor 1,3).
-## Vérifie aussi qu'une ligne de stat et une ligne d'effet spécial ont une infobulle non vide.
+## Vérifie aussi qu'une ligne de stat et une ligne d'effet spécial ont une infobulle non vide, et que les
+## Voies (ouverte et fermée) ont une infobulle riche.
 ## Lancer : godot --headless --path . -s tests/test_cadrage_equipe.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## N'écrit ni la sauvegarde ni options.json (Partie.sans_sauvegarde, emplacement 9, réglages en mémoire).
@@ -152,6 +153,32 @@ func _derouler() -> void:
 		verifier("Ligne d'effet spécial (%s) : infobulle riche non vide, avec le nom de l'effet" % cle_e, tip2 != null and _texte(tip2).contains(nom_e), _texte(tip2) if tip2 else "nulle")
 		if tip2:
 			tip2.free()
+	# Voies (02/12) : infobulle riche d'une Voie ouverte (nom + Maîtrise) et d'une Voie fermée (condition).
+	m._choisir_onglet(m.ONGLETS.find("Voies"))
+	await _attendre(3)
+	var ouverte: Button = null
+	var fermee: Button = null
+	for b in m._contenu.find_children("*", "Button", true, false):
+		var cle := str(b.get_meta("cle", ""))
+		if not cle.begins_with("voie_"):
+			continue
+		var ferme := false
+		for l in b.find_children("*", "Label", true, false):
+			if (l as Label).text.contains("fermée"):
+				ferme = true
+		if ferme and fermee == null:
+			fermee = b
+		elif not ferme and ouverte == null:
+			ouverte = b
+	for paire in [[ouverte, "ouverte", "Maîtrise"], [fermee, "fermée", "Pour l'ouvrir"]]:
+		var bv: Button = paire[0]
+		var nom_v: String = str(m.Voies.voie(str(bv.get_meta("cle")).trim_prefix("voie_")).get("nom", "?")) if bv else "?"
+		var tip3 = bv._make_custom_tooltip("") if bv else null
+		var txt3 := _texte(tip3) if tip3 else ""
+		verifier("Voie %s : infobulle riche avec son nom et « %s »" % [paire[1], paire[2]],
+			tip3 is PanelContainer and txt3.contains(nom_v) and txt3.contains(paire[2]), txt3.left(200))
+		if tip3:
+			tip3.free()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
 

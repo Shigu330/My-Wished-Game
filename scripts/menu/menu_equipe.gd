@@ -2064,6 +2064,14 @@ func _texte_voie(id: String, k: String) -> String:
 	for f in v.get("armes", []) + v.get("armures", []):
 		fam.append(str(Voies.NOMS_FAMILLES.get(f, f)))
 	t += "Porte sans perte : %s\n" % ", ".join(fam)
+	t += _rangs_voie_bb(id, k)
+	return t
+
+
+## Les rangs d'une Voie en BBCode, une ligne par rang : atteints en ivoire, à venir en gris.
+func _rangs_voie_bb(id: String, k: String) -> String:
+	var v := Voies.voie(k)
+	var t := ""
 	var rangs: Array = Voies.regles().get("rangs", [])
 	var r := Voies.rang(id, k)
 	for i in rangs.size():
@@ -2079,8 +2087,49 @@ func _texte_voie(id: String, k: String) -> String:
 			cs.append("passif " + str(Voies.passif(bloc.passif).get("nom", bloc.passif)))
 		var col := Charte.couleur("ivoire") if i <= r else Color("4c5a66")
 		t += "[color=#%s]%s (%d Maîtrise, niv. %d) : %s[/color]\n" % [col.to_html(false), rangs[i].nom, int(rangs[i].maitrise), int(rangs[i].niveau), ", ".join(cs)]
-	return t
+	return t.trim_suffix("
+") + "
+"
 
+
+## Infobulle riche d'une Voie (02/12) : nom et rôle, rang en grand, stats de Voie en colonnes (vert / rouge),
+## Maîtrise, puis ce qu'elle fait, les armes portées sans perte et les rangs atteints / à venir.
+## « cond » : la condition d'ouverture d'une Voie fermée (en tête, en rouge).
+func _infobulle_voie(id: String, k: String, role := "", cond := "") -> Control:
+	var v := Voies.voie(k)
+	var col := Charte.couleur("or_pale") if role == "principale" else (Charte.couleur("cristal") if role == "secondaire" else Charte.couleur("ivoire"))
+	if cond != "":
+		col = Color("8a96a1")
+	var lignes: Array = []
+	for st in v.get("mods", {}):
+		var val := float(v.mods[st])
+		var txt := ("%+d" % int(val)) if st in Combattant.STATS_PLATES else ("%+d %%" % int(round(val * 100.0)))
+		lignes.append([str(Infobulle.NOMS_STATS.get(st, Voies.NOMS_STATS_COURTS.get(st, st))), txt, Color("9ee6b0") if val > 0 else Color("f29a8f")])
+	if cond == "":
+		var suiv := Voies.rang_suivant(id, k)
+		lignes.append(["Maîtrise", ("%d / %d" % [int(Voies.maitrise(id, k)), int(suiv.maitrise)]) if not suiv.is_empty() else "%d (rang max)" % int(Voies.maitrise(id, k)), Charte.couleur("ivoire")])
+	var fam: PackedStringArray = []
+	for f in v.get("armes", []) + v.get("armures", []):
+		fam.append(str(Voies.NOMS_FAMILLES.get(f, f)))
+	var effet := ""
+	if cond != "":
+		effet += "[color=#f29a8f]Pour l'ouvrir : %s[/color]
+" % cond
+	if cond == "" and Voies.en_sommeil(id, k):
+		effet += "[color=#f29a8f]En sommeil : demande l'alignement %s. Maîtrise et rang restent acquis.[/color]
+" % _maj1(str(v.get("condition", {}).get("alignement", "")))
+	effet += str(v.get("desc", "")) + "
+[color=#%s]Porte sans perte : %s[/color]" % [Charte.couleur("brume").to_html(false), ", ".join(fam)]
+	return Infobulle.riche({
+		"titre": str(v.get("nom", k)),
+		"sous_titre": (str(v.get("role", "")) + ((" · Voie " + role) if role != "" else (" · fermée" if cond != "" else ""))).to_upper(),
+		"couleur": col,
+		"icone": Icones.symbole("rang", 26, col),
+		"valeur": "fermée" if cond != "" else Voies.nom_rang(Voies.rang(id, k)),
+		"lignes": lignes,
+		"effet": effet,
+		"note": _rangs_voie_bb(id, k).strip_edges(),
+	})
 
 ## Noms des titres de Défis de Maîtrise gagnés par un héros (defis.json › defis › id › titre).
 func _noms_titres(id: String) -> Array:
@@ -2157,8 +2206,9 @@ func _onglet_voies() -> void:
 			# résumé court à droite (avant : elle chevauchait le nom, « Briseur · fe… »).
 			var cond_txt := str(cond.get("texte", "Pas encore ouverte."))
 			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), "à débloquer (survol)", Charte.couleur("brume"),
-				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)],
+				func(): _detail.text = "[color=#f29a8f]Pour l'ouvrir : %s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)],
 				func(): _detail.text = "[color=#f29a8f]Pour l'ouvrir : %s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)], Icones.symbole("rang", 18, Color("4c5a66")))
+			Infobulle.dynamique(bv, func(): return _infobulle_voie(id, kv, "", cond_txt))
 			bv.set_meta("cle", "voie_" + kv)
 			_contenu.add_child(bv)
 			_contenu.add_child(_chemin_voie(id, kv, true))
@@ -2182,6 +2232,7 @@ func _onglet_voies() -> void:
 			func(): _detail.text = _texte_voie(id, kk),
 			Icones.symbole("rang", 18, col if role != "" else Color("4c5a66")))
 		b.set_meta("cle", "voie_" + kk)
+		Infobulle.dynamique(b, func(): return _infobulle_voie(id, kk, role))
 		b.gui_input.connect(func(ev):
 			var sec: bool = (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) or (
 				ev is InputEventKey and not ev.echo and ev.is_action_pressed("voie_secondaire"))
