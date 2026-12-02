@@ -153,8 +153,7 @@
 			{"nom": "Fer de lance", "os": "RightHand", "forme": {"cone": [0.045, 0.2]}, "couleur": "#8E8A84", "prise": "poing", "le_long": 1.2, "inclinaison": 10, "partie_de": "Lance"}
 		],
 		"arme_masse": [
-			{"nom": "Manche de masse", "os": "RightHand", "forme": {"boite": [0.05, 0.05, 0.6]}, "couleur": "#5A4632", "position": [-0.05, 0.0, 0.16], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
-			{"nom": "Tête de masse", "partie_de": "Manche de masse", "os": "RightHand", "forme": {"sphere": [0.05]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [0.19, 0.1, -0.09], "rotation": [100, 0, 0]}}
+			{"nom": "Masse", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/hammer_C.gltf", "prise_modele": [0.0, 0.05, 0.0], "forme": {"cylindre": [0.03, 0.7]}, "couleur": "#5A4632", "prise": "poing", "le_long": 0.0, "inclinaison": 10, "repos": {"os": "Hips", "prise": "", "position": [0.29, -0.02, -0.1], "rotation": [-12, 0, -12]}}
 		],
 		"arme_dague": [
 			{"nom": "Dague", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/dagger_A.gltf", "objet_echelle": 1.4, "forme": {"boite": [0.012, 0.06, 0.3]}, "couleur": "#C9C6C0", "position": [-0.04, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.17, -0.08, 0.02], "rotation": [0, 0, 8]}},

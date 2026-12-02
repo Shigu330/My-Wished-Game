@@ -3,6 +3,7 @@
 	"planchers": {
 		"test_acces": 61,
 		"test_alignement_competences": 23,
+		"test_aide_combat": 2,
 		"test_alterations": 25,
 		"test_apparence": 36,
 		"test_arrivees": 93,
@@ -29,6 +30,7 @@
 		"test_formation": 11,
 		"test_formation_creatures": 15,
 		"test_formules": 92,
+		"test_ombres_etage": 2,
 		"test_garde_sauvegarde": 8,
 		"test_jetons_ordre": 4,
 		"test_lame_vive": 13,
@@ -46,6 +48,7 @@
 		"test_passifs_ouverts": 14,
 		"test_pnj_places": 122,
 		"test_principale": 42,
+		"test_prise_modele": 4,
 		"test_qualite": 71,
 		"test_recoltes": 37,
 		"test_relief": 200,
@@ -57,6 +60,6 @@
 		"test_sac": 42,
 		"test_scenes_ecouter": 18,
 		"test_troncons": 4,
-		"test_zones_sauvages": 199
+		"test_zones_sauvages": 229
 	}
 }

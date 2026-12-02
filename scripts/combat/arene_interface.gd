@@ -913,10 +913,20 @@ func _fin_apercu_ordre() -> void:
 		_dessiner_ordre(_actif)
 
 
+## État montré par la ligne d'aide (auto, auto interdit, vitesse) : P-33.
+var _aide_etat := ""
+
+
 func _process(_delta: float) -> void:
 	# Le survol a quitté les compétences : la barre reprend l'ordre réel.
 	if _ordre_apercu and _apercu_panneau and not _apercu_panneau.visible:
 		_fin_apercu_ordre()
+	# P-33 : l'aide suit l'état réel, même quand l'auto change sans la touche (arrêt faute de progrès,
+	# gardien arrivé en cours de combat, outil qui le force) ; on ne réécrit le texte que s'il change.
+	var etat := "%s|%s|%d" % [str(_auto), str(_auto_interdit_ici()), _vitesse()]
+	if etat != _aide_etat:
+		_aide_etat = etat
+		_maj_aide()
 
 
 func _maj_ordre(actif) -> void:
