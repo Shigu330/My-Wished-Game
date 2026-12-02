@@ -978,11 +978,16 @@ def test_la_mesure_dit_ce_qui_jure(chaine):
     assert abs(r["camera"]["lacet"] - 105) < 8 and r["camera"]["tangage"] > 15, r["camera"]
 
 
-def test_une_image_de_reference_difficile(chaine, delave):
+def test_une_image_de_reference_difficile(chaine, delave, monkeypatch):
     """L'image de référence n'est pas la texture du modèle : plus sombre qu'elle (ses couleurs sont accordées à
     celles du moteur avant de servir), avec une tache dans un coin (elle ne déplace pas le sujet). Puis toute
-    petite et en 16 bits par couche : ce que l'image montre n'est pas pris pour du côté caché."""
+    petite et en 16 bits par couche : ce que l'image montre n'est pas pris pour du côté caché.
+    Le test garde les couleurs du moteur (`dos_couleurs: "moteur"`) : c'est l'accord de l'image à la texture qu'il
+    vérifie, et son « vrai pelage » est celui du moteur. Par défaut, depuis le lot 16, la texture suit l'image
+    (test_une_texture_pale_partout_est_ramenee_aux_couleurs_de_l_image)."""
     from PIL import Image, ImageDraw
+    from noyau.config import C
+    monkeypatch.setitem(C, "dos_couleurs", "moteur")
     vrai, modele, image = delave
     avant = ecarts(chaine, vrai, modele)
     with Image.open(image) as im:
