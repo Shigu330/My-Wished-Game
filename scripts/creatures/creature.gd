@@ -444,6 +444,20 @@ static func _faces(comps: Array, id_heros: String) -> Array:
 	return comps.map(func(x): return V.face(str(x), id_heros))
 
 
+## Rangée de combat d'une créature (Formation propre aux créatures, demande de jonathan du 02/12) :
+## celle que le joueur a choisie dans le menu Équipe (champ « rangee » de l'état de la créature, gardé
+## dans la sauvegarde), sinon « defaut » (la rangée de son héros, comme avant ce choix).
+## Les anciennes sauvegardes n'ont pas le champ : la créature suit son héros.
+static func rangee(c: Dictionary, defaut := "avant") -> String:
+	var r := str(c.get("rangee", ""))
+	return r if r in ["avant", "arriere"] else defaut
+
+
+## Vrai si le joueur a choisi la rangée de cette créature (sinon elle suit son héros).
+static func rangee_choisie(c: Dictionary) -> bool:
+	return str(c.get("rangee", "")) in ["avant", "arriere"]
+
+
 ## Données de combattant pour l'arène (même format que combattants.json).
 static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dictionary:
 	var a := animal(c.animal)

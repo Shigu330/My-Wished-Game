@@ -40,7 +40,8 @@ func _initialize() -> void:
 	verifier("Aren passé en rangée arrière", str(V.fiche("aren").rangee) == "arriere")
 	# La créature du Pacte se place dans la rangée de son héros (combat : arene_visuels.gd › _creer_equipes).
 	var src := FileAccess.get_file_as_string("res://scripts/combat/arene_visuels.gd")
-	verifier("En combat, la créature prend la rangée de son héros", src.contains('Creature.fiche_combat(Partie.creature(d.id), d.id, d.get("rangee", "avant"))'))
+	# Depuis le 02/12, la créature a sa propre rangée (test_formation_creatures.gd) ; sans choix, celle de son héros.
+	verifier("En combat, la créature prend sa rangée choisie, sinon celle de son héros", src.contains('Creature.fiche_combat(cr_d, d.id, Creature.rangee(cr_d, str(d.get("rangee", "avant"))))'))
 	# Le choix vit dans l'état du héros, donc dans la sauvegarde.
 	var sauve: Dictionary = P.etat_heros("lys").duplicate(true)
 	verifier("Le choix est dans l'état du héros (sauvegardé avec lui)", str(sauve.get("rangee", "")) == "avant")

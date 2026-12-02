@@ -450,11 +450,13 @@ func _relais(sortante, i: int) -> void:
 	ancienne["pv_manquants"] = maxi(0, sortante.pv_max - maxi(1, sortante.pv))
 	Partie.portees[i] = ancienne
 	Partie.etat_heros(maitre).creature = entrante
-	var f := Creature.fiche_combat(entrante, maitre, sortante.rangee)
+	# La créature qui entre prend sa propre rangée si elle en a une, sinon celle de son nouveau héros.
+	var rangee_entree := Creature.rangee(entrante, str(Voies.fiche(maitre).get("rangee", sortante.rangee)))
+	var f := Creature.fiche_combat(entrante, maitre, rangee_entree)
 	f.competences = f.competences.filter(func(x): return COMPETENCES.has(x))
 	var nouv = Combattant.creer(f)
 	nouv.camp = sortante.camp
-	nouv.rangee = sortante.rangee
+	nouv.rangee = rangee_entree
 	nouv.pv = maxi(1, nouv.pv_max - int(entrante.get("pv_manquants", 0)))
 	entrante.erase("pv_manquants")
 	nouv.couleur = Elements.couleur(nouv.element_principal())

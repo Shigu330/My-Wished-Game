@@ -294,6 +294,12 @@ func _carte(e: Dictionary) -> Button:
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	n.name = "Nom"
 	h.add_child(n)
+	# Rangée lisible d'un coup d'œil dans la liste (héros et créatures) : « Av. » ou « Arr. ».
+	var rg := _label("Av." if str(c.rangee) == "avant" else "Arr.", 11, Charte.couleur("cristal") if str(c.rangee) == "avant" else Charte.couleur("brume"), "chiffres")
+	rg.name = "Rangee"
+	rg.tooltip_text = "Rangée avant" if str(c.rangee) == "avant" else "Rangée arrière"
+	rg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(rg)
 	var niv := _label("Niv %d" % e.niveau, 12, Charte.couleur("brume"), "chiffres")
 	niv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(niv)
@@ -367,8 +373,8 @@ func _preparer() -> void:
 		_ordre.append({"cle": id, "nom": str(d.get("nom", id)), "niveau": int(d.get("niveau", 1)), "creature": false, "id_heros": id})
 		var cr := Partie.creature(id)
 		if not cr.is_empty() and not Creature.animal(cr.animal).is_empty():
-			# La créature du Pacte se place dans la rangée de son héros (comme en combat).
-			var fc := Creature.fiche_combat(cr, id, str(d.get("rangee", "avant")))
+			# La créature du Pacte : sa rangée choisie (Formation), sinon celle de son héros (comme en combat).
+			var fc := Creature.fiche_combat(cr, id, Creature.rangee(cr, str(d.get("rangee", "avant"))))
 			var cle: String = "creature_" + str(id)
 			_c[cle] = {"c": Combattant.creer(fc), "base": fc, "modifs": {}, "etat": cr}
 			_ordre.append({"cle": cle, "nom": Creature.nom(cr), "niveau": int(cr.niveau), "creature": true, "id_heros": id})
@@ -378,7 +384,7 @@ func _preparer() -> void:
 		var rc: Dictionary = Partie.portees[i]
 		if rc.is_empty() or Creature.animal(str(rc.get("animal", ""))).is_empty():
 			continue
-		var fr := Creature.fiche_combat(rc, "", Creature.animal(rc.animal).get("rangee", "avant"))
+		var fr := Creature.fiche_combat(rc, "", Creature.rangee(rc, str(Creature.animal(rc.animal).get("rangee", "avant"))))
 		var cle_r := "portee_%d" % i
 		_c[cle_r] = {"c": Combattant.creer(fr), "base": fr, "modifs": {}, "etat": rc}
 		_ordre.append({"cle": cle_r, "nom": Creature.nom(rc), "niveau": int(rc.niveau), "creature": true, "id_heros": "", "portee": i})
@@ -501,6 +507,9 @@ func _maj_portrait() -> void:
 	_portrait.add_child(_label(sous, 14, Charte.couleur("brume")))
 	if not e.creature and not e.has("portee"):
 		_portrait.add_child(_ligne_formation(str(e.cle), str(c.rangee)))
+	elif e.creature and _c[e.cle].has("etat"):
+		# Formation propre aux créatures (demande de jonathan du 02/12) : liée ou portée.
+		_portrait.add_child(_ligne_formation_creature(e, str(c.rangee)))
 	# Titres gagnés aux Défis de Maîtrise.
 	if not e.creature and not e.has("portee"):
 		var noms_t := _noms_titres(str(e.cle))
@@ -724,6 +733,37 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 	return v
 
 
+## Formation propre aux créatures (demande de jonathan du 02/12) : la rangée de la créature, liée ou portée,
+## gardée dans son état (champ « rangee », dans la sauvegarde). Sans choix, elle suit son héros.
+func _ligne_formation_creature(e: Dictionary, rangee: String) -> Control:
+	var etat: Dictionary = _c[e.cle].etat
+	var choisie := Creature.rangee_choisie(etat)
+	var v := VBoxContainer.new()
+	var l := HBoxContainer.new()
+	l.add_theme_constant_override("separation", 6)
+	v.add_child(l)
+	l.add_child(_label("Formation :", 14, Charte.couleur("brume")))
+	for r in [["avant", "Rangée avant"], ["arriere", "Rangée arrière"]]:
+		var b := _bouton_choix(r[1], rangee == r[0], null)
+		b.set_meta("cle", "formation_creature_" + r[0])
+		Infobulle.sur_bouton(b, texte_formation(r[0], true))
+		b.pressed.connect(func():
+			var deja: bool = Creature.rangee_choisie(etat) and str(etat.get("rangee", "")) == r[0]
+			etat["rangee"] = r[0]
+			if deja:
+				return
+			Journal.info("Formation : %s passe en %s." % [Creature.nom(etat), r[1].to_lower()])
+			_rouvrir_sur(str(e.cle)))
+		l.add_child(b)
+	var txt := texte_formation(rangee, true)
+	if not choisie:
+		txt += " Pas encore choisie : %s." % ("elle suit son héros" if not e.has("portee") else "la rangée de son espèce ; en relais, celle du héros qu'elle rejoint")
+	var expl := _label(txt, 13, Charte.couleur("brume"))
+	expl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(expl)
+	return v
+
+
 ## Cadrage (02/12) : un bloc qui défile en hauteur, pour qu'une colonne longue (liste des héros, portrait)
 ## ne donne pas au menu une hauteur minimale plus grande que la fenêtre.
 func _defilement_vertical(contenu: Control) -> ScrollContainer:
@@ -747,10 +787,15 @@ func _ajuster_detail() -> void:
 
 
 ## Effets de la rangée, en clair (mêmes règles que regles.gd et arene_regles.gd).
-static func texte_formation(rangee: String) -> String:
+## « creature » : le même effet, dit pour la créature (elle a sa propre rangée depuis le 02/12).
+static func texte_formation(rangee: String, creature := false) -> String:
+	if creature:
+		if rangee == "arriere":
+			return "Arrière : les coups au corps à corps ne l'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme)."
+		return "Avant : elle protège la rangée arrière des coups au corps à corps, mais tous les coups l'atteignent."
 	if rangee == "arriere":
-		return "Arrière : les coups au corps à corps ne t'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme). Ta créature te suit."
-	return "Avant : tu protèges la rangée arrière des coups au corps à corps, mais tous les coups t'atteignent. Ta créature te suit."
+		return "Arrière : les coups au corps à corps ne t'atteignent pas tant qu'un allié debout tient la rangée avant (sauf allonge : lance, arc, qui frappent à 100 % ou moins selon l'arme). Ta créature a sa propre rangée (sur sa fiche)."
+	return "Avant : tu protèges la rangée arrière des coups au corps à corps, mais tous les coups t'atteignent. Ta créature a sa propre rangée (sur sa fiche)."
 
 
 func _ligne_renommer(e: Dictionary) -> Control:

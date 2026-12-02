@@ -41,7 +41,7 @@ func _menu_relais(c) -> void:
 	for i in Partie.portees.size():
 		var p: Dictionary = Partie.portees[i]
 		var ii: int = i
-		var f := Creature.fiche_combat(p, str(c.maitre), Creature.animal(p.animal).get("rangee", "avant"))
+		var f := Creature.fiche_combat(p, str(c.maitre), Creature.rangee(p, str(Voies.fiche(str(c.maitre)).get("rangee", "avant"))))
 		var pvm := int(f.get("pv_max", 1))
 		var pv := pvm - int(p.get("pv_manquants", 0))
 		var el := str(Creature.elements(p)[0])
