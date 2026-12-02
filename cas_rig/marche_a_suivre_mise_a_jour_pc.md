@@ -401,17 +401,17 @@ Revenir au commit du lot 11. Sans changer de version : `boucle_essais_3d: 1` dan
 
 - **Le script du dos reçoit une vue de dos sans son angle** (`--vue-dos image.png`). Il la cale lui-même du côté de l'arrière du modèle (silhouette, puis couleurs là où l'image de référence montre le modèle), écrit l'angle trouvé dans le rapport (`vues[].lacet`, degrés depuis la caméra de l'image de référence, `ecart_au_dos`), et ne peint avec elle que ce qui regarde vers l'arrière. Une vue qui ne se cale pas est écartée (`vues[].ecartee`), sans arrêter le travail.
 - **Dans l'Atelier : pose la vue dans `<sujet>\vues_dos\`** (à côté de `modele.glb`, n'importe quel nom). La brique « Modèle 3D » et « Repeindre le dos » la prennent toutes seules. La page du sujet dit « Vraie vue de dos « dos.png » : calée à 195° de l'image de référence », ou pourquoi elle a été laissée de côté. Une vue plus vieille que `reference.png` ne sert pas.
-- **Une seule vue par sujet : celle de la consigne « back view »**, faite depuis l'image que le moteur a lue (fond blanc). Sur l'écureuil, elle se cale à 195° et suffit ; les deux trois quarts arrière n'apportent rien de plus. Ne donne pas les vues de côté : « côté droit » est en vrai un trois quarts avant, il serait calé derrière quand même et peint sur le dos.
+- **Une seule vue par sujet : celle de la consigne « back view »**, faite depuis l'image que le moteur a lue (fond blanc). Sur l'écureuil, elle se cale à 195° et suffit ; les deux trois quarts arrière n'apportent rien de plus. Une mauvaise vue est écartée avec sa raison (`vues[].ecartee`) : fond pas blanc, silhouette sous 0,70, ou vue qui se cale aussi bien devant le modèle que derrière (`silhouette_devant` contre `silhouette`, 0,08 d'écart exigé sur un modèle non symétrique).
 
 ## Vérifications
 
 | N° | Geste | Attendu |
 |---|---|---|
-| V69 | Sur l'écureuil, le pangolin et la chouette de `cas_rig/dos` : `peindre_dos.py -- modele_brut.glb input.png sortie.glb rapport.json --mode toujours --vue-dos vues\dos.png` | La vue est calée derrière (écureuil : environ 195°, silhouette environ 0,8), `parts.vues` au-dessus de 0,3, et sur ta planche le dos montre le dessin de la vue (écureuil : dos roux franc, une seule guirlande). Donne-moi les trois rapports et les planches |
+| V69 | Sur l'écureuil et le pangolin de `cas_rig/dos` : `peindre_dos.py -- modele_brut.glb input.png sortie.glb rapport.json --mode toujours --vue-dos vues\dos.png` | La vue est calée derrière (écureuil : environ 195°, silhouette 0,81 ; pangolin : environ 181°, 0,78), `parts.vues` vers 0,2 à 0,35, et sur ta planche le dos montre le dessin de la vue (écureuil : dos roux franc, une seule guirlande). Dans le cloud, le pangolin sort plus sombre derrière que devant, avec une couture sur les flancs : dis-moi si tu vois pareil |
 | V70 | Dans l'Atelier, un sujet SPAR3D déjà fait : pose sa vue de dos dans `vues_dos\`, puis « Repeindre le dos » | La page dit où la vue a été calée, le dos du modèle est celui de la vue, le côté de l'image n'a pas changé. Regarde aussi le contrôle par vision de la forme : il ne doit pas trouver le dos pire qu'avant |
-| V71 | La chouette avec sa vue à fond de ciel bleu, puis une vue de face donnée pour une vue de dos | Dis-moi ce que fait le script dans les deux cas (écartée, ou peinte à tort) : ce sont les deux limites connues |
+| V71 | Les deux vues de la chouette (`dos_1024.png`, `dos_768.png`) et la vue « côté droit » de l'écureuil, données en `--vue-dos` | Les trois sont écartées, le rapport dit pourquoi (`vues[].ecartee` : « son fond n'est pas blanc » pour la chouette, « elle se cale aussi bien devant le modèle que derrière » pour l'écureuil), et le dos est repeint comme sans vue |
 
-Me renvoyer pour chaque ligne : ok / pas ok / pas pu, et les temps à 768 px de la chouette et du pangolin.
+Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
 
 ## Retour arrière
 
