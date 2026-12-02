@@ -5,7 +5,9 @@ extends SceneTree
 ## Lancer (fenêtre, il faut le vrai rendu) : godot --path . -s res://tests/capture_placement_arene.gd -- <dossier de sortie>
 ## Ne touche ni à la sauvegarde ni aux options (Partie.sans_sauvegarde, options en mémoire).
 
-const GROUPES := ["patrouille_imperiale", "garnison_carreau", "garde_poste", "garnison_qg"]
+const GROUPES := ["patrouille_imperiale", "garnison_carreau", "garnison_qg", "legate_morne"]
+## La plus grosse espèce pour les 4 créatures (cas le plus large) si « ours » est donné en 2e argument.
+var ours := false
 
 var P
 var sortie := "user://captures_placement/"
@@ -15,11 +17,14 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	ours = args.size() > 1 and args[1] == "ours"
 	DirAccess.make_dir_recursive_absolute(sortie)
 	var O = load("res://scripts/systeme/options.gd")
 	O.sans_ecriture = true
 	O._lu = true
 	O._valeurs = O.DEFAUTS.duplicate(true)
+	if args.size() > 2 and args[2].contains("x"):
+		O._valeurs["resolution"] = args[2]  # en mémoire seulement : le jeu remet la fenêtre à cette taille
 	P = load("res://scripts/systeme/partie.gd")
 	P.sans_sauvegarde = true
 	P.emplacement = 9
@@ -38,11 +43,20 @@ func _attendre(s: float) -> void:
 
 func _derouler() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	# 3e argument : taille de fenêtre (ex. 1280x800 pour le 16:10).
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 2 and args[2].contains("x"):
+		var t := Vector2i(int(args[2].get_slice("x", 0)), int(args[2].get_slice("x", 1)))
+		DisplayServer.window_set_size(t)
+		root.size = t
+		await _attendre(0.5)
 	var Creature = load("res://scripts/creatures/creature.gd")
 	for g in GROUPES:
 		P.reinitialiser()
 		P.equipe = ["aren", "kael", "lys", "sena"]
 		var betes := {"aren": "renard_roux", "kael": "ours_brun", "lys": "rainette", "sena": "chouette_effraie"}
+		if ours:
+			betes = {"aren": "ours_brun", "kael": "ours_brun", "lys": "ours_brun", "sena": "ours_brun"}
 		for h in betes:
 			var cr: Dictionary = Creature.nouvelle(betes[h])
 			if not cr.is_empty():
@@ -51,7 +65,9 @@ func _derouler() -> void:
 		var arene = load("res://scenes/combat/arene.tscn").instantiate()
 		root.add_child(arene)
 		await _attendre(2.5)
-		root.get_texture().get_image().save_png(sortie + "placement_%s.png" % g)
+		var taille := DisplayServer.window_get_size()
+		root.get_texture().get_image().save_png(sortie + "placement_%s%s_%dx%d.png" % [g, "_ours" if ours else "", taille.x, taille.y])
+		print("PLACEMENT %s : mal cadrés %s" % [g, str(arene.cadrage_libre())])
 		print("PLACEMENT %s : %s" % [g, ", ".join(arene.combattants.map(func(c): return "%s %s" % [c.nom, str((c.noeud as Node3D).position.snapped(Vector3(0.1, 0.1, 0.1))) if c.noeud else "-"]))])
 		arene.queue_free()
 		await _attendre(0.3)

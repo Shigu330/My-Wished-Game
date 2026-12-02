@@ -470,6 +470,74 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 				n.position = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
 
 
+## Cadrage (P-148, suite) : la caméra du combat recule (dans son axe) et se centre sur les combattants jusqu'à
+## ce que chaque corps soit entièrement à l'écran et hors des panneaux de l'interface (bandeau du haut, menu,
+## équipe, fiches), en 16:9 comme en 16:10. Un petit combat garde le cadrage d'avant. Rend le recul appliqué (m).
+const CAMERA_DEFAUT := Vector3(1.0, 9.0, 15.0)
+const VISEE_DEFAUT := Vector3(1.0, 0.3, 0.0)
+
+
+func cadrer_camera() -> float:
+	if _camera == null:
+		return 0.0
+	# L'interface doit avoir pris sa taille (une image) avant qu'on mesure ses panneaux.
+	if is_inside_tree():
+		await get_tree().process_frame
+	var corps: Array = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	if corps.is_empty():
+		return 0.0
+	var mini := Vector2(INF, INF)
+	var maxi := Vector2(-INF, -INF)
+	for c in corps:
+		var p: Vector3 = (c.noeud as Node3D).global_position
+		mini = Vector2(minf(mini.x, p.x), minf(mini.y, p.z))
+		maxi = Vector2(maxf(maxi.x, p.x), maxf(maxi.y, p.z))
+	var visee := Vector3((mini.x + maxi.x) / 2.0, VISEE_DEFAUT.y, (mini.y + maxi.y) / 2.0)
+	# On garde la visée d'avant tant qu'elle suffit : seul le recul change, pas l'angle.
+	var dir := (CAMERA_DEFAUT - VISEE_DEFAUT).normalized()
+	var dist0 := (CAMERA_DEFAUT - VISEE_DEFAUT).length()
+	for k in 41:
+		var cible := VISEE_DEFAUT if k == 0 else visee
+		_camera.position = cible + dir * (dist0 + 0.5 * k)
+		_camera.look_at(cible)
+		if cadrage_libre(corps).is_empty():
+			return 0.5 * k
+	return 20.0
+
+
+## Les corps mal cadrés : hors de l'écran, ou sous un panneau de l'interface. [] si tout est bien vu.
+func cadrage_libre(corps: Array = []) -> Array:
+	if corps.is_empty():
+		corps = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	var ecran := get_viewport().get_visible_rect().grow(-2.0)
+	var panneaux: Array = []
+	for p in find_children("*", "PanelContainer", true, false):
+		var pc := p as PanelContainer
+		if pc.is_visible_in_tree() and pc.size.x > 40.0 and pc.size.y > 30.0 and pc != _fiche_panneau and pc != _apercu_panneau:
+			panneaux.append(pc.get_global_rect().grow(-2.0))
+	var mauvais: Array = []
+	for c in corps:
+		var r := rect_ecran(c.noeud)
+		if not ecran.encloses(r):
+			mauvais.append([c.nom, "hors de l'écran"])
+			continue
+		for pr in panneaux:
+			if (pr as Rect2).intersects(r):
+				mauvais.append([c.nom, "sous un panneau"])
+				break
+	return mauvais
+
+
+## Rectangle à l'écran d'un corps : les 8 coins de sa boîte englobante, projetés par la caméra du combat.
+func rect_ecran(n: Node3D) -> Rect2:
+	var b: AABB = emprise(n)
+	var r := Rect2()
+	for k in 8:
+		var p2: Vector2 = _camera.unproject_position(n.global_transform * b.get_endpoint(k))
+		r = Rect2(p2, Vector2.ZERO) if k == 0 else r.expand(p2)
+	return r
+
+
 ## P-148 : espace laissé entre deux corps voisins (m), et écart minimal par mètre de hauteur du corps de devant
 ## (vu de la caméra du combat, pour qu'il ne passe pas sur celui de derrière).
 const ECART_CORPS := 0.3

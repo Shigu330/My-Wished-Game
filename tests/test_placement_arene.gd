@@ -112,6 +112,9 @@ func _derouler() -> void:
 	verifier("Vu de la caméra du combat, aucun corps n'en cache un autre de son camp (plus d'un tiers)", caches.is_empty(),
 		", ".join(caches.slice(0, 8)) + (" … (%d)" % caches.size() if caches.size() > 8 else ""))
 	verifier("Patrouille impériale : le loup de cendre n'est plus posé sur l'éclaireur", loup_ok)
+	# Cadrage : l'équipe la plus large (4 héros + 4 ours bruns, la plus grosse espèce) contre les plus gros
+	# groupes ; chaque corps entièrement à l'écran et hors des panneaux de l'interface, en 16:9 et en 16:10.
+	await _cadrage_pire_cas()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
 
@@ -130,3 +133,47 @@ func _rect_ecran(arene, n: Node3D) -> Rect2:
 		else:
 			r = r.expand(p2)
 	return r
+
+
+## Les groupes les plus nombreux des 7 étages (plus le combat final).
+func _gros_groupes(groupes: Array) -> Array:
+	var D = load("res://scripts/systeme/donnees.gd")
+	var l: Array = []
+	for g in groupes:
+		if not g[0] in l.map(func(x): return x[0]):
+			l.append([g[0], g[1], (D.entree("groupes", "groupes", g[0]).get("ennemis", []) as Array).size()])
+	l.sort_custom(func(a, b): return int(a[2]) > int(b[2]))
+	var r: Array = l.slice(0, 5)
+	r.append(["legate_morne", 25, 0])
+	return r
+
+
+func _cadrage_pire_cas() -> void:
+	var Creature = load("res://scripts/creatures/creature.gd")
+	var V = load("res://scripts/systeme/voies.gd")
+	var mauvais: PackedStringArray = []
+	var vus := 0
+	for taille in [Vector2i(1280, 720), Vector2i(1280, 800)]:
+		root.size = taille
+		for g in _gros_groupes(_groupes()):
+			P.reinitialiser()
+			P.simulation = true
+			P.equipe = ["aren", "kael", "lys", "sena"]
+			for h in P.equipe:
+				V.etat(h).niveau = int(g[1])
+				var cr: Dictionary = Creature.nouvelle("ours_brun")
+				if not cr.is_empty():
+					P.etat_heros(h).creature = cr
+			P.combat_groupe = str(g[0])
+			P.combat_graine = 1
+			var arene = load("res://scenes/combat/arene.tscn").instantiate()
+			root.add_child(arene)
+			var recul: float = await arene.cadrer_camera()
+			vus += 1
+			for m in arene.cadrage_libre():
+				mauvais.append("%s %dx%d : %s %s (recul %s m)" % [g[0], taille.x, taille.y, m[0], m[1], str(recul)])
+			arene.free()
+			await process_frame
+	root.size = Vector2i(1280, 720)
+	verifier("Cadrage : équipe de 8 contre les plus gros groupes (%d cas, 16:9 et 16:10), chaque corps entier à l'écran, hors des panneaux" % vus,
+		vus >= 10 and mauvais.is_empty(), ", ".join(mauvais.slice(0, 6)))
