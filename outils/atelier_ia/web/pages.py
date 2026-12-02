@@ -123,6 +123,7 @@ def page_tout_en_un(ident: str, projet: str = ""):
                     "briques": {k: _sans_modele_range(_urls(v)) for k, v in et.items()},
                     "versions": {k: [_sans_modele_range(_urls(x)) for x in v] for k, v in r.get("versions", {}).items()},
                     "archive": (et.get("3d") or {}).get("archivee"),
+                    "attente": r.get("attente") or {},
                     "avis": {c.split("#", 1)[1]: v for c, v in projets.validation(p).items() if c.startswith(f"3d:{ident}#")},
                     "squelettes": modele3d.SQUELETTES, "source": r.get("source", "")}
     return _page("tout_en_un.html").replace("/*DONNEES*/null", _json_dans_page(donnees_page))

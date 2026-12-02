@@ -97,9 +97,10 @@ def test_chaque_resultat_porte_son_verdict(atelier):
     assert atelier.appel("GET", "/api/controles")[cles[2]]["images"] == [
         "reference.png", "face.png", "dos.png", "profil.png", "dessus.png"]
     apres = atelier.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]
-    # Cinq contrôles pour quatre résultats : le Tout-en-un fait aussi regarder son image de référence AVANT la 3D
-    # (boucle « contrôler, corriger, recontrôler », P-129), en plus du contrôle de son modèle fini.
-    assert apres["appels"] == avant + 5 and apres["depense"] > 0, "chaque contrôle est compté dans l'enveloppe"
+    # Six contrôles pour quatre résultats : le Tout-en-un fait aussi regarder son image de référence AVANT la 3D,
+    # puis sa forme 3D AVANT le squelette (boucle « contrôler, corriger, recontrôler », P-129), en plus du contrôle
+    # de son modèle fini.
+    assert apres["appels"] == avant + 6 and apres["depense"] > 0, "chaque contrôle est compté dans l'enveloppe"
     # Le journal des crédits simulés reste dans le dossier d'essai, jamais dans le dépôt ni dans le vrai mois.
     assert os.path.isdir(os.path.join(atelier.projets, "credits_simulation"))
 
@@ -602,12 +603,16 @@ def test_le_controle_juge_selon_le_projet(atelier_neuf, tmp_path):
     # Un sol n'a pas de fond blanc ; un modèle 3D est montré avec sa référence, qui doit être sans sol ni décor.
     _, texte = texte_du_controle("sol", description="mousse")
     assert jeu not in texte and "coutures" in texte
-    # Deux regards pour un Tout-en-un : son image de référence avant la 3D (P-129), puis son modèle fini (le dernier).
-    _, texte = texte_du_controle("tout_en_un", 2, projet="essais_libres", criteres=LOUP)
-    assert "image de référence d'un sujet" in trace_llama(s)[-2]["texte"] and autre in trace_llama(s)[-2]["texte"]
+    # Trois regards pour un Tout-en-un : son image de référence avant la 3D, sa forme 3D avant le squelette (P-129),
+    # puis son modèle fini (le dernier).
+    _, texte = texte_du_controle("tout_en_un", 3, projet="essais_libres", criteres=LOUP)
+    assert "image de référence d'un sujet" in trace_llama(s)[-3]["texte"] and autre in trace_llama(s)[-3]["texte"]
+    forme = trace_llama(s)[-2]
+    assert "forme 3D d'un sujet" in forme["texte"] and autre in forme["texte"] and "[BLOQUANT]" in forme["texte"]
+    assert [os.path.basename(f) for f in forme["images"]] == ["reference.png", "face.png", "dos.png", "profil.png", "dessus.png"]
     assert "un sol ou un décor dans la référence est un défaut à signaler" in texte and autre in texte
     assert "sujet du jeu" not in texte.split("Contexte : ")[1], "hors du jeu, le sujet n'est pas « un sujet du jeu »"
-    _, texte = texte_du_controle("tout_en_un", 2, criteres=LOUP)
+    _, texte = texte_du_controle("tout_en_un", 3, criteres=LOUP)
     assert "modèle 3D d'un sujet du jeu" in texte and autre not in texte
 
 
@@ -708,16 +713,16 @@ def test_un_verdict_paye_n_est_pas_ecrase(atelier_neuf):
     t = attendre_vision(s, s.reussir("tout_en_un", criteres=LOUP)["id"])
     cle, ident = t["controle"]["vision"]["cle"], t["resultat"]["cle"][3:]
     appels = lambda: s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"]
-    # Deux contrôles payés pour un sujet neuf : son image de référence avant la 3D (boucle « contrôler, corriger,
-    # recontrôler », P-129), puis son modèle fini. Avant P-129 il n'y en avait qu'un.
-    assert appels() == 2
+    # Trois contrôles payés pour un sujet neuf : son image de référence avant la 3D, sa forme 3D avant le squelette
+    # (boucle « contrôler, corriger, recontrôler », P-129), puis son modèle fini. Avant P-129 il n'y en avait qu'un.
+    assert appels() == 3
     # Nouveau regard demandé : payé une fois, et la demande d'origine porte le nouveau verdict.
     v = s.clic("/api/controles", {"cle": cle})
-    assert v["fait"] and v["demande"] == "" and appels() == 3
+    assert v["fait"] and v["demande"] == "" and appels() == 4
     assert s.appel("GET", f"/api/demandes/{t['id']}")["controle"]["vision"]["demande"] == ""
     # Ce nouveau regard range la même empreinte que le contrôle automatique : refaire les sons ne repaie pas.
     attendre_vision(s, s.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)["id"])
-    assert appels() == 3
+    assert appels() == 4
     # Réglage désactivé : ni un passage suivant ni le bouton n'effacent la note déjà payée.
     regler(s, controle="desactive")
     t2 = s.reussir("tout_en_un", reprendre=ident, etapes=["sons"], suite=False)
@@ -726,7 +731,7 @@ def test_un_verdict_paye_n_est_pas_ecrase(atelier_neuf):
     assert element(s, cle)["vision"]["fait"] and element(s, cle)["vision_resume"] == "8/10"
     v = s.clic("/api/controles", {"cle": cle})
     assert v["fait"] and v["note"] == 8 and v["dernier_essai"]["cause"] == "desactive"
-    assert element(s, cle)["vision_resume"] == "8/10" and appels() == 3
+    assert element(s, cle)["vision_resume"] == "8/10" and appels() == 4
     # L'origine « Atelier » reste réservée, aussi par la route « Tout-en-un depuis un élément ».
     r = s.appel("POST", "/api/tout_en_un/depuis", {"cle": cle, "etapes": ["sons"], "origine": "Atelier"})
     assert s.attendre(r["id"])["origine"] == "Claude"

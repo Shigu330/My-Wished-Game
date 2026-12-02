@@ -335,10 +335,10 @@ def _contexte(t, images, p=None):
         genre = genre.replace(" d'un sujet du jeu", "")
     return (f"Résultat de l'Atelier IA : {genre}. Images montrées : {noms}."
             + (" La première est l'image de référence, les autres sont des vues du modèle 3D." if "reference" in noms
-               and len(images) > 1 else "") + _dos(noms) + " " + regles_du_projet(p, t["type"], images)).strip()
+               and len(images) > 1 else "") + consigne_dos(noms) + " " + regles_du_projet(p, t["type"], images)).strip()
 
 
-def _dos(noms):
+def consigne_dos(noms):
     """Un modèle fait depuis une seule image de face a un dos inventé par le moteur : le contrôle doit le regarder."""
     if "dos" not in noms.split(", "):
         return ""

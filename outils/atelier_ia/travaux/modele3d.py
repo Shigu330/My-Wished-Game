@@ -143,6 +143,14 @@ def image_lue(d, ref):
     return ""
 
 
+def fichiers_de_la_forme(glb):
+    """Ce qu'un essai de forme pose dans le dossier du sujet et que la suite relit : le modèle, les restes de la
+    peinture du dos, et l'image que le moteur 3D a lue (voir image_lue). La boucle de la forme (travaux/boucle.py)
+    les met de côté avant d'essayer un autre moteur, et remet ceux du meilleur essai."""
+    d = os.path.dirname(glb)
+    return [glb, *restes_du_dos(glb), os.path.join(d, "forme.glb.rgba.png"), os.path.join(d, "spar3d", "0", "input.png")]
+
+
 def mode_dos(valeur):
     """Réglage « dos » d'une demande ou d'un plan : « auto » (repeint si la mesure le dit ; par défaut), « toujours »
     ou « jamais ». « non », « faux », 0, false = jamais."""
