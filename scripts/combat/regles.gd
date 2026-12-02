@@ -172,7 +172,18 @@ static func resoudre(r: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## Explication complète d'une prévision, en BBCode, pour la fiche.
+## Le détail affiché en combat, nombres à la française (« ×1,5 », SUIVI P-139).
 static func detail(a, c, comp: Dictionary, r: Dictionary) -> String:
+	return virgules(_detail_brut(a, c, comp, r))
+
+
+## Les nombres décimaux d'un texte avec une virgule : « ×1.5 » devient « ×1,5 » (les points de phrase restent).
+static func virgules(t: String) -> String:
+	var re := RegEx.create_from_string("(\\d)\\.(\\d)")
+	return re.sub(t, "$1,$2", true)
+
+
+static func _detail_brut(a, c, comp: Dictionary, r: Dictionary) -> String:
 	var t := ""
 	match comp.type:
 		"degats":

@@ -1329,7 +1329,7 @@ func _detail_stat(s: String) -> void:
 	if s == "volonte":
 		t += " Ici : chaque perte réduite de %d %%." % int(round(100.0 - 10000.0 / (100.0 + o.total)))
 	elif s == "defense" or s == "resistance":
-		t += " Ici : dégâts reçus ×%.2f." % (30.0 / (30.0 + o.total))
+		t += " Ici : dégâts reçus ×%s." % ("%.2f" % (30.0 / (30.0 + o.total))).replace(".", ",")
 	var hid := _heros_sel()
 	if _am_possible() and Voies.ameliorable(s):
 		var taille := float(Voies.regles_amelio().get("taille", {}).get(s, 0.0))
@@ -2006,6 +2006,10 @@ func _onglet_voies() -> void:
 			func(): _detail.text = _texte_passif(pp, "Passif de la Voie principale : gratuit, toujours actif."), Icones.symbole("maitrise", 18, Charte.couleur("or_pale")))
 		_contenu.add_child(b)
 	var dispo := Voies.passifs_disponibles(id)
+	# Un passif déjà porté mais plus ouvert (partie d'avant P-138) reste affiché, pour pouvoir le retirer.
+	for p in e.passifs:
+		if not p in dispo:
+			dispo.append(p)
 	if dispo.is_empty():
 		_contenu.add_child(_label("Aucun autre passif ouvert pour l'instant.", 13, Charte.couleur("brume")))
 	for p in dispo:

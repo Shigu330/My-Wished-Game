@@ -195,12 +195,14 @@ static func en_sommeil(id: String, id_voie: String) -> bool:
 	return al != "" and Partie.alignement(id) != al
 
 
-## Passifs qu'on peut équiper (rangs atteints des autres Voies).
+## Passifs qu'on peut équiper (rangs atteints des autres Voies). Une Voie encore fermée à ce héros
+## (Voie avancée sans ses parents ni son Éclat, Voie du Pacte d'un autre alignement) ne donne rien,
+## pas même son passif de Novice (SUIVI P-138 : Lame vive s'équipait dès le niveau 1).
 static func passifs_disponibles(id: String) -> Array:
 	var e := etat(id)
 	var liste: Array = []
 	for k in voies():
-		if k == e.voie:
+		if k == e.voie or not disponible(k, id):
 			continue
 		for p in ouvert(id, k).passifs:
 			liste.append(p)
