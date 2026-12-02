@@ -142,8 +142,26 @@ def _qwen(lightning):
                                  transformer=p.transformer)
         return retouches[cls]
 
+    def rouleau(w, h, g):
+        """Texture répétable dès la génération (02/12) : après chaque pas, l'image latente est décalée d'un bout pris
+        au hasard, en la faisant tourner sur elle-même (ce qui sort d'un côté rentre de l'autre). La couture entre
+        le bord droit et le bord gauche passe ainsi chaque fois ailleurs, au milieu de l'image, où le modèle la
+        répare comme le reste : à la fin, l'image se raccorde d'un bord à l'autre sans fondu ni retouche."""
+        gh, gw = h // 16, w // 16  # grille des jetons (latent 8×, jetons de 2×2)
+        hasard = torch.Generator("cpu").manual_seed(int(g) + 1)
+
+        def pas(pipe, i, t, kw):
+            lat = kw["latents"]
+            b, n, c = lat.shape
+            dy = int(torch.randint(0, gh, (1,), generator=hasard))
+            dx = int(torch.randint(0, gw, (1,), generator=hasard))
+            kw["latents"] = lat.view(b, gh, gw, c).roll((dy, dx), (1, 2)).reshape(b, n, c)
+            return kw
+        return pas
+
     def gen(pr, neg, w, h, g, retouche=None):
-        """`retouche` : {image (PIL), force (0-1), masque (PIL, blanc = à refaire ; facultatif)}."""
+        """`retouche` : {image (PIL), force (0-1), masque (PIL, blanc = à refaire ; facultatif), repetable (bool :
+        texture qui se raccorde d'un bord à l'autre, voir rouleau)}."""
         e, m = encoder(pr)
         kw = dict(prompt_embeds=e.cuda(), prompt_embeds_mask=m.cuda() if m is not None else None,
                   num_inference_steps=pas, true_cfg_scale=1.0, height=h, width=w,
@@ -152,7 +170,9 @@ def _qwen(lightning):
             ne, nm = encoder(neg)
             kw.update(true_cfg_scale=cfg_negatif, negative_prompt_embeds=ne.cuda(),
                       negative_prompt_embeds_mask=nm.cuda() if nm is not None else None)
-        if retouche:
+        if retouche and retouche.get("repetable"):
+            kw.update(callback_on_step_end=rouleau(w, h, g), callback_on_step_end_tensor_inputs=["latents"])
+        if retouche and retouche.get("image") is not None:
             masque = retouche.get("masque")
             kw.update(image=retouche["image"].convert("RGB").resize((w, h)), strength=float(retouche.get("force", 0.6)))
             if masque is not None:

@@ -20,6 +20,8 @@ from noyau.outils import ecrire_infos, horodate, lancer
 VUES = ("dos", "cote_gauche", "cote_droit", "trois_quarts_arriere_gauche", "trois_quarts_arriere_droit")
 SCRIPT = os.path.join("installateurs", "qwen_edit", "vues_dos_rapide.py")
 MODELE = "Qwen-Image-Edit 2511 + LoRA Multiple-Angles (Apache 2.0)"
+VERROU = os.path.join(os.path.dirname(C["local"]), "generation_en_cours.lock")  # celui de vues_dos.py
+# Durée mesurée le 02/12 : environ 24 min par vue en 1024 px (le modèle déborde de la carte de 12 Go).
 
 
 def faire_vues(t, p):
@@ -40,8 +42,14 @@ def faire_vues(t, p):
                 for v in vues:
                     simulation.image(f"vue {v}", 1024, 1024, graine).save(os.path.join(d, v + ".png"))
                 return "simulation"
-            return lancer([python_venv("venv_qwen_edit"), os.path.join(C["local"], SCRIPT), image, d, str(graine)],
-                          3600, env={"VUES_SEULES": ",".join(vues)})[-2000:]
+            try:
+                return lancer([python_venv("venv_qwen_edit"), os.path.join(C["local"], SCRIPT), image, d, str(graine)],
+                              3 * 3600, env={"VUES_SEULES": ",".join(vues)})[-2000:]
+            finally:
+                # Le script pose le verrou des vieux scripts (la file attend tant qu'il existe) ; tué par une
+                # annulation, il ne l'enlève pas (vu le 02/12 : la file est restée bloquée derrière).
+                if os.path.isfile(VERROU):
+                    os.remove(VERROU)
     file.etape(t, "generation", generer)
     faites = [os.path.join(d, v + ".png") for v in vues if os.path.isfile(os.path.join(d, v + ".png"))]
     if not faites:

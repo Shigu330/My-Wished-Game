@@ -182,7 +182,10 @@ def faire_sol(t, p):
     base = file.etape(t, "nom", lambda: os.path.join(p["resultats"], "sols", f"{horodate()}_{q.get('graine', 7)}"))
     os.makedirs(os.path.dirname(base), exist_ok=True)
     m = registre.entree(t["modele"])
-    retouche = m["moteur"] == "qwen" and not simulation.active() and C.get("sol_raccord", "retouche") == "retouche"
+    # Raccord des bords : « rouleau » (Qwen : la texture est répétable dès la génération, voir modeles_images.rouleau),
+    # « retouche » (la croix du milieu redessinée ; essai du 02/12 : une bande lisse et fade, refusée par le contrôle)
+    # ou « fondu » (les autres moteurs, et la simulation).
+    raccord = C.get("sol_raccord", "rouleau") if m["moteur"] == "qwen" and not simulation.active() else "fondu"
 
     def fabriquer(n, consignes, b):
         graine = int(q.get("graine", 7)) + (n - 1) * 7919
@@ -194,13 +197,20 @@ def faire_sol(t, p):
                 # dans le style du jeu, la forme d'ensemble (vue, motif) reste celle de la source.
                 with file.carte("image:" + m["moteur"]), Image.open(q["source"]) as src:
                     IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine, m.get("venv") or "venv_flux",
-                                   retouche={"image": src.convert("RGB"), "force": float(q.get("force", 0.6))}
+                                   retouche={"image": src.convert("RGB"), "force": float(q.get("force", 0.6)), "repetable": True}
                                    ).save(b + "_brut.png")
+            elif raccord == "rouleau":
+                with file.carte("image:" + m["moteur"]):
+                    IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine, m.get("venv") or "venv_flux",
+                                   retouche={"repetable": True}).save(b + "_brut.png")
             else:
                 generer(t["modele"], pr, NEGATIF_SOL, 1024, 1024, graine).save(b + "_brut.png")
             return b + "_brut.png"
         src = file.etape(t, f"image_{n}", brut)
-        if retouche:
+        if raccord == "rouleau":
+            with Image.open(src) as im:
+                _finir_texture(im.convert("RGB").resize((1024, 1024), Image.LANCZOS), b + ".png")
+        elif raccord == "retouche":
             def refaire(img, masque):
                 with file.carte("image:" + m["moteur"]):
                     return IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine,
@@ -218,7 +228,7 @@ def faire_sol(t, p):
     ecrire_infos(base, {"Description": q["description"], "Prompt": prompt, "Version_de": q.get("version_de", ""),
                         "Palette": q.get("palette", ""), "Froid": q.get("froid", False), "Graine": fiche["graine"],
                         "Modele": m["nom"], "Modele_id": t["modele"], "Projet": p["id"],
-                        "Raccord": "retouche" if retouche else "fondu", "Essais": len(fiche["essais"]),
+                        "Raccord": raccord, "Essais": len(fiche["essais"]),
                         "Refusee": fiche.get("refusee", "")})
     r = {"texture": base + ".png", "normale": base + "_normale.png", "apercu_3x3": base + "_3x3.png", "prompt": prompt,
          "essais": fiche["essais"], "garde": fiche["garde"]}
