@@ -311,7 +311,7 @@ def construire(quitter):
 
         # ---------------------------------------------------------- Texture de sol
         with gr.Tab("Texture de sol"):
-            s_modele = gr.Radio(choix_modeles("image"), value="zimage", label="Modèle")
+            s_modele = gr.Radio(choix_modeles("image"), value="qwen_precis", label="Modèle")
             s_desc = gr.Textbox(label="Décris le sol", lines=2, placeholder="Ex. : herbe claire de clairière avec quelques fleurs jaunes")
             s_palette = gr.Dropdown(list(t_image.PALETTES), value=list(t_image.PALETTES)[0], label="Palette (étage)")
             s_froid = gr.Checkbox(label="Version froide")

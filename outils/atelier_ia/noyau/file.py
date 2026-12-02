@@ -123,7 +123,7 @@ def reprendre():
             t.setdefault("controle", None)
             if t["etat"] in ("en attente", "en cours") and t["type"] in TYPE_MODELE and not t["modele"]:
                 try:  # demande d'avant le choix du modèle : le modèle recommandé
-                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "zimage" if t["type"] == "sol" else None)
+                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "qwen_precis" if t["type"] == "sol" else None)
                 except ValueError:
                     pass
             if t["etat"] == "en cours":
@@ -145,7 +145,7 @@ def ajouter(type_, titre, params, projet=None, origine="page", modele=None, comp
         raise ValueError(f"type inconnu : {type_} (types : {', '.join(_executeurs)})")
     p = projets.charger(projet)
     if type_ in TYPE_MODELE:
-        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "zimage"))
+        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "qwen_precis"))
     origine = origine if origine in ORIGINES else "Claude"
     with verrou:
         t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": str(titre or type_)[:90], "projet": p["id"],

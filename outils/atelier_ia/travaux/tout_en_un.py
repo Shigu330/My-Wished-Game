@@ -748,7 +748,7 @@ def faire(t, p):
             pr = plan.get("prompt_icone") or (
                 f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
                 + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
-            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone")), pr, "", 1024, 1024, graine)
+            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone"), pour_icone=True), pr, "", 1024, 1024, graine)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))
             fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})

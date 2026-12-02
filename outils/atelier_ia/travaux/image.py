@@ -91,7 +91,12 @@ def _sans_couture(a, axe):
     (son milieu, continu) ; au milieu, que l'original. Un axe après l'autre : en un seul passage sur les deux axes à
     la fois, les milieux des quatre bords gardaient une couture visible."""
     n = a.shape[axe]
-    poids = np.clip(np.sin(np.pi * (np.arange(n) + 0.5) / n) * 1.6, 0, 1)
+    # 02/12 (jonathan : « pour beaucoup le flou ») : l'ancien fondu (sin × 1,6) superposait deux images sur près de la
+    # moitié de la texture. Maintenant la copie décalée (nette, continue au raccord des bords) fait presque toute la
+    # texture ; l'original ne la remplace que sur une bande étroite autour de la couture du milieu (8 % de la largeur),
+    # avec un fondu de 4 % de chaque côté.
+    x = np.abs(np.arange(n) + 0.5 - n / 2) / n
+    poids = np.clip((0.08 - x) / 0.04, 0, 1)  # 1 = original (bande du milieu), 0 = copie décalée
     poids = poids[None, :, None] if axe == 1 else poids[:, None, None]
     return a * poids + np.roll(a, n // 2, axe) * (1 - poids)
 
@@ -117,10 +122,18 @@ def rendre_repetable(src, dst):
 
 
 def prompt_sol(p, desc, palette, froid):
-    ton = ", slightly cooler and more muted colors" if froid else ", warm muted colors"
+    # 02/12 (jonathan : « la majeure partie n'est pas bonne ») : plus de « muted » (textures beiges et ternes) ; vue du
+    # dessus stricte, grandes formes lisibles, sans ombre ni objet (bloc « sol » du projet).
+    ton = ", slightly cooler colors" if froid else ""
     pal = PALETTES.get(palette, palette or "")
     pal = f", palette of {pal}" if pal else ""
-    return f"a flat patch of {desc.strip()}{pal}{ton}, {projets.prompts(p).get('sol', '')}".rstrip(", ")
+    return f"seamless tileable texture of {desc.strip()}{pal}{ton}, {projets.prompts(p).get('sol', '')}".rstrip(", ")
+
+
+# Négatif des textures (le modèle lent l'utilise) : Qwen dessinait des scènes de jeu en vue isométrique, avec des
+# arbres, des rochers posés et même un personnage (essai du 02/12).
+NEGATIF_SOL = ("isometric view, perspective, horizon, scene, landscape, objects, characters, people, trees, bushes, "
+               "buildings, cast shadows, pixel art, border, frame")
 
 
 def faire_sol(t, p):
@@ -130,7 +143,7 @@ def faire_sol(t, p):
     os.makedirs(os.path.dirname(base), exist_ok=True)
 
     def brut():
-        generer(t["modele"], prompt, "", 1024, 1024, int(q.get("graine", 7))).save(base + "_brut.png")
+        generer(t["modele"], prompt, NEGATIF_SOL, 1024, 1024, int(q.get("graine", 7))).save(base + "_brut.png")
         return base + "_brut.png"
     rendre_repetable(file.etape(t, "image", brut), base + ".png")
     ecrire_infos(base, {"Description": q["description"], "Prompt": prompt, "Version_de": q.get("version_de", ""),

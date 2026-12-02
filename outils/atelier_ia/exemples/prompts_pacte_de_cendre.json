@@ -33,7 +33,7 @@
  "legendaire": "legendary mythical creature, imposing size and presence, majestic noble pose, strong distinctive features attached to the body (wings, horns, manes of flame, crystals), {details_creature}, {style}, highly detailed, {cadrage}, {fond_lumiere}, {qualite}",
  "decor": "{pose_objet}, stylized JRPG 3D game prop, clean material zones with crisp edges, {style}, {fond_lumiere}, {qualite}",
  "objet": "{pose_objet}, small game item, clean material zones with crisp edges, {style}, {fond_lumiere}, {qualite}",
- "sol": "seen from directly above, flat ground texture covering the whole image edge to edge, small details scattered evenly, hand-painted with soft flat brush strokes, stylized anime game art, even soft light",
+ "sol": "flat material swatch filling the entire image edge to edge, viewed straight from above at 90 degrees, orthographic, no perspective, no horizon, no isometric view, no objects, no characters, no trees, flat even lighting, no shadows, hand-painted stylized painterly texture, large simple readable shapes, low fine noise, limited palette, clear saturated soft colors, pattern scaled so that one stone or tile is about half a meter wide",
  "concept": "anime JRPG concept art, hand-painted, underground world inside a buried tower, glowing faceted crystal vault overhead, slate-blue stone with old gold accents, cinematic wide shot, rich detail",
  "portrait": "anime JRPG character portrait, bust, facing the viewer, head and shoulders, clear distinct eyes, clean cel shading, plain flat light grey background",
  "icone": "game inventory icon, single subject centered and large, bold readable silhouette, clean toon shading, plain flat light background",
