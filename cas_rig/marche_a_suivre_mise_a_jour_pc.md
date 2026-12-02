@@ -503,3 +503,38 @@ Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
 ## Retour arrière
 
 Revenir au commit du lot 15, et remettre `nuit_3d\projeter_texture_avant_lot16.py` sur `nuit_3d\projeter_texture.py`. Pour les couleurs seules : `dos_couleurs: "moteur"`.
+
+## Résultats du PC (02/12, installé depuis la branche, commit 07c436b)
+
+V79 ok. V80 ok pour le sens (nouveau défaut noté sous P-124 : la queue du pangolin passe sous le sol). V81 ok sur les mesures, changement à peine visible. V82 pas pu. V83 : la pâleur reste au contrôle par vision (notes 3 à 5). Fichiers : `cas_rig/lot16/` sur `claude/cas-rig`.
+
+# Lot 17 : ce qui n'est pas un animal, et les négations (P-142) (même PR #155, même branche)
+
+À installer après le lot 16. Même marche de mise à jour, puis les prompts du projet, puis `python atelier.py redemarrer`. Rien n'est installé ni téléchargé.
+
+## Ce qui change
+
+- **Nature « élémentaire » ou « plante »** : le Tout-en-un prend les nouveaux modèles de prompt `elementaire` et `plante`, plus celui des animaux. Plus de « muzzle and nose », « fur, feathers or scales », « claws or hooves ». `{pose}` suit le mouvement : Le Mur (bipède) est « standing upright on two legs », plus « on all four legs ». Leurs effets d'élément (`elements_matiere`) ne parlent ni de poils ni de plumes.
+- **Négations retirées de la description** avant l'assemblage : « pelage brun uni sans aucune tache bleue » part en « pelage brun uni », « sans fourrure, sans visage d'animal, sans queue » disparaît. Ce qui était nommé va au prompt négatif (utile seulement avec Qwen normal). `--apercu` montre le prompt et le négatif. Réglage `prompt_negations: "garder"` pour revenir en arrière.
+- **Consignes des essais 2 et 3 en positif** : plus de « no frame, no ground, no cast shadow » ni de « paws ».
+- Les prompts que cela donne pour tes six sujets : `/mnt/project-files/atelier/p142_nouveaux_prompts.txt`.
+
+## À faire sur le PC
+
+1. Copier `nuit_3d\prompts.json` en `nuit_3d\prompts_avant_lot17.json` (sauvegarde). S'il diffère de l'exemple du dépôt d'avant ce lot (`git show bc40fd0:outils/atelier_ia/exemples/prompts_pacte_de_cendre.json`), ne pas écraser : me le dire d'abord.
+2. Copier `outils\atelier_ia\exemples\prompts_pacte_de_cendre.json` (v4) sur `nuit_3d\prompts.json`, et sur `nuit_3d\prompts_origine.json` s'il existe.
+3. `python atelier.py redemarrer`.
+
+## Vérifications
+
+| N° | Geste | Attendu |
+|---|---|---|
+| V84 | `--apercu` du Tout-en-un pour Le Mur, l'Éboulis vivant, la Racine vive, le Cœur-d'Orage et la loutre, avec leurs critères actuels | Les prompts de `p142_nouveaux_prompts.txt` : aucun « sans », « muzzle », « fur », « claws » pour les quatre premiers ; « standing upright on two legs » pour Le Mur ; la loutre garde son modèle d'animal, sans « tache bleue » |
+| V85 | Refaire le prompt et l'image de ces cinq sujets (`--reprendre SUJET --etapes prompt,image`, sans `--suite` : la brique « prompt » garde l'ancien prompt tant qu'elle n'est pas refaite), une à la fois | Regarde chaque image toi-même, puis la note du contrôle : Le Mur en maçonnerie, debout ; l'Éboulis en rochers ; la Racine en bois et racines ; le Cœur-d'Orage en métal ; la loutre sans tache bleue. Me renvoyer les images, les notes et les défauts écrits |
+| V86 | Si un sujet reste un animal : relancer son image avec le modèle Qwen normal (le négatif y est envoyé) | Me dire si le négatif change le résultat, et le temps que cela prend |
+
+Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
+
+## Retour arrière
+
+Remettre `nuit_3d\prompts_avant_lot17.json` sur `nuit_3d\prompts.json`, revenir au commit du lot 16 (bc40fd0), puis `python atelier.py redemarrer`. Pour les négations seules : `prompt_negations: "garder"`.
