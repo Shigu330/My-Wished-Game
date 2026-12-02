@@ -297,6 +297,8 @@ func _carte(e: Dictionary) -> Button:
 	var n := _label(("↳ " if lie else "") + str(e.nom), 14 if e.creature else 17, Charte.couleur("ivoire"), "titre" if not e.creature else "texte")
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.clip_text = true
+	# Un nom trop long finit par « … » au lieu d'être coupé net (« Chouette effrai ») ; il est entier sur la fiche.
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	n.name = "Nom"
 	h.add_child(n)
