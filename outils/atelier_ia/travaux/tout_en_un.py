@@ -227,9 +227,12 @@ def preparer_depuis(p, element, glb, reference="", prompt="", anime=False, sourc
     if reference and os.path.exists(reference):
         shutil.copy(reference, os.path.join(d, "reference.png"))
         etapes["image"] = {"reference": os.path.join(d, "reference.png"), "garde": True}
-    dst = os.path.join(d, "modele_anime.glb" if anime else "modele.glb")
-    shutil.copy(glb, dst)
-    etapes["3d"] = {"glb": dst, "chaine": "existant (" + (source or os.path.basename(glb)) + ")", "garde": True}
+    if glb and os.path.exists(glb):  # sans modèle 3D (image seule, ou rien) : la 3D se fera dans la reprise
+        dst = os.path.join(d, "modele_anime.glb" if anime else "modele.glb")
+        shutil.copy(glb, dst)
+        etapes["3d"] = {"glb": dst, "chaine": "existant (" + (source or os.path.basename(glb)) + ")", "garde": True}
+    else:
+        anime = False
     if anime:
         etapes["squelette"] = {"glb": dst, "squelette": "existant", "garde": True}
         plan["squelette"] = plan.get("squelette") or "existant"

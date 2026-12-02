@@ -85,7 +85,7 @@
       <div id="infos"></div>
       <div id="vision" style="font-size:13.5px;margin:6px 0"></div>
       <details id="bloc-teu"><summary><b>Compléter avec le Tout-en-un</b></summary>
-        <div class="rangee" style="margin:4px 0"><label><input type="radio" name="teu-src" value="nouveau" checked> ce modèle</label>
+        <div class="rangee" style="margin:4px 0"><label><input type="radio" name="teu-src" value="nouveau" checked> cet élément (sans modèle 3D : l'image et la 3D se font)</label>
           <label id="teu-jeu-l"><input type="radio" name="teu-src" value="jeu"> le modèle du jeu (copie)</label></div>
         <div id="teu-etapes" style="font-size:13px"></div>
         <button id="teu-go" class="bv">Lancer les étapes cochées</button>
@@ -339,7 +339,7 @@ function basculerLecture() {
 }
 // ---- Compléter un élément existant avec le Tout-en-un : les étapes faites sont gardées, on coche ce qu'on lance.
 async function preparerTeu() {
-  const x = visibles[courant]; if (!x || !x.glb) return;
+  const x = visibles[courant]; if (!x || x.type === 'audio') return;
   const src = document.querySelector('input[name=teu-src]:checked').value;
   const cle = src === 'jeu' ? 'jeu:' + x.actuel_nom : x.cle;
   $('teu-etapes').textContent = 'Lecture…';
@@ -382,7 +382,7 @@ function ouvrir(i) {
   $('titre').textContent = `${x.titre} — ${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''}`;
   const zn = $('zone-nouveau'), za = $('zone-actuel'); zn.innerHTML = ''; za.innerHTML = ''; $('parties').innerHTML = '';
   animVoulue = null; $('anim-zone').style.display = 'none';
-  $('bloc-teu').open = false; $('bloc-teu').style.display = x.glb ? 'block' : 'none'; $('teu-msg').textContent = '';
+  $('bloc-teu').open = false; $('bloc-teu').style.display = x.type !== 'audio' ? 'block' : 'none'; $('teu-msg').textContent = '';
   $('teu-jeu-l').style.display = x.actuel_nom ? 'inline' : 'none'; document.querySelector('input[name=teu-src][value=nouveau]').checked = true;
   let mvn = null, mva = null;
   if (x.glb) { mvn = vueModele(x.glb, x.anime, x.anime, x.boite, x.orient); zn.appendChild(mvn); }

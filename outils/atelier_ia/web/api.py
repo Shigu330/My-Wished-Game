@@ -456,10 +456,22 @@ def _element(projet, cle):
         if not u:
             raise ValueError(f"modèle du jeu inconnu : {cle[4:]}")
         return {"cle": cle, "titre": cle[4:], "glb": u, "type": "créature", "comparer": cle[4:], "anime": False}
+    # Archives comprises ; un élément SANS modèle 3D (image, concept, sujet à la 3D rangée…) part de son image, ou
+    # de son prompt, ou de rien : le Tout-en-un fait alors l'image et la 3D (jonathan, 02/12).
     el = next((e for e in galerie.elements(projet) if e["cle"] == cle), None)
-    if el is None or not el.get("glb"):
-        raise ValueError(f"élément sans modèle 3D : {cle}")
+    if el is None:
+        raise ValueError(f"élément inconnu de la Galerie : {cle}")
+    if el.get("type") == "audio":
+        raise ValueError(f"un son ne se complète pas avec le Tout-en-un : {cle}")
     return el
+
+
+def _image_de(el):
+    """L'image de départ d'un élément : son image de référence, sinon l'image elle-même (image, concept, portrait)."""
+    ref = galerie.chemin_de(el.get("reference") or "")
+    if not ref and el.get("type") in ("image", "concept", "portrait"):
+        ref = galerie.chemin_de(el.get("extra") or "")
+    return ref if ref and os.path.isfile(ref) else ""
 
 
 def proposition_depuis(projet, cle):
@@ -467,8 +479,8 @@ def proposition_depuis(projet, cle):
     el = _element(projet, cle)
     crit = tout_en_un.criteres_de(el)
     plan = tout_en_un.choisir(crit)
-    faites = ["3d"] + (["image"] if el.get("reference") else []) + (["prompt"] if el.get("prompt") else []) + \
-        (["squelette"] if el.get("anime") else [])
+    faites = (["3d"] if el.get("glb") else []) + (["image"] if _image_de(el) else []) + \
+        (["prompt"] if el.get("prompt") else []) + (["squelette"] if el.get("anime") and el.get("glb") else [])
     manquantes = [e for e in plan["etapes"] if e not in faites]
     return {"element": {k: el.get(k) for k in ("cle", "titre", "type", "glb", "reference", "prompt", "anime")},
             "criteres": crit, "faites": faites, "a_lancer": manquantes, "toutes": list(tout_en_un.ETAPES),
@@ -480,10 +492,17 @@ def lancer_depuis(projet, cle, etapes, criteres=None, origine="Claude"):
     el = _element(p["id"], cle)
     if criteres:
         el = dict(el, titre=criteres.get("description") or el.get("titre"))
-    glb = galerie.chemin_de(el["glb"])
-    ref = galerie.chemin_de(el.get("reference") or "")
-    ident, plan, faites = tout_en_un.preparer_depuis(p, el, glb, ref, el.get("prompt", ""), bool(el.get("anime")),
-                                                     source=cle)
+    glb = galerie.chemin_de(el.get("glb") or "")
+    ref = _image_de(el)
+    ident, plan, faites = tout_en_un.preparer_depuis(p, el, glb, ref, el.get("prompt", ""),
+                                                     bool(el.get("anime") and glb), source=cle)
+    etapes = list(etapes)
+    # Rien à garder pour ces briques : elles se font, même si on ne les a pas cochées (un Tout-en-un donne toujours
+    # un modèle 3D ; sans image, il la fait ; sans image ni prompt, il écrit d'abord le prompt).
+    if "3d" not in faites:
+        etapes += [e for e in ("3d",) + (() if "image" in faites else ("image",))
+                   + (() if "image" in faites or "prompt" in faites else ("prompt",)) if e not in etapes]
+    etapes = [e for e in tout_en_un.ETAPES if e in etapes]
     if criteres:  # critères retouchés dans le formulaire
         def retoucher(r):
             r["plan"]["criteres"].update({k: v for k, v in criteres.items() if v is not None})
@@ -492,7 +511,7 @@ def lancer_depuis(projet, cle, etapes, criteres=None, origine="Claude"):
                 if not (k == "squelette" and r["plan"].get("squelette") == "existant"):
                     r["plan"][k] = nouveau[k]
         modifier_json(os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json"), {}, retoucher)
-    d = creer_demande({"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": list(etapes),
+    d = creer_demande({"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": etapes,
                        "suite": False, "origine": origine,
                        "titre": f"Tout-en-un depuis {cle} : {', '.join(etapes)}"}, origine)
     return {"ident": ident, "id": d["id"], "gardees": faites, "page": f"/tout_en_un/{ident}?projet={p['id']}"}

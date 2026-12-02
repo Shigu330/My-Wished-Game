@@ -89,3 +89,22 @@ def test_date_obligatoire_et_lisible(atelier_neuf):
     assert code == 1 and "--avant" in err
     code, _, err = s.cli("archiver-galerie", "--avant", "hier soir")
     assert code == 1 and "n'est pas une date" in err
+
+
+def test_tout_en_un_depuis_un_element_sans_modele_3d(atelier_neuf):
+    """Bug vu par jonathan (02/12) : « je ne peux pas générer un Tout-en-un s'il n'y a pas de modèle 3D ». Depuis une
+    image de la Galerie (aucun modèle), le Tout-en-un part de cette image et fait la 3D ; la page le propose."""
+    s = atelier_neuf().demarrer()
+    image, cle = faire_image(s, "un hérisson des cendres")
+    prop = s.appel("GET", "/api/tout_en_un/depuis?cle=" + cle)
+    assert "3d" not in prop["faites"] and "image" in prop["faites"] and "3d" in prop["a_lancer"], prop
+    # Même si on ne coche que la fiche, la 3D se fait : il n'y a rien à garder pour elle.
+    r = s.appel("POST", "/api/tout_en_un/depuis", {"cle": cle, "etapes": ["carte"], "origine": "page"})
+    t = s.attendre(r["id"])
+    assert t["etat"] == "fini", t.get("message")
+    with open(t["resultat"]["resultat"], encoding="utf-8") as f:
+        et = json.load(f)["etapes"]
+    assert et["image"]["garde"] and os.path.isfile(et["3d"]["glb"]) and et["carte"]
+    assert os.path.isfile(t["resultat"]["glb"])
+    # La page ne cache plus le bloc « Compléter avec le Tout-en-un » aux éléments sans modèle.
+    assert "x.type !== 'audio' ? 'block'" in s.page("/galerie")
