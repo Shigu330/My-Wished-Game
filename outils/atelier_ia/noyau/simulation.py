@@ -235,11 +235,12 @@ def riguer(glb, squelette, sortie, rapport=None, lacet=None, retourner=False):
 DOS = "dos simulé"  # ces mots dans une description : le faux dos n'est pas cohérent (voir dos())
 
 
-def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
+def dos(glb, image, sortie, rapport, mode="auto", sujet="", vues_dos=()):
     """Fausse mesure du dos : le rapport de peindre_dos.py. Par défaut le dos est cohérent : rien n'est repeint, sauf
     en mode « toujours ». Dans la description du sujet : « dos simulé délavé » (le dos jure avec l'avant, il est
     repeint et cohérent après), « dos simulé tenace » (repeint, il jure encore), « dos simulé illisible » (la mesure
-    ne se fait pas)."""
+    ne se fait pas). `vues_dos` : les vraies vues de dos ; elles sont toutes « calées » plein dos, sauf celles dont
+    le nom de fichier contient « ratee », écartées."""
     import shutil
 
     from .stockage import ecrire_json
@@ -254,12 +255,21 @@ def dos(glb, image, sortie, rapport, mode="auto", sujet=""):
     jure = dict(juste, clarte=0.31, saturation=0.5, incoherent=True, raisons=["dos délavé"])
     avant = jure if DOS + " délavé" in sujet or DOS + " tenace" in sujet else juste
     r.update(fait=True, camera={"lacet": 0.0, "tangage": 0.0, "silhouette": 1.0}, dos_avant=avant, dos_apres=avant)
+    vues = [{"image": v, "cherchee": "derrière", "silhouette": 0.4,
+             "ecartee": "sa silhouette ne ressemble pas à celle du modèle (0.40)"}
+            if "ratee" in os.path.basename(v).lower() else
+            {"image": v, "cherchee": "derrière", "silhouette": 0.9, "lacet": 180.0, "tangage": 0.0, "ecart_au_dos": 0.0}
+            for v in vues_dos or ()]
+    if vues:
+        r["vues"] = vues
     if mode == "toujours" or (mode == "auto" and avant["incoherent"]):
         shutil.copyfile(glb, sortie)
         with open(sortie, "ab") as f:
             f.write(b"\ndos repeint (simulation)")
         r.update(repeint=True, dos_apres=jure if DOS + " tenace" in sujet else juste,
                  parts={"vue": 0.4, "vues": 0.0, "miroir": 0.0, "moteur": 0.2, "recolore": 0.4})
+        if any("ecartee" not in v for v in vues):  # une vraie vue de dos : le côté caché vient d'elle
+            r["parts"] = {"vue": 0.4, "vues": 0.5, "miroir": 0.0, "moteur": 0.1, "recolore": 0.0}
     ecrire_json(rapport, r)
 
 
