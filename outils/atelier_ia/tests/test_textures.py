@@ -153,3 +153,20 @@ def test_l_oeil_eloigne_est_efface_de_l_image_lue(tmp_path, monkeypatch):
     assert a[310, 590][2] > 180, "l'œil proche reste"
     assert os.path.isfile(str(tmp_path / "forme.glb.rgba.avant_yeux.png"))
     assert os.path.isfile(str(tmp_path / "forme.glb.rgba.yeux.json"))
+
+
+def test_l_ombre_au_sol_est_enlevee_de_l_image_lue(tmp_path):
+    """Une ombre grise à demi transparente sous les pieds disparaît ; une patte grise opaque reste."""
+    from PIL import ImageDraw
+    from travaux import modele3d
+    f = str(tmp_path / "forme.glb.rgba.png")
+    im = Image.new("RGBA", (400, 400), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((150, 50, 250, 350), fill=(120, 120, 120, 255))      # le sujet, gris et opaque
+    d.ellipse((100, 345, 300, 375), fill=(60, 60, 60, 110))           # l'ombre au sol, à demi transparente
+    d.rectangle((150, 50, 250, 350), fill=(120, 120, 120, 255))
+    im.save(f)
+    assert modele3d.enlever_ombre(f) > 0
+    with Image.open(f) as apres:
+        a = np.asarray(apres.convert("RGBA"))
+    assert a[365, 120, 3] == 0 and a[300, 200, 3] == 255

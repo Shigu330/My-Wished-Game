@@ -50,7 +50,10 @@ SYSTEME_CONTROLE = (
     "deux paires d'ailes, c'est un défaut grave. De même pour toute créature : la pose doit être "
     "animable, pattes dépliées et séparées du corps et entre elles, queue dégagée du sol ; un membre "
     "collé au corps, replié dessous ou caché (grenouille ramassée, tortue rentrée) est un défaut grave. La tête doit être droite, dans l'axe "
-    "du corps, et la pose symétrique : une tête tournée ou un corps tordu est un défaut grave.\n"
+    "du corps, et la pose symétrique : une tête tournée ou un corps tordu est un défaut grave. Attention à la vue : "
+    "sur une vue de trois quarts, une tête dans l'axe du corps paraît tournée par rapport à la caméra, et c'est "
+    "voulu ; juge la tête par rapport au CORPS (cou tordu, museau qui part vers le côté du corps, regard par-dessus "
+    "l'épaule), jamais par rapport à la caméra.\n"
     "Ne signale que ce que tu vois vraiment. Chaque défaut : une phrase courte en français, avec "
     "l'endroit (quelle vue, quelle partie). note : de 0 à 10, selon ce barème (un modèle de jeu vu "
     "petit à l'écran, pas une illustration ; la note suit le défaut le PLUS GRAVE, pas le nombre de "
@@ -113,7 +116,9 @@ SYSTEME_PROMPT = (
     "You turn a French description of a game asset into a short English subject for an image or "
     "3D generation model. Output only the English subject: concrete visual nouns and adjectives, "
     "comma-separated, at most 60 words, no style words (the caller adds the style), no names of "
-    "other games, studios or artists, no quotes."
+    "other games, studios or artists, no quotes. For an animal or plant, give its exact English species "
+    "name first, then its 2 or 3 most distinctive visual traits so it cannot be taken for a look-alike "
+    "(for example: black kite, dark brown plumage, forked tail, small yellow bill)."
 )
 
 

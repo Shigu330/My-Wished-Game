@@ -107,6 +107,36 @@ def _effacer(*fichiers, sauf=""):
 OEIL_MARGE = 1.8  # l'œil éloigné est effacé jusqu'à tant de fois le rayon donné (paupière et sourcil compris)
 
 
+OMBRE_BAS = 0.15        # l'ombre au sol n'est cherchée que dans le bas du sujet (cette part de sa hauteur)
+OMBRE_ALPHA = 0.65      # … parmi les pixels à demi transparents (le détourage garde souvent l'ombre ainsi)
+OMBRE_SATURATION = 0.12  # … et sans couleur (gris)
+
+
+def enlever_ombre(image):
+    """L'ombre portée au sol que le détourage a gardée sous les pieds (02/12) est rendue transparente avant la
+    projection : sinon elle se peint sur le dessous des pattes. Seulement des pixels gris, à demi transparents, dans
+    le bas du sujet : une patte grise opaque n'est pas touchée. Rend le nombre de pixels effacés."""
+    if not os.path.isfile(image):
+        return 0
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32) / 255
+    al = a[..., 3]
+    ys = np.nonzero(al > 0.5)[0]
+    if not len(ys):
+        return 0
+    bas = ys.max() - (ys.max() - ys.min()) * OMBRE_BAS
+    rgb = a[..., :3]
+    sat = (rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1e-6)
+    Y = np.arange(a.shape[0])[:, None]
+    ombre = (al > 0.01) & (al < OMBRE_ALPHA) & (sat < OMBRE_SATURATION) & (Y > bas)
+    n = int(ombre.sum())
+    if n:
+        a[..., 3] = np.where(ombre, 0.0, al)
+        Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(image)
+    return n
+
+
 def effacer_oeil_eloigne(image):
     """L'œil du côté éloigné d'une image de trois quarts est effacé de l'image que la texture va lire (02/12, loup :
     un « troisième œil » sur le chanfrein). Le modèle 3D n'a pas tout à fait la forme de l'image : cet œil, dessiné
@@ -155,6 +185,7 @@ def _forme(moteur, ref, d):
         out = lancer([python_venv("venv_triposg"), os.path.join(C["local"], "lancer_triposg_lot.py"), lot], 1800)
         if not os.path.exists(brut):
             raise RuntimeError("TripoSG : " + out[-300:])
+        enlever_ombre(brut + ".rgba.png")
         effacer_oeil_eloigne(brut + ".rgba.png")
     if moteur == "triposg":
         out = lancer([C["python_outils"], "-I", os.path.join(C["nuit"], "projeter_texture.py"), brut,
