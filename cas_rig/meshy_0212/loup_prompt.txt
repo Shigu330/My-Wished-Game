@@ -1,0 +1,11 @@
+Image de départ (loup gris), Pacte de Cendre, 02/12
+
+Moteur : Qwen-Image (GGUF Q5_K_M) + LoRA Qwen-Image-Lightning 8 étapes (V2.0), Apache 2.0
+Pas : 8   Guidage (true_cfg_scale) : 1.0   Taille : 1024 x 1024   Graine : 1107656214
+Essai gardé : 1 sur 1
+
+PROMPT (exact, tel qu'envoyé au moteur) :
+loup gris, pelage gris et crème, museau long, full body standing upright on all four legs, legs straight and unfolded, clearly separated from the body and from each other, tail lifted clear of the ground, three-quarter front view from slightly above, neutral calm pose, head straight and aligned with the body, no head turn, no twisting, symmetrical pose, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details
+
+PROMPT NÉGATIF (défini par l'Atelier, mais NON envoyé : le moteur Lightning tourne sans guidage et ne s'en sert pas) :
+blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts, ground, floor, shadow on the ground, scenery, text

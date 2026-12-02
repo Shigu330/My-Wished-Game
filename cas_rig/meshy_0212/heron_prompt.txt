@@ -1,0 +1,11 @@
+Image de départ (héron cendré), Pacte de Cendre, 02/12
+
+Moteur : Qwen-Image (GGUF Q5_K_M) + LoRA Qwen-Image-Lightning 8 étapes (V2.0), Apache 2.0
+Pas : 8   Guidage (true_cfg_scale) : 1.0   Taille : 1024 x 1024   Graine : 1351685571
+Essai gardé : 1 sur 1
+
+PROMPT (exact, tel qu'envoyé au moteur) :
+héron cendré, full body standing on its feet on the ground, exactly one pair of wings spread wide open horizontally and clearly separated from the body, both wings fully visible from tip to tip with empty white space around the wing tips, the whole wingspan well inside the frame, subject small in the frame, strict front view, facing the viewer directly, perfectly symmetrical, head straight and aligned with the body, no head turn, no twisting, symmetrical pose, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, clean readable beak or muzzle, feathers, fur or scales with a clear pattern and exact color zones, clean dark talons or claws, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details
+
+PROMPT NÉGATIF (défini par l'Atelier, mais NON envoyé : le moteur Lightning tourne sans guidage et ne s'en sert pas) :
+blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts, ground, floor, shadow on the ground, scenery, text
