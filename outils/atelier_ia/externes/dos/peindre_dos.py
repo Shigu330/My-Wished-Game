@@ -23,7 +23,7 @@ P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de d
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
-            [--couleurs image|moteur] [--symetrie-min 0.90]
+            [--couleurs image|moteur] [--symetrie-min 0.90] [--masque masque.png]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
@@ -81,9 +81,12 @@ ARRIERE_MIN = 75.0       # --vue-dos : la caméra est à plus de cet angle de l'
 SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux que les autres d'au moins cela pour être crue
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
-SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
+SYMETRIE_MIN = 0.75      # (0,90 avant le 02/12 : le loup, 0,85, perdait son miroir) part de la surface qui retombe sur le modèle une fois passée dans le miroir
+MOITIE_LOIN_ANGLE = 20.0  # image à au moins tant de degrés de l'avant : un point éloigné peut prendre son jumeau
+JUMEAU_ECART = 0.08       # … s'il en diffère de plus que cela (couleurs de 0 à 1), pleinement au double
 # --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
 # seuil ; chaque point lu en miroir est de toute façon vérifié un à un : tolérance, voisin proche, même face).
+MASQUE_IMAGE = argv[argv.index("--masque") + 1] if "--masque" in argv else ""
 if "--symetrie-min" in argv:
     SYMETRIE_MIN = float(argv[argv.index("--symetrie-min") + 1])
 GARDE_FACE = 0.10        # ce qui est tourné vers la caméra de plus que cela (0 : de profil, 1 : de face) est gardé tel quel
@@ -827,6 +830,7 @@ try:
         for dl in np.radians([-6.0, -3.0, 3.0, 6.0] if dt == 0 else [-4.0, 0.0, 4.0]):
             essais.append(essayer_vue(meilleur[3] + dl, meilleur[4] + dt))
     _, ecart_cam, iou, lacet, tangage, vue0 = choisir(essais)
+    masque = charger_image(MASQUE_IMAGE)[..., :3] if MASQUE_IMAGE else None
     rapport["camera"] = {"lacet": round(math.degrees(lacet) % 360, 1), "tangage": round(math.degrees(tangage), 1),
                          "silhouette": round(float(iou), 3), "ecart_couleur": round(ecart_cam, 3),
                          "vues_essayees": len(essais)}
@@ -964,6 +968,16 @@ try:
             c["wm"], c["image_m"] = wm, lire(vue0.rgb, xm, ym)
         else:
             c["wm"], c["image_m"] = np.zeros(len(t)), np.zeros((len(t), 3))
+        c["masque0"] = np.zeros(len(t))
+        if masque is not None:
+            # --masque : ce que l'image montre là ne se pose jamais sur le modèle (l'œil éloigné d'une vue de trois
+            # quarts), ni tel quel, ni en miroir : le point prend le miroir de l'autre côté, ou le fond.
+            def dans_masque(x, y):
+                h_i, w_i = vue0.rgb.shape[:2]
+                return lire(masque, x * masque.shape[1] / w_i, y * masque.shape[0] / h_i)[:, 0]
+            c["masque0"] = np.clip(dans_masque(xs, ys) * 2.0, 0.0, 1.0)
+            if symetrique:
+                c["wm"] = c["wm"] * (1.0 - np.clip(dans_masque(xm, ym) * 2.0, 0.0, 1.0))
         cartes.append(c)
 
     def tout(cle):
@@ -1043,7 +1057,18 @@ try:
         # resterait un point de l'ancienne couleur : il ne garde que ce que son voisinage garde. Le bord d'une
         # vraie plage vue, lui, n'est pas rogné : ce que l'image montre ne change pas.
         autour = lisser(garde, c["dans"])
-        c["garde"] = np.where(autour < 0.3, np.minimum(garde, autour), garde)
+        c["garde"] = np.where(autour < 0.3, np.minimum(garde, autour), garde) * (1.0 - c["masque0"])
+        if symetrique and rapport["avant"]["angle_camera"] >= MOITIE_LOIN_ANGLE:
+            # Image de trois quarts d'un sujet symétrique (02/12, « 3e œil » du loup sur le chanfrein) : l'œil du côté
+            # éloigné, que l'image montre au bord du museau, tombait sur le haut du museau du modèle (sa forme n'est
+            # pas exactement celle de l'image). Un point vu dont le jumeau en miroir est PLUS PRÈS de la caméra, et
+            # dont la couleur lue dans l'image ne ressemble pas à celle de ce jumeau, prend la couleur du jumeau : la
+            # vue de près l'emporte. Là où les deux se ressemblent (le pelage du chanfrein), rien ne change.
+            pm = c["pos"] - 2 * ((c["pos"] @ n_sym) - d_sym)[:, None] * n_sym
+            loin = ((pm - c["pos"]) @ vers_camera > 0).astype(float)
+            ecart = np.abs(c["image0"] - c["image_m"]).mean(1)
+            different = np.clip((ecart - JUMEAU_ECART) / JUMEAU_ECART, 0.0, 1.0)
+            c["garde"] = c["garde"] * (1.0 - loin * different * c["wm"])
         somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
         for v in vues:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])

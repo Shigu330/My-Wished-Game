@@ -104,6 +104,44 @@ def _effacer(*fichiers, sauf=""):
             os.remove(f)
 
 
+OEIL_MARGE = 1.8  # l'œil éloigné est effacé jusqu'à tant de fois le rayon donné (paupière et sourcil compris)
+
+
+def effacer_oeil_eloigne(image):
+    """L'œil du côté éloigné d'une image de trois quarts est effacé de l'image que la texture va lire (02/12, loup :
+    un « troisième œil » sur le chanfrein). Le modèle 3D n'a pas tout à fait la forme de l'image : cet œil, dessiné
+    au bord du museau, tombait sur le haut du museau. L'œil éloigné du modèle est ensuite peint en miroir de l'œil
+    proche (peinture du dos). Les yeux sont repérés par le contrôle par vision (API) ; sans lui, rien ne change.
+    L'image d'origine reste à côté (<nom>.avant_yeux.png) ; le repérage est écrit dans <nom>.yeux.json."""
+    if simulation.active() or not os.path.isfile(image) or vision.reglages()["controle"] == "desactive":
+        return None
+    c = vision.credits()
+    if c is None or not hasattr(c, "reperer_yeux"):
+        return None
+    r = c.reperer_yeux(image)
+    ecrire_json(image[:-4] + ".yeux.json", r)
+    loin = [e for e in (r.get("yeux") or []) if r.get("fait") and e.get("cote") == "eloigne"]
+    if not loin:
+        return r
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32)
+    shutil.copy(image, image[:-4] + ".avant_yeux.png")
+    h, w = a.shape[:2]
+    Y, X = np.mgrid[:h, :w]
+    for e in loin:
+        x, y, rayon = e["x"] * w / 1000, e["y"] * h / 1000, max(2.0, e["rayon"] * w / 1000 * OEIL_MARGE)
+        dist = np.hypot(X - x, Y - y)
+        anneau = (dist > rayon) & (dist < rayon * 1.5) & (a[..., 3] > 127)
+        if not anneau.any():
+            continue
+        couleur = np.median(a[anneau][:, :3], 0)
+        poids = np.clip((rayon * 1.15 - dist) / (rayon * 0.3), 0, 1)[..., None]
+        a[..., :3] = a[..., :3] * (1 - poids) + couleur * poids
+    Image.fromarray(a.astype(np.uint8), "RGBA").save(image)
+    return r
+
+
 def _forme(moteur, ref, d):
     final = os.path.join(d, "modele.glb")
     brut = os.path.join(d, "forme.glb")
@@ -117,6 +155,7 @@ def _forme(moteur, ref, d):
         out = lancer([python_venv("venv_triposg"), os.path.join(C["local"], "lancer_triposg_lot.py"), lot], 1800)
         if not os.path.exists(brut):
             raise RuntimeError("TripoSG : " + out[-300:])
+        effacer_oeil_eloigne(brut + ".rgba.png")
     if moteur == "triposg":
         out = lancer([C["python_outils"], "-I", os.path.join(C["nuit"], "projeter_texture.py"), brut,
                       brut + ".rgba.png", final, "20000", "2048"], 1800)
@@ -510,7 +549,8 @@ def miniature(glb, dossier, lacet=None):
     """Les quatre vues de contrôle (face, dos, profil, dessus) et leur planche. `lacet` (voir lacet_connu) : le sens
     d'un modèle SANS squelette ; sans lui, l'avant est supposé en +Z, ce qui n'est vrai que d'un modèle animé par
     l'Atelier (un SPAR3D brut regarde ailleurs : ses vues « face » et « dos » étaient échangées)."""
-    _effacer(*(os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus", "miniature")))
+    _effacer(*(os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus", "miniature", "tete",
+                                                             "tete_face", "tete_3q_gauche", "tete_3q_droit")))
     with file.processeur():
         if simulation.active():
             simulation.miniature(glb, dossier, lacet)
@@ -525,6 +565,13 @@ def miniature(glb, dossier, lacet=None):
             planche.paste(im.convert("RGB"), ((k % 2) * 320, (k // 2) * 320))
     sortie = os.path.join(dossier, "miniature.png")
     planche.save(sortie)
+    tetes = [os.path.join(dossier, f"tete_{v}.png") for v in ("3q_gauche", "face", "3q_droit")]
+    if all(os.path.exists(v) for v in tetes):  # les trois gros plans de la tête, côte à côte (contrôle des yeux)
+        bande = Image.new("RGB", (960, 320), "white")
+        for k, v in enumerate(tetes):
+            with Image.open(v) as im:
+                bande.paste(im.convert("RGB").resize((320, 320)), (k * 320, 0))
+        bande.save(os.path.join(dossier, "tete.png"))
     return sortie
 
 

@@ -53,4 +53,29 @@ for nom, d in VUES.items():
     cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.render.filepath = f"{sortie}/{nom}.png"
     bpy.ops.render.render(write_still=True)
+# Gros plans de la tête (02/12, « 3e œil » du loup sur le chanfrein : invisible sur les vues entières de 320 px), de
+# face et de trois quarts des deux côtés : le contrôle par vision y compte les yeux. La tête : pour un sujet plus
+# haut que long (bipède), le haut du modèle ; sinon (quadrupède), le bout avant de sa moitié haute.
+avant = (TOURNER @ Vector((0, -1, 0))).normalized()
+P = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
+zmin, zmax = min(p.z for p in P), max(p.z for p in P)
+H = max(zmax - zmin, 1e-6)
+long_ = max(max(p.dot(avant) for p in P) - min(p.dot(avant) for p in P), 1e-6)
+if H >= long_:
+    tete = [p for p in P if p.z > zmax - H * 0.22]
+else:
+    haut = [p for p in P if p.z > zmin + H * 0.5]
+    f_max = max(p.dot(avant) for p in haut)
+    f_min = min(p.dot(avant) for p in haut)
+    tete = [p for p in haut if p.dot(avant) > f_max - (f_max - f_min) * 0.3]
+c = sum(tete, Vector()) / len(tete)
+t = max(max(p.x for p in tete) - min(p.x for p in tete), max(p.y for p in tete) - min(p.y for p in tete),
+        max(p.z for p in tete) - min(p.z for p in tete), 1e-3)
+cam_d.ortho_scale = t * 1.3
+for nom, d in (("tete_face", (0, -1, 0.1)), ("tete_3q_gauche", (0.75, -0.75, 0.1)), ("tete_3q_droit", (-0.75, -0.75, 0.1))):
+    d = (TOURNER @ Vector(d)).normalized()
+    cam.location = c + d * taille * 3
+    cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()
+    sc.render.filepath = f"{sortie}/{nom}.png"
+    bpy.ops.render.render(write_still=True)
 print("MINIATURE OK")

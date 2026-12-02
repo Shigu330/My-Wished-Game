@@ -648,8 +648,11 @@ def carte_occupee():
 class _Carte:
     """Le jeton de la carte graphique. Servi par priorité puis ancienneté ; à priorité égale, on préfère le travail
     qui veut le modèle déjà chargé (moins de rechargements), sans jamais faire passer un travail plus de
-    `PATIENCE` fois devant un plus ancien."""
-    PATIENCE = 8
+    `PATIENCE` fois devant un plus ancien (réglage `carte_patience`). Avec beaucoup de travaux en cours à la fois
+    (`travaux_simultanes`) et une grande patience, un lot d'images fait d'abord tous ses premiers essais avec le
+    moteur rapide, puis ses essais refaits ensemble avec le moteur lent (02/12 : trois sujets menés de front faisaient
+    recharger le modèle, 65 s, à chaque passage de l'un à l'autre)."""
+    PATIENCE = max(1, int(C.get("carte_patience", 8)))
 
     def __init__(self):
         self.cond = threading.Condition()

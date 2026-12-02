@@ -167,3 +167,45 @@ def traduire_prompt(texte_fr: str, categorie: str = "", *, usage: str = "prompts
     arguments = {"texte_fr": texte_fr, "categorie": categorie, "usage": usage}
     return modes.executer("traduire_prompt", usage, mode, arguments,
                           lambda: _traduire_api(texte_fr, categorie, usage, simulation))
+
+
+# ---------------------------------------------------------------- repérage des yeux (02/12)
+
+SCHEMA_YEUX = {
+    "type": "object",
+    "properties": {
+        "yeux": {"type": "array", "items": {"type": "object", "properties": {
+            "x": {"type": "integer"}, "y": {"type": "integer"}, "rayon": {"type": "integer"},
+            "cote": {"type": "string", "enum": ["proche", "eloigne"]}},
+            "required": ["x", "y", "rayon", "cote"], "additionalProperties": False}},
+    },
+    "required": ["yeux"],
+    "additionalProperties": False,
+}
+
+SYSTEME_YEUX = (
+    "On te montre l'image de référence d'une créature (ou d'un personnage) d'un jeu, souvent vue de trois quarts. "
+    "Repère chaque œil visible. Pour chacun : son centre (x, y) en millièmes de la largeur et de la hauteur de "
+    "l'image (0 à 1000, origine en haut à gauche), son rayon en millièmes de la largeur (iris et contour compris, "
+    "un peu large plutôt que trop juste), et son côté : « proche » pour l'œil du côté tourné vers nous, « eloigne » "
+    "pour celui de l'autre côté de la tête (souvent plus petit, à moitié caché derrière le museau ou le nez). "
+    "Vue de face stricte : les deux yeux sont « proche ». Aucun œil visible : liste vide."
+)
+
+
+def reperer_yeux(image: str | Path, *, usage: str = "controle_atelier",
+                 simulation: bool | None = None) -> dict:
+    """Les yeux visibles d'une image de référence : {fait, yeux: [{x, y, rayon, cote}], cout} (millièmes), ou
+    {fait: False, raison}. Sert à ne pas projeter l'œil éloigné d'une vue de trois quarts sur le modèle 3D (le
+    « troisième œil » du loup du 02/12). Ne lève jamais d'exception."""
+    faux = json.dumps({"yeux": [{"x": 400, "y": 300, "rayon": 30, "cote": "proche"}]})
+    try:
+        r = appel.appeler(usage, "Repère les yeux de cette image.", system=SYSTEME_YEUX, images=[Path(image)],
+                          schema=SCHEMA_YEUX, simulation=simulation, simulation_texte=faux, note="yeux")
+    except (noyau.ErreurCredits, ValueError, OSError) as e:
+        return _echec(str(e), _cause(e))
+    try:
+        yeux = json.loads(r.texte)["yeux"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return _echec("Réponse illisible de l'API.", cout=r.cout)
+    return {"fait": True, "yeux": yeux, "cout": r.cout, "modele": r.modele, "simulation": r.simulation}

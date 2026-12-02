@@ -100,3 +100,56 @@ def test_boucle_des_textures(tmp_path, monkeypatch):
                                                           b + ".png"), n)[1]
     fiche = boucle.texture_de_sol(toujours_flou, base + "b", {"id": "pacte_de_cendre"}, "sol:y", "mousse", essais_max=3)
     assert len(fiche["essais"]) == 3 and fiche["refusee"].startswith("texture refusée après 3 essais")
+
+
+def test_un_oeil_en_trop_refuse_la_forme(tmp_path, monkeypatch):
+    """02/12 : « 3e œil » du loup sur le chanfrein. Le contrôle de la forme montre la tête en gros plan et compte
+    les yeux ; un œil en trop est bloquant et refuse la forme, même quand le réglage ne fait pas bloquer la vision."""
+    from noyau import simulation as sim, vision
+    assert "tete" in vision.VUES and vision.MAX_IMAGES >= 6
+    assert "compte les yeux" in boucle.GRAVITE_3D and "œil en trop" in boucle.GRAVITE_3D
+    assert boucle.gravite("[BLOQUANT] œil en trop sur le chanfrein (tete, face)", boucle.MOTS_BLOQUANTS_3D,
+                          forme=True)[0] == "bloquant"
+    plein = str(tmp_path / "plein.glb")
+    sim.ecrire_glb(plein)
+    verdicts = {"oeil": {"fait": True, "ok": False, "note": 3, "fournisseur": "api",
+                         "defauts": ["[BLOQUANT] œil en trop sur le chanfrein, entre les deux yeux (tete)"]},
+                "bon": {"fait": True, "ok": True, "note": 8, "fournisseur": "api", "defauts": []}}
+    monkeypatch.setattr(vision, "reglages", lambda: {"controle": "api", "prompts": "desactive"})
+    monkeypatch.setattr(boucle, "FORME_BLOQUE", "mesures")
+    images = [str(tmp_path / "reference.png"), str(tmp_path / "face.png")]
+    for cas, attendu in (("oeil", True), ("bon", False)):
+        monkeypatch.setattr(vision, "controler", lambda *a, cas=cas, **k: verdicts[cas])
+        f = boucle.juger_forme(None, "3d:x#forme", plein, images, {"alertes": []}, "un loup", 1, 2)
+        assert f["refuse"] is attendu and f["ok"] is (not attendu), (cas, f)
+
+
+def test_l_oeil_eloigne_est_efface_de_l_image_lue(tmp_path, monkeypatch):
+    """L'œil éloigné (repéré par la vision) est effacé de l'image que la texture lit ; l'œil proche reste, et
+    l'image d'origine est gardée à côté."""
+    from noyau import simulation as sim, vision
+    from PIL import ImageDraw
+    from travaux import modele3d
+    f = str(tmp_path / "forme.glb.rgba.png")
+    im = Image.new("RGBA", (1000, 1000), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((100, 100, 900, 900), fill=(128, 128, 128, 255))
+    d.ellipse((290, 290, 310, 310), fill=(40, 90, 220, 255))   # œil éloigné, petit
+    d.ellipse((560, 280, 620, 340), fill=(40, 90, 220, 255))   # œil proche
+    im.save(f)
+
+    class Faux:
+        @staticmethod
+        def reperer_yeux(image):
+            return {"fait": True, "yeux": [{"x": 300, "y": 300, "rayon": 12, "cote": "eloigne"},
+                                           {"x": 590, "y": 310, "rayon": 32, "cote": "proche"}]}
+    monkeypatch.setattr(sim, "active", lambda: False)
+    monkeypatch.setattr(vision, "reglages", lambda: {"controle": "api", "prompts": "desactive"})
+    monkeypatch.setattr(vision, "credits", lambda: Faux)
+    modele3d.effacer_oeil_eloigne(f)
+    with Image.open(f) as apres:
+        a = np.asarray(apres.convert("RGB"), np.int32)
+    assert abs(a[300, 300] - np.array([128, 128, 128])).max() < 10, "l'œil éloigné est effacé"
+    assert a[310, 590][2] > 180, "l'œil proche reste"
+    assert os.path.isfile(str(tmp_path / "forme.glb.rgba.avant_yeux.png"))
+    assert os.path.isfile(str(tmp_path / "forme.glb.rgba.yeux.json"))

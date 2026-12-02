@@ -64,6 +64,12 @@ MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol "
 # (V67, V68) : presque toutes les formes étaient refusées (notes de 2 à 4) pour leur peinture (« dos incohérent »,
 # « texture baveuse »), pour la vue de dessus (« corps écrasé » : vu de dessus, un animal est toujours un ovale) ou
 # pour l'image de référence elle-même. La peinture se refait sans refaire la forme : elle ne bloque plus la suite.
+# 02/12 : jonathan a vu un « troisième œil » sur le chanfrein du loup (l'œil éloigné de l'image de trois quarts,
+# posé sur le museau). Les vues entières de 320 px le cachaient : la vue « tete » montre trois gros plans de la tête.
+YEUX = ("La vue « tete » montre la tête en gros plan (trois quarts gauche, face, trois quarts droit) : compte les "
+        "yeux sur chacune. Une créature a deux yeux (sauf si la description en dit autrement), un de chaque côté de "
+        "la tête. Un œil de plus, même petit, flou ou à moitié (sur le museau, le chanfrein, le front, la joue) est un "
+        "défaut [BLOQUANT] : écris « œil en trop » et où il est.")
 GRAVITE_3D = (
     "Compare le modèle 3D à l'image de référence. Ne juge pas l'image de référence elle-même (son ombre, son décor, "
     "sa pose). La vue de dessus aplatit toujours le sujet : ne signale pas une forme écrasée ou illisible d'après "
@@ -72,7 +78,7 @@ GRAVITE_3D = (
     "fondu dans un autre ; forme écrasée, plate ou creuse vue de face ou de profil ; trou visible). [PEINTURE] : la "
     "forme est bonne mais pas ses couleurs (dos incohérent avec l'avant ; texture baveuse, étirée, floue ou délavée "
     "sur une grande partie du modèle ; couleurs loin de celles de la référence). [MINEUR] : tout le reste (petit "
-    "détail de forme ou de couleur, léger flou, pose).")
+    "détail de forme ou de couleur, léger flou, pose). " + YEUX)
 MOTS_BLOQUANTS_3D = MOTS_BLOQUANTS + ("trou", "écras", "ecras", "aplati", "creuse", "déform", "deform", "dédoubl",
                                       "dedoubl")
 MOTS_PEINTURE = ("texture", "baveu", "étiré", "etire", "incohérent", "incoherent", "couleur", "délav", "delav",
@@ -275,7 +281,9 @@ def juger_forme(p, cle, glb, images, dos, description, essai, maxi, demande=""):
     # elle fait essayer un autre moteur, comme un dos qui jure, mais ne refuse pas la forme, quelle que soit la note
     # (une note basse est alors celle de la peinture).
     mauvaise = bool(bloquants) or (not peintures and not bon)  # la forme elle-même, d'après le contrôle par vision
-    refuse = bool(m["alertes"]) or (mauvaise and FORME_BLOQUE == "vision")
+    # Un œil en trop refuse la forme quel que soit le réglage : il se verrait sur chaque portrait du jeu (02/12).
+    oeil = any(mot in str(d).lower() for d in bloquants + inconnus for mot in ("œil en trop", "oeil en trop"))
+    refuse = bool(m["alertes"]) or oeil or (mauvaise and FORME_BLOQUE == "vision")
     a_revoir = a_revoir + peintures
     return {"ok": not refuse and not mauvaise and not a_revoir, "refuse": refuse, "note": note,
             "defauts": list(m["alertes"]) + bloquants + inconnus + a_revoir + mineurs, "mineurs": mineurs,

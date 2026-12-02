@@ -682,7 +682,8 @@ def faire(t, p):
 
                 def vues(glb, dossier):
                     modele3d.miniature(glb, dossier, modele3d.avant_du_dos(glb))
-                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
+                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES
+                                    if os.path.isfile(os.path.join(dossier, v + ".png"))]
                 rang = etapes.index(e)
                 fait(e, boucle.forme_3d(
                     boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), not sans_boucle),
