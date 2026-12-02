@@ -6,6 +6,7 @@ extends SceneTree
 ## Équipe complète Aren, Kael, Lys, Sena et leurs créatures, au niveau donné. Vitesse ×4 en mémoire.
 ## Écrit <groupe>_<jeu>.txt (déroulé, journal du combat, bilan) et des captures dans le dossier, puis quitte.
 ## Partie de test en mémoire : Partie.sans_sauvegarde, emplacement 9 ; options en mémoire (jamais écrites).
+## Mesures répétées sans fenêtre : --headless, ESSAI_VITESSE=12, ESSAI_SUFFIXE=_1 (pas de captures).
 
 var P
 var sortie := "user://essais/"
@@ -23,6 +24,9 @@ var captures := {}
 var pv_vus := {}
 var notes: PackedStringArray = []
 var fini := false
+var vitesse := 4.0
+var perdu := false
+var derniers_tours := 0
 var phase_vue := -1
 var journal: PackedStringArray = []
 var _precedent: PackedStringArray = []
@@ -55,7 +59,10 @@ func _initialize() -> void:
 		etage = int(args[3])
 		jeu = args[4]
 	DirAccess.make_dir_recursive_absolute(sortie)
-	f = FileAccess.open(sortie + "%s_%s.txt" % [groupe, jeu], FileAccess.WRITE)
+	# ESSAI_SUFFIXE : plusieurs essais du même combat en parallèle (mesures, sans fenêtre) ; ESSAI_VITESSE : vitesse du jeu.
+	f = FileAccess.open(sortie + "%s_%s%s.txt" % [groupe, jeu, OS.get_environment("ESSAI_SUFFIXE")], FileAccess.WRITE)
+	if OS.get_environment("ESSAI_VITESSE") != "":
+		vitesse = float(OS.get_environment("ESSAI_VITESSE"))
 	root.size = Vector2i(1280, 720)
 	var O = load("res://scripts/systeme/options.gd")
 	O.sans_ecriture = true
@@ -100,6 +107,9 @@ func _capture(nom: String) -> void:
 	if captures.has(nom):
 		return
 	captures[nom] = true
+	# Sans fenêtre (--headless, mesures répétées), pas d'image à prendre.
+	if DisplayServer.get_name() == "headless":
+		return
 	root.get_texture().get_image().save_png(sortie + "%s_%s_%s.png" % [groupe, jeu, nom])
 	_ecrire("CAPTURE %s_%s_%s.png" % [groupe, jeu, nom])
 
@@ -182,13 +192,15 @@ func _choisir(c) -> Dictionary:
 				if not s.is_empty():
 					return s
 		"naif":
-			if heros_vrai and g != null and g.vivant():
+			if g != null and g.vivant():
 				var cibles := [g]
-				if "attaque" in c.competences or arene.COMPETENCES.has("attaque"):
+				# Naïf : l'attaque de base si le combattant l'a, sinon sa première compétence de dégâts, toujours sur le gardien.
+				if "attaque" in c.competences:
 					var comp: Dictionary = arene._comp_de(c, "attaque")
 					if g in arene._cibles_valides(c, comp, "ennemis"):
 						return arene._action(c, "attaque", g)
-				var a2 := _meilleur_coup(c, ["attaque"] + c.competences.slice(0, 1), cibles)
+				var premiere: Array = c.competences.filter(func(x): return str(arene.COMPETENCES.get(x, {}).get("type", "")) == "degats").slice(0, 1)
+				var a2 := _meilleur_coup(c, premiere, cibles)
 				if not a2.is_empty():
 					return a2
 		"regle":
@@ -208,22 +220,37 @@ func _choisir(c) -> Dictionary:
 				if id_g.contains("ondoire") and "taillade_saignante" in c.competences and not g.effets.any(func(e): return e.get("saignement", false)):
 					return arene._action(c, "taillade_saignante", g)
 				# Haute-Aile : en Vol, on attend son piqué (défense) ; pendant le piqué, le plus gros coup sur elle.
-				if id_g.contains("haute_aile") and heros_vrai:
+				# Elle seule compte (sa chute finit le combat) ; en Vol, on ne frappe que si le coup a de bonnes chances.
+				if id_g.contains("haute_aile"):
 					if g.has_meta("charge"):
+						# La Fusion (jauge pleine) ne prend pas le tour : on la garde pour le piqué.
+						if heros_vrai and arene._fusion_possible(c):
+							_ecrire("Fusion de %s pendant le piqué" % c.nom)
+							arene._fusionner(c)
 						var a4 := _meilleur_coup(c, c.competences, [g])
 						if not a4.is_empty():
 							return a4
-					elif g.phase == 0 and _ennemis().size() == 1:
-						return arene._action(c, "defendre", c)
+					elif g.phase == 0:
+						var a5 := _meilleur_coup(c, c.competences, [g])
+						var touche := 0.0
+						if not a5.is_empty():
+							touche = float(load("res://scripts/combat/regles.gd").prevoir(c, g, arene.COMPETENCES[a5.competence]).touche)
+						if touche < 50.0:
+							return arene._action(c, "defendre", c)
+						return a5
+					else:
+						var a6 := _meilleur_coup(c, c.competences, [g])
+						if not a6.is_empty():
+							return a6
 	return arene._action_auto(c)
 
 
 func _process(_d):
 	if fini:
 		return false
-	if Engine.time_scale == 1.0:
-		Engine.time_scale = 4.0
-	if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
+	if Engine.time_scale != vitesse:
+		Engine.time_scale = vitesse
+	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 60
 	if t_action > 0 and Time.get_ticks_msec() - t_action > 40000 and arene != null and is_instance_valid(arene) and not arene._fini:
@@ -235,12 +262,20 @@ func _process(_d):
 		_ecrire("ARRÊT : 6 min dépassées")
 		_conclure()
 		return false
-	if arene == null or not is_instance_valid(arene):
+	# Défaite : l'arène se ferme (écran de fin) sans avoir dit « fini » à temps.
+	if arene != null and not is_instance_valid(arene):
+		arene = null
+		_ecrire("L'arène s'est fermée : défaite (équipe à terre)")
+		perdu = true
+		_conclure()
+		return false
+	if arene == null:
 		arene = get_first_node_in_group("arene")
 		if arene == null:
 			return false
 		_ecrire("Arène ouverte")
 	_suivre_journal()
+	derniers_tours = arene._nb_tours
 	if arene._fini:
 		_capture_plus_tard("fin", 30)
 		if captures.has("fin"):
@@ -254,6 +289,11 @@ func _process(_d):
 			_capture_plus_tard("phase%d" % g.phase, 20)
 		if g.has_meta("charge"):
 			_capture_plus_tard("charge", 8)
+		# P-149 : le brame de l'Aînée, quand il part.
+		if not captures.has("_brame") and journal.size() > 0 and "
+".join(journal.slice(maxi(0, journal.size() - 3))).contains("Brame"):
+			_ecrire("Brame vu")
+			_capture_plus_tard("brame", 6)
 	# Coups reçus et K.O. (une fois chacun).
 	for x in arene.combattants:
 		var avant := int(pv_vus.get(x, x.pv))
@@ -326,13 +366,15 @@ func _conclure() -> void:
 	fini = true
 	var gagne := false
 	var bilan := ""
+	if perdu:
+		bilan = "équipe à terre"
 	if arene != null and is_instance_valid(arene):
 		gagne = _ennemis().is_empty()
 		bilan = ", ".join(arene.combattants.map(func(x): return "%s %d/%d (Moral %d)" % [x.nom, x.pv, x.pv_max, int(x.moral)]))
 		f.store_line("\n--- Journal du combat ---")
 		for l in journal:
 			f.store_line(str(l))
-	_ecrire("BILAN %s : %s en %d tours, %.0f s. %s" % [jeu, "VICTOIRE" if gagne else "DÉFAITE ou arrêt", arene._nb_tours if arene else 0,
+	_ecrire("BILAN %s : %s en %d tours, %.0f s. %s" % [jeu, "VICTOIRE" if gagne else ("DÉFAITE" if perdu else "DÉFAITE ou arrêt"), arene._nb_tours if arene else derniers_tours,
 		(Time.get_ticks_msec() - t0) / 1000.0, bilan])
 	f.flush()
 	quit(0)

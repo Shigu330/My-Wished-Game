@@ -575,6 +575,14 @@ func _tour_ennemi(c) -> void:
 	if not c.gardien.is_empty():
 		options = _filtrer_cibles_regles(c, options)
 	var choix := IA.choisir(c, options, rng)
+	# P-149 : « premiere_action » d'une phase (le brame de l'Aînée, annoncé par le texte de phase) : jouée à son
+	# premier tour de la phase, sur la meilleure cible ; ensuite l'IA choisit seule.
+	if not c.gardien.is_empty() and c.has_meta("action_entree"):
+		var id_e := str(c.get_meta("action_entree"))
+		c.remove_meta("action_entree")
+		var forcees := options.filter(func(o): return str(o.id) == id_e)
+		if not forcees.is_empty():
+			choix = forcees[0]
 	if choix.is_empty():
 		await _tour_aleatoire(c)
 		return

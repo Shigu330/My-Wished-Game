@@ -3,7 +3,7 @@ extends SceneTree
 ## combattants.json › gardien › phases › regles, et l'annonce dans le journal du combat.
 ## Ondoire : repousse coupée (saignement, soins réduits, gros dégâts en un tour) ; le Mur : armes très réduites
 ## en Rempart, magie très réduite en Éboulis ; le Molosse : rangée avant seule (Enchaîné), rangée arrière d'abord
-## (libéré) ; Haute-Aile : esquive en Vol, plus d'esquive et dégâts subis +50 % pendant son piqué annoncé ;
+## (libéré) ; Haute-Aile : esquive en Vol, plus d'esquive et dégâts subis ×4 pendant son piqué annoncé (P-152) ;
 ## le Cœur-d'Orage : des tuyaux de l'Empire dès le début, qui le rechargent ; l'Aînée : le brame (Moral de toute
 ## l'équipe), et ses bêtes plus fortes contre une cible au Moral bas. La Mère-Racine est inchangée.
 ## Lancer : godot --headless --path . -s tests/test_gardiens_regles.gd
@@ -150,8 +150,10 @@ func _derouler() -> void:
 		verifier("Haute-Aile, Vol : esquive très haute (%d)" % int(g.stat("esquive")), g.stat("esquive") >= 35.0, str(g.stat("esquive")))
 		g.set_meta("charge", {"id": "serres_tempete", "mult": 1.8, "element": "", "seuil": 1, "cumul": 0})
 		var pique: Dictionary = R.prevoir(h, g, comp)
-		verifier("Haute-Aile, piqué : plus d'esquive (toucher %d %% → %d %%) et +50 %% de dégâts subis" % [int(avant.touche), int(pique.touche)],
-			pique.touche > avant.touche and absf(float(pique.brut) - float(avant.brut) * 1.5) < 1.0, "%s / %s" % [str(avant.brut), str(pique.brut)])
+		# P-152 : le bonus du piqué est lu dans les données (×4 depuis P-152, ×1,5 avant) ; il doit rester fort (au moins ×2).
+		var mult_pique := 1.0 + float(a.regles_gardien(g).get("charge_vulnerable", 0.0))
+		verifier("Haute-Aile, piqué : plus d'esquive (toucher %d %% → %d %%) et dégâts subis ×%.1f" % [int(avant.touche), int(pique.touche), mult_pique],
+			pique.touche > avant.touche and mult_pique >= 2.0 and absf(float(pique.brut) - float(avant.brut) * mult_pique) < 1.0, "%s / %s" % [str(avant.brut), str(pique.brut)])
 		g.remove_meta("charge")
 		# Le vrai déclenchement du piqué : l'annonce s'écrit dans le journal un tour avant.
 		g.set_meta("tours_sans_charge", 99)
@@ -177,6 +179,11 @@ func _derouler() -> void:
 		g.phase = 1
 		a._appliquer_regles(g)
 		verifier("L'Aînée : le brame s'ajoute à ses compétences", "brame" in g.competences, str(g.competences))
+		verifier("P-149 : l'Aînée brame à son premier tour de la phase (« premiere_action »), une fois par phase",
+			str(g.get_meta("action_entree", "")) == "brame", str(g.get_meta("action_entree", "")))
+		g.remove_meta("action_entree")
+		a._appliquer_regles(g)
+		verifier("P-149 : pas de second brame forcé dans la même phase", not g.has_meta("action_entree"))
 		var brame: Dictionary = a.COMPETENCES.get("brame", {})
 		verifier("Le brame fait chuter le Moral de toute l'équipe", int(brame.get("moral", 0)) < 0 and brame.get("zone", false))
 		var bete = load("res://scripts/combat/combattant.gd").creer(load("res://scripts/systeme/donnees.gd").entree("combattants", "combattants", "bete_du_faite"))
@@ -184,6 +191,35 @@ func _derouler() -> void:
 		h.moral = 10.0
 		var bas := _degats(a, bete, h, "physique")
 		verifier("Les bêtes de l'Aînée frappent plus fort une cible au Moral bas (%d → %d)" % [int(normal), int(bas)], bas > normal * 1.3, "%f %f" % [normal, bas])
+		# P-149 : l'IA donne au brame une valeur selon le Moral actuel des cibles (avant : 6 points, jamais choisi).
+		var IA = load("res://scripts/combat/ia.gd")
+		var heros: Array = a.combattants.filter(func(x): return x.camp == "heros" and x.vivant())
+		for x in heros:
+			x.moral = 100.0
+		var opts: Array = a._options_ia(g)
+		var score_de := func(id: String) -> float:
+			var mx := -INF
+			for op in opts:
+				if str(op.id) == id:
+					mx = maxf(mx, IA.score(g, op.comp, op.cible, IA.profil(g), op.get("zone", [])))
+			return mx
+		var plein: float = score_de.call("brame")
+		verifier("P-149 : Moral plein, le brame a une vraie valeur (%d points, avant 6)" % int(plein), plein >= 12.0, str(plein))
+		for x in heros:
+			x.moral = 58.0
+		opts = a._options_ia(g)
+		var seuil: float = score_de.call("brame")
+		var meilleur_autre := -INF
+		for op in opts:
+			if str(op.id) != "brame":
+				meilleur_autre = maxf(meilleur_autre, IA.score(g, op.comp, op.cible, IA.profil(g), op.get("zone", [])))
+		verifier("P-149 : l'équipe juste au-dessus d'Ébranlé, le brame passe devant ses coups (%d contre %d)" % [int(seuil), int(meilleur_autre)], seuil > meilleur_autre, "%f %f" % [seuil, meilleur_autre])
+		for x in heros:
+			x.moral = 10.0
+		opts = a._options_ia(g)
+		verifier("P-149 : l'équipe déjà en Panique, le brame ne vaut plus rien", score_de.call("brame") <= 0.5, str(score_de.call("brame")))
+		for x in heros:
+			x.moral = 100.0
 	else:
 		verifier("L'Aînée : gardien et héros dans l'arène", false)
 	a.free()
