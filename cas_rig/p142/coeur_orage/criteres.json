@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_18-13-53",
+ "demande_serie19": {
+  "titre": "Série 19 : coeur_orage",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "elementaire",
+  "mouvement": "quadrupede",
+  "taille": "grand",
+  "element": "foudre",
+  "etage": "6",
+  "description": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vivante, grand corps de bête à quatre pattes en cuivre ancien riveté et plaques vert-de-gris, poitrail ouvert sur un cœur de cristal bleu-blanc qui pulse d'éclairs, tubes de pompe arrachés qui pendent de ses flancs, tête allongée de métal sans fourrure ni moustaches, aux yeux de foudre, petites nuées d'orage accrochées aux épaules"
+ },
+ "categorie": "creature",
+ "modele_image": "qwen_precis"
+}

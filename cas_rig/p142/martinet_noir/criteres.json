@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_17-37-05_3",
+ "demande_serie19": {
+  "titre": "Série 19 : martinet_noir",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "animal",
+  "mouvement": "volant",
+  "taille": "petit",
+  "element": "vent",
+  "etage": "5",
+  "description": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièrement brun-noir, longues ailes étroites en faucille, petite gorge grisâtre, ventre brun-noir sans blanc, queue courte à peine fourchue, ailes entièrement dans le cadre, sans traînées de vent ni feuilles"
+ },
+ "categorie": "creature",
+ "modele_image": "qwen_precis"
+}

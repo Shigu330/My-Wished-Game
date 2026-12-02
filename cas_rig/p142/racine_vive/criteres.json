@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_17-50-25",
+ "demande_serie19": {
+  "titre": "Série 19 : racine_vive",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "plante",
+  "mouvement": "rampant",
+  "taille": "petit",
+  "element": "flore",
+  "etage": "1",
+  "description": "une racine vive : petite créature végétale faite uniquement de racines tordues entrelacées et d'écorce brune noueuse, corps comme une petite souche, sans écailles, sans peau de reptile, rampe sur quatre grosses radicelles en guise de pattes, petites feuilles vertes sur la tête, deux yeux verts lumineux dans l'écorce"
+ },
+ "categorie": "decor",
+ "modele_image": "qwen_precis"
+}

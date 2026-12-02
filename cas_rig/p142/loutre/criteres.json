@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_18-04-17",
+ "demande_serie19": {
+  "titre": "Série 19 : loutre",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "animal",
+  "mouvement": "quadrupede",
+  "taille": "petit",
+  "element": "",
+  "etage": "2",
+  "description": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps allongé et bas, pelage brun uni sans aucune tache bleue, gorge et ventre crème, queue épaisse et longue, museau à moustaches, pattes palmées"
+ },
+ "categorie": "creature",
+ "modele_image": "qwen_precis"
+}

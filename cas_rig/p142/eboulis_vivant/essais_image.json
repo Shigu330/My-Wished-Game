@@ -1,0 +1,107 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 99988112,
+ "essai_garde": 1,
+ "refusee": "image de référence refusée après 3 essais (Mauvais sujet : on voit une créature mammifère à fourrure (type blaireau ou furet) portant des rochers sur le dos, et non un tas de rochers vivant. ; La tête est un visage d'animal (museau, truffe, oreilles, moustaches) alors que la description demande explicitement un sujet sans visage d'animal. ; )",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 99988112,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre pattes de pierre, sans fourrure, sans visage d'animal, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Mauvais sujet : on voit une créature mammifère à fourrure (type blaireau ou furet) portant des rochers sur le dos, et non un tas de rochers vivant.",
+    "La tête est un visage d'animal (museau, truffe, oreilles, moustaches) alors que la description demande explicitement un sujet sans visage d'animal.",
+    "Le corps est couvert de pelage beige et brun, alors que le sujet doit être sans fourrure et fait de pierre.",
+    "Les pattes sont des pattes d'animal à griffes, avec fourrure et marques de pelage, et non des pattes de pierre.",
+    "L'œil est un œil d'animal de dessin animé, avec iris et pupille, et non un œil de cristal.",
+    "Une ombre portée est visible sous le sujet.",
+    "Une touffe de poils sombres dépasse sur la tête et un plumet de poils à l'arrière, ce qui renforce l'aspect animal."
+   ],
+   "mineurs": [
+    "Une ombre portée est visible sous le sujet.",
+    "Une touffe de poils sombres dépasse sur la tête et un plumet de poils à l'arrière, ce qui renforce l'aspect animal."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 99996031,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre pattes de pierre, sans fourrure, sans visage d'animal, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : c'est un animal à fourrure (genre belette ou blaireau) avec des rochers posés sur le dos, pas un tas de rochers vivant.",
+    "Visage d'animal avec museau, truffe, sourire et oreilles, alors que la description exclut tout visage d'animal.",
+    "Pelage beige et brun bien visible sur le corps et la poitrine, alors que la description demande « sans fourrure ».",
+    "Les pattes sont des pattes d'animal à griffes sombres, pas des pattes de pierre.",
+    "Les yeux sont de grands yeux bleu-vert d'animal, pas des yeux de cristal.",
+    "Ombre portée sous le sujet.",
+    "Petite queue en plumes grises, peu lisible, derrière le corps."
+   ],
+   "mineurs": [
+    "Les pattes sont des pattes d'animal à griffes sombres, pas des pattes de pierre.",
+    "Les yeux sont de grands yeux bleu-vert d'animal, pas des yeux de cristal.",
+    "Ombre portée sous le sujet.",
+    "Petite queue en plumes grises, peu lisible, derrière le corps."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 100003950,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre pattes de pierre, sans fourrure, sans visage d'animal, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : on voit un animal à fourrure (type blaireau ou belette) avec un visage d'animal expressif, alors qu'on demandait un tas de rochers vivant sans fourrure ni visage d'animal.",
+    "Les rochers ne forment que la carapace sur le dos : le corps, la tête et les pattes sont en chair à pelage beige rayé, et non en pierre.",
+    "La tête a un museau, un nez, des oreilles, des petites défenses et un sourire, ce qui est un visage d'animal ; les yeux sont de grands yeux d'anime bleu-vert, pas des yeux de cristal.",
+    "Touffes de fourrure sur la joue et sur la patte avant, contraires à la consigne « sans fourrure ».",
+    "Ombre portée sous le sujet et queue rayée qui dépasse à l'arrière, détails hors de la description.",
+    "Seul un œil est bien visible et l'autre est écrasé sur le bord de la tête, vu de trois quarts."
+   ],
+   "mineurs": [
+    "Touffes de fourrure sur la joue et sur la patte avant, contraires à la consigne « sans fourrure ».",
+    "Ombre portée sous le sujet et queue rayée qui dépasse à l'arrière, détails hors de la description.",
+    "Seul un œil est bien visible et l'autre est écrasé sur le bord de la tête, vu de trois quarts."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  }
+ ]
+}

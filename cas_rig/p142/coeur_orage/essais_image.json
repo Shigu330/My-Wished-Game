@@ -1,0 +1,120 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 729287016,
+ "essai_garde": 2,
+ "refusee": "image de référence refusée après 3 essais (Mauvais sujet : la tête est celle d'un animal à fourrure (raton laveur ou panthère) avec moustaches et poils, alors que la description demande une tête allongée de métal sans fourrure ni moustaches. ; Un tuyau avec une lame ou un objet pointu part du dos, en position incohérente avec la demande ; il)",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 729279097,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vivante, grand corps de bête à quatre pattes en cuivre ancien riveté et plaques vert-de-gris, poitrail ouvert sur un cœur de cristal bleu-blanc qui pulse d'éclairs, tubes de pompe arrachés qui pendent de ses flancs, tête allongée de métal sans fourrure ni moustaches, aux yeux de foudre, petites nuées d'orage accrochées aux épaules, large, lightning element shown on the body only: bright yellow markings (#F0C63A), jagged bolt-shaped stripes, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Mauvais sujet : la tête est celle d'un animal à fourrure (genre loutre ou panthère), alors que la description demande une tête allongée de métal, sans fourrure ni moustaches.",
+    "Un tube ou canon métallique avec une pointe et un nuage de fumée est planté à travers la tête et le cou. Il flotte et traverse le corps, ce qui rend la silhouette illisible pour un modèle 3D.",
+    "La queue est coupée par le bord droit de l'image, le sujet n'est donc pas entier.",
+    "Les yeux sont de simples yeux jaunes d'animal, pas des yeux de foudre.",
+    "Les tubes de pompe arrachés ne pendent pas des flancs : ce sont des câbles enroulés autour du cou et du dos.",
+    "Le nuage d'orage est à l'extrémité du tube, derrière la tête, et non accroché aux épaules. Une petite chaîne pend dans le vide sous lui.",
+    "Les pattes avant sont à des hauteurs différentes et la pose est penchée en avant, avec une patte arrière à moitié cachée.",
+    "Une ombre légère est portée sous le sujet."
+   ],
+   "mineurs": [
+    "Les yeux sont de simples yeux jaunes d'animal, pas des yeux de foudre.",
+    "Les tubes de pompe arrachés ne pendent pas des flancs : ce sont des câbles enroulés autour du cou et du dos.",
+    "Le nuage d'orage est à l'extrémité du tube, derrière la tête, et non accroché aux épaules. Une petite chaîne pend dans le vide sous lui.",
+    "Les pattes avant sont à des hauteurs différentes et la pose est penchée en avant, avec une patte arrière à moitié cachée.",
+    "Une ombre légère est portée sous le sujet."
+   ],
+   "bords": {
+    "hors_fond": 0.017,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.064
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 729287016,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [
+    "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow",
+    "the whole subject fully inside the picture with a wide empty margin around it",
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vivante, grand corps de bête à quatre pattes en cuivre ancien riveté et plaques vert-de-gris, poitrail ouvert sur un cœur de cristal bleu-blanc qui pulse d'éclairs, tubes de pompe arrachés qui pendent de ses flancs, tête allongée de métal sans fourrure ni moustaches, aux yeux de foudre, petites nuées d'orage accrochées aux épaules, large, lightning element shown on the body only: bright yellow markings (#F0C63A), jagged bolt-shaped stripes, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow, the whole subject fully inside the picture with a wide empty margin around it, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la tête est celle d'un animal à fourrure (raton laveur ou panthère) avec moustaches et poils, alors que la description demande une tête allongée de métal sans fourrure ni moustaches.",
+    "Un tuyau avec une lame ou un objet pointu part du dos, en position incohérente avec la demande ; il flotte et ressemble à une arme ou un élément parasite.",
+    "La queue est en fourrure rayée, ce qui jure avec le corps mécanique en cuivre et vert-de-gris.",
+    "Les yeux sont jaunes et animaux, et non des yeux de foudre.",
+    "Les tubes de pompe arrachés qui pendent des flancs sont peu lisibles ; on voit surtout des tuyaux de cuivre enroulés et propres.",
+    "Le nuage d'orage est unique et au-dessus de la nuque, au lieu de petites nuées accrochées aux épaules, et des éclairs flottent près de la tête.",
+    "Une ombre portée légère est visible sous les pattes."
+   ],
+   "mineurs": [
+    "La queue est en fourrure rayée, ce qui jure avec le corps mécanique en cuivre et vert-de-gris.",
+    "Les yeux sont jaunes et animaux, et non des yeux de foudre.",
+    "Les tubes de pompe arrachés qui pendent des flancs sont peu lisibles ; on voit surtout des tuyaux de cuivre enroulés et propres.",
+    "Le nuage d'orage est unique et au-dessus de la nuque, au lieu de petites nuées accrochées aux épaules, et des éclairs flottent près de la tête.",
+    "Une ombre portée légère est visible sous les pattes."
+   ],
+   "bords": {
+    "hors_fond": 0.002,
+    "cotes": {
+     "haut": 0.008,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 729294935,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [
+    "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow",
+    "the whole subject fully inside the picture with a wide empty margin around it",
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vivante, grand corps de bête à quatre pattes en cuivre ancien riveté et plaques vert-de-gris, poitrail ouvert sur un cœur de cristal bleu-blanc qui pulse d'éclairs, tubes de pompe arrachés qui pendent de ses flancs, tête allongée de métal sans fourrure ni moustaches, aux yeux de foudre, petites nuées d'orage accrochées aux épaules, large, lightning element shown on the body only: bright yellow markings (#F0C63A), jagged bolt-shaped stripes, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow, the whole subject fully inside the picture with a wide empty margin around it, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la tête est celle d'un animal vivant (fourrure, moustaches, oreille, yeux jaunes) alors que la description demande une tête allongée de métal, sans fourrure ni moustaches.",
+    "Une queue de fourrure sombre et un bout de fourrure derrière la patte arrière dépassent du corps : la créature n'est pas faite de métal et la silhouette devient difficile à lire pour la 3D.",
+    "Les yeux sont de simples yeux jaunes d'animal, pas des yeux de foudre.",
+    "Les tubes de pompe sont intacts et enroulés, pas arrachés ni pendants.",
+    "Les nuées d'orage sont des nuages de fumée gris, pas vraiment accrochés aux épaules ; un éclair jaune flotte derrière le dos.",
+    "Des touffes de fourrure grise sortent des pattes avant et du genou, ce qui brouille la matière.",
+    "Ombre portée légère sous les pattes."
+   ],
+   "mineurs": [
+    "Une queue de fourrure sombre et un bout de fourrure derrière la patte arrière dépassent du corps : la créature n'est pas faite de métal et la silhouette devient difficile à lire pour la 3D.",
+    "Les yeux sont de simples yeux jaunes d'animal, pas des yeux de foudre.",
+    "Les tubes de pompe sont intacts et enroulés, pas arrachés ni pendants.",
+    "Les nuées d'orage sont des nuages de fumée gris, pas vraiment accrochés aux épaules ; un éclair jaune flotte derrière le dos.",
+    "Des touffes de fourrure grise sortent des pattes avant et du genou, ce qui brouille la matière.",
+    "Ombre portée légère sous les pattes."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  }
+ ]
+}

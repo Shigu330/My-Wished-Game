@@ -1,0 +1,115 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 816713926,
+ "essai_garde": 3,
+ "refusee": "image de référence refusée après 3 essais (Mauvaise espèce : c'est une hirondelle rustique (gorge brun-roux, poitrine blanche, longue queue fourchue) et non un martinet noir entièrement brun-noir. ; Des feuilles flottent autour de l'oiseau (haut, droite, bas, gauche) alors que le sujet doit être seul, sans feuilles.)",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 816698088,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièrement brun-noir, longues ailes étroites en faucille, petite gorge grisâtre, ventre brun-noir sans blanc, queue courte à peine fourchue, ailes entièrement dans le cadre, sans traînées de vent ni feuilles, small, wind element shown on the body only: pale sky-blue markings (#7EC3D6), light swept-back fur or feather tufts, full body standing perched, wings half open and held close to the body, three-quarter front view, both wing tips visible, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, clean readable beak or muzzle, feathers, fur or scales with a clear pattern and exact color zones, clean dark talons or claws, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "bords : cadre ou décor autour du sujet (100 % du tour de l'image n'est pas un fond clair uni)",
+    "Mauvaise espèce : l'oiseau ressemble à une hirondelle rustique (gorge rousse, ventre blanc-bleuté, queue fourchue longue), pas à un martinet noir brun-noir.",
+    "Cadre décoratif sombre autour du fond blanc, alors que l'image doit être sans cadre.",
+    "Feuilles et décor en bordure de l'image (haut, gauche, droite, bas), alors que la demande exclut les feuilles et le décor.",
+    "Gorge rousse et ventre blanc/bleu au lieu d'un plumage entièrement brun-noir.",
+    "Queue longue et profondément fourchue au lieu d'une queue courte à peine fourchue.",
+    "Ailes larges et amples, peu en faucille, et pattes visibles bien développées."
+   ],
+   "mineurs": [
+    "Gorge rousse et ventre blanc/bleu au lieu d'un plumage entièrement brun-noir.",
+    "Queue longue et profondément fourchue au lieu d'une queue courte à peine fourchue.",
+    "Ailes larges et amples, peu en faucille, et pattes visibles bien développées."
+   ],
+   "bords": {
+    "hors_fond": 1.0,
+    "cotes": {
+     "haut": 1.0,
+     "bas": 1.0,
+     "gauche": 1.0,
+     "droite": 1.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 816706007,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow",
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièrement brun-noir, longues ailes étroites en faucille, petite gorge grisâtre, ventre brun-noir sans blanc, queue courte à peine fourchue, ailes entièrement dans le cadre, sans traînées de vent ni feuilles, small, wind element shown on the body only: pale sky-blue markings (#7EC3D6), light swept-back fur or feather tufts, full body standing perched, wings half open and held close to the body, three-quarter front view, both wing tips visible, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, clean readable beak or muzzle, feathers, fur or scales with a clear pattern and exact color zones, clean dark talons or claws, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvaise espèce : c'est une hirondelle rustique (gorge rousse, ventre blanc, queue très fourchue), pas un martinet noir brun-noir uni.",
+    "Des feuilles et des branches floues sont dessinées à droite et à gauche du fond, ce qui est un décor et que la description interdit.",
+    "Ventre blanc, gorge rousse et tache bleue sur le flanc, alors que le martinet est entièrement brun-noir avec une petite gorge grisâtre.",
+    "Queue longue et très fourchue au lieu d'une queue courte à peine fourchue.",
+    "Ailes courtes et larges, pas en faucille longues et étroites ; l'aile de droite est plus claire et brune que celle de gauche, noire.",
+    "Une ombre portée ou un reflet bleuté marque le sol en bas de l'image.",
+    "La pointe de l'aile gauche touche presque le bord du cadre en haut à gauche."
+   ],
+   "mineurs": [
+    "Ventre blanc, gorge rousse et tache bleue sur le flanc, alors que le martinet est entièrement brun-noir avec une petite gorge grisâtre.",
+    "Queue longue et très fourchue au lieu d'une queue courte à peine fourchue.",
+    "Ailes courtes et larges, pas en faucille longues et étroites ; l'aile de droite est plus claire et brune que celle de gauche, noire.",
+    "Une ombre portée ou un reflet bleuté marque le sol en bas de l'image.",
+    "La pointe de l'aile gauche touche presque le bord du cadre en haut à gauche."
+   ],
+   "bords": {
+    "hors_fond": 0.019,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.013,
+     "droite": 0.06
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 816713926,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [
+    "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow",
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+    "sharp clean details, clean shapes"
+   ],
+   "prompt_envoye": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièrement brun-noir, longues ailes étroites en faucille, petite gorge grisâtre, ventre brun-noir sans blanc, queue courte à peine fourchue, ailes entièrement dans le cadre, sans traînées de vent ni feuilles, small, wind element shown on the body only: pale sky-blue markings (#7EC3D6), light swept-back fur or feather tufts, full body standing perched, wings half open and held close to the body, three-quarter front view, both wing tips visible, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, clean readable beak or muzzle, feathers, fur or scales with a clear pattern and exact color zones, clean dark talons or claws, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow, correct anatomy, the right number of limbs, well-formed head, eyes and paws, sharp clean details, clean shapes",
+   "defauts": [
+    "Mauvaise espèce : c'est une hirondelle rustique (gorge brun-roux, poitrine blanche, longue queue fourchue) et non un martinet noir entièrement brun-noir.",
+    "Des feuilles flottent autour de l'oiseau (haut, droite, bas, gauche) alors que le sujet doit être seul, sans feuilles.",
+    "Le ventre et la poitrine sont blancs alors que la description demande un ventre brun-noir sans blanc.",
+    "La gorge est orange-brun et non grisâtre.",
+    "La queue est longue avec deux fines pointes, alors qu'elle doit être courte et à peine fourchue.",
+    "Les ailes sont larges et plumeuses, pas étroites en faucille, avec des reflets bleutés.",
+    "Les pattes avec griffes sont bien visibles, ce qui est atypique pour un martinet en vol."
+   ],
+   "mineurs": [
+    "Le ventre et la poitrine sont blancs alors que la description demande un ventre brun-noir sans blanc.",
+    "La gorge est orange-brun et non grisâtre.",
+    "La queue est longue avec deux fines pointes, alors qu'elle doit être courte et à peine fourchue.",
+    "Les ailes sont larges et plumeuses, pas étroites en faucille, avec des reflets bleutés.",
+    "Les pattes avec griffes sont bien visibles, ce qui est atypique pour un martinet en vol."
+   ],
+   "bords": {
+    "hors_fond": 0.002,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.008,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.005
+   }
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 372871949,
+ "essai_garde": 1,
+ "refusee": "image de référence refusée après 3 essais (Mauvais sujet : la créature est un lézard/serpent à tête reptilienne, pas une petite souche de racines comme demandé. ; Écailles hexagonales et peau de reptile sur la tête, le cou et le ventre, alors que la description les interdit expressément. ; Corps allongé de lézard avec longue queue enroulée, )",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 372871949,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "une racine vive : petite créature végétale faite uniquement de racines tordues entrelacées et d'écorce brune noueuse, corps comme une petite souche, sans écailles, sans peau de reptile, rampe sur quatre grosses radicelles en guise de pattes, petites feuilles vertes sur la tête, deux yeux verts lumineux dans l'écorce, small, flora element shown on the body only: fresh green markings (#5FC276), a few small leaves or moss growing on the body, full body resting low and stretched out, three-quarter view from slightly above, body gently curved, body shape and limbs exactly as described, whole subject fully visible with a wide empty white margin on every side, expressive eyes with a clear iris and pupil and a small highlight, clean readable head and mouth, skin, scales, fins or bark with a clear pattern and exact color zones, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Mauvais sujet : la créature est un lézard/serpent à tête reptilienne, pas une petite souche de racines comme demandé.",
+    "Écailles hexagonales et peau de reptile sur la tête, le cou et le ventre, alors que la description les interdit expressément.",
+    "Corps allongé de lézard avec longue queue enroulée, au lieu d'un corps en forme de petite souche.",
+    "Les yeux verts sont de gros yeux de reptile ronds, pas des yeux lumineux placés dans l'écorce.",
+    "Les racines et l'écorce ne couvrent que le dos et les pattes, le reste du corps est de peau claire.",
+    "Pattes fines à griffes de lézard plutôt que de grosses radicelles.",
+    "Ombre portée au sol et queue floue en arrière-plan."
+   ],
+   "mineurs": [
+    "Les yeux verts sont de gros yeux de reptile ronds, pas des yeux lumineux placés dans l'écorce.",
+    "Les racines et l'écorce ne couvrent que le dos et les pattes, le reste du corps est de peau claire.",
+    "Pattes fines à griffes de lézard plutôt que de grosses radicelles.",
+    "Ombre portée au sol et queue floue en arrière-plan."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 372879868,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "une racine vive : petite créature végétale faite uniquement de racines tordues entrelacées et d'écorce brune noueuse, corps comme une petite souche, sans écailles, sans peau de reptile, rampe sur quatre grosses radicelles en guise de pattes, petites feuilles vertes sur la tête, deux yeux verts lumineux dans l'écorce, small, flora element shown on the body only: fresh green markings (#5FC276), a few small leaves or moss growing on the body, full body resting low and stretched out, three-quarter view from slightly above, body gently curved, body shape and limbs exactly as described, whole subject fully visible with a wide empty white margin on every side, expressive eyes with a clear iris and pupil and a small highlight, clean readable head and mouth, skin, scales, fins or bark with a clear pattern and exact color zones, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la créature est un gecko/lézard à tête de reptile, pas une petite souche végétale faite uniquement de racines.",
+    "Tête et gorge couvertes d'écailles de reptile, alors que la description interdit les écailles et la peau de reptile.",
+    "Image encadrée de bandes grises en haut et en bas, ce qui est interdit pour une image de référence.",
+    "Un long corps et une longue queue de lézard remplacent le corps de souche, la silhouette est trop différente de la demande.",
+    "Les yeux verts sont dans une tête de reptile, pas dans de l'écorce.",
+    "Ombre portée marquée sous le sujet et sol légèrement dessiné.",
+    "Le sujet a une oreille/nageoire orange et une crête de feuilles dans le dos, non demandées."
+   ],
+   "mineurs": [
+    "Les yeux verts sont dans une tête de reptile, pas dans de l'écorce.",
+    "Ombre portée marquée sous le sujet et sol légèrement dessiné.",
+    "Le sujet a une oreille/nageoire orange et une crête de feuilles dans le dos, non demandées."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 372887787,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "une racine vive : petite créature végétale faite uniquement de racines tordues entrelacées et d'écorce brune noueuse, corps comme une petite souche, sans écailles, sans peau de reptile, rampe sur quatre grosses radicelles en guise de pattes, petites feuilles vertes sur la tête, deux yeux verts lumineux dans l'écorce, small, flora element shown on the body only: fresh green markings (#5FC276), a few small leaves or moss growing on the body, full body resting low and stretched out, three-quarter view from slightly above, body gently curved, body shape and limbs exactly as described, whole subject fully visible with a wide empty white margin on every side, expressive eyes with a clear iris and pupil and a small highlight, clean readable head and mouth, skin, scales, fins or bark with a clear pattern and exact color zones, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la créature est un lézard/serpent à tête de reptile, pas une petite créature végétale en forme de souche.",
+    "La tête, le cou et la queue sont couverts d'écailles vertes et de peau de reptile, alors que la description interdit les écailles et la peau de reptile.",
+    "Le corps est long, avec une longue queue de lézard, et non une petite souche trapue faite de racines entrelacées.",
+    "Les yeux verts ont une pupille fendue de reptile, et ils ne sont pas dans l'écorce.",
+    "Des plaques d'écailles vertes sont collées sur les pattes et le flanc en racines, ce qui mélange les matières.",
+    "Les pattes en racines portent des griffes de lézard au lieu de simples radicelles.",
+    "Une ombre portée est visible sous le sujet."
+   ],
+   "mineurs": [
+    "Les yeux verts ont une pupille fendue de reptile, et ils ne sont pas dans l'écorce.",
+    "Des plaques d'écailles vertes sont collées sur les pattes et le flanc en racines, ce qui mélange les matières.",
+    "Les pattes en racines portent des griffes de lézard au lieu de simples radicelles.",
+    "Une ombre portée est visible sous le sujet."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  }
+ ]
+}

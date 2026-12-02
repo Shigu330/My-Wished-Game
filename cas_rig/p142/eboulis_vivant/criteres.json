@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_18-10-05",
+ "demande_serie19": {
+  "titre": "Série 19 : eboulis_vivant",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "elementaire",
+  "mouvement": "quadrupede",
+  "taille": "moyen",
+  "element": "terre",
+  "etage": "3",
+  "description": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui avance sur quatre pattes de pierre, sans fourrure, sans visage d'animal"
+ },
+ "categorie": "creature",
+ "modele_image": "qwen_precis"
+}

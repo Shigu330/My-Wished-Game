@@ -1,0 +1,24 @@
+{
+ "ident": "tout_2026-12-01_18-08-11",
+ "demande_serie19": {
+  "titre": "Série 19 : le_mur",
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "suite": false
+ },
+ "criteres": {
+  "nature": "elementaire",
+  "mouvement": "bipede",
+  "taille": "gigantesque",
+  "element": "terre",
+  "etage": "3",
+  "description": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans visage d'animal, sans queue"
+ },
+ "categorie": "creature",
+ "modele_image": "qwen_precis"
+}

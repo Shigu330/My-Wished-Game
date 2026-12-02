@@ -1,0 +1,109 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 791255897,
+ "essai_garde": 1,
+ "refusee": "image de référence refusée après 3 essais (Mauvais sujet : on voit un colosse mi-ours mi-blaireau couvert de fourrure brune, et non une muraille vivante en maçonnerie. ; Tête d'animal avec museau, truffe, oreilles et yeux orange, alors que la description exige une tête de pierre sans visage d'animal. ; Fourrure brune abondante sur le cou, le)",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 791255897,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans visage d'animal, sans queue, huge towering, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Mauvais sujet : on voit un colosse mi-ours mi-blaireau couvert de fourrure brune, et non une muraille vivante en maçonnerie.",
+    "Tête d'animal avec museau, truffe, oreilles et yeux orange, alors que la description exige une tête de pierre sans visage d'animal.",
+    "Fourrure brune abondante sur le cou, les jambes, le bas du torse et les pieds, alors que la description demande « sans fourrure ».",
+    "Queue velue visible derrière la hanche droite, alors que la description demande « sans queue ».",
+    "Seuls les épaules, les poings, les avant-bras et un genou sont en blocs de pierre, et le torse ressemble à de la peau craquelée plutôt qu'à de la maçonnerie jointoyée.",
+    "Griffes et pointes d'os sur les poings et les pieds, qui s'éloignent du thème d'un mur de pierre.",
+    "Ombre légère au sol sous les pieds."
+   ],
+   "mineurs": [
+    "Seuls les épaules, les poings, les avant-bras et un genou sont en blocs de pierre, et le torse ressemble à de la peau craquelée plutôt qu'à de la maçonnerie jointoyée.",
+    "Griffes et pointes d'os sur les poings et les pieds, qui s'éloignent du thème d'un mur de pierre.",
+    "Ombre légère au sol sous les pieds."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.001,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 791263816,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans visage d'animal, sans queue, huge towering, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la créature est un loup ou un blaireau en pierre, alors qu'on attend un colosse de maçonnerie sans visage d'animal.",
+    "La tête a un museau, des oreilles, une truffe et des moustaches d'animal, et non une tête de pierre.",
+    "Une queue touffue dépasse derrière la hanche gauche, alors que la description demande « sans queue ».",
+    "De la fourrure est visible : crinière sur la tête, barbe, pagne de poils, pieds poilus et pointes de poils sur les bras, alors que la description demande « sans fourrure ».",
+    "Les blocs sont de la roche fissurée et tachée, pas de la maçonnerie taillée et jointoyée avec des joints réguliers.",
+    "Les mains et les pieds portent de grandes griffes d'animal, ce qui ne correspond pas à des poings de pierre.",
+    "Une ombre portée est visible sous les pieds."
+   ],
+   "mineurs": [
+    "Les blocs sont de la roche fissurée et tachée, pas de la maçonnerie taillée et jointoyée avec des joints réguliers.",
+    "Les mains et les pieds portent de grandes griffes d'animal, ce qui ne correspond pas à des poings de pierre.",
+    "Une ombre portée est visible sous les pieds."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 791271735,
+   "note": 3,
+   "ok": false,
+   "consignes_ajoutees": [
+    "correct anatomy, the right number of limbs, well-formed head, eyes and paws"
+   ],
+   "prompt_envoye": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et jointoyés, corps de muraille vivante, larges épaules, poings de pierre, tête de pierre, sans fourrure, sans visage d'animal, sans queue, huge towering, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details, correct anatomy, the right number of limbs, well-formed head, eyes and paws",
+   "defauts": [
+    "Mauvais sujet : la créature est un hybride ours/lion à fourrure avec un visage d'animal, alors qu'on demande un colosse de maçonnerie sans fourrure ni visage d'animal.",
+    "La tête est un museau d'animal (truffe, moustaches, oreille, crinière brune) et non une tête de pierre.",
+    "Une queue rayée est visible à droite, alors que la description demande « sans queue ».",
+    "Le torse, le ventre et les jambes sont couverts de fourrure brune épaisse, contraire à « sans fourrure ».",
+    "Griffes noires aux mains et aux pieds, épines sur l'avant-bras droit : détails de bête, pas de maçonnerie.",
+    "Les blocs ressemblent à des rochers irréguliers et non à de la maçonnerie taillée et jointoyée.",
+    "Ombre portée légère sous les pieds."
+   ],
+   "mineurs": [
+    "Le torse, le ventre et les jambes sont couverts de fourrure brune épaisse, contraire à « sans fourrure ».",
+    "Griffes noires aux mains et aux pieds, épines sur l'avant-bras droit : détails de bête, pas de maçonnerie.",
+    "Les blocs ressemblent à des rochers irréguliers et non à de la maçonnerie taillée et jointoyée.",
+    "Ombre portée légère sous les pieds."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  }
+ ]
+}

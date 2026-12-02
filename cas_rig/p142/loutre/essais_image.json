@@ -1,0 +1,97 @@
+{
+ "modele": "qwen_precis",
+ "graine_de_depart": 694744807,
+ "essai_garde": 1,
+ "refusee": "image de référence refusée après 3 essais (Taches bleues sur le pelage (flanc, dos et épaule), alors que la description demande un pelage brun uni sans aucune tache bleue.)",
+ "essais": [
+  {
+   "essai": 1,
+   "graine": 694744807,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps allongé et bas, pelage brun uni sans aucune tache bleue, gorge et ventre crème, queue épaisse et longue, museau à moustaches, pattes palmées, small, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Taches bleues sur le pelage (flanc, dos et épaule), alors que la description demande un pelage brun uni sans aucune tache bleue.",
+    "Ombre portée marquée sous et derrière le sujet.",
+    "Pattes arrière : une seule est visible, la seconde est cachée par le corps en vue de trois quarts, ce qui est acceptable.",
+    "Les pattes ne paraissent pas vraiment palmées, les doigts sont séparés avec de longues griffes.",
+    "Le sujet est plutôt dressé sur les pattes avant avec le cou levé, la pose est moins basse et allongée que demandé."
+   ],
+   "mineurs": [
+    "Ombre portée marquée sous et derrière le sujet.",
+    "Pattes arrière : une seule est visible, la seconde est cachée par le corps en vue de trois quarts, ce qui est acceptable.",
+    "Les pattes ne paraissent pas vraiment palmées, les doigts sont séparés avec de longues griffes.",
+    "Le sujet est plutôt dressé sur les pattes avant avec le cou levé, la pose est moins basse et allongée que demandé."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 2,
+   "graine": 694752726,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps allongé et bas, pelage brun uni sans aucune tache bleue, gorge et ventre crème, queue épaisse et longue, museau à moustaches, pattes palmées, small, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Taches bleues bien visibles sur le dos et le flanc, alors que la description demande un pelage brun uni sans aucune tache bleue.",
+    "Ombre portée marquée sous et derrière la loutre, bleutée, sur le sol.",
+    "La patte arrière gauche est peu lisible et les pattes semblent à peine palmées, avec des griffes marquées à la place.",
+    "La tête est levée en vue de trois quarts, ce qui s'écarte d'une pose basse et neutre, utile pour un modèle 3D."
+   ],
+   "mineurs": [
+    "Ombre portée marquée sous et derrière la loutre, bleutée, sur le sol.",
+    "La patte arrière gauche est peu lisible et les pattes semblent à peine palmées, avec des griffes marquées à la place.",
+    "La tête est levée en vue de trois quarts, ce qui s'écarte d'une pose basse et neutre, utile pour un modèle 3D."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  },
+  {
+   "essai": 3,
+   "graine": 694760645,
+   "note": 4,
+   "ok": false,
+   "consignes_ajoutees": [],
+   "prompt_envoye": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps allongé et bas, pelage brun uni sans aucune tache bleue, gorge et ventre crème, queue épaisse et longue, museau à moustaches, pattes palmées, small, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details",
+   "defauts": [
+    "Taches bleues sur le pelage du dos, des flancs et de la hanche, alors que la description demande un pelage brun uni sans aucune tache bleue.",
+    "Ombre portée bleutée marquée sous le corps et sur le sol.",
+    "Pattes arrière à peine visibles et sombres, les pattes ne paraissent pas franchement palmées.",
+    "Pose légèrement redressée à l'avant avec la tête relevée, au lieu d'un corps bas et allongé."
+   ],
+   "mineurs": [
+    "Ombre portée bleutée marquée sous le corps et sur le sol.",
+    "Pattes arrière à peine visibles et sombres, les pattes ne paraissent pas franchement palmées.",
+    "Pose légèrement redressée à l'avant avec la tête relevée, au lieu d'un corps bas et allongé."
+   ],
+   "bords": {
+    "hors_fond": 0.0,
+    "cotes": {
+     "haut": 0.0,
+     "bas": 0.0,
+     "gauche": 0.0,
+     "droite": 0.0
+    },
+    "sol_clair": 0.0
+   }
+  }
+ ]
+}
