@@ -21,6 +21,11 @@ func soumettre_action(action: Dictionary) -> bool:
 	return false
 
 
+## Talon : redéfini dans arene.gd (cibles permises d'un objet), pour « Répéter le tour » (P-14).
+func _cibles_objet(_c, _objet: Dictionary) -> Array:
+	return []
+
+
 # --- Déroulement ---
 
 ## Gardiens Libérés qu'on peut encore appeler dans ce combat (seulement contre un boss).
@@ -84,6 +89,10 @@ func _categorie(comp: Dictionary, id: String) -> String:
 
 func _menu_competences(c) -> void:
 	_vider_menu()
+	# P-14 : le bouton « Répéter le tour » (même chose que la touche), dès qu'il y a des ordres à rejouer.
+	if not _derniers_ordres.is_empty():
+		var br := _bouton("Répéter le tour", C_TEXTE, func(): lancer_repeter(), Controles.touche("repeter_tour"))
+		br.set_meta("cle", "repeter_tour")
 	var par_cat := {}
 	var apprivoiser: Array = []
 	for id in c.competences + ACTIONS_COMMUNES:
@@ -358,6 +367,74 @@ func _basculer_auto() -> void:
 
 ## La meilleure action prévue : soigner un allié sous 50 % s'il le peut, sinon les dégâts moyens les plus hauts
 ## (chance de toucher comprise), sinon un effet. Mêmes règles que le joueur : rien n'est triché.
+## P-14 « Répéter le tour » : chaque héros et créature rejoue son ordre du tour précédent, jusqu'à ce que
+## chacun ait rejoué une fois. Un ordre est revalidé comme si le joueur le donnait (mêmes règles, mêmes coûts) :
+## cible tombée → la cible du même camp la plus proche ; ordre impossible → le menu reste ouvert sur ce
+## personnage et le mode s'arrête. Aucune aide en plus.
+func lancer_repeter() -> void:
+	if _derniers_ordres.is_empty():
+		_ecrire("[color=#%s]Rien à répéter : aucun ordre au tour précédent.[/color]" % C_GRIS.to_html(false))
+		return
+	_repeter = true
+	_repetes = {}
+	essayer_repeter(_c_au_menu)
+
+
+## Tente de rejouer l'ordre précédent de « c » (dont c'est le tour). Rend vrai si l'ordre est parti.
+func essayer_repeter(c) -> bool:
+	if not _repeter or c == null:
+		return false
+	var i := combattants.find(c)
+	if _repetes.has(i):
+		# Tout le monde a rejoué : le tour répété est fini, le joueur reprend la main.
+		_repeter = false
+		_repetes = {}
+		return false
+	var action := ordre_rejoue(c)
+	if not action.is_empty() and soumettre_action(action):
+		_repetes[i] = true
+		return true
+	_repeter = false
+	_repetes = {}
+	_ecrire("[color=#%s]Répéter le tour : l'ordre de %s n'est plus possible, à toi de choisir.[/color]" % [C_GRIS.to_html(false), c.nom])
+	return false
+
+
+## L'ordre précédent de « c », la cible remplacée par la plus proche du même camp si elle n'est plus valable.
+## {} si « c » n'a pas d'ordre à rejouer.
+func ordre_rejoue(c) -> Dictionary:
+	var i := combattants.find(c)
+	if not _derniers_ordres.has(i):
+		return {}
+	var a: Dictionary = (_derniers_ordres[i] as Dictionary).duplicate()
+	var id_comp := str(a.get("competence", ""))
+	var valides: Array = []
+	if id_comp.begins_with("objet_"):
+		valides = _cibles_objet(c, Donnees.entree("objets", "objets", id_comp.trim_prefix("objet_")))
+	elif COMPETENCES.has(id_comp):
+		var comp: Dictionary = COMPETENCES[id_comp]
+		if comp.cible == "soi":
+			valides = [c]
+		else:
+			var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+			valides = _cibles_valides(c, comp, camp)
+	var ic := int(a.get("cible", -1))
+	var ancienne = combattants[ic] if ic >= 0 and ic < combattants.size() else null
+	if ancienne != null and ancienne in valides:
+		return a
+	if valides.is_empty():
+		return a  # la validation refusera : le menu s'ouvrira sur ce personnage
+	var choix = valides[0]
+	if ancienne != null and ancienne.noeud != null:
+		var d := INF
+		for x in valides:
+			if x.noeud != null and x.camp == ancienne.camp and (x.noeud as Node3D).position.distance_to((ancienne.noeud as Node3D).position) < d:
+				d = (x.noeud as Node3D).position.distance_to((ancienne.noeud as Node3D).position)
+				choix = x
+	a["cible"] = combattants.find(choix)
+	return a
+
+
 func _action_auto(c) -> Dictionary:
 	var meilleur := {}
 	var score_max := -1.0
@@ -401,6 +478,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if InputMap.has_action("combat_auto") and event.is_action_pressed("combat_auto"):
 			get_viewport().set_input_as_handled()
 			_basculer_auto()
+			return
+		if _c_au_menu != null and InputMap.has_action("repeter_tour") and event.is_action_pressed("repeter_tour"):
+			get_viewport().set_input_as_handled()
+			lancer_repeter()
 			return
 	if _c_au_menu != null and event.is_pressed() and not event.is_echo():
 		var raccourci := ""

@@ -272,6 +272,20 @@ static func texture_grise(tex: Texture2D) -> Texture2D:
 	return t
 
 
+## Les animations des gestes de combat (donnees/animations_combat.json, SUIVI P-48), sans doublon.
+static func anims_combat() -> Array:
+	var r: Array = []
+	var t = Donnees.table("animations_combat", "attaque")
+	var valeurs: Array = t.values() if t is Dictionary else []
+	for cle in ["sort", "coup_recu", "esquive", "ko", "victoire"]:
+		valeurs.append(Donnees.valeur("animations_combat", cle, ""))
+	for v in valeurs:
+		for nom in (v if v is Array else [v]):
+			if str(nom) != "" and not str(nom) in r:
+				r.append(str(nom))
+	return r
+
+
 static func animations_de(modele: Node) -> AnimationPlayer:
 	return modele.get_meta("animations") if modele and modele.has_meta("animations") else null
 
@@ -298,7 +312,7 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 	racine.add_child(lecteur)
 	var chemin := str(racine.get_path_to(squelette))
 	var bibliotheque := AnimationLibrary.new()
-	for nom in ANIMS_UTILES:
+	for nom in ANIMS_UTILES + anims_combat():
 		if lecteur_source == null or not lecteur_source.has_animation(nom):
 			continue
 		var anim: Animation = lecteur_source.get_animation(nom).duplicate(true)
@@ -308,8 +322,10 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 				anim.remove_track(i)
 			else:
 				anim.track_set_path(i, NodePath(chemin + ":" + os))
-		anim.loop_mode = Animation.LOOP_LINEAR
-		bibliotheque.add_animation(nom, anim)
+		# Repos et déplacements en boucle ; les gestes de combat (P-48) une seule fois.
+		anim.loop_mode = Animation.LOOP_LINEAR if nom in ANIMS_UTILES else Animation.LOOP_NONE
+		if not bibliotheque.has_animation(nom):
+			bibliotheque.add_animation(nom, anim)
 	lecteur.add_animation_library("", bibliotheque)
 	instance.free()
 	if lecteur.has_animation("Idle"):

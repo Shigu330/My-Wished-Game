@@ -152,6 +152,10 @@ var _c_au_menu = null
 
 ## Vitesse ×2 et combat automatique (gardés dans les options).
 var _auto := false
+## P-14 « Répéter le tour » : dernier ordre de chaque combattant (index → action), mode actif, qui a déjà rejoué.
+var _derniers_ordres := {}
+var _repeter := false
+var _repetes := {}
 ## Besace : objets déjà utilisés ce combat, par héros et par objet (« héros|objet » → nombre).
 var _besace_utilises := {}
 

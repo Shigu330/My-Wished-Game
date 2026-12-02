@@ -64,5 +64,7 @@
 	"Équipe : Voie secondaire (aussi le clic droit)": "Party: secondary Path (also right click)",
 	"Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)": "Walk: one press toggles between walking and running (otherwise, hold the key)",
 	"Maîtrise gagnée": "Mastery gained",
-	"Maîtrise de Voie gagnée en plus à chaque combat": "extra Path Mastery gained after each fight"
+	"Maîtrise de Voie gagnée en plus à chaque combat": "extra Path Mastery gained after each fight",
+	"Répéter le tour": "Repeat the turn",
+	"Combat : répéter le tour": "Battle: repeat the turn"
 }

@@ -487,8 +487,8 @@ func _creer_interface() -> void:
 
 func _maj_aide() -> void:
 	if _aide:
-		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : calcul complet · %s : vitesse ×%d · %s : auto %s" % [
-			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("carte"),
+		_aide.text = "Entrée : valider · Échap / clic droit : retour · %s : se défendre · %s : passer · %s : répéter le tour · %s : calcul complet · %s : vitesse ×%d · %s : auto %s" % [
+			Controles.touche("se_defendre"), Controles.touche("passer"), Controles.touche("repeter_tour"), Controles.touche("carte"),
 			Controles.touche("vitesse_combat"), _vitesse(), Controles.touche("combat_auto"), "interdit" if _auto_interdit_ici() else ("oui" if _auto else "non")]
 
 

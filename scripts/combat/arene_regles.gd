@@ -99,7 +99,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 	var r := Regles.prevoir(acteur, cible, comp)
 	match comp.type:
 		"degats":
-			await _elan(acteur, cible)
+			await _elan(acteur, cible, comp)
 			await EffetsSorts.lancer(self, acteur, cible, comp)
 			var res := Regles.resoudre(r, rng)
 			if not res.touche and not r.nourrit:
@@ -111,6 +111,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			if not res.touche:
 				Sons.jouer("rate")
 				_bulle(cible, "Raté", C_GRIS)
+				_animer(cible, "Esquive")
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
 			elif Partie.dieu and cible.camp == "heros" and not r.nourrit:
 				_bulle(cible, "0", C_GRIS)
@@ -256,6 +257,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				_bulle(cible, "Se dérobe", C_GRIS)
 				_ecrire("%s tente d'apprivoiser %s (%d %%) : la bête se dérobe." % [acteur.nom, cible.nom, int(round(r.touche))])
 		"soin":
+			_animer(acteur, "Sort")
 			Sons.jouer("soin")
 			EffetsSorts.soutien(self, acteur, cible, comp)
 			if acteur.camp == "heros":
@@ -317,6 +319,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			_bulle(acteur, "Passe", C_GRIS)
 			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
 		"effet":
+			_animer(acteur, "Sort")
 			Sons.jouer("effet")
 			EffetsSorts.soutien(self, acteur, cible, comp)
 			var textes: PackedStringArray = []

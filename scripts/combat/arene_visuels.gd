@@ -516,7 +516,11 @@ func _creer_visuel(c, pos: Vector3) -> void:
 
 
 ## Joue une animation (Idle, Attack, Hit, Death…) sur une bête du catalogue, puis revient au repos.
+## Un personnage humanoïde (héros…) joue le geste de donnees/animations_combat.json (P-48) : Attack (selon
+## l'arme), Sort, Hit, Esquive, Death (le K.O. reste au sol), Idle.
 func _animer(c, role: String, retour := true) -> bool:
+	if c.noeud != null and not c.noeud.has_meta("bete") and c.noeud.has_meta("modele"):
+		return _geste_humanoide(c, role, retour)
 	if c.noeud == null or not c.noeud.has_meta("bete"):
 		return false
 	var bete: Node3D = c.noeud.get_meta("bete")
@@ -529,6 +533,38 @@ func _animer(c, role: String, retour := true) -> bool:
 		tw.tween_callback(func():
 			if c.vivant():
 				Modeles.jouer(bete, "Idle"))
+	return true
+
+
+## Le nom du geste UAL1 d'un rôle pour ce combattant (table donnees/animations_combat.json), "" s'il n'y en a pas.
+func geste_de(c, role: String) -> String:
+	var cle: String = {"Attack": "attaque", "Sort": "sort", "Hit": "coup_recu", "Esquive": "esquive", "Death": "ko", "Idle": "repos", "Victoire": "victoire"}.get(role, "")
+	if cle == "":
+		return ""
+	var v = Donnees.valeur("animations_combat", cle, "")
+	if cle == "attaque" and v is Dictionary:
+		var fam := _famille_arme(c)
+		v = v.get(fam, v.get("defaut", ""))
+	if v is Array:
+		return str(v[randi() % v.size()]) if not v.is_empty() else ""
+	return str(v)
+
+
+func _geste_humanoide(c, role: String, retour: bool) -> bool:
+	var lecteur := Personnages.animations_de(c.noeud.get_meta("modele"))
+	var nom := geste_de(c, role)
+	if lecteur == null or nom == "" or not lecteur.has_animation(nom):
+		return false
+	lecteur.play(nom, 0.12)
+	c.noeud.set_meta("geste", nom)
+	if retour and role != "Death" and role != "Idle":
+		var repos := str(Donnees.valeur("animations_combat", "repos", "Idle"))
+		var tw: Tween = (c.noeud as Node).create_tween()
+		tw.tween_interval(float(Donnees.valeur("animations_combat", "retour", 0.9)))
+		tw.tween_callback(func():
+			if c.vivant() and lecteur.has_animation(repos):
+				lecteur.play(repos, 0.25)
+				c.noeud.set_meta("geste", repos))
 	return true
 
 
@@ -551,8 +587,12 @@ func _famille_arme(c) -> String:
 	return str(Voies.objet(arme).get("equipement", {}).get("famille", ""))
 
 
-func _elan(acteur, cible) -> void:
+func _elan(acteur, cible, comp := {}) -> void:
 	if acteur.noeud == null or cible.noeud == null:
+		return
+	# Sort : un geste de lanceur sur place, sans élan (P-48).
+	if str(comp.get("nature", "")) == "magique":
+		_animer(acteur, "Sort")
 		return
 	if acteur.animal != "" and randf() < 0.5:
 		Sons.jouer_parmi(["cri_" + acteur.animal, "cri"], 0.1, "Creatures")
