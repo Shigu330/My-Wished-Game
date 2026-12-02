@@ -806,7 +806,7 @@ func _invoquer(source, ids: Array) -> void:
 		# P-150 : posé selon la taille réelle des corps, à la place libre la plus proche du gardien.
 		if c.noeud:
 			var pres: Vector3 = (source.noeud as Node3D).position if source.noeud else pos
-			c.noeud.position = place_libre(c.noeud, c.camp, pres)
+			c.noeud.position = place_libre(c.noeud, c.camp, pres, c.rangee)
 		c.noeud.scale = Vector3(1.0, 0.05, 1.0)
 		var pousse := create_tween()
 		pousse.tween_property(c.noeud, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)

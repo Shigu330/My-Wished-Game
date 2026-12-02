@@ -540,9 +540,10 @@ func rect_ecran(n: Node3D) -> Rect2:
 
 ## P-150 : place d'un corps qui arrive en cours de combat (renfort d'un gardien), selon la taille réelle des corps
 ## (comme P-148) : au sol, il ne touche aucun autre corps (écart ECART_CORPS) ; vu de la caméra, il ne cache pas plus
-## d'un tiers d'un corps de son camp et n'est pas caché à plus d'un tiers. On cherche sur les rangées du camp,
-## de l'avant vers l'arrière, la place libre la plus proche de « pres_de ». Le nœud doit être à l'échelle 1.
-func place_libre(n: Node3D, camp: String, pres_de: Vector3) -> Vector3:
+## d'un tiers d'un corps de son camp et n'est pas caché à plus d'un tiers. On cherche la place libre la plus proche
+## de « pres_de », dans la rangée demandée (P-151 : « avant » à la ligne de front, « arriere » derrière ; vide = toutes,
+## de l'avant vers l'arrière). Le nœud doit être à l'échelle 1.
+func place_libre(n: Node3D, camp: String, pres_de: Vector3, rangee := "") -> Vector3:
 	var cote := -1.0 if camp == "ennemis" else 1.0
 	var b: AABB = emprise(n)
 	var autres: Array = combattants.filter(func(x): return x.noeud != null and x.noeud != n and (x.noeud as Node3D).visible)
@@ -554,9 +555,14 @@ func place_libre(n: Node3D, camp: String, pres_de: Vector3) -> Vector3:
 	var meilleur := Vector3.INF
 	var score_min := INF
 	var depart := n.position
-	for rang in 4:
-		var x := cote * (2.0 + 2.2 * rang)
-		for k in 31:
+	var lignes: Array = [2.0, 4.2, 6.4, 8.6]
+	if rangee == "avant":
+		lignes = [2.0, 1.4]
+	elif rangee == "arriere":
+		lignes = [4.4, 6.6, 8.8]
+	for rang in lignes.size():
+		var x := cote * float(lignes[rang])
+		for k in 61:
 			var z := 0.6 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
 			var pos := Vector3(x, 0.0, z)
 			var sol := Rect2(pos.x + b.position.x, pos.z + b.position.z, b.size.x, b.size.z).grow(ECART_CORPS / 2.0)
@@ -573,8 +579,8 @@ func place_libre(n: Node3D, camp: String, pres_de: Vector3) -> Vector3:
 					if y.camp != camp:
 						continue
 					var r2 := _rect_plein(y.noeud)
-					# Marge sous le tiers : la caméra peut encore reculer un peu au recadrage.
-					if r1.intersection(r2).get_area() > 0.25 * minf(r1.get_area(), r2.get_area()):
+					# Marge bien sous le tiers : la caméra peut encore reculer au recadrage.
+					if r1.intersection(r2).get_area() > 0.15 * minf(r1.get_area(), r2.get_area()):
 						cache = true
 						break
 				if cache:
