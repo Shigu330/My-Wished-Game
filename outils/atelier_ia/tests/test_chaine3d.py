@@ -7,6 +7,7 @@ Les scripts Blender eux-mêmes sont essayés dans test_blender.py, avec le vrai 
 import contextlib
 import json
 import os
+import time
 
 import pytest
 from PIL import Image
@@ -167,7 +168,17 @@ def test_le_tout_en_un_remonte_ses_alertes_et_donne_le_sens_a_la_finition(atelie
     s = sujet_de(t)
     assert s["etapes"]["finition"]["lacet"] is None, "modèle animé : ses os de tête suffisent, pas de lacet"
     # L'image de référence disparaît : le sens tête / queue n'est plus que supposé, et la demande le dit.
-    os.remove(s["etapes"]["image"]["reference"])
+    # Le contrôle par vision tourne encore après « fini » (il ne retarde rien) : sous Windows, il peut tenir
+    # l'image ouverte un instant, et la supprimer échoue alors (WinError 32). On réessaie le temps qu'il la lâche.
+    limite = time.time() + 15
+    while True:
+        try:
+            os.remove(s["etapes"]["image"]["reference"])
+            break
+        except PermissionError:
+            if time.time() > limite:
+                raise
+            time.sleep(0.2)
     t2 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["squelette"])
     assert t2["etat"] == "fini", t2.get("message")
     assert any("sens tête / queue non vérifié" in a for a in t2["resultat"]["alertes"]), t2["resultat"]["alertes"]
