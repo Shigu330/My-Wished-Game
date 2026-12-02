@@ -157,7 +157,8 @@ func _ready() -> void:
 	pl.add_child(_defilement_vertical(_liste))
 
 	var pp := PanelContainer.new()
-	pp.custom_minimum_size.x = 280
+	# 280 + la place de la barre de défilement (sinon elle recouvre « Rangée arrière »).
+	pp.custom_minimum_size.x = 294
 	pp.add_theme_stylebox_override("panel", Charte.cadre(Charte.couleur("or"), Color(), 1, 14))
 	corps.add_child(pp)
 	_panneau_portrait = pp
