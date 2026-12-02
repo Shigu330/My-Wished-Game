@@ -23,7 +23,7 @@ P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de d
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
-            [--couleurs image|moteur]
+            [--couleurs image|moteur] [--symetrie-min 0.90]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
@@ -82,6 +82,10 @@ SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux q
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
 SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
+# --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
+# seuil ; chaque point lu en miroir est de toute façon vérifié un à un : tolérance, voisin proche, même face).
+if "--symetrie-min" in argv:
+    SYMETRIE_MIN = float(argv[argv.index("--symetrie-min") + 1])
 GARDE_FACE = 0.10        # ce qui est tourné vers la caméra de plus que cela (0 : de profil, 1 : de face) est gardé tel quel
 GRILLE = 32              # couleur de fond : cases par côté de la grille autour du modèle…
 GRILLE_PASSES = 4        # … et passes d'adoucissement (le fond ne garde pas les détails)
