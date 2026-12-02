@@ -6,7 +6,7 @@
   "pose_quadrupede": "full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, {cadrage}",
   "pose_bipede": "full body standing upright on two legs, arms hanging slightly away from the body, three-quarter front view from slightly above, neutral calm pose, feet visible, {cadrage}",
   "pose_humain": "full body in a relaxed A-pose, arms slightly away from the body, three-quarter front view, feet visible, {cadrage}",
-  "pose_volant": "full body standing perched, wings half open and held close to the body, three-quarter front view, both wing tips visible, {cadrage}",
+  "pose_volant": "full body standing on its feet on the ground, exactly one pair of wings spread wide open horizontally and clearly separated from the body, both wings fully visible from tip to tip, front view or three-quarter front view, {cadrage}",
   "pose_nageur": "full body floating in empty white space, side view turned slightly toward the viewer, body gently curved, body shape, fins and limbs exactly as described, {cadrage}",
   "pose_rampant": "full body resting low and stretched out, three-quarter view from slightly above, body gently curved, body shape and limbs exactly as described, {cadrage}",
   "pose_objet": "single object centered, three-quarter view from slightly above, {cadrage}",
