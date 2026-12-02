@@ -1,0 +1,58 @@
+{
+ "fait": true,
+ "repeint": false,
+ "modele": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele.glb",
+ "image": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\spar3d\\0\\input.png",
+ "mode": "auto",
+ "camera": {
+  "lacet": 242.0,
+  "tangage": -12.0,
+  "silhouette": 0.803,
+  "ecart_couleur": 0.204,
+  "vues_essayees": 24,
+  "ecart_image": 0.228
+ },
+ "avant": {
+  "lacet": 51.0,
+  "symetrie": 0.725,
+  "angle_camera": 67.0,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.725,
+  "utilisee": false
+ },
+ "accord": {
+  "gain": [
+   1.207,
+   1.367,
+   1.493
+  ],
+  "decalage": [
+   -0.035,
+   -0.062,
+   -0.058
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.698,
+  "hors_teinte": 0.0,
+  "clarte": 0.148,
+  "saturation": 1.076,
+  "clarte_dos": 0.192,
+  "sombres_dos": 0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "dos_apres": {
+  "part_cachee": 0.698,
+  "hors_teinte": 0.0,
+  "clarte": 0.148,
+  "saturation": 1.076,
+  "clarte_dos": 0.192,
+  "sombres_dos": 0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "duree_s": 9.3
+}
