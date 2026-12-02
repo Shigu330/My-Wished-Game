@@ -11,17 +11,16 @@ if MOTEUR is None and not OBLIGATOIRE:
     pytestmark = pytest.mark.skip(reason="ni Blender (ATELIER_BLENDER) ni le module bpy sur cette machine")
 
 
-@pytest.mark.parametrize("dz, notee", [(0.0185, False), (0.0196, True)])
-def test_queue_au_ras_du_sol_pas_signalee(chaine, dz, notee):
+@pytest.mark.parametrize("dz", [0.0185, 0.0196, 0.05])
+def test_queue_sous_le_sol_relevee_pas_signalee(chaine, dz):
     """Vu dans le cloud (lot 7) : `queue_sous_le_sol` listait aussi des queues au ras de la tolérance du recalage
-    (1,5 %). Avec une queue qui plonge de 2 % environ, rien n'est noté ; à 5 %, elle l'est."""
+    (1,5 %). Depuis P-125 (pangolin, 02/12), une queue qui plonge est relevée en tournant le premier os de queue :
+    au ras de la tolérance comme nettement dessous, plus rien n'est noté."""
     source = chaine["essais"]("squelette", "--doubles", "--pieds", "--pattes", "--queue-dz", dz)
     shutil.copy(source, str(chaine["dossier"] / "rig" / "wolf_copie.glb"))
     glb = copie(chaine, chaine["essais"]("animal", "--lacet", 0, "--pattes", 0.28))
     r = chaine["modele3d"].riguer(glb, "wolf", str(chaine["dossier"] / "modele_anime.glb"), lacet=0)
-    assert ("Queue" in r["queue_sous_le_sol"]) is notee, r["queue_sous_le_sol"]
-    if notee:
-        assert r["queue_sous_le_sol"]["Queue"] > 0.03
+    assert "Queue" not in r["queue_sous_le_sol"], r["queue_sous_le_sol"]
 
 
 def test_la_tete_garde_ce_qui_etait_prevu(chaine):
