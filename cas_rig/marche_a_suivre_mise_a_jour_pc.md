@@ -416,3 +416,33 @@ Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
 ## Retour arrière
 
 Revenir au commit du lot 12. Sans changer de version : vider `vues_dos\` du sujet, puis « Repeindre le dos ».
+
+# Lot 14 : corrections après tes essais V55 à V68 (P-129, P-137, P-125) (PR #149)
+
+À installer après le lot 13. Même marche de mise à jour, puis `python atelier.py redemarrer`. Rien n'est installé ni téléchargé.
+
+## Ce qui change
+
+- **Image : une ombre ne refuse plus.** L'ombre du sujet à ses pieds est un défaut mineur, même marquée, même si le contrôleur la marque `[BLOQUANT]`. Un sol dessiné (herbe, sable, rocher) reste bloquant.
+- **Forme : trois classes.** `[BLOQUANT]` pour la forme (membre en trop, en moins ou fondu, forme écrasée ou creuse, trou), `[PEINTURE]` pour le dos, la texture et les couleurs, `[MINEUR]` pour le reste. Un défaut de l'image de référence et la vue de dessus « écrasée » sont rangés en mineurs, quelle que soit la marque.
+- **L'avis du contrôle par vision sur la forme n'arrête plus la suite** (`boucle_forme_bloque: "mesures"`, par défaut). Seul un modèle vide ou troué refuse la forme. L'avis fait toujours essayer un autre moteur et reste en alerte sur la demande et la page : « forme à revoir d'après le contrôle par vision (…) » ou « peinture du modèle à revoir (…) ».
+- **TripoSG est le premier secours** de SPAR3D (et SPAR3D celui de TripoSG). L'hybride ne sert plus que si `boucle_moteurs_3d` le demande.
+- **Message de fin** : « 5 étape(s) : Prompt, Image de référence, Sons, Icône, Carte · pas lancée(s) : Modèle 3D texturé, … » au lieu de compter la 3D non lancée.
+- **Caméra de l'image** : une caméra sous l'horizon n'est gardée que si elle cale mieux de 0,08 que la meilleure au-dessus. C'est ce qui donnait un sens faux au nouveau pangolin et à la tortue.
+- **Dos délavé** : seuil des tons sombres passé de 0,10 à 0,08 (le nouveau pangolin passait à 0,088).
+
+## Vérifications
+
+| N° | Geste | Attendu |
+|---|---|---|
+| V72 | Refaire l'image du renard de V64 (ou d'un sujet dont l'image avait été refusée pour son ombre) | L'ombre est rangée dans `mineurs`, l'image n'est plus refusée pour elle, la 3D part |
+| V73 | Un Tout-en-un SPAR3D neuf (comme V66 à V68) | Le squelette et la finition sont faits. La page et la demande portent au plus une alerte « forme à revoir … » ou « peinture du modèle à revoir … ». Si un deuxième moteur est essayé, c'est TripoSG. Dis-moi ce que le contrôle a mis dans `defauts`, `mineurs` et `peinture` de chaque essai |
+| V74 | « Repeindre le dos » (ou `peindre_dos.py … --mode mesure`) sur le nouveau pangolin et la tortue de `cas_rig/sens` | Caméra au-dessus de l'horizon (cloud : pangolin 178,5 / 0, tortue 180 / 15), sens du modèle juste (cloud : −129 et 135), vues « face » et « dos » dans le bon sens |
+| V75 | La mesure du dos du nouveau pangolin (V58) | « dos délavé » dans les raisons, le dos est repeint |
+| V76 | Une image refusée pour ses bords (cadre) dans un Tout-en-un complet | Le message de fin de la demande ne compte que les étapes faites et nomme celles qui n'ont pas été lancées |
+
+Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
+
+## Retour arrière
+
+Revenir au commit du lot 13. Sans changer de version : `"boucle_forme_bloque": "vision"` dans `config.json` rend l'arrêt de la suite sur l'avis du contrôle par vision (lot 12) ; `"boucle_moteurs_3d": ["hybride", "triposg"]` rend l'ancien ordre des secours.
