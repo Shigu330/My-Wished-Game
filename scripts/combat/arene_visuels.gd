@@ -431,12 +431,69 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 		c.couleur = Elements.couleur(c.element_principal())
 		par_rangee[c.rangee].append(c)
 		combattants.append(c)
+	# P-148 : chaque corps est posé selon sa taille réelle (boîte englobante de son modèle), pour qu'aucun ne
+	# traverse un autre (avant : 2,4 m entre deux voisins et 2 m entre les rangées, quelle que soit la bête ;
+	# le loup de cendre était posé sur l'éclaireur). Les petits modèles gardent les places d'avant.
+	var tailles := {}
+	for rangee in par_rangee:
+		for c in par_rangee[rangee]:
+			_creer_visuel(c, Vector3(cote * 2.0, 0.0, 0.0))
+			tailles[c] = emprise(c.noeud)
+	var x_avant := cote * 2.0
+	var prof_avant := 0.0
+	for c in par_rangee.avant:
+		prof_avant = maxf(prof_avant, tailles[c].size.x / 2.0)
+	var prof_arriere := 0.0
+	for c in par_rangee.arriere:
+		prof_arriere = maxf(prof_arriere, tailles[c].size.x / 2.0)
+	var x_arriere := cote * maxf(4.0, 2.0 + prof_avant + prof_arriere + ECART_CORPS)
 	for rangee in par_rangee:
 		var groupe: Array = par_rangee[rangee]
-		var x := cote * (2.0 if rangee == "avant" else 4.0)
+		var x := x_avant if rangee == "avant" else x_arriere
+		# Largeurs le long de la rangée : au moins 2,4 m d'un centre à l'autre, plus si les corps sont larges.
+		var pas: Array = []
+		var total := 0.0
 		for i in groupe.size():
-			var z := (i - (groupe.size() - 1) / 2.0) * 2.4
-			_creer_visuel(groupe[i], Vector3(x, 0.0, z))
+			var largeur: float = (tailles[groupe[i]] as AABB).size.z
+			pas.append(largeur)
+		var centres: Array = [0.0]
+		for i in range(1, groupe.size()):
+			# La caméra regarde l'arène de biais (environ 30°) : un corps haut, plus près d'elle, cache celui de
+			# derrière s'ils sont trop proches ; l'écart grandit avec la hauteur du corps de devant.
+			var haut_devant: float = (tailles[groupe[i]] as AABB).size.y
+			var d := maxf(maxf(2.4, (float(pas[i - 1]) + float(pas[i])) / 2.0 + ECART_CORPS), HAUTEUR_VERS_ECART * haut_devant)
+			centres.append(float(centres[i - 1]) + d)
+		total = float(centres[-1]) if not centres.is_empty() else 0.0
+		for i in groupe.size():
+			var n: Node3D = groupe[i].noeud
+			if n:
+				n.position = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
+
+
+## P-148 : espace laissé entre deux corps voisins (m), et écart minimal par mètre de hauteur du corps de devant
+## (vu de la caméra du combat, pour qu'il ne passe pas sur celui de derrière).
+const ECART_CORPS := 0.3
+const HAUTEUR_VERS_ECART := 1.8
+
+
+## Emprise au sol d'un combattant : boîte englobante de tous ses maillages, relative à sa position (taille
+## en x et z ; y ignoré). Les étiquettes et effets ne comptent pas.
+func emprise(n: Node3D) -> AABB:
+	var boite := AABB()
+	var premier := true
+	if n == null:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	var base := n.global_transform.affine_inverse()
+	for v in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := v as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var b: AABB = (base * mi.global_transform) * mi.get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	if premier:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	return boite
 
 
 func _creer_visuel(c, pos: Vector3) -> void:
