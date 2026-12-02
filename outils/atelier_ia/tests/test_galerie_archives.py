@@ -65,7 +65,13 @@ def test_archiver_toute_la_galerie_validés_compris(atelier_neuf):
     ref = os.path.join(os.path.dirname(sujet["resultat"]["resultat"]), "reference.png")
     futur = time.time() + 5
     os.utime(ref, (futur, futur))
-    vus = {e["cle"]: e for e in s.appel("GET", "/api/galerie")}
+    # La liste de la Galerie est gardée 4 s tant que la file ne bouge pas (galerie.DUREE_CACHE) : on la relit.
+    limite = time.time() + 15
+    while True:
+        vus = {e["cle"]: e for e in s.appel("GET", "/api/galerie")}
+        if cle_sujet in vus or time.time() > limite:
+            break
+        time.sleep(0.5)
     assert cle_sujet in vus and vus[cle_sujet]["statut"] == "à juger" and not vus[cle_sujet]["rangee"]
     assert cle_image not in vus
 
