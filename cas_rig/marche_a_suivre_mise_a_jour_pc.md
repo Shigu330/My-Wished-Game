@@ -446,3 +446,26 @@ Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
 ## Retour arrière
 
 Revenir au commit du lot 13. Sans changer de version : `"boucle_forme_bloque": "vision"` dans `config.json` rend l'arrêt de la suite sur l'avis du contrôle par vision (lot 12) ; `"boucle_moteurs_3d": ["hybride", "triposg"]` rend l'ancien ordre des secours.
+
+# Lot 15 : sable et cailloux autour du sujet (P-129) (PR #152)
+
+À installer après le lot 14. Même marche de mise à jour, puis `python atelier.py redemarrer`. Rien n'est installé ni téléchargé.
+
+## Ce qui change
+
+- **Le contrôle des bords (sans IA) voit ce qui est posé autour du sujet**, même quand rien ne touche le bord : cailloux, tas de sable, feuilles, en bas de l'image et séparés du sujet. Alerte : « bords : sol ou décor autour du sujet (N morceaux séparés du sujet en bas de l'image … ; X % de l'image) ». Mesures : `morceaux_au_sol` (part de l'image, seuil 0,004) et `morceaux`.
+- L'ombre du sujet, qui le touche, n'est pas un morceau : elle ne fait pas refuser.
+- Cloud, sur tes images : renard des sables 0,014 (refusé), tortue 0,047 (refusée), référence du pangolin de `cas_rig/dos` 0,009 (refusée), Haute-Aile 0 et écureuil 0,001 (acceptées).
+
+## Vérifications
+
+| N° | Geste | Attendu |
+|---|---|---|
+| V77 | `python -c "from noyau import controle; print(controle.bords(r'<image>'))"` sur les trois images de `cas_rig/sable` | Renard et tortue : `ok` faux, alerte « sol ou décor autour du sujet ». Haute-Aile : `ok` vrai |
+| V78 | La même commande sur 10 à 20 images de référence déjà faites et bonnes à l'œil (dont des sujets blancs ou très clairs : hermine, cygne, chouette) | Aucune bonne image refusée par « sol ou décor autour du sujet ». Si une l'est, envoie-la sur `claude/cas-rig` avec ses mesures : c'est le risque de ce lot |
+
+Me renvoyer pour chaque ligne : ok / pas ok / pas pu.
+
+## Retour arrière
+
+Revenir au commit du lot 14.
