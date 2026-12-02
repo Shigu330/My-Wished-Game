@@ -419,16 +419,22 @@ def reduire(objets, objectif, protection):
             continue
         # 1) le reste seulement (les zones protégées attendent) ;
         decimer(o, (p_o + t_o + r_o * r_r) / (p_o + t_o + r_o), "_proteger", inverse=True)
-        # 2) la tête seule, s'il le faut (les parties et le reste déjà réduit passent après elle) ;
+        # 2) la tête seule, s'il le faut (les parties et le reste déjà réduit passent après elle). Le taux se calcule
+        # sur ce qui reste VRAIMENT après le 1) : les triangles à cheval entre la tête et le corps n'ont pas tous été
+        # réduits comme prévu, et la tête en recevait jusqu'à 10 % de plus (P-131).
         if t_o and r_t < 0.999:
-            o.data.calc_loop_triangles()
-            decimer(o, (p_o + t_o * r_t + r_o * r_r) / max(len(o.data.loop_triangles), 1), "_tete", inverse=False)
+            p1, t1, r1 = zones(o)
+            if t1 > t_o * r_t:
+                decimer(o, (p1 + t_o * r_t + r1) / max(p1 + t1 + r1, 1), "_tete", inverse=False)
         # 3) les petites parties, seulement si elles débordent à elles seules de la place protégée.
         if p_o and r_p < 0.999:
             o.data.calc_loop_triangles()
             decimer(o, (p_o * r_p + t_o * r_t + r_o * r_r) / max(len(o.data.loop_triangles), 1), "_parties", inverse=False)
+    apres = [zones(o) for o in objets]
     return {"ratio": round(r0, 3), "protection": True, "triangles_parties_avant": n_p, "triangles_tete_avant": n_t,
-            "taux_parties": round(r_p, 3), "taux_tete": round(r_t, 3), "taux_reste": round(r_r, 3)}
+            "taux_parties": round(r_p, 3), "taux_tete": round(r_t, 3), "taux_reste": round(r_r, 3),
+            # Ce que la tête devait garder, et ce qu'elle a vraiment gardé (mesuré après la réduction ; P-131).
+            "triangles_tete_prevus": round(garde_t), "triangles_tete_apres": sum(z[1] for z in apres)}
 
 
 charger(ENTREE)
