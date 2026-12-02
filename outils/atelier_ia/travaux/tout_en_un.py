@@ -639,7 +639,11 @@ def faire(t, p):
                 # change d'un essai à l'autre.
                 lent = REESSAI_IMAGE if registre.entree(REESSAI_IMAGE).get("disponible") else modele
                 vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
-                texte = ", ".join(list(ajout) + [pr.replace("three-quarter front view from slightly above", vue)])
+                # Le réessai repart de la description TRADUITE (nom anglais exact de l'espèce et ses traits) quand le
+                # sujet n'a pas de prompt imposé : les sujets lancés avant la traduction (02/12, lot de la phase 1)
+                # gardaient leur prompt en français et rataient l'espèce (rainette dessinée en félin).
+                base = pr if plan.get("prompt") else (prompt_de(plan, p, traduire=True) or pr)
+                texte = ", ".join(list(ajout) + [base.replace("three-quarter front view from slightly above", vue)])
                 neg = ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
                 return travail_image.generer(lent, texte, neg, 1024, 1024, g), g
             rang = etapes.index(e)
