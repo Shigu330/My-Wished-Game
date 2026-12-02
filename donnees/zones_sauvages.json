@@ -32,8 +32,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 45,
-					"baume": 1
+					"eclats": 45
 				},
 				{
 					"remede": 2,
@@ -41,6 +40,9 @@
 				},
 				{
 					"infusion_sureau": 1
+				},
+				{
+					"baume": 1
 				}
 			],
 			"vie": {
@@ -271,14 +273,16 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 55,
-					"baume": 1
+					"eclats": 55
 				},
 				{
 					"grand_baume": 1
 				},
 				{
 					"eclats": 40
+				},
+				{
+					"baume": 1
 				}
 			],
 			"vie": {
@@ -507,14 +511,18 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 70,
-					"baume": 2
+					"eclats": 70
 				},
 				{
 					"tonique_ecorce": 1
 				},
 				{
-					"eclats": 55,
+					"eclats": 55
+				},
+				{
+					"baume": 2
+				},
+				{
 					"remede": 2
 				}
 			],
@@ -594,11 +602,16 @@
 					"grand_baume": 1
 				},
 				{
-					"eclats": 90
+					"eclats": 45
 				},
 				{
-					"essence_eau": 1,
 					"baume": 1
+				},
+				{
+					"essence_eau": 1
+				},
+				{
+					"eclats": 45
 				}
 			],
 			"vie": {
@@ -674,8 +687,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 65,
-					"bandage": 1
+					"eclats": 65
 				},
 				{
 					"remede": 3
@@ -683,6 +695,9 @@
 				{
 					"tonique_ecorce": 1,
 					"eclats": 40
+				},
+				{
+					"bandage": 1
 				}
 			],
 			"vie": {
@@ -758,11 +773,13 @@
 					"eclats": 100
 				},
 				{
-					"baume": 2,
 					"essence_eau": 1
 				},
 				{
 					"grand_baume": 1
+				},
+				{
+					"baume": 2
 				}
 			],
 			"vie": {
@@ -912,7 +929,6 @@
 			],
 			"recompenses": [
 				{
-					"essence_terre": 1,
 					"baume": 2
 				},
 				{
@@ -920,6 +936,9 @@
 				},
 				{
 					"sel_courage": 1
+				},
+				{
+					"essence_terre": 1
 				}
 			],
 			"vie": {
@@ -987,7 +1006,6 @@
 			],
 			"recompenses": [
 				{
-					"grand_baume": 1,
 					"eclats": 60
 				},
 				{
@@ -996,6 +1014,9 @@
 				},
 				{
 					"eclats": 120
+				},
+				{
+					"grand_baume": 1
 				}
 			],
 			"vie": {
@@ -1214,14 +1235,22 @@
 			],
 			"recompenses": [
 				{
-					"essence_feu": 1,
 					"grand_baume": 1
 				},
 				{
-					"eclats": 170
+					"eclats": 45
 				},
 				{
 					"sel_courage": 1
+				},
+				{
+					"essence_feu": 1
+				},
+				{
+					"eclats": 85
+				},
+				{
+					"eclats": 40
 				}
 			],
 			"vie": {
@@ -1289,8 +1318,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 140,
-					"baume": 2
+					"eclats": 140
 				},
 				{
 					"tonique_force": 1,
@@ -1298,6 +1326,9 @@
 				},
 				{
 					"grand_baume": 1
+				},
+				{
+					"baume": 2
 				}
 			],
 			"vie": {
@@ -1527,8 +1558,10 @@
 					"eclats": 200
 				},
 				{
-					"sel_courage": 1,
 					"baume": 2
+				},
+				{
+					"sel_courage": 1
 				}
 			],
 			"vie": {
@@ -1750,8 +1783,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 210,
-					"grand_baume": 1
+					"eclats": 210
 				},
 				{
 					"tonique_esprit": 1
@@ -1759,6 +1791,9 @@
 				{
 					"eclats": 170,
 					"bandage": 1
+				},
+				{
+					"grand_baume": 1
 				}
 			],
 			"vie": {
@@ -1825,7 +1860,6 @@
 			],
 			"recompenses": [
 				{
-					"essence_foudre": 1,
 					"grand_baume": 1
 				},
 				{
@@ -1833,6 +1867,9 @@
 				},
 				{
 					"phenix_cendre": 1
+				},
+				{
+					"essence_foudre": 1
 				}
 			],
 			"vie": {
@@ -1899,8 +1936,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 200,
-					"remede": 3
+					"eclats": 200
 				},
 				{
 					"tonique_esprit": 1,
@@ -1908,6 +1944,9 @@
 				},
 				{
 					"grand_baume": 2
+				},
+				{
+					"remede": 3
 				}
 			],
 			"vie": {
@@ -1977,12 +2016,16 @@
 					"eclats": 260
 				},
 				{
-					"essence_foudre": 1,
 					"sel_courage": 1
 				},
 				{
-					"grand_baume": 1,
 					"eclats": 90
+				},
+				{
+					"grand_baume": 1
+				},
+				{
+					"essence_foudre": 1
 				}
 			],
 			"vie": {
@@ -2049,14 +2092,18 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 250,
-					"grand_baume": 1
+					"eclats": 250
 				},
 				{
 					"tonique_force": 1
 				},
 				{
-					"eclats": 200,
+					"eclats": 200
+				},
+				{
+					"grand_baume": 1
+				},
+				{
 					"bandage": 1
 				}
 			],
@@ -2198,8 +2245,7 @@
 			],
 			"recompenses": [
 				{
-					"eclats": 240,
-					"remede": 3
+					"eclats": 240
 				},
 				{
 					"sel_courage": 1,
@@ -2207,6 +2253,9 @@
 				},
 				{
 					"grand_baume": 2
+				},
+				{
+					"remede": 3
 				}
 			],
 			"vie": {
