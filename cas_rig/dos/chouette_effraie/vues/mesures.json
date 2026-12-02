@@ -1,0 +1,42 @@
+{
+  "entree": "spar3d\\0\\input.png (sujet détouré) posé sur fond blanc",
+  "graine": 7,
+  "methode": "vues_dos_rapide.py : encodage d'abord, puis transformer Q3_K_M entier sur la carte",
+  "convention_angle": "lacet : position de la caméra autour de l'animal, 0 = face, 90 = son flanc gauche, 180 = dos ; estimé à l'œil",
+  "vues": {
+    "dos_1024": {
+      "taille": 1024,
+      "consigne": "<sks> back view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "secondes": 2303.8,
+      "vram_max_go": 12.66,
+      "angle_estime": {
+        "lacet": 150,
+        "tangage": 10
+      },
+      "avis": "Vrai dos cohérent : dos doré moucheté, ailes grises, même oiseau, une seule tête. MAIS un fond de ciel bleu et un sol enneigé sont apparus (décor), sans doute à cause des volutes bleues de l'image d'entrée."
+    },
+    "cote_gauche_1024": {
+      "taille": 1024,
+      "consigne": "<sks> left side view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "secondes": 2269.6,
+      "vram_max_go": 12.66,
+      "angle_estime": {
+        "lacet": 30,
+        "tangage": 5
+      },
+      "avis": "Trois-quarts avant, pas un profil ; même fond bleu."
+    },
+    "dos_768": {
+      "taille": 768,
+      "consigne": "<sks> back view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "secondes": 1240.0,
+      "vram_max_go": 12.42,
+      "angle_estime": {
+        "lacet": -20,
+        "tangage": 10
+      },
+      "avis": "ÉCHEC : ce n'est pas un dos, c'est un trois-quarts avant rapproché, avec un ciel bleu et de la neige. En 768 px, le dos n'est pas obtenu, et le gain de temps est faible (21 min contre 38) car la carte déborde encore (12,42 Go)."
+    }
+  },
+  "detail_768_contre_1024": "Pas assez : à 768 px la consigne « back view » n'a pas donné de dos, alors qu'à 1024 px si."
+}

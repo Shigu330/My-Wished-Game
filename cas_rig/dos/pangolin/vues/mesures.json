@@ -1,0 +1,23 @@
+{
+  "entree": "C:\\MyGame\\essais_ia\\local\\installateurs\\passe1\\spar3d_avant_passe2\\pangolin\\input.png",
+  "graine": 7,
+  "methode": "rapide (encodage d'abord, transformer entier sur la carte)",
+  "vues": {
+    "dos": {
+      "taille": 1024,
+      "consigne": "<sks> back view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "secondes": 1894.6,
+      "vram_max_go": 12.65,
+      "angle_estime": {
+        "lacet": 175,
+        "tangage": 5
+      },
+      "avis": "Vrai dos plein : écailles brunes bien dessinées, queue écailleuse continue, pattes et oreille à leur place, fond blanc. Défaut : un deuxième morceau de queue, détaché, flotte à gauche (appendice en trop). Détail à 1024 px comparable à l'écureuil."
+    }
+  },
+  "encodage_s": 3.8,
+  "encodage_vram_max_go": 2.44,
+  "chargement_s": 50.6,
+  "convention_angle": "lacet : position de la caméra autour de l'animal, 0 = face, 180 = dos ; estimé à l'œil",
+  "entree_note": "spar3d\\0\\input.png (sujet détouré) posé sur fond blanc"
+}

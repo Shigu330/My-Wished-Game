@@ -18,6 +18,11 @@ def main():
     entree, sortie = sys.argv[1], sys.argv[2]
     graine = int(sys.argv[3]) if len(sys.argv) > 3 else 7
     tailles = [int(sys.argv[4])] if len(sys.argv) > 4 else [1024, 768]
+    seules = [v for v in os.environ.get("VUES_SEULES", "").split(",") if v]
+    if seules:  # par exemple VUES_SEULES=dos : une seule vue
+        for v in list(VUES):
+            if v not in seules:
+                del VUES[v]
     os.makedirs(sortie, exist_ok=True)
     from diffusers import QwenImageEditPlusPipeline, QwenImageTransformer2DModel, GGUFQuantizationConfig, AutoencoderKLQwenImage
     from transformers import Qwen2_5_VLForConditionalGeneration
