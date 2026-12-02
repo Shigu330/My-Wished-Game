@@ -146,14 +146,20 @@ func _derouler() -> void:
 		effet_b.grab_focus()
 		await _attendre(2)
 		var tip2 = effet_b._make_custom_tooltip("")
-		verifier("Ligne d'effet spécial (%s) : infobulle non vide, égale au bas de page" % str(effet_b.get_meta("stat", "")), tip2 != null and _texte(tip2) != "" and _texte(tip2) == str(m._detail.text).strip_edges(), str(tip2))
+		# Infobulle riche (02/12) : titre, valeur en grand, calcul en colonnes ; elle reprend les chiffres du bas de page.
+		var cle_e := str(effet_b.get_meta("stat", ""))
+		var nom_e: String = m.EffetsSpeciaux.nom(cle_e.trim_prefix("sp:")) if cle_e.begins_with("sp:") else m.Elements.nom(cle_e.trim_prefix("el:"))
+		verifier("Ligne d'effet spécial (%s) : infobulle riche non vide, avec le nom de l'effet" % cle_e, tip2 != null and _texte(tip2).contains(nom_e), _texte(tip2) if tip2 else "nulle")
 		if tip2:
 			tip2.free()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
 
 
+## Tout le texte d'une infobulle (simple : un RichTextLabel ; riche : des Label et des RichTextLabel).
 func _texte(tip: Object) -> String:
-	for r in (tip as Node).find_children("*", "RichTextLabel", true, false):
-		return str(r.text).strip_edges()
-	return ""
+	var morceaux: PackedStringArray = []
+	for r in (tip as Node).find_children("*", "", true, false):
+		if r is Label or r is RichTextLabel:
+			morceaux.append(str(r.text))
+	return " ".join(morceaux).strip_edges()

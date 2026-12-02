@@ -1122,8 +1122,10 @@ func _ligne_stats(cells: Array, entete := false, stat := "", icone: Texture2D = 
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
 		var bt := Button.new()
-		# Infobulle de la stat : le même détail que le bas de page.
-		Infobulle.dynamique(bt, func(): return _detail.text)
+		# Infobulle riche de la stat (titre, valeur, calcul en colonnes, effet) ; le bas de page garde la version courte.
+		Infobulle.dynamique(bt, func():
+			var riche := _infobulle_riche(stat)
+			return riche if riche != null else _detail.text)
 		bt.focus_mode = Control.FOCUS_ALL
 		bt.custom_minimum_size.y = 32
 		var normal := StyleBoxFlat.new()
@@ -1448,6 +1450,94 @@ func _detail_stat(s: String) -> void:
 			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "",
 			_am_cout(s), "s" if _am_cout(s) > 1 else "", moitie]
 	_detail.text = t
+
+
+## Première lettre en majuscule, le reste tel quel (capitalize() met une majuscule à chaque mot).
+static func _maj1(t: String) -> String:
+	return t.left(1).to_upper() + t.substr(1) if t != "" else t
+
+
+## Infobulle riche d'une ligne du tableau (02/12) : titre (icône, couleur de la famille), valeur en grand,
+## calcul ligne par ligne en colonnes, effet en jeu chiffré, amélioration. Le bas de page garde la version courte.
+func _infobulle_riche(s: String) -> Control:
+	if not _c.has(_sel):
+		return null
+	var ivoire := Charte.couleur("ivoire")
+	var vert := Color("9ee6b0")
+	var rouge := Color("f29a8f")
+	var gris := Charte.couleur("brume")
+	var c = _c[_sel].c
+	var d := {}
+	if s.begins_with("el:"):
+		var el := s.trim_prefix("el:")
+		var bonus := float(c.bonus_elements.get(el, 0.0))
+		var recus := Elements.multiplicateur(el, c.elements)
+		var coul := Elements.couleur(el)
+		d = {"titre": Elements.nom(el), "couleur": coul, "icone": Icones.element(el, 26, coul),
+			"sous_titre": "PAR ÉLÉMENT · ses éléments : %s" % ", ".join(c.elements.map(func(x): return Elements.nom(str(x)))),
+			"valeur": _texte_recus(recus)}
+		var lignes := [["Dégâts infligés de cet élément", "%+d %%" % int(round(bonus * 100.0)), vert if bonus > 0.0 else (rouge if bonus < 0.0 else gris)],
+			["Dégâts reçus de cet élément", _texte_recus(recus), rouge if recus > 1.0 else (vert if recus < 1.0 else ivoire)]]
+		for x in _c[_sel].base.get("_sources", {}).get("el_" + el, []):
+			lignes.append(["  par " + str(x[1]), EffetsSpeciaux.valeur("degats_bonus", float(x[0])), vert])
+		d.lignes = lignes
+		d.effet = "Un coup d'élément %s qui le touche : dégâts ×%s." % [Elements.nom(el), ("%.2f" % recus).replace(".", ",")] if recus >= 0.0 else _maj1(_texte_recus(recus, true)) + "."
+		if bonus == 0.0:
+			d.note = "Aucun bonus de cet élément pour l'instant (affixes « Dégâts de … », focus en main gauche, créature liée)."
+		return Infobulle.riche(d)
+	if s.begins_with("sp:"):
+		var k := s.trim_prefix("sp:")
+		var v := float(c.speciaux.get(k, 0.0))
+		d = {"titre": EffetsSpeciaux.nom(k), "couleur": Color("9ee6b0"), "sous_titre": "EFFET SPÉCIAL", "valeur": EffetsSpeciaux.valeur(k, v)}
+		var lignes2 := []
+		for x in _c[_sel].base.get("_sources", {}).get(k, []):
+			lignes2.append([_maj1(str(x[1])), EffetsSpeciaux.valeur(k, float(x[0])), vert])
+		if not lignes2.is_empty():
+			lignes2.append(["Total", EffetsSpeciaux.valeur(k, v), ivoire])
+		d.lignes = lignes2
+		d.effet = _maj1(EffetsSpeciaux.sens(k)) + "."
+		return Infobulle.riche(d)
+	if not s in Combattant.NOMS_STATS:
+		return null
+	var o := _origine(s)
+	var coul_f := Charte.couleur("or")
+	var fam_nom := ""
+	for fam in FAMILLES_STATS:
+		if s in fam[2]:
+			coul_f = Color(str(fam[1]))
+			fam_nom = str(fam[0])
+	d = {"titre": str(Combattant.NOMS_STATS[s]), "couleur": coul_f, "sous_titre": fam_nom,
+		"icone": Alterations.glyphe(str(Alterations.fiche(s).get("icone", "")), 26, coul_f), "valeur": _txt(s, o.total)}
+	# Le calcul, une source par ligne : « +14 par Tunique de lin » devient [Tunique de lin | +14].
+	var lignes3 := [["Base", _txt(s, o.base), Color("cfc8b6")]]
+	for brut in o.get("lignes", []):
+		var t := str(brut)
+		if t.ends_with(" de départ"):
+			continue
+		var i := t.find(" par ")
+		if i > 0:
+			var val := t.substr(0, i)
+			lignes3.append([_maj1(t.substr(i + 5)), val, rouge if val.begins_with("-") or val.begins_with("−") else vert])
+		else:
+			lignes3.append([t, "", gris])
+	if o.equip != 0.0 and o.get("lignes", []).is_empty():
+		lignes3.append(["Équipement", _txt(s, o.equip, true), Charte.couleur("or")])
+	if o.bonus != 0.0 and o.get("lignes", []).is_empty():
+		lignes3.append(["Bonus", _txt(s, o.bonus, true), vert if o.bonus > 0.0 else rouge])
+	lignes3.append(["Total", _txt(s, o.total), ivoire])
+	d.lignes = lignes3
+	var effet := str(SENS.get(s, ""))
+	if s == "volonte":
+		effet += " Ici : chaque perte réduite de %d %%." % int(round(100.0 - 10000.0 / (100.0 + o.total)))
+	elif s == "defense" or s == "resistance":
+		effet += " Ici : dégâts reçus ×%s." % ("%.2f" % (30.0 / (30.0 + o.total))).replace(".", ",")
+	d.effet = effet
+	if _am_possible() and Voies.ameliorable(s):
+		var taille := float(Voies.regles_amelio().get("taille", {}).get(s, 0.0))
+		var nb := _am_nb(s)
+		d.note = "[color=#%s]Amélioration : %s par achat · %d acheté%s · prochaine : %d point%s (libres : %d).[/color]" % [
+			Charte.couleur("cristal").to_html(false), _txt(s, taille, true), nb, "s" if nb > 1 else "", _am_cout(s), "s" if _am_cout(s) > 1 else "", _am_libres()]
+	return Infobulle.riche(d)
 
 
 # --- Améliorations : un héros (voies.gd) ou une créature (creature.gd), mêmes règles ---

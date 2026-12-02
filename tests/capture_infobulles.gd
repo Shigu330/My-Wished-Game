@@ -4,7 +4,7 @@ extends SceneTree
 ## le bas de page reste visible. Fenêtre à la résolution et à la taille de texte des options du joueur
 ## (lues sans les écrire).
 ## Lancer (fenêtre, il faut le vrai rendu) : godot --path . -s res://tests/capture_infobulles.gd -- <dossier de sortie>
-## Prend infobulle_stat, infobulle_effet, infobulle_element, infobulle_voie (.png).
+## Prend infobulle_stat, infobulle_effet, infobulle_element, infobulle_voie, infobulle_voie_fermee, voies_page (.png).
 ## Ne touche ni à la sauvegarde ni aux options : Partie.sans_sauvegarde, emplacement 9.
 
 var P
@@ -76,6 +76,20 @@ func _derouler() -> void:
 			voie = b
 			break
 	await _survoler(voie, "infobulle_voie")
+	var fermee: Button = null
+	for b in m._contenu.find_children("*", "Button", true, false):
+		if not b.visible:
+			continue
+		for l in b.find_children("*", "Label", true, false):
+			if (l as Label).text.contains("fermée"):
+				fermee = b
+		if fermee:
+			break
+	await _survoler(fermee, "infobulle_voie_fermee")
+	# La page Voies sans infobulle : marge du cadre du bas et ligne d'aide (touches).
+	Input.warp_mouse(Vector2(4, 4))
+	await _attendre(0.8)
+	root.get_texture().get_image().save_png(sortie + "voies_page.png")
 	print("INFOBULLES OK : " + sortie)
 	quit()
 
