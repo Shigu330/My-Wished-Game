@@ -1171,14 +1171,18 @@ try:
         garde, ch = c["garde"], c["change"][:, None]
         detail = c["coul"] - c["fond_moteur"]
         base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
-        wm = c["wm"] * (1 - c["plus_fort"])
-        wb = np.maximum(1 - np.maximum(c["plus_fort"], c["wm"]), 0.02)
-        total = c["poids_vues"] + wm + wb
-        cache = (c["somme_vues"] + accorde(c["image_m"]) * wm[:, None] + base * wb[:, None]) / total[:, None]
+        # Le flanc vu en miroir passe AVANT les autres vues (02/12, loup v3 : une vue du dessus redessinée, qui voyait
+        # la joue de biais, recouvrait l'œil peint en miroir) : il vient de l'image de référence, au pixel.
+        wm = c["wm"]
+        pv = c["poids_vues"] * (1 - wm)
+        wb = np.maximum(1 - np.maximum(c["plus_fort"] * (1 - wm), wm), 0.02)
+        total = pv + wm + wb
+        cache = (c["somme_vues"] * (1 - wm)[:, None] + accorde(c["image_m"]) * wm[:, None]
+                 + base * wb[:, None]) / total[:, None]
         nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
         reste = c["aire"] * (1 - garde)
         parts["vue"] += float((c["aire"] * garde).sum())
-        parts["vues"] += float((reste * c["poids_vues"] / total).sum())
+        parts["vues"] += float((reste * pv / total).sum())
         parts["miroir"] += float((reste * wm / total).sum())
         parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
         parts["recolore"] += float((reste * wb / total * c["change"]).sum())
