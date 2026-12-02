@@ -173,7 +173,9 @@ NEGATIF_SOL = ("isometric view, perspective, horizon, scene, landscape, objects,
 
 def faire_sol(t, p):
     """Texture de sol : image brute, raccords (redessinés par Qwen ; fondu pour les autres moteurs), normale, aperçu
-    3 × 3 ; puis contrôle (mesures et vision) et nouvel essai si elle est refusée (travaux/boucle.texture_de_sol)."""
+    3 × 3 ; puis contrôle (mesures et vision) et nouvel essai si elle est refusée (travaux/boucle.texture_de_sol).
+    `source` (facultatif) : une texture CC0 repeinte par image-à-image (`force` : 0,6 par défaut) au lieu d'une image
+    tirée du seul prompt."""
     from travaux import boucle
     q = t["params"]
     prompt = q.get("prompt_brut") or prompt_sol(p, q["description"], q.get("palette", ""), q.get("froid", False))
@@ -187,7 +189,15 @@ def faire_sol(t, p):
         pr = ", ".join([prompt] + consignes)
 
         def brut():
-            generer(t["modele"], pr, NEGATIF_SOL, 1024, 1024, graine).save(b + "_brut.png")
+            if q.get("source") and m["moteur"] == "qwen" and not simulation.active():
+                # Image-à-image depuis une texture CC0 déjà vue du dessus et sans couture : le modèle la repeint
+                # dans le style du jeu, la forme d'ensemble (vue, motif) reste celle de la source.
+                with file.carte("image:" + m["moteur"]), Image.open(q["source"]) as src:
+                    IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine, m.get("venv") or "venv_flux",
+                                   retouche={"image": src.convert("RGB"), "force": float(q.get("force", 0.6))}
+                                   ).save(b + "_brut.png")
+            else:
+                generer(t["modele"], pr, NEGATIF_SOL, 1024, 1024, graine).save(b + "_brut.png")
             return b + "_brut.png"
         src = file.etape(t, f"image_{n}", brut)
         if retouche:
