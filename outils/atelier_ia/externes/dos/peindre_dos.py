@@ -1058,6 +1058,20 @@ try:
             somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
             poids_vues += wv * reste_a_peindre
             plus_fort = np.maximum(plus_fort, wv)
+        if symetrique:
+            # Puis chaque vue lue en miroir (02/12, Le Mur peint depuis sa planche : la planche ne montre qu'un
+            # profil, et l'autre flanc restait en bandes baveuses). Elle ne peint que ce que les vues directes ont
+            # laissé, avec les mêmes garde-fous que le miroir de l'image de référence.
+            pm = c["pos"] - 2 * ((c["pos"] @ n_sym) - d_sym)[:, None] * n_sym
+            nm = c["nor"] - 2 * (c["nor"] @ n_sym)[:, None] * n_sym
+            for v in vues:
+                if getattr(v, "de_dos", False):
+                    continue
+                wv, xv, yv, _ = v.voir(pm, nm, tolerance=0.03, pres=0.03, fidele=True)
+                reste_a_peindre = 1.0 - poids_vues
+                somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
+                poids_vues += wv * reste_a_peindre
+                plus_fort = np.maximum(plus_fort, wv)
         c["somme_vues"], c["poids_vues"], c["plus_fort"] = somme, poids_vues, plus_fort
 
     # a) Le fond attendu : en chaque point, la couleur connue la plus proche dans l'espace, sans ses détails. Est
