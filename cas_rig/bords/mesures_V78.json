@@ -1,0 +1,57 @@
+{
+  "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-41-25\\reference.png": {
+    "ok": false,
+    "alertes": [
+      "bords : sol ou décor autour du sujet (1 morceau séparé du sujet en bas de l'image : sable, cailloux, feuilles… ; 0,5 % de l'image)"
+    ],
+    "mesures": {
+      "hors_fond": 0.0,
+      "cotes": {
+        "haut": 0.0,
+        "bas": 0.0,
+        "gauche": 0.0,
+        "droite": 0.0
+      },
+      "sol_clair": 0.0,
+      "morceaux_au_sol": 0.0051,
+      "morceaux": 1
+    },
+    "desc": "un héron cendré (grey heron) debout sur ses longues pattes, ailes repl"
+  },
+  "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-53-38\\reference.png": {
+    "ok": false,
+    "alertes": [
+      "bords : sol ou décor autour du sujet (1 morceau séparé du sujet en bas de l'image : sable, cailloux, feuilles… ; 1,0 % de l'image)"
+    ],
+    "mesures": {
+      "hors_fond": 0.0,
+      "cotes": {
+        "haut": 0.0,
+        "bas": 0.0,
+        "gauche": 0.0,
+        "droite": 0.0
+      },
+      "sol_clair": 0.0,
+      "morceaux_au_sol": 0.01,
+      "morceaux": 1
+    },
+    "desc": "une anguille électrique (electric eel), long legless serpentine body, "
+  },
+  "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-11-58\\versions\\image_2\\reference.png": {
+    "ok": true,
+    "alertes": [],
+    "mesures": {
+      "hors_fond": 0.0,
+      "cotes": {
+        "haut": 0.0,
+        "bas": 0.0,
+        "gauche": 0.0,
+        "droite": 0.0
+      },
+      "sol_clair": 0.0,
+      "morceaux_au_sol": 0.0013,
+      "morceaux": 3
+    },
+    "desc": "l'automate des bâtisseurs : machine humanoïde ancienne de pierre et de"
+  }
+}

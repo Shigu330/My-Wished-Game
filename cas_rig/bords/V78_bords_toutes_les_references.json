@@ -1,0 +1,1462 @@
+{
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_10-12-10\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_10-18-08\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.014,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.054,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_11-41-20\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_11-46-08\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_11-50-21\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\modeles\\atelier_2026-12-01_11-54-20\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_10-58-34\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un renard de braise aux yeux d'ambre"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_11-04-38\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une forgeronne naine au tablier de cuir, marteau à la main"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_11-10-28\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.012,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.047,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une lanterne de pierre moussue"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_11-29-21\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le fond n'est pas blanc (fond gris ou en dégradé, 36 % du tour de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.356,
+   "cotes": {
+    "haut": 1.0,
+    "bas": 0.0,
+    "gauche": 0.243,
+    "droite": 0.199
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une forgeronne naine au tablier de cuir, marteau à la main"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_11-36-23\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "blaireau"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_14-04-28\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "blaireau"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_16-03-39\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (100 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 1.0,
+   "cotes": {
+    "haut": 1.0,
+    "bas": 1.0,
+    "gauche": 1.0,
+    "droite": 0.999
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un nain du chaos de warhammer tenant une tete de troll"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-26-41\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "blaireau"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un aigle royal (golden eagle) perché, ailes repliées le long du corps,"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (20 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.2,
+   "cotes": {
+    "haut": 0.284,
+    "bas": 0.024,
+    "gauche": 0.183,
+    "droite": 0.293
+   },
+   "sol_clair": 0.021,
+   "morceaux_au_sol": 0.0508,
+   "morceaux": 7
+  },
+  "desc": "un aigle royal (golden eagle) perché, ailes repliées le long du corps,"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (18 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.181,
+   "cotes": {
+    "haut": 0.402,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.329
+   },
+   "sol_clair": 0.002,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un aigle royal (golden eagle) perché, ailes repliées le long du corps,"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_2\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.001,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un milan noir (black kite) perché, ailes repliées le long du corps, bo"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_2\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord de gauche (22 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.083,
+   "cotes": {
+    "haut": 0.103,
+    "bas": 0.0,
+    "gauche": 0.218,
+    "droite": 0.0
+   },
+   "sol_clair": 0.007,
+   "morceaux_au_sol": 0.0103,
+   "morceaux": 1
+  },
+  "desc": "un milan noir (black kite) perché, ailes repliées le long du corps, bo"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_2\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (100 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 1.0,
+   "cotes": {
+    "haut": 1.0,
+    "bas": 1.0,
+    "gauche": 1.0,
+    "droite": 1.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un milan noir (black kite) perché, ailes repliées le long du corps, bo"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_3\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.002,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.008,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.005,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièr"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_3\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord de gauche (23 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.088,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.226,
+    "droite": 0.115
+   },
+   "sol_clair": 0.034,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièr"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-37-05_3\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord de gauche (21 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.135,
+   "cotes": {
+    "haut": 0.015,
+    "bas": 0.149,
+    "gauche": 0.212,
+    "droite": 0.148
+   },
+   "sol_clair": 0.192,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un martinet noir (common swift, Apus apus) en vol, petit oiseau entièr"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-41-25\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (1 morceau séparé du sujet en bas de l'image : sable, cailloux, feuilles… ; 0,5 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0051,
+   "morceaux": 1
+  },
+  "desc": "un héron cendré (grey heron) debout sur ses longues pattes, ailes repl"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-41-25\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (98 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.279,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.982,
+    "gauche": 0.099,
+    "droite": 0.061
+   },
+   "sol_clair": 0.008,
+   "morceaux_au_sol": 0.0028,
+   "morceaux": 5
+  },
+  "desc": "un héron cendré (grey heron) debout sur ses longues pattes, ailes repl"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-41-25\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (70 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.184,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.701,
+    "gauche": 0.038,
+    "droite": 0.0
+   },
+   "sol_clair": 0.299,
+   "morceaux_au_sol": 0.0005,
+   "morceaux": 2
+  },
+  "desc": "un héron cendré (grey heron) debout sur ses longues pattes, ailes repl"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-44-11\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Haute-Aile, gardienne des Hauts-Vents : immense oiseau de proie perché"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-44-11\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (15 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.154,
+   "cotes": {
+    "haut": 0.204,
+    "bas": 0.0,
+    "gauche": 0.42,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0162,
+   "morceaux": 5
+  },
+  "desc": "Haute-Aile, gardienne des Hauts-Vents : immense oiseau de proie perché"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-44-11\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (10 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.097,
+   "cotes": {
+    "haut": 0.168,
+    "bas": 0.0,
+    "gauche": 0.239,
+    "droite": 0.0
+   },
+   "sol_clair": 0.002,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Haute-Aile, gardienne des Hauts-Vents : immense oiseau de proie perché"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-47-57\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (6 morceaux séparés du sujet en bas de l'image : sable, cailloux, feuilles… ; 1,8 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.01,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.029,
+    "droite": 0.01
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0185,
+   "morceaux": 6
+  },
+  "desc": "une tortue terrestre (land tortoise) de taille normale, carapace bombé"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-47-57\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.02,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.048,
+    "droite": 0.028
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une tortue terrestre (land tortoise) de taille normale, carapace bombé"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-47-57\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (8 morceaux séparés du sujet en bas de l'image : sable, cailloux, feuilles… ; 4,7 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.042,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.012,
+    "gauche": 0.131,
+    "droite": 0.025
+   },
+   "sol_clair": 0.068,
+   "morceaux_au_sol": 0.0474,
+   "morceaux": 8
+  },
+  "desc": "une tortue terrestre (land tortoise) de taille normale, carapace bombé"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-50-25\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une racine vive : petite créature végétale faite uniquement de racines"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-50-25\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (100 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.997,
+   "cotes": {
+    "haut": 0.988,
+    "bas": 1.0,
+    "gauche": 1.0,
+    "droite": 1.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une racine vive : petite créature végétale faite uniquement de racines"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-50-25\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (100 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 1.0,
+   "cotes": {
+    "haut": 1.0,
+    "bas": 1.0,
+    "gauche": 1.0,
+    "droite": 1.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une racine vive : petite créature végétale faite uniquement de racines"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-50-25\\versions\\image_3\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0001,
+   "morceaux": 1
+  },
+  "desc": "une racine vive : petite créature végétale faite uniquement de racines"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.006,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.021
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une chouette effraie (barn owl) perchée, ailes repliées le long du cor"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord de gauche (40 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.123,
+   "cotes": {
+    "haut": 0.009,
+    "bas": 0.0,
+    "gauche": 0.401,
+    "droite": 0.075
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0231,
+   "morceaux": 4
+  },
+  "desc": "une chouette effraie (barn owl) perchée, ailes repliées le long du cor"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-53-38\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (1 morceau séparé du sujet en bas de l'image : sable, cailloux, feuilles… ; 1,0 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.01,
+   "morceaux": 1
+  },
+  "desc": "une anguille électrique (electric eel), long legless serpentine body, "
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-53-38\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une anguille électrique (electric eel), long legless serpentine body, "
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-53-38\\versions\\image_2\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une anguille électrique (electric eel), long legless serpentine body, "
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-53-38\\versions\\image_3\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0006,
+   "morceaux": 3
+  },
+  "desc": "une anguille électrique (electric eel), long legless serpentine body, "
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-55-51\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (37 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.095,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.369,
+    "gauche": 0.002,
+    "droite": 0.0
+   },
+   "sol_clair": 0.439,
+   "morceaux_au_sol": 0.0021,
+   "morceaux": 6
+  },
+  "desc": "Ondoire, gardien des Bassins : grand serpent d'eau, long legless serpe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-55-51\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (73 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.202,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.731,
+    "gauche": 0.052,
+    "droite": 0.026
+   },
+   "sol_clair": 0.255,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Ondoire, gardien des Bassins : grand serpent d'eau, long legless serpe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-55-51\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (66 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.179,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.662,
+    "gauche": 0.022,
+    "droite": 0.02
+   },
+   "sol_clair": 0.335,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Ondoire, gardien des Bassins : grand serpent d'eau, long legless serpe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-55-51\\versions\\image_3\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol clair en bas de l'image (29 % du bord du bas est teinté, pas le reste du fond)"
+  ],
+  "mesures": {
+   "hors_fond": 0.027,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.104,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.289,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Ondoire, gardien des Bassins : grand serpent d'eau, long legless serpe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-58-18\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un paresseux (three-toed sloth) à quatre pattes au sol, sans queue, fo"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-58-18\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un paresseux (three-toed sloth) à quatre pattes au sol, sans queue, fo"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-00-18\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.001,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.004,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une rainette verte (European tree frog), tailless tree frog assise, pe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-00-18\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (35 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.091,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.353,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.163,
+   "morceaux_au_sol": 0.0034,
+   "morceaux": 2
+  },
+  "desc": "une rainette verte (European tree frog), tailless tree frog assise, pe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-00-18\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (18 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.059,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.179,
+    "gauche": 0.0,
+    "droite": 0.051
+   },
+   "sol_clair": 0.103,
+   "morceaux_au_sol": 0.1039,
+   "morceaux": 1
+  },
+  "desc": "une rainette verte (European tree frog), tailless tree frog assise, pe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-00-18\\versions\\image_3\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.001,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.004,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0037,
+   "morceaux": 2
+  },
+  "desc": "une rainette verte (European tree frog), tailless tree frog assise, pe"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0014,
+   "morceaux": 3
+  },
+  "desc": "un écureuil roux (red squirrel), pelage roux, ventre blanc, grande que"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-04-17\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps all"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-04-17\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol, ombre ou décor en bas de l'image (69 % du bord du bas)"
+  ],
+  "mesures": {
+   "hors_fond": 0.182,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.691,
+    "gauche": 0.011,
+    "droite": 0.006
+   },
+   "sol_clair": 0.295,
+   "morceaux_au_sol": 0.0043,
+   "morceaux": 4
+  },
+  "desc": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps all"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-04-17\\versions\\image_2\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0038,
+   "morceaux": 3
+  },
+  "desc": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps all"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-04-17\\versions\\image_3\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol clair en bas de l'image (21 % du bord du bas est teinté, pas le reste du fond)"
+  ],
+  "mesures": {
+   "hors_fond": 0.017,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.067,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.213,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une loutre d'Europe (Eurasian otter) à quatre pattes au sol, corps all"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.001,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.003
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tui"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (5 morceaux séparés du sujet en bas de l'image : sable, cailloux, feuilles… ; 0,9 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.003,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.013,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.009,
+   "morceaux": 5
+  },
+  "desc": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tui"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-08-11\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.001,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et join"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-08-11\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.001,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.004,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0037,
+   "morceaux": 8
+  },
+  "desc": "Le Mur : un colosse massif fait de blocs de maçonnerie taillés et join"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-10-05\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui a"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-10-05\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0004,
+   "morceaux": 1
+  },
+  "desc": "un éboulis vivant : un tas de rochers animé aux yeux de cristal, qui a"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-11-58\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (3 morceaux séparés du sujet en bas de l'image : sable, cailloux, feuilles… ; 0,7 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.005,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.021,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0072,
+   "morceaux": 3
+  },
+  "desc": "l'automate des bâtisseurs : machine humanoïde ancienne de pierre et de"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-11-58\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : cadre ou décor autour du sujet (93 % du tour de l'image n'est pas un fond clair uni)"
+  ],
+  "mesures": {
+   "hors_fond": 0.929,
+   "cotes": {
+    "haut": 0.966,
+    "bas": 0.902,
+    "gauche": 0.941,
+    "droite": 0.916
+   },
+   "sol_clair": 0.067,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "l'automate des bâtisseurs : machine humanoïde ancienne de pierre et de"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-11-58\\versions\\image_2\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0013,
+   "morceaux": 3
+  },
+  "desc": "l'automate des bâtisseurs : machine humanoïde ancienne de pierre et de"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-13-53\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.002,
+   "cotes": {
+    "haut": 0.008,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vi"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-13-53\\versions\\image_1\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord du haut (94 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.265,
+   "cotes": {
+    "haut": 0.936,
+    "bas": 0.0,
+    "gauche": 0.033,
+    "droite": 0.089
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vi"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-13-53\\versions\\image_2\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : le sujet ou un décor touche le bord du haut (100 % de ce bord)"
+  ],
+  "mesures": {
+   "hors_fond": 0.298,
+   "cotes": {
+    "haut": 1.0,
+    "bas": 0.0,
+    "gauche": 0.113,
+    "droite": 0.102
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0004,
+   "morceaux": 1
+  },
+  "desc": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vi"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-13-53\\versions\\image_3\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "Cœur-d'Orage, gardien de l'étage Foudre : créature-machine à moitié vi"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit renard roux"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\versions\\image_1\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit renard roux"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\versions\\image_2\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit renard roux"
+ },
+ "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_05-05-57\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un loup gris"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\parties_ia\\regenerer_2026-12-01_12-46-34\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.001,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\parties_ia\\regenerer_2026-12-01_13-16-47\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.001,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": ""
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\essai_parties_cerf\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.002,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un cerf élaphe (essai des parties IA)"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\tout_2026-12-01_13-55-07\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit hérisson brun"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\tout_2026-12-01_15-15-37\\reference.png": {
+  "ok": false,
+  "alertes": [
+   "bords : sol ou décor autour du sujet (20 morceaux séparés du sujet en bas de l'image : sable, cailloux, feuilles… ; 1,4 % de l'image)"
+  ],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.001,
+    "droite": 0.001
+   },
+   "sol_clair": 0.069,
+   "morceaux_au_sol": 0.0139,
+   "morceaux": 20
+  },
+  "desc": "un petit renard des sables"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\tout_2026-12-01_16-18-37\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "une petite fouine brune"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\tout_2026-12-01_17-18-28\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit renard roux"
+ },
+ "C:\\MyGame\\essais_ia\\projets\\essais_libres\\resultats\\tout_en_un\\tout_2026-12-02_03-24-13\\reference.png": {
+  "ok": true,
+  "alertes": [],
+  "mesures": {
+   "hors_fond": 0.0,
+   "cotes": {
+    "haut": 0.0,
+    "bas": 0.0,
+    "gauche": 0.0,
+    "droite": 0.0
+   },
+   "sol_clair": 0.0,
+   "morceaux_au_sol": 0.0,
+   "morceaux": 0
+  },
+  "desc": "un petit renard roux"
+ }
+}
