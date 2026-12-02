@@ -13,11 +13,15 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py demande <type> --description "..." [--projet ID] [--modele ID] [--comparer a,b] [--param cle=valeur]…
                            [--origine Claude] [--attendre]
       types : image, sol, modele3d, squelette, musique, bruitage, tout-en-un
+      squelette : --glb modele.glb --squelette quadrupede [--lacet 90] [--retourner] (sens du modèle en degrés, et
+                  demi-tour si l'animal marchait à reculons)
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
                    [--dos auto|toujours|jamais] (dos du modèle 3D : repeint s'il jure avec l'avant, toujours, jamais)
                    --reprendre SUJET --etapes 3d --dos-seul --dos toujours|jamais [--sans-suite] (repeindre le dos,
                    ou remettre celui du moteur, sans refaire la forme ; sans --dos : repeint seulement s'il jure)
+                   --reprendre SUJET --etapes prompt,image [--suite] : refaire ces briques ; avec --suite, aussi
+                   celles qui en dépendent ; la réponse dit les briques qui seront refaites (« briques »)
   atelier.py plan --nature animal --description "..."        (plan Tout-en-un proposé, rien n'est lancé)
   atelier.py demande … --apercu                              (prompt final assemblé, rien n'est lancé)
   Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,
@@ -42,7 +46,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py controle <cle> [--projet ID]                    (regarder de nouveau un élément de la Galerie)
   atelier.py archiver-3d <inventaire.csv> [--essai] [--remettre]
       (range les modèles 3D déjà faits, d'après l'inventaire de leurs copies : un fichier n'est retiré que si sa
-       copie est vérifiée ; --essai dit ce qui serait fait sans rien toucher ; --remettre remet les copies en place)
+       copie est vérifiée ; --essai dit ce qui serait fait sans rien toucher ; --remettre remet les copies en place ;
+       --lisible liste aussi les chemins des fichiers retirés ou remis)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -316,11 +321,15 @@ def cli(argv):
                 d["dos_seul"] = True
             if o.get("sans_suite"):  # avec --reprendre : la brique seule, sans celles bâties dessus
                 d["suite"] = False
+            if o.get("suite"):  # avec --reprendre : aussi les briques bâties dessus (sans lui, la brique seule)
+                d["suite"] = True
         else:
             for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
-                      "categorie", "dos"):
+                      "categorie", "dos", "lacet"):
                 if k in o:
                     params[k] = o[k]
+            if o.get("retourner"):  # squelette : demi-tour (l'animal marchait à reculons)
+                params["retourner"] = True
             d["params"] = params
             crit = {k: o[k] for k in CRITERES if k in o and k != "description"}
             if crit:
@@ -429,6 +438,8 @@ def cli(argv):
         inventaire = os.path.abspath(_un(pos, "le fichier inventaire.csv des copies"))
         bilan = appel("POST", "/api/archives/3d", {"inventaire": inventaire, "essai": bool(o.get("essai")),
                                                    "remettre": bool(o.get("remettre"))}, delai=3600)
+        if not lisible:  # la liste des chemins (des centaines) seulement avec --lisible ; elle est aussi dans la trace
+            bilan.pop("fichiers", None)
         sortir(bilan, lisible)
         return 1 if bilan.get("refus") else 0
     if cmd in ("arreter", "redemarrer"):

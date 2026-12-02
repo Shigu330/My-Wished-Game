@@ -155,12 +155,25 @@ cartes.push(['parties', 'Parties (yeux, sabots, bois…)', `${Object.keys(P).len
    : '<div class="note">Pas encore découpé. La découpe Blender (sans IA) sépare yeux, sabots, bois et cornes. Une fois découpé, chaque partie a son bouton « Régénérer avec un prompt » (PartCrafter).</div>'}
   ${((B.parties || {}).notes || []).map(n => `<div class="perime">⚠ ${echap(n)}</div>`).join('')}
   <div class="rang"><button onclick="refaire('parties', true)">${Object.keys(P).length ? 'Redécouper' : 'Découper en parties'}${(B.squelette || {}).glb || (B.finition || {}).glb ? ' et refaire la suite (squelette, finition)' : ''}</button>${(B.squelette || {}).glb || (B.finition || {}).glb ? `<button onclick="refaire('parties', false)">${Object.keys(P).length ? 'Redécouper' : 'Découper'} seulement</button>` : ''}</div>`]);
+// Ce que la page dit du squelette posé : d'où vient le sens tête / queue, sur quoi il est posé, l'ajustement et
+// l'étirement. À part pour être essayée seule (tests/test_finitions.py la lance avec Node) ; P-131.
+const ORIGINES_SENS = {image: "lu sur l'image de référence", jeu: 'repris de la fiche du modèle dans le jeu',
+  manuel: 'corrigé à la main dans la Galerie', demande: 'donné dans la demande'};
+function texteDuSens(SQ) {
+  const sens = SQ.sens || {};
+  if (!SQ.glb || !SQ.sens) return '';
+  const d_ou = ORIGINES_SENS[sens.origine] || (sens.source === 'lacet' ? ORIGINES_SENS.demande : "lu sur l'image de référence");
+  const e = Number(SQ.etirement);
+  return (sens.verifie ? `Sens tête / queue ${d_ou}` : 'Sens tête / queue supposé') + (sens.retourne ? ', puis retourné à ta demande.' : '.')
+    + (SQ.source === 'parties' ? ' Posé sur le modèle découpé : les parties sont gardées.' : '') + ((SQ.ajustement || {}).methode === 'pattes' ? ' Squelette ajusté aux pattes du modèle : le modèle garde ses proportions.'
+       : (SQ.ajustement || {}).methode === 'boite' && String(SQ.ajustement.raison || '').startsWith('modèle') ? ` Pattes non lues sur le modèle (${SQ.ajustement.raison.split(' : ').slice(1).join(' : ')}) : squelette posé sans être ajusté.` : '')
+    + (SQ.etirement && e > 1.005 ? ` Modèle allongé × ${e.toFixed(2)} pour tenir sur le squelette.`
+       : SQ.etirement && e < 0.995 ? ` Modèle raccourci × ${e.toFixed(2)} pour tenir sur le squelette.` : '');
+}
+// fin de texteDuSens
 const sqs = D.squelettes || {};
 const SQ = B.squelette || {}, sens = SQ.sens || {};
-const texteSens = !SQ.glb || !SQ.sens ? '' : (sens.verifie ? `Sens tête / queue lu sur l'image de référence${sens.retourne ? ', puis retourné à ta demande' : ''}.` : `Sens tête / queue supposé${sens.retourne ? ', puis retourné à ta demande' : ''}.`)
-  + (SQ.source === 'parties' ? ' Posé sur le modèle découpé : les parties sont gardées.' : '') + ((SQ.ajustement || {}).methode === 'pattes' ? ' Squelette ajusté aux pattes du modèle : le modèle garde ses proportions.'
-     : (SQ.ajustement || {}).methode === 'boite' && String(SQ.ajustement.raison || '').startsWith('modèle') ? ` Pattes non lues sur le modèle (${SQ.ajustement.raison.split(' : ').slice(1).join(' : ')}) : squelette posé sans être ajusté.` : '')
-  + (SQ.etirement && Math.abs(Number(SQ.etirement) - 1) > 0.005 ? ` Modèle allongé × ${Number(SQ.etirement).toFixed(2)} pour tenir sur le squelette.` : '');
+const texteSens = texteDuSens(SQ);
 cartes.push(['squelette', 'Squelette et animations', `<div class="note">Actuel : ${echap((B.squelette || {}).squelette || D.plan.squelette || 'aucun')} ${echap((B.squelette || {}).note || (B.squelette || {}).saute || '')}</div>
   ${texteSens ? `<div class="note">${echap(texteSens)}</div>` : ''}${(SQ.alertes || []).map(n => `<div class="perime">⚠ ${echap(n)}</div>`).join('')}
   <select id="sq">${Object.entries(sqs).map(([n, v]) => `<option value="${v}" ${v === D.plan.squelette ? 'selected' : ''}>${n}</option>`).join('')}</select>

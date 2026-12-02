@@ -261,6 +261,42 @@ SUITE = {"prompt": ["image", "3d", "parties", "squelette", "finition", "icone"],
          "3d": ["parties", "squelette", "finition"], "parties": ["squelette", "finition"], "squelette": ["finition"]}
 
 
+def etapes_de_reprise(res, plan, q, modif):
+    """Les briques qu'une reprise (« Refaire cette étape ») va refaire, dans l'ordre, et si le squelette est retiré.
+    `plan` (celui du sujet, déjà mis à jour par `modif`) est modifié comme la reprise le veut. Sert au travail et à
+    l'API, qui annonce ces briques dans sa réponse avant de lancer quoi que ce soit (P-131).
+
+    « Avec la suite » ajoute les briques qui dépendent de celles demandées, mais seulement parmi celles que le sujet a
+    (faites, ou prévues par son plan) ; si la demande donne elle-même les étapes du plan (`plan_modifie.etapes`),
+    seulement parmi celles-là (V37 sur le PC : la finition était refaite alors que le plan demandé ne l'avait pas)."""
+    suite = SUITE
+    voulues = set(q.get("etapes") or [])
+    if "prompt" in voulues and (modif.get("prompt") or "").strip():
+        voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
+    if q.get("suite", True):
+        permises = set(modif["etapes"]) if isinstance(modif.get("etapes"), list) else \
+            set(res.get("etapes", {})) | set(plan.get("etapes") or [])
+        for e in list(voulues):
+            voulues |= set(suite.get(e, [])) & permises
+    forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
+    if forme_refaite and "retourner" not in modif:
+        plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
+    if forme_refaite and plan.get("squelette") == "existant":
+        # Le squelette d'origine était posé sur l'ancienne forme : il ne va pas sur la nouvelle.
+        plan["squelette"] = ""
+        plan["raison_squelette"] = ("squelette d'origine retiré : la forme 3D a été refaite ; choisis un squelette "
+                                    "pour l'animer")
+        voulues.add("squelette")
+    if "parties" in voulues and not ("parties" in res.get("etapes", {}) or "parties" in (q.get("etapes") or [])):
+        voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
+    retirer_squelette = "squelette" in voulues and not plan.get("squelette")
+    etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
+    if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
+            and "finition" not in etapes:
+        etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os
+    return etapes, retirer_squelette
+
+
 def marquer_perimes(r, refaites):
     """Dans resultat.json : les briques qui dépendent d'une brique refaite, et qui n'ont pas été refaites avec elle,
     sont marquées « périmées » (la page le montre, et le modèle final ne les prend plus)."""
@@ -349,28 +385,7 @@ def faire(t, p):
         plan.update({k: v for k, v in modif.items()})
         if "criteres" in modif and "prompt" not in modif:
             plan.pop("prompt", None)  # critères changés : le prompt est réassemblé, l'ancien texte ne prime plus
-        # Refaire une étape refait aussi celles qui en dépendent (nouvelle image -> nouvelle 3D -> nouveau rig).
-        # « refaire la suite » (par défaut) : aussi les briques qui dépendent de celle-ci ; sinon, la brique seule.
-        suite = SUITE
-        voulues = set(q.get("etapes") or [])
-        if "prompt" in voulues and (modif.get("prompt") or "").strip():
-            voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
-        if q.get("suite", True):
-            for e in list(voulues):
-                voulues |= set(suite.get(e, []))
-        forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
-        if forme_refaite and "retourner" not in modif:
-            plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
-        if forme_refaite and plan.get("squelette") == "existant":
-            # Le squelette d'origine était posé sur l'ancienne forme : il ne va pas sur la nouvelle.
-            plan["squelette"] = ""
-            plan["raison_squelette"] = ("squelette d'origine retiré : la forme 3D a été refaite ; choisis un squelette "
-                                        "pour l'animer")
-            voulues.add("squelette")
-        if "parties" in voulues and not ("parties" in res.get("etapes", {}) or "parties" in (q.get("etapes") or [])):
-            voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
-        retirer_squelette = "squelette" in voulues and not plan.get("squelette")
-        etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
+        etapes, retirer_squelette = etapes_de_reprise(res, plan, q, modif)
         if (res.get("etapes", {}).get("3d") or {}).get("archivee") and "3d" not in etapes \
                 and {"parties", "squelette", "finition"} & set(etapes):
             raise ValueError("le modèle 3D de ce sujet est rangé aux archives : refais d'abord la brique « Modèle 3D » "
@@ -380,9 +395,6 @@ def faire(t, p):
             refus = (res.get("etapes", {}).get("image") or {}).get("refusee")
             raise ValueError("ce sujet n'a pas encore de modèle 3D" + (f" ({refus})" if refus else "")
                              + " : refais l'image, ou lance d'abord la brique « Modèle 3D »")
-        if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
-                and "finition" not in etapes:
-            etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os
         ident = reprise
     else:
         retirer_squelette = False

@@ -232,3 +232,20 @@ def test_ce_que_la_file_lit_n_est_pas_retire(monkeypatch, tmp_path):
         assert os.path.exists(fichiers["modeles/attendu.glb"]) and os.path.exists(fichiers["tout_en_un/tout_1/modele.glb"])
     finally:
         shutil.rmtree(racine, ignore_errors=True)
+
+
+def test_lisible_liste_les_chemins(range_):
+    """P-131 (vu sur le PC en V34) : le bilan d'`archiver-3d` donnait le nombre de fichiers retirés, pas lesquels.
+    Avec --lisible, il liste leurs chemins (avec --essai aussi, pour savoir avant) ; sans, la sortie reste courte ;
+    la trace écrite à côté des archives a toujours la liste."""
+    s, t, simple = range_
+    inventaire, lignes = inventorier(s)
+    attendus = sorted(x["chemin_origine"] for x in lignes)
+    code, bilan, err = s.cli("archiver-3d", inventaire, "--essai", "--lisible")
+    assert code == 0 and bilan["essai"] and bilan["fichiers"] == attendus, err
+    code, bilan, err = s.cli("archiver-3d", inventaire)
+    assert code == 0 and bilan["retires"] == len(lignes) and "fichiers" not in bilan, err
+    with open(bilan["trace"], encoding="utf-8") as f:
+        assert json.load(f)["fichiers"] == attendus
+    code, bilan, err = s.cli("archiver-3d", inventaire, "--remettre", "--lisible")
+    assert code == 0 and bilan["remis"] == len(lignes) and bilan["fichiers"] == attendus, err
