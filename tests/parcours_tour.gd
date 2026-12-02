@@ -106,6 +106,9 @@ func _capture(nom: String) -> void:
 	await process_frame
 	await process_frame
 	await process_frame
+	# Sans fenêtre (--headless, P-17 : chronométrer sans la carte graphique), pas d'image à prendre.
+	if DisplayServer.get_name() == "headless":
+		return
 	root.get_texture().get_image().save_png(sortie + nom + ".png")
 
 
