@@ -66,6 +66,26 @@ def restes_du_dos(glb):
     return [glb[:-4] + suffixe for suffixe in ("_avant_dos.glb", "_dos.glb", "_dos.json")]
 
 
+def vues_de_dos(glb):
+    """Les vraies vues de dos d'un sujet (SUIVI P-125, étape 2b) : les images posées dans `vues_dos\\`, à côté du
+    modèle. Elles viennent d'un modèle d'images qui retourne l'image de référence ; le script du dos retrouve seul
+    leur angle. Rend (vues à donner au script, vues laissées de côté avec la raison). Une vue plus vieille que
+    l'image de référence montre l'ancienne image : elle ne sert pas."""
+    dossier = os.path.join(os.path.dirname(glb), "vues_dos")
+    ref = os.path.join(os.path.dirname(glb), "reference.png")
+    date = os.path.getmtime(ref) if os.path.isfile(ref) else 0.0
+    gardees, laissees = [], []
+    for nom in sorted(os.listdir(dossier)) if os.path.isdir(dossier) else []:
+        f = os.path.join(dossier, nom)
+        if not (os.path.isfile(f) and nom.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))):
+            continue
+        if os.path.getmtime(f) < date:
+            laissees.append({"image": f, "ecartee": "faite avant l'image de référence : elle montre l'ancienne image"})
+        else:
+            gardees.append(f)
+    return gardees, laissees
+
+
 def avant_du_dos(glb):
     """Sens du modèle mesuré par le script du dos (plan de symétrie du modèle, du côté de la caméra de l'image) :
     lacet à la façon d'orientations.py, ou None (dos pas mesuré, ou image de profil : sens pas sûr)."""
@@ -166,11 +186,12 @@ def mode_dos(valeur):
     raise ValueError(f"dos : auto, toujours ou jamais (reçu : {valeur!r})")
 
 
-def peindre_dos(glb, image, mode="auto", vues=(), sujet=""):
+def peindre_dos(glb, image, mode="auto", vues=(), sujet="", vues_dos=None):
     """Dos cohérent (SUIVI P-125 ; externes/dos/peindre_dos.py, Blender, processeur seulement). Le côté que l'image
     ne montre pas est mesuré, puis repeint s'il jure avec l'avant (`mode` « auto »), dans tous les cas (« toujours »)
-    ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ». `sujet` : la description,
-    lue par la simulation seulement.
+    ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ». `vues_dos` : de vraies
+    vues de dos dont l'angle n'est pas connu (le script le retrouve) ; sans rien dire, celles du dossier `vues_dos\\`
+    posé à côté du modèle (voir vues_de_dos). `sujet` : la description, lue par la simulation seulement.
     Le modèle repeint prend la place de `glb` ; celui du moteur reste à côté (<nom>_avant_dos.glb). Appelé une
     deuxième fois, il repart du modèle du moteur. Tant que le travail n'est pas fini, rien ne bouge : annulé en
     cours, le modèle en place reste celui d'avant. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
@@ -196,20 +217,26 @@ def peindre_dos(glb, image, mode="auto", vues=(), sujet=""):
         _effacer(fichier)
         return non_fait("pas d'image de référence")
     _effacer(sortie, fichier)
+    laissees = []
+    if vues_dos is None:
+        vues_dos, laissees = vues_de_dos(glb)
 
     try:
         with file.processeur():
             if simulation.active():
-                simulation.dos(source, image, sortie, fichier, mode, sujet)
+                simulation.dos(source, image, sortie, fichier, mode, sujet, vues_dos)
                 out = "DOS OK"
             else:
                 out = blender(DOS, source, image, sortie, fichier, "--mode", mode,
-                              *(x for v in vues for x in ("--vue", v)))
+                              *(x for v in vues for x in ("--vue", v)),
+                              *(x for v in vues_dos for x in ("--vue-dos", v)))
     except (Annule, Interrompu):
         raise
     except Exception as e:
         return non_fait(f"{type(e).__name__} : {e}")
     r = lire_json(fichier, {})
+    if laissees:
+        r["vues"] = list(r.get("vues") or []) + laissees
     if "DOS OK" not in out or not r.get("fait"):
         erreur = re.findall(r"ERREUR DOS : (.+)", out)
         return non_fait(r.get("non_fait") or (erreur[-1].strip() if erreur else out[-200:]), r)
@@ -239,6 +266,10 @@ def resume_dos(r):
                       reste=list(apres.get("raisons") or []) if r.get("repeint") else [],
                       part_cachee=avant.get("part_cachee"), parts=r.get("parts") or {},
                       camera=r.get("camera") or {})
+    if r.get("vues"):
+        # Les vraies vues de dos (étape 2b) : l'angle retrouvé par le script, ou la raison de leur mise à l'écart.
+        resume["vues"] = [{"nom": os.path.basename(str(v.get("image", ""))), **{c: v[c] for c in (
+            "lacet", "silhouette", "ecart_au_dos", "ecartee") if c in v}} for v in r["vues"]]
     for cle in ("avant", "rapport", "simulation"):
         if r.get(cle):
             resume[cle] = r[cle]

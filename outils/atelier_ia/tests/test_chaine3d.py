@@ -235,6 +235,41 @@ def test_le_tout_en_un_mesure_le_dos_et_le_repeint_sans_refaire_la_forme(atelier
     assert m["resultat"]["dos"]["fait"] and m["resultat"]["dos"]["alertes"] == []
 
 
+def test_une_vraie_vue_de_dos_posee_dans_le_sujet_sert_a_repeindre_le_dos(atelier):
+    """P-125, étape 2b : une vue de dos fabriquée par un modèle d'images est posée dans `vues_dos\\` du sujet.
+    « Repeindre le dos » la donne au script du dos, la page dit où elle a été calée, une vue laissée de côté est
+    dite avec sa raison, et une vue plus vieille que l'image de référence (elle montre l'ancienne image) ne sert pas."""
+    from PIL import Image
+    t = atelier.reussir("tout_en_un", **PAGE, criteres=dict(BELIER, description="un isard"), plan={"etapes": ETAPES})
+    s = sujet_de(t)
+    brique = s["etapes"]["3d"]
+    assert "vues" not in brique["dos"], "sans vue de dos, rien ne change"
+    dossier = os.path.join(os.path.dirname(brique["glb"]), "vues_dos")
+    os.makedirs(dossier)
+    for nom in ("dos.png", "vue_ratee.png", "vieille.png", "notes.txt"):
+        Image.new("RGB", (64, 64), "white").save(os.path.join(dossier, nom), "PNG")
+    ref = os.path.getmtime(s["etapes"]["image"]["reference"])
+    os.utime(os.path.join(dossier, "vieille.png"), (ref - 60, ref - 60))
+    r = atelier.clic(f"/tout_en_un/{s['ident']}/refaire", {**PAGE, "etapes": ["3d"], "dos_seul": True,
+                                                            "dos": "toujours", "suite": False})
+    t2 = atelier.attendre(r["id"])
+    assert t2["etat"] == "fini", t2.get("message")
+    dos = sujet_de(t2)["etapes"]["3d"]["dos"]
+    vues = {v["nom"]: v for v in dos["vues"]}
+    assert set(vues) == {"dos.png", "vue_ratee.png", "vieille.png"}, "seules les images comptent"
+    assert vues["dos.png"]["lacet"] == 180.0 and "ecartee" not in vues["dos.png"]
+    assert "silhouette" in vues["vue_ratee.png"]["ecartee"] and "avant l'image de référence" in vues["vieille.png"]["ecartee"]
+    assert dos["repeint"] and dos["parts"]["vues"] == 0.5 and dos["alertes"] == [], dos
+    page = atelier.page(t2["resultat"]["page"])
+    assert "Vraie vue de dos" in page and '"nom": "dos.png"' in page
+    # Sans vue utilisable, le dos est repeint comme avant ce lot.
+    os.remove(os.path.join(dossier, "dos.png"))
+    t3 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["3d"], dos_seul=True, dos="toujours",
+                          suite=False)
+    dos = sujet_de(t3)["etapes"]["3d"]["dos"]
+    assert t3["etat"] == "fini" and dos["parts"]["vues"] == 0.0 and all("ecartee" in v for v in dos["vues"])
+
+
 def test_repeindre_le_dos_est_refuse_sans_toucher_au_sujet(atelier):
     """« Repeindre le dos » ne vaut que pour un modèle fait par la brique, sur l'image de référence du moment. Le
     refus arrive avant que le sujet soit touché : son plan, son squelette et ses versions restent comme ils étaient."""
