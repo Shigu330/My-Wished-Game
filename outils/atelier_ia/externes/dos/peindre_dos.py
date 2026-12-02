@@ -23,6 +23,7 @@ P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de d
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
+            [--couleurs image|moteur]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
@@ -32,6 +33,9 @@ Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- m
                     l'arrière du modèle, par la silhouette puis par la couleur, et écrit dans le rapport. Une vue qui
                     ne se cale pas est écartée (le rapport dit pourquoi), sans arrêter le travail : fond pas blanc,
                     silhouette trop différente, ou vue qui se cale aussi bien devant le modèle que derrière
+  --couleurs image : toute la texture est ramenée aux couleurs de l'image de référence quand le moteur l'a rendue
+                    plus pâle ou plus terne (par défaut ; le modèle est alors écrit même si le dos n'est pas repeint,
+                    et le rapport porte « ecrit ») ; --couleurs moteur : la texture garde les couleurs du moteur
 Écrit « DOS OK » et le rapport ; en cas d'échec « ERREUR DOS : … » et aucun modèle."""
 import json
 import math
@@ -47,6 +51,7 @@ ENTREE, IMAGE, SORTIE, RAPPORT = argv[0], argv[1], argv[2], argv[3]
 MODE = argv[argv.index("--mode") + 1] if "--mode" in argv else "auto"
 VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
 VUES_DE_DOS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-dos"]
+COULEURS = argv[argv.index("--couleurs") + 1] if "--couleurs" in argv else "image"
 
 # Seuils de la mesure (parts de 0 à 1 ; couleurs de 0 à 1). Calés sur les animaux d'essai, à revoir sur de vrais cas.
 HORS_TEINTE_MAX = 0.35   # part du côté caché dont la teinte n'existe pas du côté vu
@@ -61,6 +66,9 @@ DELAVE_SOMBRES = 0.08    # … et dont les tons sombres (10 % les plus sombres) 
                          # 02/12 : le nouveau pangolin du PC, pâle partout d'après l'API, passait à 0,088)
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
+COULEURS_PAREILLES = 0.03  # --couleurs image : sous cet écart moyen entre la texture et l'image, là où l'image montre
+                           # le modèle, la texture a déjà les couleurs de l'image et n'est pas touchée (une texture
+                           # projetée depuis l'image : 0,00 à 0,01 ; les modèles SPAR3D du PC : 0,05 à 0,12)
 IOU_MIN = 0.55           # silhouette trop différente de l'image : on ne repeint pas
 IOU_VUE_DOS = 0.70       # --vue-dos : silhouette exigée d'une vue de dos (plus que pour l'image de référence : rien d'autre ne la vérifie)
 MARGE_DEVANT = 0.08      # --vue-dos : elle se cale derrière le modèle mieux que devant d'au moins cela (modèle non symétrique)
@@ -82,16 +90,16 @@ DELAVE_TOUT = 0.70       # … parti de plus que cela, il l'est en entier
 CONTRASTE_MAX = 2.0      # le détail d'un dos délavé est renforcé au plus de tant
 
 t0 = time.time()
-rapport = {"fait": False, "repeint": False, "modele": ENTREE, "image": IMAGE, "mode": MODE}
+rapport = {"fait": False, "repeint": False, "ecrit": False, "modele": ENTREE, "image": IMAGE, "mode": MODE}
 
 
 def finir(erreur=None):
     rapport["duree_s"] = round(time.time() - t0, 1)
     if erreur:
         rapport["non_fait"] = erreur
-        rapport["repeint"] = False
-    # Pas de modèle repeint cette fois : celui d'un passage d'avant ne doit pas rester à sa place.
-    if not rapport["repeint"] and os.path.exists(SORTIE) and os.path.abspath(SORTIE) != os.path.abspath(ENTREE):
+        rapport["repeint"] = rapport["ecrit"] = False
+    # Pas de modèle écrit cette fois : celui d'un passage d'avant ne doit pas rester à sa place.
+    if not rapport["ecrit"] and os.path.exists(SORTIE) and os.path.abspath(SORTIE) != os.path.abspath(ENTREE):
         os.remove(SORTIE)
     os.makedirs(os.path.dirname(os.path.abspath(RAPPORT)), exist_ok=True)
     with open(RAPPORT, "w", encoding="utf-8") as f:
@@ -713,6 +721,8 @@ def lisser(valeurs, dans, passes=4):
 try:
     if MODE not in ("auto", "toujours", "mesure"):
         finir(f"--mode : auto, toujours ou mesure (reçu : {MODE})")
+    if COULEURS not in ("image", "moteur"):
+        finir(f"--couleurs : image ou moteur (reçu : {COULEURS})")
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(ENTREE))
     lu = lire_modele()
@@ -950,6 +960,41 @@ try:
     def accorde(c):
         return np.clip(c * gain + decal, 0.0, 1.0)
 
+    def rendre(c):
+        """Le chemin inverse : une couleur de la texture du moteur, ramenée aux couleurs de l'image."""
+        return np.clip((c - decal) / gain, 0.0, 1.0)
+
+    # Le moteur rend souvent toute la texture plus pâle que l'image (les 19 modèles de la série du 02/12 : « couleurs
+    # délavées » partout, côté vu compris). Tout le travail qui suit se fait dans les couleurs du moteur, comme
+    # avant ; c'est à l'écriture que la texture entière est ramenée aux couleurs de l'image. Le dessin du moteur ne
+    # change pas : même gain et même décalage pour tous les points.
+    ecart_couleurs = (float(np.abs(rendre(tout("coul")) - tout("coul"))[bien_vu].mean()) if bien_vu.sum() >= 200
+                      else 0.0)
+    ramener = COULEURS == "image" and ecart_couleurs > COULEURS_PAREILLES
+    rapport["couleurs"] = {"ecart": round(ecart_couleurs, 3), "ramenees": False}
+
+    def ecrire(couleurs):
+        """5) Les textures sont réécrites (mêmes tailles, même dépliage), le reste du modèle ne change pas."""
+        for c, tex, im, coul in zip(cartes, textures, images, couleurs):
+            neuf = tex.copy()
+            rgb = neuf[..., :3]
+            rgb[c["dans"]] = (rendre(coul) if ramener else coul).astype(np.float32)
+            neuf[..., :3] = etaler(rgb, c["dans"].copy())
+            im.pixels.foreach_set(neuf.ravel())
+            im.update()
+            im.pack()
+        rapport["textures"] = [[int(t.shape[1]), int(t.shape[0])] for t in textures]
+        a_un_squelette = any(o.type == "ARMATURE" for o in bpy.data.objects)
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.export_scene.gltf(filepath=os.path.abspath(SORTIE), export_format="GLB", export_yup=True,
+                                  export_animations=a_un_squelette, export_image_format="AUTO",
+                                  **({"export_animation_mode": "ACTIONS", "export_skins": True}
+                                     if a_un_squelette else {}))
+        if not os.path.exists(SORTIE):
+            finir("le modèle n'a pas été écrit")
+        rapport["ecrit"] = True
+        rapport["couleurs"]["ramenees"] = bool(ramener)
+
     vu_tout, cache_tout = tout("w0") > 0.6, tout("face0") < 0.0  # caché : dos à la caméra, ou derrière une partie
     miroir_tout = cache_tout & (tout("wm") > 0.6)
     loin_tout = cache_tout & (tout("dot") < -0.3)
@@ -970,6 +1015,8 @@ try:
     rapport["fait"] = True
     if MODE == "mesure" or (MODE == "auto" and not rapport["dos_avant"]["incoherent"]):
         rapport["dos_apres"] = rapport["dos_avant"]
+        if MODE == "auto" and ramener:  # dos cohérent, mais pâle comme tout le reste : les couleurs seulement
+            ecrire([c["coul"] for c in cartes])
         finir()
 
     # 4) Peinture du côté caché.
@@ -1083,23 +1130,7 @@ try:
     rapport["parts"] = {cle: round(v / somme_parts, 3) for cle, v in parts.items()}
     rapport["dos_apres"] = mesure_de(nouvelles)
 
-    # 5) Les textures sont réécrites (mêmes tailles, même dépliage), le reste du modèle ne change pas.
-    for k, (c, tex, im) in enumerate(zip(cartes, textures, images)):
-        neuf = tex.copy()
-        rgb = neuf[..., :3]
-        rgb[c["dans"]] = nouvelles[k].astype(np.float32)
-        neuf[..., :3] = etaler(rgb, c["dans"].copy())
-        im.pixels.foreach_set(neuf.ravel())
-        im.update()
-        im.pack()
-    rapport["textures"] = [[int(t.shape[1]), int(t.shape[0])] for t in textures]
-    a_un_squelette = any(o.type == "ARMATURE" for o in bpy.data.objects)
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=os.path.abspath(SORTIE), export_format="GLB", export_yup=True,
-                              export_animations=a_un_squelette, export_image_format="AUTO",
-                              **({"export_animation_mode": "ACTIONS", "export_skins": True} if a_un_squelette else {}))
-    if not os.path.exists(SORTIE):
-        finir("le modèle repeint n'a pas été écrit")
+    ecrire(nouvelles)
     rapport["repeint"] = True
     finir()
 except SystemExit:

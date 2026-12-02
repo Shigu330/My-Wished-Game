@@ -17,7 +17,7 @@ from travaux import boucle
 
 PAGE = {"origine": "page"}
 NAIN = {"nature": "animal", "mouvement": "quadrupede", "taille": "moyen"}
-FOND = "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow"
+FOND = "isolated on a plain pure white background, pure white all around and beneath the subject, soft even light"
 
 
 def octets(chemin):
@@ -81,7 +81,7 @@ def test_les_consignes_tirees_des_defauts():
     assert boucle.consignes(["bords : cadre ou décor autour du sujet (40 % du tour…)"]) == [FOND]
     c = boucle.consignes(["la patte avant gauche est en double", "un sol de pierre sous le sujet"])
     assert c[0] == FOND and "correct anatomy" in c[1] and "one single subject alone" in c[2] and len(c) == 3
-    assert "no text" in boucle.consignes(["un filigrane en bas à droite"])[0]
+    assert "clean blank picture" in boucle.consignes(["un filigrane en bas à droite"])[0]
     assert all(isinstance(bloc, str) and "défaut" not in bloc for _, bloc in boucle.CORRECTIONS)
     # Le résumé de la Galerie.
     essais = [{"essai": 1, "bords_ok": False, "note": 8}, {"essai": 2, "bords_ok": True, "note": 4},
@@ -159,6 +159,13 @@ def test_une_image_refusee_ne_part_pas_en_3d_toute_seule(atelier):
     s2 = sujet_de(t2)
     assert t2["etat"] == "fini" and "3d" not in s2["etapes"] and "3d" not in s2.get("versions", {})
     assert len(s2["versions"]["image"]) == 1 and s2["attente"]["demande"] == t2["id"]
+    # Une reprise qui nomme l'image et la 3D ensemble (série du PC du 02/12) refait l'image : la 3D suit la nouvelle
+    # image, encore refusée, et ne part pas. Seuls « 3d » nommé seul ou `forcer_3d` la lancent quand même.
+    t2b = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["image", "3d", "squelette", "finition"])
+    s2b = sujet_de(t2b)
+    assert t2b["etat"] == "fini" and "3d" not in s2b["etapes"] and "3d" not in s2b.get("versions", {})
+    assert len(s2b["versions"]["image"]) == 2 and s2b["attente"]["briques"] == ["3d", "squelette", "finition"]
+    assert any("la 3D n'a pas été lancée" in a for a in t2b["resultat"]["alertes"])
     # « Lancer la 3D quand même » : jonathan le demande, elle part, avec la suite.
     # L'alerte reste sur la demande : le modèle vient d'une image que le contrôle a refusée.
     t3 = atelier.demander("tout_en_un", **PAGE, reprendre=s["ident"], etapes=["3d"])
@@ -273,6 +280,19 @@ def test_des_cailloux_ou_du_sable_autour_du_sujet_sont_vus(tmp_path):
     # L'ombre du sujet à ses pieds : elle le touche, ce n'est pas un morceau à part (une ombre est un défaut mineur).
     b = controle.bords(fabriquer(tmp_path, "ombre", lambda d: d.ellipse([250, 830, 800, 930], fill=(205, 205, 210))))
     assert b["ok"] and b["mesures"]["morceaux"] == 0, b
+    # L'ombre douce d'un sujet qui vole ou qui nage, séparée de lui (vu sur le PC le 02/12 : un héron et une anguille,
+    # bonnes images, refusés à tort par la première version de ce contrôle) : sans bord net et grise, pas un sol.
+    def ombre_a_part(d):
+        for k in range(16):
+            d.ellipse([60 + 7 * k, 905 + 2 * k, 300 - 7 * k, 985 - 2 * k], fill=(250 - 4 * k, 250 - 4 * k, 254 - 4 * k))
+    b = controle.bords(fabriquer(tmp_path, "ombre_a_part", ombre_a_part))
+    assert b["ok"] and b["mesures"]["morceaux"] == 0, b
+    # Le même dessin en teinte de sable : un tas de sable est doux lui aussi, mais il reste un sol.
+    def sable_doux(d):
+        for k in range(16):
+            d.ellipse([60 + 7 * k, 905 + 2 * k, 300 - 7 * k, 985 - 2 * k], fill=(252 - 2 * k, 248 - 4 * k, 240 - 7 * k))
+    b = controle.bords(fabriquer(tmp_path, "sable_doux", sable_doux))
+    assert not b["ok"] and b["mesures"]["morceaux"] == 1 and "sol ou décor autour du sujet (1 morceau séparé du" in b["alertes"][0], b
     # Trois brins qui flottent près du sujet (la guirlande de l'écureuil du PC) : trop peu pour un sol.
     b = controle.bords(fabriquer(tmp_path, "brins", lambda d: [d.ellipse([x, 700, x + 16, 716], fill=(90, 140, 60))
                                                               for x in (230, 260, 290)]))

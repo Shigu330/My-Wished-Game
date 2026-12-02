@@ -74,7 +74,7 @@ def _toucher():
     ACTIVITE["t"] = time.time()
 
 
-CATEGORIES = ("creature", "humain", "volant", "nageur", "rampant", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
+CATEGORIES = ("creature", "humain", "volant", "nageur", "rampant", "elementaire", "plante", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
 
 
 def prompt_final(d, params, p, traduire=False):
@@ -93,9 +93,9 @@ def prompt_final(d, params, p, traduire=False):
             return (t_image.prompt_image(p, crit["description"], params.get("format", "carre"), traduire),
                     pr.get("negatif_image", ""))
         return (tout_en_un.assembler(p, crit, cat, traduire),
-                pr.get("negatif_3d" if type_ == "modele3d" else "negatif_image", ""))
+                tout_en_un.negatif_de(p, crit, "negatif_3d" if type_ == "modele3d" else "negatif_image"))
     if type_ == "tout_en_un":
-        return tout_en_un.assembler(p, crit, traduire=traduire), pr.get("negatif_3d", "")
+        return tout_en_un.assembler(p, crit, traduire=traduire), tout_en_un.negatif_de(p, crit)
     if type_ == "sol":
         from travaux import image as t_image
         return t_image.prompt_sol(p, crit["description"], params.get("palette", ""), params.get("froid", False)), ""

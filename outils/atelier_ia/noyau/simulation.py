@@ -59,6 +59,7 @@ def sonde():
 
 
 CADRE = "cadre simulé"  # ces mots dans un prompt : la fausse image a un cadre sombre (voir image())
+SANS_CADRE = "isolated on a plain pure white background"  # ces mots de la consigne de reprise retirent le cadre simulé
 PANNE = "panne simulée"  # ces mots dans une description font échouer le faux moteur d'images
 PANNE_PASSAGERE = "panne passagère"  # ceux-ci : seulement la première fois (pour essayer « relancer »)
 _deja_tombe = set()
@@ -104,8 +105,9 @@ def image(prompt, w, h, graine):
         d.text((16, 30 + 14 * k), ligne, fill=(40, 40, 40))
     d.text((16, h - 20), f"graine {graine}", fill=(40, 40, 40))
     # « cadre simulé » dans le prompt : un cadre sombre autour du sujet, comme l'image du nain de jonathan. Il part
-    # quand le prompt reçoit la consigne « no frame » (la boucle de reprise l'ajoute) ; « cadre simulé tenace » reste.
-    if CADRE in str(prompt) and (CADRE + " tenace" in str(prompt) or "no frame" not in str(prompt)):
+    # quand le prompt reçoit la consigne du fond blanc, SANS_CADRE (la boucle de reprise l'ajoute) ; « cadre simulé tenace »
+    # reste.
+    if CADRE in str(prompt) and (CADRE + " tenace" in str(prompt) or SANS_CADRE not in str(prompt)):
         d.rectangle([0, 0, int(w) - 1, int(h) - 1], outline=(55, 50, 45), width=max(8, int(min(w, h) * 0.07)))
     return img
 

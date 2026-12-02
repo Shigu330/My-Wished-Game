@@ -41,7 +41,12 @@ H, W = A.shape
 ys, xs = np.nonzero(A)
 y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
 RGB = np.asarray(img.convert("RGB"), np.float32)
-masque = np.asarray(Image.fromarray(A[y0:y1 + 1, x0:x1 + 1].astype(np.uint8) * 255).resize((G, G))) > 127
+# La silhouette de l'image, posée au milieu d'un carré sans être étirée : ses proportions servent à trouver la caméra.
+cote = max(y1 - y0, x1 - x0) + 1
+carre = np.zeros((cote, cote), np.uint8)
+oy, ox = (cote - (y1 - y0 + 1)) // 2, (cote - (x1 - x0 + 1)) // 2
+carre[oy:oy + y1 - y0 + 1, ox:ox + x1 - x0 + 1] = A[y0:y1 + 1, x0:x1 + 1] * 255
+masque = np.asarray(Image.fromarray(carre).resize((G, G))) > 127
 pts, _ = trimesh.sample.sample_surface(mesh, 40000, seed=0)
 pts = pts - c
 
@@ -52,22 +57,37 @@ def rot(lacet, tangage):
 
 
 def silhouette(P):
+    """Silhouette des points vus de face, au milieu d'un carré, à la même échelle en largeur et en hauteur. Avant le
+    02/12, largeur et hauteur étaient étirées chacune sur tout le carré : un modèle vu trop de profil, donc trop
+    long, se calait aussi bien que vu sous le bon angle (pangolin du PC : caméra à 20 degrés de la vraie, la couleur
+    du museau étalée sur le dessus de la tête)."""
     x, y = P[:, 0], P[:, 1]
-    u = (x - x.min()) / max(np.ptp(x), 1e-6)
-    v = (y.max() - y) / max(np.ptp(y), 1e-6)
+    e = max(np.ptp(x), np.ptp(y), 1e-6)
+    u = (x - (x.max() + x.min()) / 2) / e + 0.5
+    v = ((y.max() + y.min()) / 2 - y) / e + 0.5
     sil = np.zeros((G, G), bool)
     sil[np.clip((v * (G - 1)).astype(int), 0, G - 1), np.clip((u * (G - 1)).astype(int), 0, G - 1)] = True
     return sil
 
 
-meilleur = None
-for tangage in np.radians([-25, -12, 0, 12, 25]):
+# Un animal symétrique a la même silhouette vu de trois quarts avant par au-dessus et de trois quarts arrière par en
+# dessous. Une image de référence regarde son sujet de face ou d'un peu au-dessus : une caméra placée sous le sujet
+# (tangage négatif) ne gagne que si elle fait nettement mieux. Vu sur le PC le 02/12 : un pangolin calé par en dessous
+# pour 0,008 de mieux ; l'image était peinte sur l'autre flanc, et le sens du modèle, lu du côté de la caméra, en
+# sortait à l'envers (la queue prise pour la tête, le squelette posé tête-bêche).
+SOUS_HORIZON = 0.05
+meilleur, dessus = None, None
+for tangage in np.radians([-25, -12, 0, 6, 12, 18, 25]):
     for lacet in np.radians(np.arange(0, 360, 7.5)):
         sil = silhouette(pts @ rot(lacet, tangage).T)
         s2 = sil | np.roll(sil, 1, 0) | np.roll(sil, -1, 0) | np.roll(sil, 1, 1) | np.roll(sil, -1, 1)
         iou = (s2 & masque).sum() / max((s2 | masque).sum(), 1)
         if meilleur is None or iou > meilleur[0]:
             meilleur = (iou, lacet, tangage)
+        if tangage >= 0 and (dessus is None or iou > dessus[0]):
+            dessus = (iou, lacet, tangage)
+if meilleur[2] < 0 and meilleur[0] - dessus[0] < SOUS_HORIZON:
+    meilleur = dessus
 iou, lacet, tangage = meilleur
 R = rot(lacet, tangage)
 Pp = pts @ R.T
@@ -221,4 +241,5 @@ r = trimesh.Trimesh(vertices=V2, faces=idx, process=False)
 r.visual = trimesh.visual.TextureVisuals(uv=uvs, material=trimesh.visual.material.PBRMaterial(
     baseColorTexture=image, metallicFactor=0.0, roughnessFactor=1.0))
 r.export(dst)
-print(f"PROJECTION OK {len(r.faces)} triangles, IoU {iou:.2f}, texture {T}², {time.time() - t0:.0f} s")
+print(f"PROJECTION OK {len(r.faces)} triangles, IoU {iou:.2f}, caméra {np.degrees(lacet):.1f} / {np.degrees(tangage):.0f}, "
+      f"texture {T}², {time.time() - t0:.0f} s")

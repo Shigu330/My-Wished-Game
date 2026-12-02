@@ -1,9 +1,10 @@
 {
- "_doc": "Modèles de prompt du projet Pacte de Cendre (v3, 01/12 : poses selon le mouvement, effets d'élément sur le sujet seulement, cadrage avec marge). Le prompt final = description du sujet + le modèle de sa catégorie. Un modèle peut reprendre un BLOC avec {nom_du_bloc} : les blocs (style, pose, cadrage, fond et lumière, détails, négatifs) se modifient une fois et servent partout. {base} = le modèle de la catégorie du mouvement du sujet (quadrupède, volant, nageur, rampant) : « eveil » s'en sert pour garder la bonne pose. En anglais : les modèles d'image le comprennent mieux (Qwen comprend le français, mais ajoute l'anglais pour le féminin et les mots rares). Longueur : rester sous ~120 mots par prompt final (FLUX lit 256 jetons, Qwen et Z-Image davantage ; SPAR3D/TripoSG ne lisent pas de texte, seulement l'image). Règles tirées des guides officiels (voir _sources) : sujet d'abord puis style, moins de 200 mots, et TOUT en phrases positives. Le négatif n'est envoyé qu'à Qwen normal : Qwen rapide (Lightning), Z-Image et FLUX l'ignorent. Une contrainte doit donc être dite en positif dans un bloc (« pure white all around and beneath the subject », pas « no ground »). Ne pas écrire « frame » (le modèle dessine un cadre) ni nommer une partie du corps que tous les sujets n'ont pas (« tail », « legs » : le modèle l'ajoute). Les effets d'élément restent sur le corps : un effet autour du sujet devient un sol ou un fond, et la 3D le prend pour de la matière.",
+ "_doc": "Modèles de prompt du projet Pacte de Cendre (v4, 02/12 : modèles « elementaire » et « plante » pour ce qui n'est pas un animal, pose debout, effets d'élément sans fourrure ni plumes pour eux ; v3, 01/12 : poses selon le mouvement, effets d'élément sur le sujet seulement, cadrage avec marge). {pose} = la pose du mouvement du sujet (bipède, quadrupède, volant, nageur, rampant). Le prompt final = description du sujet + le modèle de sa catégorie. Un modèle peut reprendre un BLOC avec {nom_du_bloc} : les blocs (style, pose, cadrage, fond et lumière, détails, négatifs) se modifient une fois et servent partout. {base} = le modèle de la catégorie du mouvement du sujet (quadrupède, volant, nageur, rampant) : « eveil » s'en sert pour garder la bonne pose. En anglais : les modèles d'image le comprennent mieux (Qwen comprend le français, mais ajoute l'anglais pour le féminin et les mots rares). Longueur : rester sous ~120 mots par prompt final (FLUX lit 256 jetons, Qwen et Z-Image davantage ; SPAR3D/TripoSG ne lisent pas de texte, seulement l'image). Règles tirées des guides officiels (voir _sources) : sujet d'abord puis style, moins de 200 mots, et TOUT en phrases positives. Le négatif n'est envoyé qu'à Qwen normal : Qwen rapide (Lightning), Z-Image et FLUX l'ignorent. Une contrainte doit donc être dite en positif dans un bloc (« pure white all around and beneath the subject », pas « no ground »). Ne pas écrire « frame » (le modèle dessine un cadre) ni nommer une partie du corps que tous les sujets n'ont pas (« tail », « legs » : le modèle l'ajoute). Les effets d'élément restent sur le corps : un effet autour du sujet devient un sol ou un fond, et la 3D le prend pour de la matière.",
  "blocs": {
   "style": "anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading",
   "cadrage": "whole subject fully visible with a wide empty white margin on every side",
   "pose_quadrupede": "full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, {cadrage}",
+  "pose_bipede": "full body standing upright on two legs, arms hanging slightly away from the body, three-quarter front view from slightly above, neutral calm pose, feet visible, {cadrage}",
   "pose_humain": "full body in a relaxed A-pose, arms slightly away from the body, three-quarter front view, feet visible, {cadrage}",
   "pose_volant": "full body standing perched, wings half open and held close to the body, three-quarter front view, both wing tips visible, {cadrage}",
   "pose_nageur": "full body floating in empty white space, side view turned slightly toward the viewer, body gently curved, body shape, fins and limbs exactly as described, {cadrage}",
@@ -13,6 +14,8 @@
   "details_creature": "large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves",
   "details_volant": "large expressive eyes with a clear iris and pupil and a small highlight, clean readable beak or muzzle, feathers, fur or scales with a clear pattern and exact color zones, clean dark talons or claws",
   "details_corps_libre": "expressive eyes with a clear iris and pupil and a small highlight, clean readable head and mouth, skin, scales, fins or bark with a clear pattern and exact color zones",
+  "details_matiere": "whole body built only from the material named in the description, hard solid surfaces with clear material zones and crisp edges, visible joints, seams or cracks between the pieces, blocky sculpted head made of the same material, simple glowing eyes set directly into the material",
+  "details_plante": "whole body made only of living plant matter as described, bark, roots, stems and leaves with a clear pattern and exact color zones, woody knots and grain, simple glowing eyes set directly into the bark",
   "details_humain": "clear readable face with distinct eyes and eyebrows, clean hair shapes, clothing with clear material zones (leather, cloth, metal), readable hands with five fingers",
   "negatif": "blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts",
   "qualite": "stylized 3D game character render, sharp clean details"
@@ -22,6 +25,8 @@
  "volant": "{pose_volant}, {details_volant}, {style}, {fond_lumiere}, {qualite}",
  "nageur": "{pose_nageur}, {details_corps_libre}, {style}, {fond_lumiere}, {qualite}",
  "rampant": "{pose_rampant}, {details_corps_libre}, {style}, {fond_lumiere}, {qualite}",
+ "elementaire": "living construct, {pose}, {details_matiere}, {style}, {fond_lumiere}, {qualite}",
+ "plante": "living plant being, {pose}, {details_plante}, {style}, {fond_lumiere}, {qualite}",
  "eveil": "mythical awakened form, glowing elemental markings on the body in the element color, {base}",
  "legendaire": "legendary mythical creature, imposing size and presence, majestic noble pose, strong distinctive features attached to the body (wings, horns, manes of flame, crystals), {details_creature}, {style}, highly detailed, {cadrage}, {fond_lumiere}, {qualite}",
  "decor": "{pose_objet}, stylized JRPG 3D game prop, clean material zones with crisp edges, {style}, {fond_lumiere}, {qualite}",
@@ -40,6 +45,15 @@
   "foudre": "lightning element shown on the body only: bright yellow markings (#F0C63A), jagged bolt-shaped stripes",
   "flore": "flora element shown on the body only: fresh green markings (#5FC276), a few small leaves or moss growing on the body",
   "faune": "fauna element shown on the body only: soft pink markings (#EF7FA6), wild fur tufts"
+ },
+ "elements_matiere": {
+  "feu": "fire element shown on the body only: ember-orange glow (#F0764C) inside the cracks and joints, warm glowing eyes",
+  "eau": "water element shown on the body only: clear blue accents (#6A9CF2), wet glossy surfaces with soft highlights",
+  "terre": "earth element shown on the body only: sandy brown accents (#C49A6C), rough rocky patches",
+  "vent": "wind element shown on the body only: pale sky-blue accents (#7EC3D6), thin spiral grooves carved into the surface",
+  "foudre": "lightning element shown on the body only: bright yellow accents (#F0C63A), jagged bolt-shaped lines along the surface",
+  "flore": "flora element shown on the body only: fresh green accents (#5FC276), a few small leaves or moss growing on the body",
+  "faune": "fauna element shown on the body only: soft pink accents (#EF7FA6)"
  },
  "alignements": {
   "ordre": "orderly and noble look: symmetrical markings, calm posture, clean golden accents",

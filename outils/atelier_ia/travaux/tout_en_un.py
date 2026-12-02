@@ -146,28 +146,101 @@ def prompt_de(plan, p, traduire=False):
     return assembler(p, plan["criteres"], traduire=traduire)
 
 
+# Ce qui n'est pas un animal (SUIVI P-142) : un être de pierre, de métal, d'énergie ou de bois. Le modèle de prompt
+# des animaux lui donnait un museau, de la fourrure et des griffes (série du PC du 02/12 : Le Mur en ours-blaireau,
+# l'Éboulis vivant en bête à fourrure, la Racine vive en lézard).
+NON_ANIMAL = ("elementaire", "plante")
+POSES = {"bipede": "pose_bipede", "quadrupede": "pose_quadrupede", "volant": "pose_volant", "nageur": "pose_nageur",
+         "rampant": "pose_rampant", "immobile": "pose_objet"}
+_NEGATION = re.compile(r"\b(?:sans|without|pas\s+d[e']|aucune?|jamais|no|not)\b", re.IGNORECASE)
+_NI = re.compile(r"^\s*(?:ni|nor)\b", re.IGNORECASE)
+_RESTE = re.compile(r"(?:\s*\b(?:qui|et|mais|ou|and|but|with)\b)?(?:\s*\b(?:n'\w+|ne\s+\w+))?\s*$", re.IGNORECASE)
+_TETE = re.compile(r"^\s*(?:sans|without|pas\s+d[e']|aucune?|jamais|no|not|ni|nor)\b\s*(?:aucune?\s+|any\s+|d[e']\s*)?",
+                   re.IGNORECASE)
+
+
+def sans_negations(description):
+    """Une description dite en positif : (texte sans ses négations, ce qu'elles nommaient).
+    Un modèle d'images ne comprend pas « sans fourrure » : il lit « fourrure » et en dessine. Avec les modèles
+    rapides (Lightning, guidage à 1), le prompt négatif n'arrive pas non plus. Vu sur le PC le 02/12 : « sans aucune
+    tache bleue » donnait une loutre à taches bleues, « sans fourrure, sans visage d'animal » un colosse à fourrure
+    et à museau. Chaque morceau de phrase est coupé à sa première négation : ce qui suit est retiré, et rendu à part
+    pour le prompt négatif des modèles qui en ont un. « pelage brun uni sans aucune tache bleue » devient « pelage
+    brun uni » ; « sans queue » disparaît."""
+    gardes, retires = [], []
+    for morceau in re.split(r"\s*[,;]\s*", description or ""):
+        m = _NEGATION.search(morceau) or _NI.search(morceau)
+        if not m:
+            if morceau.strip():
+                gardes.append(morceau.strip())
+            continue
+        avant = _RESTE.sub("", morceau[:m.start()]).strip()
+        if avant and not avant.endswith(":"):
+            gardes.append(avant)
+        elif avant:  # « Le Mur : sans visage » : le nom du sujet reste
+            gardes.append(avant.rstrip(": ").strip())
+        nomme = _TETE.sub("", morceau[m.start():]).strip()
+        retires += [x for x in (_TETE.sub("", y).strip() for y in re.split(r"\s+(?:ni|ou|et|nor|or|and)\s+", nomme)) if x]
+    return ", ".join(gardes), retires
+
+
+def negatif_de(p, c, cle="negatif_3d"):
+    """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif."""
+    from noyau.config import C
+    negatif = projets.prompts(p).get(cle, "")
+    if C.get("prompt_negations") == "garder":
+        return negatif
+    return ", ".join(x for x in [negatif] + sans_negations((c or {}).get("description", ""))[1] if x)
+
+
+def _modele_de(pr, c, cat, choisie=False):
+    """Le modèle de prompt d'un sujet : celui de sa catégorie, ou celui de sa nature s'il n'est pas un animal et que
+    le projet en a un (« elementaire », « plante »). {pose} y devient la pose de son mouvement. Un animal bipède
+    garde le modèle « creature », avec la pose debout à la place de celle du quadrupède."""
+    blocs = pr.get("blocs") if isinstance(pr.get("blocs"), dict) else {}
+
+    def bloc(nom):
+        return projets.resoudre_blocs(blocs.get(nom, ""), blocs)
+    # Une catégorie que le projet n'a pas (anciens prompts sans « nageur ») prend le modèle « creature ».
+    modele = pr.get(cat) or pr.get("creature", "")
+    nature, mouvement = c.get("nature"), c.get("mouvement")
+    if not choisie and nature in NON_ANIMAL and cat != "decor" and isinstance(pr.get(nature), str):
+        modele = pr[nature]
+    elif (not choisie and cat == "creature" and mouvement == "bipede" and bloc("pose_bipede")
+          and bloc("pose_quadrupede") and bloc("pose_quadrupede") in modele):
+        modele = modele.replace(bloc("pose_quadrupede"), bloc("pose_bipede"))
+    return modele.replace("{pose}", bloc(POSES.get(mouvement, "")) or bloc("pose_quadrupede"))
+
+
 def assembler(p, c, categorie=None, traduire=False):
     """LE prompt assemblé (site, API, CLI, Claude) : description (+ précision anglaise), détails des parties, taille,
     élément, alignement, puis le modèle de la catégorie (pose, détails, style, fond et lumière, tous en blocs).
-    Ordre conseillé par les guides des modèles : le sujet d'abord, le style ensuite."""
+    Ordre conseillé par les guides des modèles : le sujet d'abord, le style ensuite. La description part sans ses
+    négations (voir sans_negations ; réglage `prompt_negations: "garder"` pour la laisser telle quelle)."""
+    from noyau.config import C
     pr = projets.prompts(p)
     desc = c["description"].strip()
+    if C.get("prompt_negations") != "garder":
+        desc = sans_negations(desc)[0] or desc
     indices = []
     if c.get("nature") == "humain" and est_feminin(desc):
         indices.append("female character, a woman")  # Qwen comprend mal le féminin en français
     taille = {"petit": "small", "moyen": "", "grand": "large", "gigantesque": "huge towering"}.get(c.get("taille"), "")
-    el = (pr.get("elements") or {}).get(c.get("element", "")) or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
-                                                                  ELEMENTS_EN[c["element"]] + " elemental markings on the body only")
+    # Les effets d'élément d'un être de pierre ou de bois ne parlent ni de fourrure ni de plumes.
+    matiere = pr.get("elements_matiere") if c.get("nature") in NON_ANIMAL + ("objet",) else None
+    el = ((matiere if isinstance(matiere, dict) else {}).get(c.get("element", ""))
+          or (pr.get("elements") or {}).get(c.get("element", ""))
+          or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
+              ELEMENTS_EN[c["element"]] + " elemental markings on the body only"))
     ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
     parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
     # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
     # seule une traduction déjà faite est reprise. Réglage éteint (défaut) : la description telle quelle.
     sujet = vision.sujet_anglais(desc, categorie or categorie_prompt(c), appeler=traduire)
     corps = ", ".join(x for x in [sujet] + indices + [parties, taille, el, ali] if x)
-    # Une catégorie que le projet n'a pas (anciens prompts sans « nageur ») prend le modèle « creature ».
-    modele = pr.get(categorie or categorie_prompt(c)) or pr.get("creature", "")
+    modele = _modele_de(pr, c, categorie or categorie_prompt(c), choisie=bool(categorie))
     if "{base}" in modele:  # « eveil » : la forme éveillée garde la pose du mouvement du sujet
-        modele = modele.replace("{base}", pr.get(categorie_prompt(c)) or pr.get("creature", ""))
+        modele = modele.replace("{base}", _modele_de(pr, c, categorie_prompt(c)))
     return corps + ", " + modele
 
 
@@ -460,7 +533,11 @@ def faire(t, p):
 
     # La 3D demandée en toutes lettres (« Lancer la 3D quand même », ou `forcer_3d`) part même d'une image refusée ;
     # celle qui ne fait que suivre une image (sujet neuf, « refaire l'image et la suite ») attend l'avis de jonathan.
-    expres = bool(q.get("forcer_3d") or (reprise and "3d" in (q.get("etapes") or [])))
+    # Une reprise qui nomme l'image et la 3D ensemble refait l'image : sa 3D suit la nouvelle image, elle n'est pas
+    # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
+    # `forcer_3d`, sans que personne l'ait demandé).
+    nommees = q.get("etapes") or []
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
@@ -503,7 +580,7 @@ def faire(t, p):
         elif e == "image":
             pr = res["etapes"].get("prompt", {}).get("prompt") or prompt_de(plan, p)
             modele = registre.verifier("image", plan.get("modele_image"))
-            negatif = projets.prompts(p).get("negatif_3d", "")
+            negatif = negatif_de(p, plan["criteres"])
 
             def fabriquer(essai, ajout):
                 # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
