@@ -122,6 +122,19 @@ static func panneau(texte_bb: String, filet := Color(0, 0, 0, 0)) -> Control:
 	r.add_theme_font_size_override("bold_font_size", 16)
 	r.text = texte_bb
 	p.add_child(r)
+	return _sans_fond(p)
+
+
+## Godot pose nos infobulles dans sa fenêtre d'infobulle (TooltipPanel), qui dessine son propre fond
+## rectangulaire sombre : il dépassait autour de notre cadre arrondi (double cadre). On retire ce fond pour
+## cette fenêtre seulement, dès qu'elle reçoit le panneau : seul notre cadre reste. Les infobulles simples
+## (tooltip_text sans panneau) gardent le fond de Godot, sinon leur texte serait sans fond.
+static func _sans_fond(p: Control) -> Control:
+	p.tree_entered.connect(func():
+		var w := p.get_parent()
+		if w is Window:
+			(w as Window).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+			(w as Window).transparent_bg = true, CONNECT_ONE_SHOT)
 	return p
 
 
@@ -231,7 +244,7 @@ static func riche(d: Dictionary) -> Control:
 		r.add_theme_color_override("default_color", Charte.couleur("ivoire") if cle == "effet" else Charte.couleur("brume"))
 		r.text = txt
 		v.add_child(r)
-	return p
+	return _sans_fond(p)
 
 
 static func _lbl(texte: String, taille: int, couleur: Color, police: String) -> Label:

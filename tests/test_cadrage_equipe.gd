@@ -179,6 +179,16 @@ func _derouler() -> void:
 			tip3 is PanelContainer and txt3.contains(nom_v) and txt3.contains(paire[2]), txt3.left(200))
 		if tip3:
 			tip3.free()
+	# Fond des infobulles (02/12) : la fenêtre d'infobulle de Godot ne dessine plus son rectangle sombre
+	# autour de notre cadre arrondi (on simule cette fenêtre : une Window qui reçoit le panneau).
+	var fen := Window.new()
+	root.add_child(fen)
+	var pan: Control = m.Infobulle.riche({"titre": "Essai", "valeur": "1"})
+	fen.add_child(pan)
+	var sb := fen.get_theme_stylebox("panel")
+	verifier("Infobulle : la fenêtre qui la porte n'a plus de fond (StyleBoxEmpty, fond transparent)",
+		sb is StyleBoxEmpty and fen.transparent_bg, "%s, transparent %s" % [str(sb), str(fen.transparent_bg)])
+	fen.queue_free()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
 
