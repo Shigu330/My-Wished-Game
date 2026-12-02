@@ -52,7 +52,8 @@ jobs:
     # Les scripts Blender de la chaîne 3D (squelette, parties, finition), avec le vrai Blender (module bpy).
     name: Tests Atelier (Blender)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 14 min début décembre, plus de 20 avec les essais Blender des lots P-125 et P-131 : on garde de la marge.
+    timeout-minutes: 40
     env:
       ATELIER_BLENDER_OBLIGATOIRE: "1"
     steps:
