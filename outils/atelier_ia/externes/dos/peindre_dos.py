@@ -93,6 +93,10 @@ JUMEAU_ECART = 0.08       # … s'il en diffère de plus que cela (couleurs de 0
 # --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
 # seuil ; chaque point lu en miroir est de toute façon vérifié un à un : tolérance, voisin proche, même face).
 MASQUE_IMAGE = argv[argv.index("--masque") + 1] if "--masque" in argv else ""
+# --carte fichier.npz : part de chaque texel peinte par une VRAIE vue (image, miroir, --vue, --vue-dos), de 0 à 1, par
+# texture et dans l'ordre des pixels de Blender. Sert à garder, au pixel près, ce qu'une version de référence tient
+# de vraies vues (outils de fusion et de contrôle des versions, 02/12).
+CARTE = argv[argv.index("--carte") + 1] if "--carte" in argv else ""
 if "--symetrie-min" in argv:
     SYMETRIE_MIN = float(argv[argv.index("--symetrie-min") + 1])
 GARDE_FACE = 0.10        # ce qui est tourné vers la caméra de plus que cela (0 : de profil, 1 : de face) est gardé tel quel
@@ -1212,6 +1216,7 @@ try:
         cache = (c["somme_vues"] * (1 - wm)[:, None] + accorde(c["image_m"]) * wm[:, None]
                  + base * wb[:, None]) / total[:, None]
         nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
+        c["couverture"] = garde + (1 - garde) * (pv + wm) / total
         reste = c["aire"] * (1 - garde)
         parts["vue"] += float((c["aire"] * garde).sum())
         parts["vues"] += float((reste * pv / total).sum())
@@ -1224,6 +1229,14 @@ try:
     rapport["dos_apres"] = mesure_de(nouvelles)
 
     ecrire(nouvelles)
+    if CARTE:
+        cartes_np = {}
+        for k, (c, tex) in enumerate(zip(cartes, textures)):
+            m = np.full(tex.shape[:2], -1.0, np.float32)  # -1 : hors des îlots (marge de filtrage)
+            m[c["dans"]] = c["couverture"]
+            cartes_np[f"t{k}"] = m
+        np.savez_compressed(CARTE, **cartes_np)
+        rapport["carte"] = CARTE
     rapport["repeint"] = True
     finir()
 except SystemExit:
