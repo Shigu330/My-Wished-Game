@@ -1,0 +1,59 @@
+{
+  "entree": "C:\\MyGame\\essais_ia\\local\\installateurs\\passe1\\spar3d_avant_passe2\\ecureuil_roux\\input.png",
+  "graine": 7,
+  "vues": {
+    "dos": {
+      "secondes": 1584.6,
+      "vram_max_go": 19.09,
+      "consigne": "<sks> back view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "angle_estime": {
+        "note": "trois-quarts arrière gauche (la consigne demandait le dos plein)",
+        "tangage": 5,
+        "lacet": 135
+      }
+    },
+    "cote_gauche": {
+      "secondes": 1506.2,
+      "vram_max_go": 19.1,
+      "consigne": "<sks> left side view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "angle_estime": {
+        "note": "vrai profil, l'animal regarde à droite",
+        "tangage": 0,
+        "lacet": 90
+      }
+    },
+    "cote_droit": {
+      "secondes": 1098.2,
+      "vram_max_go": 19.1,
+      "consigne": "<sks> right side view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "angle_estime": {
+        "note": "trois-quarts AVANT droit, pas un profil",
+        "tangage": 0,
+        "lacet": -45
+      }
+    },
+    "trois_quarts_arriere_gauche": {
+      "secondes": 1551.6,
+      "vram_max_go": 19.1,
+      "consigne": "<sks> back-left quarter view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "angle_estime": {
+        "note": "dos presque plein, bon",
+        "tangage": 5,
+        "lacet": 160
+      }
+    },
+    "trois_quarts_arriere_droit": {
+      "secondes": 2191.8,
+      "vram_max_go": 19.1,
+      "consigne": "<sks> back-right quarter view eye-level shot medium shot, same animal, same colors and markings, plain pure white background",
+      "angle_estime": {
+        "note": "profil légèrement arrière côté droit",
+        "tangage": 0,
+        "lacet": -110
+      }
+    }
+  },
+  "chargement_s": 42.9,
+  "convention_angle": "lacet : position de la caméra autour de l'animal, 0 = face, 90 = son flanc gauche (il regarde à droite), 180 = dos, -90 = son flanc droit ; tangage : caméra au-dessus (+) en degrés ; estimés à l'œil",
+  "methode": "vues_dos.py (enable_model_cpu_offload), 1024 px : la carte déborde dans la mémoire partagée de Windows (pic 19,1 Go pour 12 Go), d'où 18 à 37 min par vue"
+}
