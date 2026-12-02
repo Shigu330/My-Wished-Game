@@ -23,6 +23,8 @@ const ACTIONS := {
 	"interagir": {"nom": "Parler, examiner", "touches": [KEY_F, KEY_SPACE, KEY_ENTER], "bouton": JOY_BUTTON_A},
 	"se_defendre": {"nom": "Combat : se défendre", "touches": [KEY_D], "bouton": JOY_BUTTON_X},
 	"passer": {"nom": "Combat : passer", "touches": [KEY_P], "bouton": JOY_BUTTON_Y},
+	# P-151 : passer de la rangée avant à la rangée arrière (ou l'inverse), coûte le tour.
+	"changer_rangee": {"nom": "Combat : changer de rangée", "touches": [KEY_G], "bouton": JOY_BUTTON_INVALID},
 	"equipe": {"nom": "Équipe", "touches": [KEY_I], "bouton": JOY_BUTTON_Y},
 	"vitesse_combat": {"nom": "Combat : vitesse ×2", "touches": [KEY_V], "bouton": JOY_BUTTON_RIGHT_SHOULDER},
 	"combat_auto": {"nom": "Combat : automatique", "touches": [KEY_O], "bouton": JOY_BUTTON_LEFT_SHOULDER},

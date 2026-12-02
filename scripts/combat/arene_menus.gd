@@ -275,6 +275,20 @@ func _menu_cibles(c, id: String) -> void:
 			_maj_cible(cible)
 			_apercu_cible(c, cible, comp, r)
 			_montrer_fiche(Regles.detail(c, cible, comp, r) + "\n\n" + _fiche_combattant(cible)))
+	# P-151 : les cibles hors de portée restent visibles, grisées, avec la raison.
+	if comp.cible == "ennemi":
+		var permises := _cibles_valides(c, comp, camp)
+		for cible in combattants.filter(func(x): return x.camp == camp and x.vivant() and not x in permises):
+			var raison := raison_hors_portee(c, comp, cible)
+			var bx := _bouton(cible.nom, C_GRIS, func(): pass, "hors de portée")
+			bx.disabled = true
+			var cible_x = cible
+			var texte_x := "[color=#%s]%s[/color]\n\n%s" % [C_GRIS.to_html(false), raison, _fiche_combattant(cible_x)]
+			bx.focus_entered.connect(func():
+				_placer_anneau(_anneau_cible, cible_x)
+				_maj_cible(cible_x)
+				_montrer_fiche(texte_x))
+			bx.mouse_entered.connect(func(): _montrer_fiche(texte_x))
 	_retour = func(): _menu_competences(c)
 	var retour := _bouton("← Retour", C_GRIS, func(): _menu_competences(c))
 	retour.focus_entered.connect(func(): _anneau_cible.visible = false)
@@ -489,6 +503,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			raccourci = "defendre"
 		elif InputMap.has_action("passer") and event.is_action_pressed("passer"):
 			raccourci = "passer"
+		elif InputMap.has_action("changer_rangee") and event.is_action_pressed("changer_rangee"):
+			raccourci = "changer_rangee"
 		if raccourci != "":
 			get_viewport().set_input_as_handled()
 			var c = _c_au_menu
@@ -521,15 +537,33 @@ func _fiche_competence(c, comp: Dictionary) -> String:
 			morceaux.append("Soin, puissance %.1f" % comp.puissance)
 		"effet":
 			morceaux.append("Effet")
+		"rangee":
+			morceaux.append("Formation · coûte le tour")
 	if comp.get("element", "neutre") != "neutre":
 		morceaux.append("Élément %s" % Elements.nom(comp.element))
 	if comp.has("portee"):
-		morceaux.append("Corps à corps (rangée avant)" if comp.portee == "melee" else "Distance (toute rangée)")
+		morceaux.append("Corps à corps" if comp.portee == "melee" else "À distance")
 	t += "\n" + " · ".join(morceaux)
+	# P-151 : ce que la compétence atteint, en clair, selon la formation.
+	t += "\n" + portee_texte(c, comp)
 	t += "\n[color=#%s]%s[/color]" % [C_GRIS.to_html(false), comp.desc]
 	if comp.type == "effet":
 		for e in comp.effets:
 			t += "\n• " + Combattant.texte_effet(e)
+	if comp.type == "rangee":
+		t += "\n" + _texte_rangees(c)
+	return t
+
+
+## P-151 : ce que change la rangée, en vrais %, pour ce combattant (infobulle de « Changer de rangée »).
+func _texte_rangees(c) -> String:
+	var vers := "arrière" if c.rangee == "avant" else "avant"
+	var t := "Maintenant : rangée %s → passe en rangée %s." % ["avant" if c.rangee == "avant" else "arrière", vers]
+	t += "\n• Rangée avant : 100 % des coups au corps à corps adverses peuvent te viser."
+	t += "\n• Rangée arrière : 0 % des coups au corps à corps adverses tant qu'un allié tient la rangée avant ; une arme à allonge t'atteint quand même (lance à 75 % des dégâts, arc à 100 %) ; les coups à distance et les zones à distance t'atteignent à 100 %."
+	t += "\n• Tes propres coups ne changent pas avec ta rangée."
+	if float(c.speciaux.get("defense_avant", 0.0)) > 0.0:
+		t += "\n• Ton serment : DÉF +%d %% en rangée avant." % int(round(float(c.speciaux.defense_avant) * 100.0))
 	return t
 
 

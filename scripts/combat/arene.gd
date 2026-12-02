@@ -219,6 +219,28 @@ func _tour_joueur(c) -> void:
 	await _executer_action(action)
 
 
+## P-151 : le combattant marche jusqu'à l'autre rangée (place libre selon la taille des corps, comme P-150) ; son tour est fini.
+func _changer_rangee(c, vers: String) -> void:
+	if vers == "":
+		vers = "arriere" if c.rangee == "avant" else "avant"
+	c.rangee = vers
+	var texte := "rangée avant" if vers == "avant" else "rangée arrière"
+	_ecrire("%s passe en %s." % [c.nom, texte])
+	_bulle(c, "Rangée avant" if vers == "avant" else "Rangée arrière", C_ALLIE if c.camp == "heros" else C_ENNEMI, 1.0)
+	if c.noeud:
+		var cote := 1.0 if c.camp == "heros" else -1.0
+		var n: Node3D = c.noeud
+		var depart: Vector3 = n.position
+		var visee := Vector3(cote * (2.0 if vers == "avant" else 4.4), 0.0, depart.z)
+		var arrivee := place_libre(n, c.camp, visee, vers)
+		var t := create_tween()
+		t.tween_property(n, "position", arrivee, 0.55).set_trans(Tween.TRANS_SINE)
+		await t.finished
+		if _camera != null:
+			cadrer_camera()
+	await _attendre(0.2)
+
+
 ## Point d'entrée unique des actions. Refuse une action invalide (mauvais tour,
 ## compétence inconnue, cible impossible) : un joueur distant ne peut pas tricher.
 func soumettre_action(action: Dictionary) -> bool:
@@ -250,6 +272,13 @@ func soumettre_action(action: Dictionary) -> bool:
 		if not cible in _cibles_valides(c, comp, camp):
 			return false
 	var validee := {"acteur": ia, "competence": id_comp, "cible": ic}
+	# P-151 : changer de rangée vise une rangée (l'autre par défaut) ; « Répéter le tour » garde la même rangée visée,
+	# et l'ordre n'est plus possible si le combattant y est déjà.
+	if id_comp == "changer_rangee":
+		var vers := str(action.get("rangee", "arriere" if c.rangee == "avant" else "avant"))
+		if not vers in ["avant", "arriere"] or vers == c.rangee:
+			return false
+		validee["rangee"] = vers
 	if sceau != "":
 		validee["sceau"] = sceau
 	_action_validee.emit(validee)
@@ -520,6 +549,9 @@ func _executer_action(action: Dictionary) -> void:
 	if String(action.competence).begins_with("appel_"):
 		await _appel_gardien(acteur, String(action.competence).trim_prefix("appel_"))
 		return
+	if String(action.competence) == "changer_rangee":
+		await _changer_rangee(acteur, str(action.get("rangee", "")))
+		return
 	if str(action.get("sceau", "")) != "":
 		acteur.set_meta("sceau", str(action.sceau))
 	elif acteur.has_meta("sceau"):
@@ -529,11 +561,8 @@ func _executer_action(action: Dictionary) -> void:
 		# Compétence de zone : touche tout le camp visé (la cible choisie d'abord).
 		var cible0 = combattants[action.cible]
 		var toutes := combattants.filter(func(x): return x.camp == cible0.camp and x.vivant())
-		# Zone d'une rangée (Muraille, Tourbillon) : seulement la rangée visée, s'il y a quelqu'un.
-		if comp.has("zone_rangee"):
-			var rang := toutes.filter(func(x): return x.rangee == str(comp.zone_rangee))
-			if not rang.is_empty():
-				toutes = rang
+		# P-151 : seulement les rangées que la zone atteint (zone_rangee, corps à corps arrêté par l'avant, règle du gardien).
+		toutes = zone_permise(acteur, comp, toutes, cible0)
 		toutes.erase(cible0)
 		toutes.push_front(cible0)
 		for x in toutes:
@@ -604,8 +633,7 @@ func _options_ia(c) -> Array:
 			var zone: Array = []
 			if comp.get("zone", false):
 				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
-				if comp.has("zone_rangee"):
-					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
+				zone = zone_permise(c, comp, zone, x)
 			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
 	return options
 

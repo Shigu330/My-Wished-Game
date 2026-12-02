@@ -89,7 +89,17 @@ func _dechainer(c) -> void:
 	_secouer(c)
 	historique.append({"acteur": combattants.find(c), "competence": str(ch.id), "cible": -1, "charge": true})
 	var camp := "ennemis" if c.camp == "heros" else "heros"
-	for x in combattants.filter(func(y): return y.camp == camp and y.vivant()):
+	# P-151 : le coup chargé respecte la portée (un corps à corps ne passe pas la rangée avant) et la règle du gardien
+	# (le Molosse ne frappe qu'une rangée : l'avant enchaîné, l'arrière d'abord une fois libre).
+	var visees: Array = combattants.filter(func(y): return y.camp == camp and y.vivant())
+	var rang_vise := str(regles_gardien(c).get("cible_rangee", regles_gardien(c).get("cible_priorite", "avant")))
+	var repere = null
+	for y in visees:
+		if y.rangee == rang_vise:
+			repere = y
+			break
+	visees = zone_permise(c, comp, visees, repere if repere != null else (visees[0] if not visees.is_empty() else null))
+	for x in visees:
 		if x.vivant() and c.vivant():
 			await _executer(c, str(ch.id), x, float(ch.mult), "chargé")
 
@@ -508,6 +518,11 @@ func _embraser(c) -> void:
 	else:
 		_ecrire("%s · Embrasé : Attaque et Magie +%d %%." % [c.nom, int(round(bonus * 100.0))])
 	_maj_interface()
+
+
+## Talon : la vraie fonction est dans arene_regles.gd (couche du dessus), P-151.
+func zone_permise(_acteur, _comp: Dictionary, liste: Array, _cible = null) -> Array:
+	return liste
 
 
 # --- Règles propres des gardiens (P-146), lues dans combattants.json › gardien › phases › regles ---

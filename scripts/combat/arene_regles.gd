@@ -47,6 +47,72 @@ func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
 	return cibles
 
 
+# --- Portée et formation (P-151) ---
+
+## Vrai si le corps à corps de cet acteur est arrêté par la rangée avant de ce camp (elle tient et il n'a pas d'allonge).
+func _avant_tient(acteur, camp: String) -> bool:
+	if float(acteur.speciaux.get("allonge", 0.0)) > 0.0:
+		return false
+	return combattants.any(func(x): return x.camp == camp and x.vivant() and x.rangee == "avant")
+
+
+## Les combattants qu'une compétence de zone (ou un coup chargé) atteint vraiment dans « liste » : une zone au corps
+## à corps ne passe pas la rangée avant tant qu'elle tient ; « zone_rangee » garde sa rangée ; un gardien à la règle
+## « zone_une_rangee » ne frappe que la rangée de sa cible (le Molosse).
+func zone_permise(acteur, comp: Dictionary, liste: Array, cible = null) -> Array:
+	if liste.is_empty():
+		return liste
+	var camp: String = liste[0].camp
+	var l := liste
+	if comp.has("zone_rangee"):
+		var rang := l.filter(func(x): return x.rangee == str(comp.zone_rangee))
+		if not rang.is_empty():
+			l = rang
+	if str(comp.get("portee", "")) == "melee" and camp != acteur.camp and _avant_tient(acteur, camp):
+		l = l.filter(func(x): return x.rangee == "avant")
+	if cible != null and not acteur.gardien.is_empty() and regles_gardien(acteur).get("zone_une_rangee", false):
+		l = l.filter(func(x): return x.rangee == cible.rangee)
+	return l
+
+
+## « Atteint : … » d'une compétence pour cet acteur, en clair (infobulle, P-151).
+func portee_texte(acteur, comp: Dictionary) -> String:
+	match str(comp.get("cible", "")):
+		"soi":
+			return "Atteint : soi-même"
+		"allie", "allie_ko":
+			return "Atteint : toute l'équipe" if comp.get("zone", false) else "Atteint : un allié, n'importe quelle rangée"
+	var melee: bool = str(comp.get("portee", "")) == "melee"
+	var allonge := float(acteur.speciaux.get("allonge", 0.0))
+	var t := ""
+	if comp.get("zone", false):
+		if comp.has("zone_rangee"):
+			t = "toute la rangée %s" % ("avant" if str(comp.zone_rangee) == "avant" else "arrière")
+		elif melee and allonge <= 0.0:
+			t = "toute la rangée avant (la rangée arrière seulement quand l'avant est tombée)"
+		else:
+			t = "toutes les rangées"
+	elif melee and allonge <= 0.0:
+		t = "la rangée avant (la rangée arrière seulement quand l'avant est tombée)"
+	elif melee:
+		t = "toutes les rangées (allonge : la rangée arrière à %d %% des dégâts tant que l'avant tient)" % int(round(allonge * 100.0))
+	else:
+		t = "toutes les rangées (à distance)"
+	return "Atteint : " + t
+
+
+## Pourquoi une cible n'est pas permise (choix de cible, P-151) ; "" si elle l'est.
+func raison_hors_portee(acteur, comp: Dictionary, cible) -> String:
+	var camp: String = cible.camp
+	if camp != acteur.camp:
+		var provocs := combattants.filter(func(x): return x.camp == camp and x.vivant() and x.provoque())
+		if not provocs.is_empty() and acteur.camp == "ennemis" and not cible in provocs:
+			return "Un adversaire provoque : il faut le frapper d'abord."
+		if str(comp.get("portee", "")) == "melee" and cible.rangee == "arriere" and _avant_tient(acteur, camp):
+			return "Hors de portée : rangée arrière, protégée par la rangée avant tant qu'elle tient. Il faut une compétence à distance ou une arme à allonge (lance, arc)."
+	return "Hors de portée."
+
+
 ## Forme légendaire : effets de son pouvoir posés au début du combat (lui, l'équipe, sa rangée, la rangée avant).
 func _pouvoir_legendaire(c) -> void:
 	var pw: Dictionary = c.pouvoir

@@ -63,6 +63,7 @@ func _derouler() -> void:
 	var vus := 0
 	var loup_ok := true
 	var caches: PackedStringArray = []
+	var hors_formation: PackedStringArray = []
 	for g in groupes:
 		P.reinitialiser()
 		P.simulation = true
@@ -89,6 +90,13 @@ func _derouler() -> void:
 					fautifs.append("%s : %s / %s" % [g[0], corps[i][0], corps[j][0]])
 					if g[0] == "patrouille_imperiale":
 						loup_ok = false
+		# P-151 : formation respectée, dans chaque camp : tout corps de la rangée arrière est derrière tout corps de la rangée avant.
+		for camp in ["heros", "ennemis"]:
+			var du_camp: Array = arene.combattants.filter(func(c): return c.camp == camp and c.noeud != null and (c.noeud as Node3D).visible)
+			var av: Array = du_camp.filter(func(c): return c.rangee == "avant").map(func(c): return absf((c.noeud as Node3D).position.x))
+			var ar: Array = du_camp.filter(func(c): return c.rangee == "arriere").map(func(c): return absf((c.noeud as Node3D).position.x))
+			if not av.is_empty() and not ar.is_empty() and float(ar.min()) <= float(av.max()):
+				hors_formation.append("%s (%s) : arrière à %.1f m, avant à %.1f m" % [g[0], camp, float(ar.min()), float(av.max())])
 		# Vu de la caméra du combat : deux voisins du même camp ne se cachent pas plus d'un tiers.
 		var ecrans: Array = []
 		for c in arene.combattants:
@@ -112,6 +120,8 @@ func _derouler() -> void:
 	verifier("Vu de la caméra du combat, aucun corps n'en cache un autre de son camp (plus d'un tiers)", caches.is_empty(),
 		", ".join(caches.slice(0, 8)) + (" … (%d)" % caches.size() if caches.size() > 8 else ""))
 	verifier("Patrouille impériale : le loup de cendre n'est plus posé sur l'éclaireur", loup_ok)
+	verifier("Formation respectée (P-151) : dans chaque camp, la rangée arrière est derrière la rangée avant (%d groupes)" % vus,
+		hors_formation.is_empty(), ", ".join(hors_formation.slice(0, 6)))
 	# Cadrage : l'équipe la plus large (4 héros + 4 ours bruns, la plus grosse espèce) contre les plus gros
 	# groupes ; chaque corps entièrement à l'écran et hors des panneaux de l'interface, en 16:9 et en 16:10.
 	await _cadrage_pire_cas()

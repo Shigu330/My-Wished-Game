@@ -92,7 +92,8 @@ signal _fortune_choisie(oui: bool)
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := 1000.0
 ## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
-const ACTIONS_COMMUNES := ["defendre", "passer"]
+# P-151 : « Changer de rangée » (avant ↔ arrière), pour les héros et les créatures, dans tous les combats.
+const ACTIONS_COMMUNES := ["defendre", "passer", "changer_rangee"]
 
 ## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
 var _gardiens_appeles: Array = []
