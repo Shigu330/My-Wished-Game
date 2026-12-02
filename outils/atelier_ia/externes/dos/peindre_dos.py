@@ -1070,19 +1070,32 @@ try:
             different = np.clip((ecart - JUMEAU_ECART) / JUMEAU_ECART, 0.0, 1.0)
             c["garde"] = c["garde"] * (1.0 - loin * different * c["wm"])
         somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
+        poids, couleurs, faces = [], [], []
         for v in vues:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
             if getattr(v, "de_dos", False) and rapport["avant"]["sur"]:
                 # Une vue de dos ne peint que ce qui regarde vers l'arrière du sujet : sa tête n'a pas la même pose
                 # que celle du modèle, et son œil, posé sur la joue cachée, ferait un deuxième œil à côté du vrai.
                 wv = wv * np.clip((ARRIERE_FACE - c["nor"] @ devant) / (2 * ARRIERE_FACE), 0.0, 1.0)
-            # Deux vues d'un sujet fabriquées à part n'ont pas tout à fait la même pose : leur moyenne dédoublerait
-            # les détails (vu sur l'écureuil : une guirlande devenait trois guirlandes). Les vues sont donc posées
-            # l'une après l'autre, la mieux placée d'abord : une vue ne peint que ce que les précédentes ont laissé.
-            reste_a_peindre = 1.0 - poids_vues
-            somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
-            poids_vues += wv * reste_a_peindre
-            plus_fort = np.maximum(plus_fort, wv)
+            poids.append(wv)
+            couleurs.append(accorde(lire(v.rgb, xv, yv)))
+            faces.append(np.where(wv > 0, c["nor"] @ v.R[2], -2.0))
+        # Deux vues d'un sujet fabriquées à part n'ont pas tout à fait la même pose : leur moyenne dédoublerait les
+        # détails (vu sur l'écureuil : une guirlande devenait trois guirlandes). Les vues sont donc posées l'une après
+        # l'autre : en chaque point, celle qui le voit le plus de face d'abord (02/12, Le Mur v3 : une vue du dessus,
+        # donnée avant la vue de dos, peignait le haut du dos qu'elle voyait de biais), et une vue ne peint que ce que
+        # les précédentes ont laissé.
+        if vues:
+            ordre = np.argsort(-np.stack(faces), axis=0)
+            W, Cs = np.stack(poids), np.stack(couleurs)
+            idx = np.arange(len(c["t"]))
+            for rang in range(len(vues)):
+                k = ordre[rang]
+                wv = W[k, idx]
+                reste_a_peindre = 1.0 - poids_vues
+                somme += Cs[k, idx] * (wv * reste_a_peindre)[:, None]
+                poids_vues += wv * reste_a_peindre
+                plus_fort = np.maximum(plus_fort, wv)
         if symetrique:
             # Puis chaque vue lue en miroir (02/12, Le Mur peint depuis sa planche : la planche ne montre qu'un
             # profil, et l'autre flanc restait en bandes baveuses). Elle ne peint que ce que les vues directes ont
