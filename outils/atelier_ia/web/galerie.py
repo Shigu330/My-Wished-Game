@@ -8,7 +8,9 @@ Routes (montées par web/__init__.py) :
   /galerie/valider (POST)         {projet, cle, statut, note}
   /galerie/relancer (POST)        {projet, cle, prompt} -> nouvelle version dans la file
   /galerie/orienter (POST)        {glb, lacet} -> correction manuelle de l'axe avant
+  /api/archives/galerie (POST)    {projet, avant, essai, remettre} -> range ce qui est ancien (voir ranger())
   /nuit/…, /jeu/…, /projets/…, /statique/…   fichiers servis"""
+import datetime
 import glob
 import hashlib
 import os
@@ -22,7 +24,7 @@ from PIL import Image
 
 from noyau import file, projets, registre, simulation, vision
 from noyau.config import C
-from noyau.outils import SANS_FENETRE, dans, lire_json
+from noyau.outils import SANS_FENETRE, dans, horodate, lire_json
 from noyau.stockage import ecrire_json, modifier_json
 from travaux import boucle
 
@@ -177,6 +179,117 @@ def sujets_nuit():
     return {s["id"]: s for s in lire_json(os.path.join(NUIT, "file_nuit.json"), {}).get("sujets", [])}
 
 
+# ------------------------------------------------------------------ dates et archives de la Galerie (SUIVI P-143)
+RANGES = "galerie_archives.json"  # dans les résultats du projet : {clé: {date, avant, vu, statut, note, titre, type}}
+REFAIT_APRES = 3600  # secondes entre la création d'un sujet et sa dernière brique : au-delà, il est « refait »
+
+
+def fichier_ranges(p):
+    return os.path.join(p["resultats"], RANGES)
+
+
+def _date_fichiers(chemins):
+    """Date (secondes) du plus récent de ces fichiers ; None si aucun n'existe."""
+    dates = []
+    for c in chemins:
+        try:
+            if c and os.path.isfile(c):
+                dates.append(os.path.getmtime(c))
+        except OSError:
+            pass
+    return max(dates) if dates else None
+
+
+def _fichiers_de(x, d):
+    """Tous les fichiers du dossier `d` nommés dans une fiche (les briques d'un sujet), versions remplacées à part."""
+    if isinstance(x, str):
+        return [x] if x and dans(x, d) and not dans(x, os.path.join(d, "versions")) else []
+    if isinstance(x, dict):
+        return [f for k, v in x.items() if k not in ("versions", "_origines") for f in _fichiers_de(v, d)]
+    if isinstance(x, list):
+        return [f for v in x for f in _fichiers_de(v, d)]
+    return []
+
+
+def _date_horodate(texte):
+    """« 2026-12-02_05-28-10 » (noyau.outils.horodate, avec ou sans suffixe) -> secondes ; None si illisible."""
+    try:
+        return datetime.datetime.strptime(str(texte)[:19], "%Y-%m-%d_%H-%M-%S").timestamp()
+    except ValueError:
+        return None
+
+
+def date_sujet(d, r):
+    """(date de la dernière brique faite, refait ?) d'un sujet Tout-en-un : le plus récent des fichiers de ses
+    briques (une reprise en écrit de nouveaux dans le même dossier, daté du premier jour), sinon son resultat.json.
+    « Refait » : la dernière brique est faite bien après la création du sujet."""
+    date = _date_fichiers(_fichiers_de(r.get("etapes", {}), d)) or _date_fichiers([os.path.join(d, "resultat.json")])
+    cree = _date_horodate(str(r.get("ident") or os.path.basename(d)).replace("tout_", "", 1))
+    return date, bool(date and cree and date - cree > REFAIT_APRES)
+
+
+def lire_avant(texte):
+    """« 2026-12-02 05:00 » (ou « 2026-12-02 », « 2026-12-02T05:00:00 », « 02/12/2026 05:00 ») -> secondes, à l'heure
+    de l'ordinateur. ValueError si ce n'est pas une date."""
+    t = str(texte or "").strip().replace("T", " ")
+    for forme in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
+        try:
+            return datetime.datetime.strptime(t, forme).timestamp()
+        except ValueError:
+            pass
+    raise ValueError(f"« {texte} » n'est pas une date : écrire par exemple --avant \"2026-12-02 05:00\".")
+
+
+def ranger(projet=None, avant=None, essai=False, remettre=False):
+    """Range dans les archives de la Galerie tout ce qui a été fait avant `avant` (secondes), quel que soit son type
+    et son avis : rien n'est déplacé ni supprimé, les fichiers restent à leur place (l'intégration au jeu s'en sert)
+    et l'avis reste noté. La Galerie ne montre plus ces éléments, sauf avec le filtre « archives ». Un élément rangé
+    qui est refait ensuite revient tout seul (sa date dépasse celle vue au rangement). `remettre` : tout ressort.
+    `essai` : rien n'est écrit. Rend le bilan."""
+    p = projets.charger(projet)
+    oublier_cache()
+    elems = elements(p["id"])
+    par_type = {}
+    if remettre:
+        fiches = lire_json(fichier_ranges(p), {})
+        touches = [e for e in elems if e["cle"] in fiches]
+        if not essai:
+            def rendre_avis(v):  # l'avis gardé dans l'archive revient, sauf si un plus récent a été posé depuis
+                for c, f in fiches.items():
+                    if isinstance(f, dict) and isinstance(f.get("avis"), dict) and not v.get(c):
+                        v[c] = f["avis"]
+            modifier_json(p["validation"], {}, rendre_avis, sauvegarde=True)
+            modifier_json(fichier_ranges(p), {}, lambda m: m.clear())
+    else:
+        if avant is None:
+            raise ValueError("Il manque la date : --avant \"2026-12-02 05:00\" (tout ce qui est fait avant est rangé).")
+        touches = [e for e in elems if not e["rangee"] and (e["date_s"] is None or e["date_s"] < avant)]
+        date = horodate()
+        fiches = {e["cle"]: {"date": date, "avant": avant, "vu": e["date_s"], "statut": e["statut"], "note": e["note"],
+                             "titre": e["titre"], "type": e["type"]} for e in touches}
+        if not essai:
+            modifier_json(fichier_ranges(p), {}, lambda m: m.update(fiches))
+            # L'avis part avec l'élément dans l'archive (trace) : un élément refait sous la même clé revient « à
+            # juger », jamais validé d'avance (« même les validés, on va les refaire », jonathan, 02/12).
+            def prendre_avis(v):
+                for c in fiches:
+                    if isinstance(v.get(c), dict):
+                        fiches[c]["avis"] = v.pop(c)
+            modifier_json(p["validation"], {}, prendre_avis, sauvegarde=True)
+            modifier_json(fichier_ranges(p), {}, lambda m: m.update(fiches))
+    for e in touches:
+        par_type[e["type"]] = par_type.get(e["type"], 0) + 1
+    oublier_cache()
+    visibles = sum(1 for e in elems if not e["rangee"])
+    return {"essai": bool(essai), "remettre": bool(remettre), "projet": p["id"],
+            "avant": time.strftime("%d/%m/%Y %H:%M", time.localtime(avant)) if avant is not None else "",
+            "elements": len(touches), "par_type": dict(sorted(par_type.items())),
+            "valides": sum(1 for e in touches if e["statut"] == "validé"),
+            "deja_ranges": len(elems) - visibles,
+            "restent_dans_la_galerie": visibles - (0 if remettre else len(touches)),
+            "cles": [e["cle"] for e in touches]}
+
+
 _cache = {}  # projet -> (heure, version de la file, éléments)
 DUREE_CACHE = 4.0  # secondes ; la liste est aussi recalculée dès que la file change ou qu'un avis est posé
 
@@ -220,13 +333,28 @@ def _elements(p):
     vus = vision.controles(p)
     cat = lire_json(p["catalogue_3d"], {})
     res = p["resultats"]
+    ranges = lire_json(fichier_ranges(p), {})
     out = []
 
     def ajouter(cle, type_, titre, etage, outil, vignette, glb="", actuel="", reference="", anime=False, audio="",
                 extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone="",
-                archive=None, sans_modele="", essais=""):
-        v = valid.get(cle, {})
+                archive=None, sans_modele="", essais="", date_s=None, refait=False):
+        v = valid.get(cle) or {}
+        if date_s is None:  # date du plus récent de ses fichiers
+            date_s = _date_fichiers([chemin_de(glb), vignette, chemin_de(audio), chemin_de(reference),
+                                     chemin_de(extra) if str(extra).startswith("/") else ""])
+        # Rangé aux archives de la Galerie (ranger()), ou modèle 3D rangé (noyau/archives.py) : hors de la Galerie
+        # tant que rien n'a été refait depuis.
+        fiche = ranges.get(cle)
+        rangee = bool(fiche and (date_s is None or date_s <= (fiche.get("vu") or fiche.get("avant") or 0) + 1))
+        if archive and not rangee:
+            rangement = _date_horodate(archive.get("date"))
+            rangee = not (rangement and date_s and date_s > rangement + 60)
+        if rangee and not v and fiche:  # avis rangé avec l'élément : montré dans le filtre « archives »
+            v = fiche.get("avis") or {"statut": fiche.get("statut", "à juger"), "note": fiche.get("note", "")}
         out.append({"cle": cle, "type": type_, "titre": titre, "etage": etage, "outil": outil,
+                    "date_s": date_s, "refait": bool(refait), "rangee": rangee,
+                    "date": time.strftime("%d/%m/%Y %H:%M", time.localtime(date_s)) if date_s else "",
                     "vignette": "/galerie/vignette?f=" + quote(vignette) if vignette else "", "glb": glb,
                     "actuel": actuel, "reference": reference, "anime": anime, "audio": audio, "extra": extra,
                     "statut": v.get("statut", "à juger"), "note": v.get("note", ""),
@@ -268,6 +396,7 @@ def _elements(p):
             son = (et.get("sons", {}).get("sons") or [{}])[0].get("fichier", "")
             titre = et.get("carte", {}).get("nom") or (e.get("prompt") or k)[:60]
             mini = os.path.join(d, "vues", "miniature.png")  # un sujet sans modèle n'en a pas : son image à la place
+            date_s, refait = date_sujet(d, r)
             ajouter("3d:" + k, "tout-en-un", titre, r.get("plan", {}).get("criteres", {}).get("etage", ""),
                     e.get("outil", ""), mini if os.path.exists(mini) else os.path.join(d, "reference.png"),
                     actuel=act.get(comparer, ""),
@@ -275,7 +404,7 @@ def _elements(p):
                     **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume_sujet(et),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
-                    icone=url(et.get("icone", {}).get("icone", "")))
+                    icone=url(et.get("icone", {}).get("icone", "")), date_s=date_s, refait=refait)
             continue
         if k.startswith("atelier_") or e.get("projet"):
             d = os.path.join(res, "modeles", k)
@@ -353,6 +482,8 @@ def _elements(p):
         ajouter("audio:" + k, "audio", v.get("description", k)[:70], "",
                 "ACE-Step" if v.get("type") == "musique" else "Stable Audio Open", "", audio=url(v.get("fichier", "")),
                 extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120], prompt=v.get("description", ""))
+    # Les plus récents d'abord (à date égale ou sans date : l'ordre de lecture, les sans date à la fin).
+    out.sort(key=lambda e: -(e["date_s"] or 0))
     par_base = {}
     for e in out:
         if e["version_de"] and not e["archive"]:  # une version rangée aux archives n'a plus de modèle à comparer
@@ -370,9 +501,15 @@ def _elements(p):
     return out
 
 
-def filtrer(elems, type_=None, statut=None, texte=None, etage=None, outil=None, trop_lourd=False):
+def filtrer(elems, type_=None, statut=None, texte=None, etage=None, outil=None, trop_lourd=False, archives="",
+            depuis=None):
+    """`archives` : « » = sans les éléments rangés (comme la page), « seules » = eux seulement, « tout » = les deux.
+    `depuis` : secondes ; seulement ce qui est fait à partir de cette date."""
     q = (texte or "").lower()
-    return [e for e in elems if (not type_ or e["type"] == type_) and (not statut or e["statut"] == statut)
+    seules, tout = archives in ("seules", "1", "oui"), archives == "tout"
+    return [e for e in elems if (tout or bool(e.get("rangee")) == seules)
+            and (depuis is None or (e.get("date_s") or 0) >= depuis)
+            and (not type_ or e["type"] == type_) and (not statut or e["statut"] == statut)
             and (not trop_lourd or (e.get("perf") or {}).get("badge") in ("orange", "rouge"))
             and (not q or q in e["titre"].lower() or q in e["cle"].lower())
             and (not etage or str(e["etage"]) == str(etage)) and (not outil or e["outil"] == outil)]

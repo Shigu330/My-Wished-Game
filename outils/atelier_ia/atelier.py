@@ -34,7 +34,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py relancer <id> [--attendre]                      (demande en échec ou annulée : reprend à l'étape en panne)
   atelier.py lot fichier.json [--projet ID] [--attendre]     (liste de demandes, ou file_nuit.json ; tout ou rien)
   atelier.py lot-etat <lot> [--attendre] | atelier.py lot-annuler <lot>
-  atelier.py galerie [--projet ID] [--type T] [--statut S] [--texte X]
+  atelier.py galerie [--projet ID] [--type T] [--statut S] [--texte X] [--depuis "AAAA-MM-JJ HH:MM"] [--archives seules|tout]
+      (les plus récents d'abord, sans ce qui est rangé aux archives de la Galerie)
   atelier.py validation [--projet ID] [--statut valide|rejete|a_refaire]
   atelier.py avis <cle> --statut a_refaire|rejete|a_juger [--note "..."] [--projet ID]
       (l'avis de Claude, noté sous son nom ; « valide » est réservé à jonathan : --auteur jonathan ne sert qu'à
@@ -48,6 +49,10 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       (range les modèles 3D déjà faits, d'après l'inventaire de leurs copies : un fichier n'est retiré que si sa
        copie est vérifiée ; --essai dit ce qui serait fait sans rien toucher ; --remettre remet les copies en place ;
        --lisible liste aussi les chemins des fichiers retirés ou remis)
+  atelier.py archiver-galerie --avant "AAAA-MM-JJ HH:MM" [--projet ID] [--essai] [--remettre]
+      (range aux archives de la Galerie tout ce qui a été fait avant cette date, quel que soit son type et son avis :
+       rien n'est déplacé ni supprimé, la Galerie ne le montre plus hors du filtre « archives », et un élément refait
+       revient tout seul ; --essai dit ce qui serait rangé ; --remettre fait tout ressortir ; --lisible liste les clés)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -265,7 +270,7 @@ def _un(pos, quoi):
 
 COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
-             "prompts", "reglages", "controles", "controle", "archiver-3d", "arreter", "redemarrer")
+             "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "arreter", "redemarrer")
 
 
 def cli(argv):
@@ -406,8 +411,16 @@ def cli(argv):
         sortir(t, lisible)
         return _code([t])
     if cmd == "galerie":
-        q = urlencode({k: o[k] for k in ("projet", "type", "statut", "texte", "etage", "outil") if k in o})
+        q = urlencode({k: o[k] for k in ("projet", "type", "statut", "texte", "etage", "outil", "archives", "depuis")
+                       if k in o})
         return sortir(appel("GET", "/api/galerie?" + q), lisible)
+    if cmd == "archiver-galerie":
+        bilan = appel("POST", "/api/archives/galerie", {"projet": o.get("projet"), "avant": o.get("avant"),
+                                                        "essai": bool(o.get("essai")),
+                                                        "remettre": bool(o.get("remettre"))}, delai=600)
+        if not lisible:  # la liste des clés (des centaines) seulement avec --lisible
+            bilan.pop("cles", None)
+        return sortir(bilan, lisible)
     if cmd == "validation":
         q = urlencode({k: o[k] for k in ("projet", "statut") if k in o})
         return sortir(appel("GET", "/api/validation?" + q), lisible)

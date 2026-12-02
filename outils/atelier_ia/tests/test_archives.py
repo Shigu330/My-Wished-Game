@@ -65,7 +65,14 @@ def sujet_de(t):
 
 
 def element(s, cle):
-    return next((e for e in s.appel("GET", "/api/galerie") if e["cle"] == cle), None)
+    # « archives=tout » : depuis P-143, un modèle rangé sort de la Galerie par défaut (il n'est plus que dans le
+    # filtre « archives ») ; ce test regarde l'élément où qu'il soit.
+    return next((e for e in s.appel("GET", "/api/galerie?archives=tout") if e["cle"] == cle), None)
+
+
+def dans_la_galerie(s, cle):
+    """Visible dans la Galerie par défaut (hors archives)."""
+    return any(e["cle"] == cle for e in s.appel("GET", "/api/galerie"))
 
 
 @pytest.fixture
@@ -110,7 +117,9 @@ def test_ranger_garde_tout_sauf_le_modele_et_le_sujet_se_refait(range_):
     e = element(s, cle)
     assert e["glb"] == "" and e["archive"]["date"] and e["extra"].endswith("reference.png") and not e["anime"]
     assert e["statut"] == "à refaire" and e["note"] == "dos à revoir" and e["audio"] and e["prompt"]
-    assert element(s, simple["resultat"]["cle"])["archive"], "le modèle simple aussi reste visible"
+    assert element(s, simple["resultat"]["cle"])["archive"], "le modèle simple aussi est gardé"
+    # P-143 : un modèle rangé sort de la Galerie par défaut ; il reste dans le filtre « archives ».
+    assert e["rangee"] and not dans_la_galerie(s, cle) and not dans_la_galerie(s, simple["resultat"]["cle"])
     assert "3D archivée" in s.page("/galerie?projet=pacte_de_cendre")
     page = s.page(f"/tout_en_un/{ident}?projet=pacte_de_cendre")
     assert '"archive": {"date"' in page.replace('"archive":{', '"archive": {') and "3D archivée, à refaire" in page
@@ -129,6 +138,7 @@ def test_ranger_garde_tout_sauf_le_modele_et_le_sujet_se_refait(range_):
     assert os.path.isfile(t2["resultat"]["glb"]) and os.path.dirname(t2["resultat"]["glb"]) == dossier
     e = element(s, cle)
     assert e["glb"] and not e["archive"] and e["anime"] and e["statut"] == "à refaire"
+    assert not e["rangee"] and dans_la_galerie(s, cle), "refait : il revient tout seul dans la Galerie"
     # L'ancienne version rangée ne se remet pas à la place de la nouvelle (son modèle n'est plus là).
     assert refait["versions"]["3d"][0]["archivee"]
     with pytest.raises(Refus) as r:

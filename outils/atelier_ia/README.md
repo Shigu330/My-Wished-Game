@@ -195,6 +195,7 @@ Notes sur ces commandes :
 - `journal <id>` montre tout ce que la demande a fait (programmes lancés, sorties, erreurs). C'est la première chose à lire après un échec.
 - `annuler <id>` marche aussi sur une demande en cours : son programme est arrêté.
 - `arreter` et `redemarrer` laissent finir les travaux commencés ; avec `--maintenant`, ils sont interrompus et reprendront. Un fichier `STOP` posé dans le dossier des projets fait la même chose sans ligne de commande.
+- `archiver-galerie --avant "AAAA-MM-JJ HH:MM"` range aux archives de la Galerie tout ce qui a été fait avant cette date (heure du PC), quel que soit son type et son avis, validés compris (P-143). Rien n'est déplacé ni supprimé : la Galerie ne le montre plus que dans la case « archives », l'avis part avec l'élément, et un élément refait revient tout seul, « à juger ». `--essai` dit ce qui serait rangé, `--remettre` fait tout ressortir, `--lisible` liste les clés.
 - `archiver-3d <inventaire.csv>` range les modèles 3D déjà faits (voir « Ranger les anciens modèles 3D »). `--essai` dit ce qui serait fait sans rien toucher ; `--remettre` remet les copies en place. Le code de retour vaut 1 s'il y a des refus.
 - `lot …\file_nuit.json` convertit les sujets restants de l'ancienne file de nuit en demandes de la file unique, avec l'origine « nuit ».
 

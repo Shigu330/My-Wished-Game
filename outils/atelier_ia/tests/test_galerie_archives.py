@@ -1,0 +1,85 @@
+"""Archives de la Galerie (SUIVI P-143) : « atelier.py archiver-galerie --avant DATE » range tout ce qui a été fait
+avant cette date, quel que soit son type et son avis (validés compris), sans déplacer ni supprimer aucun fichier. La
+Galerie ne le montre plus, sauf avec le filtre « archives » ; l'avis part avec l'élément ; un élément refait revient
+tout seul, « à juger » ; les plus récents passent d'abord. Lancement :
+python -m pytest outils/atelier_ia/tests/test_galerie_archives.py -q"""
+import json
+import os
+import time
+
+PAGE = {"origine": "page"}
+BELIER = {"nature": "animal", "mouvement": "quadrupede", "taille": "moyen", "description": "un bélier des cendres"}
+
+
+def faire_image(s, description):
+    t = s.reussir("image", **PAGE, params={"description": description, "nombre": 1})
+    return t, "image:" + os.path.basename(t["resultat"]["images"][0])
+
+
+def cles(s, archives=""):
+    return [e["cle"] for e in s.appel("GET", "/api/galerie" + ("?archives=" + archives if archives else ""))]
+
+
+def test_archiver_toute_la_galerie_validés_compris(atelier_neuf):
+    s = atelier_neuf().demarrer()
+    image, cle_image = faire_image(s, "une vieille image d'essai")
+    sujet = s.reussir("tout_en_un", **PAGE, criteres=BELIER, plan={"etapes": ["prompt", "image", "3d", "carte"]})
+    cle_sujet = sujet["resultat"]["cle"]
+    s.clic("/api/validation", {"cle": cle_sujet, "statut": "valide", "note": "beau bélier"})
+    assert s.appel("GET", "/api/validation")[cle_sujet]["statut"] == "validé"
+    avant = cles(s)
+    assert cle_image in avant and cle_sujet in avant
+    time.sleep(1.1)
+    date = time.strftime("%Y-%m-%d %H:%M:%S")
+    time.sleep(1.1)
+
+    # --essai : rien n'est écrit.
+    code, bilan, err = s.cli("archiver-galerie", "--avant", date, "--essai")
+    assert code == 0 and bilan["essai"] and bilan["elements"] >= 2 and bilan["valides"] == 1, (bilan, err)
+    assert cles(s) == avant and s.appel("GET", "/api/validation")[cle_sujet]["statut"] == "validé"
+
+    # Pour de bon : tout sort de la Galerie, les fichiers restent, l'avis part dans l'archive.
+    fichiers = [image["resultat"]["images"][0], sujet["resultat"]["glb"], sujet["resultat"]["resultat"]]
+    code, bilan, err = s.cli("archiver-galerie", "--avant", date, "--lisible")
+    assert code == 0 and bilan["elements"] >= 2 and cle_sujet in bilan["cles"] and cle_image in bilan["cles"], err
+    assert bilan["valides"] == 1 and bilan["restent_dans_la_galerie"] == 0
+    assert cles(s) == [], "la Galerie ne montre plus que les générations neuves"
+    assert all(os.path.exists(f) for f in fichiers if f), "aucun fichier déplacé ni supprimé"
+    ranges = {e["cle"]: e for e in s.appel("GET", "/api/galerie?archives=seules")}
+    assert cle_sujet in ranges and ranges[cle_sujet]["statut"] == "validé" and ranges[cle_sujet]["note"] == "beau bélier"
+    assert cle_sujet not in s.appel("GET", "/api/validation"), "l'avis est parti avec l'élément"
+    with open(os.path.join(os.path.dirname(sujet["resultat"]["glb"]), "..", "..", "galerie_archives.json"),
+              encoding="utf-8") as f:
+        assert json.load(f)[cle_sujet]["avis"]["note"] == "beau bélier", "l'avis est gardé dans l'archive, pour la trace"
+    # Relancer ne range rien de plus.
+    code, bilan, _ = s.cli("archiver-galerie", "--avant", date)
+    assert code == 0 and bilan["elements"] == 0
+
+    # Une génération neuve est visible, les plus récentes d'abord.
+    _, neuve = faire_image(s, "une image neuve")
+    time.sleep(1.1)
+    _, plus_neuve = faire_image(s, "une image encore plus neuve")
+    assert cles(s)[:2] == [plus_neuve, neuve]
+
+    # Le sujet validé est refait (un de ses fichiers est plus récent) : il revient tout seul, « à juger ».
+    ref = os.path.join(os.path.dirname(sujet["resultat"]["resultat"]), "reference.png")
+    futur = time.time() + 5
+    os.utime(ref, (futur, futur))
+    vus = {e["cle"]: e for e in s.appel("GET", "/api/galerie")}
+    assert cle_sujet in vus and vus[cle_sujet]["statut"] == "à juger" and not vus[cle_sujet]["rangee"]
+    assert cle_image not in vus
+
+    # --remettre : tout ressort, l'avis revient.
+    os.utime(ref, (futur - 3600, futur - 3600))
+    code, bilan, err = s.cli("archiver-galerie", "--remettre")
+    assert code == 0 and bilan["remettre"] and bilan["elements"] >= 2, err
+    assert cle_image in cles(s) and cle_sujet in cles(s)
+    assert s.appel("GET", "/api/validation")[cle_sujet]["statut"] == "validé"
+
+
+def test_date_obligatoire_et_lisible(atelier_neuf):
+    s = atelier_neuf().demarrer()
+    code, _, err = s.cli("archiver-galerie")
+    assert code == 1 and "--avant" in err
+    code, _, err = s.cli("archiver-galerie", "--avant", "hier soir")
+    assert code == 1 and "n'est pas une date" in err

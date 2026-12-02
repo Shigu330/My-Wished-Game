@@ -51,9 +51,12 @@
     <select id="f-etage"><option value="">Tous les étages</option></select>
     <select id="f-outil"><option value="">Tous les outils</option></select>
     <select id="f-statut"><option value="">Tous les statuts</option><option>à juger</option><option>validé</option><option>rejeté</option><option>à refaire</option></select>
+    <select id="f-quand" title="Date de la dernière brique faite (image, 3D, son…)"><option value="">Toutes les dates</option><option value="nuit">Cette nuit (depuis hier 18 h)</option><option value="jour">Aujourd'hui</option><option value="semaine">7 derniers jours</option></select>
+    <select id="f-tri"><option value="">Les plus récents d'abord</option><option value="nom">Par nom</option></select>
     <input type="search" id="f-texte" placeholder="Chercher un nom…">
     <label style="font-size:13px" title="Modèles 3D au-dessus du budget de leur catégorie (triangles ou mémoire)"><input type="checkbox" id="f-lourd"> trop lourd</label>
     <label style="font-size:13px" title="Éléments où le contrôle automatique par vision a trouvé des défauts"><input type="checkbox" id="f-defauts"> défauts vus</label>
+    <label style="font-size:13px" title="Ce qui a été rangé parce que fait avec les anciens outils (rien n'est supprimé). Un élément refait revient tout seul dans la Galerie."><input type="checkbox" id="f-archives"> archives</label>
     <div class="compteur" id="compteur"></div>
   </div>
 </header>
@@ -160,25 +163,45 @@ async function charger() {
   if (URLP.get('statut')) $('f-statut').value = URLP.get('statut');
   if (URLP.get('lourd')) $('f-lourd').checked = true;
   if (URLP.get('defauts')) $('f-defauts').checked = true;
+  if (URLP.get('archives')) $('f-archives').checked = true;
+  if (URLP.get('quand')) $('f-quand').value = URLP.get('quand');
   filtrer();
 }
 
+// La Galerie ne compte et ne montre que ce qui n'est pas rangé aux archives ; la case « archives » montre le reste.
+function duBonCote() { const a = $('f-archives').checked; return tous.filter(e => !!e.rangee === a); }
+
+// Début de la période choisie, en secondes (0 = pas de limite). « Cette nuit » : depuis hier 18 h.
+function debutPeriode() {
+  const q = $('f-quand').value; if (!q) return 0;
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (q === 'nuit') return d.getTime() / 1000 - 6 * 3600;
+  if (q === 'semaine') return d.getTime() / 1000 - 6 * 86400;
+  return d.getTime() / 1000;
+}
+
+function dateCourte(d) { return d.slice(0, 5) + d.slice(10); }  // « 02/12/2026 05:28 » -> « 02/12 05:28 »
+
 function compter() {
-  const n = s => tous.filter(e => e.statut === s).length;
-  $('compteur').innerHTML = `<span>${tous.length} éléments</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
+  const ici = duBonCote();
+  const n = s => ici.filter(e => e.statut === s).length;
+  const ranges = tous.filter(e => e.rangee).length;
+  $('compteur').innerHTML = `<span>${ici.length} éléments${$('f-archives').checked ? ' aux archives' : (ranges ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
 }
 
 function filtrer() {
   const t = $('f-type').value, e = $('f-etage').value, o = $('f-outil').value, s = $('f-statut').value, q = $('f-texte').value.toLowerCase();
   const lourd = $('f-lourd').checked;
   const defauts = $('f-defauts').checked;
-  visibles = tous.filter(x => (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  const debut = debutPeriode();
+  visibles = duBonCote().filter(x => (!debut || (x.date_s || 0) >= debut) && (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  if ($('f-tri').value === 'nom') visibles.sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));  // sinon : l'ordre du serveur, les plus récents d'abord
   const g = $('grille'); g.innerHTML = '';
   const frag = document.createDocumentFragment();
   visibles.forEach((x, i) => {
     const d = document.createElement('div'); d.className = 'el';
     d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
-      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.sans_modele ? '<span class="perf rouge" style="white-space:nowrap" title="Pas de modèle 3D : son image de référence est refusée">image refusée</span>' : ''}${x.archive ? '<span class="perf orange" style="white-space:nowrap" title="Modèle rangé dans les archives : à refaire avec la nouvelle chaîne 3D">3D archivée</span>' : ''}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small></div>`;
+      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.sans_modele ? '<span class="perf rouge" style="white-space:nowrap" title="Pas de modèle 3D : son image de référence est refusée">image refusée</span>' : ''}${x.archive ? '<span class="perf orange" style="white-space:nowrap" title="Modèle rangé dans les archives : à refaire avec la nouvelle chaîne 3D">3D archivée</span>' : ''}${x.titre}<small>${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small>${x.date ? `<small title="Date de la dernière brique faite">${x.refait ? 'refait' : 'fait'} le ${dateCourte(x.date)}</small>` : ''}</div>`;
     d.onclick = () => ouvrir(i);
     frag.appendChild(d);
   });
@@ -374,7 +397,7 @@ function ouvrir(i) {
   $('boutons-orient').style.display = x.glb ? 'flex' : 'none';
   const so = o => o ? `${o.source}, lacet ${Math.round(o.lacet)}°` : '?';
   $('orient-info').textContent = x.glb ? `(nouveau : ${so(x.orient)}${x.actuel ? ' · actuel : ' + so(x.orient_actuel) : ''})` : '';
-  $('infos').innerHTML = `${x.archive ? `<b style="color:#e0a940">3D archivée, à refaire.</b> Le modèle a été rangé le ${x.archive.jour || x.archive.date} (rien n'est perdu : image, prompt, sons et avis sont gardés). ${x.page ? 'Ouvre le sujet ci-dessous et refais la brique « Modèle 3D ».' : 'Relance-le plus bas avec son prompt.'}<br>` : ''}${x.sans_modele ? `<b style="color:#e06a5a">Pas de modèle 3D.</b> ${x.sans_modele.charAt(0).toUpperCase() + x.sans_modele.slice(1)}. Ouvre le sujet ci-dessous : « Refaire l'image », ou « Lancer la 3D quand même ».<br>` : ''}${x.essais ? `<b>Reprises automatiques :</b> ${x.essais}<br>` : ''}<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Travailler le sujet brique par brique (image, 3D, parties, squelette, sons, icône, fiche)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
+  $('infos').innerHTML = `${x.date ? `<span class="note">${x.refait ? 'Refait' : 'Fait'} le ${x.date}${x.rangee ? ' · rangé aux archives de la Galerie' : ''}.</span> ` : ''}${x.archive ? `<b style="color:#e0a940">3D archivée, à refaire.</b> Le modèle a été rangé le ${x.archive.jour || x.archive.date} (rien n'est perdu : image, prompt, sons et avis sont gardés). ${x.page ? 'Ouvre le sujet ci-dessous et refais la brique « Modèle 3D ».' : 'Relance-le plus bas avec son prompt.'}<br>` : ''}${x.sans_modele ? `<b style="color:#e06a5a">Pas de modèle 3D.</b> ${x.sans_modele.charAt(0).toUpperCase() + x.sans_modele.slice(1)}. Ouvre le sujet ci-dessous : « Refaire l'image », ou « Lancer la 3D quand même ».<br>` : ''}${x.essais ? `<b>Reprises automatiques :</b> ${x.essais}<br>` : ''}<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Travailler le sujet brique par brique (image, 3D, parties, squelette, sons, icône, fiche)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
   montrerVision(x);
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
   $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;
@@ -451,7 +474,7 @@ $('relancer').onclick = async () => {
   const r = await (await fetch('/galerie/relancer', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({projet: PROJET, cle: x.cle, prompt: $('prompt').value})})).json();
   $('relance-msg').textContent = r.message;
 };
-['f-type', 'f-etage', 'f-outil', 'f-statut', 'f-lourd', 'f-defauts'].forEach(id => $(id).onchange = filtrer);
+['f-type', 'f-etage', 'f-outil', 'f-statut', 'f-lourd', 'f-defauts', 'f-quand', 'f-tri', 'f-archives'].forEach(id => $(id).onchange = filtrer);
 $('f-texte').oninput = filtrer;
 charger();
 </script>

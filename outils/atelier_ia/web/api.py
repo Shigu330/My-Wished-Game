@@ -22,7 +22,8 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   DELETE /api/lots/<lot>                    annule tout ce qui reste du lot
   GET    /api/comparaisons/<groupe>         les résultats côte à côte d'une comparaison
   POST   /api/comparaisons/<groupe>/garder  {id}                          -> validé ; les autres : rejetés
-  GET    /api/galerie?projet&type&statut&texte&etage&outil
+  GET    /api/galerie?projet&type&statut&texte&etage&outil&archives&depuis
+  POST   /api/archives/galerie {projet, avant, essai, remettre}
   GET    /api/validation?projet&statut      choix et notes de jonathan (avec l'historique de chaque élément)
   POST   /api/validation                    {projet, cle, statut, note, auteur}
   GET    /api/reglages                      contrôle par vision et prompts : réglages, crédits restants, modèle local
@@ -618,10 +619,16 @@ def garder(groupe: str, req: Request, corps=Depends(corps_json)):
 
 @routeur.get("/galerie")
 def api_galerie(projet: str = "", type: str = "", statut: str = "", texte: str = "", etage: str = "", outil: str = "",
-                trop_lourd: bool = False):
+                trop_lourd: bool = False, archives: str = "", depuis: str = ""):
+    """Les éléments de la Galerie, les plus récents d'abord, sans ceux qui sont rangés aux archives (`archives=seules`
+    pour eux seulement, `archives=tout` pour les deux). `depuis` : une date (« 2026-12-02 05:00 »)."""
     _toucher()
+    try:
+        debut = galerie.lire_avant(depuis) if depuis else None
+    except ValueError as e:
+        _erreur(e)
     return galerie.filtrer(galerie.elements(projet or None), type, projets.statut_normal(statut), texte, etage,
-                           outil, trop_lourd)
+                           outil, trop_lourd, archives, debut)
 
 
 def auteur_de(req, donne=None, statut=None):
@@ -734,6 +741,22 @@ def lire_prompts(projet: str = ""):
 def ecrire_prompts(req: Request, projet: str = "", corps=Depends(corps_json)):
     _toucher()
     return projets.ecrire_prompts(projets.charger(projet or None), corps)
+
+
+@routeur.post("/archives/galerie")
+def archiver_galerie(req: Request, corps=Depends(corps_json)):
+    """Range aux archives de la Galerie tout ce qui est fait avant une date (SUIVI P-143) : {projet, avant, essai,
+    remettre}. Rien n'est déplacé ni supprimé. Rend le bilan."""
+    d = _objet(corps)
+    try:
+        avant = galerie.lire_avant(d.get("avant")) if d.get("avant") else None
+        bilan = galerie.ranger(d.get("projet") or None, avant, essai=bool(d.get("essai")),
+                               remettre=bool(d.get("remettre")))
+    except (ValueError, OSError) as e:
+        _erreur(e)
+    if not bilan["essai"]:
+        _toucher()
+    return bilan
 
 
 @routeur.post("/archives/3d")
