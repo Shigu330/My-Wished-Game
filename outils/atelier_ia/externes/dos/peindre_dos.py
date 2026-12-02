@@ -30,7 +30,8 @@ Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- m
   --vue-dos f     : une vue de l'arrière du sujet dont on ne sait pas l'angle (vue fabriquée par un modèle d'images :
                     il ne suit sa consigne d'angle qu'à 45 degrés près). Son angle réel est cherché du côté de
                     l'arrière du modèle, par la silhouette puis par la couleur, et écrit dans le rapport. Une vue qui
-                    ne se cale pas est écartée (le rapport dit pourquoi), sans arrêter le travail
+                    ne se cale pas est écartée (le rapport dit pourquoi), sans arrêter le travail : fond pas blanc,
+                    silhouette trop différente, ou vue qui se cale aussi bien devant le modèle que derrière
 Écrit « DOS OK » et le rapport ; en cas d'échec « ERREUR DOS : … » et aucun modèle."""
 import json
 import math
@@ -60,6 +61,9 @@ DELAVE_SOMBRES = 0.10    # … et dont les tons sombres (10 % les plus sombres) 
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
 IOU_MIN = 0.55           # silhouette trop différente de l'image : on ne repeint pas
+IOU_VUE_DOS = 0.70       # --vue-dos : silhouette exigée d'une vue de dos (plus que pour l'image de référence : rien d'autre ne la vérifie)
+MARGE_DEVANT = 0.08      # --vue-dos : elle se cale derrière le modèle mieux que devant d'au moins cela (modèle non symétrique)
+FOND_BLANC_MIN = 0.70    # --vue-dos : part du bord de l'image qui est claire et neutre (sinon : ciel, décor, pas de détourage sûr)
 ARRIERE_FACE = 0.15      # --vue-dos : elle peint ce dont la normale est à moins de cela vers l'avant (fondu jusqu'à −0,15)
 ARRIERE_MIN = 75.0       # --vue-dos : la caméra est à plus de cet angle de l'avant du modèle (quand l'avant est sûr)
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
@@ -118,6 +122,18 @@ def charger_image(chemin):
         c = np.clip(px[..., :3], 0.0, 1.0)
         px[..., :3] = np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.power(c, 1 / 2.4) - 0.055)
     return px
+
+
+def part_de_fond_blanc(px):
+    """Part du bord d'une image qui est claire et neutre (1 pour une image détourée). Une vue fabriquée avec un ciel
+    ou un sol ne se détoure pas sûrement : son sujet ne peut pas être calé sur le modèle."""
+    if px[..., 3].min() < 0.5:
+        return 1.0
+    rgb = px[..., :3]
+    e = max(2, min(rgb.shape[:2]) // 50)
+    bord = np.concatenate([rgb[:e].reshape(-1, 3), rgb[-e:].reshape(-1, 3), rgb[:, :e].reshape(-1, 3),
+                           rgb[:, -e:].reshape(-1, 3)])
+    return float(((bord.min(1) > 0.80) & (bord.max(1) - bord.min(1) < 0.10)).mean())
 
 
 def masque_du_sujet(px, pas_max=0.035, ecart_max=0.30):
@@ -830,11 +846,15 @@ try:
         rapport.setdefault("vues", []).append(fiche)
         try:
             px = charger_image(chemin)
+            fiche["fond_blanc"] = round(part_de_fond_blanc(px), 3)
             masque_vue = masque_du_sujet(px)[0]
             if masque_vue.sum() < 50:
                 raise ValueError("aucun sujet trouvé dans l'image")
         except Exception as e:
             fiche["ecartee"] = f"image illisible ({e})"
+            continue
+        if fiche["fond_blanc"] < FOND_BLANC_MIN:
+            fiche["ecartee"] = "son fond n'est pas blanc (ciel, sol, décor) : le sujet ne peut pas être détouré"
             continue
         essais_vue = []
         for c_iou, c_lc, c_tg in caler_camera(pts - centre, masque_vue, garder=derriere)[:8]:
@@ -852,10 +872,22 @@ try:
             continue
         essais_vue.sort(key=lambda e: -e[0])
         _, v_iou, v_lc, v_tg, v, part_connue, e_connu = essais_vue[0]
+        iou_devant = 0.0
+        if derriere:
+            # La même vue calée devant le modèle. Un vrai modèle n'est pas symétrique (queue, tête tournée) : une
+            # vraie vue de dos se pose nettement mieux derrière que devant (0,13 à 0,16 de mieux sur l'écureuil et le
+            # pangolin du PC), une vue de l'avant ou de côté non (0,02 à 0,04 : chouette vue de face, écureuil de
+            # trois quarts avant). Sur un modèle symétrique, les deux silhouettes se valent : rien à en tirer.
+            devant_vue = caler_camera(pts - centre, masque_vue, garder=lambda lc, tg: not derriere(lc, tg))
+            iou_devant = float(devant_vue[0][0]) if devant_vue else 0.0
+            fiche["silhouette_devant"] = round(iou_devant, 3)
         fiche.update(silhouette=round(float(v_iou), 3), lacet=round(math.degrees(v_lc - lacet) % 360, 1),
                      tangage=round(math.degrees(v_tg), 1), part_connue=round(part_connue, 3),
                      ecart_connu=round(e_connu, 3))
-        if v_iou < IOU_MIN:
+        if derriere and not symetrique and iou_devant > v_iou - MARGE_DEVANT:
+            fiche["ecartee"] = ("elle se cale aussi bien devant le modèle que derrière "
+                                f"({iou_devant:.2f} devant, {v_iou:.2f} derrière) : rien ne dit que c'est une vue de dos")
+        elif v_iou < IOU_VUE_DOS:
             fiche["ecartee"] = f"sa silhouette ne ressemble pas à celle du modèle ({v_iou:.2f})"
         elif part_connue > 0.5 and e_connu > ecart_cam + 0.08:
             fiche["ecartee"] = "elle montre surtout l'avant, et ses couleurs n'y sont pas celles de l'image de référence"
