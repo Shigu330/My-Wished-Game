@@ -465,6 +465,12 @@ def remettre_version(d, r, e, n):
 # demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
 PREMIER_JET = ("prompt", "image", "3d")
 
+# Réessais d'image après un refus (voir fabriquer) : modèle lent, angle changé, prompt négatif contre les défauts vus.
+REESSAI_IMAGE = "qwen_normal"
+ANGLES_REESSAI = ("side view, full profile", "front view, facing the viewer")
+NEGATIF_REESSAI = ("extra limbs, extra wings, four wings, duplicated wings, extra legs, extra heads, two heads, "
+                   "extra tails, ground, shadow, rocks, sand")
+
 
 def premier_jet(t, q, plan):
     """Vrai si cette demande est un premier jet (voir PREMIER_JET)."""
@@ -619,7 +625,17 @@ def faire(t, p):
             def fabriquer(essai, ajout):
                 # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
                 g = graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
-                return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                if essai == 1:
+                    return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                # Réessai après un refus (choix de jonathan, 02/12 : « moteur lent + prompt reformulé ») : Qwen-Image
+                # Lightning redonnait presque la même image quelle que soit la graine. Le réessai passe au modèle lent
+                # (30 pas, prompt négatif utilisé), les consignes tirées du défaut viennent EN TÊTE, et l'angle de vue
+                # change d'un essai à l'autre.
+                lent = REESSAI_IMAGE if registre.entree(REESSAI_IMAGE).get("disponible") else modele
+                vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
+                texte = ", ".join(list(ajout) + [pr.replace("three-quarter front view from slightly above", vue)])
+                neg = ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
+                return travail_image.generer(lent, texte, neg, 1024, 1024, g), g
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
