@@ -53,7 +53,7 @@ func _initialize() -> void:
 	# Combat et menu Équipe utilisent la même règle.
 	var arene := FileAccess.get_file_as_string("res://scripts/combat/arene_gardiens.gd")
 	verifier("En combat, la compétence passe par FicheCompetence.pour_lanceur", arene.contains("FicheCompetence.pour_lanceur(acteur, id, COMPETENCES[id])"))
-	var menu := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	var menu: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Menu Équipe : la liste passe par FicheCompetence.pour_lanceur", menu.contains("FicheCompetence.pour_lanceur(_c[_sel].c, cid, brute)"))
 	var M = load("res://scripts/menu/menu_equipe.gd").new()
 	var comp_feu: Dictionary = F.pour_lanceur(c2, "attaque", attaque)

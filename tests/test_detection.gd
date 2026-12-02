@@ -80,7 +80,7 @@ func _tests_sens() -> void:
 	var t: String = D.texte_codex("sanglier")
 	verifier("Codex : les chiffres du sanglier s'affichent", t.contains("vue 7,5 m sur 100°") and t.contains("ouïe 5 m si tu cours, 2,5 m si tu marches") and t.contains("odorat 4 m"), t)
 	verifier("Codex : la fiche de l'espèce affiche la détection",
-		load("res://scripts/menu/menu_equipe.gd").source_code.contains("detection.gd\").texte_codex(id)"))
+		load("res://scripts/menu/menu_equipe.gd").source_complete().contains("detection.gd\").texte_codex(id)"))
 	verifier("La faune reçoit son espèce", load("res://scripts/monde/vie.gd").source_code.contains("b.set(\"espece\", animal)"))
 
 
