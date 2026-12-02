@@ -1,0 +1,411 @@
+extends "res://scripts/monde/zone_socle.gd"
+## Zone, couche 2 : le décor (sol, ambiance, bordures, arbres, roches, bâtiments, objets posés, terrain). Voir zone_socle.gd.
+
+
+func _creer_ambiance() -> void:
+	var env := Environment.new()
+	# Voûte de cristal de l'étage (la tour est enterrée : ce « ciel » est son plafond lumineux) ; la lumière ambiante en vient.
+	# Chaque étage peut avoir sa lumière (etages.json › ambiance).
+	var amb: Dictionary = {}
+	if get("id_etage") != null:
+		amb = Etages.etage(str(get("id_etage"))).get("ambiance", {})
+	# Ciel de cristal à facettes, qui pâlit quand la tour souffre (voir ciel.gd).
+	var ciel = load("res://scripts/monde/ciel.gd").materiau(amb, str(get("id_etage")) if get("id_etage") != null else "")
+	var sky := Sky.new()
+	sky.sky_material = ciel
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_color = Color(0.45, 0.45, 0.55)
+	env.ambient_light_energy = 0.5
+	env.ambient_light_sky_contribution = 0.7
+	# Tons, éclat, occlusion et brume : réglages communs avec l'arène (P-37).
+	Rendu.regler(env, amb)
+	load("res://scripts/systeme/options.gd").regler_environnement(env)
+	var monde := WorldEnvironment.new()
+	monde.environment = env
+	add_child(monde)
+
+	var soleil := DirectionalLight3D.new()
+	soleil.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
+	Rendu.regler_soleil(soleil, amb)
+	# Ombres nettes près du héros, encore présentes plus loin.
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	soleil.directional_shadow_max_distance = 60.0
+	soleil.directional_shadow_blend_splits = true
+	soleil.shadow_bias = 0.05
+	add_child(soleil)
+
+
+func _creer_sol() -> void:
+	var sol := StaticBody3D.new()
+	sol.name = "Sol"
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(taille_terrain, 1.0, taille_terrain)
+	forme.shape = boite
+	forme.position.y = -0.5
+	sol.add_child(forme)
+
+	add_child(sol)
+	# Dans un étage, le sol visible est celui de l'étage (continu d'une zone à l'autre).
+	if etage_parent != null:
+		return
+	var visuel := MeshInstance3D.new()
+	var plan := PlaneMesh.new()
+	plan.size = Vector2(taille_terrain + 28.0, taille_terrain + 28.0)
+	plan.subdivide_width = 4
+	plan.subdivide_depth = 4
+	plan.material = load("res://scripts/monde/sol.gd").materiau_sol(
+		[{"centre": Vector2.ZERO, "demi": taille_terrain / 2.0, "couleur": couleur_sol, "feuilles": 0.3}], couleur_sol.darkened(0.12))
+	visuel.mesh = plan
+	sol.add_child(visuel)
+
+
+func _ajouter_bordures() -> void:
+	# Murs invisibles au bord du terrain, coupés là où un tronçon voisin s'ouvre.
+	var demi := taille_terrain / 2.0
+	var ouvertures: Array = _ouvertures.duplicate()
+	ouvertures.append_array(_bords_partages())
+	# Dans un étage, un côté sans lisière (un tronçon voisin derrière) mais fermé : on voit le mur.
+	var sans_lisiere: Array = []
+	if etage_parent != null:
+		var ext := cotes_exterieurs()
+		for cote in ["nord", "sud", "ouest", "est"]:
+			if not cote in ext:
+				sans_lisiere.append(cote)
+	var murets: Array = []
+	for cote in ["nord", "sud", "ouest", "est"]:
+		var segments := [[-demi, demi]]
+		for o in ouvertures:
+			if o.cote != cote:
+				continue
+			var reste := []
+			for seg in segments:
+				var a: float = o.centre - o.largeur / 2.0
+				var b: float = o.centre + o.largeur / 2.0
+				if b <= seg[0] or a >= seg[1]:
+					reste.append(seg)
+					continue
+				if a > seg[0]:
+					reste.append([seg[0], a])
+				if b < seg[1]:
+					reste.append([b, seg[1]])
+			segments = reste
+		for seg in segments:
+			var longueur: float = seg[1] - seg[0]
+			var milieu: float = (seg[0] + seg[1]) / 2.0
+			if longueur < 0.05:
+				continue
+			var mur := StaticBody3D.new()
+			var forme := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			match cote:
+				"nord", "sud":
+					boite.size = Vector3(longueur, 4.0, 1.0)
+					mur.position = Vector3(milieu, 2.0, -demi if cote == "nord" else demi)
+				_:
+					boite.size = Vector3(1.0, 4.0, longueur)
+					mur.position = Vector3(-demi if cote == "ouest" else demi, 2.0, milieu)
+			forme.shape = boite
+			mur.add_child(forme)
+			add_child(mur)
+			if cote in sans_lisiere:
+				murets.append([cote, seg[0], seg[1]])
+	Vie.murets(self, murets)
+
+
+## Dans un étage, les bords collés à un autre tronçon restent ouverts sur toute leur longueur :
+## on passe d'une zone à l'autre partout, pas seulement par le chemin.
+func _bords_partages() -> Array:
+	var liste: Array = []
+	if etage_parent == null:
+		return liste
+	var demi := taille_terrain / 2.0
+	for cote in ["nord", "sud", "ouest", "est"]:
+		if cote in bords_fermes:
+			continue
+		var debut := INF
+		var k := -demi
+		while k <= demi + 0.01:
+			var local := Vector3(k, 0.0, -demi - 0.6) if cote == "nord" else (Vector3(k, 0.0, demi + 0.6) if cote == "sud" \
+				else (Vector3(-demi - 0.6, 0.0, k) if cote == "ouest" else Vector3(demi + 0.6, 0.0, k)))
+			var voisin := Etages.troncon_a(etage_parent.id_etage, position + local)
+			var libre: bool = not voisin.is_empty() and str(voisin.get("id", "")) != id_troncon
+			if libre and debut == INF:
+				debut = k
+			if (not libre or k + 1.0 > demi + 0.01) and debut != INF:
+				var fin := k if libre else k - 1.0
+				liste.append({"cote": cote, "centre": (debut + fin) / 2.0, "largeur": fin - debut + 1.2})
+				debut = INF
+			k += 1.0
+	return liste
+
+
+## Les côtés qui donnent sur le vide (aucun tronçon voisin en leur milieu) : la lisière y pousse.
+func cotes_exterieurs() -> Array:
+	var liste: Array = []
+	var demi := taille_terrain / 2.0
+	for cote in ["nord", "sud", "ouest", "est"]:
+		if etage_parent == null:
+			liste.append(cote)
+			continue
+		var local := Vector3(0.0, 0.0, -demi - 0.6) if cote == "nord" else (Vector3(0.0, 0.0, demi + 0.6) if cote == "sud" \
+			else (Vector3(-demi - 0.6, 0.0, 0.0) if cote == "ouest" else Vector3(demi + 0.6, 0.0, 0.0)))
+		var voisin := Etages.troncon_a(etage_parent.id_etage, position + local)
+		if voisin.is_empty() or str(voisin.get("id", "")) == id_troncon:
+			liste.append(cote)
+	return liste
+
+
+func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
+	if pres_du_coeur(pos, 4.0):
+		return
+	taille *= ECHELLE_ARBRES
+	var arbre := StaticBody3D.new()
+	arbre.position = pos
+	# Vrai arbre du catalogue : feuillu ou pin, bois mort ou tordu quand le feuillage est cendre.
+	var feuilles := _couleur_de(feuille_mat)
+	var gris := clampf((0.32 - feuilles.s) / 0.22, 0.0, 0.9)
+	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+	var sorte := ("arbre_mort" if graine % 3 != 0 else "arbre_tordu") if gris > 0.4 else ("arbre" if graine % 3 != 0 else "pin")
+	var hauteur := 5.6 * taille * (1.15 if sorte == "pin" else 1.0)
+	var modele := Modeles.instancier(sorte, graine / 3, {"hauteur": hauteur, "gris": gris})
+	if modele:
+		modele.rotation.y = float(graine % 628) / 100.0
+		arbre.add_child(modele)
+		var col_m := CollisionShape3D.new()
+		var forme_m := CylinderShape3D.new()
+		forme_m.radius = maxf(0.22 * taille, 0.25)
+		forme_m.height = 2.0
+		col_m.shape = forme_m
+		col_m.position.y = 1.0
+		arbre.add_child(col_m)
+		arbre.add_to_group("estompable")
+		var t: Vector3 = modele.get_meta("taille")
+		arbre.set_meta("rayon_estompe", maxf(t.x, t.z) * 0.45)
+		arbre.set_meta("hauteur_estompe", t.y)
+		add_child(arbre)
+		carte.append({"type": "arbre", "pos": pos, "rayon": maxf(t.x, t.z) * 0.4, "couleur": feuilles})
+		return
+	var tronc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.18 * taille
+	cyl.bottom_radius = 0.25 * taille
+	cyl.height = 1.6 * taille
+	cyl.material = _estompable(tronc_mat)
+	tronc.mesh = cyl
+	tronc.position.y = 0.8 * taille
+	arbre.add_child(tronc)
+	var feuillage := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.95 * taille
+	cone.height = 2.6 * taille
+	cone.material = _estompable(feuille_mat)
+	feuillage.mesh = cone
+	feuillage.position.y = 2.6 * taille
+	arbre.add_child(feuillage)
+	var col := CollisionShape3D.new()
+	var cyl_col := CylinderShape3D.new()
+	cyl_col.radius = maxf(0.3 * taille, 0.25)
+	cyl_col.height = 2.0
+	col.shape = cyl_col
+	col.position.y = 1.0
+	arbre.add_child(col)
+	# La caméra l'estompe s'il passe entre elle et le héros (voir camera_suivi.gd).
+	arbre.add_to_group("estompable")
+	arbre.set_meta("rayon_estompe", 0.95 * taille)
+	arbre.set_meta("hauteur_estompe", 3.9 * taille)
+	add_child(arbre)
+	carte.append({"type": "arbre", "pos": pos, "rayon": 0.95 * taille, "couleur": _couleur_de(feuille_mat)})
+
+
+## Un rocher se contourne : on ne le traverse pas (SUIVI P-75). Les petits cailloux restent franchissables.
+func _corps_roche(pos: Vector3, rayon: float) -> void:
+	if rayon < 0.5:
+		return
+	var corps := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = rayon * 0.7
+	cyl.height = maxf(rayon * 1.2, 0.8)
+	forme.shape = cyl
+	forme.position.y = cyl.height / 2.0
+	corps.add_child(forme)
+	corps.position = pos
+	add_child(corps)
+
+
+func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
+	if pres_du_coeur(pos, 2.0):
+		return
+	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
+	var modele := Modeles.instancier("rocher", graine, {"hauteur": rayon * 1.3})
+	_corps_roche(pos, rayon)
+	if modele:
+		modele.position = pos + Vector3(0.0, -0.08, 0.0)
+		modele.rotation.y = float(graine % 628) / 100.0
+		add_child(modele)
+		carte.append({"type": "roche", "pos": pos, "rayon": rayon, "couleur": _couleur_de(mat)})
+		return
+	var roche := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = rayon
+	sphere.height = rayon * 1.2
+	sphere.material = mat
+	roche.mesh = sphere
+	roche.position = pos + Vector3(0.0, rayon * 0.3, 0.0)
+	add_child(roche)
+	carte.append({"type": "roche", "pos": pos, "rayon": rayon, "couleur": _couleur_de(mat)})
+
+
+## Pose un modèle du catalogue (donnees/modeles.json) à « pos », tourné de « angle » (radians).
+## « solide » : on ne passe pas au travers. Rend le nœud, ou null si le modèle manque.
+func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := false) -> Node3D:
+	var modele := Modeles.instancier(nom, hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0))), reglages)
+	if modele == null:
+		return null
+	var t: Vector3 = modele.get_meta("taille")
+	var noeud: Node3D = modele
+	if solide or bool(Modeles.entree(nom).get("estompable", false)):
+		var corps := StaticBody3D.new()
+		corps.add_child(modele)
+		noeud = corps
+		if solide:
+			var col := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			boite.size = Vector3(t.x * 0.9, maxf(t.y, 1.5), t.z * 0.9)
+			col.shape = boite
+			col.position.y = boite.size.y / 2.0
+			corps.add_child(col)
+		if bool(Modeles.entree(nom).get("estompable", false)) or bool(reglages.get("estompable", false)):
+			corps.add_to_group("estompable")
+			corps.set_meta("rayon_estompe", maxf(t.x, t.z) * 0.55)
+			corps.set_meta("hauteur_estompe", t.y)
+	noeud.position = pos
+	noeud.rotation.y = angle
+	add_child(noeud)
+	return noeud
+
+
+## Un bâtiment du catalogue : solide, estompable, marqué sur la carte.
+func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages := {}) -> Node3D:
+	var n := _poser(nom, pos, angle, reglages, true)
+	if n:
+		# La caméra ne passe pas dedans : elle avance devant (on verrait l'intérieur des murs).
+		n.set_meta("bloque_camera", true)
+		var t: Vector3 = (n.get_child(0) as Node3D).get_meta("taille")
+		var r := Basis(Vector3.UP, angle)
+		var dx := absf((r * Vector3(t.x, 0, 0)).x) + absf((r * Vector3(0, 0, t.z)).x)
+		var dz := absf((r * Vector3(t.x, 0, 0)).z) + absf((r * Vector3(0, 0, t.z)).z)
+		_marquer_bati(pos, Vector2(dx, dz), couleur)
+	return n
+
+
+func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
+	# Bande de sol colorée (chemin, route), sans collision.
+	var bande := MeshInstance3D.new()
+	var plan := PlaneMesh.new()
+	plan.size = taille
+	plan.material = load("res://scripts/monde/sol.gd").materiau_chemin(couleur, taille)
+	bande.mesh = plan
+	bande.position = centre + Vector3(0.0, 0.01, 0.0)
+	# Sur un relief, le chemin est peint dans le sol à la place (relief.gd).
+	bande.set_meta("bande", true)
+	add_child(bande)
+	carte.append({"type": "bande", "pos": centre, "taille": taille, "couleur": couleur})
+
+
+## Un objet qu'on lit ou qu'on examine, pour qu'un lieu ait un corps :
+## "stele" (pierre gravée aux runes de cristal), "table" (table, lettre et bougie),
+## "panneau" (poteau indicateur), "pupitre" (livre ouvert). tourne : angle autour de Y.
+func _objet_a_lire(type: String, pos: Vector3, tourne := 0.0) -> Node3D:
+	var corps := StaticBody3D.new()
+	corps.position = pos
+	corps.rotation.y = tourne
+	var bois := _materiau(Color(0.42, 0.30, 0.19))
+	var bois_sombre := _materiau(Color(0.28, 0.20, 0.13))
+	var pierre := _materiau(Color(0.55, 0.55, 0.58))
+	var papier := _materiau(Color(0.93, 0.89, 0.78), false)
+	var runes := StandardMaterial3D.new()
+	runes.albedo_color = Color(0.62, 0.89, 0.88)
+	runes.emission_enabled = true
+	runes.emission = Color(0.62, 0.89, 0.88)
+	runes.emission_energy_multiplier = 1.4
+	var rayon_col := 0.5
+	match type:
+		"stele":
+			_piece(corps, BoxMesh, Vector3(0.9, 1.5, 0.3), Vector3(0.0, 0.75, 0.0), pierre)
+			_piece(corps, PrismMesh, Vector3(0.9, 0.35, 0.3), Vector3(0.0, 1.67, 0.0), pierre)
+			_piece(corps, BoxMesh, Vector3(1.2, 0.2, 0.5), Vector3(0.0, 0.1, 0.0), pierre)
+			for k in 4:
+				_piece(corps, BoxMesh, Vector3(0.5 - (k % 2) * 0.18, 0.06, 0.02), Vector3(0.0, 0.6 + k * 0.22, 0.16), runes)
+		"table":
+			_piece(corps, BoxMesh, Vector3(1.6, 0.08, 0.9), Vector3(0.0, 0.78, 0.0), bois)
+			for x in [-0.7, 0.7]:
+				for z in [-0.36, 0.36]:
+					_piece(corps, BoxMesh, Vector3(0.08, 0.76, 0.08), Vector3(x, 0.38, z), bois_sombre)
+			var lettre := _piece(corps, BoxMesh, Vector3(0.32, 0.01, 0.24), Vector3(-0.2, 0.83, 0.05), papier)
+			lettre.rotation.y = 0.3
+			_piece(corps, CylinderMesh, Vector3(0.04, 0.03, 0.04), Vector3(-0.12, 0.845, 0.08), _materiau(Color(0.62, 0.12, 0.14), false))
+			_piece(corps, CylinderMesh, Vector3(0.05, 0.18, 0.05), Vector3(0.5, 0.91, -0.2), papier)
+			var flamme := StandardMaterial3D.new()
+			flamme.albedo_color = Color(1.0, 0.8, 0.4)
+			flamme.emission_enabled = true
+			flamme.emission = Color(1.0, 0.7, 0.3)
+			flamme.emission_energy_multiplier = 2.5
+			_piece(corps, SphereMesh, Vector3(0.04, 0.07, 0.04), Vector3(0.5, 1.04, -0.2), flamme)
+			rayon_col = 0.8
+		"panneau":
+			_piece(corps, CylinderMesh, Vector3(0.08, 1.8, 0.08), Vector3(0.0, 0.9, 0.0), bois_sombre)
+			_piece(corps, BoxMesh, Vector3(1.0, 0.35, 0.06), Vector3(0.2, 1.5, 0.0), bois)
+			rayon_col = 0.2
+		"pupitre":
+			_piece(corps, CylinderMesh, Vector3(0.1, 1.0, 0.1), Vector3(0.0, 0.5, 0.0), bois_sombre)
+			var dessus := _piece(corps, BoxMesh, Vector3(0.6, 0.05, 0.45), Vector3(0.0, 1.05, 0.0), bois)
+			dessus.rotation.x = -0.4
+			var livre := _piece(corps, BoxMesh, Vector3(0.5, 0.04, 0.36), Vector3(0.0, 1.1, 0.02), papier)
+			livre.rotation.x = -0.4
+			rayon_col = 0.35
+	var col := CollisionShape3D.new()
+	var f := CylinderShape3D.new()
+	f.radius = rayon_col
+	f.height = 1.2
+	col.shape = f
+	col.position.y = 0.6
+	corps.add_child(col)
+	add_child(corps)
+	_marquer_bati(pos, Vector2.ONE * rayon_col * 2.0, Color(0.55, 0.55, 0.58), true)
+	return corps
+
+
+## Un morceau de forme simple (BoxMesh, CylinderMesh, PrismMesh, SphereMesh) de taille « t ».
+func _piece(parent: Node3D, genre, t: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var mesh: PrimitiveMesh = genre.new()
+	if mesh is CylinderMesh:
+		mesh.top_radius = t.x
+		mesh.bottom_radius = t.z
+		mesh.height = t.y
+	elif mesh is SphereMesh:
+		mesh.radius = t.x
+		mesh.height = t.y * 2.0
+	else:
+		mesh.size = t
+	mesh.material = mat
+	m.mesh = mesh
+	m.position = pos
+	parent.add_child(m)
+	return m
+
+
+## Obstacles et énigme de la zone, d'après terrain.json (zone = nom du script de zone).
+func _terrain_zone() -> void:
+	var zone := _nom_zone()
+	for id in Terrain.obstacles_de(zone):
+		var o: Dictionary = Donnees.entree("terrain", "obstacles", id)
+		var p0: Array = o.get("pos", [0, 0])
+		_obstacle_element(id, Vector3(float(p0[0]), 0.0, float(p0[1])), str(o.get("element", "feu")), o.get("contenu", {}))
+	for id in Terrain.enigmes_de(zone):
+		_enigme_vasques(id, Donnees.entree("terrain", "enigmes", id))

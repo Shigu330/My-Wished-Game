@@ -49,7 +49,7 @@ func _initialize() -> void:
 	V.etat("lys")["passifs"] = ["vision"]
 	verifier("Partie d'avant : le passif porté sans sa Voie se retire", V.basculer_passif("lys", "vision") and V.etat("lys").passifs.is_empty())
 	verifier("… et ne se remet plus", not V.basculer_passif("lys", "vision"))
-	var menu := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	var menu: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Menu Équipe : un passif porté hors de la liste reste affiché pour le retirer", menu.contains("for p in e.passifs:\n\t\tif not p in dispo:\n\t\t\tdispo.append(p)"))
 	P.reinitialiser()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])

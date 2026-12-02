@@ -95,7 +95,7 @@ func _menu_equipe() -> void:
 				doublons.append("%s/%s" % [vues[t], a])
 			vues[t] = a
 	verifier("Aucune touche partagée dans le menu Équipe", doublons.is_empty(), ", ".join(doublons))
-	var src := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	var src: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Le menu Équipe ne lit plus Q, E ni S en dur",
 		not src.contains("physical_keycode in [KEY_Q, KEY_E]") and not src.contains("physical_keycode == KEY_S")
 		and not src.contains("keyboard_get_label_from_physical(KEY_Q)"))
