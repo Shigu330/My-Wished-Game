@@ -7,6 +7,7 @@ extends RefCounted
 ## les menus : tout est affiché, rien n'est caché.
 
 const Partie := preload("res://scripts/systeme/partie.gd")
+const Arrondi := preload("res://scripts/systeme/arrondi.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Artisanat := preload("res://scripts/systeme/artisanat.gd")
 
@@ -646,10 +647,18 @@ static func fiche(id: String) -> Dictionary:
 		var total: float
 		if s in STATS_PLATES:
 			total = brut + float(plates_bonus.get(s, 0.0))
+		elif s in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
+			# P-144 : un % ne vaut jamais 0 point (Pieds légers VIT +6 % sur une VIT de 8 : +1, pas 0).
+			var parts: Array = pct.get("§" + s, [])
+			var pts: Array = Arrondi.parts(brut, parts.map(func(x): return float(x[0])))
+			total = float(maxi(1, int(round(brut)) + pts.reduce(func(a, b): return a + b, 0)))
+			# Le calcul dit combien de points vaut chaque % : « +6 % (+1) par passif Pieds légers ».
+			for i in parts.size():
+				var li: int = int(parts[i][1])
+				if li >= 0 and li < lignes[s].size():
+					lignes[s][li] = str(lignes[s][li]).replace(" % par ", " %% (%+d) par " % pts[i])
 		else:
 			total = maxf(1.0, brut * (1.0 + float(pct.get(s, 0.0))))
-		if s in ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse", "volonte"]:
-			total = round(total)
 		o.bonus = total - brut
 		o.total = total
 		o.lignes = lignes[s]
@@ -698,6 +707,10 @@ static func _ajouter(s: String, val: float, source: String, pct: Dictionary, pla
 	else:
 		pct[s] = float(pct.get(s, 0.0)) + val
 		lignes[s].append("%+d %% par %s" % [int(round(val * 100.0)), source])
+		# P-144 : chaque source de % garde sa part, pour qu'aucune ne vaille 0 point (voir arrondi.gd).
+		var parts: Array = pct.get("§" + s, [])
+		parts.append([val, lignes[s].size() - 1])
+		pct["§" + s] = parts
 
 
 static func _fmt(s: String, v: float, signe := false) -> String:

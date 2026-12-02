@@ -62,5 +62,7 @@
 	"Équipe : personnage précédent": "Party: previous character",
 	"Équipe : personnage suivant": "Party: next character",
 	"Équipe : Voie secondaire (aussi le clic droit)": "Party: secondary Path (also right click)",
-	"Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)": "Walk: one press toggles between walking and running (otherwise, hold the key)"
+	"Marcher : un appui bascule entre marche et course (sinon, maintenir la touche)": "Walk: one press toggles between walking and running (otherwise, hold the key)",
+	"Maîtrise gagnée": "Mastery gained",
+	"Maîtrise de Voie gagnée en plus à chaque combat": "extra Path Mastery gained after each fight"
 }

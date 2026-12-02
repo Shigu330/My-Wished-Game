@@ -112,6 +112,31 @@ func _initialize() -> void:
 	# il est affiché « À CORRIGER », sans faire échouer la suite ; un NOUVEL effet muet fait échouer le test.
 	_toutes_les_sources(P, V, C, Es)
 	P.reinitialiser()
+	# --- P-144 : un % ne vaut jamais 0 point (Pieds légers VIT +6 % au niveau 1) ---
+	var Ar = load("res://scripts/systeme/arrondi.gd")
+	verifier("P-144 · Arrondi : +6 % sur 8 donne 9 (pas 8), −6 % sur 8 donne 7, +6 % sur 100 donne 106",
+		Ar.stat_pct(8.0, 0.06) == 9 and Ar.stat_pct(8.0, -0.06) == 7 and Ar.stat_pct(100.0, 0.06) == 106 and Ar.stat_pct(8.0, 0.0) == 8 and Ar.stat_pct(1.0, -0.5) == 1,
+		"%d %d %d %d %d" % [Ar.stat_pct(8.0, 0.06), Ar.stat_pct(8.0, -0.06), Ar.stat_pct(100.0, 0.06), Ar.stat_pct(8.0, 0.0), Ar.stat_pct(1.0, -0.5)])
+	P.reinitialiser()
+	var vit0 := int(V.fiche("kael").vitesse)
+	V.etat("kael")["passifs"] = ["pieds_legers"]
+	var fpl: Dictionary = V.fiche("kael")
+	var lignes_vit: Array = fpl.get("_origines", {}).get("vitesse", {}).get("lignes", [])
+	verifier("P-144 · Pieds légers au niveau 1 : la VIT de Kael monte (%d → %d) et le calcul nomme le passif" % [vit0, int(fpl.vitesse)],
+		int(fpl.vitesse) > vit0 and str(lignes_vit).contains("Pieds légers"), str(lignes_vit))
+	V.etat("kael")["passifs"] = []
+	# Les renforts de l'Empire et les traits des créatures passent par le même arrondi (aucune baisse de difficulté).
+	verifier("P-144 · Créatures (traits, équipement) et renforts de l'Empire utilisent le même arrondi",
+		FileAccess.get_file_as_string("res://scripts/creatures/creature.gd").count("Arrondi.stat_pct(") >= 2
+		and FileAccess.get_file_as_string("res://scripts/systeme/empire.gd").contains("Arrondi.stat_pct("))
+	# --- P-145 : chaque effet donné par un affixe a son nom à l'écran ---
+	var sans_nom: PackedStringArray = []
+	for k in V.AFFIXES_SPECIAUX:
+		if not Es.TEXTES.has(str(V.AFFIXES_SPECIAUX[k])):
+			sans_nom.append(str(V.AFFIXES_SPECIAUX[k]))
+	verifier("P-145 · Chaque effet donné par un affixe (%d) a son nom et son sens (dont « Maîtrise gagnée »)" % V.AFFIXES_SPECIAUX.size(),
+		sans_nom.is_empty() and Es.nom("maitrise_bonus") == "Maîtrise gagnée", ", ".join(sans_nom))
+	P.reinitialiser()
 	# --- Passif Lame vive : voir aussi test_lame_vive.gd ---
 	P.reinitialiser()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
@@ -138,10 +163,7 @@ func _cles_speciales(o: Variant, cles: Dictionary) -> void:
 # --- P-68 : chaque source d'effet ---
 
 ## Effets connus pour ne pas s'appliquer ou ne pas s'afficher : « source:clé » (correction à faire, SUIVI).
-const A_CORRIGER := [
-	"passif pieds_legers:vitesse",  # VIT +6 % : arrondi à 0 sur une VIT de héros (~12) ; SUIVI P-144
-	"affixe:maitrise_pct",  # l'effet « maitrise_bonus » s'applique mais n'a pas de nom dans la fiche ; SUIVI P-145
-]
+const A_CORRIGER := []  # P-144 et P-145 corrigés le 02/12 : plus rien à corriger
 
 
 ## Ce qu'on compare d'une fiche : stats, effets spéciaux, bonus d'élément, éléments.
