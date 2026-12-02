@@ -204,9 +204,13 @@ func _tour_joueur(c) -> void:
 	_cat_menu = ""
 	if Partie.controleur(proprio) == "local":
 		_menu_competences(c)
+		# P-14 : en « répéter le tour », l'ordre précédent part tout seul (après l'ouverture de l'attente ci-dessous).
+		if _repeter:
+			essayer_repeter.call_deferred(c)
 	else:
 		_ecrire("En attente de %s…" % Partie.nom_joueur(Partie.controleur(proprio)))
 	var action: Dictionary = await _action_validee
+	_derniers_ordres[int(action.get("acteur", -1))] = action.duplicate()
 	_vider_menu()
 	_fiche_panneau.visible = false
 	_anneau_cible.visible = false
