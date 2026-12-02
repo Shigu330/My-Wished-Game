@@ -43,9 +43,20 @@ SYSTEME_CONTROLE = (
     "illisibles ;\n"
     "- écart avec la description demandée.\n"
     "Ne signale que ce que tu vois vraiment. Chaque défaut : une phrase courte en français, avec "
-    "l'endroit (quelle vue, quelle partie). note : 0 (inutilisable) à 10 (parfait). ok = true si "
-    "rien n'empêche de l'utiliser dans le jeu (note 7 ou plus et aucun défaut grave). resume : une "
-    "phrase en français."
+    "l'endroit (quelle vue, quelle partie). note : de 0 à 10, selon ce barème (un modèle de jeu vu "
+    "petit à l'écran, pas une illustration ; la note suit le défaut le PLUS GRAVE, pas le nombre de "
+    "défauts) :\n"
+    "- 9-10 : prêt pour le jeu, rien à reprendre ;\n"
+    "- 7-8 : utilisable en jeu ; seulement des défauts mineurs (texture un peu floue, dos plus "
+    "simple que l'avant mais aux mêmes couleurs, petite ombre dans la référence) ;\n"
+    "- 5-6 : bonne espèce, forme entière et lisible, mais un défaut visible à reprendre (dos délavé "
+    "ou gris, couleurs pâles, une partie floue) ;\n"
+    "- 3-4 : un défaut grave sur une partie (membre fondu ou en trop, visage déformé, couleur "
+    "dominante fausse, sol ou décor dans la référence) ;\n"
+    "- 1-2 : mauvaise espèce ou mauvais sujet, forme cassée ;\n"
+    "- 0 : inutilisable (vide, illisible).\n"
+    "ok = true si rien n'empêche de l'utiliser dans le jeu (note 7 ou plus et aucun défaut grave). "
+    "resume : une phrase en français."
 )
 
 
