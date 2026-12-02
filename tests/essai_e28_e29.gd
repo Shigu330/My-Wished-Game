@@ -210,6 +210,19 @@ func _choisir(c) -> Dictionary:
 					return m
 			if g != null:
 				var id_g := str(g.id)
+				# Molosse libéré (P-151) : il vise la rangée arrière ; on y met le plus solide (le plus de PV max) et on
+				# avance les fragiles, une fois chacun (l'action coûte le tour).
+				if id_g.contains("molosse") and g.phase >= 1 and arene.COMPETENCES.has("changer_rangee") and not notes.has("formation_%d" % c.get_instance_id()):
+					var equipe: Array = arene.combattants.filter(func(x): return x.camp == "heros" and x.vivant())
+					var solide = equipe[0]
+					for x in equipe:
+						if x.pv_max > solide.pv_max:
+							solide = x
+					var voulu := "arriere" if c == solide else "avant"
+					if c.rangee != voulu:
+						notes.append("formation_%d" % c.get_instance_id())
+						_ecrire("Formation : %s passe en rangée %s" % [c.nom, voulu])
+						return arene._action(c, "changer_rangee", c)
 				# Cœur-d'Orage : les tuyaux d'abord.
 				var tuyaux := _ennemis().filter(func(x): return x.invocation and str(x.nom).begins_with("Tuyau"))
 				if not tuyaux.is_empty():

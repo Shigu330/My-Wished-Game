@@ -95,7 +95,7 @@ func _bouton(texte: String, couleur: Color, action: Callable, droite := "", elem
 	# Le texte du bouton reste lisible (tests, lecteurs d'écran), mais invisible : les labels le dessinent.
 	b.text = texte
 	b.clip_text = true
-	for etat in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+	for etat in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color"]:
 		b.add_theme_color_override(etat, Color(0, 0, 0, 0))
 	b.pressed.connect(func(): Sons.jouer("ui_valider", 0.0))
 	b.pressed.connect(action)
