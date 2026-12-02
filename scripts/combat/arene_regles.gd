@@ -188,9 +188,9 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 					cible.perdre_moral(5.0)
 				var note := ""
 				if r.mult > 1.0:
-					note = " · efficace ×%.1f" % r.mult
+					note = " · efficace ×%s" % _virgule(r.mult)
 				elif r.mult < 1.0:
-					note = " · résisté ×%.1f" % r.mult
+					note = " · résisté ×%s" % _virgule(r.mult)
 				if res.critique:
 					note += " · critique"
 				if res.get("pare", false):
