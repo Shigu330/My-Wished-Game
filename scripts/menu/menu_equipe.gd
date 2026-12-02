@@ -108,10 +108,23 @@ func _ready() -> void:
 	barre.add_child(bh)
 	_titre = _label("Équipe", 26, Charte.couleur("ivoire"), "titre_sc")
 	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Cadrage (02/12) : le titre et les onglets ne poussent plus le menu hors d'une petite fenêtre
+	# (taille du texte 130 %) : le titre se coupe, les onglets défilent en largeur si besoin.
+	_titre.clip_text = true
+	_titre.custom_minimum_size.x = 60
 	bh.add_child(_titre)
+	var defil_onglets := ScrollContainer.new()
+	defil_onglets.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defil_onglets.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	defil_onglets.follow_focus = true
+	defil_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defil_onglets.size_flags_stretch_ratio = 6.0
+	bh.add_child(defil_onglets)
 	_onglets = HBoxContainer.new()
 	_onglets.add_theme_constant_override("separation", 18)
-	bh.add_child(_onglets)
+	_onglets.alignment = BoxContainer.ALIGNMENT_END
+	_onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defil_onglets.add_child(_onglets)
 	for i in ONGLETS.size():
 		if ONGLETS[i] == GROUPE[0]:
 			var sep := VSeparator.new()
@@ -138,7 +151,10 @@ func _ready() -> void:
 	_panneau_liste = pl
 	_liste = VBoxContainer.new()
 	_liste.add_theme_constant_override("separation", 2)
-	pl.add_child(_liste)
+	_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Cadrage (02/12) : la liste et le portrait défilent en hauteur au lieu d'agrandir le menu
+	# au-delà de la fenêtre (c'est ce qui poussait le bas de page hors de l'écran).
+	pl.add_child(_defilement_vertical(_liste))
 
 	var pp := PanelContainer.new()
 	pp.custom_minimum_size.x = 280
@@ -147,7 +163,8 @@ func _ready() -> void:
 	_panneau_portrait = pp
 	_portrait = VBoxContainer.new()
 	_portrait.add_theme_constant_override("separation", 8)
-	pp.add_child(_portrait)
+	_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pp.add_child(_defilement_vertical(_portrait))
 
 	var ps := PanelContainer.new()
 	ps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -158,22 +175,28 @@ func _ready() -> void:
 	ps.add_child(cc)
 	var defil := ScrollContainer.new()
 	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Auto en largeur : une ligne trop large défile au lieu d'élargir le menu hors de la fenêtre.
+	defil.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	defil.follow_focus = true
 	cc.add_child(defil)
 	_contenu = VBoxContainer.new()
 	_contenu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_contenu.add_theme_constant_override("separation", 0)
 	defil.add_child(_contenu)
+	# Le bas de page : un cadre de hauteur bornée qui défile si le texte est long (avant : il grandissait
+	# avec son texte et sortait de l'écran). Le même texte s'affiche aussi dans l'infobulle de la ligne.
 	_detail = RichTextLabel.new()
 	_detail.bbcode_enabled = true
-	_detail.fit_content = true
-	_detail.scroll_active = false
+	_detail.fit_content = false
+	_detail.scroll_active = true
+	_detail.size_flags_vertical = Control.SIZE_SHRINK_END
 	_detail.add_theme_color_override("default_color", Charte.couleur("brume"))
 	_detail.add_theme_font_override("normal_font", Charte.police("chiffres"))
 	_detail.add_theme_font_size_override("normal_font_size", 15)
 	_detail.add_theme_font_size_override("bold_font_size", 15)
 	cc.add_child(_detail)
+	_ajuster_detail()
+	get_viewport().size_changed.connect(_ajuster_detail)
 
 	_aide = _label("", 13, Charte.couleur("brume"))
 	col.add_child(_aide)
@@ -676,6 +699,7 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 	for r in [["avant", "Rangée avant"], ["arriere", "Rangée arrière"]]:
 		var b := _bouton_choix(r[1], rangee == r[0], null)
 		b.set_meta("cle", "formation_" + r[0])
+		Infobulle.sur_bouton(b, texte_formation(r[0]))
 		b.pressed.connect(func():
 			if rangee == r[0]:
 				# Confirmer la rangée par défaut compte aussi comme un choix (fil principal, « Trouver sa place »).
@@ -692,6 +716,28 @@ func _ligne_formation(id: String, rangee: String) -> Control:
 	expl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(expl)
 	return v
+
+
+## Cadrage (02/12) : un bloc qui défile en hauteur, pour qu'une colonne longue (liste des héros, portrait)
+## ne donne pas au menu une hauteur minimale plus grande que la fenêtre.
+func _defilement_vertical(contenu: Control) -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	s.follow_focus = true
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(contenu)
+	return s
+
+
+## Hauteur du bas de page : environ un cinquième de la zone visible (entre 96 et 220), pour qu'il reste
+## toujours entièrement à l'écran ; au-delà, son texte défile (et l'infobulle de la ligne le montre en entier).
+func _ajuster_detail() -> void:
+	if _detail == null or not is_inside_tree():
+		return
+	var h := get_viewport().get_visible_rect().size.y
+	_detail.custom_minimum_size.y = clampf(h * 0.2, 96.0, 220.0)
 
 
 ## Effets de la rangée, en clair (mêmes règles que regles.gd et arene_regles.gd).
@@ -1019,6 +1065,8 @@ func _ligne_stats(cells: Array, entete := false, stat := "", icone: Texture2D = 
 		b.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	else:
 		var bt := Button.new()
+		# Infobulle de la stat : le même détail que le bas de page.
+		Infobulle.dynamique(bt, func(): return _detail.text)
 		bt.focus_mode = Control.FOCUS_ALL
 		bt.custom_minimum_size.y = 32
 		var normal := StyleBoxFlat.new()
@@ -1776,6 +1824,9 @@ func _bouton_ligne(texte: String, droite: String, couleur: Color, action: Callab
 		texte_bb := "", filet := Color(0, 0, 0, 0)) -> Button:
 	var bt := Button.new()
 	Infobulle.sur_bouton(bt, texte_bb, filet)
+	# Partout ailleurs, l'infobulle reprend le détail de la ligne (demande de jonathan du 02/12).
+	if texte_bb == "":
+		Infobulle.dynamique(bt, func(): return _detail.text)
 	bt.focus_mode = Control.FOCUS_ALL
 	bt.custom_minimum_size.y = 32
 	var normal := StyleBoxFlat.new()
@@ -3122,6 +3173,8 @@ func _vignette(id: String, num: int, fiche: Dictionary, vu: bool) -> Button:
 	var el := str(fiche.get("affinite", "neutre"))
 	var coul := Elements.couleur(el) if vu else Color("4c5a66")
 	var b := Button.new()
+	# Infobulle de la vignette : la fiche de l'animal, comme le bas de page.
+	Infobulle.dynamique(b, func(): return _detail.text)
 	b.custom_minimum_size = Vector2(118, 96)
 	b.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()

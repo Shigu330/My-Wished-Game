@@ -138,6 +138,19 @@ static func sur_bouton(b: Button, texte_bb: String, filet := Color(0, 0, 0, 0)) 
 	return b
 
 
+## Infobulle dont le texte est calculé à l'ouverture (« fournisseur » rend du BBCode, vide = pas d'infobulle).
+## Ne remplace pas une infobulle fixe déjà posée par sur_bouton().
+static func dynamique(b: Button, fournisseur: Callable, filet := Color(0, 0, 0, 0)) -> Button:
+	if b.get_script() == null:
+		b.set_script(load("res://scripts/interface/bouton_infobulle.gd"))
+	elif str(b.get("bb")) != "":
+		return b
+	b.set("fournisseur", fournisseur)
+	b.set("bordure", filet)
+	b.tooltip_text = " "
+	return b
+
+
 # --- Objets ---
 
 const NOMS_STATS := {"pv_max": "PV", "attaque": "Attaque", "defense": "Défense", "magie": "Magie", "resistance": "Résistance",

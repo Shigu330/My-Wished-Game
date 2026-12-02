@@ -208,6 +208,8 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 		ligne_cr = "%s · niv. %d" % [Creature.nom(cr), int(cr.get("niveau", 1))]
 	# Le bandeau : nom, niveau, PV, créature. Un clic ouvre la fiche du héros.
 	var bandeau := Button.new()
+	# Infobulle chiffrée : PV, rangée, stats principales et créature (calculée au survol).
+	load("res://scripts/interface/infobulle.gd").dynamique(bandeau, func(): return _texte_bandeau(id))
 	bandeau.focus_mode = Control.FOCUS_ALL
 	bandeau.custom_minimum_size.y = 96 if ligne_cr != "" else 76
 	var sb := Charte.cadre(Color(teinte, 0.5), Color(Charte.couleur("pierre"), 0.94), 1, 10)
@@ -271,6 +273,27 @@ func _carte_heros(id: String, sc0: Node, nb: int) -> void:
 			m.onglet_depart = "Statistiques"
 			m.selection_depart = id
 			sc0.add_child(m))
+
+
+## Texte de l'infobulle d'une carte de héros : tous les chiffres de la carte, plus les stats principales.
+func _texte_bandeau(id: String) -> String:
+	var Voies = load("res://scripts/systeme/voies.gd")
+	var Combattant = load("res://scripts/combat/combattant.gd")
+	var Creature = load("res://scripts/creatures/creature.gd")
+	var d: Dictionary = Voies.fiche(id)
+	if d.is_empty():
+		return ""
+	var h = Combattant.creer(d)
+	var mx := int(h.pv_max)
+	var pv := Partie.pv_actuels(id, mx)
+	var t := "[b]%s[/b] · niveau %d\nPV %d / %d (%d %%)" % [str(d.get("nom", id)), int(d.get("niveau", 1)), pv, mx, int(round(100.0 * pv / maxi(1, mx)))]
+	t += "\nAttaque %d · Défense %d · Magie %d · Résistance %d · Vitesse %d" % [int(h.stat("attaque")), int(h.stat("defense")), int(h.stat("magie")), int(h.stat("resistance")), int(h.stat("vitesse"))]
+	t += "\nPrécision %d %% · Esquive %d %% · Critique %d %%" % [int(h.stat("precision")), int(h.stat("esquive")), int(h.stat("critique"))]
+	var cr: Dictionary = Partie.creature(id)
+	if not cr.is_empty() and not Creature.animal(str(cr.get("animal", ""))).is_empty():
+		t += "\nCréature : %s · niveau %d" % [Creature.nom(cr), int(cr.get("niveau", 1))]
+	t += "\n[color=#8fa3b5]Clic : ouvrir sa fiche (Équipe › Statistiques).[/color]"
+	return t
 
 
 func _petit(texte: String, taille: int, couleur: Color, police: String) -> Label:

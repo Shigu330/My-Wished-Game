@@ -188,6 +188,9 @@ func _ligne(texte: String, focus: Callable, action: Callable, grise := false, id
 		b.add_theme_color_override("font_color", qc)
 		for etat in ["font_hover_color", "font_focus_color", "font_pressed_color"]:
 			b.add_theme_color_override(etat, qc.lightened(0.15))
+	else:
+		# Les autres lignes (affixes, coûts, choix) : l'infobulle reprend le détail affiché à droite.
+		Infobulle.dynamique(b, func(): return _detail.text)
 	if grise:
 		b.add_theme_color_override("font_color", Color(Charte.couleur("brume"), 0.75))
 	b.focus_entered.connect(focus)

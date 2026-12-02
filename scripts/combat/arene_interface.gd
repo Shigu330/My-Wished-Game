@@ -52,6 +52,9 @@ func _creature_de(h):
 ## Ligne de la liste d'actions : symbole (facultatif), texte coloré, valeur à droite (coût, raccourci…).
 func _bouton(texte: String, couleur: Color, action: Callable, droite := "", element := "", peinte: Texture2D = null) -> Button:
 	var b := Button.new()
+	# Infobulle au survol : le calcul complet de la ligne (le même texte que la fiche, touche « carte »),
+	# seulement quand la fiche n'est pas déjà ouverte à l'écran.
+	load("res://scripts/interface/infobulle.gd").dynamique(b, func(): return "" if _fiche_panneau.visible else _fiche.text)
 	b.custom_minimum_size.y = 30
 	b.focus_mode = Control.FOCUS_ALL
 	var h := HBoxContainer.new()
