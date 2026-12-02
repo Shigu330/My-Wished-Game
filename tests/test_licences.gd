@@ -30,6 +30,27 @@ func _initialize() -> void:
 	for d in ["assets/ui/competences", "assets/cartes", "assets/ui/marque", "assets/animations"]:
 		verifier("%s : SOURCES.txt rempli et ligne dans LICENCES.md" % d,
 			FileAccess.get_file_as_string("res://%s/SOURCES.txt" % d).length() > 80 and licences.contains("| %s/ |" % d))
+	# P-94 : chaque icône de compétence a sa ligne dans le SOURCES.txt de son dossier (fichier | auteur | licence…),
+	# et chaque ligne nomme un fichier présent (pas de source pour une icône disparue).
+	var sources_c := FileAccess.get_file_as_string("res://assets/ui/competences/SOURCES.txt")
+	var lignes_c := {}
+	for l in sources_c.split("\n"):
+		if l.contains(".webp | "):
+			lignes_c[l.get_slice(" | ", 0).strip_edges()] = l
+	var sans_ligne: PackedStringArray = []
+	var nb_icones := 0
+	for f in DirAccess.get_files_at("res://assets/ui/competences"):
+		if f.ends_with(".webp"):
+			nb_icones += 1
+			if not lignes_c.has(f) or not str(lignes_c[f]).contains("Apache 2.0"):
+				sans_ligne.append(f)
+	verifier("assets/ui/competences : chaque icône (%d) a sa ligne (auteur, licence) dans SOURCES.txt" % nb_icones,
+		nb_icones > 200 and sans_ligne.is_empty(), ", ".join(sans_ligne.slice(0, 8)))
+	var orphelines: PackedStringArray = []
+	for f in lignes_c:
+		if not FileAccess.file_exists("res://assets/ui/competences/" + str(f)):
+			orphelines.append(str(f))
+	verifier("assets/ui/competences : chaque ligne de SOURCES.txt nomme une icône présente", orphelines.is_empty(), ", ".join(orphelines.slice(0, 8)))
 	# Les liens [texte](chemin) de LICENCES.md mènent à des fichiers qui existent.
 	var morts: PackedStringArray = []
 	var re := RegEx.create_from_string("\\]\\(([^)#:]+)\\)")

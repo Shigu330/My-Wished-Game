@@ -1,9 +1,258 @@
-Icônes des compétences (241 fichiers .webp), faites pour le jeu.
+Icônes des compétences (241 fichiers .webp), faites pour le jeu. Une ligne par fichier plus bas.
 
-Générées par Claude en local, sur le PC du projet, avec Z-Image-Turbo (Tongyi-MAI, Alibaba),
-modèle sous licence Apache 2.0 : les images produites appartiennent au projet.
-Les prompts, la taille (192 × 192, générées en 768 × 768) et le modèle de chaque groupe sont dans
-tests/ia/lot_competences.json (champ « modele » : zimage).
-Tranches du 29/11 et du 30/11 (commits « IA : icônes de compétences, tranche 1/5 » à « 5/5 »,
-puis rune_de_garde refaite le 30/11).
-Licence : à nous. Aucune image d'un autre jeu ni d'un auteur tiers n'a servi d'entrée.
+Origine, vérifiée le 02/12 (SUIVI P-94) sur les preuves, sans rien deviner :
+- générées par Claude (l'IA du projet) en local, sur le PC du projet, avec FLUX.1 [schnell] de Black Forest Labs
+  (transformeur quantifié GGUF de city96), modèle sous licence Apache 2.0 :
+  https://huggingface.co/black-forest-labs/FLUX.1-schnell ; les images produites appartiennent au projet ;
+- preuves : les 241 fichiers ont été ajoutés par les commits « IA : icônes de compétences, tranche 1/5 » à « 5/5 »
+  et « rune_de_garde » (d694ca8, af4f775, a552ccb, d569ece, 0279508, 1a5d17a), du 29/11 à 22:39 au 30/11 à 00:45,
+  et n'ont plus changé depuis ; à cette heure, le seul modèle d'images présent sur le PC était FLUX.1 [schnell]
+  (cache du 29/11, 18:49) : Z-Image-Turbo et Qwen-Image n'ont été téléchargés que le 30/11 vers 02:00, et le
+  champ « modele » des lots date du 30/11 à 07:46 (commit 62dce17). L'ancienne note (« Z-Image-Turbo ») était fausse ;
+- prompts : tests/ia/lot_competences.json (groupe « competences », une entrée par icône, même nom que le fichier),
+  192 × 192 (générées en 768 × 768) ;
+- aucune image d'un autre jeu ni d'un auteur tiers n'a servi d'entrée (texte seul).
+
+Format : fichier | auteur | licence | commit qui l'a ajouté (date) | prompt
+
+affaiblir.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › affaiblir
+apaiser.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › apaiser
+appel_sauvage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › appel_sauvage
+apprivoiser.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › apprivoiser
+arc_electrique.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › arc_electrique
+arc_vampire.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › arc_vampire
+argile.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › argile
+arret_temps.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › arret_temps
+asphyxie.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › asphyxie
+attaque.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › attaque
+aube_eternelle.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › aube_eternelle
+banniere.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › banniere
+bascule.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › bascule
+berceuse_de_cendre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › berceuse_de_cendre
+boucle.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › boucle
+bourrasque.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › bourrasque
+brise_garde.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › brise_garde
+bucher.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › bucher
+cadence.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › cadence
+carapace.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › carapace
+carreau.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › carreau
+cataclysme.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › cataclysme
+cendre_morne.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › cendre_morne
+cent_poings.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › cent_poings
+cercle_runique.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › cercle_runique
+chant.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › chant
+chant_de_guerre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › chant_de_guerre
+chant_des_betes.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › chant_des_betes
+charge.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › charge
+charge_etendard.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › charge_etendard
+collier_imperial.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › collier_imperial
+coup_bas.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › coup_bas
+coup_bouclier.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › coup_bouclier
+coup_d_ecorce.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › coup_d_ecorce
+coup_de_grace.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › coup_de_grace
+coup_de_hampe.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › coup_de_hampe
+coup_de_marteau.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › coup_de_marteau
+coup_de_tete.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › coup_de_tete
+coup_precis.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › coup_precis
+coup_tranquille.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › coup_tranquille
+cri_de_la_foule.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › cri_de_la_foule
+cri_de_ralliement.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › cri_de_ralliement
+cri_effroi.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › cri_effroi
+dalle_de_resonance.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › dalle_de_resonance
+danse_elements.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › danse_elements
+decharge.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › decharge
+decharge_bobine.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › decharge_bobine
+defendre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › defendre
+deferlante.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › deferlante
+defi.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › defi
+dernier_rempart.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › dernier_rempart
+derober.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › derober
+discordance.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › discordance
+drain.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › drain
+eclair.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › eclair
+eclat_fane.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › eclat_fane
+egide.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › egide
+electrochoc.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › electrochoc
+elixir.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › elixir
+entaille_runique.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › entaille_runique
+epines.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › epines
+epines_defi.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › epines_defi
+estoc_arcane.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › estoc_arcane
+etendard_aube.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › etendard_aube
+etreinte_racine.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › etreinte_racine
+fente.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › fente
+festin.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › festin
+feu_de_foyer.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › feu_de_foyer
+fiole_acide.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › fiole_acide
+fiole_volatile.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › fiole_volatile
+flammeche.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › flammeche
+fleau_balance.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › fleau_balance
+fleche.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › fleche
+foudre_de_barge.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › foudre_de_barge
+fouet_de_dresseur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › fouet_de_dresseur
+fouet_dompteur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › fouet_dompteur
+fouet_lianes.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › fouet_lianes
+fracas.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › fracas
+frappe_juree.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › frappe_juree
+garde_soignante.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › garde_soignante
+gerbe_de_braise.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › gerbe_de_braise
+grand_oeuvre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › grand_oeuvre
+griffe_ardente.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › griffe_ardente
+griffes.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › griffes
+gueule_neant.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › gueule_neant
+gueule_trois_tours.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › gueule_trois_tours
+harpon.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › harpon
+hurlement.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › hurlement
+hymne.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › hymne
+inebranlable.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › inebranlable
+inspiration.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › inspiration
+instinct_partage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › instinct_partage
+inversion.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › inversion
+jet_pierre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › jet_pierre
+jugement_aube.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › jugement_aube
+jugement_lame.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › jugement_lame
+juste_milieu.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › juste_milieu
+lame_chargee.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › lame_chargee
+lame_de_sorin.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › lame_de_sorin
+lame_ostrade.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › lame_ostrade
+lechage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › lechage
+lien_de_vigueur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › lien_de_vigueur
+lien_vital.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › lien_vital
+ligne_grise.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › ligne_grise
+malediction.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › malediction
+marque_de_la_proie.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › marque_de_la_proie
+marque_du_chasseur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › marque_du_chasseur
+marque_elementaire.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › marque_elementaire
+marteau_de_colere.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › marteau_de_colere
+marteau_piston.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › marteau_piston
+melange.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › melange
+mille_coupures.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › mille_coupures
+morsure.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › morsure
+morsure_abyssale.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › morsure_abyssale
+morsure_ardente.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › morsure_ardente
+morsure_de_sang.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › morsure_de_sang
+morsure_devoreur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › morsure_devoreur
+mur_de_lumiere.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › mur_de_lumiere
+mur_vivant.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › mur_vivant
+muraille.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › muraille
+noyade.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › noyade
+oeil_du_cyclone.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › oeil_du_cyclone
+onde.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › onde
+onde_arcane.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › onde_arcane
+ordre_legate.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › ordre_legate
+ordre_pacte.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › ordre_pacte
+parade.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › parade
+paroi_de_cristal.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › paroi_de_cristal
+pas_de_cote.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › pas_de_cote
+pas_furtif.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › pas_furtif
+passer.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › passer
+paume.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › paume
+paume_vide.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › paume_vide
+pioche.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › pioche
+pique.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › pique
+pluie_douce.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › pluie_douce
+pluie_fleches.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › pluie_fleches
+poing_de_roche.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › poing_de_roche
+pompe_de_cristal.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › pompe_de_cristal
+porte_ouverte.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › porte_ouverte
+presage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › presage
+proteger.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › proteger
+provocation.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › provocation
+purifier.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › purifier
+rafale.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › rafale
+ralentando.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › ralentando
+ralliement.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › ralliement
+ramure_aube.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › ramure_aube
+rayon_du_temps.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › rayon_du_temps
+raz_de_maree.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › raz_de_maree
+regard_du_futur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › regard_du_futur
+relever.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › relever
+relever_beni.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › relever_beni
+relever_sombre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › relever_sombre
+rempart_de_pierre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › rempart_de_pierre
+riposte.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › riposte
+ronces_vampires.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › ronces_vampires
+rugissement.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › rugissement
+rune_absorption.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › rune_absorption
+rune_choc.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › rune_choc
+rune_de_garde.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 1a5d17a 30/11/2026 00:45 | tests/ia/lot_competences.json › rune_de_garde
+rune_primordiale.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › rune_primordiale
+sable_mouvant.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › sable_mouvant
+sabre_abordage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › sabre_abordage
+sanctuaire.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › sanctuaire
+sceau_de_silence.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sceau_de_silence
+sceau_des_batisseurs.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sceau_des_batisseurs
+seisme.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › seisme
+seisme_briseur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › seisme_briseur
+serment_garde.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › serment_garde
+serres_tempete.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › serres_tempete
+seve.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › seve
+sig_boue.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_boue
+sig_brasier.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_brasier
+sig_cendre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_cendre
+sig_courant.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_courant
+sig_essaim.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_essaim
+sig_foudroye.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_foudroye
+sig_fouisseur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_fouisseur
+sig_fulgurite.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_fulgurite
+sig_magma.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_magma
+sig_marais.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_marais
+sig_orage.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_orage
+sig_plasma.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_plasma
+sig_pollen.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pollen
+sig_pure_eau.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_eau
+sig_pure_faune.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_faune
+sig_pure_feu.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_feu
+sig_pure_flore.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_flore
+sig_pure_foudre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_foudre
+sig_pure_terre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_terre
+sig_pure_vent.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_pure_vent
+sig_rapace.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_rapace
+sig_recif.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_recif
+sig_sable.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_sable
+sig_salamandre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_salamandre
+sig_sylve.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_sylve
+sig_tempete.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_tempete
+sig_torpille.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_torpille
+sig_vapeur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_vapeur
+sig_voie_neutre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › sig_voie_neutre
+soin.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › soin
+soin_beni.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › soin_beni
+soin_eau.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_eau
+soin_faune.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_faune
+soin_feu.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_feu
+soin_flore.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_flore
+soin_foudre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_foudre
+soin_groupe.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › soin_groupe
+soin_lie.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › soin_lie
+soin_terre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_terre
+soin_vent.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › soin_vent
+soin_voie.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › soin_voie
+sort.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › sort
+sort_dissipe.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › sort_dissipe
+souffle_de_forge.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › souffle_de_forge
+souffle_frais.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › souffle_frais
+souffle_interieur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › souffle_interieur
+souffle_premier.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › souffle_premier
+souffle_vital.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › souffle_vital
+source_claire.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › source_claire
+spores_de_cendre.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › spores_de_cendre
+surtension.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d569ece 30/11/2026 00:06 | tests/ia/lot_competences.json › surtension
+taillade.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › taillade
+taillade_saignante.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › taillade_saignante
+taillade_vaillante.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › taillade_vaillante
+taille.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › taille
+taille_ardente.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › taille_ardente
+tir_embusque.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › tir_embusque
+tonique_maison.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › tonique_maison
+tourbillon.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › tourbillon
+tout_devorer.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › tout_devorer
+trait.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › trait
+trait_runique.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › trait_runique
+trombe.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | d694ca8 29/11/2026 22:39 | tests/ia/lot_competences.json › trombe
+ultime_refrain.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › ultime_refrain
+un_seul_souffle.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › un_seul_souffle
+veille_armee.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | af4f775 29/11/2026 23:09 | tests/ia/lot_competences.json › veille_armee
+voeu_protecteur.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › voeu_protecteur
+voile_d_ecume.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | a552ccb 29/11/2026 23:36 | tests/ia/lot_competences.json › voile_d_ecume
+voile_des_elements.webp | Claude (IA du projet), FLUX.1 [schnell] en local | Apache 2.0 (modèle) ; image à nous | 0279508 30/11/2026 00:33 | tests/ia/lot_competences.json › voile_des_elements
