@@ -223,6 +223,9 @@ func _creer_tour() -> void:
 			v.position = centre + Vector3(cos(a2), 0.0, sin(a2)) * (rayon_paroi - 0.08) + Vector3(0.0, bv.size.y / 2.0 + 4.0, 0.0)
 			v.rotation.y = -a2 + PI / 2.0
 			v.rotation.z = (i % 5 - 2) * 0.08
+			# P-28 : la paroi ne projette pas d'ombre, mais ces veines (30 à 58 m de haut) si : chacune jetait une
+			# longue bande d'ombre en diagonale sur le sol, sans objet visible (clairière de l'étage 1, Pompes de l'étage 6).
+			v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(v)
 		_relief(centre, rayon_paroi)
 		# La voûte de roche au-dessus de l'étage (etages.json › « voute »), avec son oculus de cristal.
