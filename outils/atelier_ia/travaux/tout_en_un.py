@@ -457,7 +457,11 @@ def faire(t, p):
 
     # La 3D demandée en toutes lettres (« Lancer la 3D quand même », ou `forcer_3d`) part même d'une image refusée ;
     # celle qui ne fait que suivre une image (sujet neuf, « refaire l'image et la suite ») attend l'avis de jonathan.
-    expres = bool(q.get("forcer_3d") or (reprise and "3d" in (q.get("etapes") or [])))
+    # Une reprise qui nomme l'image et la 3D ensemble refait l'image : sa 3D suit la nouvelle image, elle n'est pas
+    # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
+    # `forcer_3d`, sans que personne l'ait demandé).
+    nommees = q.get("etapes") or []
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre

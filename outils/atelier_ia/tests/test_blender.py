@@ -898,6 +898,37 @@ def test_un_dos_coherent_n_est_pas_touche(chaine):
     assert apres["dos"] < 0.04 and apres["croupe"] < 0.06 and apres["avant"] < 0.005, apres
 
 
+def test_une_texture_pale_partout_est_ramenee_aux_couleurs_de_l_image(chaine, monkeypatch):
+    """Série du PC du 02/12 : les textures SPAR3D sont pâles partout, côté vu compris, et le dos, pâle comme le
+    reste, est mesuré cohérent. Toute la texture est ramenée aux couleurs de l'image de référence, sans repeindre le
+    dos ; `dos_couleurs: "moteur"` garde les couleurs du moteur."""
+    from noyau.config import C
+    vrai = chaine["essais"]("animal", "--motif")
+    modele = copie(chaine, chaine["essais"]("animal", "--motif", "--pale"))
+    image = photo(chaine, vrai, "reference.png")
+    m3 = chaine["modele3d"]
+    du_moteur, avant = octets(modele), ecarts(chaine, vrai, modele)
+    assert avant["avant"] > 0.08 and avant["dos"] > 0.08, avant
+    monkeypatch.setitem(C, "dos_couleurs", "moteur")
+    r = m3.peindre_dos(modele, image)
+    assert r["fait"] and not r["repeint"] and not r["ecrit"] and not r["dos_avant"]["incoherent"], r
+    assert r["couleurs"]["ecart"] > 0.08 and not r["couleurs"]["ramenees"], r["couleurs"]
+    assert octets(modele) == du_moteur and not os.path.exists(str(chaine["dossier"] / "modele_avant_dos.glb"))
+    monkeypatch.delitem(C, "dos_couleurs")
+    r = m3.peindre_dos(modele, image)
+    assert r["fait"] and not r["repeint"] and r["ecrit"] and r["couleurs"]["ramenees"], r
+    assert not r["dos_avant"]["incoherent"] and m3.resume_dos(r)["couleurs"]["ramenees"]
+    apres = ecarts(chaine, vrai, modele)
+    assert apres["avant"] < avant["avant"] / 3 and apres["dos"] < avant["dos"] / 3, (avant, apres)
+    # Le modèle du moteur reste à côté, et une deuxième passe repart de lui : le résultat ne s'empile pas.
+    assert octets(str(chaine["dossier"] / "modele_avant_dos.glb")) == du_moteur
+    r = m3.peindre_dos(modele, image)
+    assert r["couleurs"]["ramenees"] and ecarts(chaine, vrai, modele) == apres
+    # Sans le réglage du dos : le modèle du moteur reprend sa place.
+    r = m3.peindre_dos(modele, image, "jamais")
+    assert octets(modele) == du_moteur and not os.path.exists(str(chaine["dossier"] / "modele_avant_dos.glb"))
+
+
 def test_un_dos_impossible_a_mesurer_ne_casse_rien(chaine, delave):
     """Image sans sujet, image d'une autre forme, modèle sans texture : pas de peinture, le modèle reste tel quel,
     et la demande dit que le dos n'a pas été mesuré."""

@@ -27,6 +27,8 @@ Commandes :
         --dos-delave l,t : tout ce qui tourne le dos à une caméra placée au lacet l et au tangage t (degrés) est
                         délavé et rosé, comme le dos inventé par un moteur 3D à partir d'une seule image
         --dos-couleur r,v,b : avec --dos-delave, la couleur vers laquelle le dos est tiré (au lieu du rose pâle)
+        --pale        : toute la texture est plus claire et plus terne que le vrai pelage (comme les textures SPAR3D
+                        de la série du 02/12, pâles partout, côté vu compris)
         --faces-retournees : les triangles sont tournés vers l'intérieur (maillage à l'envers)
   squelette sortie.glb [--tete -y|+y] [--doubles] [--pieds] [--pattes] [--jarret] [--repos 0.30]
       Un squelette de quadrupède bâti comme ceux de Quaternius : armature à l'échelle 100 et tournée, maillage
@@ -279,6 +281,8 @@ def animal(sortie):
         vers_quoi = tuple(float(x) for x in option("--dos-couleur", "").split(",")) if option("--dos-couleur", "") else DELAVE
         couleurs = [tuple(0.25 * x + 0.75 * d for x, d in zip(coul, vers_quoi)) if n.dot(vers) < 0.05 else coul
                     for coul, (_, _, _, n, _) in zip(couleurs, tris)]
+    if option("--pale", False):  # tout le modèle : plus clair, les tons sombres remontés (même loi pour tous les points)
+        couleurs = [tuple(min(1.0, 0.8 * x + 0.22) for x in coul) for coul in couleurs]
     img, masque = remplir_triangles(taille, [t[1] for t in tris], couleurs)
     img, _ = etaler(img, masque)
     image = bpy.data.images.new("couleur", taille, taille, alpha=False)

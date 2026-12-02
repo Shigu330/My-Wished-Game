@@ -192,9 +192,11 @@ def peindre_dos(glb, image, mode="auto", vues=(), sujet="", vues_dos=None):
     ou pas du tout (« jamais »). `vues` : d'autres vues du sujet, « image:lacet:tangage ». `vues_dos` : de vraies
     vues de dos dont l'angle n'est pas connu (le script le retrouve) ; sans rien dire, celles du dossier `vues_dos\\`
     posé à côté du modèle (voir vues_de_dos). `sujet` : la description, lue par la simulation seulement.
-    Le modèle repeint prend la place de `glb` ; celui du moteur reste à côté (<nom>_avant_dos.glb). Appelé une
-    deuxième fois, il repart du modèle du moteur. Tant que le travail n'est pas fini, rien ne bouge : annulé en
-    cours, le modèle en place reste celui d'avant. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
+    Dans les deux premiers cas, toute la texture est aussi ramenée aux couleurs de l'image de référence quand le
+    moteur l'a rendue plus pâle (rapport « couleurs » ; réglage `dos_couleurs: "moteur"` pour garder celles du moteur).
+    Le modèle repeint ou recoloré prend la place de `glb` ; celui du moteur reste à côté (<nom>_avant_dos.glb).
+    Appelé une deuxième fois, il repart du modèle du moteur. Tant que le travail n'est pas fini, rien ne bouge :
+    annulé en cours, le modèle en place reste celui d'avant. Ne fait jamais échouer la chaîne 3D : sans mesure, rend
     {fait: False, non_fait: raison}. Rend le rapport du script, plus `avant` et `rapport` (chemins)."""
     avant, sortie, fichier = restes_du_dos(glb)
     source = avant if os.path.isfile(avant) else glb  # toujours le modèle du moteur
@@ -228,6 +230,7 @@ def peindre_dos(glb, image, mode="auto", vues=(), sujet="", vues_dos=None):
                 out = "DOS OK"
             else:
                 out = blender(DOS, source, image, sortie, fichier, "--mode", mode,
+                              *(("--couleurs", "moteur") if C.get("dos_couleurs") == "moteur" else ()),
                               *(x for v in vues for x in ("--vue", v)),
                               *(x for v in vues_dos for x in ("--vue-dos", v)))
     except (Annule, Interrompu):
@@ -241,7 +244,7 @@ def peindre_dos(glb, image, mode="auto", vues=(), sujet="", vues_dos=None):
         erreur = re.findall(r"ERREUR DOS : (.+)", out)
         return non_fait(r.get("non_fait") or (erreur[-1].strip() if erreur else out[-200:]), r)
     r["mode"] = mode
-    if r.get("repeint"):
+    if r.get("repeint") or r.get("ecrit"):  # écrit sans être repeint : seules ses couleurs sont ramenées à l'image
         if not os.path.isfile(sortie):
             return non_fait("le modèle repeint n'a pas été écrit", r)
         if source == glb:
@@ -265,7 +268,7 @@ def resume_dos(r):
         resume.update(incoherent=bool(avant.get("incoherent")), raisons=list(avant.get("raisons") or []),
                       reste=list(apres.get("raisons") or []) if r.get("repeint") else [],
                       part_cachee=avant.get("part_cachee"), parts=r.get("parts") or {},
-                      camera=r.get("camera") or {})
+                      camera=r.get("camera") or {}, couleurs=r.get("couleurs") or {})
     if r.get("vues"):
         # Les vraies vues de dos (étape 2b) : l'angle retrouvé par le script, ou la raison de leur mise à l'écart.
         resume["vues"] = [{"nom": os.path.basename(str(v.get("image", ""))), **{c: v[c] for c in (

@@ -50,6 +50,8 @@ MORCEAUX_BAS = 0.55      # … dans le bas de l'image seulement (plus bas que ce
 MORCEAUX_REFUS = 0.004   # part de l'image, en morceaux séparés du sujet, au-delà de laquelle c'est un sol ou un décor
                          # (images du PC du 02/12 : écureuil et aigle sans sol 0 et 0,001 ; pangolin aux cailloux
                          # 0,009, renard sur du sable 0,014, tortue au sable et aux cailloux 0,047)
+MORCEAU_NET = 0.20       # un caillou a un bord net : une marche de couleur d'au moins cela entre deux points voisins
+MORCEAU_CHAUD = 0.03     # un tas de sable, même doux, est plus rouge que bleu d'au moins cela ; une ombre non
 NOMS_COTES = {"haut": "du haut", "bas": "du bas", "gauche": "de gauche", "droite": "de droite"}
 
 
@@ -61,6 +63,9 @@ def morceaux_au_sol(rgb):
     les autres morceaux, s'ils commencent dans le bas de l'image, sont le sol. Un sujet blanc sans contour se
     confond avec le fond, et ses parties sombres (yeux, truffe, pattes) font alors des morceaux à toutes les
     hauteurs : quand le haut de l'image en porte la moitié de ce que porte le bas, on ne dit rien.
+    Une ombre séparée du sujet (un héron dont l'ombre s'étire à côté des pattes, un sujet qui nage ou qui vole :
+    vu sur le PC le 02/12, deux bonnes images refusées) n'est pas un sol : c'est un morceau doux, sans bord net, et
+    gris ou bleuté. Un tas de sable est doux lui aussi, mais d'une teinte chaude : il reste compté.
     Rend (part de l'image, nombre de morceaux)."""
     import numpy as np
     from PIL import Image
@@ -83,28 +88,39 @@ def morceaux_au_sol(rgb):
             if passe and clair[u][v] and not fond[u][v]:
                 fond[u][v] = True
                 pile.append((u, v))
+    # La plus forte marche de couleur autour de chaque point, et sa teinte chaude (rouge moins bleu).
+    marche = np.zeros((G, G), dtype=np.float32)
+    d_bas, d_droite = np.abs(petit[1:] - petit[:-1]).max(axis=2), np.abs(petit[:, 1:] - petit[:, :-1]).max(axis=2)
+    marche[1:], marche[:-1] = np.maximum(marche[1:], d_bas), np.maximum(marche[:-1], d_bas)
+    marche[:, 1:], marche[:, :-1] = np.maximum(marche[:, 1:], d_droite), np.maximum(marche[:, :-1], d_droite)
+    chaud = petit[..., 0] - petit[..., 2]
     vu = [ligne[:] for ligne in fond]
-    morceaux = []  # (taille, ligne la plus haute)
+    morceaux = []  # (taille, ligne la plus haute, ombre ?)
     for y in range(G):
         for x in range(G):
             if vu[y][x]:
                 continue
             vu[y][x] = True
-            pile, taille = [(y, x)], 0
+            pile, points = [(y, x)], []
             while pile:
                 i, j = pile.pop()
-                taille += 1
+                points.append((i, j))
                 for u in (i - 1, i, i + 1):
                     for v in (j - 1, j, j + 1):
                         if 0 <= u < G and 0 <= v < G and not vu[u][v]:
                             vu[u][v] = True
                             pile.append((u, v))
-            morceaux.append((taille, y))
+            morceaux.append((len(points), y, points))
     if len(morceaux) < 2:
         return 0.0, 0
-    morceaux.remove(max(morceaux))
-    au_sol = [t for t, haut in morceaux if t >= 4 and haut >= MORCEAUX_BAS * G]
-    plus_haut = sum(t for t, haut in morceaux if t >= 4 and haut < MORCEAUX_BAS * G)
+    morceaux.remove(max(morceaux, key=lambda m: m[0]))
+
+    def ombre(points):
+        ys, xs = [q[0] for q in points], [q[1] for q in points]
+        return float(marche[ys, xs].max()) < MORCEAU_NET and float(chaud[ys, xs].mean()) < MORCEAU_CHAUD
+    morceaux = [(t, haut) for t, haut, points in morceaux if t >= 4 and not ombre(points)]
+    au_sol = [t for t, haut in morceaux if haut >= MORCEAUX_BAS * G]
+    plus_haut = sum(t for t, haut in morceaux if haut < MORCEAUX_BAS * G)
     if plus_haut > 0.5 * sum(au_sol):
         return 0.0, 0
     return round(sum(au_sol) / (G * G), 4), len(au_sol)
