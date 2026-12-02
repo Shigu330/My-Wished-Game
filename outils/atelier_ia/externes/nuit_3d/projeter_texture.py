@@ -76,17 +76,32 @@ def silhouette(P):
 # pour 0,008 de mieux ; l'image était peinte sur l'autre flanc, et le sens du modèle, lu du côté de la caméra, en
 # sortait à l'envers (la queue prise pour la tête, le squelette posé tête-bêche).
 SOUS_HORIZON = 0.05
-meilleur, dessus = None, None
+# De même, un sujet symétrique (bipède, oiseau vu de face) a la même silhouette de face et de dos. TripoSG sort la
+# forme tournée vers la caméra de l'image (lacet 0) : une caméra placée DERRIÈRE le sujet (lacet à plus de 90° de 0)
+# ne gagne que si elle fait nettement mieux. Vu sur le PC le 02/12 : Le Mur calé à 157,5°, l'aigle à 142,5° ; l'image
+# était peinte sur le dos et l'avant recevait le remplissage flou. Le pangolin (315°) et le loup (330°) restent devant.
+DERRIERE = 0.05
+cands = []
 for tangage in np.radians([-25, -12, 0, 6, 12, 18, 25]):
     for lacet in np.radians(np.arange(0, 360, 7.5)):
         sil = silhouette(pts @ rot(lacet, tangage).T)
         s2 = sil | np.roll(sil, 1, 0) | np.roll(sil, -1, 0) | np.roll(sil, 1, 1) | np.roll(sil, -1, 1)
         iou = (s2 & masque).sum() / max((s2 | masque).sum(), 1)
-        if meilleur is None or iou > meilleur[0]:
-            meilleur = (iou, lacet, tangage)
-        if tangage >= 0 and (dessus is None or iou > dessus[0]):
-            dessus = (iou, lacet, tangage)
-if meilleur[2] < 0 and meilleur[0] - dessus[0] < SOUS_HORIZON:
+        cands.append((iou, lacet, tangage))
+
+
+def meilleure(garder):
+    vus = [c for c in cands if garder(c)]
+    return max(vus, key=lambda c: c[0]) if vus else None
+
+
+meilleur = meilleure(lambda c: True)
+devant = meilleure(lambda c: np.cos(c[1]) >= -1e-6)
+if np.cos(meilleur[1]) < -1e-6 and devant is not None and meilleur[0] - devant[0] < DERRIERE:
+    meilleur = devant
+cote = (lambda c: np.cos(c[1]) >= -1e-6) if np.cos(meilleur[1]) >= -1e-6 else (lambda c: True)
+dessus = meilleure(lambda c: c[2] >= 0 and cote(c))
+if meilleur[2] < 0 and dessus is not None and meilleur[0] - dessus[0] < SOUS_HORIZON:
     meilleur = dessus
 iou, lacet, tangage = meilleur
 R = rot(lacet, tangage)
