@@ -1,0 +1,58 @@
+{
+ "fait": true,
+ "repeint": false,
+ "modele": "C:\\MyGame\\essais_ia\\local\\installateurs\\passe1\\spar3d_avant_passe2\\tortue\\modele.glb",
+ "image": "C:\\MyGame\\essais_ia\\local\\installateurs\\passe1\\spar3d_avant_passe2\\tortue\\input.png",
+ "mode": "auto",
+ "camera": {
+  "lacet": 88.5,
+  "tangage": -18.0,
+  "silhouette": 0.795,
+  "ecart_couleur": 0.224,
+  "vues_essayees": 24,
+  "ecart_image": 0.215
+ },
+ "avant": {
+  "lacet": -45.0,
+  "symetrie": 0.825,
+  "angle_camera": 43.5,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.825,
+  "utilisee": false
+ },
+ "accord": {
+  "gain": [
+   1.117,
+   1.158,
+   1.221
+  ],
+  "decalage": [
+   -0.011,
+   0.008,
+   -0.014
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.705,
+  "hors_teinte": 0.0,
+  "clarte": 0.05,
+  "saturation": 0.895,
+  "clarte_dos": 0.057,
+  "sombres_dos": -0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "dos_apres": {
+  "part_cachee": 0.705,
+  "hors_teinte": 0.0,
+  "clarte": 0.05,
+  "saturation": 0.895,
+  "clarte_dos": 0.057,
+  "sombres_dos": -0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "duree_s": 10.3
+}

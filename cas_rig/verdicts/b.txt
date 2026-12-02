@@ -1,0 +1,491 @@
+=== ecureuil_roux (tout_2026-12-01_18-02-21) : resultat.json, brique « 3d » (tel quel) ===
+{
+  "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\modele.glb",
+  "chaine": "SPAR3D",
+  "modele": "spar3d",
+  "dos": {
+    "fait": true,
+    "repeint": true,
+    "mode": "auto",
+    "incoherent": true,
+    "raisons": [
+      "dos délavé"
+    ],
+    "reste": [],
+    "part_cachee": 0.658,
+    "parts": {
+      "vue": 0.349,
+      "vues": 0.0,
+      "miroir": 0.0,
+      "moteur": 0.297,
+      "recolore": 0.354
+    },
+    "camera": {
+      "lacet": 160.5,
+      "tangage": -21.0,
+      "silhouette": 0.733,
+      "ecart_couleur": 0.17,
+      "vues_essayees": 24,
+      "ecart_image": 0.176
+    },
+    "avant": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\modele_avant_dos.glb",
+    "rapport": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\modele_dos.json",
+    "alertes": []
+  },
+  "alertes": [],
+  "essais": [
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 3,
+      "defauts": [
+        "Vue dos : texture baveuse et étirée en stries rouges, roses et vertes, sans rapport avec le pelage net de l'avant ; dos incohérent avec l'avant.",
+        "Vue profil : la queue se dédouble, avec un filament vert et blanc flou qui part vers l'arrière, et la texture est étirée sur tout le corps.",
+        "Vue dessus : le corps est écrasé et aplati, la queue est fondue en un panache translucide vert et rose, et les formes sont illisibles.",
+        "Vue dos : la forme est déformée, avec une oreille et une patte mal définies et une silhouette fondue dans la queue.",
+        "Référence : une ombre portée et un sol sont visibles sous l'écureuil, alors que le sujet doit être seul, sans sol ni ombre.",
+        "Vue face : la texture est floue et pâteuse, les pinceaux d'oreilles sont réduits et les feuilles et fleurs de la liane sont devenues de petites taches vertes et blanches.",
+        "La liane fleurie de la référence est perdue dans le modèle, où elle ne subsiste qu'en taches vertes diffuses, et elle n'était pas demandée dans la description."
+      ],
+      "mineurs": [
+        "Référence : une ombre portée et un sol sont visibles sous l'écureuil, alors que le sujet doit être seul, sans sol ni ombre.",
+        "Vue face : la texture est floue et pâteuse, les pinceaux d'oreilles sont réduits et les feuilles et fleurs de la liane sont devenues de petites taches vertes et blanches.",
+        "La liane fleurie de la référence est perdue dans le modèle, où elle ne subsiste qu'en taches vertes diffuses, et elle n'était pas demandée dans la description."
+      ],
+      "mesures": {
+        "triangles": 29488,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 1,
+      "modele": "spar3d",
+      "chaine": "SPAR3D",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\essais_3d\\essai_1\\vues\\miniature.png"
+    },
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 3,
+      "defauts": [
+        "Vue dos : dos incohérent avec l'avant, la queue et le corps sont en taches floues roses, grises et vertes sans rapport avec le pelage roux net de la référence.",
+        "Texture baveuse et étirée sur la queue (profil, dos, dessus) et sur le corps : le pelage ressemble à des écailles ou des traînées sans aucun poil lisible.",
+        "Le visage de la vue de face est déformé et mal défini : les yeux sont écrasés et fondus, et le museau est flou, loin de la référence.",
+        "Le profil montre des morceaux fondus : le pinceau d'oreille est une pointe blanche plate, la queue est détachée du corps et semble flotter, avec des éclats autour.",
+        "La vue de dessus est déformée : le corps est écrasé et la tête mal formée, avec des taches vertes mal placées.",
+        "La liane et les fleurs de la référence sont devenues de petites taches vertes et blanches éparses, sans forme claire, sur les vues de face et de profil.",
+        "La couleur du pelage vire au rose saumon délavé sur le profil, le dos et le dessus, au lieu du roux franc de la référence.",
+        "La référence montre une ombre portée au sol, alors que le sujet doit être seul et sans ombre."
+      ],
+      "mineurs": [
+        "La liane et les fleurs de la référence sont devenues de petites taches vertes et blanches éparses, sans forme claire, sur les vues de face et de profil.",
+        "La couleur du pelage vire au rose saumon délavé sur le profil, le dos et le dessus, au lieu du roux franc de la référence.",
+        "La référence montre une ombre portée au sol, alors que le sujet doit être seul et sans ombre."
+      ],
+      "mesures": {
+        "triangles": 20000,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 2,
+      "modele": "hybride",
+      "chaine": "hybride (forme TripoSG + texture SPAR3D)",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\essais_3d\\essai_2\\vues\\miniature.png"
+    }
+  ],
+  "essai_garde": 1,
+  "refusee": "forme 3D refusée après 2 essais (Vue dos : texture baveuse et étirée en stries rouges, roses et vertes, sans rapport avec le pelage net de l'avant ; dos incohérent avec l'avant. ; Vue profil : la queue se dédouble, avec un filament vert et blanc flou qui part vers l'arrière, et la texture est étirée sur tout le corps. ; Vue dessus )"
+}
+
+=== ecureuil_roux : modele_dos.json du sujet (tel quel) ===
+{
+ "fait": true,
+ "repeint": true,
+ "modele": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\modele.glb",
+ "image": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-02-21\\spar3d\\0\\input.png",
+ "mode": "auto",
+ "camera": {
+  "lacet": 160.5,
+  "tangage": -21.0,
+  "silhouette": 0.733,
+  "ecart_couleur": 0.17,
+  "vues_essayees": 24,
+  "ecart_image": 0.176
+ },
+ "avant": {
+  "lacet": 141.0,
+  "symetrie": 0.481,
+  "angle_camera": 58.5,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.481,
+  "utilisee": false
+ },
+ "accord": {
+  "gain": [
+   1.064,
+   1.264,
+   1.369
+  ],
+  "decalage": [
+   -0.015,
+   -0.111,
+   -0.1
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.658,
+  "hors_teinte": 0.001,
+  "clarte": 0.185,
+  "saturation": 0.841,
+  "clarte_dos": 0.189,
+  "sombres_dos": 0.233,
+  "incoherent": true,
+  "raisons": [
+   "dos délavé"
+  ]
+ },
+ "contraste": 1.698,
+ "parts": {
+  "vue": 0.349,
+  "vues": 0.0,
+  "miroir": 0.0,
+  "moteur": 0.297,
+  "recolore": 0.354
+ },
+ "dos_apres": {
+  "part_cachee": 0.658,
+  "hors_teinte": 0.007,
+  "clarte": 0.098,
+  "saturation": 0.907,
+  "clarte_dos": 0.068,
+  "sombres_dos": 0.108,
+  "incoherent": false,
+  "raisons": []
+ },
+ "textures": [
+  [
+   1024,
+   1024
+  ]
+ ],
+ "duree_s": 12.9
+}
+
+=== chouette_effraie (tout_2026-12-01_17-52-15) : resultat.json, brique « 3d » (tel quel) ===
+{
+  "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\modele.glb",
+  "chaine": "SPAR3D",
+  "modele": "spar3d",
+  "dos": {
+    "fait": true,
+    "repeint": false,
+    "mode": "auto",
+    "incoherent": false,
+    "raisons": [],
+    "reste": [],
+    "part_cachee": 0.715,
+    "parts": {},
+    "camera": {
+      "lacet": 174.0,
+      "tangage": 0.0,
+      "silhouette": 0.854,
+      "ecart_couleur": 0.109,
+      "vues_essayees": 24,
+      "ecart_image": 0.092
+    },
+    "avant": {
+      "lacet": 144.0,
+      "symetrie": 0.583,
+      "angle_camera": 42.0,
+      "sur": true
+    },
+    "rapport": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\modele_dos.json",
+    "alertes": []
+  },
+  "alertes": [],
+  "essais": [
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 4,
+      "defauts": [
+        "Dos incohérent avec l'avant : la vue dos est bleutée et floue, avec un dos en pointillés, alors que la référence montre un dos doré moucheté de gris.",
+        "Texture baveuse et délavée sur une grande partie du modèle dans les vues dos, profil et dessus, avec des ailes bleu pâle fondues.",
+        "Vue de dessus écrasée et confuse : tête et corps mal lisibles, ailes en lames fines, forme peu crédible.",
+        "La référence a un décor : tourbillons bleus, feuilles qui volent, flou de mouvement. Le sujet n'est pas seul sur fond uni.",
+        "Les aigrettes en forme de cornes sont présentes sur la référence et sur le modèle, alors que la description demande une chouette sans aigrettes.",
+        "Vue de profil : le bec semble aplati et la face en cœur peu lisible, l'aile est mal définie.",
+        "Le ventre blanc est peu détaillé dans les vues 3D, et le dos doré de la description est absent."
+      ],
+      "mineurs": [
+        "La référence a un décor : tourbillons bleus, feuilles qui volent, flou de mouvement. Le sujet n'est pas seul sur fond uni.",
+        "Les aigrettes en forme de cornes sont présentes sur la référence et sur le modèle, alors que la description demande une chouette sans aigrettes.",
+        "Vue de profil : le bec semble aplati et la face en cœur peu lisible, l'aile est mal définie.",
+        "Le ventre blanc est peu détaillé dans les vues 3D, et le dos doré de la description est absent."
+      ],
+      "mesures": {
+        "triangles": 30764,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 1,
+      "modele": "spar3d",
+      "chaine": "SPAR3D",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\essais_3d\\essai_1\\vues\\miniature.png"
+    },
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 2,
+      "defauts": [
+        "Texture baveuse et étirée sur tout le modèle (vues face, dos, profil, dessus) : aspect de verre ou de cristal bleuté, sans le plumage de la référence.",
+        "Dos incohérent avec l'avant : la vue dos montre des taches floues bleutées et un motif de cristal, sans le dos doré moucheté de gris.",
+        "Forme déformée et creuse : le profil montre une tête et un corps déchiquetés, avec des trous et des morceaux fondus, la queue et l'aile étant mal définies.",
+        "Le visage en cœur blanc et les yeux noirs ont disparu en vue de face : pas d'yeux visibles, juste un petit chevron pour le bec.",
+        "La vue de dessus est illisible : un volume écrasé et fragmenté, qui ne ressemble plus à une chouette.",
+        "Des aigrettes pointent de chaque côté de la tête sur le modèle (face, dos, profil), alors que la description demande une chouette sans aigrettes.",
+        "La référence montre la chouette en plein vol, ailes déployées, avec des feuilles et des tourbillons bleus en décor : ce n'est pas un sujet seul et neutre.",
+        "Les ailes déployées de la référence sont absentes du modèle, dont la pose est repliée et différente."
+      ],
+      "mineurs": [
+        "Des aigrettes pointent de chaque côté de la tête sur le modèle (face, dos, profil), alors que la description demande une chouette sans aigrettes.",
+        "La référence montre la chouette en plein vol, ailes déployées, avec des feuilles et des tourbillons bleus en décor : ce n'est pas un sujet seul et neutre.",
+        "Les ailes déployées de la référence sont absentes du modèle, dont la pose est repliée et différente."
+      ],
+      "mesures": {
+        "triangles": 20000,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 2,
+      "modele": "hybride",
+      "chaine": "hybride (forme TripoSG + texture SPAR3D)",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\essais_3d\\essai_2\\vues\\miniature.png"
+    }
+  ],
+  "essai_garde": 1,
+  "refusee": "forme 3D refusée après 2 essais (Dos incohérent avec l'avant : la vue dos est bleutée et floue, avec un dos en pointillés, alors que la référence montre un dos doré moucheté de gris. ; Texture baveuse et délavée sur une grande partie du modèle dans les vues dos, profil et dessus, avec des ailes bleu pâle fondues. ; Vue de dessus éc)"
+}
+
+=== chouette_effraie : modele_dos.json du sujet (tel quel) ===
+{
+ "fait": true,
+ "repeint": false,
+ "modele": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\modele.glb",
+ "image": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_17-52-15\\spar3d\\0\\input.png",
+ "mode": "auto",
+ "camera": {
+  "lacet": 174.0,
+  "tangage": 0.0,
+  "silhouette": 0.854,
+  "ecart_couleur": 0.109,
+  "vues_essayees": 24,
+  "ecart_image": 0.092
+ },
+ "avant": {
+  "lacet": 144.0,
+  "symetrie": 0.583,
+  "angle_camera": 42.0,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.583,
+  "utilisee": false
+ },
+ "accord": {
+  "gain": [
+   1.126,
+   1.135,
+   1.162
+  ],
+  "decalage": [
+   -0.043,
+   -0.014,
+   -0.013
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.715,
+  "hors_teinte": 0.0,
+  "clarte": 0.015,
+  "saturation": 1.001,
+  "clarte_dos": -0.008,
+  "sombres_dos": 0.097,
+  "incoherent": false,
+  "raisons": []
+ },
+ "dos_apres": {
+  "part_cachee": 0.715,
+  "hors_teinte": 0.0,
+  "clarte": 0.015,
+  "saturation": 1.001,
+  "clarte_dos": -0.008,
+  "sombres_dos": 0.097,
+  "incoherent": false,
+  "raisons": []
+ },
+ "duree_s": 11.1
+}
+
+=== pangolin (tout_2026-12-01_18-06-17) : resultat.json, brique « 3d » (tel quel) ===
+{
+  "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele.glb",
+  "chaine": "SPAR3D",
+  "modele": "spar3d",
+  "dos": {
+    "fait": true,
+    "repeint": false,
+    "mode": "auto",
+    "incoherent": false,
+    "raisons": [],
+    "reste": [],
+    "part_cachee": 0.698,
+    "parts": {},
+    "camera": {
+      "lacet": 242.0,
+      "tangage": -12.0,
+      "silhouette": 0.803,
+      "ecart_couleur": 0.204,
+      "vues_essayees": 24,
+      "ecart_image": 0.228
+    },
+    "avant": {
+      "lacet": 51.0,
+      "symetrie": 0.725,
+      "angle_camera": 67.0,
+      "sur": true
+    },
+    "rapport": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele_dos.json",
+    "alertes": []
+  },
+  "alertes": [],
+  "essais": [
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 4,
+      "defauts": [
+        "Texture baveuse et floue sur tout le modèle 3D (face, dos, profil, dessus) : les écailles en tuiles brunes de la référence deviennent des plaques molles et floues.",
+        "Couleurs incohérentes avec la référence : le modèle est rosé et beige pâle partout, alors que la référence est brun foncé avec des écailles bien marquées.",
+        "Vue de dos : la queue est une masse épaisse qui se fond dans le corps et ne ressemble pas à la longue queue écailleuse de la référence ; l'arrière est incohérent avec l'avant.",
+        "Vue de face : la queue est presque absente, réduite à un petit moignon derrière le dos, et la tête est plus ronde que celle de la référence.",
+        "Référence : un sol avec une ombre portée, des cailloux et du sable sont présents, alors que le sujet devrait être seul, sans sol ni décor.",
+        "Vue de dessus : la tête est minuscule et mal définie, et la queue est pâle et lisse, sans écailles visibles.",
+        "Pattes et griffes floues et sombres, mal définies sur les vues de dos et de face."
+      ],
+      "mineurs": [
+        "Référence : un sol avec une ombre portée, des cailloux et du sable sont présents, alors que le sujet devrait être seul, sans sol ni décor.",
+        "Vue de dessus : la tête est minuscule et mal définie, et la queue est pâle et lisse, sans écailles visibles.",
+        "Pattes et griffes floues et sombres, mal définies sur les vues de dos et de face."
+      ],
+      "mesures": {
+        "triangles": 28984,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 1,
+      "modele": "spar3d",
+      "chaine": "SPAR3D",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\essais_3d\\essai_1\\vues\\miniature.png"
+    },
+    {
+      "ok": false,
+      "refuse": true,
+      "note": 3,
+      "defauts": [
+        "Dos incohérent avec l'avant : la vue dos est floue, aux teintes rosées/blanchâtres et sans rapport avec les écailles brunes nettes de la référence.",
+        "Vue dos : la queue paraît épaisse et fondue contre le corps, elle n'est pas lisible comme une longue queue écailleuse.",
+        "Vue dessus : le corps est une forme ovale écrasée, avec la queue réduite à un moignon relevé et la tête réduite à un museau étiré ; les proportions sont fausses.",
+        "Texture baveuse et étirée sur une grande partie du modèle (dos, dessus), écailles floues et délavées, couleurs pâles au lieu du brun.",
+        "La référence contient un sol, des cailloux, du sable et une ombre portée au lieu du sujet seul sur fond uni.",
+        "Un petit objet flottant (éclat de pierre ou de sable) est visible au sol devant le modèle dans les vues face, dos et profil.",
+        "Vue face : les yeux sont sombres et peu lisibles, les pattes sont petites et floues.",
+        "Vue profil : couleurs rosées et violacées éloignées des brunes de la référence, queue plus fine et plus pâle."
+      ],
+      "mineurs": [
+        "Un petit objet flottant (éclat de pierre ou de sable) est visible au sol devant le modèle dans les vues face, dos et profil.",
+        "Vue face : les yeux sont sombres et peu lisibles, les pattes sont petites et floues.",
+        "Vue profil : couleurs rosées et violacées éloignées des brunes de la référence, queue plus fine et plus pâle."
+      ],
+      "mesures": {
+        "triangles": 20000,
+        "bords_ouverts": 0,
+        "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 2,
+      "modele": "hybride",
+      "chaine": "hybride (forme TripoSG + texture SPAR3D)",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\essais_3d\\essai_2\\vues\\miniature.png"
+    }
+  ],
+  "essai_garde": 1,
+  "refusee": "forme 3D refusée après 2 essais (Texture baveuse et floue sur tout le modèle 3D (face, dos, profil, dessus) : les écailles en tuiles brunes de la référence deviennent des plaques molles et floues. ; Couleurs incohérentes avec la référence : le modèle est rosé et beige pâle partout, alors que la référence est brun foncé avec des éca)"
+}
+
+=== pangolin : modele_dos.json du sujet (tel quel) ===
+{
+ "fait": true,
+ "repeint": false,
+ "modele": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele.glb",
+ "image": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\spar3d\\0\\input.png",
+ "mode": "auto",
+ "camera": {
+  "lacet": 242.0,
+  "tangage": -12.0,
+  "silhouette": 0.803,
+  "ecart_couleur": 0.204,
+  "vues_essayees": 24,
+  "ecart_image": 0.228
+ },
+ "avant": {
+  "lacet": 51.0,
+  "symetrie": 0.725,
+  "angle_camera": 67.0,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.725,
+  "utilisee": false
+ },
+ "accord": {
+  "gain": [
+   1.207,
+   1.367,
+   1.493
+  ],
+  "decalage": [
+   -0.035,
+   -0.062,
+   -0.058
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.698,
+  "hors_teinte": 0.0,
+  "clarte": 0.148,
+  "saturation": 1.076,
+  "clarte_dos": 0.192,
+  "sombres_dos": 0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "dos_apres": {
+  "part_cachee": 0.698,
+  "hors_teinte": 0.0,
+  "clarte": 0.148,
+  "saturation": 1.076,
+  "clarte_dos": 0.192,
+  "sombres_dos": 0.084,
+  "incoherent": false,
+  "raisons": []
+ },
+ "duree_s": 9.3
+}
+

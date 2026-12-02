@@ -1,0 +1,150 @@
+Sujet : renard roux, Tout-en-un tout_2026-12-02_03-30-29 (projet pacte_de_cendre, demande 5b7c6920), V59.
+Contrôleur : voir le champ « controle » de chaque essai (vision (api)). Aucune marque [BLOQUANT] / [MINEUR] dans le texte brut des défauts ni dans le journal ; le classement est dans le champ « mineurs » (les autres défauts ont été jugés bloquants).
+
+=== resultat.json, brique « image » (tel quel) ===
+{
+  "graine": 356830575,
+  "essais": [
+    {
+      "ok": false,
+      "bords_ok": true,
+      "bords": {
+        "hors_fond": 0.0,
+        "cotes": {
+          "haut": 0.0,
+          "bas": 0.0,
+          "gauche": 0.0,
+          "droite": 0.0
+        },
+        "sol_clair": 0.0
+      },
+      "note": 4,
+      "defauts": [
+        "Ombre portée bleutée bien marquée sur le sol à droite et sous le renard, alors que l'image doit être sans sol ni ombre.",
+        "Le flanc et la croupe sont couverts d'écailles ou de plumes qui ne sont pas du pelage de renard, donc le sujet ne correspond pas tout à fait à un simple renard roux.",
+        "Le sol est légèrement visible sous les pattes, avec un dégradé gris-bleu à la place d'un fond blanc uni.",
+        "Le torse a un plastron de plumes blanches qui tranche avec le pelage du reste du corps, d'où un style hybride incohérent.",
+        "Le corps est en vue de trois quarts, avec la patte arrière gauche partiellement cachée, ce qui complique la lecture des membres pour le modèle 3D."
+      ],
+      "mineurs": [
+        "Le sol est légèrement visible sous les pattes, avec un dégradé gris-bleu à la place d'un fond blanc uni.",
+        "Le torse a un plastron de plumes blanches qui tranche avec le pelage du reste du corps, d'où un style hybride incohérent.",
+        "Le corps est en vue de trois quarts, avec la patte arrière gauche partiellement cachée, ce qui complique la lecture des membres pour le modèle 3D."
+      ],
+      "controle": "vision (api)",
+      "essai": 1,
+      "graine": 356822656,
+      "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\essais_image\\essai_1.png",
+      "consignes": []
+    },
+    {
+      "ok": false,
+      "bords_ok": true,
+      "bords": {
+        "hors_fond": 0.0,
+        "cotes": {
+          "haut": 0.0,
+          "bas": 0.0,
+          "gauche": 0.0,
+          "droite": 0.0
+        },
+        "sol_clair": 0.0
+      },
+      "note": 5,
+      "defauts": [
+        "Ombre portée bien visible au sol à gauche et sous le renard, alors que le fond doit être blanc uni sans ombre ni sol.",
+        "Sur le flanc et l'épaule, le pelage forme un motif d'écailles ou de plumes qui jure avec le poil duveteux du reste du corps.",
+        "La patte arrière gauche, à l'arrière-plan, est sombre et peu lisible, et sa pose paraît légèrement décalée par rapport au corps.",
+        "Le fond n'est pas tout à fait uni : un léger dégradé gris et bleuté apparaît vers le bas."
+      ],
+      "mineurs": [
+        "Sur le flanc et l'épaule, le pelage forme un motif d'écailles ou de plumes qui jure avec le poil duveteux du reste du corps.",
+        "La patte arrière gauche, à l'arrière-plan, est sombre et peu lisible, et sa pose paraît légèrement décalée par rapport au corps.",
+        "Le fond n'est pas tout à fait uni : un léger dégradé gris et bleuté apparaît vers le bas."
+      ],
+      "controle": "vision (api)",
+      "essai": 2,
+      "graine": 356830575,
+      "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\essais_image\\essai_2.png",
+      "consignes": [
+        "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow"
+      ]
+    },
+    {
+      "ok": false,
+      "bords_ok": true,
+      "bords": {
+        "hors_fond": 0.0,
+        "cotes": {
+          "haut": 0.0,
+          "bas": 0.0,
+          "gauche": 0.0,
+          "droite": 0.0
+        },
+        "sol_clair": 0.0
+      },
+      "note": 5,
+      "defauts": [
+        "Ombre portée marquée sur le sol à droite du renard, alors que l'image doit être sans sol ni ombre.",
+        "Seulement trois pattes sont bien visibles : la patte arrière gauche est cachée ou mal définie, ce qui rend l'anatomie ambiguë.",
+        "Motif d'écailles sur le flanc et la croupe, inhabituel pour un pelage de renard.",
+        "Le fond n'est pas tout à fait blanc uni : léger dégradé gris avec un effet de sol.",
+        "Le dos est très plat et la queue touffue est rattachée de façon un peu abrupte à la croupe."
+      ],
+      "mineurs": [
+        "Motif d'écailles sur le flanc et la croupe, inhabituel pour un pelage de renard.",
+        "Le fond n'est pas tout à fait blanc uni : léger dégradé gris avec un effet de sol.",
+        "Le dos est très plat et la queue touffue est rattachée de façon un peu abrupte à la croupe."
+      ],
+      "controle": "vision (api)",
+      "essai": 3,
+      "graine": 356838494,
+      "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\essais_image\\essai_3.png",
+      "consignes": [
+        "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow"
+      ]
+    }
+  ],
+  "garde": 2,
+  "refusee": "image de référence refusée après 3 essais (Ombre portée bien visible au sol à gauche et sous le renard, alors que le fond doit être blanc uni sans ombre ni sol.)",
+  "reference": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-02_03-30-29\\reference.png",
+  "modele": "qwen_precis"
+}
+
+=== attente ===
+{
+  "demande": "5b7c6920",
+  "raison": "image de référence refusée après 3 essais (Ombre portée bien visible au sol à gauche et sous le renard, alors que le fond doit être blanc uni sans ombre ni sol.)",
+  "briques": [
+    "3d",
+    "squelette",
+    "finition"
+  ]
+}
+
+=== journal de la demande 5b7c6920 (tel quel) ===
+[03:30:29] demande 5b7c6920 · tout_en_un · projet pacte_de_cendre · origine Claude · Essai V59/V62/V66 : renard roux
+
+[03:30:29] début (premier essai)
+
+[03:30:29] étape : 1/5 · Prompt
+
+[03:30:29] étape : 2/5 · Image de référence
+
+[03:30:29] étape : 2/5 · Image de référence : essai 1 sur 3
+
+[03:32:19] étape : 2/5 · Image de référence : essai 2 sur 3 (corrigé d'après le contrôle)
+
+[03:33:48] étape : 2/5 · Image de référence : essai 3 sur 3 (corrigé d'après le contrôle)
+
+[03:34:47] étape : 3/5 · Modèle 3D texturé
+
+[03:34:47] étape : 4/5 · Squelette et animations
+
+[03:34:47] étape : 5/5 · Finition jeu (polygones, LOD, textures)
+
+[03:34:47] étape : miniatures et Galerie
+
+[03:34:47] ALERTE du contrôle automatique : image de référence refusée après 3 essais (Ombre portée bien visible au sol à gauche et sous le renard, alors que le fond doit être blanc uni sans ombre ni sol.) : la 3D n'a pas été lancée (regarde l'image : « Refaire l'image », ou « Lancer la 3D quand même »)
+
+[03:34:47] fini en 258 s : 5 étape(s) : Prompt, Image de référence, Modèle 3D texturé, Squelette et animations, Finition jeu (polygones, LOD, textures)
