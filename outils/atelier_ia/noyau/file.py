@@ -334,9 +334,12 @@ def mesurer_duree(t, total_s, carte_s):
 
     def maj(d):
         m = d.setdefault(_cle_duree(t), {})
+        # Moyenne qui suit vite les derniers travaux (P-119, série du 02/12 : une série plus lourde que les
+        # précédentes gardait longtemps l'ancien facteur) : chaque mesure compte au moins pour un quart.
         n = min(int(m.get("n") or 0), 19)
+        poids = max(1.0 / (n + 1), 0.25)
         for cle, valeur in (("facteur", total_s / base), ("part_carte", min(1.0, max(0.0, carte_s / total_s)))):
-            m[cle] = round((float(m.get(cle, valeur)) * n + valeur) / (n + 1), 4)
+            m[cle] = round(float(m.get(cle, valeur)) * (1 - poids) + valeur * poids, 4)
         m["n"] = int(m.get("n") or 0) + 1
         m["dernier_s"] = round(total_s, 1)
     _durees["cache"] = modifier_json(FICHIER_DUREES, {}, maj)
@@ -397,21 +400,48 @@ def _fins(en_cours, en_attente):
     return fins
 
 
+def _fins_en_cours(en_cours):
+    """Fin estimée de chaque travail en cours (même ordre) : ils se partagent la carte, ils ne finissent pas tous
+    ensemble (P-119 : avec 3 travaux en cours, l'ancienne fin était le plus long des trois, comme s'ils avaient
+    chacun leur carte)."""
+    carte_s = processeur_s = 0.0
+    places = max(1, places_processeur())
+    fins = []
+    for t, reste in en_cours:
+        part = part_carte(t)
+        carte_s += reste * part
+        processeur_s += reste * (1 - part)
+        fins.append(max(carte_s, processeur_s / places) + min(reste * part, reste * (1 - part)))
+    return fins
+
+
+def reste_estime(t, maintenant=None):
+    """Ce qu'il reste à un travail en cours : son estimation moins le travail déjà fait. Le temps passé à ATTENDRE
+    la carte n'est pas du travail fait (P-119 : en série, un sujet qui attend son tour tombait à « 5 s » restantes
+    sans avoir commencé). Un travail qui dépasse son estimation garde au moins 15 % de celle-ci."""
+    maintenant = maintenant or time.time()
+    e = estimation(t)
+    fait = (maintenant - (t.get("debut") or maintenant)) - _carte.attente_de(t["id"], maintenant)
+    return max(e - max(fait, 0.0), 0.15 * e, 5.0)
+
+
 def etat_file(projet=None, limite=40):
     """Liste ordonnée : en cours, puis en attente dans l'ordre de passage (avec l'heure de fin estimée), puis les
     dernières terminées."""
     with verrou:
-        out, en_cours, fin_en_cours = [], [], 0.0
-        for t in travaux:
-            if t["etat"] == "en cours":
-                reste = max(estimation(t) - (time.time() - (t["debut"] or time.time())), 5)
-                fin_en_cours = max(fin_en_cours, reste)  # les travaux en cours avancent en même temps
-                en_cours.append((t, reste))
-                out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(reste),
-                                sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
+        out, en_cours = [], []
+        maintenant = time.time()
+        # Celui qui tient la carte d'abord, puis les autres dans l'ordre où la carte les servira.
+        actifs = sorted((x for x in travaux if x["etat"] == "en cours"),
+                        key=lambda x: (_carte.tenue_par != x["id"], _rang(x)))
+        for t in actifs:
+            en_cours.append((t, reste_estime(t, maintenant)))
+        for (t, reste), fin in zip(en_cours, _fins_en_cours(en_cours)):
+            out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(fin),
+                            sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
         attente = sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang)
         for pos, (t, fin) in enumerate(zip(attente, _fins(en_cours, attente)), 1):
-            out.append(dict(t, position=pos, fin_estimee_s=round(max(fin, fin_en_cours if pos == 1 else 0))))
+            out.append(dict(t, position=pos, fin_estimee_s=round(fin)))
         # Le tri par projet se fait AVANT de garder les `limite` dernières : sinon les travaux d'un autre projet
         # font disparaître ceux qu'on demande.
         finis = [t for t in travaux if t["etat"] in FINAUX and (not projet or t["projet"] == projet)]
@@ -594,6 +624,7 @@ class _Carte:
         self.active_s = 0.0  # temps cumulé où la file avait du travail
         self.par_travail = {}  # id -> temps passé sur la carte par ce travail (pour les durées mesurées)
         self.attendu = {}  # id -> temps passé à attendre la carte (retiré de la durée mesurée)
+        self.attend_depuis = {}  # id -> depuis quand il attend la carte, en ce moment
         self.cedable = False  # la carte est tenue par une tâche de fond qui la rend à toute autre demande
         self.cedees = 0  # nombre de fois où une tâche de fond a rendu la carte
         # Temps où la carte est restée libre alors qu'un travail l'attendait : c'est la part du temps perdu qui
@@ -628,6 +659,7 @@ class _Carte:
         ident = t["id"]
         with self.cond:
             self.attente[ident] = (_rang(t), moteur)
+            self.attend_depuis[ident] = time.time()
             self._suivre()
             debut_attente = time.time()
             try:
@@ -637,10 +669,12 @@ class _Carte:
                     outils.point_de_controle()
             except BaseException:
                 self.attente.pop(ident, None)
+                self.attend_depuis.pop(ident, None)
                 self._suivre()
                 self.cond.notify_all()
                 raise
             del self.attente[ident]
+            self.attend_depuis.pop(ident, None)
             for autre, r in self.attente.items():
                 if r[0] < _rang(t):
                     self.doubles[autre] = self.doubles.get(autre, 0) + 1
@@ -676,6 +710,12 @@ class _Carte:
             outils.interrompre(self.tenue_par, outils.Cede)
             self.cedable = False  # une seule fois
             self.cedees += 1
+
+    def attente_de(self, ident, maintenant=None):
+        """Temps total passé par ce travail à attendre la carte, attente en cours comprise (sans rien oublier)."""
+        maintenant = maintenant or time.time()
+        depuis = self.attend_depuis.get(ident)
+        return self.attendu.get(ident, 0.0) + (maintenant - depuis if depuis else 0.0)
 
     def temps_de(self, ident):
         """(temps sur la carte, temps à l'attendre) de ce travail, puis oubliés."""

@@ -105,3 +105,48 @@ def test_controle_local_attend_le_calme_puis_rend_la_carte(atelier_neuf):
     occ = s.appel("GET", "/api/materiel")["occupation"]
     assert occ["cedees"] == 1
     assert s.appel("GET", "/api/sante")["simulation_carte"]["max"] == 1
+
+
+def test_heure_de_fin_des_travaux_en_cours_qui_attendent_la_carte():
+    """Série réelle du 02/12 sur le PC : fin annoncée 06:33, vraie fin 07:21. Un sujet en cours qui attendait la
+    carte voyait son temps d'attente compté comme du travail fait (« 5 s » restantes pendant 10 minutes), et les
+    travaux en cours étaient comptés comme s'ils avaient chacun leur carte. Maintenant : l'attente n'est pas du
+    travail fait, et les travaux en cours se partagent la carte."""
+    from noyau import file
+    ancien = file._durees["cache"]
+    try:
+        file._durees["cache"] = {"tout_en_un": {"facteur": 1.0, "part_carte": 1.0, "n": 5}}
+        t = {"id": "essai_attente", "type": "tout_en_un", "params": {"estimation_s": 300}, "modele": None,
+             "debut": 1000.0}
+        # En cours depuis 600 s, dont 550 à attendre la carte (en ce moment même depuis 250 s) : 50 s de travail fait.
+        file._carte.attendu["essai_attente"] = 300.0
+        file._carte.attend_depuis["essai_attente"] = 1350.0
+        assert abs(file.reste_estime(t, 1600.0) - 250) < 1e-6
+        # Au-delà de son estimation, il lui reste au moins 15 % (jamais « 5 s » pendant de longues minutes).
+        file._carte.attendu.pop("essai_attente")
+        file._carte.attend_depuis.pop("essai_attente")
+        assert file.reste_estime(t, 2000.0) == 45.0
+        # Trois travaux en cours de 300 s chacun, tout sur la carte : ils finissent l'un après l'autre.
+        assert file._fins_en_cours([(t, 300.0), (t, 300.0), (t, 300.0)]) == [300.0, 600.0, 900.0]
+    finally:
+        file._durees["cache"] = ancien
+        file._carte.attendu.pop("essai_attente", None)
+        file._carte.attend_depuis.pop("essai_attente", None)
+
+
+def test_le_facteur_suit_vite_une_serie_plus_lourde(tmp_path, monkeypatch):
+    """Une série deux fois plus lourde que les précédentes : après 4 sujets mesurés, le facteur a fait plus de la
+    moitié du chemin (avant : moyenne des 20 derniers, il restait près de l'ancien)."""
+    from noyau import file
+    monkeypatch.setattr(file, "FICHIER_DUREES", str(tmp_path / "durees.json"))
+    ancien = file._durees["cache"]
+    try:
+        file._durees["cache"] = None
+        with open(tmp_path / "durees.json", "w", encoding="utf-8") as f:
+            json.dump({"tout_en_un": {"facteur": 1.0, "part_carte": 0.9, "n": 20}}, f)
+        t = {"type": "tout_en_un", "params": {"estimation_s": 300}, "modele": None}
+        for _ in range(4):
+            file.mesurer_duree(t, 600.0, 540.0)
+        assert file.durees()["tout_en_un"]["facteur"] > 1.6
+    finally:
+        file._durees["cache"] = ancien
