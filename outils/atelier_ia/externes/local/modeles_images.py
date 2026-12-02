@@ -110,8 +110,12 @@ def _qwen(lightning):
         p.load_lora_weights(hf_hub_download("lightx2v/Qwen-Image-Lightning",
                                             "Qwen-Image-Lightning-8steps-V2.0-bf16.safetensors",
                                             cache_dir=CACHE, local_files_only=True))
+    # Copies vers la carte en parallèle du calcul (use_stream) : mesuré le 02/12, la carte attendait ses poids la
+    # moitié du temps (50 % d'utilisation). Réglables pour la mesure (installateursitesseench_qwen.py).
     tr.enable_group_offload(onload_device=torch.device("cuda"), offload_device=torch.device("cpu"),
-                            offload_type="block_level", num_blocks_per_group=1, use_stream=False)
+                            offload_type="block_level",
+                            num_blocks_per_group=int(os.environ.get("QWEN_BLOCS_GROUPE", "1")),
+                            use_stream=os.environ.get("QWEN_FLUX_PARALLELE", "0") == "1")
     p.vae.to("cuda")
     cache = {}
 

@@ -93,6 +93,10 @@ JUMEAU_ECART = 0.08       # … s'il en diffère de plus que cela (couleurs de 0
 # --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
 # seuil ; chaque point lu en miroir est de toute façon vérifié un à un : tolérance, voisin proche, même face).
 MASQUE_IMAGE = argv[argv.index("--masque") + 1] if "--masque" in argv else ""
+APLATS = "--aplats" in argv
+APLATS_K = int(argv[argv.index("--aplats-k") + 1]) if "--aplats-k" in argv else 5
+APLATS_PETITE = 0.04
+APLATS_VOISINS = 60
 # --carte fichier.npz : part de chaque texel peinte par une VRAIE vue (image, miroir, --vue, --vue-dos), de 0 à 1, par
 # texture et dans l'ordre des pixels de Blender. Sert à garder, au pixel près, ce qu'une version de référence tient
 # de vraies vues (outils de fusion et de contrôle des versions, 02/12).
@@ -1198,32 +1202,88 @@ try:
     # d) Pixel par pixel. Ce que l'image montre : le moteur, tel quel. Le reste, dans l'ordre : une autre vue ; le
     #    flanc vu en miroir ; sinon la texture du moteur, dont le fond est remplacé par le fond attendu là où ils
     #    diffèrent.
-    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0, "redessine": 0.0}
-    nouvelles = []
-    for k, c in enumerate(cartes):
-        garde, ch = c["garde"], c["change"][:, None]
-        detail = c["coul"] - c["fond_moteur"]
-        base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
-        # Ce qui reste du moteur (ni l'image, ni une vraie vue, ni le miroir) prend la vue redessinée, s'il y en a.
-        aj = c.get("aj_poids", np.zeros(len(base)))[:, None]
-        base = base * (1 - aj) + c.get("aj_couleur", base) * aj
-        # Le flanc vu en miroir passe AVANT les autres vues (02/12, loup v3 : une vue du dessus redessinée, qui voyait
-        # la joue de biais, recouvrait l'œil peint en miroir) : il vient de l'image de référence, au pixel.
-        wm = c["wm"]
-        pv = c["poids_vues"] * (1 - wm)
-        wb = np.maximum(1 - np.maximum(c["plus_fort"] * (1 - wm), wm), 0.02)
-        total = pv + wm + wb
-        cache = (c["somme_vues"] * (1 - wm)[:, None] + accorde(c["image_m"]) * wm[:, None]
-                 + base * wb[:, None]) / total[:, None]
-        nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
-        c["couverture"] = garde + (1 - garde) * (pv + wm) / total
-        reste = c["aire"] * (1 - garde)
-        parts["vue"] += float((c["aire"] * garde).sum())
-        parts["vues"] += float((reste * pv / total).sum())
-        parts["miroir"] += float((reste * wm / total).sum())
-        parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
-        parts["recolore"] += float((reste * wb / total * c["change"]).sum())
-        parts["redessine"] += float((reste * wb / total * aj[:, 0]).sum())
+    def peindre(aplats=None):
+        parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0, "redessine": 0.0}
+        nouvelles = []
+        for k, c in enumerate(cartes):
+            garde, ch = c["garde"], c["change"][:, None]
+            detail = c["coul"] - c["fond_moteur"]
+            base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
+            if aplats:
+                base = c["aplat"]
+            # Ce qui reste du moteur (ni l'image, ni une vraie vue, ni le miroir) prend la vue redessinée, s'il y en a.
+            aj = c.get("aj_poids", np.zeros(len(base)))[:, None]
+            base = base * (1 - aj) + c.get("aj_couleur", base) * aj
+            # Le flanc vu en miroir passe AVANT les autres vues (02/12, loup v3 : une vue du dessus redessinée, qui voyait
+            # la joue de biais, recouvrait l'œil peint en miroir) : il vient de l'image de référence, au pixel.
+            wm = c["wm"]
+            pv = c["poids_vues"] * (1 - wm)
+            wb = np.maximum(1 - np.maximum(c["plus_fort"] * (1 - wm), wm), 0.02)
+            total = pv + wm + wb
+            cache = (c["somme_vues"] * (1 - wm)[:, None] + accorde(c["image_m"]) * wm[:, None]
+                     + base * wb[:, None]) / total[:, None]
+            nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
+            c["couverture"] = garde + (1 - garde) * (pv + wm) / total
+            reste = c["aire"] * (1 - garde)
+            parts["vue"] += float((c["aire"] * garde).sum())
+            parts["vues"] += float((reste * pv / total).sum())
+            parts["miroir"] += float((reste * wm / total).sum())
+            parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
+            parts["recolore"] += float((reste * wb / total * c["change"]).sum())
+            parts["redessine"] += float((reste * wb / total * aj[:, 0]).sum())
+
+        return parts, nouvelles
+    parts, nouvelles = peindre()
+    if APLATS:
+        # --aplats (02/12, d'après la comparaison de jonathan) : ce qu'aucune vraie vue ne couvre n'est plus la texture
+        # du moteur recolorée (taches, griffes étalées), mais la couleur DOMINANTE de la zone voisine, en aplat. Les
+        # zones viennent d'une palette de l'image (k-moyennes) ; les petites zones (griffes, marques, yeux : moins de
+        # APLATS_PETITE de ce qui est couvert) ne s'étendent jamais.
+        import mathutils
+        couv = tout("couverture")
+        coul_finale = np.concatenate(nouvelles)
+        sur = couv >= 0.5
+        px = vue0.rgb[vue0.masque][:, :3]
+        rng = np.random.default_rng(0)
+        px = accorde(px[rng.choice(len(px), min(20000, len(px)), replace=False)])
+        centres = px[rng.choice(len(px), APLATS_K, replace=False)]
+        for _ in range(30):
+            lab = ((px[:, None] - centres[None]) ** 2).sum(-1).argmin(1)
+            centres = np.array([px[lab == q].mean(0) if (lab == q).any() else centres[q] for q in range(APLATS_K)])
+        etiq = ((coul_finale[:, None] - centres[None]) ** 2).sum(-1).argmin(1)
+        aire = tout("aire")
+        part = np.array([aire[sur & (etiq == q)].sum() for q in range(APLATS_K)]) / max(aire[sur].sum(), 1e-9)
+        grandes = part >= APLATS_PETITE
+        dominante = np.array([np.median(coul_finale[sur & (etiq == q)], 0) if (sur & (etiq == q)).any() else centres[q]
+                              for q in range(APLATS_K)])
+        sources = np.nonzero(sur & grandes[etiq])[0]
+        pos = tout("pos")
+        arbre = mathutils.kdtree.KDTree(len(sources))
+        for n_, q in enumerate(sources):
+            arbre.insert(pos[q], n_)
+        arbre.balance()
+        cibles = np.nonzero(~sur)[0]
+        # Une requête par case d'une grille fine (les points voisins d'une même case ont la même zone voisine).
+        cle_case = np.floor((pos[cibles] - pos.min(0)) / (np.ptp(pos, 0).max() / 512 + 1e-9)).astype(np.int64)
+        cases, inverse = np.unique(cle_case, axis=0, return_inverse=True)
+        reponse = np.empty(len(cases), np.int64)
+        premiers = np.zeros(len(cases), np.int64)
+        premiers[inverse] = cibles
+        etiq_sources = etiq[sources]
+        for n_ in range(len(cases)):
+            # La zone la plus présente parmi les APLATS_VOISINS points couverts les plus proches (pas le seul plus
+            # proche : une mosaïque de petites plages, vu sur le dos du héron au premier essai).
+            voisins = [v[1] for v in arbre.find_n(pos[premiers[n_]], APLATS_VOISINS)]
+            reponse[n_] = np.bincount(etiq_sources[voisins], minlength=APLATS_K).argmax()
+        aplat = coul_finale.copy()
+        aplat[cibles] = dominante[reponse[inverse.ravel()]]
+        debut = 0
+        for c in cartes:
+            c["aplat"] = aplat[debut:debut + len(c["t"])]
+            debut += len(c["t"])
+        rapport["aplats"] = {"couleurs": [[round(float(x), 3) for x in col] for col in dominante],
+                             "parts": [round(float(x), 3) for x in part], "points_peints": int(len(cibles))}
+        parts, nouvelles = peindre(aplats=True)
     somme_parts = sum(parts.values()) or 1.0
     rapport["parts"] = {cle: round(v / somme_parts, 3) for cle, v in parts.items()}
     rapport["dos_apres"] = mesure_de(nouvelles)

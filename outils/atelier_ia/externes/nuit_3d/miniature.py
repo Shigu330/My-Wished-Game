@@ -62,7 +62,13 @@ zmin, zmax = min(p.z for p in P), max(p.z for p in P)
 H = max(zmax - zmin, 1e-6)
 long_ = max(max(p.dot(avant) for p in P) - min(p.dot(avant) for p in P), 1e-6)
 if H >= long_:
-    tete = [p for p in P if p.z > zmax - H * 0.22]
+    # Sur l'axe du corps seulement : la tête d'un oiseau aux ailes levées n'est pas le bout de ses ailes (héron, 02/12).
+    cote = (TOURNER @ Vector((1, 0, 0))).normalized()
+    milieu = (max(p.dot(cote) for p in P) + min(p.dot(cote) for p in P)) / 2
+    large = max(p.dot(cote) for p in P) - min(p.dot(cote) for p in P)
+    axe = [p for p in P if abs(p.dot(cote) - milieu) < large * 0.12] or P
+    haut_axe = max(p.z for p in axe)
+    tete = [p for p in axe if p.z > haut_axe - H * 0.22]
 else:
     haut = [p for p in P if p.z > zmin + H * 0.5]
     f_max = max(p.dot(avant) for p in haut)

@@ -107,6 +107,64 @@ def _effacer(*fichiers, sauf=""):
 OEIL_MARGE = 1.8  # l'œil éloigné est effacé jusqu'à tant de fois le rayon donné (paupière et sourcil compris)
 
 
+DETOURAGE_PERTE = 0.85   # le détourage du moteur est remplacé s'il garde moins que cette part du sujet
+DETOURAGE_BORD = 0.02    # le fond de chaque ligne est lu sur cette part de la largeur, à gauche et à droite
+
+
+def detourage_sur_fond(reference, taille):
+    """Transparence d'après le fond de l'image de référence : le fond d'une ligne (souvent un dégradé gris clair vers
+    le sol) est lu sur ses deux bords ; un pixel est du sujet selon son écart à ce fond (fondu entre 0,04 et 0,16 :
+    une ombre douce reste à demi transparente, et l'étape de l'ombre l'enlève ensuite)."""
+    import numpy as np
+    with Image.open(reference) as im:
+        ref = np.asarray(im.convert("RGB").resize(taille, Image.LANCZOS), np.float32) / 255
+    b = max(2, int(ref.shape[1] * DETOURAGE_BORD))
+    fond = np.median(np.concatenate([ref[:, :b], ref[:, -b:]], 1), axis=1)  # une couleur par ligne
+    from PIL import ImageFilter
+    fond = np.asarray(Image.fromarray((fond[:, None, :] * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(9)),
+                      np.float32)[:, 0, :] / 255
+    ecart = np.abs(ref - fond[:, None, :]).max(-1)
+    alpha = np.clip((ecart - 0.04) / 0.12, 0.0, 1.0)
+    # Un trou au milieu du sujet (plastron blanc du héron, aussi clair que le fond) n'est pas du fond : seul compte
+    # le fond relié aux bords de l'image.
+    libre = alpha <= 0.5
+    fond_relie = np.zeros_like(libre)
+    fond_relie[0], fond_relie[-1], fond_relie[:, 0], fond_relie[:, -1] = libre[0], libre[-1], libre[:, 0], libre[:, -1]
+    for _ in range(4000):  # le fond gagne de proche en proche depuis les bords
+        g = fond_relie.copy()
+        g[1:] |= fond_relie[:-1]; g[:-1] |= fond_relie[1:]; g[:, 1:] |= fond_relie[:, :-1]; g[:, :-1] |= fond_relie[:, 1:]
+        g &= libre
+        if (g == fond_relie).all():
+            break
+        fond_relie = g
+    trou = libre & ~fond_relie
+    alpha = np.where(trou, 1.0, alpha)
+    return ref, alpha
+
+
+def corriger_detourage(image, reference):
+    """Le détourage de TripoSG (rembg) rend parfois transparentes de grandes parties claires du sujet (02/12, héron :
+    ses ailes grises presque effacées ; la texture n'avait plus que le corps, silhouette calée à 0,18). Quand il garde
+    nettement moins du sujet que le détourage d'après le fond (detourage_sur_fond), l'image lue par la texture est
+    refaite avec ce dernier. Rend la part gardée par le moteur, ou None si rien n'est comparé."""
+    if not (os.path.isfile(image) and reference and os.path.isfile(reference)):
+        return None
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32) / 255
+    ref, alpha = detourage_sur_fond(reference, (a.shape[1], a.shape[0]))
+    sujet = alpha > 0.5
+    if sujet.sum() < 100:
+        return None
+    garde = float(((a[..., 3] > 0.5) & sujet).sum() / sujet.sum())
+    if garde >= DETOURAGE_PERTE:
+        return garde
+    shutil.copy(image, image[:-4] + ".avant_detourage.png")
+    a = np.dstack([ref, np.maximum(alpha, a[..., 3])])  # ce que le moteur gardait reste gardé (corps clair, plastron)
+    Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(image)
+    return garde
+
+
 OMBRE_BAS = 0.15        # l'ombre au sol n'est cherchée que dans le bas du sujet (cette part de sa hauteur)
 OMBRE_ALPHA = 0.65      # … parmi les pixels à demi transparents (le détourage garde souvent l'ombre ainsi)
 OMBRE_SATURATION = 0.12  # … et sans couleur (gris)
@@ -185,6 +243,7 @@ def _forme(moteur, ref, d):
         out = lancer([python_venv("venv_triposg"), os.path.join(C["local"], "lancer_triposg_lot.py"), lot], 1800)
         if not os.path.exists(brut):
             raise RuntimeError("TripoSG : " + out[-300:])
+        corriger_detourage(brut + ".rgba.png", ref)
         enlever_ombre(brut + ".rgba.png")
         effacer_oeil_eloigne(brut + ".rgba.png")
     if moteur == "triposg":
