@@ -188,7 +188,13 @@ func _ready() -> void:
 	_contenu = VBoxContainer.new()
 	_contenu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_contenu.add_theme_constant_override("separation", 0)
-	defil.add_child(_contenu)
+	# Une gouttière de 8 px entre la liste et sa barre de défilement (avant : « AMÉL. » et la légende
+	# « bonus » collaient à la barre).
+	var gouttiere := MarginContainer.new()
+	gouttiere.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gouttiere.add_theme_constant_override("margin_right", 8)
+	gouttiere.add_child(_contenu)
+	defil.add_child(gouttiere)
 	# Le bas de page : un cadre de hauteur bornée qui défile si le texte est long (avant : il grandissait
 	# avec son texte et sortait de l'écran). Le même texte s'affiche aussi dans l'infobulle de la ligne.
 	_detail = RichTextLabel.new()
