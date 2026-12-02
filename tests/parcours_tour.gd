@@ -11,7 +11,8 @@
 ## Les combats que le jeu lance de lui-même (bête ou ronde qui engage le héros) sont joués en automatique,
 ## notés « Combat imprévu », puis le parcours reprend.
 ## Sortie dans <dossier> : une capture par tronçon (etageN_<tronçon>.png), une par combat (combat_<groupe>.png),
-## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de godot.log).
+## fin_tour.png, et journal.txt (étape, durée, résultat, musique, puis les ERROR et SCRIPT ERROR de CE processus,
+## captés par un Logger : l'erreur d'un autre Godot lancé en même temps ne compte plus).
 ## Vsync coupée en mémoire et 60 images par seconde au plus : le parcours tourne à la même vitesse, PC
 ## verrouillé ou non (options.json n'est jamais écrit).
 ## Garde-fous : 60 s par chargement, 90 s par combat, PARCOURS_MINUTES au total. Une défaite est notée,
@@ -21,6 +22,34 @@
 ## Code de sortie : 0 si tout est passé (aucun blocage, aucune SCRIPT ERROR, écran de fin affiché quand l'étage 7
 ## est joué), sinon 1.
 extends SceneTree
+
+## Le journal de CE processus (messages et erreurs), capté au fil de l'eau. Avant, le bilan relisait
+## user://logs/godot.log, que partagent tous les Godot lancés sur le PC : l'erreur d'un autre outil lancé
+## en même temps faisait conclure « ÉCHEC » au parcours (vu le 02/12). Les avertissements ne comptent pas.
+class JournalDuProcessus extends Logger:
+	var lignes: PackedStringArray = []
+	var verrou := Mutex.new()
+
+	func _log_message(message: String, _error: bool) -> void:
+		verrou.lock()
+		lignes.append(message.strip_edges())
+		verrou.unlock()
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtrace: Array) -> void:
+		if error_type == Logger.ERROR_TYPE_WARNING:
+			return
+		var texte := rationale if rationale != "" else code
+		verrou.lock()
+		lignes.append(("SCRIPT ERROR: " if error_type == Logger.ERROR_TYPE_SCRIPT else "ERROR: ") + texte.strip_edges())
+		verrou.unlock()
+
+	func copie() -> PackedStringArray:
+		verrou.lock()
+		var c := lignes.duplicate()
+		verrou.unlock()
+		return c
+
+var journal_log := JournalDuProcessus.new()
 
 const GARDIENS := ["mere_racine", "ondoire", "le_mur", "molosse_de_braise", "haute_aile", "coeur_orage", "ainee"]
 const FIN_TOUR := "res://scenes/menu/fin_tour.tscn"
@@ -62,6 +91,7 @@ var imprevu_a_lancer := ""
 
 
 func _initialize() -> void:
+	OS.add_logger(journal_log)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
@@ -453,9 +483,8 @@ func _conclure() -> void:
 	# est en cours : les erreurs qui suivent viennent de cette sortie forcée, impossible pour un joueur.
 	# Elles sont listées à part et ne comptent pas dans le résultat (le blocage, lui, compte).
 	var force := false
-	var fichier_log := FileAccess.open("user://logs/godot.log", FileAccess.READ)
-	if fichier_log:
-		for l in fichier_log.get_as_text().split("\n"):
+	if true:
+		for l in journal_log.copie():
 			if l.begins_with("PARCOURS"):
 				if "BLOCAGE" in l:
 					force = true
