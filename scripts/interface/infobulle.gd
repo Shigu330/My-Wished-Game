@@ -270,6 +270,24 @@ const NOMS_STATS := {"pv_max": "PV", "attaque": "Attaque", "defense": "Défense"
 	"parade": "Garde", "volonte": "Volonté"}
 
 
+## Comparaison d'objet en colonnes (02/12, comme les meilleurs RPG du style) : stat · actuel → avec la pièce,
+## le nouveau total en vert s'il monte, en rouge s'il baisse, l'écart entre parenthèses.
+static func _comparaison(id_heros: String, deltas: Dictionary, V) -> String:
+	if deltas.is_empty():
+		return "Si tu la portes : [color=#%s]aucun changement[/color]\n" % _hex(Charte.couleur("brume"))
+	var f: Dictionary = V.fiche(id_heros)
+	var gris := _hex(Charte.couleur("brume"))
+	var t := "Si tu la portes :\n[table=4]"
+	for st in deltas:
+		var pc := " %" if st in ["precision", "esquive", "critique", "degats_crit"] else ""
+		var avant := int(round(float(f.get(st, 0))))
+		var d := int(round(float(deltas[st])))
+		var col := "9ee6b0" if d > 0 else "f29a8f"
+		t += "[cell][color=#%s]%s[/color]   [/cell][cell][right]%d%s[/right][/cell][cell][color=#%s]  →  [/color][/cell][cell][color=#%s][b]%d%s[/b]  (%+d)[/color][/cell]" % [
+			gris, str(V.NOMS_STATS_COURTS.get(st, st)), avant, pc, gris, col, avant + d, pc, d]
+	return t + "[/table]\n"
+
+
 ## Fiche complète d'un objet en BBCode : nom de la couleur de sa qualité, qualité et ilvl (avec le calcul),
 ## type, une stat par ligne (base, forge et affixe de la même stat regroupés), propriété, panoplie,
 ## comparaison avec la pièce portée par le héros « id_heros » (dans l'emplacement « em » s'il est donné), description.
@@ -328,7 +346,7 @@ static func objet(id: String, id_heros := "", em := "") -> String:
 			else:
 				var ancien: String = ("[color=#%s]%s[/color]" % [Qualite.hexa(porte), V.nom_piece(porte)]) if porte != "" else "rien"
 				t += " [color=#%s]porte %s[/color]\n" % [gris, ancien]
-				t += "Si tu la portes : %s\n" % V.texte_deltas(V.comparer_sur(id_heros, id, e3))
+				t += _comparaison(id_heros, V.comparer_sur(id_heros, id, e3), V)
 			if not V.manie(id_heros, id):
 				t += "[color=#%s]Hors de sa Voie principale : −15 %% des stats de base.[/color]\n" % rouge
 	if str(o.get("desc", "")) != "":
