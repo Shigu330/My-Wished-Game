@@ -133,17 +133,19 @@ def _verdict(v, mots=MOTS_BLOQUANTS, forme=False):
     return bon, note, bloquants, inconnus, mineurs, peintures
 
 # Défaut trouvé (mots français du contrôle) -> consigne ajoutée au prompt de l'essai suivant. Les consignes sont des
-# blocs fixes, comme le reste des prompts de l'Atelier : jamais le texte libre du contrôleur.
+# blocs fixes, comme le reste des prompts de l'Atelier : jamais le texte libre du contrôleur. Elles sont dites en
+# positif (SUIVI P-142) : « no frame, no ground, no cast shadow » nommait le cadre, le sol et l'ombre à un modèle
+# d'images qui ne lit pas les négations, et « paws » donnait des pattes d'animal à un colosse de pierre.
 CORRECTIONS = (
     (("cadre", "bord", "décor", "decor", "sol", "ombre", "fond", "arrière-plan", "paysage"),
-     "isolated on a plain pure white background, no frame, no border, no scenery, no ground, no cast shadow"),
+     "isolated on a plain pure white background, pure white all around and beneath the subject, soft even light"),
     (("coupé", "coupe", "tronqu", "hors cadre", "hors champ", "touche le bord", "pas entier", "incomplet"),
      "the whole subject fully inside the picture with a wide empty margin around it"),
     (("patte", "jambe", "bras", "main", "doigt", "membre", "anatomi", "tête", "tete", "queue", "œil", "oeil", "yeux",
       "oreille", "aile", "corne", "bois", "museau", "bec"),
-     "correct anatomy, the right number of limbs, well-formed head, eyes and paws"),
+     "correct anatomy, the right number of limbs, well-formed head and eyes"),
     (("flou", "bruit", "artefact", "pixel", "baveu", "brouill"), "sharp clean details, clean shapes"),
-    (("texte", "lettre", "filigrane", "signature", "logo", "écrit"), "no text, no letters, no watermark"),
+    (("texte", "lettre", "filigrane", "signature", "logo", "écrit"), "clean blank picture, plain unmarked surfaces"),
     (("plusieurs", "en double", "deux sujets", "second sujet", "autre animal", "autre personnage"),
      "one single subject alone"),
 )
