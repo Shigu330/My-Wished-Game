@@ -221,6 +221,12 @@ func _visiter_troncons(n: int, scene: String) -> void:
 			_ecrire("BLOCAGE : tronçon %s (étage %d) non atteint en 60 s" % [t.id, n])
 			bloquages += 1
 			continue
+		# P-34 : le centre du tronçon (où le héros est posé pour le charger) n'est pas une arrivée ; à l'Archive
+		# (étage 5) il tombe dans la couronne de colonnes blanches des ruines. On le pose au point d'arrivée
+		# « depart » du tronçon, là où le jeu fait vraiment arriver le joueur, avant la capture.
+		var tn: Node = sc.find_child("Troncon_%s" % t.id, true, false)
+		if tn and tn is Node3D and tn.get("points_arrivee") is Dictionary:
+			sc.heros.global_position = (tn as Node3D).to_global((tn.points_arrivee as Dictionary).get("depart", Vector3(0, 1, 0)))
 		await create_timer(2.5).timeout
 		await _capture("etage%d_%s" % [n, t.id])
 		_ecrire("Étage %d, tronçon %-14s chargé en %4.1f s, musique « %s », capture etage%d_%s.png" % [
