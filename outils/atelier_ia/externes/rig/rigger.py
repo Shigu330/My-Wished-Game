@@ -42,7 +42,7 @@ corps, chaque sommet compte à sa place la plus haute, queue animée ou queue au
 sol est noté à part (« queue_sous_le_sol »)."""
 import bpy, sys, math, json, os, re
 import numpy as np
-from mathutils import Vector, Matrix, kdtree
+from mathutils import Vector, Matrix, Quaternion, kdtree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 positionnels = []
@@ -834,6 +834,43 @@ bpy.context.view_layer.update()
 QUEUE_NETTE = 0.03
 
 
+ANGLES_QUEUE = [math.radians(a) for a in range(3, 91, 3)]
+
+
+def lever_queue(act, temps, os_q, de_queue, points_modele, sol, tolerance, H):
+    """Tourne `os_q` (premier os de queue), à chaque clé où la queue passe sous le sol, du plus petit angle (autour de
+    son axe X local, dans un sens puis dans l'autre) qui la remet au-dessus du sol à la tolérance près ; si aucun n'y
+    suffit, l'angle qui l'en rapproche le plus. Rend ce qui reste de plus bas sous le sol (hauteur absolue)."""
+    scene = bpy.context.scene
+    reste = 0.0
+    if os_q.rotation_mode != "QUATERNION":
+        os_q.rotation_mode = "QUATERNION"
+
+    def bas_queue():
+        bpy.context.view_layer.update()
+        return -float((points_modele()[:, 2] - sol)[de_queue].min())
+
+    for t in temps:
+        scene.frame_set(int(math.floor(t)), subframe=t - math.floor(t))
+        manque = bas_queue()
+        if manque <= tolerance * H:
+            continue
+        base = os_q.rotation_quaternion.copy()
+        choix, meilleur = None, manque
+        for a in ANGLES_QUEUE:
+            for signe in (1.0, -1.0):
+                os_q.rotation_quaternion = base @ Quaternion((1.0, 0.0, 0.0), signe * a)
+                m = bas_queue()
+                if m < meilleur - 1e-6:
+                    choix, meilleur = os_q.rotation_quaternion.copy(), m
+            if meilleur <= tolerance * H:
+                break
+        os_q.rotation_quaternion = choix if choix is not None else base
+        os_q.keyframe_insert("rotation_quaternion", frame=t)
+        reste = max(reste, meilleur)
+    return reste
+
+
 def recaler_au_sol(tolerance=0.015):
     """Chaque racine du squelette (corps, pieds à part) est remontée, clé par clé, de ce dont ses sommets passent
     sous le sol (au-delà de la tolérance : 1,5 % de la hauteur, pour que la mesure faite ensuite image par image,
@@ -934,6 +971,11 @@ def recaler_au_sol(tolerance=0.015):
         if fait:
             bilan[act.name] = fait
         sous = max([0.0] + [-(z + c_) for z, c_ in zip(vraie, corps)])
+        if os_queue and sous > tolerance * H:
+            # La queue relevée (P-125, vu le 02/12 sur le pangolin : sa queue, plus basse que les os de queue du
+            # renard, passait 38 % de sa hauteur sous le sol au galop). Clé par clé, le premier os de queue est
+            # tourné du plus petit angle qui ramène le bas de la queue au sol (le corps n'est pas soulevé).
+            sous = max(0.0, lever_queue(act, temps, os_queue[0], de_queue, points_modele, sol, tolerance, H))
         if sous > QUEUE_NETTE * H:  # au ras de la tolérance, ce n'est pas à signaler (P-131)
             bilan_queue[act.name] = round(sous / H, 3)
     pose_de_repos(arm)
