@@ -28,6 +28,11 @@ class Interrompu(Exception):
     """L'Atelier s'arrête : le travail est rendu à la file et reprendra au prochain démarrage."""
 
 
+class EnPause(Exception):
+    """La file est mise en pause tout de suite (bouton « Pause ») : le travail retourne dans la file, sans compter
+    comme une reprise, et reprend où il en était quand la file repart (ses étapes déjà faites sont gardées)."""
+
+
 class Cede(Exception):
     """Une tâche de fond (contrôle par vision local) rend la carte à une demande plus prioritaire : elle retourne
     dans la file, sans compter comme une reprise, et repassera quand la file sera de nouveau calme (P-119)."""

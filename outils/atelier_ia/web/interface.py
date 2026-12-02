@@ -23,6 +23,13 @@ from . import api
 AMBIANCES = ["", "calme, exploration", "mystérieux", "joyeux, village", "tendu, combat", "épique, boss", "triste", "héroïque"]
 
 
+
+def _texte_pause(r):
+    if r["pause"]:
+        return (f"**File en pause.** {len(r['coupes'])} travail(s) coupé(s), rendu(s) à la file : rien ne repart avant "
+                "« Reprendre la file », même après un redémarrage.")
+    return "**File relancée.**"
+
 def choix_modeles(type_):
     return [(registre.etiquette(k), k) for k in registre.du_type(type_)]
 
@@ -118,6 +125,12 @@ def construire(quitter):
                 a_annuler = gr.Textbox(label="N° de la demande à annuler (en attente ou en cours)", max_lines=1)
                 gr.Button("Annuler").click(lambda i: file.annuler((i or "").strip())[1], a_annuler, occupe)
                 b_dossier = gr.Button("Ouvrir le dossier des résultats du projet")
+                # Pause immédiate et file vidée (jonathan, 02/12) : « arrêter » laissait finir les sujets commencés.
+                gr.Button("⏸ Pause (tout de suite)", variant="stop").click(
+                    lambda: _texte_pause(file.mettre_en_pause(True)), outputs=occupe)
+                gr.Button("▶ Reprendre la file").click(lambda: _texte_pause(file.mettre_en_pause(False)), outputs=occupe)
+                gr.Button("Vider la file (annule tout ce qui attend)").click(
+                    lambda: f"{len(file.vider_la_file())} demande(s) en attente annulée(s).", outputs=occupe)
                 gr.Button("Quitter (libère la carte graphique)", variant="stop").click(quitter, outputs=occupe)
             with gr.Accordion("Voir et modifier le prompt d'une demande (n° de la file)", open=False):
                 with gr.Row():
