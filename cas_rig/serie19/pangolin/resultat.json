@@ -1,0 +1,470 @@
+{
+ "ident": "tout_2026-12-01_18-06-17",
+ "plan": {
+  "criteres": {
+   "nature": "animal",
+   "mouvement": "quadrupede",
+   "taille": "petit",
+   "element": "terre",
+   "etage": "3",
+   "description": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse, sans cailloux, sans sable, sans sol"
+  },
+  "etapes": [
+   "prompt",
+   "image",
+   "3d",
+   "squelette",
+   "finition"
+  ],
+  "squelette": "fox",
+  "raison_squelette": "quadrupède : squelette Quaternius de sa taille",
+  "animations": true,
+  "sons": [
+   {
+    "nom": "cri",
+    "prompt": "The call of a small wild creature, natural animal vocalization (un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse)",
+    "duree": 2.0
+   },
+   {
+    "nom": "cri_attaque",
+    "prompt": "The aggressive growl and roar of a small wild creature attacking, short (un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse)",
+    "duree": 1.5
+   }
+  ],
+  "categorie": "creature",
+  "hauteur": 0.4,
+  "modele_image": "qwen_precis",
+  "modele_3d": "spar3d",
+  "modele_squelette": "quaternius",
+  "modele_son": "stable_audio_open",
+  "modele_icone": "qwen_precis",
+  "comparer": "",
+  "estimation_s": 707,
+  "graine": 347873403
+ },
+ "etapes": {
+  "prompt": {
+   "prompt": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse, sans cailloux, sans sable, sans sol, small, earth element shown on the body only: sandy brown markings (#C49A6C), small stone plates or rough rocky patches on the back, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, whole subject fully visible with a wide empty white margin on every side, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a seamless pure white background, pure white all around and beneath the subject, soft even diffuse light, stylized 3D game character render, sharp clean details"
+  },
+  "image": {
+   "graine": 347873403,
+   "essais": [
+    {
+     "ok": true,
+     "bords_ok": true,
+     "bords": {
+      "hors_fond": 0.001,
+      "cotes": {
+       "haut": 0.0,
+       "bas": 0.0,
+       "gauche": 0.0,
+       "droite": 0.003
+      },
+      "sol_clair": 0.0
+     },
+     "note": 5,
+     "defauts": [
+      "Des cailloux gris sont incrustés dans les écailles du dos, des flancs et de la hanche, alors que la description demande « sans cailloux ».",
+      "Une ombre portée est visible sous le corps et les pattes, sur le sol.",
+      "Le fond est un dégradé gris clair et non un blanc parfaitement uni.",
+      "La queue est plutôt courte et enroulée vers le haut, pas vraiment longue."
+     ],
+     "mineurs": [
+      "Des cailloux gris sont incrustés dans les écailles du dos, des flancs et de la hanche, alors que la description demande « sans cailloux ».",
+      "Une ombre portée est visible sous le corps et les pattes, sur le sol.",
+      "Le fond est un dégradé gris clair et non un blanc parfaitement uni.",
+      "La queue est plutôt courte et enroulée vers le haut, pas vraiment longue."
+     ],
+     "controle": "vision (api)",
+     "essai": 1,
+     "graine": 347873403,
+     "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\essais_image\\essai_1.png",
+     "consignes": []
+    }
+   ],
+   "garde": 1,
+   "reference": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\reference.png",
+   "modele": "qwen_precis"
+  },
+  "3d": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele.glb",
+   "chaine": "TripoSG + texture projetée",
+   "modele": "triposg",
+   "dos": {
+    "fait": true,
+    "repeint": false,
+    "mode": "auto",
+    "incoherent": false,
+    "raisons": [],
+    "reste": [],
+    "part_cachee": 0.728,
+    "parts": {},
+    "camera": {
+     "lacet": 121.5,
+     "tangage": -9.0,
+     "silhouette": 0.819,
+     "ecart_couleur": 0.085,
+     "vues_essayees": 24,
+     "ecart_image": 0.087
+    },
+    "avant": {
+     "lacet": -177.0,
+     "symetrie": 0.901,
+     "angle_camera": 55.5,
+     "sur": true
+    },
+    "rapport": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele_dos.json",
+    "alertes": []
+   },
+   "alertes": [
+    "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Texture baveuse et floue sur tout le modèle (face, dos, profil, dessus) : les écailles nettes de la référence deviennent des taches brouillées. ; Dos incohérent avec l'avant : la vue de dos montre des taches grises et floues sur la croupe et la queue, alors que la référence a des écailles brunes bie)"
+   ],
+   "essais": [
+    {
+     "ok": false,
+     "refuse": false,
+     "note": 4,
+     "defauts": [
+      "Vue de dos : le corps est une boule arrondie et les pattes arrière sont minuscules, mal définies et fondues dans le corps.",
+      "Vue de dos : la queue est un petit moignon épais et pâle, sans écailles nettes, nettement plus courte que la longue queue écailleuse de la référence.",
+      "Vue de dos : texture baveuse et délavée, couleurs blanchâtres et grises sans rapport avec les écailles brunes de l'avant, donc dos incohérent avec l'avant.",
+      "Profil et dessus : les écailles sont pâles et délavées, avec des reflets blancs et gris, loin du brun contrasté de la référence.",
+      "Les petits cailloux gris posés sur les écailles sont repris sur le modèle (face, profil, dessus) alors que la description demande « sans cailloux ».",
+      "Vue de face : la tête est petite et les yeux sont rapprochés, le museau est peu lisible sous la masse d'écailles.",
+      "Profil : les pattes sont courtes, sombres et sans griffes lisibles, et la texture est floue.",
+      "La référence montre une ombre portée et un sol, ce qui est contraire à la consigne « sans sol »."
+     ],
+     "mineurs": [
+      "Les petits cailloux gris posés sur les écailles sont repris sur le modèle (face, profil, dessus) alors que la description demande « sans cailloux ».",
+      "Vue de face : la tête est petite et les yeux sont rapprochés, le museau est peu lisible sous la masse d'écailles.",
+      "Profil : les pattes sont courtes, sombres et sans griffes lisibles, et la texture est floue.",
+      "La référence montre une ombre portée et un sol, ce qui est contraire à la consigne « sans sol »."
+     ],
+     "peinture": [
+      "Vue de dos : la queue est un petit moignon épais et pâle, sans écailles nettes, nettement plus courte que la longue queue écailleuse de la référence.",
+      "Vue de dos : texture baveuse et délavée, couleurs blanchâtres et grises sans rapport avec les écailles brunes de l'avant, donc dos incohérent avec l'avant.",
+      "Profil et dessus : les écailles sont pâles et délavées, avec des reflets blancs et gris, loin du brun contrasté de la référence."
+     ],
+     "mauvaise": true,
+     "mesures": {
+      "triangles": 27356,
+      "bords_ouverts": 0,
+      "bords_longueur": 0.0
+     },
+     "controle": "vision (api)",
+     "essai": 1,
+     "modele": "spar3d",
+     "chaine": "SPAR3D",
+     "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\essais_3d\\essai_1\\vues\\miniature.png"
+    },
+    {
+     "ok": false,
+     "refuse": false,
+     "note": 4,
+     "defauts": [
+      "Texture baveuse et floue sur tout le modèle (face, dos, profil, dessus) : les écailles nettes de la référence deviennent des taches brouillées.",
+      "Dos incohérent avec l'avant : la vue de dos montre des taches grises et floues sur la croupe et la queue, alors que la référence a des écailles brunes bien dessinées.",
+      "Couleurs délavées et gris-bleu sur l'arrière et la queue (dos, dessus), loin du brun chaud de la référence.",
+      "Les petits cailloux gris de la référence sont reproduits comme des taches grises sur le dos, alors que la description demande « sans cailloux ».",
+      "Référence : une ombre portée et un léger sol sous l'animal, alors que la description demande « sans sol ».",
+      "Le visage est moins lisible sur le profil : l'œil est un point sombre et l'oreille a presque disparu.",
+      "Les pattes sont courtes et épaisses, avec peu de détail sur les griffes."
+     ],
+     "mineurs": [
+      "Les petits cailloux gris de la référence sont reproduits comme des taches grises sur le dos, alors que la description demande « sans cailloux ».",
+      "Référence : une ombre portée et un léger sol sous l'animal, alors que la description demande « sans sol ».",
+      "Le visage est moins lisible sur le profil : l'œil est un point sombre et l'oreille a presque disparu.",
+      "Les pattes sont courtes et épaisses, avec peu de détail sur les griffes."
+     ],
+     "peinture": [
+      "Texture baveuse et floue sur tout le modèle (face, dos, profil, dessus) : les écailles nettes de la référence deviennent des taches brouillées.",
+      "Dos incohérent avec l'avant : la vue de dos montre des taches grises et floues sur la croupe et la queue, alors que la référence a des écailles brunes bien dessinées.",
+      "Couleurs délavées et gris-bleu sur l'arrière et la queue (dos, dessus), loin du brun chaud de la référence."
+     ],
+     "mauvaise": false,
+     "mesures": {
+      "triangles": 19922,
+      "bords_ouverts": 0,
+      "bords_longueur": 0.0
+     },
+     "controle": "vision (api)",
+     "essai": 2,
+     "modele": "triposg",
+     "chaine": "TripoSG + texture projetée",
+     "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\essais_3d\\essai_2\\vues\\miniature.png"
+    }
+   ],
+   "essai_garde": 2,
+   "a_revoir": "peinture du modèle à revoir d'après le contrôle par vision (4/10, 2 essais : Texture baveuse et floue sur tout le modèle (face, dos, profil, dessus) : les écailles nettes de la référence deviennent des taches brouillées. ; Dos incohérent avec l'avant : la vue de dos montre des taches grises et floues sur la croupe et la queue, alors que la référence a des écailles brunes bie)"
+  },
+  "sons": {
+   "sons": [
+    {
+     "nom": "cri",
+     "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\son_cri.wav",
+     "prompt": "The call of a small wild creature, natural animal vocalization (un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse)",
+     "graine": 1336815034
+    },
+    {
+     "nom": "cri_attaque",
+     "fichier": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\son_cri_attaque.wav",
+     "prompt": "The aggressive growl and roar of a small wild creature attacking, short (un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse)",
+     "graine": 1336815035
+    }
+   ]
+  },
+  "icone": {
+   "icone": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\icone.png",
+   "prompt": "game inventory icon of un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse, earth, stone and moss, game inventory icon, single subject centered and large, bold readable silhouette, clean toon shading, plain flat light background",
+   "graine": 1336815034,
+   "perime": "bâtie sur l'ancienne version de « Image de référence » : à refaire"
+  },
+  "squelette": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele_anime.glb",
+   "squelette": "fox",
+   "source": "3d",
+   "sens": {
+    "source": "lacet",
+    "lacet": -177.0,
+    "verifie": true,
+    "retourne": false,
+    "axe_long": true,
+    "origine": "image"
+   },
+   "etirement": 1.0,
+   "ajustement": {
+    "methode": "pattes",
+    "pattes": [
+     0.457,
+     0.368
+    ],
+    "largeur": 1.596,
+    "pieds_a_part": {
+     "IKBackLeg.L": "BackLowerLeg.L",
+     "IKFrontLeg.L": "FrontLowerLeg.L",
+     "IKBackLeg.R": "BackLowerLeg.R",
+     "IKFrontLeg.R": "FrontLowerLeg.R"
+    },
+    "animal": {
+     "pieds": [
+      0.255,
+      0.608
+     ],
+     "ventre": 0.503,
+     "dos": 0.891
+    },
+    "modele": {
+     "pieds": [
+      0.372,
+      0.707
+     ],
+     "ventre": 0.208,
+     "dos": 0.997
+    },
+    "os_tournes": 0.0
+   },
+   "poids": {
+    "sommets": 9914,
+    "sans_poids_avant": 0,
+    "methode": "automatique",
+    "sans_poids": 0,
+    "groupes": 51
+   },
+   "materiaux": [
+    "Material_0"
+   ],
+   "alertes": [
+    "animations : maillage étiré (Gallop_Jump 1,0 % des arêtes) : regarde les pattes et les articulations"
+   ]
+  },
+  "finition": {
+   "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele_anime_jeu.glb",
+   "hd": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\modele_anime.glb",
+   "source": "squelette",
+   "rapport": {
+    "triangles": 7999,
+    "sommets": 8291,
+    "materiaux": 1,
+    "textures": [
+     {
+      "nom": "Image_0",
+      "taille": [
+       1024,
+       1024
+      ],
+      "usages": [
+       "couleur"
+      ]
+     },
+     {
+      "nom": "modele_anime_jeu_normales",
+      "taille": [
+       1024,
+       1024
+      ],
+      "usages": [
+       "normales"
+      ]
+     }
+    ],
+    "os": 51,
+    "memoire_mo": 11.2,
+    "budget_triangles": [
+     8000,
+     12000
+    ],
+    "budget_memoire_mo": 24,
+    "categorie": "creature",
+    "badge": "vert",
+    "bords_ouverts": 13,
+    "bords_longueur": 0.06
+   },
+   "avant": 19909,
+   "lacet": null
+  }
+ },
+ "projet": "pacte_de_cendre",
+ "fini": true,
+ "miniature": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\vues\\miniature.png",
+ "versions": {
+  "3d": [
+   {
+    "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_1\\modele.glb",
+    "chaine": "SPAR3D",
+    "modele": "spar3d",
+    "date": "2026-12-01_21-11-45_2",
+    "_origines": {
+     "modele.glb": "modele.glb"
+    }
+   },
+   {
+    "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_2\\modele.glb",
+    "chaine": "TripoSG + texture projetée",
+    "modele": "triposg",
+    "date": "2026-12-02_03-50-03",
+    "_origines": {
+     "modele.glb": "modele.glb"
+    }
+   },
+   {
+    "glb": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_3\\modele.glb",
+    "chaine": "SPAR3D",
+    "modele": "spar3d",
+    "dos": {
+     "fait": true,
+     "repeint": false,
+     "mode": "auto",
+     "incoherent": false,
+     "raisons": [],
+     "reste": [],
+     "part_cachee": 0.698,
+     "parts": {},
+     "camera": {
+      "lacet": 242.0,
+      "tangage": -12.0,
+      "silhouette": 0.803,
+      "ecart_couleur": 0.204,
+      "vues_essayees": 24,
+      "ecart_image": 0.228
+     },
+     "avant": {
+      "lacet": 51.0,
+      "symetrie": 0.725,
+      "angle_camera": 67.0,
+      "sur": true
+     },
+     "rapport": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_3\\modele_dos.json",
+     "alertes": []
+    },
+    "alertes": [],
+    "essais": [
+     {
+      "ok": false,
+      "refuse": true,
+      "note": 4,
+      "defauts": [
+       "Texture baveuse et floue sur tout le modèle 3D (face, dos, profil, dessus) : les écailles en tuiles brunes de la référence deviennent des plaques molles et floues.",
+       "Couleurs incohérentes avec la référence : le modèle est rosé et beige pâle partout, alors que la référence est brun foncé avec des écailles bien marquées.",
+       "Vue de dos : la queue est une masse épaisse qui se fond dans le corps et ne ressemble pas à la longue queue écailleuse de la référence ; l'arrière est incohérent avec l'avant.",
+       "Vue de face : la queue est presque absente, réduite à un petit moignon derrière le dos, et la tête est plus ronde que celle de la référence.",
+       "Référence : un sol avec une ombre portée, des cailloux et du sable sont présents, alors que le sujet devrait être seul, sans sol ni décor.",
+       "Vue de dessus : la tête est minuscule et mal définie, et la queue est pâle et lisse, sans écailles visibles.",
+       "Pattes et griffes floues et sombres, mal définies sur les vues de dos et de face."
+      ],
+      "mineurs": [
+       "Référence : un sol avec une ombre portée, des cailloux et du sable sont présents, alors que le sujet devrait être seul, sans sol ni décor.",
+       "Vue de dessus : la tête est minuscule et mal définie, et la queue est pâle et lisse, sans écailles visibles.",
+       "Pattes et griffes floues et sombres, mal définies sur les vues de dos et de face."
+      ],
+      "mesures": {
+       "triangles": 28984,
+       "bords_ouverts": 0,
+       "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 1,
+      "modele": "spar3d",
+      "chaine": "SPAR3D",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_3\\miniature.png"
+     },
+     {
+      "ok": false,
+      "refuse": true,
+      "note": 3,
+      "defauts": [
+       "Dos incohérent avec l'avant : la vue dos est floue, aux teintes rosées/blanchâtres et sans rapport avec les écailles brunes nettes de la référence.",
+       "Vue dos : la queue paraît épaisse et fondue contre le corps, elle n'est pas lisible comme une longue queue écailleuse.",
+       "Vue dessus : le corps est une forme ovale écrasée, avec la queue réduite à un moignon relevé et la tête réduite à un museau étiré ; les proportions sont fausses.",
+       "Texture baveuse et étirée sur une grande partie du modèle (dos, dessus), écailles floues et délavées, couleurs pâles au lieu du brun.",
+       "La référence contient un sol, des cailloux, du sable et une ombre portée au lieu du sujet seul sur fond uni.",
+       "Un petit objet flottant (éclat de pierre ou de sable) est visible au sol devant le modèle dans les vues face, dos et profil.",
+       "Vue face : les yeux sont sombres et peu lisibles, les pattes sont petites et floues.",
+       "Vue profil : couleurs rosées et violacées éloignées des brunes de la référence, queue plus fine et plus pâle."
+      ],
+      "mineurs": [
+       "Un petit objet flottant (éclat de pierre ou de sable) est visible au sol devant le modèle dans les vues face, dos et profil.",
+       "Vue face : les yeux sont sombres et peu lisibles, les pattes sont petites et floues.",
+       "Vue profil : couleurs rosées et violacées éloignées des brunes de la référence, queue plus fine et plus pâle."
+      ],
+      "mesures": {
+       "triangles": 20000,
+       "bords_ouverts": 0,
+       "bords_longueur": 0.0
+      },
+      "controle": "vision (api)",
+      "essai": 2,
+      "modele": "hybride",
+      "chaine": "hybride (forme TripoSG + texture SPAR3D)",
+      "vues": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\3d_3\\miniature.png"
+     }
+    ],
+    "essai_garde": 1,
+    "refusee": "forme 3D refusée après 2 essais (Texture baveuse et floue sur tout le modèle 3D (face, dos, profil, dessus) : les écailles en tuiles brunes de la référence deviennent des plaques molles et floues. ; Couleurs incohérentes avec la référence : le modèle est rosé et beige pâle partout, alors que la référence est brun foncé avec des éca)",
+    "date": "2026-12-02_06-43-36",
+    "_origines": {
+     "modele.glb": "modele.glb",
+     "modele_dos.json": "modele_dos.json",
+     "miniature.png": "essais_3d\\essai_2\\vues\\miniature.png"
+    }
+   }
+  ],
+  "prompt": [
+   {
+    "prompt": "un pangolin couvert d'écailles brunes qui se chevauchent comme des tuiles, petite tête pointue, longue queue écailleuse, small, earth element: sandy brown accents (#C49A6C), rock shards and dust, full body standing on all four legs, three-quarter front view from slightly above, neutral calm pose, head turned slightly toward the viewer, legs, paws and tail entirely inside the frame, large expressive eyes with a clear iris and pupil and a small highlight, eyes sharply separated from the surrounding fur or skin, clean readable muzzle and nose, fur, feathers or scales with a clear pattern and exact color zones, clean dark claws or hooves, only one tail, anime JRPG 3D game asset render, soft toon cel-shading, fine clean outlines, saturated but soft colors, natural anime body proportions, clean flat color areas with crisp edges, simple soft shading, isolated on a plain pure white background, soft even diffuse light, the subject alone with empty space around it, stylized 3D game character render, sharp clean details",
+    "date": "2026-12-02_06-38-54",
+    "_origines": {}
+   }
+  ],
+  "image": [
+   {
+    "reference": "C:\\MyGame\\essais_ia\\nuit_3d\\atelier\\tout_en_un\\tout_2026-12-01_18-06-17\\versions\\image_1\\reference.png",
+    "modele": "qwen_precis",
+    "graine": 463003226,
+    "date": "2026-12-02_06-38-54_2",
+    "_origines": {
+     "reference.png": "reference.png"
+    }
+   }
+  ]
+ }
+}

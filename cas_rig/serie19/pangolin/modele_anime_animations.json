@@ -1,0 +1,230 @@
+{
+ "hauteur": 2.6767,
+ "sommets": 16676,
+ "repos_sol": -0.0007,
+ "animations": {
+  "Attack": {
+   "sol": 0.0197,
+   "queue": 0.0197,
+   "flotte": 0.0,
+   "decolle": 0.0054,
+   "etire": 0.0022,
+   "image_sol": 27,
+   "image_etire": 5
+  },
+  "Death": {
+   "sol": 0.0151,
+   "queue": 0.0151,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0035,
+   "image_sol": 7,
+   "image_etire": 11
+  },
+  "Eating": {
+   "sol": 0.015,
+   "queue": 0.015,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.004,
+   "image_sol": 9,
+   "image_etire": 9
+  },
+  "Gallop": {
+   "sol": 0.015,
+   "queue": 0.0365,
+   "flotte": 0.0,
+   "decolle": 0.0194,
+   "etire": 0.0053,
+   "image_sol": 11,
+   "image_etire": 7
+  },
+  "Gallop_Jump": {
+   "sol": 0.015,
+   "queue": 0.1029,
+   "flotte": 0.0,
+   "decolle": 0.1053,
+   "etire": 0.0101,
+   "image_sol": 3,
+   "image_etire": 6
+  },
+  "Idle": {
+   "sol": 0.0013,
+   "queue": 0.0013,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0,
+   "image_sol": 46,
+   "image_etire": 0
+  },
+  "Idle_2": {
+   "sol": 0.003,
+   "queue": 0.003,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0,
+   "image_sol": 46,
+   "image_etire": 0
+  },
+  "Idle_2_HeadLow": {
+   "sol": 0.015,
+   "queue": 0.015,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0005,
+   "image_sol": 41,
+   "image_etire": 41
+  },
+  "Idle_HitReact_Left": {
+   "sol": 0.0178,
+   "queue": 0.0178,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0004,
+   "image_sol": 5,
+   "image_etire": 5
+  },
+  "Idle_HitReact_Right": {
+   "sol": 0.0201,
+   "queue": 0.0201,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0004,
+   "image_sol": 5,
+   "image_etire": 5
+  },
+  "Jump_ToIdle": {
+   "sol": 0.015,
+   "queue": 0.102,
+   "flotte": 0.0,
+   "decolle": 0.0519,
+   "etire": 0.0096,
+   "image_sol": 23,
+   "image_etire": 9
+  },
+  "Walk": {
+   "sol": 0.0186,
+   "queue": 0.0186,
+   "flotte": 0.0,
+   "decolle": 0.0,
+   "etire": 0.0024,
+   "image_sol": 25,
+   "image_etire": 4
+  }
+ },
+ "reference": {
+  "hauteur": 2.6767,
+  "sommets": 3752,
+  "repos_sol": -0.0007,
+  "animations": {
+   "Attack": {
+    "sol": 0.0046,
+    "queue": 0.0046,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 27,
+    "image_etire": 0
+   },
+   "Death": {
+    "sol": 0.1076,
+    "queue": 0.1076,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 25,
+    "image_etire": 0
+   },
+   "Eating": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Gallop": {
+    "sol": 0.0208,
+    "queue": 0.0208,
+    "flotte": 0.0,
+    "decolle": 0.0351,
+    "etire": 0.0,
+    "image_sol": 9,
+    "image_etire": 0
+   },
+   "Gallop_Jump": {
+    "sol": 0.0357,
+    "queue": 0.0357,
+    "flotte": 0.0,
+    "decolle": 0.3441,
+    "etire": 0.0,
+    "image_sol": 3,
+    "image_etire": 0
+   },
+   "Idle": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_2_HeadLow": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Left": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Idle_HitReact_Right": {
+    "sol": 0.0,
+    "queue": 0.0,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 0,
+    "image_etire": 0
+   },
+   "Jump_ToIdle": {
+    "sol": 0.0243,
+    "queue": 0.0243,
+    "flotte": 0.0,
+    "decolle": 0.3398,
+    "etire": 0.0,
+    "image_sol": 27,
+    "image_etire": 0
+   },
+   "Walk": {
+    "sol": 0.0149,
+    "queue": 0.0149,
+    "flotte": 0.0,
+    "decolle": 0.0,
+    "etire": 0.0,
+    "image_sol": 11,
+    "image_etire": 0
+   }
+  }
+ }
+}
