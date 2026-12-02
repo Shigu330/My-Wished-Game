@@ -431,12 +431,137 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 		c.couleur = Elements.couleur(c.element_principal())
 		par_rangee[c.rangee].append(c)
 		combattants.append(c)
+	# P-148 : chaque corps est posé selon sa taille réelle (boîte englobante de son modèle), pour qu'aucun ne
+	# traverse un autre (avant : 2,4 m entre deux voisins et 2 m entre les rangées, quelle que soit la bête ;
+	# le loup de cendre était posé sur l'éclaireur). Les petits modèles gardent les places d'avant.
+	var tailles := {}
+	for rangee in par_rangee:
+		for c in par_rangee[rangee]:
+			_creer_visuel(c, Vector3(cote * 2.0, 0.0, 0.0))
+			tailles[c] = emprise(c.noeud)
+	var x_avant := cote * 2.0
+	var prof_avant := 0.0
+	for c in par_rangee.avant:
+		prof_avant = maxf(prof_avant, tailles[c].size.x / 2.0)
+	var prof_arriere := 0.0
+	for c in par_rangee.arriere:
+		prof_arriere = maxf(prof_arriere, tailles[c].size.x / 2.0)
+	var x_arriere := cote * maxf(4.0, 2.0 + prof_avant + prof_arriere + ECART_CORPS)
 	for rangee in par_rangee:
 		var groupe: Array = par_rangee[rangee]
-		var x := cote * (2.0 if rangee == "avant" else 4.0)
+		var x := x_avant if rangee == "avant" else x_arriere
+		# Largeurs le long de la rangée : au moins 2,4 m d'un centre à l'autre, plus si les corps sont larges.
+		var pas: Array = []
+		var total := 0.0
 		for i in groupe.size():
-			var z := (i - (groupe.size() - 1) / 2.0) * 2.4
-			_creer_visuel(groupe[i], Vector3(x, 0.0, z))
+			var largeur: float = (tailles[groupe[i]] as AABB).size.z
+			pas.append(largeur)
+		var centres: Array = [0.0]
+		for i in range(1, groupe.size()):
+			# La caméra regarde l'arène de biais (environ 30°) : un corps haut, plus près d'elle, cache celui de
+			# derrière s'ils sont trop proches ; l'écart grandit avec la hauteur du corps de devant.
+			var haut_devant: float = (tailles[groupe[i]] as AABB).size.y
+			var d := maxf(maxf(2.4, (float(pas[i - 1]) + float(pas[i])) / 2.0 + ECART_CORPS), HAUTEUR_VERS_ECART * haut_devant)
+			centres.append(float(centres[i - 1]) + d)
+		total = float(centres[-1]) if not centres.is_empty() else 0.0
+		for i in groupe.size():
+			var n: Node3D = groupe[i].noeud
+			if n:
+				n.position = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
+
+
+## Cadrage (P-148, suite) : la caméra du combat recule (dans son axe) et se centre sur les combattants jusqu'à
+## ce que chaque corps soit entièrement à l'écran et hors des panneaux de l'interface (bandeau du haut, menu,
+## équipe, fiches), en 16:9 comme en 16:10. Un petit combat garde le cadrage d'avant. Rend le recul appliqué (m).
+const CAMERA_DEFAUT := Vector3(1.0, 9.0, 15.0)
+const VISEE_DEFAUT := Vector3(1.0, 0.3, 0.0)
+
+
+func cadrer_camera() -> float:
+	if _camera == null:
+		return 0.0
+	# L'interface doit avoir pris sa taille (une image) avant qu'on mesure ses panneaux.
+	if is_inside_tree():
+		await get_tree().process_frame
+	var corps: Array = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	if corps.is_empty():
+		return 0.0
+	var mini := Vector2(INF, INF)
+	var maxi := Vector2(-INF, -INF)
+	for c in corps:
+		var p: Vector3 = (c.noeud as Node3D).global_position
+		mini = Vector2(minf(mini.x, p.x), minf(mini.y, p.z))
+		maxi = Vector2(maxf(maxi.x, p.x), maxf(maxi.y, p.z))
+	var visee := Vector3((mini.x + maxi.x) / 2.0, VISEE_DEFAUT.y, (mini.y + maxi.y) / 2.0)
+	# On garde la visée d'avant tant qu'elle suffit : seul le recul change, pas l'angle.
+	var dir := (CAMERA_DEFAUT - VISEE_DEFAUT).normalized()
+	var dist0 := (CAMERA_DEFAUT - VISEE_DEFAUT).length()
+	for k in 41:
+		var cible := VISEE_DEFAUT if k == 0 else visee
+		_camera.position = cible + dir * (dist0 + 0.5 * k)
+		_camera.look_at(cible)
+		if cadrage_libre(corps).is_empty():
+			return 0.5 * k
+	return 20.0
+
+
+## Les corps mal cadrés : hors de l'écran, ou sous un panneau de l'interface. [] si tout est bien vu.
+func cadrage_libre(corps: Array = []) -> Array:
+	if corps.is_empty():
+		corps = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	var ecran := get_viewport().get_visible_rect().grow(-2.0)
+	var panneaux: Array = []
+	for p in find_children("*", "PanelContainer", true, false):
+		var pc := p as PanelContainer
+		if pc.is_visible_in_tree() and pc.size.x > 40.0 and pc.size.y > 30.0 and pc != _fiche_panneau and pc != _apercu_panneau:
+			panneaux.append(pc.get_global_rect().grow(-2.0))
+	var mauvais: Array = []
+	for c in corps:
+		var r := rect_ecran(c.noeud)
+		if not ecran.encloses(r):
+			mauvais.append([c.nom, "hors de l'écran"])
+			continue
+		for pr in panneaux:
+			if (pr as Rect2).intersects(r):
+				mauvais.append([c.nom, "sous un panneau"])
+				break
+	return mauvais
+
+
+## Rectangle à l'écran d'un corps : les 8 coins de sa boîte englobante, projetés par la caméra du combat.
+func rect_ecran(n: Node3D) -> Rect2:
+	var b: AABB = emprise(n)
+	var r := Rect2()
+	for k in 8:
+		var p2: Vector2 = _camera.unproject_position(n.global_transform * b.get_endpoint(k))
+		r = Rect2(p2, Vector2.ZERO) if k == 0 else r.expand(p2)
+	return r
+
+
+## P-148 : espace laissé entre deux corps voisins (m), et écart minimal par mètre de hauteur du corps de devant
+## (vu de la caméra du combat, pour qu'il ne passe pas sur celui de derrière).
+const ECART_CORPS := 0.3
+const HAUTEUR_VERS_ECART := 1.8
+
+
+## Emprise au sol d'un combattant : boîte englobante de tous ses maillages, relative à sa position (taille
+## en x et z ; y ignoré). Les étiquettes et effets ne comptent pas.
+func emprise(n: Node3D) -> AABB:
+	var boite := AABB()
+	var premier := true
+	if n == null:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	var base := n.global_transform.affine_inverse()
+	for v in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := v as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var b: AABB = (base * mi.global_transform) * mi.get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	if premier:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	return boite
 
 
 func _creer_visuel(c, pos: Vector3) -> void:

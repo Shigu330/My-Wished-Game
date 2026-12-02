@@ -26,6 +26,7 @@ func _ready() -> void:
 	_creer_equipes()
 	_creer_interface()
 	_maj_interface()
+	cadrer_camera.call_deferred()
 	_boucle_combat()
 
 

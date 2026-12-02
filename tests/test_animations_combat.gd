@@ -108,5 +108,24 @@ func _derouler() -> void:
 		sauter("L'attaque suit l'arme de Kael")
 	arene.queue_free()
 	await process_frame
+	# P-147 (AU-13) : au repos (Idle), le héros se tient droit, tête relevée (avant : tête à 29° de la verticale).
+	var Pe = load("res://scripts/monde/personnages.gd")
+	var m: Node3D = Pe.creer(Pe.apparence_combattant("kael"), false, "kael")
+	var lecteur_m: AnimationPlayer = Pe.animations_de(m) if m else null
+	if m == null or lecteur_m == null or not lecteur_m.has_animation("Idle"):
+		sauter("Au repos, Kael se tient droit (buste et tête)")
+		if m:
+			m.free()
+	else:
+		root.add_child(m)
+		lecteur_m.play("Idle")
+		for i in 20:
+			await process_frame
+		var sq: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+		var mes: Dictionary = load("res://tests/outil_posture.gd").mesurer(sq)
+		verifier("Au repos, Kael se tient droit : buste à %s°, tête à %s° de la verticale (avant : 29°)" % [str(mes.buste), str(mes.tete)],
+			float(mes.buste) < 8.0 and float(mes.tete) < 18.0, str(mes))
+		m.queue_free()
+		await process_frame
 	print("\n%d tests, %d échec(s), %d sauté(s)." % [ok + echecs.size(), echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
