@@ -438,18 +438,37 @@ def faire(t, p):
     # celle qui ne fait que suivre une image (sujet neuf, « refaire l'image et la suite ») attend l'avis de jonathan.
     expres = bool(q.get("forcer_3d") or (reprise and "3d" in (q.get("etapes") or [])))
 
+    # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
+    # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
+    # une forme neuve attend l'avis de jonathan.
+    suite_expres = bool(reprise and ("3d" not in etapes or q.get("dos_seul")))
+
     def laisser(e):
-        """Pas de 3D sur une image refusée (P-128, P-129) : la brique, et celles bâties dessus, sont laissées telles
-        quelles (ni archivées ni refaites), et le sujet note ce qui attend l'avis de jonathan."""
+        """Pas de 3D sur une image refusée (P-128, P-129), ni de squelette ou de finition sur une forme 3D refusée
+        (P-129, étape 2b) : la brique, et celles bâties dessus, sont laissées telles quelles (ni archivées ni
+        refaites), et le sujet note ce qui attend l'avis de jonathan."""
         if e not in BRIQUES_3D:
             return False
         refus = (res["etapes"].get("image") or {}).get("refusee")
         attente = res.get("attente") or {}
-        if not ((e == "3d" and refus and not expres) or (e != "3d" and attente.get("demande") == t["id"])):
+        suivie = attente.get("demande") == t["id"]  # une brique d'avant est déjà laissée par cette demande
+        forme = res["etapes"].get("3d") or {}
+        refus_forme = e != "3d" and not suite_expres and not forme.get("perime") and forme.get("refusee")
+        if not ((e == "3d" and refus and not expres) or (e != "3d" and (suivie or refus_forme))):
             return False
-        ecrire(lambda r: r.update(attente={"demande": t["id"], "raison": refus or attente.get("raison"),
-                                           "briques": list(dict.fromkeys(attente.get("briques", []) + [e]))}))
+        raison = attente.get("raison") if suivie else (refus_forme or refus)
+        ecrire(lambda r: r.update(attente={"demande": t["id"], "raison": raison,
+                                           "briques": list(dict.fromkeys((attente.get("briques", []) if suivie else [])
+                                                                         + [e]))}))
         return True
+
+    def attente_faite(r, e):
+        """Une brique qui attendait l'avis de jonathan vient d'être faite : elle n'attend plus."""
+        attente = r.get("attente") or {}
+        if e in attente.get("briques", []):
+            attente["briques"] = [b for b in attente["briques"] if b != e]
+            if not attente["briques"]:
+                r.pop("attente", None)
 
     def oublier_attente(r):
         r.pop("attente", None)  # rien n'est rendu : `modifier_json` prendrait la valeur rendue pour le fichier entier
@@ -478,6 +497,7 @@ def faire(t, p):
             if not os.path.exists(ref):
                 raise RuntimeError("pas d'image de référence : lance d'abord la brique « Image de référence »")
             ancien = res["etapes"].get("3d") or {}
+            reglage_dos, sujet = q.get("dos") or plan.get("dos"), (plan.get("criteres") or {}).get("description", "")
             if q.get("dos_seul"):
                 # « Repeindre le dos » : la forme est gardée (pas de carte graphique), seul le dos est repris. Les
                 # refus (modèle existant, archivé, bâti sur l'ancienne image) sont faits à l'entrée de la reprise.
@@ -486,15 +506,28 @@ def faire(t, p):
                     # Un « modèle du moteur » resté d'une autre version de la brique (version remise en place) n'est
                     # pas celui de ce modèle : il ne doit pas reprendre sa place.
                     modele3d._effacer(glb[:-4] + "_avant_dos.glb")
+                # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant (processeur ; la carte est rendue).
+                # Le réglage de la demande (« Repeindre le dos » : toujours) vaut pour elle seule ; sinon celui du plan.
+                dos = modele3d.resume_dos(modele3d.peindre_dos(glb, modele3d.image_lue(d, ref), reglage_dos, sujet=sujet))
+                # La forme n'a pas changé : son jugement (essais, refus) reste celui de la brique.
+                fait(e, dict({k: ancien[k] for k in ("essais", "essai_garde", "refusee") if k in ancien},
+                             glb=glb, chaine=nom, modele=modele, dos=dos, alertes=dos["alertes"]))
             else:
-                modele = registre.verifier("modele3d", plan.get("modele_3d"))
-                glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
-            # Dos cohérent (P-125) : mesuré, repeint s'il jure avec l'avant (processeur ; la carte est rendue).
-            # Le réglage de la demande (« Repeindre le dos » : toujours) vaut pour elle seule ; sinon celui du plan.
-            dos = modele3d.resume_dos(modele3d.peindre_dos(
-                glb, modele3d.image_lue(d, ref), q.get("dos") or plan.get("dos"),
-                sujet=(plan.get("criteres") or {}).get("description", "")))
-            fait(e, {"glb": glb, "chaine": nom, "modele": modele, "dos": dos, "alertes": dos["alertes"]})
+                # La forme est jugée avant que rien ne se bâtisse dessus (P-129, étape 2b) : mauvaise, elle est
+                # refaite avec un autre moteur 3D ; le meilleur essai est gardé.
+                def fabriquer(modele):
+                    glb, nom = modele3d.forme(registre.entree(modele)["moteur"], ref, d)
+                    return glb, nom, modele3d.resume_dos(modele3d.peindre_dos(glb, modele3d.image_lue(d, ref),
+                                                                              reglage_dos, sujet=sujet))
+
+                def vues(glb, dossier):
+                    modele3d.miniature(glb, dossier, modele3d.avant_du_dos(glb))
+                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
+                rang = etapes.index(e)
+                fait(e, boucle.forme_3d(
+                    boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), plan.get("boucle") is not False),
+                    fabriquer, vues, modele3d.fichiers_de_la_forme, d, p, f"3d:{ident}#forme", sujet, t["id"],
+                    annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1))))
             ecrire(oublier_attente)
         elif e == "parties":
             fait(e, modele3d.decouper(res["etapes"]["3d"]["glb"], d, plan, ref))
@@ -561,6 +594,8 @@ def faire(t, p):
             fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})
         elif e == "carte":
             fait(e, _carte(plan, ident))
+        if e in BRIQUES_3D:
+            ecrire(lambda r: attente_faite(r, e))
         return True
 
     try:
@@ -588,6 +623,7 @@ def faire(t, p):
     if glb and os.path.exists(glb):
         # Sans squelette, le modèle garde le sens que le moteur 3D lui a donné : les vues de contrôle le suivent.
         avant = None if est_anime(res["etapes"]) else modele3d.avant_du_dos(res["etapes"].get("3d", {}).get("glb") or "")
+        forme = res["etapes"].get("3d") or {}
         mini = modele3d.miniature(glb, os.path.join(d, "vues"), avant)
         c = plan["criteres"]
         modele3d.au_catalogue(p, ident, glb, {"categorie": plan.get("categorie"), "hauteur": plan.get("hauteur", 1.0),
@@ -595,7 +631,9 @@ def faire(t, p):
                                               "prompt_brut": res["etapes"].get("prompt", {}).get("prompt", ""),
                                               "squelette": plan.get("squelette", ""), "graine": graine},
                               res["etapes"].get("3d", {}).get("chaine", "") + " (Tout-en-un)",
-                              plan.get("modele_3d"), est_anime(res["etapes"]), ref, avant=avant, tout_en_un=fichier)
+                              # le moteur du sujet, ou celui de l'essai gardé quand la boucle en a pris un autre
+                              forme.get("modele") if (forme.get("essai_garde") or 1) > 1 else plan.get("modele_3d"),
+                              est_anime(res["etapes"]), ref, avant=avant, tout_en_un=fichier)
         ecrire(lambda r: r.update(miniature=mini))
     elif os.path.exists(ref):
         # Pas (encore) de modèle : le sujet est quand même dans la Galerie, avec son image et la raison.
@@ -615,8 +653,15 @@ def faire(t, p):
     refus = (res["etapes"].get("image") or {}).get("refusee")
     if refus:
         alertes.append(refus + (" : la 3D n'a pas été lancée (regarde l'image : « Refaire l'image », ou « Lancer la 3D "
-                                "quand même »)" if attente else " : la 3D a été faite quand même, à ta demande"
+                                "quand même »)" if "3d" in laissees else " : la 3D a été faite quand même, à ta demande"
                                 if "3d" in etapes else ""))
+    forme = res["etapes"].get("3d") or {}
+    if forme.get("refusee") and not forme.get("perime"):
+        suite = [NOMS_ETAPES[e].lower() for e in ("parties", "squelette", "finition") if e in laissees]
+        alertes.append(forme["refusee"] + (f" : la suite ({', '.join(suite)}) n'a pas été lancée (regarde le modèle : "
+                                           "« Refaire la 3D », ou « Lancer la suite quand même »)" if suite else
+                                           " : la suite a été faite quand même, à ta demande"
+                                           if set(etapes) & {"parties", "squelette", "finition"} else ""))
     for e in ("3d", "parties", "squelette"):
         brique = res["etapes"].get(e) or {}
         if not brique.get("perime"):

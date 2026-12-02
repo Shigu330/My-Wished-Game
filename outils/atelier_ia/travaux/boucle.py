@@ -1,4 +1,4 @@
-"""Boucle « contrôler, corriger, recontrôler » (SUIVI P-129), première étape : l'image de référence d'un sujet.
+"""Boucle « contrôler, corriger, recontrôler » (SUIVI P-129) : l'image de référence d'un sujet, puis sa forme 3D.
 
 Demande de jonathan (01/12) : « on se sert bien des découpages et des contrôles auto pour revoir l'image et la 3D
 avant de dire que c'est fini ? ». Avant, le contrôle signalait sans rien corriger. Ici, l'image de référence d'un
@@ -10,17 +10,25 @@ Si elle a un défaut bloquant (ou une note trop basse), une nouvelle image est f
 essais au plus. Le meilleur essai est gardé, tous restent visibles (page du sujet, Galerie). Une image encore
 refusée après les essais ne part pas en 3D toute seule : c'est à jonathan de le dire.
 
+Deuxième étape, la forme 3D (`forme_3d`) : elle est regardée AVANT le squelette et la finition, sans IA (modèle vide,
+trous, dos mesuré par la brique) puis par le contrôle par vision sur ses quatre vues, à côté de l'image de référence.
+Les moteurs 3D n'ont pas de graine : une forme refusée est refaite avec un AUTRE moteur installé, deux essais au plus.
+Le meilleur essai reprend sa place, tous gardent leurs vues (`essais_3d\\`). Sur une forme encore refusée, le
+squelette et la finition ne partent pas tout seuls.
+
 Le contrôle ne valide rien : seul jonathan valide, depuis la Galerie."""
 import os
 import shutil
 
-from noyau import controle, vision
+from noyau import controle, registre, vision
 from noyau.config import C
+from noyau.outils import Annule, Interrompu
 
 ESSAIS_MAX = max(1, int(C.get("boucle_essais", 3)))
 NOTE_MIN = int(C.get("boucle_note_min", 6))  # sous cette note du contrôle par vision, l'image est refaite
 # … sauf si le contrôle n'a trouvé que des défauts mineurs : alors la note peut descendre jusqu'ici.
 NOTE_MIN_MINEUR = int(C.get("boucle_note_min_mineur", 4))
+ESSAIS_3D_MAX = max(1, int(C.get("boucle_essais_3d", 2)))  # formes 3D essayées, chacune avec un autre moteur
 
 # Défauts bloquants et défauts mineurs (demande du fil du PC après V54, 01/12 : la boucle refusait 10 images sur 10
 # pour des ailes ouvertes au lieu de repliées ou une ombre légère, alors que 8 étaient bonnes pour la 3D). Le
@@ -39,7 +47,18 @@ MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol "
                   "pas le sujet", "n'est pas un", "au lieu d'un")
 
 
-def gravite(defaut):
+# La même consigne pour la forme 3D, regardée sur ses vues à côté de l'image de référence.
+GRAVITE_3D = (
+    "Compare le modèle 3D à l'image de référence. Commence chaque défaut par [BLOQUANT] ou par [MINEUR]. [BLOQUANT] : "
+    "ce qui rend ce modèle inutilisable (ce n'est pas le sujet de l'image de référence ; membre, tête, aile ou queue "
+    "en trop, en moins ou fondu dans un autre ; forme écrasée, plate ou creuse ; trou visible ; dos incohérent avec "
+    "l'avant ; texture baveuse ou étirée sur une grande partie du modèle). [MINEUR] : tout le reste (petit détail de "
+    "forme ou de couleur, léger flou, pose).")
+MOTS_BLOQUANTS_3D = MOTS_BLOQUANTS + ("trou", "écras", "ecras", "aplati", "creuse", "incohérent", "incoherent",
+                                      "baveu", "étirée", "etiree")
+
+
+def gravite(defaut, mots=MOTS_BLOQUANTS):
     """(gravité, texte sans marque) d'un défaut du contrôle par vision : « bloquant », « mineur » ou « inconnu »
     (ni marque ni mot connu : c'est la note qui tranche, comme avant)."""
     texte = str(defaut).strip()
@@ -47,7 +66,27 @@ def gravite(defaut):
         if texte.upper().startswith(marque):
             return nom, texte[len(marque):].lstrip(" :-·")
     bas = texte.lower() + " "
-    return ("bloquant" if any(m in bas for m in MOTS_BLOQUANTS) else "inconnu"), texte
+    return ("bloquant" if any(m in bas for m in mots) else "inconnu"), texte
+
+
+def _verdict(v, mots=MOTS_BLOQUANTS):
+    """Ce que la boucle retient d'un verdict du contrôle par vision : (bon, note, bloquants, inconnus, mineurs).
+    Un défaut bloquant refuse ; des défauts mineurs seuls passent avec une note d'au moins NOTE_MIN_MINEUR, même si
+    le contrôleur a dit « pas ok » ; sinon son verdict et sa note (NOTE_MIN) tranchent. Pas regardé : bon."""
+    if not v.get("fait"):
+        return True, None, [], [], []
+    note = v.get("note")
+    classes = [gravite(d, mots) for d in (v.get("defauts") or [])]
+    bloquants = [d for g, d in classes if g == "bloquant"]
+    inconnus = [d for g, d in classes if g == "inconnu"]
+    mineurs = [d for g, d in classes if g == "mineur"]
+    if bloquants:
+        bon = False
+    elif inconnus or not mineurs:
+        bon = v.get("ok") is not False and (note is None or note >= NOTE_MIN)
+    else:
+        bon = note is None or note >= NOTE_MIN_MINEUR
+    return bon, note, bloquants, inconnus, mineurs
 
 # Défaut trouvé (mots français du contrôle) -> consigne ajoutée au prompt de l'essai suivant. Les consignes sont des
 # blocs fixes, comme le reste des prompts de l'Atelier : jamais le texte libre du contrôleur.
@@ -99,19 +138,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
         v = vision.controler(p, cle, [image], description, contexte, demande, reglage, force=True,
                              direct=_local_direct)
     vu = bool(v.get("fait"))
-    note = v.get("note") if vu else None
-    classes = [gravite(d) for d in (v.get("defauts") or [])] if vu else []
-    bloquants = [d for g, d in classes if g == "bloquant"]
-    inconnus = [d for g, d in classes if g == "inconnu"]
-    mineurs = [d for g, d in classes if g == "mineur"]
-    if not vu:
-        bon = True
-    elif bloquants:
-        bon = False
-    elif inconnus or not mineurs:  # pas classé, ou aucun défaut : le verdict et la note du contrôleur, comme avant
-        bon = v.get("ok") is not False and (note is None or note >= NOTE_MIN)
-    else:  # seulement des défauts mineurs : ils n'empêchent pas la 3D, même si le contrôleur a dit « pas ok »
-        bon = note is None or note >= NOTE_MIN_MINEUR
+    bon, note, bloquants, inconnus, mineurs = _verdict(v)
     return {"ok": bool(b["ok"] and bon), "bords_ok": bool(b["ok"]), "bords": b["mesures"], "note": note,
             "defauts": list(b["alertes"]) + bloquants + inconnus + mineurs, "mineurs": mineurs,
             "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
@@ -158,6 +185,133 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
     return fiche
 
 
+# ------------------------------------------------------------------ la forme 3D (P-129, étape 2b)
+def moteurs_3d(choisi, boucle=True):
+    """Les modèles 3D à essayer, dans l'ordre : celui du sujet, puis les autres modèles installés qui tiennent sur la
+    carte (réglage `boucle_moteurs_3d` : leur ordre ; sinon celui du registre), ESSAIS_3D_MAX en tout."""
+    autres = []
+    for k in list(C.get("boucle_moteurs_3d") or []) + list(registre.du_type("modele3d", True)):
+        try:
+            if k != choisi and k not in autres and registre.verifier("modele3d", k) == k:
+                autres.append(k)
+        except ValueError:  # inconnu, pas installé ou trop gros pour la carte
+            continue
+    return ([choisi] + autres)[:ESSAIS_3D_MAX if boucle else 1]
+
+
+def juger_forme(p, cle, glb, images, dos, description, essai, maxi, demande=""):
+    """Un essai de forme 3D : mesures sans IA (modèle vide ou troué), dos mesuré par la brique, puis contrôle par
+    vision de `images` (l'image de référence puis les vues du modèle ; rien si le contrôle est désactivé ou si les
+    vues manquent). Rend la fiche de l'essai : {ok, refuse, note, defauts, mineurs, controle, mesures}.
+    `refuse` : modèle vide ou troué, défaut bloquant, ou note trop basse : rien ne se bâtit tout seul dessus.
+    `ok` : ni refusé, ni dos à revoir (un dos qui jure fait essayer un autre moteur, sans rien bloquer)."""
+    m = controle.modele_avec_trous(glb)
+    a_revoir = list((dos or {}).get("alertes") or [])
+    noms = ", ".join(os.path.splitext(os.path.basename(f))[0] for f in images)
+    contexte = ("Résultat de l'Atelier IA : forme 3D d'un sujet, avant son squelette et sa finition "
+                f"(essai {essai} sur {maxi}). Images montrées : {noms}. La première est l'image de référence, les "
+                "autres sont des vues du modèle 3D fait depuis elle. " + GRAVITE_3D + vision.consigne_dos(noms) + " "
+                + vision.regles_du_projet(p, "tout_en_un", images)).strip()
+    reglage = vision.reglages()["controle"]
+    if reglage == "desactive":
+        v = {"fait": False, "raison": "contrôle par vision désactivé dans les réglages"}
+    elif len(images) < 2:
+        v = {"fait": False, "raison": "vues du modèle non rendues"}
+    else:
+        v = vision.controler(p, cle, images, description, contexte, demande, reglage, force=True,
+                             direct=_local_direct)
+    vu = bool(v.get("fait"))
+    bon, note, bloquants, inconnus, mineurs = _verdict(v, MOTS_BLOQUANTS_3D)
+    refuse = bool(m["alertes"]) or not bon
+    return {"ok": not refuse and not a_revoir, "refuse": refuse, "note": note,
+            "defauts": list(m["alertes"]) + bloquants + inconnus + a_revoir + mineurs, "mineurs": mineurs,
+            "mesures": {k: m["mesures"].get(k) for k in ("triangles", "bords_ouverts", "bords_longueur")},
+            "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
+                         else "mesures seulement : " + str(v.get("raison") or "vision indisponible"))}
+
+
+def _rang_forme(essai):
+    """Le meilleur essai de forme : accepté, puis pas refusé, puis la meilleure note ; à égalité, le premier (le
+    moteur choisi pour le sujet). Un essai en panne passe après tous les autres."""
+    return ("erreur" not in essai, essai.get("ok", False), not essai.get("refuse", True),
+            essai["note"] if essai.get("note") is not None else NOTE_MIN, -essai["essai"])
+
+
+def _copier(fichiers, de, vers):
+    """Copie ceux de `fichiers` (chemins sous `de`) qui existent sous `vers`, au même endroit relatif. Rend ces
+    endroits relatifs."""
+    faits = []
+    for f in fichiers:
+        if os.path.isfile(f):
+            faits.append(os.path.relpath(f, de))
+            dst = os.path.join(vers, faits[-1])
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(f, dst)
+    return faits
+
+
+def forme_3d(moteurs, fabriquer, vues, fichiers, dossier, p, cle, description, demande="", annoncer=None):
+    """Fabrique la forme 3D d'un sujet avec la boucle. `moteurs` : les modèles 3D à essayer, dans l'ordre (voir
+    moteurs_3d). `fabriquer(modele)` rend (glb, nom de la chaîne, résumé du dos) : le modèle est en place sous `glb`.
+    `vues(glb, dossier_des_vues)` rend les images à montrer au contrôle (l'image de référence puis les vues).
+    `fichiers(glb)` : tout ce qu'un essai pose dans `dossier` et que la suite relira (modèle, restes du dos, image
+    lue par le moteur) ; ils sont gardés dans `essais_3d\\essai_<n>\\` dès qu'un autre essai est lancé, et ceux du
+    meilleur essai reprennent leur place à la fin.
+    Rend la fiche de la brique : {glb, chaine, modele, dos, alertes, essais, essai_garde, refusee (si la forme gardée est
+    refusée)} ; « garde » est déjà pris, sur cette brique, par les sujets bâtis sur un modèle existant. Le premier
+    essai en panne fait échouer la brique, comme avant ; un essai suivant en panne est noté,
+    et le meilleur des précédents est gardé."""
+    d = os.path.join(dossier, "essais_3d")
+    shutil.rmtree(d, ignore_errors=True)
+    essais, faits, ranges, en_place = [], {}, {}, None
+
+    def ranger():
+        """L'essai en place est mis de côté (une fois) : un autre essai, ou le meilleur, va prendre sa place."""
+        if en_place is not None and en_place not in ranges:
+            ranges[en_place] = _copier(fichiers(faits[en_place][0]), dossier, os.path.join(d, f"essai_{en_place}"))
+
+    for n, modele in enumerate(moteurs, 1):
+        ranger()
+        if annoncer:
+            annoncer(f"essai {n} sur {len(moteurs)} ({registre.entree(modele).get('nom') or modele})"
+                     + (", avec un autre moteur" if essais else ""))
+        en_place_avant, en_place = en_place, None  # le moteur efface le modèle en place dès qu'il a la carte
+        try:
+            glb, chaine, dos = fabriquer(modele)
+        except (Annule, Interrompu):
+            raise
+        except Exception as e:
+            if en_place_avant is None and not faits:
+                raise
+            essais.append({"essai": n, "modele": modele, "ok": False, "refuse": True, "note": None, "mineurs": [],
+                           "erreur": f"{type(e).__name__} : {e}"[:300], "defauts": [], "controle": "essai en panne"})
+            continue
+        faits[n], en_place = (glb, chaine, dos), n
+        d_vues = os.path.join(d, f"essai_{n}", "vues")
+        images = [f for f in vues(glb, d_vues) if f and os.path.isfile(f)]
+        planche = os.path.join(d_vues, "miniature.png")
+        essais.append(dict(juger_forme(p, cle, glb, images, dos, description, n, len(moteurs), demande), essai=n,
+                           modele=modele, chaine=chaine, vues=planche if os.path.isfile(planche) else ""))
+        if essais[-1]["ok"]:
+            break
+    garde = max(essais, key=_rang_forme)
+    if garde["essai"] != en_place:  # le meilleur n'est pas le dernier fabriqué : ses fichiers reprennent leur place
+        ranger()
+        for f in fichiers(faits[garde["essai"]][0]):
+            if os.path.isfile(f):
+                os.remove(f)
+        garde_d = os.path.join(d, f"essai_{garde['essai']}")
+        _copier([os.path.join(garde_d, r) for r in ranges[garde["essai"]]], garde_d, dossier)
+    glb, chaine, dos = faits[garde["essai"]]
+    fiche = {"glb": glb, "chaine": chaine, "modele": garde["modele"], "dos": dos,
+             "alertes": list((dos or {}).get("alertes") or []), "essais": essais, "essai_garde": garde["essai"]}
+    if garde["refuse"]:
+        graves = [x for x in garde["defauts"] if x not in garde["mineurs"]]
+        fiche["refusee"] = (f"forme 3D refusée après {len(essais)} essai{'s' if len(essais) > 1 else ''} ("
+                            + ((" ; ".join(graves or garde["defauts"]) or f"note {garde['note']}/10")[:300]) + ")")
+    return fiche
+
+
 def resume(brique):
     """Une ligne pour la Galerie : « Image : 3 essais (4/10, bords, 8/10), essai 3 gardé »."""
     essais = (brique or {}).get("essais") or []
@@ -169,3 +323,24 @@ def resume(brique):
     if len(essais) > 1:
         texte += f", essai {brique.get('garde')} gardé"
     return texte + (" · refusée" if brique.get("refusee") else "")
+
+
+def resume_forme(brique):
+    """La même ligne pour la forme 3D, seulement quand il y a quelque chose à dire (plusieurs essais, ou forme
+    refusée) : « 3D : 2 essais (SPAR3D 3/10, Hybride 8/10), essai 2 gardé »."""
+    essais = (brique or {}).get("essais") or []
+    if not essais or (len(essais) == 1 and not brique.get("refusee")):
+        return ""
+    def un(e):
+        nom = str((registre.tous().get(e.get("modele")) or {}).get("nom") or e.get("modele") or "?").split(" (")[0]
+        return nom + " " + ("en panne" if e.get("erreur") else f"{e['note']}/10" if e.get("note") is not None
+                            else "refusé" if e.get("refuse") else "non noté")
+    texte = f"3D : {len(essais)} essai{'s' if len(essais) > 1 else ''} ({', '.join(un(e) for e in essais)})"
+    if len(essais) > 1:
+        texte += f", essai {brique.get('essai_garde')} gardé"
+    return texte + (" · refusée" if brique.get("refusee") else "")
+
+
+def resume_sujet(etapes):
+    """La ligne de la Galerie pour un sujet : l'image, puis la forme 3D si elle a été reprise ou refusée."""
+    return " · ".join(x for x in (resume(etapes.get("image")), resume_forme(etapes.get("3d"))) if x)

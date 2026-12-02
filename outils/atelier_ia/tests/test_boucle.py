@@ -305,3 +305,199 @@ def test_un_modele_perime_n_est_pas_recontrole(tmp_path):
                                                                "version de « image » : à refaire"}}}), encoding="utf-8")
     assert vision.modele_perime(r) and vision.cibles("tout_en_un", r) == []
     assert not vision.modele_perime({"cle": "3d:autre", "resultat": str(d / "absent.json")})
+
+
+# ------------------------------------------------------------------ P-129 étape 2b : la forme 3D
+def glb_troue(fichier, n=16):
+    """Un .glb de `n` triangles qui ne se touchent pas : tous leurs bords sont ouverts."""
+    import struct
+    pts = [p for k in range(n) for p in ((0.0, 0.1 * k, 0.0), (1.0, 0.1 * k, 0.0), (0.5, 0.1 * k, 1.0))]
+    blob = b"".join(struct.pack("<3f", *p) for p in pts)
+    g = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "mode": 4}]}],
+         "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(pts), "type": "VEC3",
+                        "min": [0, 0, 0], "max": [1, 1, 1]}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(blob)}], "buffers": [{"byteLength": len(blob)}]}
+    j = json.dumps(g).encode()
+    j += b" " * (-len(j) % 4)
+    with open(fichier, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(blob)) + struct.pack("<II", len(j), 0x4E4F534A) + j
+                + struct.pack("<II", len(blob), 0x004E4942) + blob)
+    return str(fichier)
+
+
+def test_une_forme_est_jugee_sans_ia_et_le_meilleur_essai_reprend_sa_place(tmp_path, monkeypatch):
+    """Sans contrôle par vision : un modèle troué est refusé, un dos qui jure fait essayer un autre moteur sans rien
+    bloquer. Le meilleur essai reprend sa place avec ses fichiers, même quand l'essai suivant est tombé en panne."""
+    from noyau import simulation, vision
+    monkeypatch.setattr(vision, "reglages", lambda: {"controle": "desactive", "prompts": "desactive"})
+    assert boucle.gravite("trou visible sous le ventre")[0] == "inconnu", "pour une image, ce mot ne dit rien"
+    assert boucle.gravite("trou visible sous le ventre", boucle.MOTS_BLOQUANTS_3D)[0] == "bloquant"
+    assert boucle.gravite("[MINEUR] dos incohérent avec l'avant", boucle.MOTS_BLOQUANTS_3D)[0] == "mineur"
+    assert boucle.moteurs_3d("spar3d") == ["spar3d", "hybride"] and boucle.moteurs_3d("spar3d", False) == ["spar3d"]
+    assert boucle.moteurs_3d("triposg") == ["triposg", "spar3d"], "le modèle recommandé est le premier secours"
+    plein = str(tmp_path / "plein.glb")
+    simulation.ecrire_glb(plein)
+    troue = glb_troue(tmp_path / "troue.glb")
+    jure = {"alertes": ["dos : repeint, mais il jure encore avec l'avant (dos délavé)"]}
+    f = boucle.juger_forme(None, "3d:x#forme", troue, [], {}, "un cerf", 1, 2)
+    assert f["refuse"] and not f["ok"] and f["defauts"][0].startswith("modèle troué") and f["note"] is None
+    assert f["controle"].startswith("mesures seulement : contrôle par vision désactivé")
+    f = boucle.juger_forme(None, "3d:x#forme", plein, [], jure, "un cerf", 1, 2)
+    assert not f["refuse"] and not f["ok"] and f["defauts"] == jure["alertes"], "à revoir, pas refusé"
+    f = boucle.juger_forme(None, "3d:x#forme", plein, [], {"alertes": []}, "un cerf", 1, 2)
+    assert f["ok"] and not f["refuse"] and f["defauts"] == [] and f["mesures"]["bords_ouverts"] == 0
+
+    def essayer(nom, plan):
+        """`plan` : par moteur, « plein », « troue », « jure » ou « panne ». Rend (fiche, dossier du sujet)."""
+        d = tmp_path / nom
+        d.mkdir()
+        glb = str(d / "modele.glb")
+        fichiers = lambda g: [g, g[:-4] + "_dos.json", str(d / "spar3d" / "0" / "input.png")]
+
+        def fabriquer(modele):
+            for x in fichiers(glb):  # comme le vrai moteur : l'ancien modèle part d'abord
+                if os.path.isfile(x):
+                    os.remove(x)
+            if plan[modele] == "panne":
+                raise RuntimeError("moteur en panne")
+            (glb_troue if plan[modele] == "troue" else simulation.ecrire_glb)(glb)
+            with open(glb, "ab") as fl:
+                fl.write(modele.encode())
+            with open(glb[:-4] + "_dos.json", "w", encoding="utf-8") as fl:
+                fl.write(json.dumps({"moteur": modele}))
+            if modele == "spar3d":
+                os.makedirs(d / "spar3d" / "0", exist_ok=True)
+                (d / "spar3d" / "0" / "input.png").write_bytes(b"image lue par spar3d")
+            return glb, "chaîne " + modele, (jure if plan[modele] == "jure" else {"alertes": []})
+        fiche = boucle.forme_3d(list(plan), fabriquer, lambda g, dv: [], fichiers, str(d), None, "3d:x#forme", "un cerf")
+        return fiche, d
+    # Le premier est troué, le deuxième est bon : le deuxième reste en place, le premier est gardé à côté.
+    fiche, d = essayer("a", {"spar3d": "troue", "hybride": "plein"})
+    assert fiche["essai_garde"] == 2 and fiche["modele"] == "hybride" and "refusee" not in fiche
+    assert [(e["ok"], e["refuse"]) for e in fiche["essais"]] == [(False, True), (True, False)]
+    assert octets(fiche["glb"]).endswith(b"hybride") and octets(d / "essais_3d" / "essai_1" / "modele.glb").endswith(b"spar3d")
+    assert not (d / "spar3d" / "0" / "input.png").exists(), "l'image lue par l'autre moteur n'est pas celle de ce modèle"
+    # Le premier a un dos qui jure, le deuxième est troué : le premier reprend sa place, avec tous ses fichiers.
+    fiche, d = essayer("b", {"spar3d": "jure", "hybride": "troue"})
+    assert fiche["essai_garde"] == 1 and fiche["modele"] == "spar3d" and "refusee" not in fiche and fiche["alertes"] == jure["alertes"]
+    assert octets(fiche["glb"]).endswith(b"spar3d") and json.loads(octets(d / "modele_dos.json"))["moteur"] == "spar3d"
+    assert octets(d / "spar3d" / "0" / "input.png") == b"image lue par spar3d"
+    assert octets(d / "essais_3d" / "essai_2" / "modele.glb").endswith(b"hybride"), "l'essai écarté reste visible"
+    # Le deuxième moteur tombe en panne : l'essai est noté, le premier reprend sa place.
+    fiche, d = essayer("c", {"spar3d": "jure", "hybride": "panne"})
+    assert fiche["essai_garde"] == 1 and fiche["essais"][1]["erreur"] == "RuntimeError : moteur en panne"
+    assert octets(fiche["glb"]).endswith(b"spar3d") and (d / "modele_dos.json").exists()
+    # Les deux sont troués : le premier est gardé, et la forme est refusée.
+    fiche, d = essayer("d", {"spar3d": "troue", "hybride": "troue"})
+    assert fiche["essai_garde"] == 1 and fiche["refusee"].startswith("forme 3D refusée après 2 essais (modèle troué")
+    assert octets(fiche["glb"]).endswith(b"spar3d")
+    assert boucle.resume_forme(fiche) == "3D : 2 essais (SPAR3D refusé, Hybride refusé), essai 1 gardé · refusée"
+    # Le premier moteur en panne : la brique échoue, comme avant.
+    with pytest.raises(RuntimeError, match="moteur en panne"):
+        essayer("e", {"spar3d": "panne", "hybride": "plein"})
+    # Un seul essai accepté : rien à dire dans la Galerie.
+    fiche, d = essayer("f", {"spar3d": "plein"})
+    assert fiche["essai_garde"] == 1 and len(fiche["essais"]) == 1 and boucle.resume_forme(fiche) == ""
+    assert not (d / "essais_3d" / "essai_1" / "modele.glb").exists(), "un essai seul n'est pas copié pour rien"
+
+
+def test_une_forme_ratee_est_refaite_avec_un_autre_moteur(atelier_neuf):
+    """Le « fait quand » de P-129 : l'image puis la forme ont un défaut, chacune est reprise toute seule, le meilleur
+    essai est gardé et l'historique se voit sur la page du sujet et dans la Galerie."""
+    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
+    t = s.reussir("tout_en_un", **PAGE,
+                  criteres=dict(NAIN, description="un cerf, cadre simulé, forme simulée ratée jusqu'à l'essai 1"))
+    sj = sujet_de(t)
+    img, forme = sj["etapes"]["image"], sj["etapes"]["3d"]
+    assert len(img["essais"]) == 2 and img["garde"] == 2, "l'image a été reprise"
+    e1, e2 = forme["essais"]
+    assert (e1["ok"], e1["refuse"], e1["note"], e1["modele"]) == (False, True, 3, "spar3d")
+    assert (e2["ok"], e2["refuse"], e2["note"], e2["modele"]) == (True, False, 8, "hybride")
+    assert e1["defauts"][0].startswith("pattes arrière fondues") and e1["mineurs"] == ["texture un peu floue sur le flanc"]
+    assert all(e["controle"] == "vision (local)" and os.path.isfile(e["vues"]) for e in forme["essais"])
+    assert forme["essai_garde"] == 2 and forme["modele"] == "hybride" and forme["chaine"] == "simulation (hybride)"
+    assert "refusee" not in forme and "attente" not in sj
+    d = os.path.dirname(forme["glb"])
+    assert octets(forme["glb"]) != octets(os.path.join(d, "essais_3d", "essai_1", "modele.glb"))
+    assert {"squelette", "finition"} <= set(sj["etapes"]) and t["resultat"]["alertes"] == []
+    e = element(s, t["resultat"]["cle"])
+    assert e["essais"] == ("Image : 2 essais (bords, 8/10), essai 2 gardé · "
+                           "3D : 2 essais (SPAR3D 3/10, Hybride 8/10), essai 2 gardé")
+    assert e["chaine"] == "hybride", "la Galerie dit le moteur de l'essai gardé"
+    page = s.page(f"/tout_en_un/{sj['ident']}?projet=pacte_de_cendre")
+    assert "Contrôle automatique de la forme" in page and "essais_3d/essai_1/vues/miniature.png" in page
+    assert s.appel("GET", "/api/reglages")["credits"]["usages"]["controle"]["appels"] == 0, "aucun appel payé"
+
+
+def test_une_forme_refusee_n_a_pas_de_squelette_toute_seule(atelier_neuf):
+    """La forme reste ratée avec les deux moteurs : la boucle s'arrête, garde le premier essai (celui du moteur du
+    sujet), et le squelette et la finition attendent. Ils partent quand on les demande en toutes lettres."""
+    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
+    t = s.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un sanglier, forme simulée ratée"))
+    assert t["etat"] == "fini", t.get("message")
+    sj = sujet_de(t)
+    forme = sj["etapes"]["3d"]
+    assert [(e["ok"], e["refuse"], e["note"]) for e in forme["essais"]] == [(False, True, 3)] * 2 and forme["essai_garde"] == 1
+    assert forme["refusee"].startswith("forme 3D refusée après 2 essais (pattes arrière fondues")
+    assert "texture un peu floue" not in forme["refusee"], "un défaut mineur n'est pas la raison du refus"
+    d = os.path.dirname(forme["glb"])
+    assert forme["chaine"] == "simulation (spar3d)" and forme["modele"] == "spar3d"
+    assert octets(forme["glb"]) == octets(os.path.join(d, "essais_3d", "essai_1", "modele.glb")), "le premier essai a repris sa place"
+    assert octets(forme["glb"]) != octets(os.path.join(d, "essais_3d", "essai_2", "modele.glb"))
+    assert not {"squelette", "finition"} & set(sj["etapes"]) and {"sons", "icone", "carte"} <= set(sj["etapes"])
+    assert sj["attente"] == {"demande": t["id"], "raison": forme["refusee"], "briques": ["squelette", "finition"]}
+    alerte, = t["resultat"]["alertes"]
+    assert alerte.startswith("forme 3D refusée après 2 essais") and "n'a pas été lancée" in alerte and not t["controle"]["ok"]
+    e = element(s, t["resultat"]["cle"])
+    assert e["glb"] and e["essais"] == "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 3/10, Hybride 3/10), essai 1 gardé · refusée"
+    page = s.page(f"/tout_en_un/{sj['ident']}?projet=pacte_de_cendre")
+    assert "Lancer la suite quand même" in page and "forme 3D refusée" in page
+    # « Lancer la suite quand même » : le squelette et la finition partent, l'alerte reste sur la demande.
+    t2 = s.demander("tout_en_un", **PAGE, reprendre=sj["ident"], etapes=["squelette"])
+    assert t2["etat"] == "fini", t2.get("message")
+    s2 = sujet_de(t2)
+    assert {"squelette", "finition"} <= set(s2["etapes"]) and "attente" not in s2 and s2["etapes"]["3d"]["refusee"]
+    alerte = next(a for a in t2["resultat"]["alertes"] if a.startswith("forme 3D refusée"))
+    assert "faite quand même, à ta demande" in alerte
+    # « Refaire la 3D avec la suite » : la forme est rejugée ; toujours refusée, la suite attend de nouveau et les
+    # briques déjà faites ne sont pas refaites sur elle.
+    t3 = s.demander("tout_en_un", **PAGE, reprendre=sj["ident"], etapes=["3d"])
+    s3 = sujet_de(t3)
+    assert t3["etat"] == "fini" and s3["attente"]["briques"] == ["squelette", "finition"] and s3["attente"]["demande"] == t3["id"]
+    assert len(s3["versions"]["3d"]) == 1 and "squelette" not in s3.get("versions", {})
+    # « Repeindre le dos » garde la forme et son jugement ; la suite suit, c'est jonathan qui l'a demandée.
+    t5 = s.demander("tout_en_un", **PAGE, reprendre=sj["ident"], etapes=["3d"], dos_seul=True, dos="toujours")
+    assert t5["etat"] == "fini", t5.get("message")
+    s5 = sujet_de(t5)
+    assert t5["etat"] == "fini" and "attente" not in s5 and s5["etapes"]["3d"]["dos"]["repeint"], t5.get("message")
+    assert s5["etapes"]["3d"]["refusee"] == s3["etapes"]["3d"]["refusee"] and len(s5["etapes"]["3d"]["essais"]) == 2
+    assert not s5["etapes"]["squelette"].get("perime") and not s5["etapes"]["finition"].get("perime")
+    # La boucle coupée pour une demande : un seul essai, quel que soit le résultat.
+    t4 = s.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un marcassin, forme simulée ratée"),
+                    plan={"boucle": False, "etapes": ["prompt", "image", "3d"]})
+    f4 = sujet_de(t4)["etapes"]["3d"]
+    assert t4["etat"] == "fini" and len(f4["essais"]) == 1 and f4["refusee"].startswith("forme 3D refusée après 1 essai (")
+    assert t4["resultat"]["alertes"] == [f4["refusee"]], "la 3D seule était demandée : l'alerte ne parle pas de la suite"
+
+
+def test_un_dos_qui_jure_fait_essayer_un_autre_moteur_sans_bloquer(atelier):
+    """Réglage par défaut (API simulée, note 8). Un sujet sans histoire : un essai. Un dos qui jure encore après la
+    peinture : l'autre moteur est essayé ; il ne fait pas mieux, le premier reprend sa place et la suite est faite."""
+    t = atelier.reussir("tout_en_un", **PAGE, criteres=dict(NAIN, description="un nain des plaines"))
+    forme = sujet_de(t)["etapes"]["3d"]
+    essai, = forme["essais"]
+    assert essai["ok"] and essai["note"] == 8 and essai["controle"].startswith("vision (") and forme["essai_garde"] == 1
+    assert not os.path.exists(os.path.join(os.path.dirname(forme["glb"]), "essais_3d", "essai_1", "modele.glb"))
+    t = atelier.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un nain des marais, dos simulé tenace"))
+    assert t["etat"] == "fini" and t["resultat"]["alertes"] == ["dos : repeint, mais il jure encore avec l'avant (dos délavé)"]
+    sj = sujet_de(t)
+    forme = sj["etapes"]["3d"]
+    assert [(e["ok"], e["refuse"], e["note"]) for e in forme["essais"]] == [(False, False, 8)] * 2
+    assert forme["essai_garde"] == 1 and forme["modele"] == "spar3d" and "refusee" not in forme and "attente" not in sj
+    assert forme["dos"]["repeint"] and os.path.isfile(forme["dos"]["avant"]), "le modèle du moteur est revenu avec lui"
+    assert {"squelette", "finition"} <= set(sj["etapes"])
+    assert element(atelier, t["resultat"]["cle"])["essais"] == \
+        "Image : 1 essai (8/10) · 3D : 2 essais (SPAR3D 8/10, Hybride 8/10), essai 1 gardé"
