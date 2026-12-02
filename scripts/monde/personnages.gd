@@ -295,6 +295,48 @@ static func _squelette(racine: Node) -> Skeleton3D:
 	return squelettes[0] if not squelettes.is_empty() else null
 
 
+## AU-13 (P-147) : la colonne et le cou d'UAL1 sont courbés (cou et tête en arrière au repos) ; ceux des héros
+## sont presque droits. Les mêmes rotations (les repos sont tous deux à l'identité) penchaient donc les héros en
+## avant, tête très basse (tête à 29° de la verticale contre 15° sur le mannequin). Pour chaque os de la colonne,
+## une correction fixe C fait pointer son os enfant dans la même direction que sur le mannequin :
+## rotation jouée = C(parent)⁻¹ × rotation d'UAL1 × C(os). Rend {os: C} (vide si les repos ne sont pas à l'identité).
+const COLONNE := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "Neck": "Head"}
+
+
+static func _corrections_colonne(src: Skeleton3D, dst: Skeleton3D) -> Dictionary:
+	var c := {}
+	if src == null or dst == null:
+		return c
+	for os in COLONNE:
+		var enfant: String = COLONNE[os]
+		var a := src.find_bone(os)
+		var b := dst.find_bone(os)
+		var ea := src.find_bone(enfant)
+		var eb := dst.find_bone(enfant)
+		if a == -1 or b == -1 or ea == -1 or eb == -1:
+			continue
+		if not src.get_bone_rest(a).basis.get_rotation_quaternion().is_equal_approx(Quaternion.IDENTITY) 				or not dst.get_bone_rest(b).basis.get_rotation_quaternion().is_equal_approx(Quaternion.IDENTITY):
+			return {}
+		var vers_src := src.get_bone_rest(ea).origin.normalized()
+		var vers_dst := dst.get_bone_rest(eb).origin.normalized()
+		if vers_src.length() < 0.5 or vers_dst.length() < 0.5:
+			continue
+		c[os] = Quaternion(vers_dst, vers_src)
+	return c
+
+
+static func _corriger_colonne(anim: Animation, piste: int, corrections: Dictionary, os: String) -> void:
+	var parent := ""
+	for p in COLONNE:
+		if COLONNE[p] == os:
+			parent = p
+	var c_os: Quaternion = corrections.get(os, Quaternion.IDENTITY)
+	var c_parent: Quaternion = corrections.get(parent, Quaternion.IDENTITY)
+	for k in anim.track_get_key_count(piste):
+		var q: Quaternion = anim.track_get_key_value(piste, k)
+		anim.track_set_key_value(piste, k, (c_parent.inverse() * q * c_os).normalized())
+
+
 ## Copie les animations communes sur le squelette du modèle, en recalant les chemins des pistes.
 static func brancher_animations(racine: Node) -> AnimationPlayer:
 	var squelette := _squelette(racine)
@@ -307,6 +349,7 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 		return null
 	var instance := source.instantiate()
 	var lecteur_source := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var corrections := _corrections_colonne(_squelette(instance), squelette)
 	var lecteur := AnimationPlayer.new()
 	lecteur.name = "Animations"
 	racine.add_child(lecteur)
@@ -322,6 +365,8 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 				anim.remove_track(i)
 			else:
 				anim.track_set_path(i, NodePath(chemin + ":" + os))
+				if anim.track_get_type(i) == Animation.TYPE_ROTATION_3D and corrections.has(os):
+					_corriger_colonne(anim, i, corrections, os)
 		# Repos et déplacements en boucle ; les gestes de combat (P-48) une seule fois.
 		anim.loop_mode = Animation.LOOP_LINEAR if nom in ANIMS_UTILES else Animation.LOOP_NONE
 		if not bibliotheque.has_animation(nom):
