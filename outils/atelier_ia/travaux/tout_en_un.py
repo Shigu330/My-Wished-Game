@@ -139,7 +139,13 @@ def categorie_prompt(c):
         return "decor"
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
         return c["mouvement"]
+    # Amphibien (jonathan, 02/12 : une rainette recevait « queue, fourrure, griffes ou sabots » du modèle des animaux).
+    if c.get("nature") in ("animal", "", None) and re.search(AMPHIBIENS, (c.get("description") or "").lower()):
+        return "amphibien"
     return "creature"
+
+
+AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?|salamandres?|tritons?|axolotls?)\b"
 
 
 def prompt_de(plan, p, traduire=False):

@@ -18,7 +18,9 @@
   "details_plante": "whole body made only of living plant matter as described, bark, roots, stems and leaves with a clear pattern and exact color zones, woody knots and grain, simple glowing eyes set directly into the bark",
   "details_humain": "clear readable face with distinct eyes and eyebrows, clean hair shapes, clothing with clear material zones (leather, cloth, metal), readable hands with five fingers",
   "negatif": "blurry, low detail, extra limbs, extra legs, extra fingers, missing limbs, deformed anatomy, text, letters, watermark, signature, logo, frame, harsh shadows, cast shadow, busy background, scenery, cropped body, fur color bleeding into the eyes, merged eyes, multiple subjects, two tails, duplicated body parts",
-  "qualite": "stylized 3D game character render, sharp clean details"
+  "qualite": "stylized 3D game character render, sharp clean details",
+  "pose_amphibien": "full body sitting upright on all four legs, front legs straight, hind legs unfolded and clearly visible beside the body, no tail, three-quarter front view from slightly above, head turned slightly toward the viewer, {cadrage}",
+  "details_amphibien": "large expressive eyes with a clear iris and pupil and a small highlight, eyes clearly distinct from skin markings, smooth moist skin without fur, without scales, without claws or hooves, rounded toe pads, clear pattern and exact color zones"
  },
  "creature": "{pose_quadrupede}, {details_creature}, {style}, {fond_lumiere}, {qualite}",
  "humain": "{pose_humain}, {details_humain}, {style}, {fond_lumiere}, {qualite}",
@@ -66,5 +68,6 @@
   "Image vers 3D (un seul objet, centré, fond retiré, recadré) : https://huggingface.co/stabilityai/stable-point-aware-3d , https://huggingface.co/VAST-AI/TripoSG , https://github.com/microsoft/TRELLIS",
   "Stable Audio Open (anglais court et descriptif, « The sound of … », négatif « Low quality. ») : https://huggingface.co/stabilityai/stable-audio-open-1.0",
   "ACE-Step (étiquettes séparées par des virgules ; paroles avec [verse] [chorus]) : https://github.com/ace-step/ACE-Step"
- ]
+ ],
+ "amphibien": "{pose_amphibien}, {details_amphibien}, {style}, {fond_lumiere}, {qualite}"
 }
