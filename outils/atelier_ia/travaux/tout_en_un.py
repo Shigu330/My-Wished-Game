@@ -375,6 +375,17 @@ def etapes_de_reprise(res, plan, q, modif):
         voulues.add("squelette")
     if "parties" in voulues and not ("parties" in res.get("etapes", {}) or "parties" in (q.get("etapes") or [])):
         voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
+    # Les briques d'avant qui MANQUENT sont ajoutées (jonathan, 02/12 : « il faut surtout permettre de travailler le
+    # sujet même si on n'a fait que l'image et le modèle 3D, ou même juste l'image »). Un sujet du premier jet (image
+    # + 3D) lance sa finition seule ; un sujet qui n'a que l'image lance sa 3D d'abord. Rien de ce qui existe n'est
+    # refait : une image ou une 3D déjà là est reprise telle quelle.
+    faites = res.get("etapes", {})
+    a_3d = bool((faites.get("3d") or {}).get("glb")) and not (faites.get("3d") or {}).get("archivee")
+    a_image = bool((faites.get("image") or {}).get("reference"))
+    if voulues & {"parties", "squelette", "finition"} and not a_3d:
+        voulues.add("3d")
+    if "3d" in voulues and not a_image:
+        voulues |= {"prompt", "image"}
     retirer_squelette = "squelette" in voulues and not plan.get("squelette")
     etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
     if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
@@ -511,7 +522,10 @@ def faire(t, p):
     premier = premier_jet(t, q, plan)
     if premier and not reprise:
         etapes = [e for e in etapes if e in PREMIER_JET]
-    sans_boucle = premier or plan.get("boucle") is False  # un seul essai d'image, un seul moteur 3D
+    # Premier jet : un seul moteur 3D, mais l'image garde ses 3 essais (règle de jonathan, 02/12 : une image refusée
+    # est refaite avec une image neuve, jamais passée à la 3D).
+    sans_boucle = premier or plan.get("boucle") is False  # un seul moteur 3D
+    une_image = plan.get("boucle") is False  # un seul essai d'image (boucle coupée à la main)
     n = len(etapes)
     fichier = os.path.join(d, "resultat.json")
     ref = os.path.join(d, "reference.png")
@@ -557,7 +571,7 @@ def faire(t, p):
     # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
     # `forcer_3d`, sans que personne l'ait demandé).
     nommees = q.get("etapes") or []
-    expres = bool(q.get("forcer_3d") or premier or (reprise and "3d" in nommees and "image" not in nommees))
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
@@ -609,7 +623,7 @@ def faire(t, p):
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if sans_boucle else None,
+                essais_max=1 if une_image else None,
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
             fait(e, dict(fiche, reference=ref, modele=modele))
             if not fiche.get("refusee"):
