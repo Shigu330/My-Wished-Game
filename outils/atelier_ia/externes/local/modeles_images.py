@@ -142,6 +142,21 @@ def _qwen(lightning):
                                  transformer=p.transformer)
         return retouches[cls]
 
+    def encodage_en_boucle(pipe):
+        """Pendant une image-à-image « en rouleau », l'image source est encodée entourée d'elle-même (64 px pris du
+        bord opposé, de chaque côté), puis le bord de l'encodage est retiré. Sans cela, les bords de l'encodage (le
+        VAE les calcule contre du vide) passaient au milieu de l'image en tournant : fines lignes en grille sur les
+        textures CC0 repeintes du 02/12."""
+        brut = type(pipe)._encode_vae_image
+
+        def encoder_vae(image, generator):
+            m = 64
+            image = torch.cat([image[..., -m:], image, image[..., :m]], dim=-1)
+            image = torch.cat([image[..., -m:, :], image, image[..., :m, :]], dim=-2)
+            q = m // 8
+            return brut(pipe, image, generator)[..., q:-q, q:-q]
+        return encoder_vae
+
     def rouleau(w, h, g):
         """Texture répétable dès la génération (02/12) : après chaque pas, l'image latente est décalée d'un bout pris
         au hasard, en la faisant tourner sur elle-même (ce qui sort d'un côté rentre de l'autre). La couture entre
@@ -177,7 +192,13 @@ def _qwen(lightning):
             kw.update(image=retouche["image"].convert("RGB").resize((w, h)), strength=float(retouche.get("force", 0.6)))
             if masque is not None:
                 kw["mask_image"] = masque.convert("L").resize((w, h))
-            with torch.no_grad():
-                return retoucheur(masque is not None)(**kw).images[0]
+            r = retoucheur(masque is not None)
+            if retouche.get("repetable") and masque is None:
+                r._encode_vae_image = encodage_en_boucle(r)
+            try:
+                with torch.no_grad():
+                    return r(**kw).images[0]
+            finally:
+                r.__dict__.pop("_encode_vae_image", None)
         return p(**kw).images[0]
     return gen
