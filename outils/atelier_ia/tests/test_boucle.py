@@ -257,6 +257,33 @@ def test_les_bords_fond_gris_sol_clair_et_aile_coupee(tmp_path):
     assert controle.bords(fabriquer(tmp_path, "pieds", lambda d: d.rectangle([440, 600, 560, 1023], fill=(90, 60, 40))))["ok"]
 
 
+def test_des_cailloux_ou_du_sable_autour_du_sujet_sont_vus(tmp_path):
+    """Vu sur le PC le 02/12 (V63) : un renard sur du sable clair et une tortue entre des cailloux passaient le
+    contrôle des bords, parce que rien ne touchait le bord de l'image. Ce qui est posé autour du sujet, en bas de
+    l'image et séparé de lui, est un sol. L'ombre du sujet, qui le touche, n'en est pas un ; trois brins de fleurs
+    non plus ; ni les parties sombres d'un sujet clair, éparpillées à toutes les hauteurs."""
+    def sol(d):
+        d.polygon([(110, 880), (150, 810), (230, 830), (250, 880)], fill=(95, 92, 90))   # un caillou
+        d.ellipse([760, 850, 960, 900], fill=(226, 200, 160))                            # un tas de sable
+        d.ellipse([860, 700, 890, 720], fill=(110, 105, 100))                            # un gravier
+    b = controle.bords(fabriquer(tmp_path, "cailloux", sol))
+    assert not b["ok"] and len(b["alertes"]) == 1 and "sol ou décor autour du sujet (3 morceaux séparés" in b["alertes"][0], b
+    assert b["mesures"]["morceaux"] == 3 and 0.01 < b["mesures"]["morceaux_au_sol"] < 0.03, b["mesures"]
+    assert b["mesures"]["cotes"]["bas"] == 0, "rien ne touche le bord : l'ancien contrôle ne voyait rien"
+    # L'ombre du sujet à ses pieds : elle le touche, ce n'est pas un morceau à part (une ombre est un défaut mineur).
+    b = controle.bords(fabriquer(tmp_path, "ombre", lambda d: d.ellipse([250, 830, 800, 930], fill=(205, 205, 210))))
+    assert b["ok"] and b["mesures"]["morceaux"] == 0, b
+    # Trois brins qui flottent près du sujet (la guirlande de l'écureuil du PC) : trop peu pour un sol.
+    b = controle.bords(fabriquer(tmp_path, "brins", lambda d: [d.ellipse([x, 700, x + 16, 716], fill=(90, 140, 60))
+                                                              for x in (230, 260, 290)]))
+    assert b["ok"] and 0 < b["mesures"]["morceaux_au_sol"] < 0.004, b
+    # Des morceaux à toutes les hauteurs (les yeux et les pattes d'un sujet blanc que rien ne sépare du fond) :
+    # ce n'est pas un sol, le contrôle sans IA ne dit rien.
+    b = controle.bords(fabriquer(tmp_path, "eparpille", lambda d: [d.ellipse(c, fill=(40, 40, 40)) for c in (
+        [150, 300, 210, 360], [800, 300, 860, 360], [150, 860, 210, 920], [800, 860, 860, 920])]))
+    assert b["ok"] and b["mesures"]["morceaux"] == 0, b
+
+
 def test_un_defaut_est_bloquant_ou_mineur():
     """Le contrôleur marque chaque défaut ; sans marque, ses mots le classent ; sinon c'est la note qui tranche."""
     assert boucle.gravite("[BLOQUANT] mauvaise espèce : hirondelle au lieu d'un martinet") == (

@@ -45,15 +45,79 @@ BORD_COTE_REFUS = 0.15   # un côté est fautif si plus de 15 % de sa bande n'es
                          # 01/12 : une aile coupée sur 23,9 % d'un bord passait, vu sur le PC)
 BORD_TEINTE = 0.06       # un sol clair (sable) est plus teinté que le fond des côtés, au-dessus de lui, d'au moins cela
 BORD_TOTAL_REFUS = 0.15  # l'image est refusée si plus de 15 % de tout le tour n'est pas du fond clair
+MORCEAUX_GRILLE = 192    # l'image est réduite à ce côté pour chercher ce qui est posé autour du sujet
+MORCEAUX_BAS = 0.55      # … dans le bas de l'image seulement (plus bas que cette part de la hauteur) : c'est le sol
+MORCEAUX_REFUS = 0.004   # part de l'image, en morceaux séparés du sujet, au-delà de laquelle c'est un sol ou un décor
+                         # (images du PC du 02/12 : écureuil et aigle sans sol 0 et 0,001 ; pangolin aux cailloux
+                         # 0,009, renard sur du sable 0,014, tortue au sable et aux cailloux 0,047)
 NOMS_COTES = {"haut": "du haut", "bas": "du bas", "gauche": "de gauche", "droite": "de droite"}
+
+
+def morceaux_au_sol(rgb):
+    """Ce qui est posé autour du sujet, en bas de l'image : cailloux, tas de sable, feuilles (vu sur le PC le 02/12 :
+    un renard sur du sable clair et une tortue entre des cailloux passaient le contrôle des bords, parce que rien
+    ne touchait le bord). Le fond est ce qu'on atteint depuis les bords de l'image en restant sur du clair sans
+    teinte et sans marche de couleur ; le plus gros morceau du reste est le sujet (avec son ombre, qui le touche) ;
+    les autres morceaux, s'ils commencent dans le bas de l'image, sont le sol. Un sujet blanc sans contour se
+    confond avec le fond, et ses parties sombres (yeux, truffe, pattes) font alors des morceaux à toutes les
+    hauteurs : quand le haut de l'image en porte la moitié de ce que porte le bas, on ne dit rien.
+    Rend (part de l'image, nombre de morceaux)."""
+    import numpy as np
+    from PIL import Image
+    G = MORCEAUX_GRILLE
+    petit = np.asarray(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).resize((G, G), Image.BOX),
+                       dtype=np.float32) / 255.0
+    clarte = petit @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    clair = ((clarte > 0.80) & (petit.max(axis=2) - petit.min(axis=2) < 0.10)).tolist()
+    # Deux voisins se suivent sans marche : le fond passe de l'un à l'autre (un dégradé, pas le bord d'un objet).
+    vers_bas = (np.abs(petit[1:] - petit[:-1]).max(axis=2) < 0.04).tolist()
+    vers_droite = (np.abs(petit[:, 1:] - petit[:, :-1]).max(axis=2) < 0.04).tolist()
+    fond = [[False] * G for _ in range(G)]
+    pile = [(i, j) for i in range(G) for j in range(G) if (i in (0, G - 1) or j in (0, G - 1)) and clair[i][j]]
+    for i, j in pile:
+        fond[i][j] = True
+    while pile:
+        i, j = pile.pop()
+        for u, v, passe in ((i - 1, j, i > 0 and vers_bas[i - 1][j]), (i + 1, j, i < G - 1 and vers_bas[i][j]),
+                            (i, j - 1, j > 0 and vers_droite[i][j - 1]), (i, j + 1, j < G - 1 and vers_droite[i][j])):
+            if passe and clair[u][v] and not fond[u][v]:
+                fond[u][v] = True
+                pile.append((u, v))
+    vu = [ligne[:] for ligne in fond]
+    morceaux = []  # (taille, ligne la plus haute)
+    for y in range(G):
+        for x in range(G):
+            if vu[y][x]:
+                continue
+            vu[y][x] = True
+            pile, taille = [(y, x)], 0
+            while pile:
+                i, j = pile.pop()
+                taille += 1
+                for u in (i - 1, i, i + 1):
+                    for v in (j - 1, j, j + 1):
+                        if 0 <= u < G and 0 <= v < G and not vu[u][v]:
+                            vu[u][v] = True
+                            pile.append((u, v))
+            morceaux.append((taille, y))
+    if len(morceaux) < 2:
+        return 0.0, 0
+    morceaux.remove(max(morceaux))
+    au_sol = [t for t, haut in morceaux if t >= 4 and haut >= MORCEAUX_BAS * G]
+    plus_haut = sum(t for t, haut in morceaux if t >= 4 and haut < MORCEAUX_BAS * G)
+    if plus_haut > 0.5 * sum(au_sol):
+        return 0.0, 0
+    return round(sum(au_sol) / (G * G), 4), len(au_sol)
 
 
 def bords(fichier):
     """Contrôle sans IA : les bords de l'image sont-ils un fond clair et neutre (blanc, gris très clair) ?
-    Rend {ok, alertes, mesures: {hors_fond, cotes: {haut, bas, gauche, droite}}} ; les parts sont entre 0 et 1.
+    Rend {ok, alertes, mesures: {hors_fond, cotes: {haut, bas, gauche, droite}, sol_clair, morceaux_au_sol,
+    morceaux}} ; les parts sont entre 0 et 1.
     Vu : un cadre, un décor sombre ou coloré, un sol (même clair, s'il est teinté : sable), une ombre portée, un
-    sujet coupé par le bord, un fond gris. Pas vu : un décor très clair et sans teinte (c'est le contrôle par vision
-    qui le signale)."""
+    sujet coupé par le bord, un fond gris, des cailloux ou du sable posés autour du sujet (`morceaux_au_sol`). Pas
+    vu : un décor très clair et sans teinte, un sol uni qui ne touche pas le bord (c'est le contrôle par vision qui
+    les signale)."""
     try:
         import numpy as np
         from PIL import Image
@@ -106,7 +170,13 @@ def bords(fichier):
     if not alertes and sol_clair > BORD_COTE_REFUS:
         alertes.append(f"bords : sol clair en bas de l'image ({round(sol_clair * 100)} % du bord du bas est teinté, "
                        "pas le reste du fond)")
-    return _rapport({"hors_fond": total, "cotes": hors, "sol_clair": sol_clair}, alertes)
+    part_sol, n_sol = morceaux_au_sol(rgb)
+    if not alertes and part_sol > MORCEAUX_REFUS:
+        alertes.append(f"bords : sol ou décor autour du sujet ({n_sol} morceau{'x' if n_sol > 1 else ''} séparé"
+                       f"{'s' if n_sol > 1 else ''} du sujet en bas de l'image : sable, cailloux, feuilles… ; "
+                       f"{part_sol * 100:.1f} % de l'image)".replace(".", ",", 1))
+    return _rapport({"hors_fond": total, "cotes": hors, "sol_clair": sol_clair, "morceaux_au_sol": part_sol,
+                     "morceaux": n_sol}, alertes)
 
 
 def lire_glb(fichier):
