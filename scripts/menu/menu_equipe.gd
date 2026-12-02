@@ -196,6 +196,12 @@ func _ready() -> void:
 	_detail.fit_content = false
 	_detail.scroll_active = true
 	_detail.size_flags_vertical = Control.SIZE_SHRINK_END
+	# Marges propres au cadre du bas de page : la dernière ligne ne touche plus la bordure du panneau.
+	var marges_detail := StyleBoxEmpty.new()
+	marges_detail.content_margin_top = 4
+	marges_detail.content_margin_bottom = 10
+	marges_detail.content_margin_right = 6
+	_detail.add_theme_stylebox_override("normal", marges_detail)
 	_detail.add_theme_color_override("default_color", Charte.couleur("brume"))
 	_detail.add_theme_font_override("normal_font", Charte.police("chiffres"))
 	_detail.add_theme_font_size_override("normal_font_size", 15)
@@ -2055,9 +2061,12 @@ func _onglet_voies() -> void:
 				continue
 			# Voie pas encore ouverte : on la montre, grisée, avec ce qui l'ouvre.
 			var cond: Dictionary = v.get("condition", {})
-			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), str(cond.get("texte", "Pas encore ouverte.")), Charte.couleur("brume"),
-				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [str(cond.get("texte", "Pas encore ouverte.")), _texte_voie(id, kv)],
-				func(): _detail.text = _texte_voie(id, kv), Icones.symbole("rang", 18, Color("4c5a66")))
+			# Le nom reste entier ; la condition (souvent longue) va dans le bas de page et l'infobulle, avec un
+			# résumé court à droite (avant : elle chevauchait le nom, « Briseur · fe… »).
+			var cond_txt := str(cond.get("texte", "Pas encore ouverte."))
+			var bv := _bouton_ligne("%s  · fermée" % v.get("nom", k), "à débloquer (survol)", Charte.couleur("brume"),
+				func(): _detail.text = "[color=#f29a8f]%s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)],
+				func(): _detail.text = "[color=#f29a8f]Pour l'ouvrir : %s[/color]\n\n%s" % [cond_txt, _texte_voie(id, kv)], Icones.symbole("rang", 18, Color("4c5a66")))
 			bv.set_meta("cle", "voie_" + kv)
 			_contenu.add_child(bv)
 			_contenu.add_child(_chemin_voie(id, kv, true))
