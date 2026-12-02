@@ -66,5 +66,21 @@
 	"Maîtrise gagnée": "Mastery gained",
 	"Maîtrise de Voie gagnée en plus à chaque combat": "extra Path Mastery gained after each fight",
 	"Répéter le tour": "Repeat the turn",
-	"Combat : répéter le tour": "Battle: repeat the turn"
+	"Combat : répéter le tour": "Battle: repeat the turn",
+	"Le serpent tourne autour de l'îlot et l'eau le soigne à chaque tour. Sa repousse se coupe s'il saigne, si ses soins sont réduits, ou s'il perd beaucoup en un seul tour.": "The serpent circles the islet and the water heals it every turn. Its regrowth stops if it bleeds, if its healing is reduced, or if it loses a lot in a single turn.",
+	"Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus — sauf s'il saigne ou perd beaucoup d'un coup.": "Two eddies rise from the abyss. While they spin, it heals twice as much — unless it bleeds or loses a lot at once.",
+	"Le colosse se couvre de roche : les armes ne l'entament presque plus. La magie, elle, passe.": "The colossus covers itself in rock: weapons barely scratch it. Magic gets through.",
+	"Deux éboulis se détachent de la paroi, et la roche boit la magie : il faut frapper à l'arme.": "Two rockslides break off the wall, and the stone drinks magic: strike with weapons.",
+	"Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe que la rangée avant.": "The hound strains at its chains. The handlers still hold it: it only strikes the front row.",
+	"Une chaîne a cédé. Des braises se mettent à ramper, et il bondit d'abord sur la rangée arrière.": "A chain has snapped. Embers start crawling, and it leaps at the back row first.",
+	"Plus aucune chaîne ne le tient. Il charge la rangée arrière et brûle tout.": "No chain holds it anymore. It charges the back row and burns everything.",
+	"L'oiseau-tempête tourne au-dessus du nid et esquive presque tout. Haute-Aile annonce son piqué un tour avant : pendant le piqué, elle n'esquive plus.": "The storm bird circles above the nest and dodges almost everything. High-Wing announces her dive one turn ahead: while diving, she cannot dodge.",
+	"Haute-Aile prend de la hauteur : elle plongera à son prochain tour. Pendant le piqué, elle n'esquive plus et prend plus de dégâts.": "High-Wing climbs: she will dive on her next turn. While diving, she cannot dodge and takes more damage.",
+	"Des tuyaux de l'Empire lui sortent du dos et le rechargent tant qu'ils tiennent : brise-les.": "Imperial pipes jut from its back and recharge it while they hold: break them.",
+	"Elle sent sur toi l'odeur des gardiens que tu as bus. Elle brame : le Moral de toute l'équipe chute, et ses bêtes frappent plus fort qui a perdu courage.": "She smells on you the guardians you drank. She bellows: the whole party's Morale drops, and her beasts hit harder whoever has lost heart.",
+	"Elle brame : le Moral de toute l'équipe chute. Des bêtes du sommet accourent, les colliers encore au cou, et frappent plus fort qui a perdu courage.": "She bellows: the whole party's Morale drops. Beasts from the summit rush in, collars still on, and hit harder whoever has lost heart.",
+	"Brame": "Bellow",
+	"Tuyau de l'Empire": "Imperial pipe",
+	"Repousse coupée": "Regrowth stopped",
+	"Piqué au prochain tour !": "Dive next turn!"
 }

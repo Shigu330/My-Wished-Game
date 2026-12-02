@@ -56,6 +56,7 @@ func _boucle_combat() -> void:
 		_auto = false
 		_ecrire("[color=#%s]Combat automatique interdit ici : gardien, boss ou combat spécial, à toi de jouer.[/color]" % C_GRIS.to_html(false))
 		_maj_aide()
+	_debut_gardiens()
 	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
 	for c in combattants:
 		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
@@ -571,6 +572,8 @@ func _tour_ennemi(c) -> void:
 	if not c.gardien.is_empty() and await _charge_gardien(c):
 		return
 	var options := _options_ia(c)
+	if not c.gardien.is_empty():
+		options = _filtrer_cibles_regles(c, options)
 	var choix := IA.choisir(c, options, rng)
 	if choix.is_empty():
 		await _tour_aleatoire(c)

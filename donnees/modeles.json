@@ -875,6 +875,19 @@
    ],
    "gris": 0.4
   },
+  "tuyau_empire": {
+   "fichiers": [
+    "res://assets/decors/camp/propane_tank.glb"
+   ],
+   "hauteur": 1.6,
+   "centrer": true,
+   "teinte": [
+    0.7,
+    0.75,
+    0.85
+   ],
+   "gris": 0.3
+  },
   "eboulis_vivant": {
    "fichiers": [
     "res://assets/monstres/goleling.glb"

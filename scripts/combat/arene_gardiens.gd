@@ -56,7 +56,10 @@ func _charge_gardien(c) -> bool:
 	_ecrire("[color=#%s][b]%s charge %s[/b] (puissance ×%s, toute l'équipe, à son prochain tour).[/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", id), str(ch.mult).replace(".", ",")])
 	if el != "":
 		_ecrire("[color=#%s]Pour briser la charge : %d dégâts %s avant son tour.[/color]" % [Elements.couleur(el).to_html(false), int(ch.seuil), Elements.nom(el)])
-	_bulle(c, "Charge !", C_ENNEMI, 1.2)
+	var annonce := str(regles_gardien(c).get("annonce_charge", ""))
+	if annonce != "":
+		_ecrire("[color=#%s][b]%s[/b][/color]" % [C_OR.to_html(false), annonce])
+	_bulle(c, "Charge !" if annonce == "" else "Piqué au prochain tour !", C_ENNEMI, 1.2)
 	_secouer(c)
 	_maj_interface()
 	await _attendre(1.2)
@@ -507,8 +510,102 @@ func _embraser(c) -> void:
 	_maj_interface()
 
 
+# --- Règles propres des gardiens (P-146), lues dans combattants.json › gardien › phases › regles ---
+## Clés (toutes facultatives, valables pour un mod) :
+## - reduction : {physique: part, magique: part} des dégâts reçus de cette nature retirée ;
+## - esquive_bonus : Esquive ajoutée pendant la phase ;
+## - charge_sans_esquive / charge_vulnerable : pendant sa charge annoncée, plus d'esquive et dégâts reçus × (1 + valeur) ;
+## - annonce_charge : texte qui annonce la charge (l'intention, un tour avant) ;
+## - cible_rangee : « avant » = ne frappe que la rangée avant ; cible_priorite : « arriere » = vise d'abord la rangée arrière ;
+## - coupe_repousse : {alterations: vrai (saignement ou soins reçus réduits), degats_part: part des PV max perdue en un tour} ;
+## - ajoute_competences : compétences ajoutées pendant la phase (le brame de l'Aînée) ;
+## - renforts_debut (dans la phase, pas dans regles) : les renforts de la première phase arrivent dès le début.
+
+## Règles de la phase en cours (celles du gardien entier, puis celles de la phase par-dessus).
+func regles_gardien(c) -> Dictionary:
+	if c == null or c.gardien.is_empty():
+		return {}
+	var r: Dictionary = (c.gardien.get("regles", {}) as Dictionary).duplicate()
+	r.merge(_phase_de(c).get("regles", {}), true)
+	return r
+
+
+## Applique les règles de la phase (au début du combat et à chaque changement de phase).
+func _appliquer_regles(c) -> void:
+	var r := regles_gardien(c)
+	var red: Dictionary = r.get("reduction", {})
+	c.speciaux = c.speciaux.duplicate()  # jamais le dictionnaire partagé des données
+	c.speciaux["reduc_physique"] = float(red.get("physique", 0.0))
+	c.speciaux["reduc_magique"] = float(red.get("magique", 0.0))
+	c.speciaux["charge_sans_esquive"] = 1.0 if r.get("charge_sans_esquive", false) else 0.0
+	c.speciaux["charge_vulnerable"] = float(r.get("charge_vulnerable", 0.0))
+	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "regle_esquive")
+	if float(r.get("esquive_bonus", 0.0)) != 0.0:
+		c.ajouter_effet({"id": "regle_esquive", "nom": "En vol", "stat": "esquive", "valeur": float(r.esquive_bonus), "tours": 999}, false)
+	# Compétences ajoutées pendant la phase (le brame de l'Aînée).
+	for id in r.get("ajoute_competences", []):
+		if COMPETENCES.has(str(id)) and not str(id) in c.competences:
+			c.competences = c.competences + [str(id)]
+
+
+## Au début du combat : règles de la première phase, et ses renforts (le Cœur-d'Orage arrive avec ses tuyaux).
+func _debut_gardiens() -> void:
+	for c in combattants.duplicate():
+		if c.gardien.is_empty() or not c.vivant():
+			continue
+		_appliquer_regles(c)
+		var ph := _phase_de(c)
+		if ph.get("renforts_debut", false) and not (ph.get("renforts", []) as Array).is_empty():
+			var renforts: Array = ph.renforts
+			if _nb_heros() <= 1:
+				renforts = renforts.slice(0, int(c.gardien.get("solo", {}).get("renforts_max", renforts.size())))
+			_invoquer(c, renforts)
+		if str(ph.get("texte", "")) != "":
+			_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
+
+
+## Filtre les actions d'un gardien selon sa règle de cibles (rangée avant seule, ou rangée arrière d'abord).
+func _filtrer_cibles_regles(c, options: Array) -> Array:
+	var r := regles_gardien(c)
+	var seule := str(r.get("cible_rangee", ""))
+	var prio := str(r.get("cible_priorite", ""))
+	if seule != "":
+		var f := options.filter(func(o): return o.cible.camp == c.camp or o.cible.rangee == seule)
+		if not f.is_empty():
+			options = f
+	if prio != "":
+		var p := options.filter(func(o): return o.cible.camp != c.camp and o.cible.rangee == prio)
+		if not p.is_empty():
+			options = p
+	return options
+
+
+## Coupe de la repousse (Ondoire) : saignement ou soins reçus réduits, ou trop de dégâts en un tour.
+func _repousse_coupee(c) -> String:
+	var r: Dictionary = regles_gardien(c).get("coupe_repousse", {})
+	if r.is_empty():
+		return ""
+	if r.get("alterations", false):
+		for e in c.effets:
+			if e.get("saignement", false):
+				return "il saigne"
+			if str(e.get("stat", "")) == "soins_recus" and float(e.get("valeur", 0.0)) < 0.0:
+				return "ses soins sont réduits"
+	var part := float(r.get("degats_part", 0.0))
+	var avant := int(c.get_meta("pv_tour_precedent", c.pv))
+	if part > 0.0 and avant - c.pv >= int(round(c.pv_max * part)):
+		return "il a perdu %d PV depuis son dernier tour (%d %% de ses PV max au moins)" % [avant - c.pv, int(round(part * 100.0))]
+	return ""
+
+
 ## Repousse au début du tour du gardien, en clair : « Repousse +31 PV (5 %) ».
 func _repousse(c) -> void:
+	var coupe := _repousse_coupee(c) if c.vivant() else ""
+	c.set_meta("pv_tour_precedent", c.pv)
+	if coupe != "":
+		_bulle(c, "Repousse coupée", C_GRIS)
+		_ecrire("%s · [color=#%s]Repousse coupée[/color] : %s." % [c.nom, C_GRIS.to_html(false), coupe])
+		return
 	if not c.vivant() or embrase(c):
 		return
 	var ph := _phase_de(c)
@@ -669,6 +766,7 @@ func _verifier_phases() -> void:
 			_banniere.visible = true
 			_banniere.modulate.a = 1.0
 			_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
+			_appliquer_regles(c)
 			_secouer(c)
 			var renforts: Array = ph.get("renforts", [])
 			if _nb_heros() <= 1:
