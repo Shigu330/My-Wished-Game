@@ -1,0 +1,88 @@
+{
+ "fait": true,
+ "repeint": true,
+ "modele": "C:\\MyGame\\wt_cas_rig\\cas_rig\\dos\\ecureuil_roux\\spar3d\\modele_brut.glb",
+ "image": "C:\\MyGame\\wt_cas_rig\\cas_rig\\dos\\ecureuil_roux\\spar3d\\input.png",
+ "mode": "toujours",
+ "camera": {
+  "lacet": 159.0,
+  "tangage": -21.0,
+  "silhouette": 0.74,
+  "ecart_couleur": 0.158,
+  "vues_essayees": 24,
+  "ecart_image": 0.162
+ },
+ "avant": {
+  "lacet": 141.0,
+  "symetrie": 0.44,
+  "angle_camera": 60.0,
+  "sur": true
+ },
+ "symetrie": {
+  "part": 0.44,
+  "utilisee": false
+ },
+ "vues": [
+  {
+   "image": "C:\\MyGame\\wt_cas_rig\\cas_rig\\dos\\ecureuil_roux\\vues\\dos.png",
+   "cherchee": "derrière",
+   "fond_blanc": 1.0,
+   "silhouette_devant": 0.655,
+   "silhouette": 0.813,
+   "lacet": 195.0,
+   "tangage": 6.0,
+   "part_connue": 0.0,
+   "ecart_connu": 0.0,
+   "ecart_au_dos": 15.0
+  }
+ ],
+ "accord": {
+  "gain": [
+   1.06,
+   1.221,
+   1.321
+  ],
+  "decalage": [
+   -0.018,
+   -0.105,
+   -0.121
+  ]
+ },
+ "dos_avant": {
+  "part_cachee": 0.639,
+  "hors_teinte": 0.0,
+  "clarte": 0.181,
+  "saturation": 0.866,
+  "clarte_dos": 0.181,
+  "sombres_dos": 0.179,
+  "incoherent": true,
+  "raisons": [
+   "dos délavé"
+  ]
+ },
+ "contraste": 1.7,
+ "parts": {
+  "vue": 0.366,
+  "vues": 0.317,
+  "miroir": 0.0,
+  "moteur": 0.179,
+  "recolore": 0.137
+ },
+ "dos_apres": {
+  "part_cachee": 0.639,
+  "hors_teinte": 0.003,
+  "clarte": -0.005,
+  "saturation": 1.026,
+  "clarte_dos": -0.067,
+  "sombres_dos": -0.034,
+  "incoherent": false,
+  "raisons": []
+ },
+ "textures": [
+  [
+   1024,
+   1024
+  ]
+ ],
+ "duree_s": 24.3
+}
