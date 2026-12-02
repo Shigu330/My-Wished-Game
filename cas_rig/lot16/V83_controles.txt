@@ -1,0 +1,41 @@
+== tortue : 4/10 ; La référence contient du sol, du sable, des cailloux et une ombre, et les vues 3D sont floues, aux couleurs différentes et aux yeux ratés, donc cet ensemble n'est pas utilisable en l'état.
+  - Référence : sable, cailloux et ombre portée au sol, alors que la description demande un fond blanc uni sans sol ni décor.
+  - Référence : la tortue est cadrée serrée à droite et les cailloux touchent le bord de l'image, la marge blanche n'est pas large de chaque côté.
+  - Référence : le style est celui d'un dessin 3D lisse, avec une tête et de grands yeux expressifs, alors que les vues 3D sont réalistes et ressemblent à une figurine en résine ; les styles jurent.
+  - Face : les yeux sont petits et sombres, sans iris net, loin des grands yeux expressifs demandés.
+  - Profil : l'œil est un point noir sans iris lisible et la tête est petite et grossière.
+  - Les vues 3D sont peu détaillées et floues : les plaques de pierre et les marques brun sable de la référence sont absentes ou à peine visibles sur la carapace.
+  - Couleurs incohérentes : la carapace brun foncé de la référence devient jaune-orangé pâle dans les vues face, dos, profil et dessus.
+  - Dessus : la tête est écrasée et mal définie sous la carapace, les pattes avant sont mal formées.
+  - Dos : les pattes arrière sont cachées et floues, la silhouette est peu lisible.
+== chouette : 3/10 ; La référence est jolie mais comporte une ombre au sol, des ailes écartées et des aigrettes, et les vues 3D (dos, profil, dessus) ont des textures floues et déformées, donc le modèle est inutilisable.
+  - Référence : une ombre portée bleutée est visible au sol sous la chouette, alors que la référence doit être sans sol ni ombre.
+  - Référence : les ailes sont largement écartées, pas repliées le long du corps comme demandé.
+  - Référence : de petites aigrettes pointent sur le haut de la tête, alors que la description demande « sans aigrettes ».
+  - Référence : les traînées de plumes bleues et les pointes d'ailes effilées ressemblent à des traînées de vent, ce qui est interdit.
+  - Dos : la texture est déformée, avec un motif ondulé flou et pixelisé en forme de glyphes, sans plumage lisible.
+  - Dos : le corps est une masse floue, avec des ailes bleues translucides délavées, loin de la référence.
+  - Profil : la texture est brouillée et pâteuse, le dos doré moucheté est perdu et remplacé par des taches bleu-gris incohérentes.
+  - Profil : l'aile est un aplat bleu informe collé au corps, et les pattes sont une masse sombre mal définie.
+  - Dessus : la forme est écrasée et illisible, avec une tête mal définie et un motif de texture bruité.
+  - Dessus : les ailes sont écartées alors que le profil les montre repliées, et les pattes ou serres dépassent sous le corps de façon peu claire.
+  - Face : les couleurs de la texture sont plus pâles et le grain plus flou que dans la référence, avec des pattes sombres peu détaillées.
+  - Cohérence : les vues du modèle 3D sont très différentes de la référence en couleur et en netteté, avec une texture fondue et des artefacts.
+== pangolin : 5/10 ; Le pangolin est reconnaissable et la référence est jolie, mais elle contient une ombre et des cailloux, et les vues de dos et de dessus ont une texture perdue et floue.
+  - Référence : ombre portée nette sous l'animal, alors que la référence doit être sans ombre ni sol.
+  - Référence : des cailloux gris sont posés sur les écailles du dos, alors que la description demande « sans cailloux » (seules des plaques rocheuses sont attendues).
+  - Référence : le sujet est cadré large mais la queue et les pattes sont proches du bord droit, la marge blanche est inégale.
+  - Dos : texture floue, grise et violacée, avec un aplat sans écailles lisibles, très différent de la référence.
+  - Dessus : le dos est un aplat gris lisse sans écailles visibles, texture perdue.
+  - Face : le visage est petit et flou, les yeux sont peu lisibles et ne ressemblent pas aux grands yeux expressifs de la référence.
+  - Cohérence : les couleurs sont plus grises et plus froides sur le dos et le dessus que sur la référence, qui est brune et sable.
+  - Profil : l'animal est plus allongé et d'un style plus plat que la référence, les marques sableuses et les plaques de pierre sont peu visibles.
+  - Toutes les vues sauf la référence sont de basse résolution et floues.
+== ecureuil : 3/10 ; La référence est jolie mais elle a une ombre au sol et une pose bipède. Les vues du modèle 3D ont une texture tachée et baveuse, avec des couleurs incohérentes, donc inutilisable en l'état.
+  - Référence : une ombre portée au sol est visible sous l'écureuil, alors que la référence doit être sans sol ni ombre.
+  - Référence : l'écureuil est sur deux pattes, debout et dressé, et non sur ses quatre pattes comme demandé.
+  - Dos : la texture est ruinée, avec des taches grises, vertes et roses informes sur le corps et la queue.
+  - Profil : le pelage est couvert de plaques grises, vertes et brunes incohérentes, et le visage est flou, sans yeux lisibles.
+  - Dessus : la queue est blanche et grise, le dos présente une grosse tache verte, et la tête est écrasée et déformée.
+  - Face : le pelage est taché de gris sur les flancs et la queue, et les couleurs diffèrent de la référence.
+  - Toutes les vues : les couleurs et la texture ne correspondent pas à la référence (roux vif contre gris délavé), et le modèle est flou.
