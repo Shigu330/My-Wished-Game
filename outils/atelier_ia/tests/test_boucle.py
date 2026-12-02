@@ -632,3 +632,23 @@ def test_une_ombre_ne_refuse_plus_une_image_et_la_peinture_ne_refuse_plus_une_fo
                     dos="toujours", suite=False)
     assert t2["etat"] == "fini" and "a_revoir" not in sujet_de(t2)["etapes"]["3d"]
 
+
+
+def test_premier_jet_des_series(atelier_neuf):
+    """jonathan, 02/12 : « il faut rapidement un premier jet de modèles ». Une demande d'un lot (série) fait par défaut
+    un premier jet : image puis UNE 3D, un seul essai de chaque, le contrôle note sans rien bloquer, et rien d'autre
+    (squelette, finition, sons… se font plus tard sur le sujet). « premier_jet »: false rend la chaîne complète."""
+    s = atelier_neuf(simulation_vision_locale=True).demarrer()
+    s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
+    t = s.demander("tout_en_un", origine="lot",
+                   criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse, forme simulée ratée"))
+    assert t["etat"] == "fini", t.get("message")
+    sj = sujet_de(t)
+    assert set(sj["etapes"]) == {"prompt", "image", "3d"}, list(sj["etapes"])
+    assert len(sj["etapes"]["image"]["essais"]) == 1 and sj["etapes"]["image"].get("refusee"), "noté, une seule image"
+    assert os.path.isfile(sj["etapes"]["3d"]["glb"]) and len(sj["etapes"]["3d"]["essais"]) == 1, "une seule 3D, faite"
+    # La même demande avec premier_jet: false : la chaîne complète, la boucle refait l'image et retient la 3D.
+    t = s.demander("tout_en_un", origine="lot", premier_jet=False, plan={"etapes": ["prompt", "image", "3d", "carte"]},
+                   criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse"))
+    sj = sujet_de(t)
+    assert len(sj["etapes"]["image"]["essais"]) == 3 and "3d" not in sj["etapes"]

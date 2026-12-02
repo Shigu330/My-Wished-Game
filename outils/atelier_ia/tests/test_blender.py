@@ -563,9 +563,10 @@ def test_le_squelette_s_ajuste_aux_pattes_courtes(chaine):
     # ce n'est pas une alerte.
     assert 0.2 * 0.30 < saut["flotte"] * haut < 0.4 * 0.30 and "Jump" not in r["sol"], saut
     # Une queue qui plonge toute seule ne soulève pas l'animal (vu sur l'hermine : la queue soulevait le corps, les
-    # pattes ne touchaient plus le sol). Le corps reste posé, la queue sous le sol est notée à part.
-    assert "Queue" not in r["sol"] and r["queue_sous_le_sol"]["Queue"] > 0.10, r
-    assert queue["sol"] <= 0.025 and queue["flotte"] <= 0.01 and queue["queue"] > 0.10, queue
+    # pattes ne touchaient plus le sol). Le corps reste posé ; la queue est relevée (P-125, lever_queue : le premier os
+    # de queue tourne), donc plus rien n'est noté sous le sol.
+    assert "Queue" not in r["sol"] and "Queue" not in r["queue_sous_le_sol"], r
+    assert queue["sol"] <= 0.025 and queue["flotte"] <= 0.01 and queue["queue"] <= 0.03, queue
     assert modele3d.alertes_rig(r) == [], "le rapport entier : ni le saut, ni la queue (celle du squelette fait pire)"
     # Le recalage dit ce qu'il a fait : « Couche » et « Accroupi » remontés, « Plane » redescendu, pieds avec le corps.
     assert r["sol"]["Couche"]["Body"] > 0.03 and r["sol"]["Couche"]["FrontFoot.R"] >= r["sol"]["Couche"]["Body"]

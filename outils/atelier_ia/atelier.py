@@ -53,6 +53,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       (range aux archives de la Galerie tout ce qui a été fait avant cette date, quel que soit son type et son avis :
        rien n'est déplacé ni supprimé, la Galerie ne le montre plus hors du filtre « archives », et un élément refait
        revient tout seul ; --essai dit ce qui serait rangé ; --remettre fait tout ressortir ; --lisible liste les clés)
+  atelier.py pause | reprendre                               (pause immédiate de la file : le travail en cours
+      s'interrompt tout de suite et reprendra où il en était ; « reprendre » relance la file)
+  atelier.py vider [--projet ID]                             (annule tout ce qui attend dans la file)
   atelier.py arreter [--maintenant]                          (arrêt propre : rien n'est perdu, la file reprendra)
   atelier.py redemarrer [--maintenant]                       (après une mise à jour du code de l'Atelier)
 
@@ -270,7 +273,8 @@ def _un(pos, quoi):
 
 COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
-             "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "arreter", "redemarrer")
+             "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
+             "arreter", "redemarrer")
 
 
 def cli(argv):
@@ -421,6 +425,10 @@ def cli(argv):
         if not lisible:  # la liste des clés (des centaines) seulement avec --lisible
             bilan.pop("cles", None)
         return sortir(bilan, lisible)
+    if cmd in ("pause", "reprendre"):
+        return sortir(appel("POST", "/api/pause", {"pause": cmd == "pause"}), lisible)
+    if cmd == "vider":
+        return sortir(appel("POST", "/api/file/vider", {"projet": projet}), lisible)
     if cmd == "validation":
         q = urlencode({k: o[k] for k in ("projet", "statut") if k in o})
         return sortir(appel("GET", "/api/validation?" + q), lisible)

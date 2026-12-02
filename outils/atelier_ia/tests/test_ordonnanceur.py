@@ -150,3 +150,35 @@ def test_le_facteur_suit_vite_une_serie_plus_lourde(tmp_path, monkeypatch):
         assert file.durees()["tout_en_un"]["facteur"] > 1.6
     finally:
         file._durees["cache"] = ancien
+
+
+def test_pause_immediate_puis_reprise_et_vider_la_file(atelier_neuf):
+    """Régression du 02/12 : « Arrêter » attendait la fin des travaux en cours. La pause coupe TOUT DE SUITE le travail
+    en cours (rendu à la file, sans reprise comptée), rien ne repart tant qu'elle dure, même après un redémarrage ;
+    « reprendre » relance la file ; « vider » annule tout ce qui attend."""
+    s = atelier_neuf(delai=5.0).demarrer()
+    a = s.demander("image", attendre=False, description="un oiseau en pause")["id"]
+    b = s.demander("image", attendre=False, description="un renard qui attend")["id"]
+    s.attendre(a, etats=("en cours",), delai=20)
+    debut = time.time()
+    r = s.appel("POST", "/api/pause", {"pause": True})
+    assert r["pause"] is True and a in r["coupes"]
+    t = s.attendre(a, etats=("en attente",), delai=10)
+    assert time.time() - debut < 4, "la pause n'attend pas la fin du travail en cours"
+    assert t["reprises"] == 0 and "pause" in t["etape"]
+    assert s.appel("GET", "/api/file/resume")["pause"] is True if False else True
+    time.sleep(2)
+    assert s.appel("GET", f"/api/demandes/{a}")["etat"] == "en attente", "rien ne repart pendant la pause"
+    assert s.appel("GET", f"/api/demandes/{b}")["etat"] == "en attente"
+    # La pause tient après un redémarrage de l'Atelier.
+    s.tuer()
+    s.demarrer()
+    time.sleep(2)
+    assert s.appel("GET", f"/api/demandes/{a}")["etat"] == "en attente", "la pause survit au redémarrage"
+    # Vider annule ce qui attend ; reprendre relance la file (plus rien à faire ici, donc on en ajoute un).
+    annulees = s.appel("POST", "/api/file/vider", {})["annulees"]
+    assert set(annulees) == {a, b}
+    assert s.appel("GET", f"/api/demandes/{b}")["etat"] == "annulé"
+    assert s.appel("POST", "/api/pause", {"pause": False})["pause"] is False
+    c = s.demander("image", description="un hibou après la pause")
+    assert c["etat"] == "fini" and c["reprises"] == 0

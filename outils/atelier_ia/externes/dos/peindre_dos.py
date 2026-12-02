@@ -60,10 +60,13 @@ PART_CACHEE_MAX = 0.95   # une image montre au moins le vingtième de la surface
 CLARTE_MAX = 0.20        # écart de clarté moyenne entre le côté caché et le côté vu
 CLARTE_RAPPORT = 0.60    # … ou côté caché sous cette part de la clarté du côté vu (un pelage sombre ne peut pas
                          # perdre 0,20 de clarté : son dos noirci ne passait pas le seuil d'au-dessus)
-SATURATION_MIN = 0.55    # saturation du côté caché, en part de celle du côté vu (si l'avant est coloré)
+SATURATION_MIN = 0.80    # saturation du côté caché, en part de celle du côté vu (si l'avant est coloré ; 0,55 avant le 02/12 :
+                         # pangolin TripoSG 0,78, écureuil 0,62, aigle 0,73, gris et pâles d'après le contrôle par vision)
 DELAVE_CLARTE = 0.10     # plein dos plus clair que le côté vu de plus que cela…
 DELAVE_SOMBRES = 0.08    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé (0,10 avant le
                          # 02/12 : le nouveau pangolin du PC, pâle partout d'après l'API, passait à 0,088)
+DETAIL_MIN = 0.80        # détail du plein dos en part de celui du côté vu : en dessous, « dos sans détail » (02/12, sur 21
+                         # modèles du PC : pangolin TripoSG 0,79, Ondoire 0,65, martinet 0,70 ; dos justes 0,83 à 1,20)
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
 COULEURS_PAREILLES = 0.03  # --couleurs image : sous cet écart moyen entre la texture et l'image, là où l'image montre
@@ -560,6 +563,16 @@ def mesurer(couleur, vu, cache, aire, miroir=None, image_vue=None, loin=None):
         m["sombres_dos"] = round(quantile(ll, wl, 0.10) - quantile(la, wa, 0.10), 3)
         if m["clarte_dos"] > DELAVE_CLARTE and m["sombres_dos"] > DELAVE_SOMBRES and "dos délavé" not in raisons:
             raisons.append("dos délavé")
+        # Dos en aplat (TripoSG + texture projetée, 02/12 : le dos du pangolin est une masse grise sans écailles,
+        # que la clarté et les teintes ne voient pas) : le détail (écart type de la clarté) du plein dos, en part de
+        # celui du côté vu.
+        def detail(l, w):
+            moy = float((l * w).sum())
+            return float(np.sqrt(((l - moy) ** 2 * w).sum()))
+        d_vu = detail(la, wa)
+        m["detail_dos"] = round(detail(ll, wl) / d_vu, 3) if d_vu > 0.02 else None
+        if m["detail_dos"] is not None and m["detail_dos"] < DETAIL_MIN and "dos sans détail" not in raisons:
+            raisons.append("dos sans détail")
     if miroir is not None and miroir[0].sum() > 50 and image_vue is not None:
         ou, attendu = miroir
         w = aire[ou] / aire[ou].sum()

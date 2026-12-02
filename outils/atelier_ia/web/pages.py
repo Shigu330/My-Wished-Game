@@ -55,7 +55,17 @@ def page_galerie():
 
 @routeur.get("/galerie/donnees")
 def donnees(projet: str = ""):
+    """Éléments d'un projet, ou de tous avec projet=* (chaque élément porte alors son projet)."""
+    if projet == galerie.TOUS:
+        return JSONResponse(galerie.elements_de_tous())
     return JSONResponse(galerie.elements(projet or None))
+
+
+@routeur.get("/galerie/ailleurs")
+def ailleurs(projet: str = ""):
+    """Ce qui est neuf dans les AUTRES projets (vu le 02/12 : un modèle fini dans Essais libres restait invisible
+    pour qui regardait Pacte de Cendre) : [{projet, nom, nouveaux}]."""
+    return JSONResponse(galerie.nouveaux_ailleurs(projet or None))
 
 
 @routeur.get("/galerie/vignette")

@@ -59,7 +59,7 @@ _decoupes = set()  # types dont l'exécuteur prend lui-même la carte (carte()) 
 _sans_carte = {}  # type -> fonction(travail) -> vrai si CE travail n'a aucun besoin de la carte
 _actifs = {}  # id -> fil d'exécution des travaux « en cours »
 _etat = {"version": 0, "ordre": 0, "arret": None, "redemarrer": False, "quitter": None, "demarree": False,
-         "derniere_sauvegarde": 0.0, "dernier_travail": 0.0}
+         "derniere_sauvegarde": 0.0, "dernier_travail": 0.0, "pause": None}
 FOND = ("Atelier",)  # origines des tâches de fond : elles attendent le calme et cèdent la carte
 
 
@@ -229,6 +229,44 @@ def annuler(ident):
     with _carte.cond:
         _carte.cond.notify_all()
     return True, f"Demande {ident} : arrêt en cours."
+
+
+# ------------------------------------------------------------------ pause et file vidée (jonathan, 02/12)
+# « arrêter » laissait finir les sujets déjà commencés, et la carte continuait des minutes : jonathan a dû tout
+# arrêter lui-même. « Pause » arrête TOUT DE SUITE : les travaux en cours sont coupés (programmes arrêtés) et
+# retournent dans la file sans compter de reprise ; rien ne démarre tant que la file n'est pas relancée, même après
+# un redémarrage de l'Atelier (fichier `pause.json` du dossier des projets). « Vider la file » annule tout ce qui
+# attend. Les étapes déjà faites d'un travail coupé sont gardées : il reprend où il en était.
+FICHIER_PAUSE = os.path.join(C["projets"], "pause.json")
+
+
+def en_pause():
+    if _etat["pause"] is None:
+        _etat["pause"] = bool((lire_json(FICHIER_PAUSE, {}) or {}).get("pause"))
+    return _etat["pause"]
+
+
+def mettre_en_pause(pause=True):
+    """Met la file en pause (tout de suite) ou la relance. Rend {pause, coupes}."""
+    with verrou:
+        _etat["pause"] = bool(pause)
+        coupes = [t["id"] for t in travaux if t["etat"] == "en cours"] if pause else []
+        _signaler()
+    ecrire_json(FICHIER_PAUSE, {"pause": bool(pause), "depuis": time.strftime("%Y-%m-%d %H:%M:%S")})
+    for ident in coupes:
+        journal.ecrire(ident, "file mise en pause : travail coupé, il reprendra où il en était")
+        outils.interrompre(ident, outils.EnPause)
+    with _carte.cond:
+        _carte.cond.notify_all()
+    return {"pause": bool(pause), "coupes": coupes}
+
+
+def vider_la_file(projet=None):
+    """Annule tout ce qui attend (pas les travaux en cours, ni les tâches de fond). Rend les demandes annulées."""
+    with verrou:
+        ids = [t["id"] for t in travaux if t["etat"] == "en attente" and t.get("origine") not in FOND
+               and (not projet or t.get("projet") == projet)]
+    return [i for i in ids if annuler(i)[0]]
 
 
 def annuler_lot(lot):
@@ -467,6 +505,7 @@ def resume():
             n[t["etat"]] = n.get(t["etat"], 0) + 1
         return {"en_attente": n.get("en attente", 0), "en_cours": [t["id"] for t in travaux if t["etat"] == "en cours"],
                 "sur_la_carte": _carte.tenue_par, "version": _etat["version"], "arret": _etat["arret"],
+                "pause": en_pause(),
                 "occupation": dict(_carte.occupation(), **sonde.mesures()), "fin_de_la_file_s": fin_de_la_file()}
 
 
@@ -862,6 +901,9 @@ def _executer(t):
         except outils.Annule:
             final = {"etat": "annulé", "message": "annulée pendant le travail", "etape": ""}
             journal.noter("annulée")
+        except outils.EnPause:
+            final = {"etat": "en attente", "etape": "file en pause : reprendra où il en était", "debut": None}
+            journal.noter("file en pause : retour dans la file, sans compter de reprise")
         except outils.Cede:
             # Tâche de fond qui a rendu la carte : retour dans la file, sans compter comme une reprise.
             final = {"etat": "en attente", "etape": "a rendu la carte à une demande plus prioritaire : repassera "
@@ -932,6 +974,8 @@ def _repartir():
         if _etat["arret"]:
             if not _actifs:
                 _fin_arret()
+            return False
+        if en_pause():
             return False
         maximum = travaux_simultanes()
         en_cours = [t for t in travaux if t["etat"] == "en cours"]

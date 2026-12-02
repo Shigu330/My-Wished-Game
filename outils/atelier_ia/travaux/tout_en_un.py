@@ -11,6 +11,7 @@ import re
 import shutil
 
 from noyau import file, projets, registre, vision
+from noyau.config import C
 from noyau.outils import dans, horodate, lire_json
 from noyau.stockage import ecrire_json, modifier_json
 from . import audio, boucle, image as travail_image, modele3d
@@ -447,6 +448,21 @@ def remettre_version(d, r, e, n):
     marquer_perimes(r, [e])
 
 
+# Premier jet (jonathan, 02/12 : « fais en priorité ce qui fonctionne, il faut rapidement un premier jet de
+# modèles ») : image puis UNE 3D, un seul essai de chaque, le contrôle note sans rien bloquer. C'est le réglage par
+# défaut des séries (demandes d'un lot ou de la nuit, réglage `series_premier_jet`) ; « premier_jet »: false dans la
+# demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
+PREMIER_JET = ("prompt", "image", "3d")
+
+
+def premier_jet(t, q, plan):
+    """Vrai si cette demande est un premier jet (voir PREMIER_JET)."""
+    for v in (q.get("premier_jet"), (q.get("plan_modifie") or {}).get("premier_jet"), plan.get("premier_jet")):
+        if v is not None:
+            return bool(v)
+    return t.get("origine") in ("lot", "nuit") and bool(C.get("series_premier_jet", True))
+
+
 def faire(t, p):
     q = t["params"]
     reprise = q.get("reprendre")
@@ -492,6 +508,10 @@ def faire(t, p):
         res = (lire_json(os.path.join(d, "resultat.json"), None) if t.get("reprises") else None) or \
             {"ident": ident, "plan": plan, "etapes": {}, "projet": p["id"]}
     res.setdefault("etapes", {})
+    premier = premier_jet(t, q, plan)
+    if premier and not reprise:
+        etapes = [e for e in etapes if e in PREMIER_JET]
+    sans_boucle = premier or plan.get("boucle") is False  # un seul essai d'image, un seul moteur 3D
     n = len(etapes)
     fichier = os.path.join(d, "resultat.json")
     ref = os.path.join(d, "reference.png")
@@ -537,7 +557,7 @@ def faire(t, p):
     # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
     # `forcer_3d`, sans que personne l'ait demandé).
     nommees = q.get("etapes") or []
-    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
+    expres = bool(q.get("forcer_3d") or premier or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
@@ -589,7 +609,7 @@ def faire(t, p):
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if plan.get("boucle") is False else None,
+                essais_max=1 if sans_boucle else None,
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
             fait(e, dict(fiche, reference=ref, modele=modele))
             if not fiche.get("refusee"):
@@ -629,7 +649,7 @@ def faire(t, p):
                     return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
                 rang = etapes.index(e)
                 fait(e, boucle.forme_3d(
-                    boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), plan.get("boucle") is not False),
+                    boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), not sans_boucle),
                     fabriquer, vues, modele3d.fichiers_de_la_forme, d, p, f"3d:{ident}#forme", sujet, t["id"],
                     annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1))))
             ecrire(oublier_attente)
