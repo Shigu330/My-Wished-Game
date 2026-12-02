@@ -165,7 +165,12 @@ func _ready() -> void:
 	_portrait = VBoxContainer.new()
 	_portrait.add_theme_constant_override("separation", 8)
 	_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pp.add_child(_defilement_vertical(_portrait))
+	# Une réserve de 12 px à droite : le texte du portrait ne touche plus sa barre de défilement.
+	var marge_portrait := MarginContainer.new()
+	marge_portrait.add_theme_constant_override("margin_right", 12)
+	marge_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	marge_portrait.add_child(_portrait)
+	pp.add_child(_defilement_vertical(marge_portrait))
 
 	var ps := PanelContainer.new()
 	ps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
