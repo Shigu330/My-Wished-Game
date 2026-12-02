@@ -519,6 +519,7 @@ func _embraser(c) -> void:
 ## - cible_rangee : « avant » = ne frappe que la rangée avant ; cible_priorite : « arriere » = vise d'abord la rangée arrière ;
 ## - coupe_repousse : {alterations: vrai (saignement ou soins reçus réduits), degats_part: part des PV max perdue en un tour} ;
 ## - ajoute_competences : compétences ajoutées pendant la phase (le brame de l'Aînée) ;
+## - premiere_action : compétence jouée au premier tour du gardien dans la phase (le brame annoncé) ;
 ## - renforts_debut (dans la phase, pas dans regles) : les renforts de la première phase arrivent dès le début.
 
 ## Règles de la phase en cours (celles du gardien entier, puis celles de la phase par-dessus).
@@ -542,6 +543,10 @@ func _appliquer_regles(c) -> void:
 	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "regle_esquive")
 	if float(r.get("esquive_bonus", 0.0)) != 0.0:
 		c.ajouter_effet({"id": "regle_esquive", "nom": "En vol", "stat": "esquive", "valeur": float(r.esquive_bonus), "tours": 999}, false)
+	# P-149 : action jouée au premier tour de la phase (une fois par phase).
+	if str(r.get("premiere_action", "")) != "" and int(c.get_meta("phase_action_faite", -1)) != int(c.phase):
+		c.set_meta("phase_action_faite", int(c.phase))
+		c.set_meta("action_entree", str(r.premiere_action))
 	# Compétences ajoutées pendant la phase (le brame de l'Aînée).
 	for id in r.get("ajoute_competences", []):
 		if COMPETENCES.has(str(id)) and not str(id) in c.competences:
@@ -798,13 +803,22 @@ func _invoquer(source, ids: Array) -> void:
 		var pos := Vector3(cote * 1.6, 0.0, z)
 		combattants.append(c)
 		_creer_visuel(c, pos)
+		# P-150 : posé selon la taille réelle des corps, à la place libre la plus proche du gardien.
+		if c.noeud:
+			var pres: Vector3 = (source.noeud as Node3D).position if source.noeud else pos
+			c.noeud.position = place_libre(c.noeud, c.camp, pres)
 		c.noeud.scale = Vector3(1.0, 0.05, 1.0)
-		create_tween().tween_property(c.noeud, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)
+		var pousse := create_tween()
+		pousse.tween_property(c.noeud, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)
+		# Les nouveaux corps restent dans le cadre : la caméra recule au besoin (même angle), une fois sortis du sol.
+		if _camera != null and n == fiches.size() - 1:
+			pousse.finished.connect(func(): cadrer_camera())
 		c.jauge = 0.0
 		if _liste_ennemis and c.camp == "ennemis":
 			_liste_ennemis.add_child(_creer_ligne_ennemi(c))
 		_ecrire("%s surgit du sol." % c.nom)
 		n += 1
+
 
 
 # --- Règles ---

@@ -146,7 +146,7 @@
 			{"nom": "Crosse", "os": "RightHand", "forme": {"tore": [0.05, 0.08]}, "couleur": "#C8B28A", "prise": "poing", "le_long": 0.64, "inclinaison": 10, "partie_de": "Bâton"}
 		],
 		"arme_arc": [
-			{"nom": "Arc court", "os": "UpperChest", "objet": "res://assets/accessoires/kaykit/bow_A_withString.gltf", "forme": {"tore": [0.36, 0.38]}, "couleur": "#8C6A44", "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35]}
+			{"nom": "Arc court", "os": "LeftHand", "objet": "res://assets/accessoires/kaykit/bow_A_withString.gltf", "forme": {"cylindre": [0.02, 1.05]}, "couleur": "#8C6A44", "prise": "poing", "le_long": 0.0, "inclinaison": 10, "objet_rotation": [0, 0, 0], "repos": {"os": "UpperChest", "prise": "", "forme": {"tore": [0.36, 0.38]}, "objet_rotation": [0, 0, 0], "position": [0.0, -0.05, -0.15], "rotation": [90, 0, 30], "echelle": [1.0, 1.0, 0.35]}}
 		],
 		"arme_lance": [
 			{"nom": "Lance", "retourner": true, "os": "RightHand", "objet": "res://assets/accessoires/kaykit/spear_A.gltf", "forme": {"cylindre": [0.02, 1.9]}, "couleur": "#3A3230", "prise": "poing", "le_long": 0.25, "inclinaison": 10},

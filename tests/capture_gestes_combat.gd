@@ -2,7 +2,8 @@ extends SceneTree
 ## Captures des gestes de combat des héros (SUIVI P-48) : un combat de l'étage 1 (patrouille impériale), Kael
 ## joue l'attaque à l'arme, le sort, le coup reçu, l'esquive et le K.O., vus de la caméra du combat et de près
 ## (trois quarts). La capture est prise au milieu du geste.
-## Lancer (fenêtre, il faut le vrai rendu) : godot --path . -s res://tests/capture_gestes_combat.gd -- <dossier de sortie>
+## Lancer (fenêtre, il faut le vrai rendu) : godot --path . -s res://tests/capture_gestes_combat.gd -- <dossier de sortie> [héros] [arme]
+## Par défaut Kael et son arme de départ ; ex. « sena arc_corne » : Sena, un arc équipé (P-153).
 ## Ne touche ni à la sauvegarde ni aux options (Partie.sans_sauvegarde, options en mémoire).
 
 const GESTES := [["Attack", "attaque"], ["Sort", "sort"], ["Hit", "coup_recu"], ["Esquive", "esquive"], ["Death", "ko"]]
@@ -10,12 +11,15 @@ const GESTES := [["Attack", "attaque"], ["Sort", "sort"], ["Hit", "coup_recu"], 
 var P
 var arene
 var sortie := "user://captures_gestes/"
+var heros := "kael"
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	if args.size() > 1:
+		heros = args[1]
 	DirAccess.make_dir_recursive_absolute(sortie)
 	var O = load("res://scripts/systeme/options.gd")
 	O.sans_ecriture = true
@@ -28,7 +32,11 @@ func _initialize() -> void:
 	load("res://scripts/systeme/donnees.gd").assurer()
 	load("res://scripts/combat/elements.gd").charger()
 	P.reinitialiser()
-	P.equipe = ["kael"]
+	P.equipe = [heros]
+	if args.size() > 2:
+		var V = load("res://scripts/systeme/voies.gd")
+		V.etat(heros).niveau = 13
+		V.etat(heros).equipement["arme"] = args[2]
 	root.size = Vector2i(1280, 720)
 	_derouler.call_deferred()
 
@@ -68,7 +76,7 @@ func _derouler() -> void:
 				cam.look_at(k + Vector3(0, 1.0, 0))
 			arene._animer(kael, g[0], false)
 			await _attendre(0.45 if g[0] != "Death" else 1.2)
-			root.get_texture().get_image().save_png(sortie + "geste_%s_%s.png" % [g[1], vue])
+			root.get_texture().get_image().save_png(sortie + "geste_%s%s_%s.png" % ["" if heros == "kael" else heros + "_", g[1], vue])
 			print("GESTES %s (%s) : %s" % [g[1], vue, str(kael.noeud.get_meta("geste", "?"))])
 			arene._animer(kael, "Idle", false)
 			await _attendre(0.3)

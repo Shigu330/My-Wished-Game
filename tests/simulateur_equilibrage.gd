@@ -178,6 +178,7 @@ func _jouer(c):
 	if not c.creature and c.pv < c.pv_max * 0.3 and int(P.inventaire.get("baume", 0)) > 0:
 		arene.soumettre_action(arene._action(c, "objet_baume", c)); return
 	arene.soumettre_action(arene._action(c, meilleur[0], meilleur[1]))
+var usage := {}
 func _process(_d):
 	n += 1
 	if arene._c_au_menu != null and not arene._fini:
@@ -199,6 +200,12 @@ func _process(_d):
 			if not res[cle].has("defis"): res[cle]["defis"] = {}
 			for k in arene._defis_maitrise(true):
 				res[cle].defis[k] = int(res[cle].defis.get(k, 0)) + 1
+		# SIM_USAGE=1 (P-149) : combien de fois chaque compétence est jouée par les ennemis, sur tous les combats.
+		if OS.get_environment("SIM_USAGE") != "":
+			for act in arene.historique:
+				var ia_ := int(act.get("acteur", -1))
+				if ia_ >= 0 and ia_ < arene.combattants.size() and arene.combattants[ia_].camp == "ennemis":
+					usage[str(act.competence)] = int(usage.get(str(act.competence), 0)) + 1
 		if OS.get_environment("SIM_FORME") != "":
 			var sigs = arene.historique.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
 			print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
@@ -217,6 +224,11 @@ func _process(_d):
 				res[k2].n += 1
 				idx += 1
 		if idx >= cas.size():
+			var total_u := 0
+			for u in usage:
+				total_u += int(usage[u])
+			for u in usage:
+				print("USAGE %-24s %6d  %5.1f %%" % [u, int(usage[u]), 100.0 * int(usage[u]) / maxf(1.0, total_u)])
 			for k in res:
 				var r = res[k]
 				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])

@@ -538,6 +538,64 @@ func rect_ecran(n: Node3D) -> Rect2:
 	return r
 
 
+## P-150 : place d'un corps qui arrive en cours de combat (renfort d'un gardien), selon la taille réelle des corps
+## (comme P-148) : au sol, il ne touche aucun autre corps (écart ECART_CORPS) ; vu de la caméra, il ne cache pas plus
+## d'un tiers d'un corps de son camp et n'est pas caché à plus d'un tiers. On cherche sur les rangées du camp,
+## de l'avant vers l'arrière, la place libre la plus proche de « pres_de ». Le nœud doit être à l'échelle 1.
+func place_libre(n: Node3D, camp: String, pres_de: Vector3) -> Vector3:
+	var cote := -1.0 if camp == "ennemis" else 1.0
+	var b: AABB = emprise(n)
+	var autres: Array = combattants.filter(func(x): return x.noeud != null and x.noeud != n and (x.noeud as Node3D).visible)
+	var sols: Array = []
+	for x in autres:
+		var bx: AABB = emprise(x.noeud)
+		var px: Vector3 = (x.noeud as Node3D).position
+		sols.append(Rect2(px.x + bx.position.x, px.z + bx.position.z, bx.size.x, bx.size.z).grow(ECART_CORPS / 2.0))
+	var meilleur := Vector3.INF
+	var score_min := INF
+	var depart := n.position
+	for rang in 4:
+		var x := cote * (2.0 + 2.2 * rang)
+		for k in 31:
+			var z := 0.6 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+			var pos := Vector3(x, 0.0, z)
+			var sol := Rect2(pos.x + b.position.x, pos.z + b.position.z, b.size.x, b.size.z).grow(ECART_CORPS / 2.0)
+			if sols.any(func(r): return (r as Rect2).intersects(sol)):
+				continue
+			var score := pos.distance_to(pres_de) + 1.5 * rang
+			if score >= score_min:
+				continue
+			if _camera != null:
+				n.position = pos
+				var r1 := _rect_plein(n)
+				var cache := false
+				for y in autres:
+					if y.camp != camp:
+						continue
+					var r2 := _rect_plein(y.noeud)
+					# Marge sous le tiers : la caméra peut encore reculer un peu au recadrage.
+					if r1.intersection(r2).get_area() > 0.25 * minf(r1.get_area(), r2.get_area()):
+						cache = true
+						break
+				if cache:
+					continue
+			meilleur = pos
+			score_min = score
+	n.position = depart
+	return meilleur if meilleur != Vector3.INF else depart
+
+
+## Rectangle à l'écran d'un corps à sa taille pleine (un renfort qui sort du sol est encore aplati).
+func _rect_plein(n: Node3D) -> Rect2:
+	var b: AABB = emprise(n)
+	var t := Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin)
+	var r := Rect2()
+	for k in 8:
+		var p2: Vector2 = _camera.unproject_position(t * b.get_endpoint(k))
+		r = Rect2(p2, Vector2.ZERO) if k == 0 else r.expand(p2)
+	return r
+
+
 ## P-148 : espace laissé entre deux corps voisins (m), et écart minimal par mètre de hauteur du corps de devant
 ## (vu de la caméra du combat, pour qu'il ne passe pas sur celui de derrière).
 const ECART_CORPS := 0.3
