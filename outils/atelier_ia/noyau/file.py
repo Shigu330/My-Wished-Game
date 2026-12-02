@@ -596,7 +596,21 @@ class _Carte:
         self.attendu = {}  # id -> temps passé à attendre la carte (retiré de la durée mesurée)
         self.cedable = False  # la carte est tenue par une tâche de fond qui la rend à toute autre demande
         self.cedees = 0  # nombre de fois où une tâche de fond a rendu la carte
+        # Temps où la carte est restée libre alors qu'un travail l'attendait : c'est la part du temps perdu qui
+        # revient à l'ordonnanceur (le reste vient des étapes processeur, plus ou moins lentes selon la machine).
+        self.libre_convoitee_s = 0.0
+        self._libre_convoitee_depuis = None
         self.periode = {"debut": None, "tenue_debut": 0.0, "fin": None, "taux": None, "duree_s": 0.0}
+
+    def _suivre(self):
+        """Sous `cond` : tient le chronomètre « carte libre alors qu'un travail l'attend »."""
+        maintenant = time.time()
+        libre_convoitee = self.tenue_par is None and bool(self.attente)
+        if libre_convoitee and self._libre_convoitee_depuis is None:
+            self._libre_convoitee_depuis = maintenant
+        elif not libre_convoitee and self._libre_convoitee_depuis is not None:
+            self.libre_convoitee_s += maintenant - self._libre_convoitee_depuis
+            self._libre_convoitee_depuis = None
 
     def _elu(self):
         if not self.attente:
@@ -614,6 +628,7 @@ class _Carte:
         ident = t["id"]
         with self.cond:
             self.attente[ident] = (_rang(t), moteur)
+            self._suivre()
             debut_attente = time.time()
             try:
                 while self.tenue_par is not None or self._elu() != ident:
@@ -622,6 +637,7 @@ class _Carte:
                     outils.point_de_controle()
             except BaseException:
                 self.attente.pop(ident, None)
+                self._suivre()
                 self.cond.notify_all()
                 raise
             del self.attente[ident]
@@ -631,6 +647,7 @@ class _Carte:
             self.doubles.pop(ident, None)
             self.attendu[ident] = self.attendu.get(ident, 0.0) + time.time() - debut_attente
             self.tenue_par = ident
+            self._suivre()
             self.cedable = t.get("origine") in FOND
         try:
             while carte_occupee():  # un autre programme tient la carte : on patiente sans la lui disputer
@@ -673,6 +690,7 @@ class _Carte:
                 self.tenue_s += time.time() - self.depuis
                 self.par_travail[ident] = self.par_travail.get(ident, 0.0) + time.time() - self.depuis
             self.tenue_par, self.depuis, self.cedable = None, None, False
+            self._suivre()
             try:
                 if os.path.exists(C["verrou_atelier"]):
                     os.remove(C["verrou_atelier"])
@@ -719,7 +737,9 @@ class _Carte:
                     # mesure de P-119 (« carte occupée au moins 85 % du temps sur un lot »).
                     "periode": {"taux": per["taux"], "duree_s": per["duree_s"], "en_cours": per["fin"] is None
                                 and per["debut"] is not None},
-                    "cedees": self.cedees}
+                    "cedees": self.cedees,
+                    "libre_convoitee_s": round(self.libre_convoitee_s + (
+                        maintenant - self._libre_convoitee_depuis if self._libre_convoitee_depuis else 0.0), 2)}
 
 
 _carte = _Carte()
