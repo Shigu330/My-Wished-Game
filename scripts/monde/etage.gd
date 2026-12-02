@@ -1167,7 +1167,7 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	# La tache de lumière au sol.
 	var tache := OmniLight3D.new()
 	tache.light_color = couleur
-	tache.light_energy = 2.0
+	tache.light_energy = 2.8  # P-27 (était 2,0) : la tache au sol se voit de nouveau depuis P-26
 	tache.omni_range = rayon * 2.2
 	tache.position = pos + Vector3(0.0, 3.0, 0.0)
 	tache.shadow_enabled = false

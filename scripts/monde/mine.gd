@@ -36,8 +36,10 @@ static func cristaux(zone: Node3D, pos: Vector3, h: RandomNumberGenerator, coule
 	if lumiere:
 		var l := OmniLight3D.new()
 		l.light_color = couleur
-		l.light_energy = 0.9
-		l.omni_range = 4.5 * taille
+		# P-27 : depuis P-26 (lumières ponctuelles atténuées dans les shaders toon), 0,9 sur 4,5 m ne faisait
+		# presque plus de flaque au sol ; les Galeries de cristal s'étaient assombries.
+		l.light_energy = 1.6
+		l.omni_range = 5.5 * taille
 		l.shadow_enabled = false
 		l.position.y = 0.8
 		n.add_child(l)
@@ -218,7 +220,7 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 	if lave:
 		var l := OmniLight3D.new()
 		l.light_color = lueur
-		l.light_energy = 1.6
+		l.light_energy = 2.4  # P-27 (était 1,6)
 		l.omni_range = maxf(rayons.x, rayons.y) * 1.6
 		l.position = centre + Vector3(0.0, 1.5, 0.0)
 		zone.add_child(l)
