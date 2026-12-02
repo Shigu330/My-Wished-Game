@@ -57,7 +57,8 @@ CLARTE_RAPPORT = 0.60    # … ou côté caché sous cette part de la clarté du
                          # perdre 0,20 de clarté : son dos noirci ne passait pas le seuil d'au-dessus)
 SATURATION_MIN = 0.55    # saturation du côté caché, en part de celle du côté vu (si l'avant est coloré)
 DELAVE_CLARTE = 0.10     # plein dos plus clair que le côté vu de plus que cela…
-DELAVE_SOMBRES = 0.10    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé
+DELAVE_SOMBRES = 0.08    # … et dont les tons sombres (10 % les plus sombres) sont remontés d'autant : délavé (0,10 avant le
+                         # 02/12 : le nouveau pangolin du PC, pâle partout d'après l'API, passait à 0,088)
 MIROIR_MAX = 0.10        # écart moyen de couleur avec le flanc vu en miroir…
 MIROIR_RAPPORT = 2.0     # … quand il dépasse ce multiple de l'écart du côté vu avec l'image
 IOU_MIN = 0.55           # silhouette trop différente de l'image : on ne repeint pas
@@ -66,6 +67,7 @@ MARGE_DEVANT = 0.08      # --vue-dos : elle se cale derrière le modèle mieux q
 FOND_BLANC_MIN = 0.70    # --vue-dos : part du bord de l'image qui est claire et neutre (sinon : ciel, décor, pas de détourage sûr)
 ARRIERE_FACE = 0.15      # --vue-dos : elle peint ce dont la normale est à moins de cela vers l'avant (fondu jusqu'à −0,15)
 ARRIERE_MIN = 75.0       # --vue-dos : la caméra est à plus de cet angle de l'avant du modèle (quand l'avant est sûr)
+SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux que les autres d'au moins cela pour être crue
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
 SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
@@ -769,6 +771,17 @@ try:
         iou = (sil & cible).sum() / max((sil | cible).sum(), 1) * min(forme / forme_cible, forme_cible / forme)
         return essayer(float(iou), lc, tg)
 
+    def choisir(essais):
+        """La meilleure vue. Une image de référence montre son sujet à hauteur d'yeux ou d'un peu au-dessus, presque
+        jamais d'en dessous : une caméra sous l'horizon ne gagne que si elle fait nettement mieux. Vu sur le PC
+        (02/12) : un pangolin et une tortue SPAR3D calés à −12 et −18 degrés, 60 à 90 degrés à côté de la vraie
+        caméra, pour 0,02 à 0,05 de mieux ; le sens du modèle, lu du côté de la caméra, en sortait faux."""
+        essais.sort(key=lambda e: -e[0])
+        dessus = [e for e in essais if e[4] > -1e-6]
+        if dessus and essais[0][4] < -1e-6 and essais[0][0] - dessus[0][0] < SOUS_HORIZON:
+            return dessus[0]
+        return essais[0]
+
     essais = [essayer(*c) for c in candidats]
     essais.sort(key=lambda e: -e[0])
     # La jumelle : un modèle symétrique vu de l'autre côté de son plan de symétrie, la caméra passée de l'autre côté
@@ -781,14 +794,12 @@ try:
             jumelle = -(axe - 2 * float(axe @ n_plan) * n_plan)
             essais.append(essayer_vue(math.atan2(jumelle[0], -jumelle[1]),
                                       math.asin(float(np.clip(jumelle[2], -1.0, 1.0)))))
-        essais.sort(key=lambda e: -e[0])
-    meilleur = essais[0]
+    meilleur = choisir(essais)
     # Affinage autour de la meilleure, sur la même note (silhouette et couleur).
     for dt in np.radians([-6.0, 0.0, 6.0]):
         for dl in np.radians([-6.0, -3.0, 3.0, 6.0] if dt == 0 else [-4.0, 0.0, 4.0]):
             essais.append(essayer_vue(meilleur[3] + dl, meilleur[4] + dt))
-    essais.sort(key=lambda e: -e[0])
-    _, ecart_cam, iou, lacet, tangage, vue0 = essais[0]
+    _, ecart_cam, iou, lacet, tangage, vue0 = choisir(essais)
     rapport["camera"] = {"lacet": round(math.degrees(lacet) % 360, 1), "tangage": round(math.degrees(tangage), 1),
                          "silhouette": round(float(iou), 3), "ecart_couleur": round(ecart_cam, 3),
                          "vues_essayees": len(essais)}

@@ -1010,6 +1010,9 @@ def test_le_sens_du_modele_est_lu_sur_son_plan_de_symetrie(chaine, lacet):
     r = m3.peindre_dos(modele, photo(chaine, vrai, "reference.png", 35 - lacet))
     assert r["fait"] and r["avant"]["sur"] and r["avant"]["symetrie"] > 0.9, r.get("avant")
     assert abs(r["avant"]["angle_camera"] - 35) < 10, r["avant"]
+    # La caméra est trouvée au-dessus de l'horizon, là où l'image a été prise (vu sur le PC le 02/12 : un pangolin et
+    # une tortue calés par en dessous, à 60 et 90 degrés de la vraie caméra, et leur sens en sortait faux).
+    assert 2 < r["camera"]["tangage"] < 22, r["camera"]
     avant = m3.avant_du_dos(modele)
     assert avant is not None and abs((avant - lacet + 180) % 360 - 180) < 8, (avant, lacet)
     # Les vues de contrôle (les machines des tests n'ont pas de carte graphique : on lit d'où chaque vue regarde).

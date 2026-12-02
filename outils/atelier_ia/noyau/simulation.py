@@ -346,6 +346,7 @@ DEFAUT_VISION = "défaut simulé"  # ces mots dans une description : le faux mod
 DEFAUT_MINEUR = "petit défaut simulé"  # … un défaut mineur seulement : l'image part quand même en 3D
 MAUVAISE_ESPECE = "espèce simulée fausse"  # … un défaut bloquant, avec une bonne note : l'image est refaite
 FORME_RATEE = "forme simulée ratée"  # … un défaut bloquant sur la forme 3D seulement (pas sur l'image) : autre moteur
+PEINTURE_RATEE = "peinture simulée ratée"  # … la forme est bonne, pas ses couleurs : à revoir, sans rien retenir
 PANNE_VISION = "vision en panne"  # ces mots dans une description : le faux modèle de vision local plante
 
 
@@ -371,6 +372,13 @@ def verdict_vision(images, description="", contexte=""):
     essai = re.search(r"essai (\d+) sur \d+", str(contexte))
     if "forme 3D d'un sujet" in str(contexte):
         # La forme 3D a ses propres mots : « défaut simulé » ne vaut que pour l'image et le contrôle du résultat.
+        if PEINTURE_RATEE in str(description):
+            # Comme l'API aux essais du PC : elle marque la peinture « bloquant » ; la boucle la range à part.
+            return {"ok": False, "note": 3, "defauts": ["[BLOQUANT] Vue dos : texture baveuse et étirée, dos incohérent "
+                                                        "avec l'avant (peinture simulée ratée)",
+                                                        "[BLOQUANT] Vue de dessus : le corps est écrasé et illisible",
+                                                        "[BLOQUANT] Référence : une ombre portée est visible au sol"],
+                    "resume": "Contrôle local simulé : peinture ratée."}
         jusque = re.search(FORME_RATEE + r" jusqu'à l'essai (\d+)", str(description))
         if FORME_RATEE not in str(description) or (jusque and essai and int(essai.group(1)) > int(jusque.group(1))):
             return {"ok": True, "note": 8, "defauts": [], "resume": "Contrôle local simulé : forme correcte."}
