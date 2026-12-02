@@ -1,0 +1,24 @@
+{
+	"_doc": "Gestes de combat des personnages humanoïdes (héros, et tout modèle au squelette humanoïde commun), SUIVI P-48. Animations de la bibliothèque UAL1 de Quaternius (CC0, assets/animations/UAL1_Standard.glb). « attaque » : par famille d'arme (Voies › NOMS_FAMILLES ; « poings » sans arme, « defaut » sinon). « sort » : compétence magique, soin ou effet. Une liste = un tirage au hasard. Les gestes durent moins d'une seconde ; « retour » : le personnage revient au repos après le geste (pas pour le K.O.). Un mod peut changer cette table.",
+	"repos": "Idle",
+	"attaque": {
+		"epee": "Sword_Attack",
+		"hache": "Sword_Attack",
+		"masse": "Sword_Attack",
+		"lance": "Sword_Attack",
+		"dague": "Punch_Jab",
+		"poings": ["Punch_Jab", "Punch_Cross"],
+		"arc": "Spell_Simple_Shoot",
+		"baton": "Spell_Simple_Shoot",
+		"focus": "Spell_Simple_Shoot",
+		"instrument": "Spell_Simple_Shoot",
+		"bouclier": "Punch_Cross",
+		"defaut": "Sword_Attack"
+	},
+	"sort": "Spell_Simple_Shoot",
+	"coup_recu": ["Hit_Chest", "Hit_Head"],
+	"esquive": "Roll",
+	"ko": "Death01",
+	"victoire": "",
+	"retour": 0.9
+}
