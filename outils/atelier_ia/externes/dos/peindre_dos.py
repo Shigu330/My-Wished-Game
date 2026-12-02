@@ -24,6 +24,7 @@ P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de d
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
             [--couleurs image|moteur] [--symetrie-min 0.90] [--masque masque.png]
+            [--vue-ajoutee image:lacet:tangage ...]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
@@ -50,6 +51,11 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 ENTREE, IMAGE, SORTIE, RAPPORT = argv[0], argv[1], argv[2], argv[3]
 MODE = argv[argv.index("--mode") + 1] if "--mode" in argv else "auto"
 VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
+# --vue-ajoutee image:lacet:tangage : une vue REDESSINÉE (rendu du modèle repassé en image-à-image, 02/12). Elle ne
+# remplace que ce qu'aucune vraie vue ne montre (ni l'image, ni le miroir, ni --vue / --vue-dos), et seulement là où
+# elle voit la surface franchement (Le Mur v3 : une vue du dessus redessinée avait sali le haut des bras).
+VUES_AJOUTEES = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-ajoutee"]
+AJOUTEE_FACE = (0.62, 0.78)  # cosinus : rien sous 0,62 (plus de ~52° de biais), en plein au-dessus de 0,78 (~39°)
 VUES_DE_DOS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-dos"]
 COULEURS = argv[argv.index("--couleurs") + 1] if "--couleurs" in argv else "image"
 
@@ -860,7 +866,7 @@ try:
 
     # Les autres vues (--vue image:lacet:tangage), calées autour de l'angle annoncé.
     vues = []
-    for texte in VUES_EN_PLUS:
+    for texte in VUES_EN_PLUS + VUES_AJOUTEES:
         morceaux = texte.rsplit(":", 2)
         if len(morceaux) != 3:
             finir(f"--vue attend image:lacet:tangage (reçu : {texte})")
@@ -868,6 +874,7 @@ try:
         vise = (lacet + math.radians(float(morceaux[1])), math.radians(float(morceaux[2])))
         v_iou, v_lc, v_tg = caler_camera(pts - centre, masque_du_sujet(px)[0], autour=vise)[0]
         vues.append(Vue(px, rotation(v_lc, v_tg), denses, centre))
+        vues[-1].ajoutee = texte in VUES_AJOUTEES
         rapport.setdefault("vues", []).append({"image": morceaux[0], "silhouette": round(float(v_iou), 3),
                                                "lacet": round(math.degrees(v_lc - lacet) % 360, 1),
                                                "tangage": round(math.degrees(v_tg), 1)})
@@ -1071,7 +1078,16 @@ try:
             c["garde"] = c["garde"] * (1.0 - loin * different * c["wm"])
         somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
         poids, couleurs, faces = [], [], []
-        for v in vues:
+        somme_aj, poids_aj = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"]))
+        for v in [v for v in vues if getattr(v, "ajoutee", False)]:
+            wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
+            franc = np.clip((c["nor"] @ v.R[2] - AJOUTEE_FACE[0]) / (AJOUTEE_FACE[1] - AJOUTEE_FACE[0]), 0.0, 1.0)
+            wv = wv * franc * (1.0 - poids_aj)
+            somme_aj += accorde(lire(v.rgb, xv, yv)) * wv[:, None]
+            poids_aj += wv
+        c["aj_couleur"], c["aj_poids"] = somme_aj / np.maximum(poids_aj, 1e-9)[:, None], poids_aj
+        vraies = [v for v in vues if not getattr(v, "ajoutee", False)]
+        for v in vraies:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
             if getattr(v, "de_dos", False) and rapport["avant"]["sur"]:
                 # Une vue de dos ne peint que ce qui regarde vers l'arrière du sujet : sa tête n'a pas la même pose
@@ -1085,11 +1101,11 @@ try:
         # l'autre : en chaque point, celle qui le voit le plus de face d'abord (02/12, Le Mur v3 : une vue du dessus,
         # donnée avant la vue de dos, peignait le haut du dos qu'elle voyait de biais), et une vue ne peint que ce que
         # les précédentes ont laissé.
-        if vues:
+        if vraies:
             ordre = np.argsort(-np.stack(faces), axis=0)
             W, Cs = np.stack(poids), np.stack(couleurs)
             idx = np.arange(len(c["t"]))
-            for rang in range(len(vues)):
+            for rang in range(len(vraies)):
                 k = ordre[rang]
                 wv = W[k, idx]
                 reste_a_peindre = 1.0 - poids_vues
@@ -1102,7 +1118,7 @@ try:
             # laissé, avec les mêmes garde-fous que le miroir de l'image de référence.
             pm = c["pos"] - 2 * ((c["pos"] @ n_sym) - d_sym)[:, None] * n_sym
             nm = c["nor"] - 2 * (c["nor"] @ n_sym)[:, None] * n_sym
-            for v in vues:
+            for v in vraies:
                 if getattr(v, "de_dos", False):
                     continue
                 wv, xv, yv, _ = v.voir(pm, nm, tolerance=0.03, pres=0.03, fidele=True)
@@ -1178,12 +1194,15 @@ try:
     # d) Pixel par pixel. Ce que l'image montre : le moteur, tel quel. Le reste, dans l'ordre : une autre vue ; le
     #    flanc vu en miroir ; sinon la texture du moteur, dont le fond est remplacé par le fond attendu là où ils
     #    diffèrent.
-    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0}
+    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0, "redessine": 0.0}
     nouvelles = []
     for k, c in enumerate(cartes):
         garde, ch = c["garde"], c["change"][:, None]
         detail = c["coul"] - c["fond_moteur"]
         base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
+        # Ce qui reste du moteur (ni l'image, ni une vraie vue, ni le miroir) prend la vue redessinée, s'il y en a.
+        aj = c.get("aj_poids", np.zeros(len(base)))[:, None]
+        base = base * (1 - aj) + c.get("aj_couleur", base) * aj
         # Le flanc vu en miroir passe AVANT les autres vues (02/12, loup v3 : une vue du dessus redessinée, qui voyait
         # la joue de biais, recouvrait l'œil peint en miroir) : il vient de l'image de référence, au pixel.
         wm = c["wm"]
@@ -1199,6 +1218,7 @@ try:
         parts["miroir"] += float((reste * wm / total).sum())
         parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
         parts["recolore"] += float((reste * wb / total * c["change"]).sum())
+        parts["redessine"] += float((reste * wb / total * aj[:, 0]).sum())
     somme_parts = sum(parts.values()) or 1.0
     rapport["parts"] = {cle: round(v / somme_parts, 3) for cle, v in parts.items()}
     rapport["dos_apres"] = mesure_de(nouvelles)
