@@ -30,10 +30,28 @@ const REPERES := {
 
 var echecs: PackedStringArray = []
 var nb := 0
+var sautes := 0
+## Sans les modèles Git LFS (vérification GitHub, copie sans LFS), rien du catalogue ne se pose : les vérifications
+## qui demandent un vrai modèle (tout posé, repère, sentiers devant les portes) sont SAUTÉES, le reste est joué.
+var modeles_la := true
 var P
 var _zone: Node3D
 var _i := 0
 var _n := 0
+
+
+func sauter(nom: String) -> void:
+	sautes += 1
+	print("SAUTÉ  " + nom + "  (modèles Git LFS absents)")
+
+
+## Vrai si les modèles du catalogue sont là (pas des pointeurs Git LFS).
+static func modeles_presents() -> bool:
+	for nom in ["arbre", "maison_souche", "tour_cloche"]:
+		var f := str((Modeles.entree(nom).get("fichiers", [""]) as Array)[0])
+		if not ResourceLoader.exists(f) or FileAccess.get_file_as_string(f).begins_with("version https://git-lfs"):
+			return false
+	return true
 
 
 func verifier(nom: String, ok: bool, detail := "") -> void:
@@ -52,6 +70,7 @@ func _initialize() -> void:
 	P.equipe = ["kael", "aren"]
 	P.drapeaux = {"pacte_fait": true}
 	Donnees.assurer()
+	modeles_la = modeles_presents()
 	load("res://scripts/monde/zone_base.gd")._demarre = true
 	_donnees()
 	_variation()
@@ -110,7 +129,7 @@ func _process(_d: float) -> bool:
 	_n += 1
 	if _zone == null:
 		if _i >= LIEUX.size():
-			print("\n%d tests OK, %d échec(s)." % [nb - echecs.size(), echecs.size()])
+			print("\n%d tests OK, %d échec(s), %d sauté(s)." % [nb - echecs.size(), echecs.size(), sautes])
 			quit(1 if echecs.size() > 0 else 0)
 			return false
 		P.zone = LIEUX[_i]
@@ -132,7 +151,10 @@ func _verifier_lieu(z: Node3D) -> void:
 	var regles := Disposition.regles(z)
 	if not regles.is_empty():
 		var refus: Array = z.get_meta("disposition_refus", ["(pas appliqué)"])
-		verifier("%s : tout ce que les règles demandent a trouvé sa place" % lieu, refus.is_empty(), str(refus))
+		if modeles_la:
+			verifier("%s : tout ce que les règles demandent a trouvé sa place" % lieu, refus.is_empty(), str(refus))
+		else:
+			sauter("%s : tout ce que les règles demandent a trouvé sa place" % lieu)
 	# Rien ne traverse : deux objets solides posés ne se chevauchent pas (règle 10).
 	var solides: Array = z.emprises.filter(func(e): return bool(e.get("solide", false)) and e.get("noeud") != null and str(e.nom) != "tente")
 	var croises: Array = []
@@ -143,11 +165,15 @@ func _verifier_lieu(z: Node3D) -> void:
 			if Vector2(a.pos.x - b.pos.x, a.pos.z - b.pos.z).length() < (float(a.rayon) + float(b.rayon)) * 0.5:
 				croises.append("%s/%s" % [a.nom, b.nom])
 	verifier("%s : aucun objet solide dans un autre" % lieu, croises.is_empty(), str(croises))
-	if REPERES.has(str(z.scene_file_path)):
+	if REPERES.has(str(z.scene_file_path)) and not modeles_la:
+		sauter("%s : le repère est là" % lieu)
+	elif REPERES.has(str(z.scene_file_path)):
 		var voulu: String = REPERES[str(z.scene_file_path)]
 		var trouve := z.find_children("*", "Node3D", true, false).any(func(n): return str(n.get_meta("modele", "")) == voulu)
 		verifier("%s : le repère est là (%s)" % [lieu, voulu], trouve)
-	if lieu == "souchebrune":
+	if lieu == "souchebrune" and not modeles_la:
+		sauter("souchebrune : chaque maison a un sentier devant sa porte")
+	elif lieu == "souchebrune":
 		var maisons: Array = z.portes.filter(func(p): return str(p.modele) in ["maison_souche", "maison_pierre", "auberge", "tronc_creux"])
 		var relies := maisons.filter(func(p): return z.sur_chemin(p.pos + (p.avant as Vector3) * (float(p.profondeur) / 2.0 + 0.4), 0.0))
 		verifier("souchebrune : chaque maison a un sentier devant sa porte (%d/%d)" % [relies.size(), maisons.size()], maisons.size() >= 5 and relies.size() == maisons.size())
