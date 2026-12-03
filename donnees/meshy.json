@@ -1,5 +1,5 @@
 {
-	"_doc": "Modèles Meshy (lot de la nuit du 03/12/2026, voir scripts/monde/meshy.gd). Ils ne sont pas dans le dépôt public : licence privée du compte Meshy de jonathan, fichiers sur le PC dans res://assets/meshy/ (ignoré par Git). Si un fichier manque, le jeu garde l'ancien modèle. « apparences » : remplace le modèle d'une apparence (apparences.json), « hauteur » en mètres facultative. « modeles » : remplace le fichier d'une entrée du catalogue (modeles.json, même clé) ; la hauteur et le placement du catalogue restent, « reglages » les change. Un mod peut retirer une ligne (\"_supprimer\") pour revenir à l'ancien modèle.",
+	"_doc": "Modèles Meshy (lot de la nuit du 03/12/2026, voir scripts/monde/meshy.gd). Ils ne sont pas dans le dépôt public : licence privée du compte Meshy de jonathan, fichiers sur le PC dans res://assets/meshy/ (ignoré par Git). Si un fichier manque, le jeu garde l'ancien modèle. « apparences » : remplace le modèle d'une apparence (apparences.json), « hauteur » en mètres facultative. « modeles » : remplace le fichier d'une entrée du catalogue (modeles.json, même clé) ; la hauteur et le placement du catalogue restent, « reglages » les change. Un mod peut retirer une ligne (\"_supprimer\") pour revenir à l'ancien modèle. Créature animée (lot 1) : « anime »: true garde les clips du fichier, « roles » dit quel clip joue chaque rôle (Idle, Walk, Run, Attack, Hit, Death) ; s’il manque un rôle de « roles_requis » (Idle, Walk, Attack, Death par défaut), le jeu garde l’ancien modèle.",
 	"apparences": {
 		"aren": {"fichier": "res://assets/meshy/heros/aren.glb", "hauteur": 1.85},
 		"kael": {"fichier": "res://assets/meshy/heros/kael.glb", "hauteur": 1.65},
@@ -9,6 +9,8 @@
 		"varn": {"fichier": "res://assets/meshy/pnj/varn.glb", "hauteur": 1.75}
 	},
 	"modeles": {
+		"taureau": {"fichier": "res://assets/meshy/bestiaire/taureau.glb", "anime": true, "roles": {"Idle": "Idle", "Walk": "Walk", "Run": "Gallop", "Attack": "Attack_Headbutt", "Hit": "Idle_HitReact_Left", "Death": "Death"}},
+		"loutre": {"fichier": "res://assets/meshy/bestiaire/loutre.glb", "anime": true, "roles": {"Idle": "Idle", "Walk": "Walk", "Run": "Run", "Attack": "Headbutt", "Death": "Death"}},
 		"pnj_sorin": {"fichier": "res://assets/meshy/pnj/sorin.glb"},
 		"pnj_legate": {"fichier": "res://assets/meshy/pnj/legate.glb"},
 		"pnj_hald": {"fichier": "res://assets/meshy/pnj/hald.glb"},

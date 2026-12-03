@@ -1,0 +1,90 @@
+extends SceneTree
+## Créatures Meshy animées (lot 1, 03/12) : une entrée de donnees/meshy.json avec « anime »: true garde les clips de son
+## fichier et joue ses rôles (Idle, Walk, Attack, Death…) ; s'il manque un rôle requis, l'ancien modèle revient.
+## Les fichiers Meshy ne sont que sur le PC (licence privée, assets/meshy/ ignoré par Git) : sans eux, les tests sur
+## le modèle sont « SAUTÉS » et seul le repli (ancien modèle du pack) est vérifié.
+## Lancer : godot --headless --path . -s tests/test_meshy_anime.gd
+## Affiche chaque test « OK », « ÉCHEC » ou « SAUTÉ », puis le total ; code de sortie 1 s'il y a un échec.
+## N'écrit ni la sauvegarde ni options.json (Partie.sans_sauvegarde, emplacement 9).
+
+var ok := 0
+var echecs: PackedStringArray = []
+var sautes := 0
+var M
+var Meshy
+
+
+func verifier(nom: String, condition: bool, detail := "") -> void:
+	if condition:
+		ok += 1
+		print("OK     ", nom)
+	else:
+		echecs.append(nom)
+		print("ÉCHEC  ", nom, "  (", detail, ")")
+
+
+func sauter(nom: String) -> void:
+	sautes += 1
+	print("SAUTÉ  %s  (fichier Meshy absent : licence privée, seulement sur le PC)" % nom)
+
+
+func _initialize() -> void:
+	var P = load("res://scripts/systeme/partie.gd")
+	P.sans_sauvegarde = true
+	P.emplacement = 9
+	load("res://scripts/systeme/donnees.gd").assurer()
+	M = load("res://scripts/monde/modeles.gd")
+	Meshy = load("res://scripts/monde/meshy.gd")
+	_derouler.call_deferred()
+
+
+func _derouler() -> void:
+	var D = load("res://scripts/systeme/donnees.gd")
+	var table: Dictionary = D.table("meshy", "modeles")
+	var animes: Array = table.keys().filter(func(k): return table[k] is Dictionary and table[k].get("anime", false))
+	verifier("Des créatures Meshy animées sont déclarées dans donnees/meshy.json (%d)" % animes.size(), animes.size() >= 2, str(animes))
+	for cle in animes:
+		var roles: Dictionary = table[cle].get("roles", {})
+		verifier("%s : ses rôles requis ont chacun un clip nommé" % cle, Meshy.ROLES_REQUIS.all(func(r): return roles.has(r)), str(roles))
+		if not ResourceLoader.exists(str(table[cle].fichier)):
+			sauter("%s : le modèle Meshy joue ses clips" % cle)
+			sauter("%s : taille du catalogue gardée" % cle)
+			continue
+		var n: Node3D = M.instancier(cle)
+		var noms: Dictionary = n.get_meta("noms_animations", {}) if n else {}
+		var lecteur: AnimationPlayer = n.get_meta("animations") if n and n.has_meta("animations") else null
+		verifier("%s : le modèle Meshy joue ses clips (%s)" % [cle, ", ".join(noms.keys())],
+			lecteur != null and Meshy.ROLES_REQUIS.all(func(r): return noms.has(r)) and lecteur.is_playing() and not Meshy.incomplets.has(cle), str(noms))
+		var h := float(D.entree("modeles", "modeles", cle).get("hauteur", 0.0))
+		var t: Vector3 = n.get_meta("taille", Vector3.ZERO) if n else Vector3.ZERO
+		verifier("%s : taille du catalogue gardée (%.2f m pour %.2f m voulus)" % [cle, t.y, h], h <= 0.0 or absf(t.y - h) < 0.05 * h + 0.01, str(t))
+		if n:
+			n.free()
+	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
+	var cle0 := "taureau"
+	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):
+		var n2: Node3D = M.instancier(cle0, 0, {"roles_requis": ["Idle", "Voler"]})
+		verifier("Repli : il manque un rôle requis, l'ancien modèle revient", n2 != null and Meshy.incomplets.has(cle0) and not M.entree(cle0).get("meshy", false))
+		if n2:
+			n2.free()
+		Meshy.incomplets.erase(cle0)
+	else:
+		var e0: Dictionary = M.entree(cle0)
+		verifier("Sans le fichier Meshy, le taureau reprend l'entrée du pack", not e0.get("meshy", false), str(e0.get("fichiers", e0.get("fichier", ""))))
+		# Sans Git LFS (copie du cloud, vérification GitHub), le fichier du pack n'est qu'un pointeur : test SAUTÉ.
+		var pack: String = str(M._fichiers(e0)[0]) if not M._fichiers(e0).is_empty() else ""
+		var f: FileAccess = FileAccess.open(pack, FileAccess.READ) if pack != "" else null
+		var pointeur_lfs: bool = f != null and f.get_buffer(24).get_string_from_ascii().begins_with("version https://git-lfs")
+		if f:
+			f.close()
+		if pointeur_lfs:
+			sautes += 1
+			print("SAUTÉ  Sans le fichier Meshy, l'ancien modèle du taureau est là  (modèles Git LFS absents)")
+		else:
+			var n3: Node3D = M.instancier(cle0)
+			verifier("Sans le fichier Meshy, l'ancien modèle du taureau est là", n3 != null)
+			if n3:
+				n3.free()
+	await process_frame
+	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
+	quit(1 if echecs.size() > 0 else 0)
