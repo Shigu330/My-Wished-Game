@@ -1,0 +1,187 @@
+﻿identifiant;categorie;categorie_atelier;etat_image;note_jonathan;controle_auto;meilleure_image;cle_galerie;autres_images_acceptees;autres_images_galerie;autres_fichiers_essais_archives
+renard_roux;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;"image de référence refusée après 3 essais (Tête tournée vers la droite et regard de côté, pas dans l'axe du corps, pose non symétrique pour l'animation. ; Seules trois pattes sont nettement lisibles : la patte arrière gauche est fine et collée sous le ventre, ce qui rend les pattes difficiles à sépa";C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_17-46-47\reference.png;3d:tout_2026-12-02_17-46-47;;à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_17-46-47_3\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_17-46-47_2\reference.png;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\renard_roux.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\renard_roux
+milan_noir;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;image de référence refusée après 3 essais (Mauvaise espèce : tête blanche, poitrine blanche et bec jaune, c'est un pygargue à tête blanche et non un milan noir, dont le plumage est entièrement sombre.);C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_17-46-47_2\reference.png;3d:tout_2026-12-02_17-46-47_2;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\milan_noir.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\milan_noir
+taureau;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;"image de référence refusée après 3 essais (Le pelage du cou et de l'épaule est fait de plumes ou d'écailles qui ressemblent à des ailes plaquées, ce qui ne correspond pas à un taureau et gêne la fabrication du modèle 3D. ; Des plaques brunes et blanches en forme de plumes sur le flanc et l'épaule do";C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_17-46-47_3\reference.png;3d:tout_2026-12-02_17-46-47_3;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\taureau.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\taureau
+aigle_royal;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;image de référence refusée après 3 essais (Le plumage est celui d'un pygargue à tête blanche (tête et cou blancs), pas d'un aigle royal, qui a la tête brune et la nuque dorée : mauvaise espèce.);C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40\reference.png;3d:tout_2026-12-02_18-33-40;;à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_3\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_2\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_4\reference.png;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\aigle_royal.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\aigle_royal
+martinet_noir;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_2\reference.png;3d:tout_2026-12-02_18-33-40_2;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\martinet_noir.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\martinet_noir
+chouette_effraie;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_4\reference.png;3d:tout_2026-12-02_18-33-40_4;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\chouette_effraie.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\chouette_effraie
+hermine;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-40_3\reference.png;3d:tout_2026-12-02_18-33-40_3;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\hermine.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\hermine
+bouc;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41\reference.png;3d:tout_2026-12-02_18-33-41;;à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_6\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_5\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_2\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_3\reference.png | à juger : C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_4\reference.png;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\bouc.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\bouc
+anguille_electrique;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;"image de référence refusée après 3 essais (Mauvaise espèce : le sujet ressemble à un poisson-serpent ou une arowana, avec écailles, nageoires pectorales et dorsale en crête, et non à une anguille électrique. ; Le corps est courbé en arc et la queue s'étire jusqu'au bord du cadre, ce qui rend la pose";C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_2\reference.png;3d:tout_2026-12-02_18-33-41_2;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\anguille_electrique.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\anguille_electrique
+loutre;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_3\reference.png;3d:tout_2026-12-02_18-33-41_3;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\loutre.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\loutre
+rainette;bête;bête;faite, refusée par le contrôle automatique (non jugée par jonathan);;"image de référence refusée après 3 essais (Pose ramassée : la grenouille est assise, pattes arrière repliées contre le corps et pattes avant collées dessous, ce qui empêche de bien animer le modèle. ; Tête levée et tournée en trois quarts par rapport à l'axe du corps, la pose n'est pas droite ni sym";C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_5\reference.png;3d:tout_2026-12-02_18-33-41_5;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\rainette.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\rainette
+heron_cendre;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_4\reference.png;3d:tout_2026-12-02_18-33-41_4;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\heron_cendre.png | image d'essai du 02/12 (servie aux comparaisons 3D, non jugée) : C:\MyGame\essais_ia\local\ESSAI_TRELLIS_licence_non_commerciale_NE_PAS_INTEGRER\trellis_studio\entrees\heron_image.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\heron_cendre
+cerf_elaphe;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-33-41_6\reference.png;3d:tout_2026-12-02_18-33-41_6;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\cerf_elaphe.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\cerf_elaphe
+paresseux;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-41-01\reference.png;3d:tout_2026-12-02_18-41-01;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\paresseux.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\paresseux
+ecureuil_roux;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_18-48-59\reference.png;3d:tout_2026-12-02_18-48-59;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\ecureuil_roux.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\ecureuil_roux
+tortue;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_19-52-48\reference.png;3d:tout_2026-12-02_19-52-48;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\tortue.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\tortue
+blaireau;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-00-38\reference.png;3d:tout_2026-12-02_20-00-38;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\blaireau.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\blaireau
+pangolin;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-16-08\reference.png;3d:tout_2026-12-02_20-16-08;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\pangolin.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\pangolin
+loup_gris;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-23-14\reference.png;3d:tout_2026-12-02_20-23-14;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\loup_gris.png | image d'essai du 02/12 (servie aux comparaisons 3D, non jugée) : C:\MyGame\essais_ia\local\ESSAI_TRELLIS_licence_non_commerciale_NE_PAS_INTEGRER\trellis_studio\entrees\loup_image.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\loup_gris
+ours_brun;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-30-04\reference.png;3d:tout_2026-12-02_20-30-04;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\ours_brun.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\ours_brun
+sanglier;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-36-45\reference.png;3d:tout_2026-12-02_20-36-45;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\sanglier.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\sanglier
+vouivre;bête;bête;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_20-55-32\reference.png;3d:tout_2026-12-02_20-55-32;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\vouivre.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\vouivre
+loup_de_cendre;monstre;monstre;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_21-02-41\reference.png;3d:tout_2026-12-02_21-02-41;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\loup_de_cendre.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\loup_de_cendre
+racine_vive;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\racine_vive.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\racine_vive
+racine_mere;gardien;monstre;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_21-23-57\reference.png;3d:tout_2026-12-02_21-23-57;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_mere_racine.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\racine_mere.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\racine_mere
+ondoire;gardien;monstre;pas encore faite;;;;;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_ondoire.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\ondoire.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\ondoire
+remous_vivant;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\remous_vivant.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\remous_vivant
+le_mur;gardien;monstre;faite, pas encore jugée;;;C:\MyGame\essais_ia\nuit_3d\atelier\tout_en_un\tout_2026-12-02_21-44-49\reference.png;3d:tout_2026-12-02_21-44-49;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_le_mur.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\le_mur.png | image d'essai du 02/12 (servie aux comparaisons 3D, non jugée) : C:\MyGame\essais_ia\nuit_3d\atelier\essais\mur_planche\face.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\le_mur
+eboulis_vivant;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\eboulis_vivant.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\eboulis_vivant
+fane;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\fane.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\fane
+molosse_de_braise;gardien;monstre;pas encore faite;;;;;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_molosse.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\molosse_de_braise.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\molosse_de_braise
+braise_vivante;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\braise_vivante.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\braise_vivante
+haute_aile;gardien;monstre;pas encore faite;;;;;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_haute_aile.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\haute_aile.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\haute_aile
+rafale_vivante;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\rafale_vivante.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\rafale_vivante
+coeur_orage;gardien;monstre;pas encore faite;;;;;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_coeur_orage.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\coeur_orage.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\coeur_orage
+automate;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\automate.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\automate
+etincelle_vivante;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\etincelle_vivante.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\etincelle_vivante
+ainee;gardien;monstre;pas encore faite;;;;;;;concept validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\concept\gardien_ainee.png | ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\ainee.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\ainee
+morne;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\morne.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\morne
+ombre_gardienne;monstre;monstre;pas encore faite;;;;;;;ancienne image de référence (01/12, jamais jugée) : C:\MyGame\essais_ia\nuit_3d\images\creature\ombre_gardienne.png | ancien modèle 3D (dossier) : C:\MyGame\essais_ia\nuit_3d\3d\ombre_gardienne
+bete_du_faite;monstre;monstre;pas encore faite;;;;;;;
+aren;héros;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_aren.png
+kael;héros;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_kael.png
+lys;héros;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_lys.png
+sena;héros;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_sena.png
+pnj_aila;PNJ;personnage;pas encore faite;;;;;;;
+pnj_ardente;PNJ;personnage;pas encore faite;;;;;;;
+pnj_bastien;PNJ;personnage;pas encore faite;;;;;;;
+pnj_brasque;PNJ;personnage;pas encore faite;;;;;;;
+pnj_brune;PNJ;personnage;pas encore faite;;;;;;;
+pnj_cave;PNJ;personnage;pas encore faite;;;;;;;
+pnj_doyenne;PNJ;personnage;pas encore faite;;;;;;;
+pnj_forgeron;PNJ;personnage;pas encore faite;;;;;;;
+pnj_hald;PNJ;personnage;pas encore faite;;;;;;;
+pnj_hesk;PNJ;personnage;pas encore faite;;;;;;;
+pnj_hulotte;PNJ;personnage;pas encore faite;;;;;;;
+pnj_joran;PNJ;personnage;pas encore faite;;;;;;;
+pnj_legate;PNJ;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_legate.png
+pnj_maelle;PNJ;personnage;pas encore faite;;;;;;;
+pnj_mareux;PNJ;personnage;pas encore faite;;;;;;;
+pnj_odile;PNJ;personnage;pas encore faite;;;;;;;
+pnj_orane;PNJ;personnage;pas encore faite;;;;;;;
+pnj_pernelle;PNJ;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_pernelle.png
+pnj_sorin;PNJ;personnage;pas encore faite;;;;;;;
+pnj_tobie;PNJ;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_tobie.png
+pnj_veilleur;PNJ;personnage;pas encore faite;;;;;;;
+pnj_yse;PNJ;personnage;pas encore faite;;;;;;;
+pnj_ysolde;PNJ;personnage;pas encore faite;;;;;;;
+eclaireur_imperial;soldat;personnage;pas encore faite;;;;;;;
+arbaletrier_imperial;soldat;personnage;pas encore faite;;;;;;;
+sergent_dabrel;soldat;personnage;pas encore faite;;;;;;;portrait validé par jonathan : C:\MyGame\essais_ia\nuit_3d\images\portrait\portrait_dabrel.png
+harponneur_imperial;soldat;personnage;pas encore faite;;;;;;;
+garde_mine;soldat;personnage;pas encore faite;;;;;;;
+contremaitre;soldat;personnage;pas encore faite;;;;;;;
+forgeron_imperial;soldat;personnage;pas encore faite;;;;;;;
+dresseur_imperial;soldat;personnage;pas encore faite;;;;;;;
+matelot_imperial;soldat;personnage;pas encore faite;;;;;;;
+canonnier_imperial;soldat;personnage;pas encore faite;;;;;;;
+archiviste_imperial;soldat;personnage;pas encore faite;;;;;;;
+garde_pompes;soldat;personnage;pas encore faite;;;;;;;
+technicien_imperial;soldat;personnage;pas encore faite;;;;;;;
+garde_legate;soldat;personnage;pas encore faite;;;;;;;
+dompteur_imperial;soldat;personnage;pas encore faite;;;;;;;
+chasseur_appeles;soldat;personnage;pas encore faite;;;;;;;
+traqueuse_appeles;soldat;personnage;pas encore faite;;;;;;;
+arbre;décor;décor;pas encore faite;;;;;;;
+pin;décor;décor;pas encore faite;;;;;;;
+arbre_mort;décor;décor;pas encore faite;;;;;;;
+arbre_tordu;décor;décor;pas encore faite;;;;;;;
+rocher;décor;décor;pas encore faite;;;;;;;
+caillou;décor;décor;pas encore faite;;;;;;;
+pierre_taillee;décor;décor;pas encore faite;;;;;;;
+buisson;décor;décor;pas encore faite;;;;;;;
+buisson_fleuri;décor;décor;pas encore faite;;;;;;;
+buisson_roux;décor;décor;pas encore faite;;;;;;;
+fougere;décor;décor;pas encore faite;;;;;;;
+fleurs;décor;décor;pas encore faite;;;;;;;
+champignons;décor;décor;pas encore faite;;;;;;;
+herbe;décor;décor;pas encore faite;;;;;;;
+dalles;décor;décor;pas encore faite;;;;;;;
+maison;décor;décor;pas encore faite;;;;;;;
+maison_pierre;décor;décor;pas encore faite;;;;;;;
+auberge;décor;décor;pas encore faite;;;;;;;
+scierie;décor;décor;pas encore faite;;;;;;;
+ecurie;décor;décor;pas encore faite;;;;;;;
+caserne;décor;décor;pas encore faite;;;;;;;
+forge;décor;décor;pas encore faite;;;;;;;
+puits;décor;décor;pas encore faite;;;;;;;
+etal;décor;décor;pas encore faite;;;;;;;
+charrette;décor;décor;pas encore faite;;;;;;;
+tonneau;décor;décor;pas encore faite;;;;;;;
+caisse;décor;décor;pas encore faite;;;;;;;
+sacs;décor;décor;pas encore faite;;;;;;;
+ballot;décor;décor;pas encore faite;;;;;;;
+foin;décor;décor;pas encore faite;;;;;;;
+banc;décor;décor;pas encore faite;;;;;;;
+chaudron;décor;décor;pas encore faite;;;;;;;
+foyer;décor;décor;pas encore faite;;;;;;;
+barriere;décor;décor;pas encore faite;;;;;;;
+palissade;décor;décor;pas encore faite;;;;;;;
+moulin;décor;décor;pas encore faite;;;;;;;
+kiosque;décor;décor;pas encore faite;;;;;;;
+poulailler;décor;décor;pas encore faite;;;;;;;
+tour_cloche;décor;décor;pas encore faite;;;;;;;
+escalier_pierre;décor;décor;pas encore faite;;;;;;;
+tente;décor;décor;pas encore faite;;;;;;;
+feu;décor;décor;pas encore faite;;;;;;;
+torche;décor;décor;pas encore faite;;;;;;;
+rondin;décor;décor;pas encore faite;;;;;;;
+piege;décor;décor;pas encore faite;;;;;;;
+marmite;décor;décor;pas encore faite;;;;;;;
+hache;décor;décor;pas encore faite;;;;;;;
+pelle;décor;décor;pas encore faite;;;;;;;
+sac_a_dos;décor;décor;pas encore faite;;;;;;;
+mere_racine_tronc;décor;décor;pas encore faite;;;;;;;
+fleurs_violettes;décor;décor;pas encore faite;;;;;;;
+barque;décor;décor;pas encore faite;;;;;;;
+enclume;décor;décor;pas encore faite;;;;;;;
+etabli;décor;décor;pas encore faite;;;;;;;
+coffre;décor;décor;pas encore faite;;;;;;;
+lanterne_murale;décor;décor;pas encore faite;;;;;;;
+chandelier;décor;décor;pas encore faite;;;;;;;
+livres;décor;décor;pas encore faite;;;;;;;
+potions;décor;décor;pas encore faite;;;;;;;
+mannequin;décor;décor;pas encore faite;;;;;;;
+ratelier;décor;décor;pas encore faite;;;;;;;
+banniere;décor;décor;pas encore faite;;;;;;;
+seau;décor;décor;pas encore faite;;;;;;;
+cage;décor;décor;pas encore faite;;;;;;;
+etagere;décor;décor;pas encore faite;;;;;;;
+grande_table;décor;décor;pas encore faite;;;;;;;
+tabouret;décor;décor;pas encore faite;;;;;;;
+corde;décor;décor;pas encore faite;;;;;;;
+pierre_a_aiguiser;décor;décor;pas encore faite;;;;;;;
+lierre;décor;décor;pas encore faite;;;;;;;
+cheminee;décor;décor;pas encore faite;;;;;;;
+chariot;décor;décor;pas encore faite;;;;;;;
+mur_galerie;décor;décor;pas encore faite;;;;;;;
+pilier;décor;décor;pas encore faite;;;;;;;
+gravats;décor;décor;pas encore faite;;;;;;;
+etai;décor;décor;pas encore faite;;;;;;;
+coffre_fer;décor;décor;pas encore faite;;;;;;;
+tonnelet;décor;décor;pas encore faite;;;;;;;
+torche_murale;décor;décor;pas encore faite;;;;;;;
+rocher_anguleux;décor;décor;pas encore faite;;;;;;;
+mythique_renard_roux;évolution;mythique;pas encore faite;;;;;;;
+mythique_milan_noir;évolution;mythique;pas encore faite;;;;;;;
+mythique_taureau;évolution;mythique;pas encore faite;;;;;;;
+mythique_aigle_royal;évolution;mythique;pas encore faite;;;;;;;
+mythique_martinet_noir;évolution;mythique;pas encore faite;;;;;;;
+mythique_chouette_effraie;évolution;mythique;pas encore faite;;;;;;;
+mythique_hermine;évolution;mythique;pas encore faite;;;;;;;
+mythique_bouc;évolution;mythique;pas encore faite;;;;;;;
+mythique_anguille_electrique;évolution;mythique;pas encore faite;;;;;;;
+mythique_loutre;évolution;mythique;pas encore faite;;;;;;;
+mythique_rainette;évolution;mythique;pas encore faite;;;;;;;
+mythique_heron_cendre;évolution;mythique;pas encore faite;;;;;;;
+mythique_cerf_elaphe;évolution;mythique;pas encore faite;;;;;;;
+mythique_paresseux;évolution;mythique;pas encore faite;;;;;;;
+mythique_ecureuil_roux;évolution;mythique;pas encore faite;;;;;;;
+mythique_tortue;évolution;mythique;pas encore faite;;;;;;;
+mythique_blaireau;évolution;mythique;pas encore faite;;;;;;;
+mythique_pangolin;évolution;mythique;pas encore faite;;;;;;;
+mythique_loup_gris;évolution;mythique;pas encore faite;;;;;;;
+mythique_ours_brun;évolution;mythique;pas encore faite;;;;;;;
+mythique_sanglier;évolution;mythique;pas encore faite;;;;;;;
