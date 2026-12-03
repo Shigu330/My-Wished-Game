@@ -1,0 +1,137 @@
+extends SceneTree
+## Captures du décor Meshy posé en jeu (moulin, tronc creux, kiosque, auberge, clocher) : pour chaque vue,
+## on charge la zone, on place le héros devant le bâtiment et la caméra le regarde.
+## Lancer : godot --path . -s res://tests/capture_decor_meshy.gd -- <dossier de sortie> [noms,séparés]
+## Prend decor_<nom>.png. Ne touche ni à la sauvegarde ni aux options. Sans les fichiers Meshy, on voit
+## le modèle de repli du catalogue.
+var n := 0
+var P
+var Cam
+var sortie := "user://"
+var i := 0
+var t0 := 0
+## [nom, zone, bâtiment visé, place du héros par rapport à lui] (coordonnées de la zone). La caméra suit
+## le héros de dos et regarde le bâtiment.
+const VUES := [
+	# Lots 1 à 4 (validation pilotée) : Tobie à son poste de bûcheron, après 15 s pour qu'il y joue son geste.
+	# Lot 5a (03/12) : grands décors Meshy là où le jeu les pose.
+	["l5a_scierie", "res://scenes/zones/souchebrune.tscn", Vector3(18.0, 0.0, 2.0), Vector3(-9.0, 0.0, 5.0)],
+	["l5a_scierie_cour", "res://scenes/zones/souchebrune.tscn", Vector3(13.0, 0.0, 1.0), Vector3(-5.0, 0.0, -4.0)],
+	["l5a_poulailler", "res://scenes/zones/souchebrune.tscn", Vector3(17.0, 0.0, 17.0), Vector3(-7.0, 0.0, -5.0)],
+	["l5a_maison_faite", "res://scenes/zones/faite_village.tscn", Vector3(0.0, 0.0, -11.0), Vector3(4.0, 0.0, 9.0)],
+	["l5a_maison_mareuil", "res://scenes/zones/mareuil.tscn", Vector3(-8.0, 0.0, 16.0), Vector3(3.0, 0.0, -9.0)],
+	["l5a_gravats_refuge", "res://scenes/zones/fracture_refuge.tscn", Vector3(-17.0, 0.0, -10.0), Vector3(5.0, 0.0, 6.0)],
+	["l5a_piliers_bobines", "res://scenes/zones/sauvage/etage_6_bobines.tscn", Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 14.0)],
+	# Lot 5b (03/12) : feu de la place, faune posée par la disposition (règle 7), nature du bois.
+	["l5b_foyer", "res://scenes/zones/souchebrune.tscn", Vector3(-0.7, 0.0, -1.3), Vector3(4.5, 0.0, 1.0)],
+	["l5b_biches_est", "res://scenes/zones/clairiere.tscn", Vector3(11.0, 0.0, -7.0), Vector3(-5.0, 0.0, 4.0)],
+	["l5b_biche_ouest", "res://scenes/zones/clairiere.tscn", Vector3(-12.0, 0.0, 9.0), Vector3(5.0, 0.0, -3.0)],
+	["l5b_lapins_lisiere", "res://scenes/zones/clairiere.tscn", Vector3(-7.0, 0.0, -15.0), Vector3(3.0, 0.0, 3.0)],
+	["l5b_lapins_pre", "res://scenes/zones/etang.tscn", Vector3(-15.5, 0.0, -15.5), Vector3(2.5, 0.0, 2.5)],
+	["l5b_lapins_talus", "res://scenes/zones/route.tscn", Vector3(11.0, 0.0, -11.0), Vector3(-3.0, 0.0, 3.0)],
+	["l5b_biche_bois", "res://scenes/test/scene_test.tscn", Vector3(-13.7, 0.0, 1.2), Vector3(3.5, 0.0, 2.5)],
+	# Textures du sol et de la paroi (03/12) : la paroi de la tour vue de près, derrière l'étang.
+	["paroi_etang", "res://scenes/zones/etang.tscn", Vector3(0.0, 0.0, 44.0), Vector3(0.0, 0.0, -16.0)],
+	["paroi_clairiere", "res://scenes/zones/clairiere.tscn", Vector3(-8.0, 0.0, 47.0), Vector3(0.0, 0.0, -20.0)],
+	["tobie_poste", "res://scenes/zones/souchebrune.tscn", Vector3(7.7, 0.0, 2.4), Vector3(-3.5, 0.0, 4.5), 900],
+	# P-154 lot 4 : stock des forges (KayKit), coulée de lave animée, table du refuge, cristaux des galeries.
+	["forges_stock", "res://scenes/zones/fournaises_forges.tscn", Vector3(12.0, 0.0, -0.5), Vector3(-1.0, 0.0, 8.0)],
+	["forges_coulee", "res://scenes/zones/fournaises_forges.tscn", Vector3(-10.0, 0.0, 11.0), Vector3(6.0, 0.0, -5.0)],
+	["refuge_table", "res://scenes/zones/fracture_refuge.tscn", Vector3(-8.0, 0.0, -4.6), Vector3(5.0, 0.0, 4.0)],
+	["galeries_cristaux", "res://scenes/zones/fracture_galeries.tscn", Vector3(0.0, 0.0, 0.0), Vector3(6.0, 0.0, 6.0)],
+	["moulin", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(8.0, 0.0, -6.0)],
+	["moulin_dos", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(-6.0, 0.0, 6.0)],
+	["tronc_creux", "res://scenes/zones/souchebrune.tscn", Vector3(-12.0, 0.0, -9.0), Vector3(6.0, 0.0, 5.0)],
+	["auberge_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, -9.0)],
+	["kiosque", "res://scenes/zones/faite_village.tscn", Vector3(1.5, 0.0, -3.5), Vector3(5.0, 0.0, 4.0)],
+	["auberge_faite", "res://scenes/zones/faite_village.tscn", Vector3(7.0, 0.0, -14.0), Vector3(0.0, 0.0, 9.0)],
+	["clocher", "res://scenes/zones/vents_veilleurs.tscn", Vector3(3.0, 0.0, -6.0), Vector3(7.0, 0.0, 7.0)],
+	["maison_souche", "res://scenes/zones/souchebrune.tscn", Vector3(-11.0, 0.0, 6.0), Vector3(6.0, 0.0, -3.0)],
+	["maison_pierre", "res://scenes/zones/souchebrune.tscn", Vector3(11.0, 0.0, 7.0), Vector3(-6.0, 0.0, -3.0)],
+	["caserne", "res://scenes/zones/faite_qg.tscn", Vector3(-2.0, 0.0, -22.0), Vector3(0.0, 0.0, 9.0)],
+	["caserne_biais", "res://scenes/zones/faite_qg.tscn", Vector3(-2.0, 0.0, -22.0), Vector3(-7.0, 0.0, 7.0)],
+	["ecurie", "res://scenes/zones/faite_enclos.tscn", Vector3(20.0, 0.0, -16.0), Vector3(0.0, 0.0, 9.0)],
+	["ecurie_biais", "res://scenes/zones/faite_enclos.tscn", Vector3(20.0, 0.0, -16.0), Vector3(-7.0, 0.0, 6.0)],
+	["tentes_enclos", "res://scenes/zones/faite_enclos.tscn", Vector3(0.2, 0.0, -14.5), Vector3(0.0, 0.0, 8.0)],
+	["tentes_poste", "res://scenes/zones/poste.tscn", Vector3(0.0, 0.0, -4.0), Vector3(0.0, 0.0, 10.0)],
+	["puits_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(-3.0, 0.0, -2.6), Vector3(4.0, 0.0, 5.0)],
+	["puits_faite", "res://scenes/zones/faite_village.tscn", Vector3(10.0, 0.0, -1.0), Vector3(4.0, 0.0, 5.0)],
+	["etal_faite", "res://scenes/zones/faite_village.tscn", Vector3(14.0, 0.0, -5.5), Vector3(-2.0, 0.0, 5.5)],
+	["etal_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(5.4, 0.0, -3.8), Vector3(-4.0, 0.0, 4.0)],
+	["charrette_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(-7.5, 0.0, -2.0), Vector3(6.0, 0.0, 1.5)],
+	["charrette_route", "res://scenes/zones/route.tscn", Vector3(-4.2, 0.0, 7.2), Vector3(4.0, 0.0, 4.0)],
+	["barque_mareuil", "res://scenes/zones/mareuil.tscn", Vector3(-15.0, 0.0, -17.2), Vector3(7.0, 0.0, 0.0)],
+	["barque_gouffre", "res://scenes/zones/gouffre.tscn", Vector3(20.5, 0.0, 15.5), Vector3(5.0, 0.0, -2.0)],
+	["barque_nid", "res://scenes/zones/vents_nid.tscn", Vector3(21.0, 0.0, 22.0), Vector3(-7.0, 0.0, -1.0)],
+	["torches_poste", "res://scenes/zones/poste.tscn", Vector3(0.0, 0.0, 4.6), Vector3(0.0, 0.0, 6.0)],
+	["tonneaux_poste", "res://scenes/zones/poste.tscn", Vector3(-7.6, 0.0, -5.0), Vector3(3.0, 0.0, 4.0)],
+	["bastien_route", "res://scenes/zones/route.tscn", Vector3(-3.2, 0.0, 7.0), Vector3(4.5, 0.0, -2.5)],
+	["bancs_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, 3.6), Vector3(0.0, 0.0, 6.0)],
+	["bancs_refuge", "res://scenes/zones/fracture_refuge.tscn", Vector3(-6.0, 0.0, -1.0), Vector3(0.0, 0.0, 7.0)],
+	["barrieres_village", "res://scenes/zones/faite_village.tscn", Vector3(22.0, 0.0, -4.0), Vector3(0.0, 0.0, -7.0)],
+	["charrette_caravane", "res://scenes/zones/route.tscn", Vector3(2.2, 0.0, 12.6), Vector3(4.0, 0.0, -4.0)],
+]
+var vues: Array = VUES.duplicate()
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	if args.size() > 1:
+		var noms := args[1].split(",")
+		vues = VUES.filter(func(v): return str(v[0]) in noms)
+	DirAccess.make_dir_recursive_absolute(sortie)
+	P = load("res://scripts/systeme/partie.gd")
+	Cam = load("res://scripts/joueur/camera_suivi.gd")
+	P._charge = true
+	P.sans_sauvegarde = true
+	P.sans_rencontres = true
+	P.equipe = ["aren", "kael", "lys", "sena"]
+	P.drapeaux["pacte_fait"] = true
+	for k in range(1, 8):
+		P.drapeaux["vu_etage_%d" % k] = true
+	_aller()
+
+
+func _aller() -> void:
+	t0 = n
+	P.aller(self, vues[i][1], "")
+
+
+func _process(_d: float) -> bool:
+	n += 1
+	if n > 6000:
+		print("CAPTURE DECOR : délai dépassé à la vue ", i)
+		quit()
+		return false
+	var sc = current_scene
+	if sc == null or sc.get("heros") == null:
+		return false
+	# Les zones sont des tronçons d'un étage : on cherche la zone chargée pour placer le héros chez elle.
+	var zone: Node3D = sc if str(sc.scene_file_path) == vues[i][1] else null
+	if zone == null:
+		for z in sc.find_children("*", "Node3D", true, false):
+			if str(z.scene_file_path) == vues[i][1]:
+				zone = z
+				break
+	if zone == null:
+		return false
+	var t := n - t0
+	if t == 60:
+		var ecart: Vector3 = vues[i][3]
+		sc.heros.global_position = zone.global_transform * (vues[i][2] + ecart + Vector3(0, 0.3, 0))
+		Cam.inclinaison = 18.0
+		Cam.angle = atan2(ecart.x, ecart.z)
+	# 5e champ facultatif d'une vue : attente en images avant la capture (un habitant qui rejoint son poste).
+	if t == (int(vues[i][4]) if vues[i].size() > 4 else 200):
+		root.get_viewport().get_texture().get_image().save_png(sortie + "decor_%s.png" % vues[i][0])
+		i += 1
+		if i >= vues.size() or n > 6000:
+			print("CAPTURE DECOR OK : ", sortie)
+			quit()
+		elif vues[i][1] == vues[i - 1][1]:
+			t0 = n - 30
+		else:
+			_aller()
+	return false

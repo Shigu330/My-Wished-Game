@@ -80,6 +80,7 @@ static func appliquer(zone: Node3D) -> Node3D:
 	var deja: Array = _cache.get(cle, [])
 	if deja.is_empty():
 		r._calculer(plats)
+		await _phase(zone)
 	else:
 		r._n = deja[0]
 		r._h = deja[1]
@@ -87,8 +88,16 @@ static func appliquer(zone: Node3D) -> Node3D:
 	r._construire(zone, deja)
 	if deja.is_empty():
 		_cache[cle] = [r._n, r._h, r._maillage_fait, r._forme_faite]
+	await _phase(zone)
 	r._poser_le_decor(zone)
 	return r
+
+
+## Correction P-161 : dans un tronçon bâti en marchant, une image passe entre le calcul, le maillage et la pose
+## du décor (zone_base.souffler) ; ailleurs, tout se fait d'un coup comme avant.
+static func _phase(zone: Node) -> void:
+	if zone.has_method("souffler"):
+		await zone.souffler(true)
 
 
 func _enter_tree() -> void:
@@ -352,7 +361,7 @@ func _sur_bande(bandes: Array, x: float, z: float) -> float:
 	for e in bandes:
 		var c: Vector3 = e.pos
 		var t: Vector2 = e.taille / 2.0
-		var fondu := clampf(minf(t.x, t.y) * 0.45, 0.3, 1.0)
+		var fondu := clampf(minf(t.x, t.y) * 0.45, 0.3, 1.8)
 		var dx := t.x - absf(x - c.x)
 		var dz := t.y - absf(z - c.z)
 		w = maxf(w, clampf(minf(dx, dz) / fondu + 0.5, 0.0, 1.0))

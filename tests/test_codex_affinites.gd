@@ -46,7 +46,7 @@ func _initialize() -> void:
 		var t: String = M.faiblesses_courtes([soigne[0], soigne[1]])
 		verifier("Ce cas s'écrit « %s le soigne », rangé dans « Résiste »" % El.nom(soigne[2]),
 			t.contains(El.nom(soigne[2]) + " le soigne") and t.contains("Résiste ") and not t.contains("×-"), t)
-	var src: String = M.source_code
+	var src: String = M.source_complete()  # toutes les couches (découpage P-47)
 	verifier("Plus de « str(m) » brut dans les affinités du Codex", not src.contains("[Elements.nom(att), str(m)"))
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for e in echecs:

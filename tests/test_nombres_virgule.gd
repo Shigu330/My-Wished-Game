@@ -44,7 +44,7 @@ func _initialize() -> void:
 	verifier("Le détail du coup n'a aucun nombre à point", re.search(t) == null, t)
 	var arene := FileAccess.get_file_as_string("res://scripts/combat/arene_regles.gd")
 	verifier("Journal du combat : « efficace » et « résisté » passent par la virgule", arene.contains("efficace ×%s\" % _virgule(r.mult)") and arene.contains("résisté ×%s\" % _virgule(r.mult)"))
-	var menu := FileAccess.get_file_as_string("res://scripts/menu/menu_equipe.gd")
+	var menu: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Menu Équipe : « dégâts reçus » à la virgule", not menu.contains("dégâts reçus ×%.2f"))
 	P.reinitialiser()
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])

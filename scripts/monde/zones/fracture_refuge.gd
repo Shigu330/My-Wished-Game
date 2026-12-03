@@ -52,6 +52,13 @@ func _construire_decor() -> void:
 	_poser("seau", Vector3(12.2, 0.0, 8.8), 0.0)
 	_poser("ratelier", Vector3(17.2, 0.0, 8.6), PI, {}, true)
 	_poser("tonnelet", Vector3(-3.0, 0.0, -12.0), 0.2)
+	# P-154 lot 4 : la table des mineurs (KayKit Furniture Bits) et le stock de la forge d'Orin.
+	_poser("table", PLACE + Vector3(-5.4, 0.0, -4.6), 0.2, {}, true)
+	_poser("chaise", PLACE + Vector3(-5.2, 0.0, -5.8), 0.2)
+	_poser("chaise", PLACE + Vector3(-5.6, 0.0, -3.4), PI + 0.2)
+	_poser("minerai", Vector3(9.4, 0.0, 8.2), 0.4)
+	_poser("lingots", Vector3(15.0, 0.0, 9.0), 0.0)
+	_poser("pile_bois", Vector3(-5.2, 0.0, -12.6), 0.3, {}, true)
 	_poser("gravats", Vector3(-17.0, 0.0, -10.0), 0.6)
 	# Les lampes : éteintes, ou rallumées si Mère Brune a reçu ses cristaux.
 	var lampes := [Vector3(-14.0, 0.0, -8.0), Vector3(2.0, 0.0, -10.0), Vector3(-12.0, 0.0, 4.0), Vector3(2.0, 0.0, 2.0), Vector3(14.0, 0.0, -10.0)]

@@ -19,6 +19,9 @@ const PIERRES := [Vector3(21.0, 0.0, -5.5), Vector3(-17.5, 0.0, 17.0), Vector3(-
 
 ## Place du coffre de la rive, loin de la Racine creuse (SUIVI P-66 : il était pris dans ses racines) ; les arbres tirés au hasard l'évitent.
 const COFFRE := Vector3(16.5, 0.0, 10.0)
+## Vieux moulin à eau, sur la rive sud-ouest, sa roue côté étang.
+const MOULIN := Vector3(-9.3, 0.0, 14.2)
+const MOULIN_ANGLE := 0.63
 
 
 func _init() -> void:
@@ -49,7 +52,7 @@ func _construire_decor() -> void:
 		if _dans_eau(pos, 5.0) or (absf(pos.x - 8.0) < 3.5 and pos.z < -10.0) or (absf(pos.z) < 3.5 and pos.x < -12.0):
 			continue
 		# Pas d'arbre sur le coffre ni devant lui.
-		if pos.distance_to(COFFRE) < 3.0:
+		if pos.distance_to(COFFRE) < 3.0 or pos.distance_to(MOULIN) < 6.0:
 			continue
 		_ajouter_arbre(pos, hasard.randf_range(0.8, 1.4), tronc_mat, feuille_mat)
 	# Roseaux en touffes, sur la rive.
@@ -57,10 +60,13 @@ func _construire_decor() -> void:
 		var a := hasard.randf() * TAU
 		var r := hasard.randf_range(1.0, 1.25)
 		var p := EAU + Vector3(cos(a) * RAYON_EAU.x * r, 0.0, sin(a) * RAYON_EAU.y * r)
+		if p.distance_to(MOULIN) < 4.0:
+			continue
 		_roseaux(p, hasard)
 	# Pierres plates du gué et rochers.
 	for p in [Vector3(-12.0, 0.0, -4.0), Vector3(14.0, 0.0, 12.0), Vector3(-6.0, 0.0, 17.0)]:
 		_ajouter_roche(p, 0.8, roche_mat)
+	_batiment("moulin", MOULIN, MOULIN_ANGLE, Color(0.40, 0.36, 0.30))
 	_poser("fougere", Vector3(-9.0, 0.0, -6.0), 0.4)
 	_poser("champignons", Vector3(12.0, 0.0, -5.0), 0.0)
 
@@ -276,17 +282,44 @@ func _gue() -> void:
 	var posees := int(Partie.drapeaux.get("gue_posees", 0))
 	var pierre_mat := _materiau(Color(0.36, 0.36, 0.38))
 	# L'îlot : une butte d'herbe, le vieux saule, et ce qui vit dessous.
+	# Correction 03/12 : l'ancien disque vert plat (16 cm) se lisait comme un nénuphar géant, et le saule comme un
+	# arbre planté dans l'eau. La butte a maintenant une berge de terre qui sort de l'eau, une couronne de galets et
+	# des roseaux sur son bord : on voit une île. Le dessus reste à 10 cm (on y marche sans marche).
+	var berge := MeshInstance3D.new()
+	var b := CylinderMesh.new()
+	b.top_radius = ILOT
+	b.bottom_radius = ILOT + 0.7
+	b.height = 0.4
+	b.radial_segments = 28
+	b.material = _materiau(Color(0.42, 0.34, 0.24))
+	berge.mesh = b
+	berge.position = EAU + Vector3(0.0, -0.1, 0.0)
+	add_child(berge)
 	var ilot := MeshInstance3D.new()
 	var d := CylinderMesh.new()
-	d.top_radius = ILOT
-	d.bottom_radius = ILOT + 0.3
-	d.height = 0.16
-	d.radial_segments = 24
+	d.top_radius = ILOT - 0.35
+	d.bottom_radius = ILOT - 0.05
+	d.height = 0.1
+	d.radial_segments = 28
 	d.material = _materiau(Color(0.32, 0.46, 0.27))
 	ilot.mesh = d
-	ilot.position = EAU + Vector3(0.0, 0.06, 0.0)
+	ilot.position = EAU + Vector3(0.0, 0.1, 0.0)
 	add_child(ilot)
-	_ajouter_arbre(EAU + Vector3(0.9, 0.0, 0.8), 1.5, _materiau(Color(0.34, 0.27, 0.21)), _materiau(Color(0.36, 0.50, 0.30)))
+	var h_ilot := RandomNumberGenerator.new()
+	h_ilot.seed = 2611
+	var galet_mat := _materiau(Color(0.48, 0.47, 0.44))
+	for k in 14:
+		var a_g := TAU * k / 14.0 + h_ilot.randf_range(-0.15, 0.15)
+		var r_g := ILOT + h_ilot.randf_range(0.05, 0.35)
+		var g := _pierre_plate(EAU + Vector3(cos(a_g) * r_g, -0.04, sin(a_g) * r_g), galet_mat, h_ilot.randf_range(0.14, 0.26))
+		g.rotation.y = h_ilot.randf() * TAU
+	for k in 6:
+		var a_r := TAU * k / 6.0 + 0.4 + h_ilot.randf_range(-0.2, 0.2)
+		# Pas de roseaux sur l'arrivée du gué (rive nord de l'îlot, vers GUE).
+		if absf(wrapf(a_r - (-PI / 2.0), -PI, PI)) < 0.6:
+			continue
+		_roseaux(EAU + Vector3(cos(a_r), 0.0, sin(a_r)) * (ILOT - 0.15), h_ilot)
+	_ajouter_arbre(EAU + Vector3(0.9, 0.0, 0.8), 1.9, _materiau(Color(0.34, 0.27, 0.21)), _materiau(Color(0.36, 0.50, 0.30)))
 	# Les pierres déjà remises.
 	for k in GUE.size():
 		if k < posees or gue_fait:

@@ -42,9 +42,9 @@ static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 	var etapes: Array = []
 	if r.lisiere:
 		etapes.append(["lisière", func(): _lisiere(zone, r, h)])
-	etapes.append(["herbes", func(): _herbes(zone, r, h)])
-	etapes.append(["fleurs", func(): _fleurs(zone, r, h)])
-	etapes.append(["plantes", func(): _plantes(zone, r, h)])
+	etapes.append(["herbes", func(): await _herbes(zone, r, h)])
+	etapes.append(["fleurs", func(): await _fleurs(zone, r, h)])
+	etapes.append(["plantes", func(): await _plantes(zone, r, h)])
 	for i in int(r.oiseaux):
 		etapes.append(["oiseau", func(): _faune(zone, r, h, true)])
 	etapes.append(["insectes", func():
@@ -59,8 +59,12 @@ static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 		if etale and (not is_instance_valid(zone) or not zone.is_inside_tree()):
 			return
 		var t0 := Time.get_ticks_usec()
-		e[1].call()
-		detail.append("%s %.1f" % [e[0], (Time.get_ticks_usec() - t0) / 1000.0])
+		var attente: int = zone.get("_souffle_attente") if zone.get("_souffle_attente") != null else 0
+		await e[1].call()
+		if not is_instance_valid(zone):
+			return
+		var attendu: int = (zone.get("_souffle_attente") if zone.get("_souffle_attente") != null else 0) - attente
+		detail.append("%s %.1f" % [e[0], (Time.get_ticks_usec() - t0 - attendu) / 1000.0])
 		if etale:
 			await zone.get_tree().process_frame
 	if is_instance_valid(zone):
@@ -68,6 +72,13 @@ static func peupler(zone: Node3D, graine: int, etale := false) -> void:
 
 
 # --- Placement ---
+
+## Correction P-161 : dans un tronçon bâti en marchant, herbes, fleurs et plantes se posent aussi par paquets
+## (zone_base.souffler) ; ailleurs rien ne change.
+static func _souffler(zone: Node) -> void:
+	if is_instance_valid(zone) and zone.has_method("souffler"):
+		await zone.souffler()
+
 
 ## Un point libre du sol : hors des chemins, des bâtiments et loin des bords.
 static func _point_libre(zone, h: RandomNumberGenerator, marge := 2.0) -> Vector3:
@@ -155,6 +166,7 @@ static func _herbes(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 	if Modeles.existe("herbe"):
 		var places: Array = []
 		for i in int(r.herbes):
+			await _souffler(zone)
 			var p := _point_libre(zone, h, 1.0)
 			if p.x == INF:
 				continue
@@ -171,6 +183,7 @@ static func _herbes(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 	touffe.material = Silhouettes.materiau(r.couleur_herbe, false)
 	var liste: Array = []
 	for i in int(r.herbes):
+		await _souffler(zone)
 		var p := _point_libre(zone, h, 1.0)
 		if p.x == INF:
 			continue
@@ -189,6 +202,7 @@ static func _fleurs(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 	if Modeles.existe("fleurs"):
 		var places: Array = []
 		for i in int(r.fleurs):
+			await _souffler(zone)
 			var p := _point_libre(zone, h, 1.5)
 			if p.x == INF:
 				continue
@@ -200,6 +214,7 @@ static func _fleurs(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> vo
 	for c in couleurs:
 		par_couleur.append([])
 	for i in int(r.fleurs):
+		await _souffler(zone)
 		var p := _point_libre(zone, h, 1.5)
 		if p.x == INF:
 			continue
@@ -222,6 +237,7 @@ static func _plantes(zone: Node3D, r: Dictionary, h: RandomNumberGenerator) -> v
 	var gris := _gris_de(r.couleur_herbe)
 	var sortes := {"buisson": [], "fougere": [], "champignons": [], "caillou": []}
 	for i in int(r.plantes):
+		await _souffler(zone)
 		var p := _point_libre(zone, h, 2.0)
 		if p.x == INF or (zone.has_method("pres_du_coeur") and zone.pres_du_coeur(p, 2.0)):
 			continue

@@ -1,0 +1,12 @@
+Textures de lave — ambientCG (https://ambientcg.com), licence CC0 1.0 (domaine public).
+https://docs.ambientcg.com/license/
+Copie prise le 2026-12-03 (archives « 1K-JPG »), cartes Color et Emission seulement, réduites à 512 × 512 (JPG qualité 85).
+La carte Emission sert de masque à la lueur animée des coulées (shaders/lave.gdshader).
+
+fichier | texture d'origine | URL
+lave_001_couleur.jpg | Lava001_1K-JPG_Color.jpg | https://ambientcg.com/view?id=Lava001
+lave_001_lueur.jpg | Lava001_1K-JPG_Emission.jpg | https://ambientcg.com/view?id=Lava001
+lave_003_couleur.jpg | Lava003_1K-JPG_Color.jpg | https://ambientcg.com/view?id=Lava003
+lave_003_lueur.jpg | Lava003_1K-JPG_Emission.jpg | https://ambientcg.com/view?id=Lava003
+lave_005_couleur.jpg | Lava005_1K-JPG_Color.jpg | https://ambientcg.com/view?id=Lava005
+lave_005_lueur.jpg | Lava005_1K-JPG_Emission.jpg | https://ambientcg.com/view?id=Lava005

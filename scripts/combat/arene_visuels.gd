@@ -195,12 +195,14 @@ func _creer_equipes() -> void:
 	var groupe := Donnees.entree("groupes", "groupes", Partie.combat_groupe)
 	if groupe.is_empty():
 		groupe = Donnees.entree("groupes", "groupes", "patrouille_imperiale")
-	# Chaque héros est suivi de sa créature du Pacte, dans la même rangée.
+	# Chaque héros est suivi de sa créature du Pacte : dans la rangée choisie pour elle (menu Équipe ›
+	# Formation), sinon dans celle de son héros.
 	var camp_heros: Array = []
 	for d in _fiches(equipe):
 		camp_heros.append(d)
 		if Partie.a_une_creature(d.id):
-			var fc := Creature.fiche_combat(Partie.creature(d.id), d.id, d.get("rangee", "avant"))
+			var cr_d: Dictionary = Partie.creature(d.id)
+			var fc := Creature.fiche_combat(cr_d, d.id, Creature.rangee(cr_d, str(d.get("rangee", "avant"))))
 			fc.competences = fc.competences.filter(func(c): return COMPETENCES.has(c))
 			camp_heros.append(fc)
 	# Bêtes sauvages : les héros (pas les créatures) peuvent tenter de les apprivoiser.
@@ -429,12 +431,195 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 		c.couleur = Elements.couleur(c.element_principal())
 		par_rangee[c.rangee].append(c)
 		combattants.append(c)
+	# P-148 : chaque corps est posé selon sa taille réelle (boîte englobante de son modèle), pour qu'aucun ne
+	# traverse un autre (avant : 2,4 m entre deux voisins et 2 m entre les rangées, quelle que soit la bête ;
+	# le loup de cendre était posé sur l'éclaireur). Les petits modèles gardent les places d'avant.
+	var tailles := {}
+	for rangee in par_rangee:
+		for c in par_rangee[rangee]:
+			_creer_visuel(c, Vector3(cote * 2.0, 0.0, 0.0))
+			tailles[c] = emprise(c.noeud)
+	var x_avant := cote * 2.0
+	var prof_avant := 0.0
+	for c in par_rangee.avant:
+		prof_avant = maxf(prof_avant, tailles[c].size.x / 2.0)
+	var prof_arriere := 0.0
+	for c in par_rangee.arriere:
+		prof_arriere = maxf(prof_arriere, tailles[c].size.x / 2.0)
+	var x_arriere := cote * maxf(4.0, 2.0 + prof_avant + prof_arriere + ECART_CORPS)
 	for rangee in par_rangee:
 		var groupe: Array = par_rangee[rangee]
-		var x := cote * (2.0 if rangee == "avant" else 4.0)
+		var x := x_avant if rangee == "avant" else x_arriere
+		# Largeurs le long de la rangée : au moins 2,4 m d'un centre à l'autre, plus si les corps sont larges.
+		var pas: Array = []
+		var total := 0.0
 		for i in groupe.size():
-			var z := (i - (groupe.size() - 1) / 2.0) * 2.4
-			_creer_visuel(groupe[i], Vector3(x, 0.0, z))
+			var largeur: float = (tailles[groupe[i]] as AABB).size.z
+			pas.append(largeur)
+		var centres: Array = [0.0]
+		for i in range(1, groupe.size()):
+			# La caméra regarde l'arène de biais (environ 30°) : un corps haut, plus près d'elle, cache celui de
+			# derrière s'ils sont trop proches ; l'écart grandit avec la hauteur du corps de devant.
+			var haut_devant: float = (tailles[groupe[i]] as AABB).size.y
+			var d := maxf(maxf(2.4, (float(pas[i - 1]) + float(pas[i])) / 2.0 + ECART_CORPS), HAUTEUR_VERS_ECART * haut_devant)
+			centres.append(float(centres[i - 1]) + d)
+		total = float(centres[-1]) if not centres.is_empty() else 0.0
+		for i in groupe.size():
+			var n: Node3D = groupe[i].noeud
+			if n:
+				n.position = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
+
+
+## Cadrage (P-148, suite) : la caméra du combat recule (dans son axe) et se centre sur les combattants jusqu'à
+## ce que chaque corps soit entièrement à l'écran et hors des panneaux de l'interface (bandeau du haut, menu,
+## équipe, fiches), en 16:9 comme en 16:10. Un petit combat garde le cadrage d'avant. Rend le recul appliqué (m).
+const CAMERA_DEFAUT := Vector3(1.0, 9.0, 15.0)
+const VISEE_DEFAUT := Vector3(1.0, 0.3, 0.0)
+
+
+func cadrer_camera() -> float:
+	if _camera == null:
+		return 0.0
+	# L'interface doit avoir pris sa taille (une image) avant qu'on mesure ses panneaux.
+	if is_inside_tree():
+		await get_tree().process_frame
+	var corps: Array = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	if corps.is_empty():
+		return 0.0
+	var mini := Vector2(INF, INF)
+	var maxi := Vector2(-INF, -INF)
+	for c in corps:
+		var p: Vector3 = (c.noeud as Node3D).global_position
+		mini = Vector2(minf(mini.x, p.x), minf(mini.y, p.z))
+		maxi = Vector2(maxf(maxi.x, p.x), maxf(maxi.y, p.z))
+	var visee := Vector3((mini.x + maxi.x) / 2.0, VISEE_DEFAUT.y, (mini.y + maxi.y) / 2.0)
+	# On garde la visée d'avant tant qu'elle suffit : seul le recul change, pas l'angle.
+	var dir := (CAMERA_DEFAUT - VISEE_DEFAUT).normalized()
+	var dist0 := (CAMERA_DEFAUT - VISEE_DEFAUT).length()
+	for k in 41:
+		var cible := VISEE_DEFAUT if k == 0 else visee
+		_camera.position = cible + dir * (dist0 + 0.5 * k)
+		_camera.look_at(cible)
+		if cadrage_libre(corps).is_empty():
+			return 0.5 * k
+	return 20.0
+
+
+## Les corps mal cadrés : hors de l'écran, ou sous un panneau de l'interface. [] si tout est bien vu.
+func cadrage_libre(corps: Array = []) -> Array:
+	if corps.is_empty():
+		corps = combattants.filter(func(c): return c.noeud != null and (c.noeud as Node3D).visible)
+	var ecran := get_viewport().get_visible_rect().grow(-2.0)
+	var panneaux: Array = []
+	for p in find_children("*", "PanelContainer", true, false):
+		var pc := p as PanelContainer
+		if pc.is_visible_in_tree() and pc.size.x > 40.0 and pc.size.y > 30.0 and pc != _fiche_panneau and pc != _apercu_panneau:
+			panneaux.append(pc.get_global_rect().grow(-2.0))
+	var mauvais: Array = []
+	for c in corps:
+		var r := rect_ecran(c.noeud)
+		if not ecran.encloses(r):
+			mauvais.append([c.nom, "hors de l'écran"])
+			continue
+		for pr in panneaux:
+			if (pr as Rect2).intersects(r):
+				mauvais.append([c.nom, "sous un panneau"])
+				break
+	return mauvais
+
+
+## Rectangle à l'écran d'un corps : les 8 coins de sa boîte englobante, projetés par la caméra du combat.
+func rect_ecran(n: Node3D) -> Rect2:
+	var b: AABB = emprise(n)
+	var r := Rect2()
+	for k in 8:
+		var p2: Vector2 = _camera.unproject_position(n.global_transform * b.get_endpoint(k))
+		r = Rect2(p2, Vector2.ZERO) if k == 0 else r.expand(p2)
+	return r
+
+
+## P-150 : place d'un corps qui arrive en cours de combat (renfort d'un gardien), selon la taille réelle des corps
+## (comme P-148) : au sol, il ne touche aucun autre corps (écart ECART_CORPS) ; vu de la caméra, il ne cache pas plus
+## d'un tiers d'un corps de son camp et n'est pas caché à plus d'un tiers. On cherche sur les rangées du camp,
+## de l'avant vers l'arrière, la place libre la plus proche de « pres_de ». Le nœud doit être à l'échelle 1.
+func place_libre(n: Node3D, camp: String, pres_de: Vector3) -> Vector3:
+	var cote := -1.0 if camp == "ennemis" else 1.0
+	var b: AABB = emprise(n)
+	var autres: Array = combattants.filter(func(x): return x.noeud != null and x.noeud != n and (x.noeud as Node3D).visible)
+	var sols: Array = []
+	for x in autres:
+		var bx: AABB = emprise(x.noeud)
+		var px: Vector3 = (x.noeud as Node3D).position
+		sols.append(Rect2(px.x + bx.position.x, px.z + bx.position.z, bx.size.x, bx.size.z).grow(ECART_CORPS / 2.0))
+	var meilleur := Vector3.INF
+	var score_min := INF
+	var depart := n.position
+	for rang in 4:
+		var x := cote * (2.0 + 2.2 * rang)
+		for k in 31:
+			var z := 0.6 * float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)
+			var pos := Vector3(x, 0.0, z)
+			var sol := Rect2(pos.x + b.position.x, pos.z + b.position.z, b.size.x, b.size.z).grow(ECART_CORPS / 2.0)
+			if sols.any(func(r): return (r as Rect2).intersects(sol)):
+				continue
+			var score := pos.distance_to(pres_de) + 1.5 * rang
+			if score >= score_min:
+				continue
+			if _camera != null:
+				n.position = pos
+				var r1 := _rect_plein(n)
+				var cache := false
+				for y in autres:
+					if y.camp != camp:
+						continue
+					var r2 := _rect_plein(y.noeud)
+					# Marge sous le tiers : la caméra peut encore reculer un peu au recadrage.
+					if r1.intersection(r2).get_area() > 0.25 * minf(r1.get_area(), r2.get_area()):
+						cache = true
+						break
+				if cache:
+					continue
+			meilleur = pos
+			score_min = score
+	n.position = depart
+	return meilleur if meilleur != Vector3.INF else depart
+
+
+## Rectangle à l'écran d'un corps à sa taille pleine (un renfort qui sort du sol est encore aplati).
+func _rect_plein(n: Node3D) -> Rect2:
+	var b: AABB = emprise(n)
+	var t := Transform3D(n.global_transform.basis.orthonormalized(), n.global_transform.origin)
+	var r := Rect2()
+	for k in 8:
+		var p2: Vector2 = _camera.unproject_position(t * b.get_endpoint(k))
+		r = Rect2(p2, Vector2.ZERO) if k == 0 else r.expand(p2)
+	return r
+
+
+## P-148 : espace laissé entre deux corps voisins (m), et écart minimal par mètre de hauteur du corps de devant
+## (vu de la caméra du combat, pour qu'il ne passe pas sur celui de derrière).
+const ECART_CORPS := 0.3
+const HAUTEUR_VERS_ECART := 1.8
+
+
+## Emprise au sol d'un combattant : boîte englobante de tous ses maillages, relative à sa position (taille
+## en x et z ; y ignoré). Les étiquettes et effets ne comptent pas.
+func emprise(n: Node3D) -> AABB:
+	var boite := AABB()
+	var premier := true
+	if n == null:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	var base := n.global_transform.affine_inverse()
+	for v in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := v as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var b: AABB = (base * mi.global_transform) * mi.get_aabb()
+		boite = b if premier else boite.merge(b)
+		premier = false
+	if premier:
+		return AABB(Vector3(-0.4, 0, -0.4), Vector3(0.8, 1.6, 0.8))
+	return boite
 
 
 func _creer_visuel(c, pos: Vector3) -> void:
@@ -450,6 +635,9 @@ func _creer_visuel(c, pos: Vector3) -> void:
 				EvolutionVisuel.marque_chaos(perso, str(c.id))
 	# Bêtes et monstres : modèle animé du catalogue (donnees/modeles.json), par « modele » ou par l'animal.
 	var nom_modele: String = c.modele if c.modele != "" else c.animal
+	# P-154, lot 2 : une forme légendaire (pouvoir de forme) a son propre modèle Meshy « <animal>_legendaire » s'il est là.
+	if c.creature and not c.pouvoir.is_empty() and c.modele == "" and Modeles.existe(c.animal + "_legendaire"):
+		nom_modele = c.animal + "_legendaire"
 	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
 	var est_bete := false
 	if perso == null and nom_modele != "":
@@ -514,7 +702,11 @@ func _creer_visuel(c, pos: Vector3) -> void:
 
 
 ## Joue une animation (Idle, Attack, Hit, Death…) sur une bête du catalogue, puis revient au repos.
+## Un personnage humanoïde (héros…) joue le geste de donnees/animations_combat.json (P-48) : Attack (selon
+## l'arme), Sort, Hit, Esquive, Death (le K.O. reste au sol), Idle.
 func _animer(c, role: String, retour := true) -> bool:
+	if c.noeud != null and not c.noeud.has_meta("bete") and c.noeud.has_meta("modele"):
+		return _geste_humanoide(c, role, retour)
 	if c.noeud == null or not c.noeud.has_meta("bete"):
 		return false
 	var bete: Node3D = c.noeud.get_meta("bete")
@@ -527,6 +719,38 @@ func _animer(c, role: String, retour := true) -> bool:
 		tw.tween_callback(func():
 			if c.vivant():
 				Modeles.jouer(bete, "Idle"))
+	return true
+
+
+## Le nom du geste UAL1 d'un rôle pour ce combattant (table donnees/animations_combat.json), "" s'il n'y en a pas.
+func geste_de(c, role: String) -> String:
+	var cle: String = {"Attack": "attaque", "Sort": "sort", "Hit": "coup_recu", "Esquive": "esquive", "Death": "ko", "Idle": "repos", "Victoire": "victoire"}.get(role, "")
+	if cle == "":
+		return ""
+	var v = Donnees.valeur("animations_combat", cle, "")
+	if cle == "attaque" and v is Dictionary:
+		var fam := _famille_arme(c)
+		v = v.get(fam, v.get("defaut", ""))
+	if v is Array:
+		return str(v[randi() % v.size()]) if not v.is_empty() else ""
+	return str(v)
+
+
+func _geste_humanoide(c, role: String, retour: bool) -> bool:
+	var lecteur := Personnages.animations_de(c.noeud.get_meta("modele"))
+	var nom := geste_de(c, role)
+	if lecteur == null or nom == "" or not lecteur.has_animation(nom):
+		return false
+	lecteur.play(nom, 0.12)
+	c.noeud.set_meta("geste", nom)
+	if retour and role != "Death" and role != "Idle":
+		var repos := str(Donnees.valeur("animations_combat", "repos", "Idle"))
+		var tw: Tween = (c.noeud as Node).create_tween()
+		tw.tween_interval(float(Donnees.valeur("animations_combat", "retour", 0.9)))
+		tw.tween_callback(func():
+			if c.vivant() and lecteur.has_animation(repos):
+				lecteur.play(repos, 0.25)
+				c.noeud.set_meta("geste", repos))
 	return true
 
 
@@ -549,8 +773,12 @@ func _famille_arme(c) -> String:
 	return str(Voies.objet(arme).get("equipement", {}).get("famille", ""))
 
 
-func _elan(acteur, cible) -> void:
+func _elan(acteur, cible, comp := {}) -> void:
 	if acteur.noeud == null or cible.noeud == null:
+		return
+	# Sort : un geste de lanceur sur place, sans élan (P-48).
+	if str(comp.get("nature", "")) == "magique":
+		_animer(acteur, "Sort")
 		return
 	if acteur.animal != "" and randf() < 0.5:
 		Sons.jouer_parmi(["cri_" + acteur.animal, "cri"], 0.1, "Creatures")

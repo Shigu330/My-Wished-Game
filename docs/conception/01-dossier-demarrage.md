@@ -226,7 +226,7 @@ Tout est tranché : les tours s'appellent des Reliquaires et chaque tour porte a
 - Les 4 Appelés ont chacun un fil et un temps fort : Aren à l'étage 3, Kael au 4, Sena au 5, Lys au 6. Ils sont écrits pour marcher en Solitaire, en Compagnie ou à plusieurs, avec un épilogue personnel selon la jauge de chaque héros.
 - Fins : L'Aube (majorité Libérer), Le Refuge (Honorer), La Couronne de cendre (Absorber), et une fin secrète, La Trêve. Toutes s'ouvrent sur le Dehors.
 
-Décisions du scénario : Sorin n'est pas jouable dans la 1.0 (invité au Faîte seulement) ; Joran, Sorin et la Légate peuvent mourir selon les choix, avec un avertissement avant ; Aren et Sena sont des garçons, Kael et Lys des filles, tous ont environ 18 ans ; la révélation de l'étage 5 et la fin secrète La Trêve sont gardées.
+Décisions du scénario : Sorin n'est pas jouable dans la 1.0 (invité au Faîte seulement) ; Joran, Sorin et la Légate peuvent mourir selon les choix, avec un avertissement avant ; Aren et Sena sont des garçons, Kael et Lys des filles, tous sont adultes, entre 20 et 30 ans ; la révélation de l'étage 5 et la fin secrète La Trêve sont gardées.
 
 ### Étage 1 : Les Racines (démo)
 

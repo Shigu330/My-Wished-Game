@@ -54,6 +54,13 @@ func _construire_decor() -> void:
 	_poser("etabli", PLACE + Vector3(-1.0, 0.0, -5.2), 0.0, {}, true)
 	_poser("seau", PLACE + Vector3(-5.2, 0.0, -2.4), 0.0)
 	_poser("mannequin", PLACE + Vector3(9.6, 0.0, 4.6), -PI / 2.0, {}, true)
+	# P-154 lot 4 : le stock des forges (KayKit Resource Bits et RPG Tools Bits, CC0).
+	_poser("lingots", PLACE + Vector3(2.6, 0.0, -4.2), 0.3)
+	_poser("minerai", PLACE + Vector3(4.4, 0.0, -4.6), 0.0)
+	_poser("minerai", PLACE + Vector3(-9.6, 0.0, -1.0), 1.2, {}, false)
+	_poser("pile_bois", PLACE + Vector3(-9.8, 0.0, -4.6), PI / 2.0, {}, true)
+	_poser("meule", PLACE + Vector3(10.4, 0.0, -1.6), -PI / 2.0, {}, true)
+	_poser("seau_fer", PLACE + Vector3(-3.0, 0.0, -2.2), 0.0)
 	for t in [Vector3(4.0, 0.0, -20.0), Vector3(12.0, 0.0, -20.0), Vector3(16.0, 0.0, 16.0)]:
 		_poser("torche", t, 0.0)
 	# Une coulée qui descend du cœur et refroidit en noir au bord des forges.

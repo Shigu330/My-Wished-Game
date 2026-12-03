@@ -1,0 +1,6 @@
+KayKit : Furniture Bits 1.0 — Kay Lousberg (KayKit) — licence CC0 1.0 (domaine public)
+https://kaylousberg.itch.io/furniture-bits
+Copie du dossier glTF du pack (fichiers .gltf + .bin + texture, chemins d'origine gardés) : lits, chaises,
+tables, étagères, tapis, livres. Pris le 2026-12-03 sur le dépôt de l'auteur :
+https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 (addons/kaykit_furniture_bits/Assets/gltf).
+Les modèles utilisés sont listés dans donnees/modeles.json.

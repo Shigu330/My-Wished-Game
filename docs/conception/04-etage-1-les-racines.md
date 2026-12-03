@@ -171,7 +171,7 @@ De 1 à 4 joueurs
 
 ## Les quatre Appelés
 
-Le lore prévoit qu'on commence avec un, deux, trois ou quatre héros. Le Cercle du Pacte a quatre pierres levées. Les anciens textes disent que, la nuit où la tour doit s'ouvrir, chaque pierre appelle un enfant du peuple. Ces enfants sont les Appelés : Aren, Kael, Lys et Sena, les quatre héros déjà dans le jeu.
+Le lore prévoit qu'on commence avec un, deux, trois ou quatre héros. Le Cercle du Pacte a quatre pierres levées. Les anciens textes disent que, la nuit où la tour doit s'ouvrir, chaque pierre appelle un fils ou une fille du peuple. Ce sont les Appelés : Aren, Kael, Lys et Sena, les quatre héros déjà dans le jeu.
 
 ### Ce que dit l'histoire
 

@@ -17,6 +17,8 @@ func _initialize() -> void:
 	P = load("res://scripts/systeme/partie.gd")
 	Pe = load("res://scripts/monde/personnages.gd")
 	P.sans_sauvegarde = true
+	# Teinture des VRM : sans les modèles Meshy du PC (non teintables), comme sur GitHub.
+	load("res://scripts/monde/meshy.gd").desactive = true
 	load("res://scripts/combat/elements.gd").charger()
 	D.assurer()
 	P.reinitialiser()
@@ -109,6 +111,14 @@ func _accessoires() -> void:
 	verifier("Casque caché : ses pièces ne sont pas dessinées", sans.size() == cape.size() and sans.filter(func(a): return str(a.get("nom", "")) == "Casque").is_empty())
 	verifier("Sans héros (PNJ, soldat) : rien ne change", Pe.accessoires_personnalises(avec, "") == avec)
 	P.reinitialiser()
+	# Rangement dans le dos des corps Meshy : posé contre le dos mesuré, quelle que soit la carrure.
+	var mince := PackedVector3Array([Vector3(0, 1.3, -0.1), Vector3(0.05, 1.35, -0.12), Vector3(0.4, 1.3, -0.3), Vector3(0, 0.6, -0.4)])
+	var large := PackedVector3Array([Vector3(0, 1.3, -0.2), Vector3(-0.05, 1.25, -0.22)])
+	verifier("Dos mesuré : bras et jambes à l'écart ignorés", is_equal_approx(float(Pe.surface_dos(mince, Vector3(0, 1.3, -0.3), 0.12)), -0.12))
+	verifier("Dos mesuré : un corps plus épais recule l'objet", is_equal_approx(float(Pe.surface_dos(large, Vector3(0, 1.3, -0.3), 0.12)), -0.22))
+	verifier("Dos mesuré : rien derrière le point, pas de changement", Pe.surface_dos(large, Vector3(0, 2.0, -0.3), 0.12) == null)
+	var gabarit_bouclier: Array = D.valeur("apparences", "equipement_visible", {}).get("main_gauche_bouclier", [])
+	verifier("Le bouclier a sa place dans le dos des corps Meshy", gabarit_bouclier[0].get("repos_meshy", {}).get("os", "") == "UpperChest")
 
 
 ## La texture grise garde ses détails et éclaircit ses parties claires.

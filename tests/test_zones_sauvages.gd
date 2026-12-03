@@ -59,6 +59,19 @@ func _initialize() -> void:
 		# P-140 : chaque impasse a son coffre (sinon le détour ne mène à rien, essai E-6).
 		verifier("%s : un coffre dans chaque impasse" % cle, recompenses.size() >= plan.impasses.size(),
 			"%d impasses, %d récompenses" % [plan.impasses.size(), recompenses.size()])
+		# Toute la récompense est posée (Combe, Taillis : 2 impasses pour 3 récompenses, la 3e manquait) :
+		# les coffres contiennent exactement le total de la liste, rien de perdu ni d'ajouté.
+		var coffres: Array = L.repartir_recompenses(recompenses, plan.impasses.size())
+		var tot_liste := {}
+		var tot_coffres := {}
+		for r in recompenses:
+			for o in r:
+				tot_liste[o] = int(tot_liste.get(o, 0)) + int(r[o])
+		for r in coffres.slice(0, plan.impasses.size()):
+			for o in r:
+				tot_coffres[o] = int(tot_coffres.get(o, 0)) + int(r[o])
+		verifier("%s : toute la récompense est dans les coffres posés (même total)" % cle, tot_liste == tot_coffres,
+			"liste %s, coffres %s" % [str(tot_liste), str(tot_coffres)])
 		var manquants: PackedStringArray = []
 		for g in z.get("groupes", []):
 			if not groupes.has(g):

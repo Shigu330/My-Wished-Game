@@ -195,10 +195,15 @@ static func fichier(n := 0) -> String:
 ## Résumé d'un emplacement pour le menu : {} s'il est vide.
 static func resume(n: int) -> Dictionary:
 	_reprendre_ancien_fichier()
-	if not FileAccess.file_exists(fichier(n)):
+	if not existe(n):
 		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(fichier(n)))
+	var d = _lire_sauvegarde(fichier(n))
 	return d if d is Dictionary else {"illisible": true}
+
+
+## L'emplacement a-t-il une partie : son principal, un .tmp resté là ou une copie de secours.
+static func existe(n := 0) -> bool:
+	return fichiers_emplacement(fichier(n)).any(func(c): return FileAccess.file_exists(c))
 
 
 ## L'emplacement sauvegardé le plus récemment (0 s'il n'y en a aucun).
@@ -214,7 +219,8 @@ static func dernier_emplacement() -> int:
 
 
 static func effacer_emplacement(n: int) -> void:
-	for c in [fichier(n)] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [fichier(n), i]):
+	_numeros.erase(fichier(n))
+	for c in fichiers_emplacement(fichier(n)):
 		if FileAccess.file_exists(c):
 			DirAccess.remove_absolute(c)
 
@@ -258,6 +264,7 @@ static func reinitialiser() -> void:
 
 ## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
 static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "", mode_exigeant := false, liste_contraintes: Array = []) -> void:
+	_oublier_monde()  # S-4 : jamais le monde gardé d'une autre partie (coffres, PNJ, ennemis).
 	reinitialiser()
 	emplacement = n
 	mode_solo = mode
@@ -273,6 +280,7 @@ static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := 
 
 ## Charge l'emplacement n et y emmène le joueur.
 static func continuer(arbre: SceneTree, n: int) -> void:
+	_oublier_monde()  # S-4 : le monde gardé appartient à la partie quittée, pas à celle qu'on reprend.
 	emplacement = n
 	charger(true)
 	if drapeaux.get("pacte_rompu", false):
@@ -295,7 +303,7 @@ static func charger(forcer := false) -> void:
 	if sans_sauvegarde:
 		return
 	_reprendre_ancien_fichier()
-	if not FileAccess.file_exists(fichier()):
+	if not existe():
 		return
 	reinitialiser()
 	var d = _lire_sauvegarde(fichier())
@@ -345,16 +353,12 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	a_une_position = true
 	if sans_sauvegarde:
 		return
-	# On écrit d'abord dans un fichier à part : une coupure en pleine écriture ne casse rien.
 	var cible := fichier()
-	var f := FileAccess.open(cible + ".tmp", FileAccess.WRITE)
-	if f == null:
-		Journal.erreur("Sauvegarde impossible : " + error_string(FileAccess.get_open_error()))
-		return
-	f.store_string(JSON.stringify({
+	var texte := JSON.stringify({
 		"version_format": VERSION_FORMAT,
 		"version_jeu": VERSION_JEU,
 		"date": Time.get_datetime_string_from_system(),
+		"numero_ecriture": _numero_suivant(cible),
 		"zone": zone,
 		"lieu": Etages.nom_lieu(zone, pos, NOMS_ZONES),
 		"position": [pos.x, pos.y, pos.z],
@@ -381,13 +385,93 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"temps_sections": temps_sections,
 		"pv_manquants": pv_manquants,
 		"triche_active": triche_active,
-	}, "\t"))
-	f.close()
-	_tourner_copies(cible)
-	if FileAccess.file_exists(cible):
-		DirAccess.remove_absolute(cible)
-	DirAccess.rename_absolute(cible + ".tmp", cible)
+	}, "\t")
+	var resultat := ecrire_sauvegarde(cible, texte)
+	noter_sauvegarde(emplacement, zone, temps_jeu, resultat)
 	Plateforme.sauvegarde_ecrite(cible)
+
+
+## Numéro d'écriture (S-3) : +1 à chaque sauvegarde d'un emplacement, toujours au-dessus de tous ses fichiers
+## (principal, .tmp, copies), même pour une nouvelle partie posée sur un emplacement occupé. C'est lui qui dit
+## quel fichier est le plus récent : l'heure locale peut reculer (changement d'heure, horloge remise).
+static var _numeros := {}
+
+
+static func _numero_suivant(chemin: String) -> int:
+	if not _numeros.has(chemin):
+		var plus_haut := 0
+		for c in fichiers_emplacement(chemin):
+			if FileAccess.file_exists(c):
+				var d = JSON.parse_string(FileAccess.get_file_as_string(c))
+				if d is Dictionary:
+					plus_haut = maxi(plus_haut, int(d.get("numero_ecriture", 0)))
+		_numeros[chemin] = plus_haut
+	_numeros[chemin] = int(_numeros[chemin]) + 1
+	return _numeros[chemin]
+
+
+## Journal des sauvegardes (03/12, après des copies de secours de l'emplacement 2 inexpliquées faute de
+## journal) : une ligne par écriture (heure, emplacement, zone, temps de jeu, résultat), à part des journaux
+## du moteur que Godot fait tourner vite. On garde les 2 000 dernières lignes.
+static var journal_sauvegardes := "user://journal_sauvegardes.txt"
+static var lignes_journal := 2000
+
+
+static func noter_sauvegarde(n: int, z: String, t: float, resultat: String) -> void:
+	var ligne := "%s | emplacement %d | %s | %.1f s | %s" % [Time.get_datetime_string_from_system(), n, z, t, resultat]
+	var lignes: PackedStringArray = []
+	if FileAccess.file_exists(journal_sauvegardes):
+		lignes = FileAccess.get_file_as_string(journal_sauvegardes).split("\n", false)
+	lignes.append(ligne)
+	if lignes.size() > lignes_journal:
+		lignes = lignes.slice(lignes.size() - lignes_journal)
+	var f := FileAccess.open(journal_sauvegardes, FileAccess.WRITE)
+	if f:
+		f.store_string("\n".join(lignes) + "\n")
+		f.close()
+
+
+## Nombre d'essais pour remplacer le principal par le .tmp (un antivirus ou un indexeur peut le tenir ouvert
+## un instant), avec une courte pause entre deux.
+const ESSAIS_REMPLACEMENT := 3
+
+
+## Écrit une sauvegarde sans jamais perdre la partie (03/12) : d'abord dans <cible>.tmp (une coupure en
+## pleine écriture ne casse rien), rotation des copies de secours, puis le .tmp remplace le principal.
+## Chaque opération sur les fichiers est vérifiée et chaque échec va au journal. Si le principal ne se
+## remplace pas (fichier tenu ouvert…), on réessaie, puis on l'écrit directement ; si même cela échoue,
+## la partie reste dans le .tmp, que le chargement sait reprendre. Rend « ok… » ou « échec… ».
+static func ecrire_sauvegarde(cible: String, texte: String) -> String:
+	var tmp := cible + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		var e := error_string(FileAccess.get_open_error())
+		Journal.erreur("Sauvegarde impossible (%s) : %s" % [tmp.get_file(), e])
+		return "échec : .tmp non écrit (%s)" % e
+	f.store_string(texte)
+	f.close()
+	var notes: PackedStringArray = _tourner_copies(cible)
+	var err := OK
+	for essai in ESSAIS_REMPLACEMENT:
+		err = OK
+		if FileAccess.file_exists(cible):
+			err = DirAccess.remove_absolute(cible)
+		if err == OK:
+			err = DirAccess.rename_absolute(tmp, cible)
+		if err == OK:
+			return "ok" if notes.is_empty() else "ok (%s)" % ", ".join(notes)
+		OS.delay_msec(60)
+	Journal.erreur("Sauvegarde : %s ne se remplace pas (%s) ; écriture directe." % [cible.get_file(), error_string(err)])
+	var g := FileAccess.open(cible, FileAccess.WRITE)
+	if g:
+		g.store_string(texte)
+		g.close()
+		if FileAccess.get_file_as_string(cible) == texte:
+			if DirAccess.remove_absolute(tmp) != OK:
+				Journal.erreur("Sauvegarde : %s reste en place (sans danger)." % tmp.get_file())
+			return "ok, écrite directement (remplacement impossible : %s)" % error_string(err)
+	Journal.erreur("Sauvegarde : %s non écrit ; la partie est gardée dans %s." % [cible.get_file(), tmp.get_file()])
+	return "échec : partie gardée dans %s (%s)" % [tmp.get_file(), error_string(err)]
 
 
 ## Trois copies de secours (.1 la plus récente, .3 la plus ancienne). Elles ne servent qu'à relire
@@ -395,28 +479,76 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 const NB_COPIES := 3
 
 
-static func _tourner_copies(chemin: String) -> void:
+## Décale les copies (.2 → .3, .1 → .2) et copie le principal en .1. Chaque échec va au journal et dans la
+## liste rendue ; il n'arrête pas la sauvegarde (les copies ne sont qu'un filet).
+static func _tourner_copies(chemin: String) -> PackedStringArray:
+	var notes: PackedStringArray = []
 	if not FileAccess.file_exists(chemin):
-		return
+		return notes
 	for i in range(NB_COPIES, 1, -1):
-		if FileAccess.file_exists("%s.%d" % [chemin, i - 1]):
-			if FileAccess.file_exists("%s.%d" % [chemin, i]):
-				DirAccess.remove_absolute("%s.%d" % [chemin, i])
-			DirAccess.rename_absolute("%s.%d" % [chemin, i - 1], "%s.%d" % [chemin, i])
-	DirAccess.copy_absolute(chemin, chemin + ".1")
+		var avant := "%s.%d" % [chemin, i - 1]
+		var apres := "%s.%d" % [chemin, i]
+		if FileAccess.file_exists(avant):
+			if FileAccess.file_exists(apres) and DirAccess.remove_absolute(apres) != OK:
+				notes.append("%s non effacé" % apres.get_file())
+			var e := DirAccess.rename_absolute(avant, apres)
+			if e != OK:
+				notes.append("%s → %s : %s" % [avant.get_file(), apres.get_file(), error_string(e)])
+	var e2 := DirAccess.copy_absolute(chemin, chemin + ".1")
+	if e2 != OK:
+		notes.append("copie .1 : %s" % error_string(e2))
+	for n in notes:
+		Journal.erreur("Copies de secours : " + n)
+	return notes
 
 
-## Contenu lisible d'une sauvegarde : le fichier, sinon la copie de secours la plus récente qui se lit.
+## Les fichiers d'un emplacement : le principal, le .tmp d'une écriture inachevée, puis les copies de secours.
+static func fichiers_emplacement(chemin: String) -> Array:
+	return [chemin, chemin + ".tmp"] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [chemin, i])
+
+
+## Contenu d'une sauvegarde : le fichier lisible le PLUS RÉCENT (champ « date », puis temps de jeu) parmi le
+## principal, un .tmp resté là (remplacement du principal raté) et les copies de secours. D'habitude c'est le
+## principal (les copies sont plus anciennes : on ne revient jamais en arrière, le mode Exigeant reste sans
+## retour). Si c'est un autre fichier, le journal le dit. null si rien ne se lit.
 static func _lire_sauvegarde(chemin: String):
-	for c in [chemin] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [chemin, i]):
+	var meilleur = null
+	var source := ""
+	for c in fichiers_emplacement(chemin):
 		if not FileAccess.file_exists(c):
 			continue
 		var d = JSON.parse_string(FileAccess.get_file_as_string(c))
-		if d is Dictionary:
-			if c != chemin:
-				Journal.erreur("Sauvegarde abîmée : reprise depuis la copie de secours " + c.get_file())
-			return d
-	return null
+		if not d is Dictionary:
+			continue
+		if meilleur == null or _plus_recente(d, meilleur):
+			meilleur = d
+			source = c
+	if meilleur != null and source != chemin:
+		var pourquoi := "principal illisible ou absent" if not _lisible(chemin) else "plus récente que le principal"
+		Journal.erreur("Sauvegarde : reprise depuis %s (%s)." % [source.get_file(), pourquoi])
+	return meilleur
+
+
+static func _lisible(c: String) -> bool:
+	return FileAccess.file_exists(c) and JSON.parse_string(FileAccess.get_file_as_string(c)) is Dictionary
+
+
+## a est-elle strictement plus récente que b ? Le numéro d'écriture d'abord (S-3 : il ne recule jamais, l'heure
+## locale si). Un fichier sans numéro date d'avant ce numéro : il est plus ancien qu'un fichier qui en a un.
+## Entre deux fichiers sans numéro : la date d'écriture, puis le temps de jeu à date égale. La date ne sert
+## plus qu'à l'affichage pour les nouveaux fichiers.
+static func _plus_recente(a: Dictionary, b: Dictionary) -> bool:
+	var na = a.get("numero_ecriture")
+	var nb = b.get("numero_ecriture")
+	if na != null and nb != null and int(na) != int(nb):
+		return int(na) > int(nb)
+	if (na == null) != (nb == null):
+		return na != null
+	var da := str(a.get("date", ""))
+	var db := str(b.get("date", ""))
+	if da != db:
+		return da > db
+	return float(a.get("temps_jeu", 0.0)) > float(b.get("temps_jeu", 0.0))
 
 
 ## Convertit une ancienne sauvegarde vers le format actuel.
@@ -972,6 +1104,7 @@ static func mourir(id_heros: String) -> void:
 
 ## Exigeant : le Pacte est rompu. La partie est sauvegardée comme finie, puis retour au menu.
 static func rompre_pacte(arbre: SceneTree) -> void:
+	_oublier_monde()  # S-4 : la partie est finie ; son monde gardé (combat perdu) ne doit servir à aucune autre.
 	drapeaux["pacte_rompu"] = true
 	sauver(REFUGE, Vector3.ZERO)
 	Journal.info("Exigeant : le Pacte est rompu.")

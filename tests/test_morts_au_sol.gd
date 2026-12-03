@@ -20,6 +20,8 @@ var sujets: Array = []  # [nom, racine]
 
 func _initialize() -> void:
 	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
+	# Animations des packs : sans les modèles Meshy du PC (eux ont leur propre Death), comme sur GitHub.
+	load("res://scripts/monde/meshy.gd").desactive = true
 	M = load("res://scripts/monde/modeles.gd")
 	var d: Dictionary = load("res://scripts/systeme/donnees.gd").table("modeles", "modeles")
 	for id in BETES:

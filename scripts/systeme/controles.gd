@@ -26,6 +26,8 @@ const ACTIONS := {
 	"equipe": {"nom": "Équipe", "touches": [KEY_I], "bouton": JOY_BUTTON_Y},
 	"vitesse_combat": {"nom": "Combat : vitesse ×2", "touches": [KEY_V], "bouton": JOY_BUTTON_RIGHT_SHOULDER},
 	"combat_auto": {"nom": "Combat : automatique", "touches": [KEY_O], "bouton": JOY_BUTTON_LEFT_SHOULDER},
+	# P-14 : rejoue les ordres du tour précédent de toute l'équipe (confort, aucune aide en plus).
+	"repeter_tour": {"nom": "Combat : répéter le tour", "touches": [KEY_R], "bouton": JOY_BUTTON_RIGHT_STICK},
 	"carte": {"nom": "Agrandir la carte", "touches": [KEY_TAB], "bouton": JOY_BUTTON_BACK},
 	"pause": {"nom": "Menu pause", "touches": [KEY_ESCAPE], "bouton": JOY_BUTTON_START},
 	# Menu Équipe (SUIVI P-104) : avant, des touches fixes hors du menu des touches.
@@ -93,6 +95,10 @@ static func texte_touche(physique: Key) -> String:
 ## Texte des touches clavier d'une action, ex. « Z, ↑ » sur AZERTY.
 static func texte_touches(nom: String) -> String:
 	var t: PackedStringArray = []
+	# Un écran ouvert avant l'installation des touches (outil, test, menu ouvert seul) : on les installe
+	# d'abord, sinon les aides affichaient des trous (« Échap ou  : fermer »).
+	if not InputMap.has_action(nom) and ACTIONS.has(nom):
+		installer()
 	if not InputMap.has_action(nom):
 		return ""
 	for ev in InputMap.action_get_events(nom):

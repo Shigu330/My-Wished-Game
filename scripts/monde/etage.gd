@@ -24,6 +24,8 @@ const CHARGE := 32.0
 const DECHARGE := 52.0
 
 signal troncon_change(id: String, nom: String)
+## Correction P-161 : un tronçon bâti sur plusieurs images est fini (il apparaît et compte pour le jeu).
+signal troncon_pret(noeud: Node)
 
 @export var id_etage := "etage_1"
 
@@ -32,6 +34,11 @@ var _troncons: Array = []
 var _charges := {}
 ## id -> chemin de la scène en cours de chargement
 var _en_cours := {}
+## Correction P-161 : id -> nœud du tronçon en construction sur plusieurs images (caché, sans jeu). Il ne passe
+## dans _charges (minimap, combats, retraits) qu'une fois fini.
+var _chantiers := {}
+## À cette distance (m), un tronçon encore en construction finit d'un coup.
+const PRESSE := 12.0
 var troncon_actuel := ""
 var _bandeau: Label
 var _bandeau_anim: Tween
@@ -198,7 +205,7 @@ func _creer_tour() -> void:
 		# de la paroi les faisaient lire comme des traits cyan de pluie. Ce sont des strates de la même
 		# pierre, un peu plus froides, enfoncées dans la paroi.
 		var veine := _materiau_paroi() as StandardMaterial3D
-		veine.albedo_color = Color(0.30, 0.37, 0.39)
+		veine.albedo_color = Color(0.30, 0.37, 0.39) * (2.0 if veine.detail_enabled else 1.0)
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
 		var pierre := _materiau_paroi(0.85)
 		for i in 24:
@@ -223,6 +230,9 @@ func _creer_tour() -> void:
 			v.position = centre + Vector3(cos(a2), 0.0, sin(a2)) * (rayon_paroi - 0.08) + Vector3(0.0, bv.size.y / 2.0 + 4.0, 0.0)
 			v.rotation.y = -a2 + PI / 2.0
 			v.rotation.z = (i % 5 - 2) * 0.08
+			# P-28 : la paroi ne projette pas d'ombre, mais ces veines (30 à 58 m de haut) si : chacune jetait une
+			# longue bande d'ombre en diagonale sur le sol, sans objet visible (clairière de l'étage 1, Pompes de l'étage 6).
+			v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(v)
 		_relief(centre, rayon_paroi)
 		# La voûte de roche au-dessus de l'étage (etages.json › « voute »), avec son oculus de cristal.
@@ -283,20 +293,34 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	# Mousse et cristal : le cœur de l'étage vit encore.
 	var mousse := ShaderMaterial.new()
 	mousse.shader = SHADER_TOON
-	mousse.set_shader_parameter("couleur", Color(0.30, 0.45, 0.26))
+	mousse.set_shader_parameter("couleur", Color(0.26, 0.40, 0.22))
+	# 03/12 : une seule boule de 4,4 m, à 0,9 × rayon, sortait de 2 m du tronc ; dans la brume elle se lisait
+	# comme une forme verte qui flotte devant lui. Chaque plaque de mousse est maintenant une grappe de petites
+	# bosses aplaties, enfoncées dans l'écorce (le tronc s'affine vers le haut : on suit sa surface).
+	var h_m := RandomNumberGenerator.new()
+	h_m.seed = 4417
 	for i in 7:
 		var a := TAU * i / 7.0
-		var m := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 2.2
-		s.height = 2.4
-		s.material = mousse
-		m.mesh = s
-		m.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.9 + Vector3(0.0, 16.0 + (i % 3) * 7.0, 0.0)
-		# Pas d'ombre : perchées à 16-30 m, elles jetaient de grosses ombres ovales sur les chemins
-		# loin du tronc, sans objet visible au-dessus (P-39).
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		corps.add_child(m)
+		var y_m := 16.0 + (i % 3) * 7.0
+		for k in 5:
+			var a_k := a + h_m.randf_range(-0.07, 0.07)
+			var y_k := y_m + h_m.randf_range(-1.6, 1.6)
+			var r_tronc := rayon * (1.0 - 0.2 * y_k / _hauteur_tronc)
+			var m := MeshInstance3D.new()
+			var s := SphereMesh.new()
+			s.radius = h_m.randf_range(0.7, 1.2)
+			s.height = s.radius * 2.0
+			s.radial_segments = 12
+			s.rings = 6
+			s.material = mousse
+			m.mesh = s
+			m.position = Vector3(cos(a_k), 0.0, sin(a_k)) * (r_tronc - s.radius * 0.35) + Vector3(0.0, y_k, 0.0)
+			m.rotation.y = -a_k
+			m.scale = Vector3(0.5, 1.3, 1.1)
+			# Pas d'ombre : perchées à 16-30 m, elles jetaient de grosses ombres ovales sur les chemins
+			# loin du tronc, sans objet visible au-dessus (P-39).
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			corps.add_child(m)
 	var col := CollisionShape3D.new()
 	var forme := CylinderShape3D.new()
 	forme.radius = rayon + 0.6
@@ -722,6 +746,10 @@ func _actualiser() -> void:
 	var p := heros.global_position
 	for t in _troncons:
 		var d := Etages.distance(t, p)
+		if _chantiers.has(t.id):
+			if d <= PRESSE:
+				_presser(_chantiers[t.id])
+			continue
 		if d <= CHARGE and not _charges.has(t.id) and not _en_cours.has(t.id):
 			if ResourceLoader.load_threaded_request(t.scene) == OK:
 				_en_cours[t.id] = t.scene
@@ -735,14 +763,16 @@ func _actualiser() -> void:
 			ResourceLoader.THREAD_LOAD_LOADED:
 				_en_cours.erase(id)
 				if Etages.distance(_troncon(id), heros.global_position) <= DECHARGE:
-					_instancier(id, ResourceLoader.load_threaded_get(chemin))
+					_instancier(id, ResourceLoader.load_threaded_get(chemin), true)
 			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				_en_cours.erase(id)
 				push_error("Chargement du tronçon impossible : " + chemin)
 	# Sécurité : le sol sous le héros doit toujours exister.
 	var ici := Etages.troncon_a(id_etage, p)
 	if not ici.is_empty():
-		if not _charges.has(ici.id):
+		if _chantiers.has(ici.id):
+			_finir_d_un_coup(_chantiers[ici.id])
+		elif not _charges.has(ici.id):
 			_charger_maintenant(ici.id)
 		if ici.id != troncon_actuel:
 			var premier := troncon_actuel == ""
@@ -772,6 +802,8 @@ func _troncon(id: String) -> Dictionary:
 func _charger_maintenant(id: String) -> Node3D:
 	if _charges.has(id):
 		return _charges[id]
+	if _chantiers.has(id):
+		return _finir_d_un_coup(_chantiers[id])
 	var t := _troncon(id)
 	if t.is_empty():
 		return null
@@ -784,9 +816,11 @@ func _charger_maintenant(id: String) -> Node3D:
 	return _instancier(id, scene)
 
 
-func _instancier(id: String, scene: PackedScene) -> Node3D:
-	if scene == null or _charges.has(id):
-		return _charges.get(id)
+## « etale » (chargement en marchant, correction P-161) : le tronçon se bâtit sur plusieurs images, caché et sans
+## jeu (ni collisions, ni rencontres, ni minimap) jusqu'à troncon_construit.
+func _instancier(id: String, scene: PackedScene, etale := false) -> Node3D:
+	if scene == null or _charges.has(id) or _chantiers.has(id):
+		return _charges.get(id, _chantiers.get(id))
 	var t := _troncon(id)
 	var t0 := Time.get_ticks_usec()
 	var n := scene.instantiate() as Node3D
@@ -801,9 +835,55 @@ func _instancier(id: String, scene: PackedScene) -> Node3D:
 	n.id_troncon = id
 	n.heros = heros
 	n.position = t.origine
+	if etale:
+		n.construction_etalee = true
+		n.visible = false
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+		n.set_meta("debut_construction", t0)
+		_chantiers[id] = n
+		add_child(n)
+		# Sa première image de travail est celle-ci : le reste suit, image après image.
+		Journal.info("Tronçon en construction : %s (%.1f ms pour cette image)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+		return n
 	add_child(n)
 	_charges[id] = n
 	Journal.info("Tronçon chargé : %s (%.1f ms)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+	return n
+
+
+## Appelé par le tronçon (zone_base) quand sa construction est finie : il apparaît et le jeu le prend en compte.
+func troncon_construit(n: Node) -> void:
+	var id := str(n.id_troncon)
+	if _chantiers.get(id) != n:
+		return
+	_chantiers.erase(id)
+	n.visible = true
+	n.process_mode = Node.PROCESS_MODE_INHERIT
+	_charges[id] = n
+	troncon_pret.emit(n)
+	Journal.info("Tronçon chargé : %s (en %.1f ms sur %d images)." % [id, (Time.get_ticks_usec() - int(n.get_meta("debut_construction", 0))) / 1000.0, n._souffle_images + 1])
+
+
+## Le héros approche d'un tronçon encore en construction : il finit tout à l'image suivante, comme avant
+## (sans attendre), et son sol porte déjà le héros.
+## Le héros approche (PRESSE) : la construction accélère (budget plus grand par image), toujours cachée et sans
+## jeu. Mesure du 03/12 : tout finir d'un coup à 12 m coûtait encore une image de 142 à 150 ms (bois, étang).
+func _presser(n: Node) -> Node3D:
+	if not n.construction_pressee:
+		n.construction_pressee = true
+		Journal.info("Tronçon pressé : %s." % n.id_troncon)
+	return n
+
+
+## Le héros est dans le tronçon (ou une arrivée le demande) : le reste se bâtit d'un coup, comme avant P-161 ;
+## le tronçon est visible et jouable tout de suite.
+func _finir_d_un_coup(n: Node) -> Node3D:
+	if not n.construction_urgente:
+		n.construction_urgente = true
+		n.construction_pressee = true
+		n.visible = true
+		n.process_mode = Node.PROCESS_MODE_INHERIT
+		Journal.info("Tronçon fini d'un coup (héros dedans) : %s." % n.id_troncon)
 	return n
 
 
@@ -1167,7 +1247,7 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	# La tache de lumière au sol.
 	var tache := OmniLight3D.new()
 	tache.light_color = couleur
-	tache.light_energy = 2.0
+	tache.light_energy = 2.8  # P-27 (était 2,0) : la tache au sol se voit de nouveau depuis P-26
 	tache.omni_range = rayon * 2.2
 	tache.position = pos + Vector3(0.0, 3.0, 0.0)
 	tache.shadow_enabled = false
@@ -1199,4 +1279,82 @@ func _materiau_paroi(teinte := 1.0) -> Material:
 	m.uv1_scale = Vector3(0.012, 0.09, 0.012)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_BACK
+	if not _roche_paroi(m, tex, teinte):
+		_grain_paroi(m)
 	return m
+
+
+## « roche_paroi » de l'étage (donnees/etages.json, 03/12) : la vraie roche en couleur et sa carte de relief, en
+## projection triplanaire du monde, « taille » mètres par carreau ; les strates de bruit passent en détail (grandes
+## variations, plus sombre en bas). Remplace « grain_paroi » quand elle est donnée.
+## {"couleur": chemin, "normale": chemin, "taille": m, "teinte": "#rrggbb" (multiplie la couleur), "relief": 0..2}
+func _roche_paroi(m: StandardMaterial3D, strates: Texture2D, teinte: float) -> bool:
+	var r: Dictionary = Etages.etage(id_etage).get("roche_paroi", {})
+	var chemin := str(r.get("couleur", ""))
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		return false
+	m.albedo_texture = load(chemin)
+	# « clarte » (> 1 permis) : la roche CC0 est sombre en moyenne ; sous la brume, elle doit rester lisible.
+	var c := Color.html(str(r.get("teinte", "#ffffff"))) * teinte * float(r.get("clarte", 1.0))
+	c.a = 1.0
+	m.albedo_color = c
+	var normale := str(r.get("normale", ""))
+	if normale != "" and ResourceLoader.exists(normale):
+		m.normal_enabled = true
+		m.normal_texture = load(normale)
+		m.normal_scale = float(r.get("relief", 1.0))
+	var taille := maxf(float(r.get("taille", 4.0)), 0.1)
+	m.uv1_scale = Vector3.ONE / taille
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	# Strates plus douces que l'ancienne paroi : elles ne font que varier la roche (0,7 à 1,15).
+	var douces := strates.duplicate() as NoiseTexture2D
+	if douces:
+		var rampe := Gradient.new()
+		rampe.set_color(0, Color(0.7, 0.68, 0.66))
+		rampe.set_color(1, Color(1.15, 1.12, 1.08))
+		douces.color_ramp = rampe
+		m.detail_albedo = douces
+	else:
+		m.detail_albedo = strates
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	m.uv2_scale = Vector3(0.012, 0.09, 0.012)
+	return true
+
+
+static var _grains_paroi := {}
+
+
+## « grain_paroi » de l'étage (donnees/etages.json, P-154 lot 4) : la matière de la roche (assets/textures/decor),
+## multipliée sur les strates, en coordonnées du monde. « force » (0..1) règle le contraste du grain.
+func _grain_paroi(m: StandardMaterial3D) -> void:
+	var g: Dictionary = Etages.etage(id_etage).get("grain_paroi", {})
+	var chemin := str(g.get("texture", ""))
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		return
+	var force := clampf(float(g.get("force", 0.45)), 0.0, 1.0)
+	var cle := "%s|%.2f" % [chemin, force]
+	if not _grains_paroi.has(cle):
+		var source := load(chemin) as Texture2D
+		var img: Image = source.get_image() if source else null
+		if img == null:
+			return
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGB8)
+		# Contraste ramené vers le gris moyen (0,5) : à force 0, plus de grain.
+		img.adjust_bcs(1.0, force, 1.0)
+		img.generate_mipmaps()
+		_grains_paroi[cle] = ImageTexture.create_from_image(img)
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.detail_albedo = _grains_paroi[cle]
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	var taille := maxf(float(g.get("taille", 3.0)), 0.1)
+	m.uv2_scale = Vector3.ONE / taille
+	# Le grain a une moyenne de 0,5 : la couleur est doublée pour garder la même teinte moyenne.
+	m.albedo_color = Color(m.albedo_color.r * 2.0, m.albedo_color.g * 2.0, m.albedo_color.b * 2.0)

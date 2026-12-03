@@ -30,6 +30,27 @@ func _initialize() -> void:
 	for d in ["assets/ui/competences", "assets/cartes", "assets/ui/marque", "assets/animations"]:
 		verifier("%s : SOURCES.txt rempli et ligne dans LICENCES.md" % d,
 			FileAccess.get_file_as_string("res://%s/SOURCES.txt" % d).length() > 80 and licences.contains("| %s/ |" % d))
+	# P-94 : chaque icône de compétence a sa ligne dans le SOURCES.txt de son dossier (fichier | auteur | licence…),
+	# et chaque ligne nomme un fichier présent (pas de source pour une icône disparue).
+	var sources_c := FileAccess.get_file_as_string("res://assets/ui/competences/SOURCES.txt")
+	var lignes_c := {}
+	for l in sources_c.split("\n"):
+		if l.contains(".webp | "):
+			lignes_c[l.get_slice(" | ", 0).strip_edges()] = l
+	var sans_ligne: PackedStringArray = []
+	var nb_icones := 0
+	for f in DirAccess.get_files_at("res://assets/ui/competences"):
+		if f.ends_with(".webp"):
+			nb_icones += 1
+			if not lignes_c.has(f) or not str(lignes_c[f]).contains("Apache 2.0"):
+				sans_ligne.append(f)
+	verifier("assets/ui/competences : chaque icône (%d) a sa ligne (auteur, licence) dans SOURCES.txt" % nb_icones,
+		nb_icones > 200 and sans_ligne.is_empty(), ", ".join(sans_ligne.slice(0, 8)))
+	var orphelines: PackedStringArray = []
+	for f in lignes_c:
+		if not FileAccess.file_exists("res://assets/ui/competences/" + str(f)):
+			orphelines.append(str(f))
+	verifier("assets/ui/competences : chaque ligne de SOURCES.txt nomme une icône présente", orphelines.is_empty(), ", ".join(orphelines.slice(0, 8)))
 	# Les liens [texte](chemin) de LICENCES.md mènent à des fichiers qui existent.
 	var morts: PackedStringArray = []
 	var re := RegEx.create_from_string("\\]\\(([^)#:]+)\\)")
@@ -38,6 +59,27 @@ func _initialize() -> void:
 		if not FileAccess.file_exists("res://" + chemin):
 			morts.append(chemin)
 	verifier("Les liens de LICENCES.md mènent à des fichiers présents", morts.is_empty(), ", ".join(morts))
+	# P-157 (03/12) : les textures d'origine des packs KayKit (lot 4) étaient ignorées par Git (.gitignore
+	# « /assets/decors/*/*.png ») : piles de bois, meubles et outils blancs dans l'export. Chaque image qu'un .gltf
+	# d'assets/ cite doit être présente (un pointeur Git LFS compte : le fichier existe aussi sans LFS).
+	var manquantes: PackedStringArray = []
+	var nb_gltf := 0
+	for d in _dossiers("res://assets"):
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gltf"):
+				continue
+			nb_gltf += 1
+			var g = JSON.parse_string(FileAccess.get_file_as_string(d.path_join(f)))
+			if not g is Dictionary:
+				continue
+			for im in g.get("images", []):
+				var uri := str(im.get("uri", ""))
+				if uri != "" and not uri.begins_with("data:") and not FileAccess.file_exists(d.path_join(uri.uri_decode())):
+					var c := d.path_join(uri).trim_prefix("res://")
+					if not c in manquantes:
+						manquantes.append(c)
+	verifier("Chaque texture citée par un .gltf d'assets/ (%d fichiers) est présente" % nb_gltf,
+		nb_gltf > 100 and manquantes.is_empty(), ", ".join(manquantes))
 	verifier("Les icônes de compétences sont créditées dans le jeu",
 		FileAccess.get_file_as_string("res://donnees/credits.json").contains("Icônes des compétences"))
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])

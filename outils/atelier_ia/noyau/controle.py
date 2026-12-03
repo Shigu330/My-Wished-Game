@@ -7,7 +7,8 @@ Après chaque travail, l'Atelier ouvre ce qu'il a produit et vérifie le minimum
 - son (.wav) : durée proche de la demande, pas de silence, pas de saturation.
 
 Le résultat du contrôle ({ok, alertes, mesures}) est rangé avec la demande et montré dans la Galerie : une alerte
-ne rejette rien, elle dit seulement à jonathan et à Claude où regarder d'abord. Bibliothèque standard seulement
+ne rejette rien, elle dit seulement à jonathan et à Claude où regarder d'abord. Seule exception, le REFUS : un modèle
+qui contient plus d'un personnage (règle de jonathan du 03/12/2026) met la demande en échec, avant toute note. Bibliothèque standard seulement
 (plus Pillow pour les images et numpy pour les trous, déjà utilisés partout)."""
 import json
 import os
@@ -310,10 +311,100 @@ def trous(fichier):
     posés au même endroit (un .glb coupe le maillage à chaque couture de texture : ce ne sont pas des trous).
     La longueur est rapportée à la plus grande dimension du modèle : une finition qui a déchiré le modèle le long
     de ses coutures en donne des dizaines, un modèle fermé zéro."""
+    geo = _geometrie(fichier)
+    if geo is None:
+        return {}
+    np, points, triangles, taille, soude = geo
+    t = soude.ravel()[triangles]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    aretes = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
+    uniques, premier, compte = np.unique(aretes, axis=0, return_index=True, return_counts=True)
+    bords = uniques[compte == 1]
+    if not len(bords):
+        return {"bords_ouverts": 0, "bords_longueur": 0.0}
+    # Positions d'un sommet de chaque groupe soudé, pour mesurer la longueur des bords.
+    position = np.zeros((int(soude.max()) + 1, 3))
+    position[soude.ravel()] = points
+    longueur = float(np.linalg.norm(position[bords[:, 0]] - position[bords[:, 1]], axis=1).sum())
+    return {"bords_ouverts": int(len(bords)), "bords_longueur": round(longueur / taille, 2)}
+
+
+# Un seul personnage par modèle (règle de jonathan, 03/12/2026) : une planche face / profil / dos donnée en image
+# d'entrée rend un modèle à trois corps côte à côte (13 habitants Meshy à recouper ce jour-là). Plus d'un corps :
+# le modèle est REFUSÉ avant toute note, ce n'est pas une simple alerte.
+CORPS_PART_MIN = 0.02     # un corps compte s'il porte au moins 2 % des faces (en dessous : un débris)
+CORPS_MARGE = 0.01        # deux morceaux dont les boîtes se touchent à 1 % de la taille près sont un même corps
+HUMAIN_LARGEUR_MAX = 1.2  # humain ou bipède en pose A : largeur au plus 1,2 fois la hauteur
+
+
+def corps(fichier, humain=False):
+    """Les corps séparés d'un .glb : {corps, faces_corps, largeur, hauteur, refus: [raisons]} ou {} si la mesure est
+    impossible. Un modèle 3D généré est fait de plusieurs morceaux (tête, cheveux, vêtements) qui se touchent ou
+    s'emboîtent : on réunit les îlots du maillage (sommets d'une même position soudés) dont les boîtes se touchent,
+    et ce qui reste séparé est un corps à part. Compter les îlots seuls ne suffit pas : un humain seul en a 4 à 16."""
+    geo = _geometrie(fichier)
+    if geo is None:
+        return {}
+    np, points, triangles, taille, soude = geo
+    s = soude.ravel()
+    t = s[triangles]
+    n = int(s.max()) + 1
+    # Îlots : chaque sommet prend la plus petite étiquette de ses triangles, jusqu'à ce que plus rien ne bouge.
+    etiquette = np.arange(n)
+    while True:
+        avant = etiquette.copy()
+        m = etiquette[t].min(axis=1)
+        for k in range(3):
+            np.minimum.at(etiquette, t[:, k], m)
+        etiquette = etiquette[etiquette]
+        if np.array_equal(avant, etiquette):
+            break
+    ilot = etiquette[t[:, 0]]
+    ids, faces_ilot = np.unique(ilot, return_counts=True)
+    position = np.zeros((n, 3))
+    position[s] = points
+    bas = np.full((n, 3), np.inf)
+    haut = np.full((n, 3), -np.inf)
+    sommets_ilot = etiquette[np.arange(n)]
+    np.minimum.at(bas, sommets_ilot, position)
+    np.maximum.at(haut, sommets_ilot, position)
+    bas, haut = bas[ids], haut[ids]
+    # Corps : îlots réunis quand leurs boîtes se touchent (à la marge près), de proche en proche.
+    marge = CORPS_MARGE * taille
+    touche = np.all(bas[:, None, :] - marge <= haut[None, :, :], axis=2) & \
+        np.all(bas[None, :, :] - marge <= haut[:, None, :], axis=2)
+    groupe = np.arange(len(ids))
+    while True:
+        neuf = np.where(touche, groupe[None, :], len(ids)).min(axis=1)
+        neuf = np.minimum(groupe, neuf)
+        neuf = neuf[neuf]
+        if np.array_equal(neuf, groupe):
+            break
+        groupe = neuf
+    total = int(faces_ilot.sum())
+    par_corps = np.bincount(groupe, weights=faces_ilot).astype(int)
+    gros = sorted((int(f) for f in par_corps if f >= CORPS_PART_MIN * total), reverse=True)
+    # glTF : Y en haut, le sujet regarde vers +Z ; une planche aligne ses vues de gauche à droite, le long de X.
+    etendue = points.max(0) - points.min(0)
+    largeur, hauteur = float(etendue[0]), float(etendue[1])
+    refus = []
+    if len(gros) > 1:
+        refus.append(f"{len(gros)} personnages ou corps séparés dans le modèle ({', '.join(map(str, gros[:6]))} faces)")
+    if humain and hauteur > 0 and largeur > HUMAIN_LARGEUR_MAX * hauteur:
+        refus.append(f"humain plus large ({largeur:.2f}) que 1,2 fois sa hauteur ({hauteur:.2f}) : plusieurs corps "
+                     "côte à côte")
+    return {"corps": len(gros), "faces_corps": gros[:6], "largeur": round(largeur, 4), "hauteur": round(hauteur, 4),
+            "refus": refus}
+
+
+def _geometrie(fichier):
+    """(numpy, points, triangles, taille, sommets soudés) de tout le .glb, en place dans la scène ; ou None si la
+    géométrie ne se lit pas (compressée, numpy absent, tampon externe). Les sommets posés au même endroit (à un
+    cent-millième de la taille près) sont réunis : un .glb coupe le maillage à chaque couture de texture."""
     try:
         import numpy as np
     except ImportError:
-        return {}
+        return None
     with open(fichier, "rb") as f:
         donnees = f.read()
     longueur_json = struct.unpack_from("<I", donnees, 12)[0]
@@ -377,33 +468,24 @@ def trous(fichier):
                 triangles.append(ind[:len(ind) // 3 * 3].reshape(-1, 3) + decalage)
                 decalage += len(pos)
     except (ValueError, IndexError, KeyError, TypeError):
-        return {}
+        return None
     if not points:
-        return {}
+        return None
     points, triangles = np.concatenate(points), np.concatenate(triangles)
     taille = float((points.max(0) - points.min(0)).max())
     if taille <= 0 or not len(triangles):
-        return {}
-    # Sommets au même endroit (à un cent-millième de la taille près) réunis, puis arêtes comptées.
+        return None
     _, soude = np.unique(np.round((points - points.min(0)) / (taille * 1e-5)).astype(np.int64), axis=0,
                          return_inverse=True)
-    t = soude.ravel()[triangles]
-    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-    aretes = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), axis=1)
-    uniques, premier, compte = np.unique(aretes, axis=0, return_index=True, return_counts=True)
-    bords = uniques[compte == 1]
-    if not len(bords):
-        return {"bords_ouverts": 0, "bords_longueur": 0.0}
-    # Positions d'un sommet de chaque groupe soudé, pour mesurer la longueur des bords.
-    position = np.zeros((int(soude.max()) + 1, 3))
-    position[soude.ravel()] = points
-    longueur = float(np.linalg.norm(position[bords[:, 0]] - position[bords[:, 1]], axis=1).sum())
-    return {"bords_ouverts": int(len(bords)), "bords_longueur": round(longueur / taille, 2)}
+    return np, points, triangles, taille, soude
 
 
-def modele_avec_trous(fichier, anime=None):
-    """modele() + la mesure des trous (plus longue : elle lit toute la géométrie). Un modèle déchiré est signalé."""
+def modele_avec_trous(fichier, anime=None, humain=False, objet=False):
+    """modele() + la mesure des trous et des corps (plus longue : elle lit toute la géométrie). Un modèle déchiré est
+    signalé ; un modèle à plusieurs personnages est refusé (« refus » : liste des raisons, vide si rien à redire).
+    Un objet ou un décor (`objet`) peut avoir plusieurs morceaux (une pile de sacs) : ses corps sont seulement mesurés."""
     r = modele(fichier, anime)
+    r["refus"] = []
     try:
         t = trous(fichier) if r["mesures"].get("triangles") else {}
     except Exception:  # fichier abîmé, format inattendu : la mesure manque, le reste du contrôle tient
@@ -413,14 +495,47 @@ def modele_avec_trous(fichier, anime=None):
         r["alertes"].append(f"modèle troué : {t['bords_ouverts']} bords ouverts, {t['bords_longueur']:.0f} fois la "
                             "taille du modèle (déchirures ou trous : regarde-le de près avant de t'en servir)")
         r["ok"] = False
+    try:
+        c = corps(fichier, humain) if r["mesures"].get("triangles") else {}
+    except Exception:
+        c = {}
+    if c:
+        r["mesures"].update({k: c[k] for k in ("corps", "faces_corps", "largeur", "hauteur")})
+        if not objet:
+            for raison in c["refus"]:
+                r["refus"].append(raison)
+                r["alertes"].append("REFUS (un seul personnage par modèle) : " + raison)
+        if r["refus"]:
+            r["ok"] = False
     return r
+
+
+# Catégories sans personnage : plusieurs morceaux y sont permis (le contrôle des corps n'y refuse rien).
+SANS_PERSONNAGE = ("decor", "objet", "concept", "icone", "portrait", "sol")
+
+
+def est_objet(params):
+    """Vrai si la demande est un objet ou un décor (pas un personnage ni une créature)."""
+    params = params or {}
+    crit = params.get("criteres") if isinstance(params.get("criteres"), dict) else {}
+    return any(c in SANS_PERSONNAGE for c in (params.get("categorie"), params.get("categorie_sujet"))) or \
+        crit.get("nature") == "objet"
+
+
+def est_humain(params):
+    """Vrai si la demande est un humain ou un bipède (contrôle de largeur en pose A)."""
+    params = params or {}
+    crit = params.get("criteres") if isinstance(params.get("criteres"), dict) else {}
+    return "humain" in (params.get("categorie"), params.get("categorie_sujet"), crit.get("nature")) or \
+        crit.get("mouvement") == "bipede"
 
 
 def resultat(type_, r, params=None):
     """Contrôle du résultat d'une demande terminée (dictionnaire de chemins rendu par le travail).
-    Rend {ok, alertes, details} ; ne lève jamais d'exception."""
+    Rend {ok, alertes, details, refus} ; ne lève jamais d'exception. « refus » non vide : le résultat est rejeté
+    (plusieurs personnages dans un modèle), la file met la demande en échec."""
     params = params or {}
-    details, alertes = {}, []
+    details, alertes, refus = {}, [], []
     try:
         if not isinstance(r, dict):
             return {"ok": True, "alertes": [], "details": {}}
@@ -434,7 +549,9 @@ def resultat(type_, r, params=None):
         if r.get("reference") and os.path.exists(str(r["reference"])):
             details["reference"] = image(r["reference"])
         if r.get("glb"):
-            details["modele"] = modele_avec_trous(r["glb"], anime=bool(params.get("squelette")) or None)
+            details["modele"] = modele_avec_trous(r["glb"], anime=bool(params.get("squelette")) or None,
+                                                  humain=est_humain(params), objet=est_objet(params))
+            refus += details["modele"].get("refus", [])
         if r.get("son"):
             details["son"] = son(r["son"], params.get("duree"))
         for nom, d in details.items():
@@ -443,4 +560,4 @@ def resultat(type_, r, params=None):
         alertes += [str(a) for a in r.get("alertes") or [] if a]
     except Exception as e:  # le contrôle ne doit jamais faire échouer un travail réussi
         alertes.append(f"contrôle impossible : {type(e).__name__} {e}")
-    return {"ok": not alertes, "alertes": alertes, "details": details}
+    return {"ok": not alertes, "alertes": alertes, "details": details, "refus": refus}

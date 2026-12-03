@@ -21,6 +21,10 @@ desktop.ini
 # Textures que Godot extrait des .glb à l'import (régénérées sur chaque machine)
 /assets/decors/*/*.png
 /assets/decors/*/*.png.import
+# … sauf les textures d'origine des packs KayKit en glTF (lot 4) : les .gltf les citent, elles ne sont pas extraites.
+!/assets/decors/meubles_kk/*.png
+!/assets/decors/outils_kk/*.png
+!/assets/decors/ressources_kk/*.png
 /assets/creatures/*.png
 /assets/creatures/*.png.import
 /assets/monstres/*.png
@@ -43,3 +47,12 @@ assets/creatures/ornements/*_Atlas.png
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Modèles Meshy (licence privée du compte de jonathan) : jamais dans le dépôt public.
+# Ils vivent sur le PC dans assets/meshy/ ; sans eux, le jeu garde ses anciens modèles (donnees/meshy.json).
+/assets/meshy/
+
+# Ressources dont la licence interdit de redistribuer les fichiers : gardées sur le PC et dans l'export,
+# jamais dans le dépôt public (copie d'origine : C:\MyGame\sources\itch). Voir les SOURCES.txt de ces dossiers.
+/assets/audio/musique/alkakrab/*.ogg
+/assets/creatures/kobo/*.glb

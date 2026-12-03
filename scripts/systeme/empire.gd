@@ -8,6 +8,7 @@ extends RefCounted
 
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Arrondi := preload("res://scripts/systeme/arrondi.gd")
 
 
 static func etages() -> Dictionary:
@@ -90,7 +91,7 @@ static func rendre_brutal(groupe: Dictionary, fiches: Array) -> bool:
 			continue
 		for st in par:
 			if d.has(st):
-				d[st] = maxi(1, int(round(float(d[st]) * (1.0 + float(par[st]) * n))))
+				d[st] = Arrondi.stat_pct(float(d[st]), float(par[st]) * n)  # P-144 : le renfort compte toujours
 		if d.has("pv_max") and d.has("pv"):
 			d.pv = mini(int(d.pv), int(d.pv_max))
 		d.role = "%s · brutal" % d.get("role", "")

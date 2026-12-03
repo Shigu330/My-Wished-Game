@@ -141,7 +141,7 @@ func _process(_d: float) -> bool:
 			verifier("Le héros est bloqué pour le combat", heros.bloque)
 			verifier("Le contact n'est plus en attente", not pres.has_meta("contact_en_attente"))
 			verifier("Même règle partout : lancer_rencontre passe par rencontre_possible()",
-				load("res://scripts/monde/zone_base.gd").source_code.contains("if not rencontre_possible():"))
+				load("res://scripts/monde/zone_base.gd").source_complete().contains("if not rencontre_possible():"))
 			_fin()
 	return false
 

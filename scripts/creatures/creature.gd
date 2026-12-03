@@ -12,6 +12,7 @@ extends RefCounted
 
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
+const Arrondi := preload("res://scripts/systeme/arrondi.gd")
 
 const STATS := ["pv_max", "attaque", "defense", "magie", "resistance", "vitesse",
 	"precision", "esquive", "critique", "degats_crit", "volonte"]
@@ -444,6 +445,20 @@ static func _faces(comps: Array, id_heros: String) -> Array:
 	return comps.map(func(x): return V.face(str(x), id_heros))
 
 
+## Rangée de combat d'une créature (Formation propre aux créatures, demande de jonathan du 02/12) :
+## celle que le joueur a choisie dans le menu Équipe (champ « rangee » de l'état de la créature, gardé
+## dans la sauvegarde), sinon « defaut » (la rangée de son héros, comme avant ce choix).
+## Les anciennes sauvegardes n'ont pas le champ : la créature suit son héros.
+static func rangee(c: Dictionary, defaut := "avant") -> String:
+	var r := str(c.get("rangee", ""))
+	return r if r in ["avant", "arriere"] else defaut
+
+
+## Vrai si le joueur a choisi la rangée de cette créature (sinon elle suit son héros).
+static func rangee_choisie(c: Dictionary) -> bool:
+	return str(c.get("rangee", "")) in ["avant", "arriere"]
+
+
 ## Données de combattant pour l'arène (même format que combattants.json).
 static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dictionary:
 	var a := animal(c.animal)
@@ -529,7 +544,7 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 			d.bonus_elements[el] = float(d.bonus_elements.get(el, 0.0)) + float(cr.degats_element[el])
 	for s in pct:
 		if d.has(s) and not s in STATS_PLATES:
-			d[s] = int(round(float(d[s]) * (1.0 + float(pct[s]))))
+			d[s] = Arrondi.stat_pct(float(d[s]), float(pct[s]))  # P-144 : un % ne vaut jamais 0
 	# Traits individuels (traits.json) : % sur les stats, points sur les stats plates.
 	var tr := effets_traits(c)
 	for s in tr:
@@ -539,7 +554,7 @@ static func fiche_combat(c: Dictionary, id_heros: String, rangee: String) -> Dic
 		if s in STATS_PLATES:
 			d[s] = float(d[s]) + v
 		else:
-			d[s] = maxi(1, int(round(float(d[s]) * (1.0 + v))))
+			d[s] = Arrondi.stat_pct(float(d[s]), v)
 	d.traits = (c.get("traits", []) as Array).duplicate()
 	d.variante = str(c.get("variante", ""))
 	return d

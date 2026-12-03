@@ -105,3 +105,21 @@ static func _de_cle(k: String) -> Array:
 	var a := m[0].split(",")
 	var b := m[1].split(",")
 	return [Vector2i(int(a[0]), int(a[1])), Vector2i(int(b[0]), int(b[1]))]
+
+
+## Contenu des coffres d'une zone : une récompense par impasse, dans l'ordre de la liste. S'il y a plus de
+## récompenses que d'impasses (Combe aux fougères, Taillis moussu : 2 impasses pour 3), les dernières
+## s'ajoutent aux coffres déjà posés, à tour de rôle, quantités additionnées : rien n'est perdu ni ajouté,
+## le total de la zone reste le même. Moins de récompenses que d'impasses : la liste telle quelle.
+static func repartir_recompenses(liste: Array, nb_impasses: int) -> Array:
+	if nb_impasses <= 0 or liste.size() <= nb_impasses:
+		return liste.duplicate(true)
+	var coffres: Array = []
+	for i in nb_impasses:
+		coffres.append((liste[i] as Dictionary).duplicate(true))
+	for j in range(nb_impasses, liste.size()):
+		var c: Dictionary = coffres[(j - nb_impasses) % nb_impasses]
+		var r: Dictionary = liste[j]
+		for cle in r:
+			c[cle] = int(c.get(cle, 0)) + int(r[cle])
+	return coffres

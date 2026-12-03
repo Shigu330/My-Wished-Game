@@ -1,14 +1,14 @@
 {
 	"_info": "Héros et ennemis. Stats de base ; les compétences renvoient aux identifiants de competences.json.",
 	"combattants": {
-		"echo_mere_racine": {"nom": "Écho de la Mère-Racine", "role": "écho de gardien", "elements": ["flore"], "rangee": "avant", "silhouette": "arbre_gardien", "niveau": 30, "pv_max": 3450, "attaque": 72, "defense": 26, "magie": 40, "resistance": 24, "vitesse": 18, "precision": 92.0, "esquive": 0.0, "critique": 5.0, "degats_crit": 50.0, "volonte": 60, "competences": ["coup_d_ecorce"], "camp": "ennemis", "gardien": {"_info": "Phases : seuil = part des PV où la phase commence ; repousse = part des PV max regagnée au début de son tour ; repousse_renforts remplace repousse tant qu'un renfort vit. solo : repousse multipliée et nombre de renforts limité pour un héros seul.", "hauteur_nom": 4.4, "phases": [{"nom": "Écorce", "seuil": 1.0, "repousse": 0.02, "competences": ["coup_d_ecorce"], "texte": "Elle frappe lentement, et repousse à chaque tour."}, {"nom": "Racines", "seuil": 0.6, "repousse": 0.02, "repousse_renforts": 0.04, "competences": ["coup_d_ecorce"], "renforts": ["racine_vive", "racine_vive"], "texte": "Deux racines percent le sol. Tant qu'elles vivent, sa repousse double."}, {"nom": "Sève grise", "seuil": 0.3, "repousse": 0.0, "competences": ["spores_de_cendre", "coup_d_ecorce"], "texte": "Trop abîmée pour repousser, elle crache des spores de cendre."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
-		"echo_ondoire": {"nom": "Écho d'Ondoire", "role": "écho de gardien", "elements": ["eau"], "rangee": "avant", "modele": "ondoire", "niveau": 30, "pv_max": 3600, "attaque": 72, "defense": 21, "magie": 62, "resistance": 26, "vitesse": 18, "precision": 94.0, "esquive": 5.0, "critique": 8.0, "degats_crit": 50.0, "volonte": 60, "competences": ["morsure_abyssale", "onde"], "camp": "ennemis", "gardien": {"hauteur_nom": 4.0, "phases": [{"nom": "Remous", "seuil": 1.0, "repousse": 0.016, "competences": ["morsure_abyssale", "onde"], "texte": "Le serpent tourne autour de l'îlot et frappe depuis l'eau. L'eau le soigne un peu à chaque tour."}, {"nom": "Crue", "seuil": 0.65, "repousse": 0.016, "repousse_renforts": 0.036, "competences": ["morsure_abyssale", "voile_d_ecume"], "renforts": ["remous_vivant", "remous_vivant"], "texte": "Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus."}, {"nom": "Abysses", "seuil": 0.3, "repousse": 0.0, "competences": ["raz_de_maree", "morsure_abyssale"], "texte": "Blessé, il ne se soigne plus : il soulève tout le gouffre contre vous."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
-		"echo_le_mur": {"nom": "Écho du Mur", "role": "écho de gardien", "elements": ["terre"], "rangee": "avant", "modele": "le_mur", "niveau": 30, "pv_max": 4050, "attaque": 72, "defense": 26, "magie": 36, "resistance": 18, "vitesse": 18, "precision": 92.0, "esquive": 0.0, "critique": 6.0, "degats_crit": 60.0, "volonte": 60, "competences": ["poing_de_roche", "jet_pierre"], "camp": "ennemis", "gardien": {"hauteur_nom": 4.6, "phases": [{"nom": "Rempart", "seuil": 1.0, "repousse": 0.012, "competences": ["poing_de_roche", "rempart_de_pierre"], "texte": "Le colosse frappe lentement et se couvre de roche. La magie passe mieux que l'acier."}, {"nom": "Éboulis", "seuil": 0.6, "repousse": 0.012, "repousse_renforts": 0.032, "competences": ["poing_de_roche", "jet_pierre"], "renforts": ["eboulis_vivant", "eboulis_vivant"], "texte": "Deux éboulis se détachent de la paroi. Tant qu'ils roulent, il se répare plus vite."}, {"nom": "Fracture", "seuil": 0.3, "repousse": 0.0, "competences": ["seisme", "poing_de_roche"], "texte": "Fendu de part en part, il ne se répare plus : il fait trembler toute la caverne."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
-		"echo_molosse_de_braise": {"camp": "ennemis", "precision": 94.0, "esquive": 6.0, "critique": 10.0, "degats_crit": 60.0, "modele": "molosse_de_braise", "nom": "Écho du Molosse", "role": "écho de gardien", "elements": ["feu"], "rangee": "avant", "niveau": 30, "pv_max": 3750, "attaque": 72, "defense": 26, "magie": 47, "resistance": 23, "vitesse": 21, "volonte": 60, "competences": ["morsure_ardente", "flammeche"], "gardien": {"hauteur_nom": 3.4, "phases": [{"nom": "Enchaîné", "seuil": 1.0, "repousse": 0.0, "competences": ["morsure_ardente", "flammeche"], "texte": "Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe qu'au plus près."}, {"nom": "Brasier", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["morsure_ardente", "souffle_de_forge"], "renforts": ["braise_vivante", "braise_vivante"], "texte": "Une chaîne a cédé. Des braises se détachent de son pelage et se mettent à ramper."}, {"nom": "Libre", "seuil": 0.3, "repousse": 0.0, "competences": ["souffle_de_forge", "morsure_ardente"], "texte": "Plus aucune chaîne ne le tient. Il ne sait plus qui est l'ennemi : il brûle tout."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
-		"echo_haute_aile": {"camp": "ennemis", "precision": 95.0, "esquive": 12.0, "critique": 12.0, "degats_crit": 60.0, "modele": "haute_aile", "nom": "Écho de Haute-Aile", "role": "écho de gardien", "elements": ["vent"], "rangee": "avant", "niveau": 30, "pv_max": 3750, "attaque": 72, "defense": 22, "magie": 64, "resistance": 26, "vitesse": 28, "volonte": 60, "competences": ["serres_tempete", "bourrasque"], "gardien": {"charge": {"mult": 1.8}, "hauteur_nom": 3.6, "phases": [{"nom": "Vol", "seuil": 1.0, "repousse": 0.0, "competences": ["serres_tempete", "bourrasque", "oeil_du_cyclone"], "texte": "L'oiseau-tempête tourne au-dessus du nid. Il esquive presque tout : frappe quand il plonge."}, {"nom": "Tempête", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["bourrasque", "serres_tempete"], "renforts": ["rafale_vivante", "rafale_vivante"], "texte": "Le vent se lève de partout. Deux rafales prennent forme et volent à son secours."}, {"nom": "Œil", "seuil": 0.3, "repousse": 0.0, "competences": ["bourrasque", "serres_tempete"], "texte": "Plus d'esquive, plus de calme : elle jette toute la tempête sur toi."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
-		"echo_coeur_orage": {"camp": "ennemis", "precision": 95.0, "esquive": 4.0, "critique": 10.0, "degats_crit": 60.0, "modele": "coeur_orage", "nom": "Écho du Cœur-d'Orage", "role": "écho de gardien", "elements": ["foudre"], "rangee": "avant", "niveau": 30, "pv_max": 3900, "attaque": 59, "defense": 26, "magie": 72, "resistance": 26, "vitesse": 22, "volonte": 60, "competences": ["decharge_bobine", "marteau_piston"], "gardien": {"charge": {"mult": 1.8}, "hauteur_nom": 4.0, "phases": [{"nom": "Pompé", "seuil": 1.0, "repousse": 0.0, "competences": ["decharge_bobine", "marteau_piston"], "texte": "Des tuyaux de l'Empire lui sortent du dos. Il se débat contre eux autant que contre toi."}, {"nom": "Surcharge", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["arc_electrique", "surtension"], "renforts": ["etincelle_vivante", "etincelle_vivante"], "texte": "Les pompes s'emballent. Des étincelles se détachent de lui et prennent vie."}, {"nom": "Cœur nu", "seuil": 0.3, "repousse": 0.0, "competences": ["arc_electrique", "decharge_bobine", "marteau_piston"], "texte": "Les tuyaux ont cédé. Il n'y a plus que l'orage, à vif."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
-		"echo_ainee": {"camp": "ennemis", "precision": 95.0, "esquive": 6.0, "critique": 10.0, "degats_crit": 60.0, "modele": "ainee", "nom": "Écho de l'Aînée", "role": "écho de gardien", "elements": ["faune"], "rangee": "avant", "pv_max": 4200, "attaque": 72, "defense": 24, "magie": 67, "resistance": 26, "vitesse": 24, "volonte": 60, "niveau": 30, "competences": ["ramure_aube", "souffle_premier"], "gardien": {"charge": {"mult": 1.8}, "hauteur_nom": 4.4, "phases": [{"nom": "Enchaînée", "seuil": 1.0, "repousse": 0.0, "competences": ["ramure_aube", "souffle_premier"], "texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."}, {"nom": "Colère", "seuil": 0.8, "repousse": 0.004, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "texte": "Elle sent sur toi l'odeur des gardiens que tu as bus. Elle ne se bat plus pour la Légate : elle se bat contre toi."}, {"nom": "L'appel des bêtes", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["ramure_aube", "souffle_premier"], "renforts": ["bete_du_faite", "bete_du_faite"], "texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."}, {"nom": "La première bête", "seuil": 0.3, "repousse": 0.0, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "texte": "Ses bois s'allument d'une lumière très ancienne. Tu te bats contre la mère de toutes les bêtes de la tour."}, {"nom": "Rage", "seuil": 0.15, "repousse": 0.008, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "renforts": ["bete_du_faite"], "texte": "Elle n'a plus de voix. Ses bois se fendent, et elle charge encore."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
-		"coeur_des_racines": {"nom": "Cœur des racines", "role": "cœur de la tour", "elements": ["flore", "terre"], "rangee": "avant", "silhouette": "arbre_gardien", "niveau": 34, "pv_max": 8500, "attaque": 82, "defense": 30, "magie": 82, "resistance": 30, "vitesse": 22, "precision": 92.0, "esquive": 0.0, "critique": 5.0, "degats_crit": 50.0, "volonte": 80, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "camp": "ennemis", "gardien": {"_info": "Phases : seuil = part des PV où la phase commence ; repousse = part des PV max regagnée au début de son tour ; repousse_renforts remplace repousse tant qu'un renfort vit. solo : repousse multipliée et nombre de renforts limité pour un héros seul.", "hauteur_nom": 4.4, "phases": [{"nom": "Écorce", "seuil": 1.0, "repousse": 0.02, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "texte": "La racine maîtresse s'ouvre. Ce qui dort au fond de la tour depuis les bâtisseurs ouvre les yeux, et parle toutes les langues des gardiens."}, {"nom": "Racines", "seuil": 0.6, "repousse": 0.02, "repousse_renforts": 0.04, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "renforts": ["racine_vive", "racine_vive"], "texte": "Deux racines percent le sol. Tant qu'elles vivent, sa repousse double."}, {"nom": "Sève grise", "seuil": 0.3, "repousse": 0.0, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "texte": "Trop abîmée pour repousser, elle crache des spores de cendre."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 2.0, "tous_les": 3}}},
+		"echo_mere_racine": {"modele": "mere_racine", "nom": "Écho de la Mère-Racine", "role": "écho de gardien", "elements": ["flore"], "rangee": "avant", "silhouette": "arbre_gardien", "niveau": 30, "pv_max": 3450, "attaque": 72, "defense": 26, "magie": 40, "resistance": 24, "vitesse": 18, "precision": 92.0, "esquive": 0.0, "critique": 5.0, "degats_crit": 50.0, "volonte": 60, "competences": ["coup_d_ecorce"], "camp": "ennemis", "gardien": {"_info": "Phases : seuil = part des PV où la phase commence ; repousse = part des PV max regagnée au début de son tour ; repousse_renforts remplace repousse tant qu'un renfort vit. solo : repousse multipliée et nombre de renforts limité pour un héros seul.", "hauteur_nom": 4.4, "phases": [{"nom": "Écorce", "seuil": 1.0, "repousse": 0.02, "competences": ["coup_d_ecorce"], "texte": "Elle frappe lentement, et repousse à chaque tour."}, {"nom": "Racines", "seuil": 0.6, "repousse": 0.02, "repousse_renforts": 0.04, "competences": ["coup_d_ecorce"], "renforts": ["racine_vive", "racine_vive"], "texte": "Deux racines percent le sol. Tant qu'elles vivent, sa repousse double."}, {"nom": "Sève grise", "seuil": 0.3, "repousse": 0.0, "competences": ["spores_de_cendre", "coup_d_ecorce"], "texte": "Trop abîmée pour repousser, elle crache des spores de cendre."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
+		"echo_ondoire": {"nom": "Écho d'Ondoire", "role": "écho de gardien", "elements": ["eau"], "rangee": "avant", "modele": "ondoire", "niveau": 30, "pv_max": 3600, "attaque": 72, "defense": 21, "magie": 62, "resistance": 26, "vitesse": 18, "precision": 94.0, "esquive": 5.0, "critique": 8.0, "degats_crit": 50.0, "volonte": 60, "competences": ["morsure_abyssale", "onde"], "camp": "ennemis", "gardien": {"hauteur_nom": 4.0, "phases": [{"nom": "Remous", "regles": {"coupe_repousse": {"alterations": true, "degats_part": 0.12}}, "seuil": 1.0, "repousse": 0.016, "competences": ["morsure_abyssale", "onde"], "texte": "Le serpent tourne autour de l'îlot et l'eau le soigne à chaque tour. Sa repousse se coupe s'il saigne, si ses soins sont réduits, ou s'il perd beaucoup en un seul tour."}, {"nom": "Crue", "regles": {"coupe_repousse": {"alterations": true, "degats_part": 0.12}}, "seuil": 0.65, "repousse": 0.016, "repousse_renforts": 0.036, "competences": ["morsure_abyssale", "voile_d_ecume"], "renforts": ["remous_vivant", "remous_vivant"], "texte": "Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus — sauf s'il saigne ou perd beaucoup d'un coup."}, {"nom": "Abysses", "seuil": 0.3, "repousse": 0.0, "competences": ["raz_de_maree", "morsure_abyssale"], "texte": "Blessé, il ne se soigne plus : il soulève tout le gouffre contre vous."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
+		"echo_le_mur": {"nom": "Écho du Mur", "role": "écho de gardien", "elements": ["terre"], "rangee": "avant", "modele": "le_mur", "niveau": 30, "pv_max": 4050, "attaque": 72, "defense": 26, "magie": 36, "resistance": 18, "vitesse": 18, "precision": 92.0, "esquive": 0.0, "critique": 6.0, "degats_crit": 60.0, "volonte": 60, "competences": ["poing_de_roche", "jet_pierre"], "camp": "ennemis", "gardien": {"hauteur_nom": 4.6, "phases": [{"nom": "Rempart", "regles": {"reduction": {"physique": 0.6}}, "seuil": 1.0, "repousse": 0.012, "competences": ["poing_de_roche", "rempart_de_pierre"], "texte": "Le colosse se couvre de roche : les armes ne l'entament presque plus. La magie, elle, passe."}, {"nom": "Éboulis", "regles": {"reduction": {"magique": 0.6}}, "seuil": 0.6, "repousse": 0.012, "repousse_renforts": 0.032, "competences": ["poing_de_roche", "jet_pierre"], "renforts": ["eboulis_vivant", "eboulis_vivant"], "texte": "Deux éboulis se détachent de la paroi, et la roche boit la magie : il faut frapper à l'arme."}, {"nom": "Fracture", "seuil": 0.3, "repousse": 0.0, "competences": ["seisme", "poing_de_roche"], "texte": "Fendu de part en part, il ne se répare plus : il fait trembler toute la caverne."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
+		"echo_molosse_de_braise": {"camp": "ennemis", "precision": 94.0, "esquive": 6.0, "critique": 10.0, "degats_crit": 60.0, "modele": "molosse_de_braise", "nom": "Écho du Molosse", "role": "écho de gardien", "elements": ["feu"], "rangee": "avant", "niveau": 30, "pv_max": 3750, "attaque": 72, "defense": 26, "magie": 47, "resistance": 23, "vitesse": 21, "volonte": 60, "competences": ["morsure_ardente", "flammeche"], "gardien": {"hauteur_nom": 3.4, "phases": [{"nom": "Enchaîné", "regles": {"cible_rangee": "avant"}, "seuil": 1.0, "repousse": 0.0, "competences": ["morsure_ardente", "flammeche"], "texte": "Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe que la rangée avant."}, {"nom": "Brasier", "regles": {"cible_priorite": "arriere"}, "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["morsure_ardente", "souffle_de_forge"], "renforts": ["braise_vivante", "braise_vivante"], "texte": "Une chaîne a cédé. Des braises se mettent à ramper, et il bondit d'abord sur la rangée arrière."}, {"nom": "Libre", "regles": {"cible_priorite": "arriere"}, "seuil": 0.3, "repousse": 0.0, "competences": ["souffle_de_forge", "morsure_ardente"], "texte": "Plus aucune chaîne ne le tient. Il charge la rangée arrière et brûle tout."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 1.8}, "echo": true}},
+		"echo_haute_aile": {"camp": "ennemis", "precision": 95.0, "esquive": 12.0, "critique": 12.0, "degats_crit": 60.0, "modele": "haute_aile", "nom": "Écho de Haute-Aile", "role": "écho de gardien", "elements": ["vent"], "rangee": "avant", "niveau": 30, "pv_max": 5810, "attaque": 76, "defense": 22, "magie": 67, "resistance": 26, "vitesse": 28, "volonte": 60, "competences": ["serres_tempete", "bourrasque"], "gardien": {"regles": {"charge_sans_esquive": true, "charge_vulnerable": 3.0, "annonce_charge": "Haute-Aile prend de la hauteur : elle plongera à son prochain tour. Pendant le piqué, elle n'esquive plus et prend plus de dégâts."}, "charge": {"mult": 3.0, "premier": 2, "tous_les": 3}, "hauteur_nom": 3.6, "phases": [{"nom": "Vol", "regles": {"esquive_bonus": 90}, "seuil": 1.0, "repousse": 0.0, "competences": ["serres_tempete", "bourrasque", "oeil_du_cyclone"], "texte": "L'oiseau-tempête tourne au-dessus du nid et esquive presque tout. Haute-Aile annonce son piqué un tour avant : pendant le piqué, elle n'esquive plus."}, {"nom": "Tempête", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["bourrasque", "serres_tempete"], "renforts": ["rafale_vivante", "rafale_vivante"], "texte": "Le vent se lève de partout. Deux rafales prennent forme et volent à son secours."}, {"nom": "Œil", "seuil": 0.3, "repousse": 0.0, "competences": ["bourrasque", "serres_tempete"], "texte": "Plus d'esquive, plus de calme : elle jette toute la tempête sur toi."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
+		"echo_coeur_orage": {"camp": "ennemis", "precision": 95.0, "esquive": 4.0, "critique": 10.0, "degats_crit": 60.0, "modele": "coeur_orage", "nom": "Écho du Cœur-d'Orage", "role": "écho de gardien", "elements": ["foudre"], "rangee": "avant", "niveau": 30, "pv_max": 3900, "attaque": 59, "defense": 26, "magie": 72, "resistance": 26, "vitesse": 22, "volonte": 60, "competences": ["decharge_bobine", "marteau_piston"], "gardien": {"charge": {"mult": 1.8}, "hauteur_nom": 4.0, "phases": [{"nom": "Pompé", "regles": {}, "renforts": ["tuyau_empire", "tuyau_empire"], "renforts_debut": true, "repousse_renforts": 0.03, "seuil": 1.0, "repousse": 0.0, "competences": ["decharge_bobine", "marteau_piston"], "texte": "Des tuyaux de l'Empire lui sortent du dos et le rechargent tant qu'ils tiennent : brise-les."}, {"nom": "Surcharge", "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["arc_electrique", "surtension"], "renforts": ["etincelle_vivante", "etincelle_vivante"], "texte": "Les pompes s'emballent. Des étincelles se détachent de lui et prennent vie."}, {"nom": "Cœur nu", "seuil": 0.3, "repousse": 0.0, "competences": ["arc_electrique", "decharge_bobine", "marteau_piston"], "texte": "Les tuyaux ont cédé. Il n'y a plus que l'orage, à vif."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
+		"echo_ainee": {"camp": "ennemis", "precision": 95.0, "esquive": 6.0, "critique": 10.0, "degats_crit": 60.0, "modele": "ainee", "nom": "Écho de l'Aînée", "role": "écho de gardien", "elements": ["faune"], "rangee": "avant", "pv_max": 4200, "attaque": 81, "defense": 24, "magie": 74, "resistance": 26, "vitesse": 24, "volonte": 60, "niveau": 30, "competences": ["ramure_aube", "souffle_premier"], "gardien": {"charge": {"mult": 1.8}, "hauteur_nom": 4.4, "phases": [{"nom": "Enchaînée", "seuil": 1.0, "repousse": 0.0, "competences": ["ramure_aube", "souffle_premier"], "texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."}, {"nom": "Colère", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"}, "seuil": 0.8, "repousse": 0.004, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "texte": "Elle sent sur toi l'odeur des gardiens que tu as bus. Elle brame : le Moral de toute l'équipe chute, et ses bêtes frappent plus fort qui a perdu courage."}, {"nom": "L'appel des bêtes", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"}, "seuil": 0.6, "repousse": 0.004, "repousse_renforts": 0.012, "competences": ["ramure_aube", "souffle_premier"], "renforts": ["bete_du_faite", "bete_du_faite"], "texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."}, {"nom": "La première bête", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"}, "seuil": 0.3, "repousse": 0.0, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "texte": "Ses bois s'allument d'une lumière très ancienne. Tu te bats contre la mère de toutes les bêtes de la tour."}, {"nom": "Rage", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"}, "seuil": 0.15, "repousse": 0.008, "competences": ["ramure_aube", "souffle_premier", "chant_des_betes"], "renforts": ["bete_du_faite"], "texte": "Elle n'a plus de voix. Ses bois se fendent, et elle charge encore."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "echo": true}},
+		"coeur_des_racines": {"modele": "coeur_des_racines", "nom": "Cœur des racines", "role": "cœur de la tour", "elements": ["flore", "terre"], "rangee": "avant", "silhouette": "arbre_gardien", "niveau": 34, "pv_max": 8500, "attaque": 82, "defense": 30, "magie": 82, "resistance": 30, "vitesse": 22, "precision": 92.0, "esquive": 0.0, "critique": 5.0, "degats_crit": 50.0, "volonte": 80, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "camp": "ennemis", "gardien": {"_info": "Phases : seuil = part des PV où la phase commence ; repousse = part des PV max regagnée au début de son tour ; repousse_renforts remplace repousse tant qu'un renfort vit. solo : repousse multipliée et nombre de renforts limité pour un héros seul.", "hauteur_nom": 4.4, "phases": [{"nom": "Écorce", "seuil": 1.0, "repousse": 0.02, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "texte": "La racine maîtresse s'ouvre. Ce qui dort au fond de la tour depuis les bâtisseurs ouvre les yeux, et parle toutes les langues des gardiens."}, {"nom": "Racines", "seuil": 0.6, "repousse": 0.02, "repousse_renforts": 0.04, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "renforts": ["racine_vive", "racine_vive"], "texte": "Deux racines percent le sol. Tant qu'elles vivent, sa repousse double."}, {"nom": "Sève grise", "seuil": 0.3, "repousse": 0.0, "competences": ["coup_d_ecorce", "morsure_abyssale", "onde", "poing_de_roche", "jet_pierre", "morsure_ardente", "flammeche", "serres_tempete", "bourrasque", "decharge_bobine", "marteau_piston", "ramure_aube", "souffle_premier"], "texte": "Trop abîmée pour repousser, elle crache des spores de cendre."}], "solo": {"repousse_facteur": 0.6, "renforts_max": 1}, "charge": {"mult": 2.0, "tous_les": 3}}},
 		"aren": {
 			"nom": "Aren",
 			"role": "tank",
@@ -216,7 +216,7 @@
 			"volonte": 16,
 			"niveau": 4
 		},
-		"mere_racine": {
+		"mere_racine": {"modele": "mere_racine", 
 			"nom": "Mère-Racine",
 			"role": "gardienne de l'escalier",
 			"elements": [
@@ -393,17 +393,17 @@
 				"hauteur_nom": 4.0,
 				"phases": [
 					{
-						"nom": "Remous",
+						"nom": "Remous", "regles": {"coupe_repousse": {"alterations": true, "degats_part": 0.12}},
 						"seuil": 1.0,
 						"repousse": 0.04,
 						"competences": [
 							"morsure_abyssale",
 							"onde"
 						],
-						"texte": "Le serpent tourne autour de l'îlot et frappe depuis l'eau. L'eau le soigne un peu à chaque tour."
+						"texte": "Le serpent tourne autour de l'îlot et l'eau le soigne à chaque tour. Sa repousse se coupe s'il saigne, si ses soins sont réduits, ou s'il perd beaucoup en un seul tour."
 					},
 					{
-						"nom": "Crue",
+						"nom": "Crue", "regles": {"coupe_repousse": {"alterations": true, "degats_part": 0.12}},
 						"seuil": 0.65,
 						"repousse": 0.04,
 						"repousse_renforts": 0.09,
@@ -415,7 +415,7 @@
 							"remous_vivant",
 							"remous_vivant"
 						],
-						"texte": "Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus."
+						"texte": "Deux remous se lèvent du gouffre. Tant qu'ils tournent, il se soigne deux fois plus — sauf s'il saigne ou perd beaucoup d'un coup."
 					},
 					{
 						"nom": "Abysses",
@@ -462,7 +462,7 @@
 		},
 		"contremaitre": {
 			"ia": "tacticien",
-			"apparence": "dabrel",
+			"apparence": "varn",
 			"nom": "Contremaître Varn",
 			"role": "contremaître",
 			"elements": [
@@ -599,17 +599,17 @@
 				"hauteur_nom": 4.6,
 				"phases": [
 					{
-						"nom": "Rempart",
+						"nom": "Rempart", "regles": {"reduction": {"physique": 0.6}},
 						"seuil": 1.0,
 						"repousse": 0.03,
 						"competences": [
 							"poing_de_roche",
 							"rempart_de_pierre"
 						],
-						"texte": "Le colosse frappe lentement et se couvre de roche. La magie passe mieux que l'acier."
+						"texte": "Le colosse se couvre de roche : les armes ne l'entament presque plus. La magie, elle, passe."
 					},
 					{
-						"nom": "Éboulis",
+						"nom": "Éboulis", "regles": {"reduction": {"magique": 0.6}},
 						"seuil": 0.6,
 						"repousse": 0.03,
 						"repousse_renforts": 0.08,
@@ -621,7 +621,7 @@
 							"eboulis_vivant",
 							"eboulis_vivant"
 						],
-						"texte": "Deux éboulis se détachent de la paroi. Tant qu'ils roulent, il se répare plus vite."
+						"texte": "Deux éboulis se détachent de la paroi, et la roche boit la magie : il faut frapper à l'arme."
 					},
 					{
 						"nom": "Fracture",
@@ -805,17 +805,17 @@
 				"hauteur_nom": 3.4,
 				"phases": [
 					{
-						"nom": "Enchaîné",
+						"nom": "Enchaîné", "regles": {"cible_rangee": "avant"},
 						"seuil": 1.0,
 						"repousse": 0.0,
 						"competences": [
 							"morsure_ardente",
 							"flammeche"
 						],
-						"texte": "Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe qu'au plus près."
+						"texte": "Le molosse tire sur ses chaînes. Les dresseurs le tiennent encore : il ne frappe que la rangée avant."
 					},
 					{
-						"nom": "Brasier",
+						"nom": "Brasier", "regles": {"cible_priorite": "arriere"},
 						"seuil": 0.6,
 						"repousse": 0.01,
 						"repousse_renforts": 0.03,
@@ -827,17 +827,17 @@
 							"braise_vivante",
 							"braise_vivante"
 						],
-						"texte": "Une chaîne a cédé. Des braises se détachent de son pelage et se mettent à ramper."
+						"texte": "Une chaîne a cédé. Des braises se mettent à ramper, et il bondit d'abord sur la rangée arrière."
 					},
 					{
-						"nom": "Libre",
+						"nom": "Libre", "regles": {"cible_priorite": "arriere"},
 						"seuil": 0.3,
 						"repousse": 0.0,
 						"competences": [
 							"souffle_de_forge",
 							"morsure_ardente"
 						],
-						"texte": "Plus aucune chaîne ne le tient. Il ne sait plus qui est l'ennemi : il brûle tout."
+						"texte": "Plus aucune chaîne ne le tient. Il charge la rangée arrière et brûle tout."
 					}
 				],
 				"solo": {
@@ -994,10 +994,10 @@
 			],
 			"rangee": "avant",
 			"niveau": 20,
-			"pv_max": 2800,
-			"attaque": 52,
+			"pv_max": 4340,
+			"attaque": 55,
 			"defense": 15,
-			"magie": 46,
+			"magie": 48,
 			"resistance": 18,
 			"vitesse": 20,
 			"volonte": 55,
@@ -1005,12 +1005,12 @@
 				"serres_tempete",
 				"bourrasque"
 			],
-			"gardien": {
-				"charge": {"mult": 1.8},
+			"gardien": {"regles": {"charge_sans_esquive": true, "charge_vulnerable": 3.0, "annonce_charge": "Haute-Aile prend de la hauteur : elle plongera à son prochain tour. Pendant le piqué, elle n'esquive plus et prend plus de dégâts."}, 
+				"charge": {"mult": 3.0, "premier": 2, "tous_les": 3},
 				"hauteur_nom": 3.6,
 				"phases": [
 					{
-						"nom": "Vol",
+						"nom": "Vol", "regles": {"esquive_bonus": 90},
 						"seuil": 1.0,
 						"repousse": 0.0,
 						"competences": [
@@ -1018,7 +1018,7 @@
 							"bourrasque",
 							"oeil_du_cyclone"
 						],
-						"texte": "L'oiseau-tempête tourne au-dessus du nid. Il esquive presque tout : frappe quand il plonge."
+						"texte": "L'oiseau-tempête tourne au-dessus du nid et esquive presque tout. Haute-Aile annonce son piqué un tour avant : pendant le piqué, elle n'esquive plus."
 					},
 					{
 						"nom": "Tempête",
@@ -1129,6 +1129,7 @@
 			"volonte": 40,
 			"niveau": 2
 		},
+		"tuyau_empire": {"nom": "Tuyau de l'Empire", "modele": "tuyau_empire", "role": "renfort · recharge le Cœur-d'Orage", "elements": ["foudre"], "rangee": "avant", "pv_max": 380, "attaque": 1, "defense": 16, "magie": 1, "resistance": 16, "vitesse": 1, "precision": 50.0, "esquive": 0.0, "critique": 0.0, "degats_crit": 0.0, "volonte": 99, "competences": ["defendre"], "camp": "ennemis"},
 		"etincelle_vivante": {
 			"ia": "bete",
 			"camp": "ennemis",
@@ -1185,14 +1186,14 @@
 				"hauteur_nom": 4.0,
 				"phases": [
 					{
-						"nom": "Pompé",
+						"nom": "Pompé", "regles": {}, "renforts": ["tuyau_empire", "tuyau_empire"], "renforts_debut": true, "repousse_renforts": 0.03,
 						"seuil": 1.0,
 						"repousse": 0.0,
 						"competences": [
 							"decharge_bobine",
 							"marteau_piston"
 						],
-						"texte": "Des tuyaux de l'Empire lui sortent du dos. Il se débat contre eux autant que contre toi."
+						"texte": "Des tuyaux de l'Empire lui sortent du dos et le rechargent tant qu'ils tiennent : brise-les."
 					},
 					{
 						"nom": "Surcharge",
@@ -1283,6 +1284,7 @@
 			]
 		},
 		"bete_du_faite": {
+			"speciaux": {"degats_moral_bas": 0.4},
 			"ia": "bete",
 			"camp": "ennemis",
 			"precision": 94.0,
@@ -1350,9 +1352,9 @@
 			],
 			"rangee": "avant",
 			"pv_max": 3500,
-			"attaque": 54,
+			"attaque": 60,
 			"defense": 20,
-			"magie": 50,
+			"magie": 55,
 			"resistance": 22,
 			"vitesse": 15,
 			"volonte": 60,
@@ -1376,7 +1378,7 @@
 						"texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."
 					},
 					{
-						"nom": "L'appel des bêtes",
+						"nom": "L'appel des bêtes", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.6,
 						"repousse": 0.01,
 						"repousse_renforts": 0.03,
@@ -1388,10 +1390,10 @@
 							"bete_du_faite",
 							"bete_du_faite"
 						],
-						"texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."
+						"texte": "Elle brame : le Moral de toute l'équipe chute. Des bêtes du sommet accourent, les colliers encore au cou, et frappent plus fort qui a perdu courage."
 					},
 					{
-						"nom": "La première bête",
+						"nom": "La première bête", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.3,
 						"repousse": 0.0,
 						"competences": [
@@ -1422,9 +1424,9 @@
 			],
 			"rangee": "avant",
 			"pv_max": 4000,
-			"attaque": 60,
+			"attaque": 67,
 			"defense": 20,
-			"magie": 56,
+			"magie": 63,
 			"resistance": 22,
 			"vitesse": 16,
 			"volonte": 60,
@@ -1448,7 +1450,7 @@
 						"texte": "Les chaînes de l'Empire lui scient le cou. Elle se bat sans te voir, les yeux pleins de colère."
 					},
 					{
-						"nom": "Colère",
+						"nom": "Colère", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.8,
 						"repousse": 0.01,
 						"competences": [
@@ -1456,10 +1458,10 @@
 							"souffle_premier",
 							"chant_des_betes"
 						],
-						"texte": "Elle sent sur toi l'odeur des gardiens que tu as bus. Elle ne se bat plus pour la Légate : elle se bat contre toi."
+						"texte": "Elle sent sur toi l'odeur des gardiens que tu as bus. Elle brame : le Moral de toute l'équipe chute, et ses bêtes frappent plus fort qui a perdu courage."
 					},
 					{
-						"nom": "L'appel des bêtes",
+						"nom": "L'appel des bêtes", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.6,
 						"repousse": 0.01,
 						"repousse_renforts": 0.03,
@@ -1474,7 +1476,7 @@
 						"texte": "Elle brame. Des bêtes du sommet accourent, les colliers encore au cou."
 					},
 					{
-						"nom": "La première bête",
+						"nom": "La première bête", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.3,
 						"repousse": 0.0,
 						"competences": [
@@ -1485,7 +1487,7 @@
 						"texte": "Ses bois s'allument d'une lumière très ancienne. Tu te bats contre la mère de toutes les bêtes de la tour."
 					},
 					{
-						"nom": "Rage",
+						"nom": "Rage", "regles": {"ajoute_competences": ["brame"], "premiere_action": "brame"},
 						"seuil": 0.15,
 						"repousse": 0.02,
 						"competences": [

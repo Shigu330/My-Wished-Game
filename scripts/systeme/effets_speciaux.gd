@@ -26,6 +26,7 @@ const TEXTES := {
 	"jauge_depart": ["Départ rapide", "plat", "points de jauge de tour au début du combat (on joue à 1000)"],
 	"jauge_fusion": ["Lien profond", "pct", "jauge de fusion gagnée en plus"],
 	"lourde_reduite": ["Fil de cristal", "pct", "retard des compétences lourdes en moins"],
+	"maitrise_bonus": ["Maîtrise gagnée", "pct", "Maîtrise de Voie gagnée en plus à chaque combat"],
 	"moral_affixe": ["Moral protégé", "pct", "Moral perdu en moins"],
 	"moral_voisins": ["Cœur ferme", "pct", "Moral perdu en moins pour toute sa rangée"],
 	"objets_mult": ["Dosage", "pct", "effet en plus des objets qu'il utilise en combat"],

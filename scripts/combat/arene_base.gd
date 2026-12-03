@@ -29,6 +29,8 @@ var COMPETENCES := {}
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
+const InfobulleRiche := preload("res://scripts/interface/infobulle.gd")
+const PanneauInfobulle := preload("res://scripts/interface/panneau_infobulle.gd")
 const Alignement := preload("res://scripts/systeme/alignement.gd")
 const BoiteChoix := preload("res://scripts/systeme/boite_choix.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
@@ -150,6 +152,10 @@ var _c_au_menu = null
 
 ## Vitesse ×2 et combat automatique (gardés dans les options).
 var _auto := false
+## P-14 « Répéter le tour » : dernier ordre de chaque combattant (index → action), mode actif, qui a déjà rejoué.
+var _derniers_ordres := {}
+var _repeter := false
+var _repetes := {}
 ## Besace : objets déjà utilisés ce combat, par héros et par objet (« héros|objet » → nombre).
 var _besace_utilises := {}
 

@@ -114,7 +114,13 @@ static func _score_effet(a, comp: Dictionary, cible, p: Dictionary, cibles_zone:
 				return 25.0 * poids
 		return -5.0
 	var s := 0.0
+	# P-149 : un changement de Moral vaut selon le Moral actuel des cibles (avant, une compétence qui ne faisait
+	# que baisser le Moral, comme le brame de l'Aînée, valait 6 points et n'était jamais choisie).
+	if comp.has("moral"):
+		s += _valeur_moral(a, float(comp.moral), [cible] + cibles_zone)
 	for x in [cible] + cibles_zone:
+		if effets.is_empty():
+			break
 		var neuf := false
 		for ce in effets:
 			if not x.effets.any(func(e): return str(e.get("id", "")) == str(ce.get("id", ""))):
@@ -127,9 +133,42 @@ static func _score_effet(a, comp: Dictionary, cible, p: Dictionary, cibles_zone:
 		else:
 			# Affaiblir une cible solide plutôt qu'une cible qui va tomber.
 			s += 14.0 * (0.4 + 0.6 * float(x.pv) / maxf(1.0, float(x.pv_max)))
-	if comp.has("jauge") or comp.has("moral"):
+	if comp.has("jauge"):
 		s += 6.0
 	return s * poids
+
+
+## Valeur d'un changement de Moral (P-149), avec la vraie formule (Volonté, immunités) :
+## - une baisse vaut 0,5 point par point de Moral réellement perdu, plus une part de 35 points (Ébranlé) ou de
+##   30 points (Panique) selon le chemin fait vers le prochain seuil (tout le bonus s'il est franchi) ;
+##   rien sur une cible déjà en Panique ou immunisée ;
+## - une hausse sur un allié ne vaut que si elle le sort d'Ébranlé ou de Panique (sinon, presque rien).
+static func _valeur_moral(a, m: float, cibles: Array) -> float:
+	var v := 0.0
+	for x in cibles:
+		if x == null or not x.vivant():
+			continue
+		var avant := float(x.moral)
+		if m < 0.0:
+			if x.camp == a.camp or float(x.speciaux.get("immunite_moral", 0.0)) > 0.0 or x.modificateur("banniere") > 0.0:
+				continue
+			var perte: float = -m * 100.0 / (100.0 + float(x.stat("volonte"))) * (1.0 - float(x.reduction_moral))
+			var apres: float = maxf(0.0, avant - perte)
+			if avant < float(x.MORAL_PANIQUE):
+				continue
+			var perdu: float = avant - apres
+			v += perdu * 0.5
+			if avant >= float(x.MORAL_EBRANLE):
+				v += 35.0 * minf(1.0, perdu / maxf(1.0, avant - float(x.MORAL_EBRANLE) + 1.0))
+			else:
+				v += 30.0 * minf(1.0, perdu / maxf(1.0, avant - float(x.MORAL_PANIQUE) + 1.0))
+		elif x.camp == a.camp:
+			var apres_h: float = minf(100.0, avant + m)
+			if avant < float(x.MORAL_EBRANLE):
+				v += (apres_h - avant) * 0.25 + (15.0 if apres_h >= float(x.MORAL_EBRANLE) else 0.0) + (10.0 if avant < float(x.MORAL_PANIQUE) else 0.0)
+			else:
+				v += 1.0
+	return v
 
 
 ## Choisit l'action d'un combattant. options : [{id, comp, cible, zone: [autres cibles]}].
@@ -139,16 +178,25 @@ static func choisir(a, options: Array, rng: RandomNumberGenerator) -> Dictionary
 		return {}
 	var p := profil(a)
 	var notes: Array = []
+	# P-149 : une compétence sans dégâts (cri, brame, entrave) jouée au tour d'avant ne revient pas tout de suite :
+	# son score est réduit des trois quarts (pas de cri deux fois de suite).
+	var derniere := str(a.get_meta("ia_derniere", "")) if a.has_meta("ia_derniere") else ""
 	for o in options:
 		var s := score(a, o.comp, o.cible, p, o.get("zone", []))
+		if derniere != "" and str(o.get("id", "")) == derniere and str(o.comp.get("type", "")) == "effet" and s > 0.0:
+			s *= 0.25
 		notes.append([s + rng.randf() * 3.0, o])
 	notes.sort_custom(func(x, y): return x[0] > y[0])
 	# Hasard : une action utile (score positif) prise au hasard, comme une bête qui hésite.
 	if rng.randf() < float(p.get("hasard", 0.1)):
 		var utiles := notes.filter(func(n): return n[0] > 0.0)
 		if not utiles.is_empty():
-			return utiles[rng.randi_range(0, utiles.size() - 1)][1]
-	return notes[0][1]
+			var au_hasard: Dictionary = utiles[rng.randi_range(0, utiles.size() - 1)][1]
+			a.set_meta("ia_derniere", str(au_hasard.get("id", "")))
+			return au_hasard
+	var choix: Dictionary = notes[0][1]
+	a.set_meta("ia_derniere", str(choix.get("id", "")))
+	return choix
 
 
 ## Élément qui fait le plus mal à ces éléments (pour briser une charge).

@@ -34,7 +34,7 @@ Tout le monde n'a pas eu de place dans une tour. Un peuple laissé dehors a surv
 
 ### Pourquoi les héros partent maintenant
 
-L'Empire pompe le cristal des étages du haut, et la forêt du premier étage se met à faner. Une nuit, les pierres du Cercle du Pacte appellent les Appelés, de un à quatre enfants du peuple selon le nombre de joueurs. Leurs créatures naissent sans élément, ce que les anciens textes annoncent comme le signe que la tour doit s'ouvrir. Les Appelés partent pour monter, et ceux qui manquent au départ sont rencontrés plus haut.
+L'Empire pompe le cristal des étages du haut, et la forêt du premier étage se met à faner. Une nuit, les pierres du Cercle du Pacte appellent les Appelés, de un à quatre fils et filles du peuple selon le nombre de joueurs. Leurs créatures naissent sans élément, ce que les anciens textes annoncent comme le signe que la tour doit s'ouvrir. Les Appelés partent pour monter, et ceux qui manquent au départ sont rencontrés plus haut.
 
 Plus on monte, plus l'Empire est présent : un poste isolé à l'étage 1, une occupation complète au sommet. Le joueur découvre l'ennemi à peu près au même rythme que le monde.
 

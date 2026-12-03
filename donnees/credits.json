@@ -10,6 +10,8 @@
 			"Animaux, décors et monstres — Quaternius — CC0 · quaternius.com",
 			"Stylized Nature, Medieval Village et Fantasy Props MegaKits — Quaternius — CC0 · quaternius.itch.io",
 			"KayKit Dungeon Pack et Forest Nature Pack — Kay Lousberg (KayKit) — CC0 · kaylousberg.itch.io",
+			"KayKit Resource Bits, RPG Tools Bits et Furniture Bits — Kay Lousberg (KayKit) — CC0 · kaylousberg.itch.io",
+			"LowPoly Crystals — Aredon — CC0 · opengameart.org",
 			"Sanglier et blaireau : « Low Poly Japanese Animals » — Kobo Assets · kobo-assets.itch.io",
 			"Godot Skies (shader de ciel) — Binbun — CC0 · binbun3d.itch.io",
 			"Effets de sorts : Battle, Electric, Elemental Magic, Explosion, Flame, Hit, Magic Projectiles et Status FX — Binbun — CC0 · binbun3d.itch.io",
@@ -25,7 +27,7 @@
 			"Powered by Stability AI"
 		]},
 		{"titre": "Personnages", "lignes": ["Aren, Kael, Lys, Sena et les soldats impériaux — créés pour le jeu avec VRoid Studio (pixiv)", "Habitants de Souchebrune : Universal Base Characters et Modular Character Outfits – Fantasy — Quaternius — CC0 · quaternius.itch.io"]},
-		{"titre": "Textures", "lignes": ["Textures de sol — Poly Haven — CC0 · polyhaven.com"]},
+		{"titre": "Textures", "lignes": ["Textures de sol — Poly Haven — CC0 · polyhaven.com", "Textures de murs, toits, pavés et parois — Poly Haven — CC0 · polyhaven.com", "Textures de lave — ambientCG — CC0 · ambientcg.com"]},
 		{"titre": "Polices (SIL Open Font License)", "lignes": [
 			"Marcellus et Marcellus SC — Astigmatic",
 			"Source Sans 3 — Paul D. Hunt, Adobe",
@@ -58,7 +60,7 @@
 			"Musiques CC0 : Alexander Ehlers, cesisco, CleytonKauffman, cynicmusic, Écrivain, RandomMind · opengameart.org",
 			"Bruitages et ambiances CC0 : AntumDeluge, Aj_, CaveboyTup, EZduzziteh, JaggedStone, Ogrebane, qubodup, Spring Spring, Thimras, TinyWorlds, WuxiaScrub · opengameart.org"
 		]},
-		{"titre": "Images", "lignes": ["Icônes d'objets et illustrations : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)", "Icônes des compétences : générées par Claude avec Z-Image-Turbo (Tongyi-MAI, Alibaba, licence Apache 2.0)"]},
+		{"titre": "Images", "lignes": ["Icônes d'objets et illustrations : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)", "Icônes des compétences : générées par Claude avec FLUX.1 [schnell] (Black Forest Labs, licence Apache 2.0)"]},
 		{"titre": "Merci", "lignes": ["À toutes celles et ceux qui testent la démo et créent des mods."]}
 	]
 }

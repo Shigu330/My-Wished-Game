@@ -303,7 +303,11 @@ func _essai(m) -> void:
 		verifier("E-15 : 6 actives : elle attend sa place, la consigne reste affichée et le curseur va sur la première active", str(m._echange) == neuve and str(m._detail.text).contains("attend sa place") and f != null and f.has_meta("cle") and str(f.get_meta("cle")) == premiere,
 			"%s ; curseur %s ; « %s »" % [str(m._echange), str(f.get_meta("cle")) if f and f.has_meta("cle") else "?", m._detail.get_parsed_text().left(120)])
 		if DisplayServer.get_name() != "headless" and f is Control:
-			var vue: Rect2 = m._contenu.get_parent().get_global_rect() if m._contenu.get_parent() is Control else Rect2()
+			# La zone visible est celle du ScrollContainer qui porte la liste (la liste est dans une gouttière depuis le 02/12).
+			var sc_vue: Node = m._contenu.get_parent()
+			while sc_vue and not sc_vue is ScrollContainer:
+				sc_vue = sc_vue.get_parent()
+			var vue: Rect2 = (sc_vue as Control).get_global_rect() if sc_vue is Control else Rect2()
 			verifier("E-15 : la première active est à l'écran (la liste remonte jusqu'à elle)", vue.has_point((f as Control).get_global_rect().get_center()), "%s dans %s" % [str((f as Control).get_global_rect()), str(vue)])
 		await _capture("e15_attend_sa_place")
 		r = _boutons_comp(m)

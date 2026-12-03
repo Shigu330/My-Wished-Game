@@ -51,6 +51,15 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			# Peau runique : dégâts magiques reçus réduits.
 			if magique:
 				r.brut *= 1.0 - float(c.speciaux.get("reduc_magique", 0.0))
+			else:
+				# P-146 : règle de gardien (le Mur en Rempart) : dégâts physiques reçus réduits.
+				r.brut *= 1.0 - float(c.speciaux.get("reduc_physique", 0.0))
+			# P-146 : pendant sa charge annoncée (Haute-Aile en piqué), le gardien est exposé.
+			if c.has_meta("charge"):
+				r.brut *= 1.0 + float(c.speciaux.get("charge_vulnerable", 0.0))
+			# P-146 : bêtes de l'Aînée : plus fortes contre une cible au Moral bas (Ébranlé ou Panique).
+			if float(a.speciaux.get("degats_moral_bas", 0.0)) > 0.0 and c.etat_moral() != "normal":
+				r.brut *= 1.0 + float(a.speciaux.degats_moral_bas)
 			# Fléau de la balance : plus la cible a de PV que le lanceur, plus le coup est fort (jusqu'à ×2).
 			if comp.get("balance", false):
 				r.brut *= clampf(float(c.pv) / maxf(1.0, float(a.pv)), 1.0, 2.0)
@@ -73,7 +82,9 @@ static func prevoir(a, c, comp: Dictionary) -> Dictionary:
 			for e in c.effets:
 				if e.stat == "absorbe" and str(e.get("element", "")) == str(comp.element) and str(comp.element) != "neutre":
 					r.mult = -1.0
-			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - c.stat("esquive"), 5.0, 100.0)
+			# P-146 : pendant sa charge annoncée, un gardien « charge_sans_esquive » (Haute-Aile en piqué) n'esquive plus.
+			var esq: float = 0.0 if (c.has_meta("charge") and float(c.speciaux.get("charge_sans_esquive", 0.0)) > 0.0) else c.stat("esquive")
+			r.touche = clampf(a.stat("precision") + float(comp.get("precision_bonus", 0.0)) - esq, 5.0, 100.0)
 			r.crit = clampf(a.stat("critique") + float(comp.get("critique_bonus", 0.0)), 0.0, 100.0)
 			# Garde : contre tout coup, chance (40 % au plus) de diviser les dégâts par deux.
 			r.parade = clampf(c.stat("parade"), 0.0, GARDE_MAX)

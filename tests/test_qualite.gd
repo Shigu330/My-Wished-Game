@@ -154,6 +154,11 @@ func _infobulles() -> void:
 	var ta := Infobulle.objet("dague_os", "aren")
 	verifier("Infobulle avec héros : nomme la pièce portée", ta.contains("porte") and ta.contains(V.nom_piece("epee_fer")))
 	verifier("Infobulle avec héros : écarts si on la porte", ta.contains("Si tu la portes"))
+	# En colonnes (02/12) : stat · actuel → nouveau (écart), comme les meilleurs RPG du style.
+	var d_atq := int(round(float(V.comparer_sur("aren", "dague_os", "arme").get("attaque", 0))))
+	var atq := int(round(float(V.fiche("aren").attaque)))
+	verifier("Infobulle avec héros : comparaison en colonnes « actuel → nouveau (écart) »",
+		ta.contains("[table=4]") and (d_atq == 0 or ta.contains("%d[/right]" % atq) and ta.contains("%d[/b]  (%+d)" % [atq + d_atq, d_atq])), ta.right(300))
 	var tp := Infobulle.objet("epee_fer", "aren", "arme")
 	verifier("Infobulle de la pièce portée : « la porte », sans écarts", tp.contains("la porte") and not tp.contains("Si tu la portes"))
 	e.equipement.erase("arme")

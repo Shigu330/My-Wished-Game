@@ -1,0 +1,335 @@
+{
+	"_info": "Disposition par règles (03/12, scripts/monde/disposition.gd). Chaque lieu (clé : sa scène) construit d'abord son décor, puis ces règles posent ce qu'il manque, dans les places libres (jamais au travers d'un bâtiment, d'un arbre, d'un objet, d'un habitant ni d'une arrivée ; hors des chemins sauf « sur_chemin »). Les dix règles suivies, tirées des meilleurs RPG du genre : 1. un repère par lieu, unique, vu de loin et dès l'entrée ; 2. le triangle : rochers, bosquets et bâtiments cachent la suite, jamais de grand vide vu d'un coup ; 3. un point d'intérêt toutes les 20 à 40 s de marche ; 4. village lisible : place centrale (puits, feu), métiers tournés vers elle, maisons autour, grand-rue large et sentiers plus étroits vers les portes ; 5. chaque objet a sa raison (champ « raison ») ; 6. habitants à leur poste ; 7. bêtes selon leur milieu, loin des chemins ; 8. végétation en couches (grand au milieu, moyen, petit en lisière) ; 9. chemins lisibles, rien ne cache une entrée, lumière sur les repères ; 10. pas de grille : rotation et taille varient (« variation »).",
+	"variation": {
+		"_doc": "Règle 10 : dans un lieu qui a des règles, chaque objet posé tourne un peu et change un peu de taille, toujours de la même façon (tiré de sa place). « sans » : modèles alignés exprès (barrières, rondins empilés).",
+		"objets": {"rotation_deg": 15.0, "taille_pct": 12.0},
+		"batiments": {"rotation_deg": 4.0, "taille_pct": 8.0},
+		"sans": ["barriere", "rondin", "palissade", "mur_galerie", "escalier_pierre"]
+	},
+	"zones": {
+		"res://scenes/zones/souchebrune.tscn": {
+			"_doc": "Hameau de Souchebrune. Avant : pas de repère propre au hameau, grands vides à l'est et au sud-ouest, aucune allée vers les portes, végétation clairsemée sans couches.",
+			"graine": 1207,
+			"sentiers_portes": {"modeles": ["maison_souche", "maison_pierre", "auberge", "tronc_creux"], "largeur": 1.6, "couleur": [0.56, 0.47, 0.34]},
+			"sentiers": [
+				{
+					"_doc": "La grand-rue rejoint le sentier de l'Étang (il s'arrêtait dans l'herbe).",
+					"points": [[2.0, 12.5], [8.0, 12.5]],
+					"largeur": 2.0,
+					"couleur": [0.55, 0.46, 0.34]
+				},
+				{"_doc": "Allée de la scierie, depuis la place.", "points": [[5.0, 1.5], [14.0, 1.5]], "largeur": 1.8, "couleur": [0.55, 0.46, 0.34]}
+			],
+			"reperes": [
+				{
+					"modele": "tour_cloche",
+					"pos": [7.0, -12.5],
+					"angle": 200.0,
+					"batiment": true,
+					"rayon": 1.8,
+					"souplesse": 3.0,
+					"couleur": [0.5, 0.46, 0.42],
+					"lumiere": {"couleur": [1.0, 0.78, 0.5], "energie": 2.0, "portee": 10.0, "hauteur": 7.0},
+					"raison": "Repère du hameau : la cloche qui appelle au Cercle, vue depuis l'entrée du bois et depuis le sentier de l'Étang.",
+					"hauteur": 11.0
+				}
+			],
+			"objets": [
+				{
+					"modele": "foyer",
+					"pos": [-0.2, -0.4],
+					"solide": true,
+					"sur_chemin": true,
+					"rayon": 0.6,
+					"raison": "Le feu au milieu de la place, entre les deux bancs : on s'y retrouve le soir."
+				},
+				{
+					"modele": "scierie",
+					"pos": [18.0, 2.0],
+					"angle": -90.0,
+					"batiment": true,
+					"rayon": 0.5,
+					"couleur": [0.45, 0.34, 0.22],
+					"raison": "Le métier de Tobie, le bûcheron, tourné vers la place."
+				},
+				{
+					"modele": "pile_bois",
+					"pos": [13.2, -1.6],
+					"angle": 10.0,
+					"solide": true,
+					"rayon": 0.8,
+					"raison": "Bois scié qui sèche devant la scierie."
+				},
+				{
+					"modele": "pile_bois",
+					"pos": [13.6, 4.6],
+					"angle": 80.0,
+					"solide": true,
+					"rayon": 0.8,
+					"raison": "Bois scié qui sèche devant la scierie."
+				},
+				{"modele": "hache", "pos": [12.6, -0.2], "angle": 30.0, "rayon": 0.3, "souplesse": 3.0, "raison": "La hache plantée près du billot."},
+				{
+					"modele": "poulailler",
+					"pos": [17.0, 17.0],
+					"angle": 200.0,
+					"solide": true,
+					"rayon": 1.4,
+					"raison": "Les poules de l'auberge, au bord du sentier de l'Étang."
+				},
+				{"modele": "foin", "pos": [19.6, 15.2], "angle": 20.0, "rayon": 0.8, "raison": "La litière des poules."},
+				{"modele": "sacs", "pos": [14.8, 18.6], "angle": 60.0, "rayon": 0.5, "raison": "Le grain des poules."},
+				{
+					"modele": "table",
+					"pos": [-17.5, 16.5],
+					"angle": 15.0,
+					"solide": true,
+					"rayon": 0.9,
+					"raison": "La table où Maëlle trie ses plantes."
+				},
+				{"modele": "sacs", "pos": [-19.3, 15.4], "angle": -30.0, "rayon": 0.5, "raison": "Les plantes cueillies, en sacs."},
+				{"modele": "tonneau", "pos": [7.2, -5.0], "angle": 0.0, "rayon": 0.5, "raison": "Réserve de l'étal de Pernelle."}
+			],
+			"groupes": [
+				{
+					"nom": "bosquet_est",
+					"_doc": "Ferme le vide à l'est, derrière la scierie (règles 2 et 8).",
+					"centre": [22.0, -6.0],
+					"rayon": 5.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 3, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 4, "taille": [0.8, 1.2]},
+						{"modele": "fougere", "couche": "petit", "nombre": 6, "taille": [0.5, 0.8]}
+					]
+				},
+				{
+					"nom": "bosquet_sud_est",
+					"centre": [22.0, 9.0],
+					"rayon": 4.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fleurs", "couche": "petit", "nombre": 5, "taille": [0.35, 0.5]}
+					]
+				},
+				{
+					"nom": "jardin_maelle",
+					"_doc": "Le coin de cueillette de Maëlle, au sud-ouest (était un grand vide).",
+					"centre": [-19.0, 20.0],
+					"rayon": 4.5,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 4, "taille": [0.8, 1.1]},
+						{"modele": "fleurs", "couche": "petit", "nombre": 6, "taille": [0.35, 0.5]},
+						{"modele": "fleurs_violettes", "couche": "petit", "nombre": 4, "taille": [0.3, 0.45]}
+					]
+				},
+				{
+					"nom": "entree_bois",
+					"_doc": "À l'entrée du bois, rochers et buissons cachent une partie du hameau (règle 2).",
+					"centre": [-19.0, -6.0],
+					"rayon": 3.5,
+					"couches": [
+						{"modele": "rocher", "couche": "grand", "nombre": 2, "taille": [0.8, 1.1], "ecart": 1.2},
+						{"modele": "buisson", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fougere", "couche": "petit", "nombre": 5, "taille": [0.5, 0.8]}
+					]
+				},
+				{
+					"nom": "talus_etang",
+					"centre": [3.5, 22.0],
+					"rayon": 3.5,
+					"couches": [
+						{"modele": "rocher", "couche": "grand", "nombre": 1, "taille": [0.7, 0.9], "ecart": 1.0},
+						{"modele": "buisson", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fleurs", "couche": "petit", "nombre": 4, "taille": [0.35, 0.5]}
+					]
+				},
+				{
+					"nom": "haie_cendre",
+					"_doc": "Au nord-est, le bois grise : buissons roux et arbres de cendre.",
+					"centre": [15.0, -18.0],
+					"rayon": 4.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7], "feuillage": [0.48, 0.48, 0.46]},
+						{"modele": "buisson_roux", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.7]}
+					]
+				}
+			]
+		},
+		"res://scenes/test/scene_test.tscn": {
+			"_doc": "Bois de Cendre. Avant : un pré à arbres épars, on voit tout le tronçon d'un coup. Après : des bosquets en couches qui cachent la suite du chemin (règle 2) ; le Cercle du Pacte (repère), le trésor et la tanière restent dégagés.",
+			"graine": 2207,
+			"garder_libre": [[6.0, -18.0, 5.0], [-8.0, 23.0, 3.0], [-22.5, -21.0, 4.0]],
+			"bosquets": [
+				{
+					"nom": "bosquet",
+					"nombre": 13,
+					"rayon": [3.0, 5.0],
+					"ecart_min": 9.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 6, "taille": [1.2, 1.9]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 5, "taille": [0.8, 1.2]},
+						{"modele": "fougere", "couche": "petit", "nombre": 6, "taille": [0.5, 0.8]},
+						{"modele": "champignons", "couche": "petit", "nombre": 2, "taille": [0.25, 0.4]}
+					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "biche_sous_bois",
+					"_doc": "Règle 7 : une biche sous les arbres, à l'écart de l'allée.",
+					"centre": [-14.0, 4.0],
+					"rayon": 3.0,
+					"couches": [{"modele": "biche", "nombre": 1, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				}
+			]
+		},
+		"res://scenes/zones/etang.tscn": {
+			"_doc": "Étang aux rainettes. Le moulin est le repère. Avant : grand pré ouvert autour de l'eau. Après : bosquets et buissons fleuris en couches ; l'eau, la racine creuse et le coffre restent dégagés.",
+			"graine": 2307,
+			"garder_libre": [[2.0, 6.0, 12.5], [19.0, 19.0, 4.0]],
+			"bosquets": [
+				{
+					"nom": "bosquet",
+					"nombre": 8,
+					"rayon": [3.0, 4.5],
+					"ecart_min": 10.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 4, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 4, "taille": [0.8, 1.1]},
+						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.8]},
+						{"modele": "fleurs", "couche": "petit", "nombre": 3, "taille": [0.35, 0.5]}
+					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "lapins_pre",
+					"_doc": "Règle 7 : lapins dans le pré sec, loin de l'eau et du sentier.",
+					"centre": [-13.0, -14.0],
+					"rayon": 4.0,
+					"couches": [{"modele": "lapin", "nombre": 3, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
+				}
+			]
+		},
+		"res://scenes/zones/poste.tscn": {
+			"_doc": "Poste impérial. Le camp à palissade et ses bannières est le repère. L'Empire a coupé les arbres autour : rochers, bois mort et broussailles rousses cachent le camp en approchant ; l'intérieur de la palissade et la porte de la racine restent dégagés.",
+			"graine": 2407,
+			"garder_libre": [[0.0, -4.0, 13.0], [-17.3, 24.1, 4.0], [9.0, -9.0, 3.0]],
+			"bosquets": [
+				{
+					"nom": "broussailles",
+					"nombre": 6,
+					"rayon": [2.5, 4.0],
+					"ecart_min": 11.0,
+					"couches": [
+						{"modele": "rocher", "couche": "grand", "nombre": 2, "taille": [0.7, 1.1], "ecart": 1.2},
+						{"modele": "arbre_mort", "couche": "grand", "nombre": 1, "taille": [2.5, 3.5]},
+						{"modele": "buisson_roux", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.7]}
+					]
+				}
+			]
+		},
+		"res://scenes/zones/route.tscn": {
+			"_doc": "Route marchande. Avant : pas de repère, pré ouvert. Après : un relais (écurie) au bord de la route, avec son foin et ses tonneaux, et des bosquets qui cachent les tournants.",
+			"graine": 2507,
+			"garder_libre": [[0.0, 12.0, 5.0], [-5.6, 17.0, 2.0]],
+			"reperes": [
+				{
+					"modele": "ecurie",
+					"pos": [-10.0, 3.0],
+					"angle": 90.0,
+					"batiment": true,
+					"rayon": 0.5,
+					"souplesse": 3.0,
+					"couleur": [0.45, 0.34, 0.22],
+					"lumiere": {"couleur": [1.0, 0.8, 0.5], "energie": 1.6, "portee": 9.0, "hauteur": 4.0},
+					"raison": "Repère de la route : le relais où les caravanes changent de bêtes."
+				}
+			],
+			"objets": [
+				{"modele": "foin", "pos": [-6.0, -1.0], "angle": 20.0, "rayon": 0.8, "souplesse": 2.0, "raison": "Le foin des bêtes du relais."},
+				{"modele": "tonneau", "pos": [-6.4, 7.4], "rayon": 0.5, "souplesse": 2.0, "raison": "L'eau des bêtes du relais."},
+				{"modele": "seau", "pos": [-5.4, 8.2], "rayon": 0.3, "souplesse": 2.0, "raison": "On puise au tonneau."}
+			],
+			"bosquets": [
+				{
+					"nom": "bosquet",
+					"nombre": 9,
+					"rayon": [3.0, 4.5],
+					"ecart_min": 10.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 4, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 4, "taille": [0.8, 1.2]},
+						{"modele": "fougere", "couche": "petit", "nombre": 6, "taille": [0.5, 0.8]}
+					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "lapins_talus",
+					"_doc": "Règle 7 : lapins sur le talus herbu, à l'écart de la route.",
+					"centre": [13.0, -11.0],
+					"rayon": 3.5,
+					"couches": [{"modele": "lapin", "nombre": 3, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
+				}
+			]
+		},
+		"res://scenes/zones/clairiere.tscn": {
+			"_doc": "Clairière des cerfs. Avant : pas de repère. Après : un vieux chêne géant au bord du pré (repère), une lisière en couches ; le pré reste libre pour les cerfs.",
+			"graine": 2607,
+			"garder_libre": [[0.0, 2.0, 8.0], [-24.5, 24.0, 2.5]],
+			"reperes": [
+				{
+					"modele": "arbre",
+					"pos": [-10.0, -4.0],
+					"hauteur": 12.0,
+					"solide": true,
+					"rayon": 1.5,
+					"souplesse": 3.0,
+					"raison": "Repère de la clairière : le vieux chêne où les cerfs se frottent les bois."
+				}
+			],
+			"bosquets": [
+				{
+					"nom": "lisiere",
+					"nombre": 8,
+					"rayon": [3.0, 4.5],
+					"ecart_min": 10.0,
+					"couches": [
+						{"modele": "arbre", "couche": "grand", "nombre": 4, "taille": [1.2, 1.7]},
+						{"modele": "buisson", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
+						{"modele": "fleurs", "couche": "petit", "nombre": 4, "taille": [0.35, 0.5]},
+						{"modele": "fleurs_violettes", "couche": "petit", "nombre": 2, "taille": [0.3, 0.45]}
+					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "biches_lisiere_est",
+					"_doc": "Règle 7 : deux biches à la lisière, hors du pré des cerfs, loin du chemin.",
+					"centre": [11.0, -7.0],
+					"rayon": 3.5,
+					"couches": [{"modele": "biche", "nombre": 2, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				},
+				{
+					"nom": "biche_lisiere_ouest",
+					"_doc": "Règle 7 : une biche seule de l'autre côté du pré.",
+					"centre": [-12.0, 9.0],
+					"rayon": 2.5,
+					"couches": [{"modele": "biche", "nombre": 1, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				},
+				{
+					"nom": "lapins_lisiere",
+					"_doc": "Règle 7 : des lapins au bord du bois, dans l'herbe haute.",
+					"centre": [-7.0, -15.0],
+					"rayon": 3.0,
+					"couches": [{"modele": "lapin", "nombre": 2, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
+				}
+			]
+		}
+	}
+}
