@@ -1,0 +1,40 @@
+Textures de décor (murs, toits, pavés, objets) — Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).
+https://polyhaven.com/license
+Copie prise le 2026-12-03 sur dl.polyhaven.org, cartes « diff » 1k (« col » pour rocks_ground_02).
+Converties en niveaux de gris, luminance moyenne ramenée à 0,5, JPG qualité 85 : seule leur luminance compte (grain sous la couleur du modèle, shaders/toon.gdshader).
+
+fichier | texture d'origine (usage) | URL | traitement
+paroi_roche.jpg | rock_wall_10 (paroi étage 1) | https://polyhaven.com/a/rock_wall_10 | carte « diff » 1k, en niveaux de gris
+chemin_pierreux.jpg | stony_dirt_path (chemin étages 1 et 7) | https://polyhaven.com/a/stony_dirt_path | carte « diff » 1k, en niveaux de gris
+planches_ponton.jpg | wood_planks (pontons et passerelles étage 2) | https://polyhaven.com/a/wood_planks | carte « diff » 1k, en niveaux de gris
+planches_claires.jpg | brown_planks_05 (planches claires étage 2) | https://polyhaven.com/a/brown_planks_05 | carte « diff » 1k, en niveaux de gris
+pierre_moussue.jpg | mossy_stone_wall (paroi et quais étage 2) | https://polyhaven.com/a/mossy_stone_wall | carte « diff » 1k, en niveaux de gris
+falaise.jpg | cliff_side (paroi étage 3) | https://polyhaven.com/a/cliff_side | carte « diff » 1k, en niveaux de gris
+mur_galerie.jpg | rock_wall_13 (mur de galerie étage 3) | https://polyhaven.com/a/rock_wall_13 | carte « diff » 1k, en niveaux de gris
+chemin_rocheux.jpg | rocks_ground_02 (chemin étage 3) | https://polyhaven.com/a/rocks_ground_02 | carte « col » 1k, en niveaux de gris
+dalles_forge.jpg | volcanic_herringbone_01 (dalles des forges étage 4) | https://polyhaven.com/a/volcanic_herringbone_01 | carte « diff » 1k, en niveaux de gris
+roche_volcanique.jpg | volcanic_rock_tiles (lave refroidie, paroi étage 4) | https://polyhaven.com/a/volcanic_rock_tiles | carte « diff » 1k, en niveaux de gris
+paroi_sombre.jpg | rock_wall_04 (paroi étage 5) | https://polyhaven.com/a/rock_wall_04 | carte « diff » 1k, en niveaux de gris
+plaque_metal.jpg | metal_plate (sol de métal étage 6) | https://polyhaven.com/a/metal_plate | carte « diff » 1k, en niveaux de gris
+metal_rivete.jpg | metal_plate_02 (métal riveté de l'Empire) | https://polyhaven.com/a/metal_plate_02 | carte « diff » 1k, en niveaux de gris
+grille_rouillee.jpg | metal_grate_rusty (grilles étage 6) | https://polyhaven.com/a/metal_grate_rusty | carte « diff » 1k, en niveaux de gris
+paves.jpg | cobblestone_floor_03 (pavés) | https://polyhaven.com/a/cobblestone_floor_03 | carte « diff » 1k, en niveaux de gris
+paves_uses.jpg | cobblestone_floor_07 (pavés usés) | https://polyhaven.com/a/cobblestone_floor_07 | carte « diff » 1k, en niveaux de gris
+paves_moussus.jpg | mossy_cobblestone (pavés moussus) | https://polyhaven.com/a/mossy_cobblestone | carte « diff » 1k, en niveaux de gris
+pierre_taille.jpg | castle_brick_01 (pierre de taille, marches) | https://polyhaven.com/a/castle_brick_01 | carte « diff » 1k, en niveaux de gris
+moellons.jpg | rustic_stone_wall (moellons) | https://polyhaven.com/a/rustic_stone_wall | carte « diff » 1k, en niveaux de gris
+pierre_claire.jpg | castle_brick_02_white (pierre claire) | https://polyhaven.com/a/castle_brick_02_white | carte « diff » 1k, en niveaux de gris
+brique.jpg | brick_wall_02 (brique) | https://polyhaven.com/a/brick_wall_02 | carte « diff » 1k, en niveaux de gris
+crepi.jpg | plastered_stone_wall (mur crépi) | https://polyhaven.com/a/plastered_stone_wall | carte « diff » 1k, en niveaux de gris
+planches_horizontales.jpg | beam_wall_01 (planches horizontales) | https://polyhaven.com/a/beam_wall_01 | carte « diff » 1k, en niveaux de gris
+planches_verticales.jpg | wood_plank_wall (planches verticales) | https://polyhaven.com/a/wood_plank_wall | carte « diff » 1k, en niveaux de gris
+plancher.jpg | old_wooden_floor_01 (plancher) | https://polyhaven.com/a/old_wooden_floor_01 | carte « diff » 1k, en niveaux de gris
+chaume.jpg | thatch_roof_angled (toit de chaume) | https://polyhaven.com/a/thatch_roof_angled | carte « diff » 1k, en niveaux de gris
+roseaux.jpg | reed_roof_04 (toit de roseaux étage 2) | https://polyhaven.com/a/reed_roof_04 | carte « diff » 1k, en niveaux de gris
+ardoise.jpg | roof_slates_02 (toit d'ardoise) | https://polyhaven.com/a/roof_slates_02 | carte « diff » 1k, en niveaux de gris
+tuiles.jpg | clay_roof_tiles_02 (tuiles) | https://polyhaven.com/a/clay_roof_tiles_02 | carte « diff » 1k, en niveaux de gris
+tuiles_variante.jpg | clay_roof_tiles (tuiles, variante) | https://polyhaven.com/a/clay_roof_tiles | carte « diff » 1k, en niveaux de gris
+tuiles_grises.jpg | grey_roof_tiles (tuiles grises de l'Empire) | https://polyhaven.com/a/grey_roof_tiles | carte « diff » 1k, en niveaux de gris
+ecorce.jpg | bark_brown_02 (écorce) | https://polyhaven.com/a/bark_brown_02 | carte « diff » 1k, en niveaux de gris
+boue_feuilles.jpg | brown_mud_leaves_01 (boue et feuilles mortes) | https://polyhaven.com/a/brown_mud_leaves_01 | carte « diff » 1k, en niveaux de gris
+fer_forge.jpg | rusty_metal_02 (fer forgé) | https://polyhaven.com/a/rusty_metal_02 | carte « diff » 1k, en niveaux de gris

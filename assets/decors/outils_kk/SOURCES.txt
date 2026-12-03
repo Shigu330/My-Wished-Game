@@ -1,0 +1,5 @@
+KayKit : RPG Tools Bits 1.0 (gratuit) — Kay Lousberg (KayKit) — licence CC0 1.0 (domaine public)
+https://kaylousberg.itch.io/rpg-tools-bits
+Copie du dossier glTF du pack (fichiers .gltf + .bin + textures, chemins d'origine gardés) : enclume, pioche,
+marteau, pince, meule, lanterne, outils. Téléchargé sur itch.io le 2026-12-03 (version gratuite, 0 $).
+Les modèles utilisés sont listés dans donnees/modeles.json.

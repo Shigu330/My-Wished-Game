@@ -198,7 +198,7 @@ func _creer_tour() -> void:
 		# de la paroi les faisaient lire comme des traits cyan de pluie. Ce sont des strates de la même
 		# pierre, un peu plus froides, enfoncées dans la paroi.
 		var veine := _materiau_paroi() as StandardMaterial3D
-		veine.albedo_color = Color(0.30, 0.37, 0.39)
+		veine.albedo_color = Color(0.30, 0.37, 0.39) * (2.0 if veine.detail_enabled else 1.0)
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
 		var pierre := _materiau_paroi(0.85)
 		for i in 24:
@@ -1202,4 +1202,41 @@ func _materiau_paroi(teinte := 1.0) -> Material:
 	m.uv1_scale = Vector3(0.012, 0.09, 0.012)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_BACK
+	_grain_paroi(m)
 	return m
+
+
+static var _grains_paroi := {}
+
+
+## « grain_paroi » de l'étage (donnees/etages.json, P-154 lot 4) : la matière de la roche (assets/textures/decor),
+## multipliée sur les strates, en coordonnées du monde. « force » (0..1) règle le contraste du grain.
+func _grain_paroi(m: StandardMaterial3D) -> void:
+	var g: Dictionary = Etages.etage(id_etage).get("grain_paroi", {})
+	var chemin := str(g.get("texture", ""))
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		return
+	var force := clampf(float(g.get("force", 0.45)), 0.0, 1.0)
+	var cle := "%s|%.2f" % [chemin, force]
+	if not _grains_paroi.has(cle):
+		var source := load(chemin) as Texture2D
+		var img: Image = source.get_image() if source else null
+		if img == null:
+			return
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGB8)
+		# Contraste ramené vers le gris moyen (0,5) : à force 0, plus de grain.
+		img.adjust_bcs(1.0, force, 1.0)
+		img.generate_mipmaps()
+		_grains_paroi[cle] = ImageTexture.create_from_image(img)
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.detail_albedo = _grains_paroi[cle]
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	var taille := maxf(float(g.get("taille", 3.0)), 0.1)
+	m.uv2_scale = Vector3.ONE / taille
+	# Le grain a une moyenne de 0,5 : la couleur est doublée pour garder la même teinte moyenne.
+	m.albedo_color = Color(m.albedo_color.r * 2.0, m.albedo_color.g * 2.0, m.albedo_color.b * 2.0)

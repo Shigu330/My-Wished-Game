@@ -1,0 +1,9 @@
+LowPoly Crystals — Aredon — licence CC0 1.0 (domaine public)
+https://opengameart.org/content/lowpoly-crystals
+Archive crystals.zip prise le 2026-12-03. Les trois OBJ (bleu, vert, rose) convertis en GLB avec Blender,
+texture intégrée, avec une lueur teintée (émission 0,8) pour les Galeries de cristal.
+
+fichier | fichier d'origine
+cristaux_bleus.glb | crystals_blue.obj + crystals.png
+cristaux_verts.glb | crystals_green.obj + crystals.png
+cristaux_roses.glb | crystals_pink.obj + crystals.png

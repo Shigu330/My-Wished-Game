@@ -3,6 +3,7 @@ extends RefCounted
 ## générés par le code (étage 3, la Fracture ; resservira aux Fournaises).
 
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
+const SHADER_LAVE := "res://shaders/lave.gdshader"
 
 static var _cristal := {}
 
@@ -15,22 +16,60 @@ static func cristal(couleur := Color(0.62, 0.89, 0.88), energie := 1.5) -> Stand
 	return _cristal[cle]
 
 
+const FORME_CRISTAL := "res://assets/decors/cristaux_oga/cristaux_bleus.glb"
+static var _forme_cristal: Mesh = null
+static var _forme_cherchee := false
+
+
+## Le maillage d'un cristal du pack LowPoly Crystals (Aredon, CC0), ou null s'il manque (le prisme revient).
+static func forme_cristal() -> Mesh:
+	if not _forme_cherchee:
+		_forme_cherchee = true
+		if ResourceLoader.exists(FORME_CRISTAL):
+			var scene := load(FORME_CRISTAL) as PackedScene
+			var racine: Node = scene.instantiate() if scene else null
+			if racine:
+				var mis := racine.find_children("*", "MeshInstance3D", true, false)
+				if not mis.is_empty():
+					_forme_cristal = (mis[0] as MeshInstance3D).mesh
+				racine.free()
+	return _forme_cristal
+
+
 ## Une grappe de cristaux qui sortent du sol, penchés, avec une petite lumière.
 static func cristaux(zone: Node3D, pos: Vector3, h: RandomNumberGenerator, couleur := Color(0.62, 0.89, 0.88), nombre := 4, taille := 1.0, lumiere := true) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	zone.add_child(n)
 	var mat := cristal(couleur)
+	var forme := forme_cristal()
 	for i in nombre:
-		var k := MeshInstance3D.new()
-		var pm := PrismMesh.new()
+		# Les tirages restent les mêmes qu'avec les prismes : le reste de la zone garde sa place.
 		var haut := h.randf_range(0.6, 1.5) * taille
-		pm.size = Vector3(0.35 * taille, haut, 0.35 * taille)
-		pm.material = mat
-		k.mesh = pm
 		var a := h.randf() * TAU
-		k.position = Vector3(cos(a), 0.0, sin(a)) * h.randf_range(0.0, 0.45) * taille + Vector3(0.0, haut * 0.45, 0.0)
-		k.rotation = Vector3(h.randf_range(-0.45, 0.45), h.randf() * TAU, h.randf_range(-0.45, 0.45))
+		var ecart := h.randf_range(0.0, 0.45) * taille
+		var penche := Vector3(h.randf_range(-0.45, 0.45), h.randf() * TAU, h.randf_range(-0.45, 0.45))
+		var k := MeshInstance3D.new()
+		if forme:
+			# P-154 lot 4 : une seule grappe taillée du pack LowPoly Crystals (CC0) par groupe (le modèle est
+			# déjà une grappe : plusieurs se fondraient en bloc), un peu plus haute, posée sur sa base.
+			if i > 0:
+				k.free()
+				continue
+			var boite := forme.get_aabb()
+			var s := haut * 1.3 / maxf(boite.size.y, 0.001)
+			k.mesh = forme
+			k.set_surface_override_material(0, mat)
+			k.scale = Vector3.ONE * s
+			k.position = Vector3(0.0, -boite.position.y * s, 0.0)
+			k.rotation = Vector3(penche.x * 0.3, penche.y, penche.z * 0.3)
+		else:
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.35 * taille, haut, 0.35 * taille)
+			pm.material = mat
+			k.mesh = pm
+			k.position = Vector3(cos(a), 0.0, sin(a)) * ecart + Vector3(0.0, haut * 0.45, 0.0)
+			k.rotation = penche
 		k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(k)
 	if lumiere:
@@ -207,6 +246,10 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 	noir.emission = lueur
 	noir.emission_energy_multiplier = 1.5 if lave else (0.45 if ciel else 0.12)
 	ct.material = noir
+	if lave:
+		var anime := materiau_lave(lueur, hash(Vector2i(roundi(centre.x), roundi(centre.z))))
+		if anime:
+			ct.material = anime
 	trou.mesh = ct
 	trou.scale = Vector3(rayons.x, 1.0, rayons.y)
 	trou.position = centre + Vector3(0.0, 0.03, 0.0)
@@ -224,6 +267,23 @@ static func faille(zone: Node3D, centre: Vector3, rayons: Vector2, libres := [],
 		l.omni_range = maxf(rayons.x, rayons.y) * 1.6
 		l.position = centre + Vector3(0.0, 1.5, 0.0)
 		zone.add_child(l)
+
+
+## Lave animée (shaders/lave.gdshader, textures ambientCG CC0). La coulée choisit l'une des trois laves
+## selon sa place, pour que deux coulées voisines ne soient pas identiques. Rend null si un fichier manque
+## (la coulée garde alors sa couleur unie).
+static func materiau_lave(lueur: Color, graine := 0) -> ShaderMaterial:
+	var n: String = ["001", "003", "005"][absi(graine) % 3]
+	var c := "res://assets/textures/lave/lave_%s_couleur.jpg" % n
+	var e := "res://assets/textures/lave/lave_%s_lueur.jpg" % n
+	if not (ResourceLoader.exists(c) and ResourceLoader.exists(e)) or not ResourceLoader.exists(SHADER_LAVE):
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = load(SHADER_LAVE)
+	m.set_shader_parameter("couleur_lave", load(c))
+	m.set_shader_parameter("lueur_lave", load(e))
+	m.set_shader_parameter("teinte", lueur)
+	return m
 
 
 ## Une coulée de lave (faille brillante, on n'y entre pas).

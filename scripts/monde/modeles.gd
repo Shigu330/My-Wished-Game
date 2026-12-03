@@ -146,7 +146,7 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	modele.basis = Basis(Vector3.UP, deg_to_rad(float(e.get("rotation_y", 0.0)))) \
 		* Basis(Vector3.RIGHT, deg_to_rad(float(e.get("rotation_x", 0.0)))) * modele.basis
 	styliser(modele, bool(e.get("estompable", false)), bool(e.get("contour", true)),
-		float(e.get("gris", 0.0)), _couleur(e.get("teinte")))
+		float(e.get("gris", 0.0)), _couleur(e.get("teinte")), e.get("grain", {}))
 	if not bool(e.get("ombre", true)):
 		for mi in modele.find_children("*", "GeometryInstance3D", true, false):
 			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -347,8 +347,16 @@ static func _animations(modele: Node, imposees: Dictionary) -> AnimationPlayer:
 
 ## Remplace les matériaux par le shader toon (couleur et texture d'origine gardées).
 ## « gris » désature (bois de cendre), « teinte » multiplie la couleur (pelage d'une autre bête).
-static func styliser(n: Node, estompable := false, contour := true, gris := 0.0, teinte := Color.WHITE) -> void:
+## « grain » (P-154 lot 4) : la matière des murs et des toits, {"mur": texture, "toit": texture, "force": 0..1,
+## "taille": mètres}, textures de assets/textures/decor ; voir shaders/toon.gdshader (GRAIN).
+static func styliser(n: Node, estompable := false, contour := true, gris := 0.0, teinte := Color.WHITE, grain := {}) -> void:
 	var toon: Shader = SHADER_TOON if estompable else Silhouettes.fixe(SHADER_TOON)
+	var grain_mur: Texture2D = _texture_grain(str(grain.get("mur", "")))
+	var grain_toit: Texture2D = _texture_grain(str(grain.get("toit", grain.get("mur", ""))))
+	if grain_mur == null and grain_toit != null:
+		grain_mur = grain_toit
+	if grain_mur:
+		toon = avec_grain(toon)
 	var ligne: Shader = SHADER_CONTOUR if estompable else Silhouettes.fixe(SHADER_CONTOUR)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -358,7 +366,7 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 			var source: Material = m.get_surface_override_material(s)
 			if source == null:
 				source = m.mesh.surface_get_material(s)
-			var cle := [source.get_instance_id() if source else 0, estompable, contour, snappedf(gris, 0.01), teinte.to_html()]
+			var cle := [source.get_instance_id() if source else 0, estompable, contour, snappedf(gris, 0.01), teinte.to_html(), grain.hash()]
 			if _materiaux.has(cle):
 				m.set_surface_override_material(s, _materiaux[cle])
 				continue
@@ -399,6 +407,11 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				t.set_shader_parameter("texture_couleur", texture)
 			if relief:
 				t.set_shader_parameter("texture_normale", relief)
+			if grain_mur:
+				t.set_shader_parameter("grain_mur", grain_mur)
+				t.set_shader_parameter("grain_toit", grain_toit if grain_toit else grain_mur)
+				t.set_shader_parameter("force_grain", float(grain.get("force", 0.45)))
+				t.set_shader_parameter("taille_grain", float(grain.get("taille", 2.0)))
 			if contour and decoupe <= 0.0:
 				var c := ShaderMaterial.new()
 				c.shader = ligne
@@ -409,6 +422,26 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 
 
 static var _variantes := {}
+static var _grains := {}
+
+
+## Variante du shader avec le grain de matière (murs, toits) : voir styliser().
+static func avec_grain(shader: Shader) -> Shader:
+	if not _grains.has(shader):
+		var v := Shader.new()
+		v.code = shader.code.replace("shader_type spatial;", "shader_type spatial;
+#define GRAIN")
+		_grains[shader] = v
+	return _grains[shader]
+
+
+## Texture de grain (assets/textures/decor), ou null si le chemin est vide ou le fichier absent.
+static func _texture_grain(chemin: String) -> Texture2D:
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		if chemin != "":
+			push_warning("Grain de matière introuvable : " + chemin)
+		return null
+	return load(chemin) as Texture2D
 
 
 ## Variante du shader qui dessine aussi l'envers des faces (feuilles, herbes en plans).

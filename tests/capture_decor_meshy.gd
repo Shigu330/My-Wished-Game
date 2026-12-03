@@ -13,6 +13,13 @@ var t0 := 0
 ## [nom, zone, bâtiment visé, place du héros par rapport à lui] (coordonnées de la zone). La caméra suit
 ## le héros de dos et regarde le bâtiment.
 const VUES := [
+	# Lots 1 à 4 (validation pilotée) : Tobie à son poste de bûcheron, après 15 s pour qu'il y joue son geste.
+	["tobie_poste", "res://scenes/zones/souchebrune.tscn", Vector3(7.7, 0.0, 2.4), Vector3(-3.5, 0.0, 4.5), 900],
+	# P-154 lot 4 : stock des forges (KayKit), coulée de lave animée, table du refuge, cristaux des galeries.
+	["forges_stock", "res://scenes/zones/fournaises_forges.tscn", Vector3(12.0, 0.0, -0.5), Vector3(-1.0, 0.0, 8.0)],
+	["forges_coulee", "res://scenes/zones/fournaises_forges.tscn", Vector3(-10.0, 0.0, 11.0), Vector3(6.0, 0.0, -5.0)],
+	["refuge_table", "res://scenes/zones/fracture_refuge.tscn", Vector3(-8.0, 0.0, -4.6), Vector3(5.0, 0.0, 4.0)],
+	["galeries_cristaux", "res://scenes/zones/fracture_galeries.tscn", Vector3(0.0, 0.0, 0.0), Vector3(6.0, 0.0, 6.0)],
 	["moulin", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(8.0, 0.0, -6.0)],
 	["moulin_dos", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(-6.0, 0.0, 6.0)],
 	["tronc_creux", "res://scenes/zones/souchebrune.tscn", Vector3(-12.0, 0.0, -9.0), Vector3(6.0, 0.0, 5.0)],
@@ -97,7 +104,8 @@ func _process(_d: float) -> bool:
 		sc.heros.global_position = zone.global_transform * (vues[i][2] + ecart + Vector3(0, 0.3, 0))
 		Cam.inclinaison = 18.0
 		Cam.angle = atan2(ecart.x, ecart.z)
-	if t == 200:
+	# 5e champ facultatif d'une vue : attente en images avant la capture (un habitant qui rejoint son poste).
+	if t == (int(vues[i][4]) if vues[i].size() > 4 else 200):
 		root.get_viewport().get_texture().get_image().save_png(sortie + "decor_%s.png" % vues[i][0])
 		i += 1
 		if i >= vues.size() or n > 6000:
