@@ -202,17 +202,17 @@ func _derouler() -> void:
 		cles_acc.size() >= 6 and mauvaises.is_empty(), str(mauvaises))
 	var inconnu := {"objet": "res://assets/accessoires/inconnu.glb", "os": "RightHand"}
 	verifier("Accessoires Meshy : un objet sans entrée reste tel quel", Meshy.accessoire(inconnu) == inconnu)
-	var presents: Array = cles_acc.filter(func(k): return ResourceLoader.exists(str(accs[k].fichier)))
-	if presents.is_empty():
+	var acc_presents: Array = cles_acc.filter(func(k): return ResourceLoader.exists(str(accs[k].fichier)))
+	if acc_presents.is_empty():
 		sauter("Accessoires Meshy : l'objet est remplacé par le fichier Meshy, avec ses réglages  (fichiers Meshy absents)")
 	else:
 		var fautes: Array = []
-		for k in presents:
+		for k in acc_presents:
 			var r: Dictionary = Meshy.accessoire({"objet": k, "retourner": "ancien", "os": "RightHand"})
 			var reg: Dictionary = accs[k].get("reglages", {})
 			if r.objet != accs[k].fichier or not r.get("meshy", false) or r.os != "RightHand" or r.retourner != reg.get("retourner", "ancien"):
 				fautes.append(k)
-		verifier("Accessoires Meshy : l'objet est remplacé par le fichier Meshy, avec ses réglages (%d)" % presents.size(), fautes.is_empty(), str(fautes))
+		verifier("Accessoires Meshy : l'objet est remplacé par le fichier Meshy, avec ses réglages (%d)" % acc_presents.size(), fautes.is_empty(), str(fautes))
 	if cles_acc.is_empty():
 		sauter("Accessoires Meshy : Meshy désactivé, l'ancien objet revient")
 	else:
