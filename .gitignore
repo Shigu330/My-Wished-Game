@@ -47,3 +47,8 @@ __pycache__/
 # Modèles Meshy (licence privée du compte de jonathan) : jamais dans le dépôt public.
 # Ils vivent sur le PC dans assets/meshy/ ; sans eux, le jeu garde ses anciens modèles (donnees/meshy.json).
 /assets/meshy/
+
+# Ressources dont la licence interdit de redistribuer les fichiers : gardées sur le PC et dans l'export,
+# jamais dans le dépôt public (copie d'origine : C:\MyGame\sources\itch). Voir les SOURCES.txt de ces dossiers.
+/assets/audio/musique/alkakrab/*.ogg
+/assets/creatures/kobo/*.glb
