@@ -10,19 +10,32 @@ extends SceneTree
 ##   godot --headless --path . -s res://tests/outils/textures_meshy.gd
 ##   godot --headless --path . --import
 ## Affiche « TEXTURES MESHY : N fichiers réglés, M déjà bons ». Ne touche ni à la sauvegarde ni aux options.
+## Contrôle bloquant avant l'export : `-s res://tests/outils/textures_meshy.gd -- --verifier` ne réécrit rien,
+## liste chaque image Meshy importée sans compression « VRAM », sans taille max ou au-delà de son plafond (et
+## jamais plus de 1024), et sort avec le code 1 s'il y en a une : le script d'export refuse alors d'exporter.
 
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const RACINE := "res://assets/meshy"
+const PLAFOND := 1024
 
 var regles := 0
 var bons := 0
+var verifier := false
+var fautes: PackedStringArray = []
 
 
 func _initialize() -> void:
 	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
 	var reglages: Dictionary = Donnees.table("meshy", "textures")
 	var tailles: Dictionary = reglages.get("taille_max", {})
+	verifier = "--verifier" in OS.get_cmdline_user_args()
 	_parcourir(RACINE, tailles)
+	if verifier:
+		for f in fautes:
+			print("FAUTE  " + f)
+		print("TEXTURES MESHY VÉRIFIÉES : %d bonnes, %d fautives" % [bons, fautes.size()])
+		quit(1 if not fautes.is_empty() else 0)
+		return
 	print("TEXTURES MESHY : %d fichiers réglés, %d déjà bons" % [regles, bons])
 	quit()
 
@@ -30,7 +43,7 @@ func _initialize() -> void:
 func _parcourir(dossier: String, tailles: Dictionary) -> void:
 	for s in DirAccess.get_directories_at(dossier):
 		_parcourir(dossier.path_join(s), tailles)
-	var taille := int(tailles.get(dossier.trim_prefix(RACINE + "/").get_slice("/", 0), 0))
+	var taille := int(tailles.get(dossier.trim_prefix(RACINE + "/").get_slice("/", 0), tailles.get("defaut", 0)))
 	for f in DirAccess.get_files_at(dossier):
 		if f.ends_with(".png.import") or f.ends_with(".jpg.import"):
 			_regler(dossier.path_join(f), taille)
@@ -45,6 +58,15 @@ func _regler(chemin: String, taille: int) -> void:
 	var relief := base.ends_with("_2")
 	var voulu := {"compress/mode": 2, "compress/normal_map": 1 if relief else 0, "process/size_limit": taille,
 		"mipmaps/generate": true}
+	if verifier:
+		var lim := int(c.get_value("params", "process/size_limit", 0))
+		var mode := int(c.get_value("params", "compress/mode", -1))
+		var plafond := mini(taille, PLAFOND) if taille > 0 else PLAFOND
+		if mode != 2 or lim <= 0 or lim > plafond:
+			fautes.append("%s (compression %d, taille max %d, plafond %d)" % [chemin, mode, lim, plafond])
+		else:
+			bons += 1
+		return
 	var change := false
 	for k in voulu:
 		if c.get_value("params", k, null) != voulu[k]:

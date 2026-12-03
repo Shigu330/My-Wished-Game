@@ -248,10 +248,11 @@ func _derouler() -> void:
 		var imports := _fichiers_meshy("res://assets/meshy", ".png.import") + _fichiers_meshy("res://assets/meshy", ".jpg.import")
 		for f in imports:
 			var c := ConfigFile.new()
-			if c.load(f) == OK and int(c.get_value("params", "compress/mode", 0)) != 2:
+			var lim := int(c.get_value("params", "process/size_limit", 0)) if c.load(f) == OK else -1
+			if lim >= 0 and (int(c.get_value("params", "compress/mode", 0)) != 2 or lim <= 0 or lim > 1024):
 				non_compressees.append(f.get_file())
-		verifier("Textures Meshy : chaque image extraite est compressée en mémoire vidéo (%d images)" % imports.size(),
-			not imports.is_empty() and non_compressees.is_empty(), "%d non compressées, ex. %s ; lancer tests/outils/textures_meshy.gd" % [non_compressees.size(), str(non_compressees.slice(0, 3))])
+		verifier("Textures Meshy : chaque image extraite est compressée en mémoire vidéo, 1024 au plus (%d images)" % imports.size(),
+			not imports.is_empty() and non_compressees.is_empty(), "%d non compressées ou trop grandes, ex. %s ; lancer tests/outils/textures_meshy.gd" % [non_compressees.size(), str(non_compressees.slice(0, 3))])
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
