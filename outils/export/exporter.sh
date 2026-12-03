@@ -56,13 +56,13 @@ git fetch -q origin || stop "git fetch"
 git checkout -q --detach "$REVISION" || stop "checkout $REVISION"
 git lfs pull >>"$JOURNAL" 2>&1 || stop "git lfs pull"
 echo "   $(git log --oneline -1)"
+[ -f tests/outils/textures_meshy.gd ] || stop "tests/outils/textures_meshy.gd absent de cette révision (avant le lot 5b)"
 
 etape "fichiers Meshy"
 python "$ICI/copie_meshy.py" "$MESHY" "$ARBRE" || stop "copie des fichiers Meshy"
 
 etape "import"
 "$GODOT" --headless --path . --import >>"$JOURNAL" 2>&1
-[ -f tests/outils/textures_meshy.gd ] || stop "tests/outils/textures_meshy.gd absent de cette révision"
 etape "textures Meshy"
 "$GODOT" --headless --path . -s res://tests/outils/textures_meshy.gd 2>&1 | tee -a "$JOURNAL" | grep -a "TEXTURES MESHY"
 etape "import des textures réglées"
