@@ -286,20 +286,34 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	# Mousse et cristal : le cœur de l'étage vit encore.
 	var mousse := ShaderMaterial.new()
 	mousse.shader = SHADER_TOON
-	mousse.set_shader_parameter("couleur", Color(0.30, 0.45, 0.26))
+	mousse.set_shader_parameter("couleur", Color(0.26, 0.40, 0.22))
+	# 03/12 : une seule boule de 4,4 m, à 0,9 × rayon, sortait de 2 m du tronc ; dans la brume elle se lisait
+	# comme une forme verte qui flotte devant lui. Chaque plaque de mousse est maintenant une grappe de petites
+	# bosses aplaties, enfoncées dans l'écorce (le tronc s'affine vers le haut : on suit sa surface).
+	var h_m := RandomNumberGenerator.new()
+	h_m.seed = 4417
 	for i in 7:
 		var a := TAU * i / 7.0
-		var m := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 2.2
-		s.height = 2.4
-		s.material = mousse
-		m.mesh = s
-		m.position = Vector3(cos(a), 0.0, sin(a)) * rayon * 0.9 + Vector3(0.0, 16.0 + (i % 3) * 7.0, 0.0)
-		# Pas d'ombre : perchées à 16-30 m, elles jetaient de grosses ombres ovales sur les chemins
-		# loin du tronc, sans objet visible au-dessus (P-39).
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		corps.add_child(m)
+		var y_m := 16.0 + (i % 3) * 7.0
+		for k in 5:
+			var a_k := a + h_m.randf_range(-0.07, 0.07)
+			var y_k := y_m + h_m.randf_range(-1.6, 1.6)
+			var r_tronc := rayon * (1.0 - 0.2 * y_k / _hauteur_tronc)
+			var m := MeshInstance3D.new()
+			var s := SphereMesh.new()
+			s.radius = h_m.randf_range(0.7, 1.2)
+			s.height = s.radius * 2.0
+			s.radial_segments = 12
+			s.rings = 6
+			s.material = mousse
+			m.mesh = s
+			m.position = Vector3(cos(a_k), 0.0, sin(a_k)) * (r_tronc - s.radius * 0.35) + Vector3(0.0, y_k, 0.0)
+			m.rotation.y = -a_k
+			m.scale = Vector3(0.5, 1.3, 1.1)
+			# Pas d'ombre : perchées à 16-30 m, elles jetaient de grosses ombres ovales sur les chemins
+			# loin du tronc, sans objet visible au-dessus (P-39).
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			corps.add_child(m)
 	var col := CollisionShape3D.new()
 	var forme := CylinderShape3D.new()
 	forme.radius = rayon + 0.6
