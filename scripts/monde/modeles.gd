@@ -125,7 +125,7 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if modele == null:
 		return null
 	if e.get("meshy", false):
-		Meshy.nettoyer(modele)
+		Meshy.nettoyer(modele, bool(e.get("meshy_anime", false)))
 	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
 	for morceau in e.get("masquer", []):
 		var n := modele.find_child(str(morceau), true, false)
@@ -164,6 +164,15 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	# Centre au sol (pivot de la chute de secours, SUIVI P-99).
 	racine.set_meta("centre", Vector3.ZERO if bool(e.get("centrer", false)) else Vector3(boite.get_center().x, 0.0, boite.get_center().z))
 	var lecteur := _animations(modele, e.get("animations", {}))
+	# Créature Meshy animée : s'il lui manque un rôle indispensable, on reprend l'ancien modèle (repli).
+	if e.get("meshy_anime", false):
+		var noms_m: Dictionary = racine.get_meta("noms_animations", {})
+		var manquent: Array = (e.get("roles_requis", Meshy.ROLES_REQUIS) as Array).filter(func(r): return not noms_m.has(str(r)))
+		if lecteur == null or not manquent.is_empty():
+			push_warning("Modèle Meshy « %s » : rôles sans clip %s, l'ancien modèle reste." % [nom, str(manquent)])
+			Meshy.incomplets[nom] = true
+			racine.free()
+			return instancier(nom, variante, reglages)
 	# Modèle Meshy humanoïde (sans animations dans son fichier) : les animations communes des héros.
 	if lecteur == null and e.get("meshy", false):
 		lecteur = Meshy.animer(modele)

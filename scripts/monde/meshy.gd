@@ -35,6 +35,13 @@ const LUMIERE := 0.85
 ## Tests : vrai pour faire comme si aucun fichier Meshy n'était présent.
 static var desactive := false
 
+## Créatures Meshy animées (lot 1, 03/12) : une entrée de « modeles » avec « anime »: true garde les clips de son
+## fichier ; « roles » dit quel clip joue chaque rôle du jeu (Idle, Walk, Run, Attack, Hit, Death). Les rôles de
+## « roles_requis » (par défaut ROLES_REQUIS) doivent exister dans le fichier : sinon le jeu garde l'ancien modèle
+## (animé, du pack) et le note ici pour toute la partie.
+const ROLES_REQUIS := ["Idle", "Walk", "Attack", "Death"]
+static var incomplets := {}
+
 
 ## L'entrée Meshy de « cle » dans la table « table » (apparences ou modeles), ou {} si elle n'existe pas
 ## ou si son fichier manque sur cette machine.
@@ -51,7 +58,7 @@ static func entree(table: String, cle: String) -> Dictionary:
 ## Entrée du catalogue modeles.json avec le modèle Meshy à la place du fichier d'origine (si présent).
 static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	var m := entree("modeles", nom)
-	if m.is_empty():
+	if m.is_empty() or incomplets.has(nom):
 		return e
 	var r := e.duplicate(true)
 	for k in CHAMPS_DU_PACK:
@@ -61,15 +68,22 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	r["contour"] = CONTOUR
 	r["teinte"] = [LUMIERE, LUMIERE, LUMIERE]
 	r.merge(m.get("reglages", {}), true)
+	if m.get("anime", false):
+		r["meshy_anime"] = true
+		r["animations"] = (m.get("roles", {}) as Dictionary).duplicate()
+		r["roles_requis"] = m.get("roles_requis", ROLES_REQUIS)
 	return r
 
 
 ## Retire les morceaux parasites des fichiers Meshy : la sphère d'aide « Icosphere » livrée avec le squelette,
-## et le lecteur d'animations du fichier (un seul clip de pose, qui masquerait les animations communes).
-static func nettoyer(racine: Node) -> void:
+## et le lecteur d'animations du fichier (un seul clip de pose, qui masquerait les animations communes),
+## sauf pour un modèle « anime » : ses clips sont ceux qu'il joue.
+static func nettoyer(racine: Node, garder_animations := false) -> void:
 	for n in racine.find_children("Icosphere*", "MeshInstance3D", true, false):
 		n.get_parent().remove_child(n)
 		n.free()
+	if garder_animations:
+		return
 	for a in racine.find_children("*", "AnimationPlayer", true, false):
 		a.get_parent().remove_child(a)
 		a.free()
