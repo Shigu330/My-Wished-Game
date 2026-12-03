@@ -68,7 +68,7 @@
 					"rayon": 0.8,
 					"raison": "Bois scié qui sèche devant la scierie."
 				},
-				{"modele": "hache", "pos": [12.6, -0.2], "angle": 30.0, "rayon": 0.3, "raison": "La hache plantée près du billot."},
+				{"modele": "hache", "pos": [12.6, -0.2], "angle": 30.0, "rayon": 0.3, "souplesse": 3.0, "raison": "La hache plantée près du billot."},
 				{
 					"modele": "poulailler",
 					"pos": [17.0, 17.0],

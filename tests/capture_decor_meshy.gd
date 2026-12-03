@@ -16,6 +16,7 @@ const VUES := [
 	# Lots 1 à 4 (validation pilotée) : Tobie à son poste de bûcheron, après 15 s pour qu'il y joue son geste.
 	# Lot 5a (03/12) : grands décors Meshy là où le jeu les pose.
 	["l5a_scierie", "res://scenes/zones/souchebrune.tscn", Vector3(18.0, 0.0, 2.0), Vector3(-9.0, 0.0, 5.0)],
+	["l5a_scierie_cour", "res://scenes/zones/souchebrune.tscn", Vector3(13.0, 0.0, 1.0), Vector3(-5.0, 0.0, -4.0)],
 	["l5a_poulailler", "res://scenes/zones/souchebrune.tscn", Vector3(17.0, 0.0, 17.0), Vector3(-7.0, 0.0, -5.0)],
 	["l5a_maison_faite", "res://scenes/zones/faite_village.tscn", Vector3(0.0, 0.0, -11.0), Vector3(4.0, 0.0, 9.0)],
 	["l5a_maison_mareuil", "res://scenes/zones/mareuil.tscn", Vector3(-8.0, 0.0, 16.0), Vector3(3.0, 0.0, -9.0)],
