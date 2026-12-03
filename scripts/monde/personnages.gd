@@ -106,7 +106,7 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if racine == null:
 		return null
 	racine.name = "Personnage"
-	var defaut_squelette := defaut_squelette(racine) if not meshy.is_empty() and meshy.has("roles") else ""
+	var defaut_squelette := defaut_squelette(racine, str(meshy.roles.get("Idle", ""))) if not meshy.is_empty() and meshy.has("roles") else ""
 	if defaut_squelette != "":
 		# Squelettes 1 (03/12) : squelette à clips propres, mais faux pour les gestes communs (combat, métier) :
 		# on garde le modèle d'avant (ligne « repli »), comme aujourd'hui.
@@ -451,7 +451,7 @@ const COLONNE_MONTE_MAX := 60.0
 static var _signales := {}
 
 
-static func defaut_squelette(racine: Node) -> String:
+static func defaut_squelette(racine: Node, clip_repos := "") -> String:
 	var sq := _squelette(racine)
 	if sq == null or sq.find_bone("Hips") == -1:
 		return "squelette non humanoïde"
@@ -469,7 +469,44 @@ static func defaut_squelette(racine: Node) -> String:
 		var v := sq.get_bone_global_rest(b).origin - sq.get_bone_global_rest(a).origin
 		if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
 			return "%s → %s à %d° de la verticale" % [paire[0], paire[1], roundi(rad_to_deg(v.angle_to(Vector3.UP)))]
+	# Squelettes 2 (03/12) : un squelette juste au repos peut recevoir des clips qui lui plient la tête
+	# (kael_v2 : tête à 99° de la verticale dans son « Idle », 70 à 107° dans les autres). On juge le clip de repos.
+	var lecteurs := racine.find_children("*", "AnimationPlayer", true, false)
+	if clip_repos != "" and not lecteurs.is_empty() and (lecteurs[0] as AnimationPlayer).has_animation(clip_repos):
+		var anim := (lecteurs[0] as AnimationPlayer).get_animation(clip_repos)
+		var t := minf(0.5, anim.length / 2.0)
+		var cou := _os_anime(sq, anim, t, sq.find_bone("Neck"))
+		var tete := _os_anime(sq, anim, t, sq.find_bone("Head"))
+		if sq.find_bone("Neck") != -1 and sq.find_bone("Head") != -1:
+			var v := tete.origin - cou.origin
+			if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
+				return "Neck → Head à %d° de la verticale dans le clip « %s »" % [roundi(rad_to_deg(v.angle_to(Vector3.UP))), clip_repos]
 	return ""
+
+
+## Pose globale (repère du squelette) d'un os à l'instant t d'un clip, sans le jouer : ses pistes de rotation et
+## de position, sinon son repos, composées le long de ses parents.
+static func _os_anime(sq: Skeleton3D, anim: Animation, t: float, os: int) -> Transform3D:
+	if os == -1:
+		return Transform3D.IDENTITY
+	var nom := sq.get_bone_name(os)
+	var repos := sq.get_bone_rest(os)
+	var rot := repos.basis.get_rotation_quaternion()
+	var pos := repos.origin
+	var echelle := repos.basis.get_scale()
+	for i in anim.get_track_count():
+		if anim.track_get_path(i).get_concatenated_subnames() != nom:
+			continue
+		match anim.track_get_type(i):
+			Animation.TYPE_ROTATION_3D:
+				rot = anim.rotation_track_interpolate(i, t)
+			Animation.TYPE_POSITION_3D:
+				pos = anim.position_track_interpolate(i, t)
+			Animation.TYPE_SCALE_3D:
+				echelle = anim.scale_track_interpolate(i, t)
+	var local := Transform3D(Basis(rot) * Basis.from_scale(echelle), pos)
+	var parent := sq.get_bone_parent(os)
+	return local if parent == -1 else _os_anime(sq, anim, t, parent) * local
 
 
 ## Squelettes (lot « squelettes 1 ») : les clips du fichier Meshy qui jouent un rôle (donnees/meshy.json › apparences

@@ -163,7 +163,7 @@ func _simuler() -> void:
 				"Tobie y joue son geste de métier", "Le geste vise les os du squelette",
 				"Le héros approche : Tobie se tourne vers lui", "… et pose son ouvrage",
 				"Le héros parti, Tobie reprend son geste", "Le geste fini, Tobie part vers son étape suivante",
-				"Mère Hulotte (autre squelette) refuse les gestes, garde son repos"]:
+				"Un modèle à l'autre squelette refuse les gestes, garde son repos"]:
 			sauter(nom)
 		_verifier_retours_pc()
 		return
@@ -221,11 +221,20 @@ func _simuler() -> void:
 		tobie._process(0.05)
 	verifier("Le geste fini, Tobie part vers son étape suivante", tobie._etape == 1 and tobie._en_route
 		and tobie.position.distance_to(avant) > 0.1, "étape %d" % tobie._etape)
-	# Un modèle à l'autre squelette (Mère Hulotte) ne joue pas les gestes : son corps se tordrait.
-	for p in _habitants():
-		if p.nom.begins_with("Mère Hulotte"):
-			verifier("Mère Hulotte (autre squelette) refuse les gestes, garde son repos",
-				not Gestes.jouer(p.visuel, "Interact"))
+	# Un modèle à l'autre squelette ne joue pas les gestes : son corps se tordrait. Mère Hulotte servait d'exemple ;
+	# depuis squelettes 2 (03/12) elle a un squelette Meshy à la table d'os commune, comme Tobie. L'autre squelette
+	# est donc fabriqué ici : un os « Hips », mais pas la table commune.
+	var autre := Node3D.new()
+	var sq_autre := Skeleton3D.new()
+	sq_autre.name = "Skeleton3D"
+	sq_autre.add_bone("Hips")
+	autre.add_child(sq_autre)
+	var lect_autre := AnimationPlayer.new()
+	autre.add_child(lect_autre)
+	autre.set_meta("animations", lect_autre)
+	root.add_child(autre)
+	verifier("Un modèle à l'autre squelette refuse les gestes, garde son repos", not Gestes.jouer(autre, "Interact"))
+	autre.free()
 	_verifier_retours_pc()
 
 
