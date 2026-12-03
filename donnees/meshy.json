@@ -24,6 +24,9 @@
 		"varn": {"fichier": "res://assets/meshy/pnj/varn.glb", "hauteur": 1.75}
 	},
 	"modeles": {
+		"coeur_des_racines": {"fichier": "res://assets/meshy/boss/coeur_des_racines.glb", "anime": false, "reglages": {"hauteur": 4.4, "centrer": true}},
+		"racine_mere": {"fichier": "res://assets/meshy/boss/racine_mere.glb"},
+		"mere_racine_tronc": {"fichier": "res://assets/meshy/boss/mere_racine_tronc.glb"},
 		"rainette_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/rainette_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.53, "centrer": true}},
 		"heron_cendre_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/heron_cendre_legendaire.glb", "anime": false, "reglages": {"hauteur": 1.35, "centrer": true, "vole": true}},
 		"sanglier_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/sanglier_legendaire.glb", "anime": false, "reglages": {"hauteur": 1.27, "centrer": true}},

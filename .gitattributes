@@ -40,3 +40,4 @@ outils/atelier_ia/*.vbs text eol=crlf
 
 # Textures de décor (grain des murs et des toits) : petites, stockées directement dans git (pas LFS)
 assets/textures/decor/*.jpg -filter -diff -merge binary
+assets/textures/lave/*.jpg -filter -diff -merge binary

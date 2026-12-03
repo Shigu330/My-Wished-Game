@@ -1,6 +1,18 @@
 {
  "_doc": "Catalogue des modèles 3D (packs gratuits CC0, voir les SOURCES.txt). fichiers : un ou plusieurs .glb (variantes). hauteur : taille voulue en mètres (posé au sol). centrer : centré sur son point. estompable : la caméra peut l'estomper (arbres, maisons). gris : désaturation 0..1 (cendre). teinte : [r, g, b] qui multiplie les couleurs (un pelage d'une autre bête). contour : trait noir. masquer : noms de morceaux du modèle à retirer (une arme qu'un habitant paisible ne doit pas porter). ombre : projette une ombre. vole : bête volante (flotte au-dessus du sol). animations : {Idle, Walk, Run, Attack, Hit, Death} imposés si les noms du pack ne suffisent pas. sans_animations : rôles du pack à ne pas jouer (ex. [\"Death\"] quand elle enfonce la bête dans le sol) ; sans Death, la bête tombe sur le flanc et reste posée. Les bêtes portent l'identifiant de leur animal (animaux.json), les combattants le champ « modele » (combattants.json). Un mod peut tout remplacer.",
  "modeles": {
+  "lingots": {"fichiers": ["res://assets/decors/ressources_kk/Iron_Bars_Stack_Medium.gltf", "res://assets/decors/ressources_kk/Iron_Bars_Stack_Small.gltf", "res://assets/decors/ressources_kk/Copper_Bars_Stack_Medium.gltf"], "hauteur": 0.35, "centrer": true},
+  "minerai": {"fichiers": ["res://assets/decors/ressources_kk/Iron_Nuggets.gltf", "res://assets/decors/ressources_kk/Copper_Nuggets.gltf", "res://assets/decors/ressources_kk/Stone_Chunks_Large.gltf"], "hauteur": 0.35, "centrer": true},
+  "pile_bois": {"fichiers": ["res://assets/decors/ressources_kk/Wood_Log_Stack.gltf", "res://assets/decors/ressources_kk/Wood_Planks_Stack_Medium.gltf"], "hauteur": 0.9, "centrer": true},
+  "briques_pierre": {"fichiers": ["res://assets/decors/ressources_kk/Stone_Bricks_Stack_Medium.gltf", "res://assets/decors/ressources_kk/Stone_Bricks_Stack_Small.gltf"], "hauteur": 0.7, "centrer": true},
+  "palette": {"fichiers": ["res://assets/decors/ressources_kk/Pallet_Wood_Covered_A.gltf", "res://assets/decors/ressources_kk/Pallet_Wood_Covered_B.gltf"], "hauteur": 0.8, "centrer": true},
+  "meule": {"fichiers": ["res://assets/decors/outils_kk/grindstone.gltf"], "hauteur": 1.0, "centrer": true},
+  "seau_fer": {"fichiers": ["res://assets/decors/outils_kk/bucket_metal.gltf"], "hauteur": 0.4, "centrer": true},
+  "lanterne_pose": {"fichiers": ["res://assets/decors/outils_kk/lantern.gltf"], "hauteur": 0.45, "centrer": true},
+  "lit": {"fichiers": ["res://assets/decors/meubles_kk/bed_single_A.gltf", "res://assets/decors/meubles_kk/bed_single_B.gltf"], "hauteur": 0.9, "centrer": true, "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35}},
+  "chaise": {"fichiers": ["res://assets/decors/meubles_kk/chair_A_wood.gltf", "res://assets/decors/meubles_kk/chair_B_wood.gltf"], "hauteur": 1.0, "centrer": true, "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35}},
+  "table": {"fichiers": ["res://assets/decors/meubles_kk/table_medium.gltf", "res://assets/decors/meubles_kk/table_small.gltf"], "hauteur": 0.8, "centrer": true, "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35}},
+  "tapis": {"fichiers": ["res://assets/decors/meubles_kk/rug_rectangle_A.gltf", "res://assets/decors/meubles_kk/rug_oval_A.gltf"], "echelle": 1.0, "centrer": true, "ombre": false},
   "arbre": {
    "fichiers": [
     "res://assets/decors/nature_mk/CommonTree_1.gltf",

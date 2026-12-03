@@ -1,0 +1,5 @@
+KayKit : Resource Bits 1.0 (gratuit) — Kay Lousberg (KayKit) — licence CC0 1.0 (domaine public)
+https://kaylousberg.itch.io/resource-bits
+Copie du dossier glTF du pack (fichiers .gltf + .bin + texture, chemins d'origine gardés) : minerais, lingots,
+bois, pierre, tissus, palettes, barils. Téléchargé sur itch.io le 2026-12-03 (version gratuite, 0 $).
+Les modèles utilisés sont listés dans donnees/modeles.json.

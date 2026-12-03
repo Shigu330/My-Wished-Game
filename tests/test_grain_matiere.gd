@@ -99,6 +99,36 @@ func _derouler() -> void:
 				avec_define = true
 		verifier("Un modèle sans grain garde le shader toon ordinaire", not avec_define)
 		sans.free()
+	# 5. Lave des coulées : shader animé avec les textures ambientCG (gardées dans git, pas LFS).
+	var Mine = load("res://scripts/monde/mine.gd")
+	var lave: ShaderMaterial = Mine.materiau_lave(Color(1.0, 0.38, 0.08), 7)
+	verifier("La lave des coulées est animée (shader lave, couleur et lueur ambientCG)",
+		lave != null and lave.get_shader_parameter("couleur_lave") is Texture2D and lave.get_shader_parameter("lueur_lave") is Texture2D)
+	# 6. Cristaux : la forme du pack LowPoly Crystals (fichier Git LFS : sauté sans lui).
+	var f := FileAccess.open(Mine.FORME_CRISTAL, FileAccess.READ)
+	var pointeur: bool = f == null or f.get_buffer(24).get_string_from_ascii().begins_with("version https://git-lfs")
+	if f:
+		f.close()
+	if pointeur:
+		sautes += 1
+		print("SAUTÉ  Les cristaux prennent la forme du pack LowPoly Crystals  (modèle Git LFS absent)")
+	else:
+		var forme: Mesh = Mine.forme_cristal()
+		verifier("Les cristaux prennent la forme du pack LowPoly Crystals", forme != null and forme.get_aabb().size.y > 0.0)
+	# 7. Packs ajoutés : chaque modèle du catalogue qui y puise a son fichier, et chaque dossier son SOURCES.txt.
+	var dossiers := ["res://assets/decors/ressources_kk/", "res://assets/decors/outils_kk/", "res://assets/decors/meubles_kk/",
+		"res://assets/decors/cristaux_oga/", "res://assets/textures/lave/"]
+	var sans_sources: Array = dossiers.filter(func(d): return not FileAccess.file_exists(d + "SOURCES.txt"))
+	var absents: Array = []
+	for cle in modeles:
+		var e = modeles[cle]
+		if not e is Dictionary:
+			continue
+		for fic in e.get("fichiers", []):
+			if dossiers.any(func(d): return str(fic).begins_with(d)) and not ResourceLoader.exists(str(fic)):
+				absents.append(str(fic))
+	verifier("Packs KayKit, cristaux et lave : fichiers présents et SOURCES.txt dans chaque dossier",
+		sans_sources.is_empty() and absents.is_empty(), str(sans_sources) + str(absents))
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
