@@ -30,6 +30,8 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   POST   /api/validation                    {projet, cle, statut, note, auteur}
   GET    /api/reglages                      contrôle par vision et prompts : réglages, crédits restants, modèle local
   PUT    /api/reglages                      {controle: "api|local|desactive", prompts: "api|desactive"}
+  GET    /api/trouvailles    PUT /api/trouvailles {cle: {actif, parametres}}   solutions utiles à la génération
+  POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
   POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
   GET    /api/prompts?projet=…   PUT /api/prompts?projet=…  {cle: texte, …}
@@ -137,6 +139,30 @@ def _verifier_fichier(genre, chemin):
             raise ValueError(f"image : ce fichier n'est pas une image lisible ({chemin})")
 
 
+def _refus_du_prompt(d, type_, params):
+    """Trouvailles « refuser_planche » et « refuser_arme_cape » : une demande qui demande une planche à plusieurs
+    vues, ou un humain avec une arme ou une cape, est refusée AVANT d'occuper la carte. "forcer_prompt": true passe
+    outre (noté dans la demande) ; un prompt brut voulu n'est pas regardé."""
+    from noyau import trouvailles
+    if type_ not in ("image", "modele3d", "tout_en_un") or d.get("reprendre") or d.get("brut") or params.get("image"):
+        return
+    crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else (d.get("plan") or {}).get("criteres") or {}
+    crit = dict(crit)
+    crit.setdefault("description", params.get("description", ""))
+    cat = d.get("categorie") or params.get("categorie") or ""
+    for a in tout_en_un.avis_prompt(crit, cat):
+        if a["niveau"] != "grave":
+            continue
+        cle = "refuser_planche" if "planche" in a["texte"] else "refuser_arme_cape"
+        if not trouvailles.active(cle):
+            continue
+        if d.get("forcer_prompt"):
+            params["prompt_force"] = True
+            continue
+        raise ValueError(a["texte"] + " — pour passer outre : \"forcer_prompt\": true (option --forcer-prompt), "
+                         f"ou éteindre la trouvaille « {cle} »")
+
+
 def creer_demande(d, origine_defaut="Claude", lot=None):
     """Valide et ajoute une demande (utilisé par l'API et par les onglets).
     Règle : hors de la page (Claude, lots, nuit), un prompt brut est REFUSÉ, sauf avec "brut": true (noté dans
@@ -188,6 +214,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
                 params["sujet_fr"] = str(crit.get("description") or params.get("description") or "").strip()
                 params["categorie_sujet"] = "" if type_ == "image" and not cat and not crit else (
                     cat or tout_en_un.categorie_prompt(dict(crit, description=params["sujet_fr"])))
+    _refus_du_prompt(d, type_, params)
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
     for k, conv in (("duree", float), ("hauteur", float), ("nombre", int), ("graine", int)):
@@ -835,6 +862,47 @@ def archiver_3d(req: Request, corps=Depends(corps_json)):
     if not bilan["essai"]:
         _toucher()
     return bilan
+
+
+@routeur.get("/trouvailles")
+def lire_trouvailles():
+    """Les trouvailles (solutions utiles à la génération) : état et paramètres de chacune (noyau/trouvailles.py)."""
+    from noyau import trouvailles
+    return trouvailles.lire()
+
+
+@routeur.put("/trouvailles")
+def regler_trouvailles(req: Request, corps=Depends(corps_json)):
+    """{cle: {"actif": bool, "parametres": {…}}} : allumer, éteindre, régler. {cle: null} : comme au départ."""
+    from noyau import trouvailles
+    _toucher()
+    try:
+        return trouvailles.regler(_objet(corps))
+    except ValueError as e:
+        _erreur(e)
+
+
+@routeur.post("/outils/glb")
+def outil_glb(req: Request, corps=Depends(corps_json)):
+    """Outils sur un .glb du PC, sans carte graphique : {glb, sortie, maillage_seul, sans_socle, hauteur_m}. Sans
+    aucune action : les mesures seules. Le fichier d'origine n'est jamais modifié (sortie : « …_maillage.glb »)."""
+    from noyau import glb_outils, trouvailles
+    d = _objet(corps)
+    source = str(d.get("glb") or "")
+    try:
+        _verifier_fichier("glb", source)
+        if not (d.get("maillage_seul") or d.get("sans_socle") or d.get("hauteur_m")):
+            return {"source": source, "mesures": glb_outils.mesurer(source)}
+        sortie = str(d.get("sortie") or source[:-4] + ("_maillage.glb" if d.get("maillage_seul") else "_sans_socle.glb"))
+        if os.path.abspath(sortie) == os.path.abspath(source):
+            raise ValueError("la sortie doit être un autre fichier que le modèle d'origine")
+        hauteur = float(d.get("hauteur_m") or trouvailles.parametres("maillage_seul")["hauteur_m"] or 0)
+        seuils = {k: v for k, v in trouvailles.parametres("retirer_socle").items()}
+        # Trouvaille « retirer_socle » allumée : le socle part avec chaque « maillage seul », sans le demander.
+        sans_socle = bool(d.get("sans_socle")) or (bool(d.get("maillage_seul")) and trouvailles.active("retirer_socle"))
+        return glb_outils.traiter(source, sortie, bool(d.get("maillage_seul")), sans_socle, hauteur, seuils)
+    except (ValueError, KeyError, OSError) as e:
+        _erreur(e)
 
 
 @routeur.post("/pause")

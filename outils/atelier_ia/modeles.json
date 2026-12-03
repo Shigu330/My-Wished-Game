@@ -93,17 +93,22 @@
    "forces": "Forme TripoSG habillée par SPAR3D ; ~115 s de calage sur le processeur, rendu proche de SPAR3D."
   },
   "trellis2": {
-   "nom": "TRELLIS.2",
+   "nom": "TRELLIS.2 (forme et matières détaillées)",
    "type": "modele3d",
    "moteur": "trellis2",
    "licence": "MIT",
    "venv": "venv_trellis2",
    "vram_go": null,
+   "vram_min_go": 24,
    "temps_moyen_s": null,
    "mesures": 0,
    "disponible": false,
    "recommande": false,
-   "forces": "Écarté (voir « interdits ») : ne s'installe pas et ne se lance pas."
+   "prepare": true,
+   "detourage": "fait par l'Atelier d'après le fond uni de l'image (code du dépôt) ; en secours rembg u2net (Apache 2.0), celui de la chaîne TripoSG ; jamais RMBG-2.0 (CC BY-NC, non commercial)",
+   "source": "https://huggingface.co/microsoft/TRELLIS.2-4B",
+   "licence_lue": "2026-12-03 (fiche officielle : mit pour le code et les poids, « at least 24GB », essayé sous Linux seulement ; la chaîne officielle détoure avec RMBG-2.0, non commercial : remplacé ici par un outil libre)",
+   "forces": "Préparé pour une carte de 24 Go (accord de jonathan du 03/12, à condition d'un détourage libre) : forme fine et matières complètes. L'image est détourée par l'Atelier avant d'entrer dans le moteur. Windows reste à essayer."
   },
   "partcrafter": {
    "nom": "PartCrafter (modèle déjà en parties)",
@@ -257,8 +262,6 @@
  "interdits": {
   "hunyuan3d": "choix de jonathan : licence communautaire Tencent, qui exclut l'Union européenne",
   "musicgen": "choix de jonathan : poids sous licence non commerciale (CC BY-NC)",
-  "trellis": "choix de jonathan (03/12) : écarté",
-  "trellis2": "choix de jonathan (03/12) : écarté. Le code et les poids sont sous MIT, mais sa chaîne officielle détoure avec RMBG-2.0, qui n'est pas commercial",
-  "pixal3d": "bâti sur TRELLIS.2 : écarté avec lui"
+  "trellis": "choix de jonathan (03/12) : l'ancien TRELLIS (première version) reste écarté. TRELLIS.2 est permis depuis le 03/12, avec un détourage libre"
  }
 }

@@ -51,6 +51,10 @@ _A = [
     ("archiver_3d", "ranger", "Ranger les anciens modèles 3D d'après un inventaire", "POST", "/api/archives/3d", "archiver-3d inventaire.csv --essai", {"inventaire": "…", "essai": True}),
     ("reglages_lire", "régler", "Réglages : contrôle par vision, traductions, trouvailles, crédits", "GET", "/api/reglages", "reglages", None),
     ("reglages_ecrire", "régler", "Changer un réglage", "PUT", "/api/reglages", "reglages --controle local", {"controle": "local"}),
+    ("trouvailles_lire", "régler", "Trouvailles : solutions utiles à la génération, état et paramètres", "GET", "/api/trouvailles", "trouvailles", None),
+    ("trouvailles_regler", "régler", "Allumer, éteindre ou régler une trouvaille", "PUT", "/api/trouvailles", "trouvailles --regler retirer_socle.actif=oui", {"retirer_socle": {"actif": True}}),
+    ("glb", "outils", "Mesurer un .glb, en garder le maillage seul (sans squelette), retirer un socle, fixer sa hauteur", "POST", "/api/outils/glb",
+     "glb modele.glb --maillage-seul --hauteur 1.7", {"glb": "C:\\…\\modele.glb", "maillage_seul": True, "hauteur_m": 1.7}),
     ("prompts_lire", "régler", "Modèles de prompt du projet", "GET", "/api/prompts", "prompts", None),
     ("prompts_ecrire", "régler", "Changer des modèles ou des blocs de prompt", "PUT", "/api/prompts", "prompts --mettre nouveaux_prompts.json", {"bloc:style": "…"}),
 ]

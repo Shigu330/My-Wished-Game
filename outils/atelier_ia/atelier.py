@@ -10,6 +10,11 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py actions                                         (chaque action du site, avec sa route d'API et sa commande)
   atelier.py options                                         (les listes de choix : catégories, natures, étapes, fiche…)
   atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
+  atelier.py trouvailles [--regler cle.actif=oui,cle.parametre=valeur] [--remettre cle]
+      (solutions utiles à la génération : chacune s'allume, s'éteint et se règle ; --remettre : comme au départ)
+  atelier.py glb modele.glb [--maillage-seul] [--sans-socle] [--hauteur 1.7] [--sortie autre.glb]
+      (sans option : les mesures ; --maillage-seul retire squelette, animations et poids, pour refaire le squelette
+       ailleurs à la vraie taille ; --sans-socle retire un socle plat sous les pieds ; l'original n'est jamais modifié)
   atelier.py garder <groupe> <id>                            (comparaison : garder ce résultat, les autres sont rejetés)
   atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
   atelier.py projets | atelier.py projet-nouveau "Mon projet"
@@ -283,7 +288,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -316,6 +321,28 @@ def cli(argv):
         return sortir(appel("GET", "/api/sante"), lisible)
     if cmd in ("actions", "options"):  # le catalogue des actions, les listes de choix
         return sortir(appel("GET", "/api/" + cmd), lisible)
+    if cmd == "trouvailles":  # --regler cle.actif=oui|non, --regler cle.parametre=valeur (répétable par des virgules)
+        if o.get("regler"):
+            voulu = {}
+            for morceau in str(o["regler"]).split(","):
+                chemin, _, v = morceau.partition("=")
+                cle, _, champ = chemin.strip().partition(".")
+                if not cle or not champ or not _:
+                    raise Erreur("trouvailles --regler : cle.actif=oui ou cle.parametre=valeur", 2)
+                if champ == "actif":
+                    voulu.setdefault(cle, {})["actif"] = v.strip()
+                else:
+                    voulu.setdefault(cle, {}).setdefault("parametres", {})[champ] = v.strip()
+            return sortir(appel("PUT", "/api/trouvailles", voulu), lisible)
+        if o.get("remettre"):
+            return sortir(appel("PUT", "/api/trouvailles", {str(o["remettre"]): None}), lisible)
+        return sortir(appel("GET", "/api/trouvailles"), lisible)
+    if cmd == "glb":  # mesures seules, ou --maillage-seul, --sans-socle, --hauteur 1.7 [--sortie fichier.glb]
+        fichier = os.path.abspath(_un(pos, "le fichier .glb"))
+        return sortir(appel("POST", "/api/outils/glb", {
+            "glb": fichier, "sortie": os.path.abspath(o["sortie"]) if isinstance(o.get("sortie"), str) else "",
+            "maillage_seul": bool(o.get("maillage_seul")), "sans_socle": bool(o.get("sans_socle")),
+            "hauteur_m": o.get("hauteur") if isinstance(o.get("hauteur"), str) else 0}, delai=300), lisible)
     if cmd == "appel":  # n'importe quelle route : atelier.py appel POST /api/pause --json "{\"pause\": true}"
         if len(pos) < 2 or pos[0].upper() not in ("GET", "POST", "PUT", "DELETE"):
             raise Erreur("appel : il manque la méthode (GET, POST, PUT, DELETE) et le chemin (/api/…)", 2)
@@ -380,6 +407,8 @@ def cli(argv):
                 d["criteres"] = dict(crit, description=o.get("description", ""))
             if o.get("brut"):
                 d["brut"] = True  # prompt brut voulu : noté dans l'historique
+        if o.get("forcer_prompt"):  # passer outre un refus des trouvailles (planche, arme ou cape d'un humain)
+            d["forcer_prompt"] = True
         if o.get("comparer"):
             d["comparer"] = str(o["comparer"]).split(",")
         if o.get("apercu"):  # rien n'est lancé : on montre le prompt final assemblé par l'Atelier

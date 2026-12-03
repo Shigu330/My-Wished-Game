@@ -54,13 +54,33 @@ Chaque onglet propose le choix du modèle. Le modèle **recommandé** est prés�
 
 ### Carte graphique plus puissante
 
-L'Atelier lit la mémoire de la carte au démarrage et règle son profil tout seul (`GET /api/materiel` : `profil`, `profils`). Des moteurs sont **inscrits à l'avance** dans `modeles.json` (`prepare: true`, `vram_min_go`) pour une carte plus grande : Direct3D-S2 (24 Go, forme en 1024), SkinTokens (16 Go, squelette et poids de peau), Step1X-3D (32 Go).
+L'Atelier lit la mémoire de la carte au démarrage et règle son profil tout seul (`GET /api/materiel` : `profil`, `profils`). Des moteurs sont **inscrits à l'avance** dans `modeles.json` (`prepare: true`, `vram_min_go`) pour une carte plus grande : Direct3D-S2 (24 Go, forme en 1024), TRELLIS.2 (24 Go, permis le 03/12 à condition d'un détourage libre : l'Atelier détoure l'image lui-même, jamais RMBG-2.0), SkinTokens (16 Go, squelette et poids de peau), Step1X-3D (32 Go).
 
 - Sur une carte trop petite, ils sont grisés dans le Studio et refusés avec la raison (`etat: "carte trop petite"`).
 - Sur une carte assez grande, ils passent à `préparé` : rien n'est installé ni téléchargé tant que jonathan n'a pas dit oui. `installer.ps1` ne les connaît pas.
 - `avec_une_carte_de` (dans `GET /api/materiel`) dit ce qu'une carte de 16, 24 ou 32 Go permettrait.
-- `interdits` (dans `modeles.json`) : les modèles écartés, avec la raison (Hunyuan 3D, MusicGen, TRELLIS). Le registre les refuse même installés.
+- `interdits` (dans `modeles.json`) : les modèles écartés, avec la raison (Hunyuan 3D, MusicGen, l'ancien TRELLIS). Le registre les refuse même installés.
 - Avant d'installer un moteur préparé : relire sa licence sur la page `source`, puis écrire son moteur dans `travaux/`.
+
+### Trouvailles (solutions utiles à la génération)
+
+Chaque trouvaille a son interrupteur et ses paramètres (`GET` / `PUT /api/trouvailles`, `atelier.py trouvailles`). Ce qui améliore clairement le résultat est allumé d'office ; ce qui n'a pas été vérifié sur de vrais résultats part éteint. Les réglages de ce PC sont dans `<projets>\trouvailles.json`.
+
+| Trouvaille | Au départ | Ce qu'elle fait |
+|---|---|---|
+| `refuser_planche` | allumée | refuse, avant d'occuper la carte, une demande qui décrit une planche à plusieurs vues |
+| `refuser_arme_cape` | allumée | refuse un humain décrit avec une arme, une cape ou un bouclier (`--forcer-prompt` passe outre) |
+| `maillage_seul` | allumée | `atelier.py glb modele.glb --maillage-seul [--hauteur 1.7]` : retire squelette, animations et poids, pour refaire le squelette ailleurs à la bonne taille |
+| `retirer_socle` | éteinte | retire un socle plat sous les pieds ; seuils réglables (`hauteur_max`, `largeur_min`, `part_max`) ; `--sans-socle` le fait à la demande |
+
+```
+python atelier.py trouvailles
+python atelier.py trouvailles --regler retirer_socle.actif=oui,retirer_socle.part_max=0.3
+python atelier.py trouvailles --remettre retirer_socle
+python atelier.py glb C:\…\modele.glb                      (mesures seules)
+```
+
+L'outil `.glb` n'utilise ni Blender ni la carte graphique, et n'écrit jamais sur le fichier d'origine.
 
 ## Installation sur un autre PC
 

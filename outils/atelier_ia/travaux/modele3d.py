@@ -267,7 +267,16 @@ def _forme(moteur, ref, d):
         script = os.path.join(C["local"], "lancer_trellis2.py")
         if not os.path.exists(script):
             raise RuntimeError("TRELLIS.2 n'est pas encore installé.")
-        out = lancer([python_venv("venv_trellis2"), script, ref, final], 3600)
+        # Accord de jonathan (03/12) : TRELLIS.2 seulement avec un détourage libre. L'image est donc détourée ICI,
+        # d'après son fond uni, et le script du moteur reçoit une image déjà transparente : il ne doit jamais
+        # charger RMBG-2.0 (licence non commerciale).
+        import numpy as np
+        with Image.open(ref) as im:
+            taille = im.size
+        rgb, alpha = detourage_sur_fond(ref, taille)
+        detouree = os.path.join(d, "reference_detouree.png")
+        Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8), "RGBA").save(detouree)
+        out = lancer([python_venv("venv_trellis2"), script, detouree, final, "--deja-detouree"], 3600)
         nom = "TRELLIS.2"
     else:
         raise ValueError(f"moteur 3D inconnu : {moteur}")
