@@ -635,6 +635,9 @@ func _creer_visuel(c, pos: Vector3) -> void:
 				EvolutionVisuel.marque_chaos(perso, str(c.id))
 	# Bêtes et monstres : modèle animé du catalogue (donnees/modeles.json), par « modele » ou par l'animal.
 	var nom_modele: String = c.modele if c.modele != "" else c.animal
+	# P-154, lot 2 : une forme légendaire (pouvoir de forme) a son propre modèle Meshy « <animal>_legendaire » s'il est là.
+	if c.creature and not c.pouvoir.is_empty() and c.modele == "" and Modeles.existe(c.animal + "_legendaire"):
+		nom_modele = c.animal + "_legendaire"
 	var haut_nom := float(c.gardien.get("hauteur_nom", 1.55 if c.creature else 2.15))
 	var est_bete := false
 	if perso == null and nom_modele != "":

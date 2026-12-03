@@ -68,6 +68,9 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	r["contour"] = CONTOUR
 	r["teinte"] = [LUMIERE, LUMIERE, LUMIERE]
 	r.merge(m.get("reglages", {}), true)
+	# Lot 2 : « anime »: false = modèle fixe (sans squelette) qui bouge quand même (scripts/monde/mouvement_fixe.gd).
+	if m.has("anime") and not bool(m.anime):
+		r["mouvement_fixe"] = true
 	if m.get("anime", false):
 		r["meshy_anime"] = true
 		r["animations"] = (m.get("roles", {}) as Dictionary).duplicate()

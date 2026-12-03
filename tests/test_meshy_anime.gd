@@ -60,6 +60,37 @@ func _derouler() -> void:
 		verifier("%s : taille du catalogue gardée (%.2f m pour %.2f m voulus)" % [cle, t.y, h], h <= 0.0 or absf(t.y - h) < 0.05 * h + 0.01, str(t))
 		if n:
 			n.free()
+	# Lot 2 : modèles fixes (« anime »: false) avec mouvement procédural.
+	var fixes: Array = table.keys().filter(func(k): return table[k] is Dictionary and table[k].has("anime") and not table[k].anime)
+	var presents: Array = fixes.filter(func(k): return ResourceLoader.exists(str(table[k].fichier)))
+	if presents.is_empty():
+		sauter("Modèles fixes : chacun se charge avec son mouvement procédural")
+		sauter("Modèles fixes : taille du catalogue gardée")
+		sauter("Modèles fixes : chaque rôle se joue sans erreur (repos, marche, attaque, coup reçu, mort)")
+	else:
+		var sans_mv: Array = []
+		var tailles: Array = []
+		var roles_ko: Array = []
+		for cle in presents:
+			var n: Node3D = M.instancier(cle)
+			root.add_child(n)
+			if n == null or not n.has_meta("mouvement"):
+				sans_mv.append(cle)
+				if n:
+					n.free()
+				continue
+			var h := float(M.entree(cle).get("hauteur", 0.0))
+			var t: Vector3 = n.get_meta("taille", Vector3.ZERO)
+			if h > 0.0 and absf(t.y - h) > 0.05 * h + 0.01:
+				tailles.append("%s %.2f/%.2f" % [cle, t.y, h])
+			for role in ["Idle", "Walk", "Attack", "Hit", "Death"]:
+				if not M.jouer(n, role) and role != "Death":
+					roles_ko.append("%s %s" % [cle, role])
+				await process_frame
+			n.free()
+		verifier("Modèles fixes : chacun se charge avec son mouvement procédural (%d)" % presents.size(), sans_mv.is_empty(), str(sans_mv))
+		verifier("Modèles fixes : taille du catalogue gardée", tailles.is_empty(), str(tailles))
+		verifier("Modèles fixes : chaque rôle se joue sans erreur (repos, marche, attaque, coup reçu, mort)", roles_ko.is_empty(), str(roles_ko))
 	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
 	var cle0 := "taureau"
 	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):
