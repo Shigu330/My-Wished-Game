@@ -24,6 +24,10 @@
 		"varn": {"fichier": "res://assets/meshy/pnj/varn.glb", "hauteur": 1.75}
 	},
 	"modeles": {
+		"tortue_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/tortue_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.75, "centrer": true}},
+		"blaireau_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/blaireau_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.68, "centrer": true}},
+		"pangolin_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/pangolin_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.6, "centrer": true}},
+		"ours_brun_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/ours_brun_legendaire.glb", "anime": false, "reglages": {"hauteur": 1.95, "centrer": true}},
 		"pnj_ardente": {"fichier": "res://assets/meshy/habitants/ardente.glb", "anime": true, "roles": {"Idle": "Idle", "Walk": "Walking", "Run": "Running", "Attack": "Attack", "Hit": "Hit_Reaction", "Death": "Dead"}, "a_refaire_fin": true},
 		"pnj_bastien": {"fichier": "res://assets/meshy/habitants/bastien.glb", "anime": true, "roles": {"Idle": "Idle", "Walk": "Walking", "Run": "Running", "Attack": "Attack", "Hit": "Hit_Reaction", "Death": "Dead"}, "a_refaire_fin": true},
 		"pnj_cave": {"fichier": "res://assets/meshy/habitants/cave.glb", "anime": true, "roles": {"Idle": "Idle", "Walk": "Walking", "Run": "Running", "Attack": "Attack", "Hit": "Hit_Reaction", "Death": "Dead"}, "a_refaire_fin": true},
