@@ -127,6 +127,8 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		return null
 	if e.get("meshy", false):
 		Meshy.nettoyer(modele, bool(e.get("meshy_anime", false)))
+		if e.get("retirer_socle", false):
+			Meshy.retirer_socle(modele)
 	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
 	for morceau in e.get("masquer", []):
 		var n := modele.find_child(str(morceau), true, false)

@@ -67,6 +67,9 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	r["meshy"] = true
 	r["contour"] = CONTOUR
 	r["teinte"] = [LUMIERE, LUMIERE, LUMIERE]
+	# Les personnages du catalogue (clé « pnj_… », ou « personnage »: true) perdent leur socle (retirer_socle).
+	if nom.begins_with("pnj_") or bool(m.get("personnage", false)):
+		r["retirer_socle"] = true
 	r.merge(m.get("reglages", {}), true)
 	# Lot 2 : « anime »: false = modèle fixe (sans squelette) qui bouge quand même (scripts/monde/mouvement_fixe.gd).
 	if m.has("anime") and not bool(m.anime):
@@ -105,6 +108,132 @@ static func nettoyer(racine: Node, garder_animations := false) -> void:
 	for a in racine.find_children("*", "AnimationPlayer", true, false):
 		a.get_parent().remove_child(a)
 		a.free()
+
+
+## Socle sous les pieds (03/12 : plaque vert foncé sous Mère Hulotte) : certaines générations Meshy livrent le
+## personnage debout sur une plaque plate, fondue dans le même maillage. On la reconnaît à sa surface : des faces
+## tournées vers le haut, toutes dans la tranche du bas (SOCLE_TRANCHE de la hauteur), qui couvrent plus de
+## SOCLE_AIRE × hauteur². Les semelles des pieds restent bien en dessous (0,0025 au plus sur les 29 humains Meshy
+## du 03/12, contre 0,32 pour la plaque). On retire alors toutes les faces de cette tranche : seuls les dessous
+## des semelles partent avec, et ils ne se voient pas. Rend le nombre de faces retirées.
+const SOCLE_TRANCHE := 0.012
+const SOCLE_AIRE := 0.02
+## Le calcul parcourt chaque face : on garde le résultat par maillage d'origine (les copies d'un même fichier
+## partagent leurs maillages). Valeur : le maillage sans socle, ou null s'il n'y avait pas de socle.
+static var _sans_socle := {}
+
+
+static func retirer_socle(racine: Node3D) -> int:
+	var deja := 0
+	var connus := true
+	for mi in racine.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh is ArrayMesh and not str(mi.name).begins_with("Icosphere"):
+			if not _sans_socle.has(mi.mesh.get_instance_id()):
+				connus = false
+	if connus:
+		for mi in racine.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh is ArrayMesh and not str(mi.name).begins_with("Icosphere"):
+				var r = _sans_socle[mi.mesh.get_instance_id()]
+				if r != null:
+					deja += mi.mesh.get_faces().size() / 3 - (r as ArrayMesh).get_faces().size() / 3
+					mi.mesh = r
+		return deja
+	var bas := _bas(racine)
+	if bas.is_empty():
+		return 0
+	var maillages: Array = bas.maillages
+	var limite: float = bas.limite
+	var h: float = bas.h
+	var aire: float = bas.aire
+	if aire < SOCLE_AIRE * h * h:
+		for m in maillages:
+			_sans_socle[m[0].mesh.get_instance_id()] = null
+		return 0
+	# 2) Il y a une plaque : on retire toutes les faces de la tranche du bas.
+	var retirees := 0
+	for m in maillages:
+		var mi: MeshInstance3D = m[0]
+		var t: Transform3D = m[1]
+		var ancien: ArrayMesh = mi.mesh
+		var neuf := ArrayMesh.new()
+		for s_i in ancien.get_surface_count():
+			var tab := ancien.surface_get_arrays(s_i)
+			var mat := ancien.surface_get_material(s_i)
+			if ancien.surface_get_primitive_type(s_i) == Mesh.PRIMITIVE_TRIANGLES and tab[Mesh.ARRAY_INDEX] != null:
+				var v: PackedVector3Array = tab[Mesh.ARRAY_VERTEX]
+				var ind: PackedInt32Array = tab[Mesh.ARRAY_INDEX]
+				var garde := PackedInt32Array()
+				for k in range(0, ind.size() - 2, 3):
+					if (t * v[ind[k]]).y <= limite and (t * v[ind[k + 1]]).y <= limite and (t * v[ind[k + 2]]).y <= limite:
+						retirees += 1
+						continue
+					garde.append(ind[k])
+					garde.append(ind[k + 1])
+					garde.append(ind[k + 2])
+				tab[Mesh.ARRAY_INDEX] = garde
+			neuf.add_surface_from_arrays(ancien.surface_get_primitive_type(s_i), tab, [], {}, ancien.surface_get_format(s_i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			neuf.surface_set_material(neuf.get_surface_count() - 1, mat)
+		_sans_socle[ancien.get_instance_id()] = neuf
+		mi.mesh = neuf
+	return retirees
+
+
+## Surface relative (÷ hauteur²) des faces tournées vers le haut dans la tranche du bas : 0,32 avec une plaque,
+## 0,0025 au plus pour de simples pieds (voir retirer_socle).
+static func aire_socle(racine: Node3D) -> float:
+	var bas := _bas(racine)
+	return 0.0 if bas.is_empty() else float(bas.aire) / (float(bas.h) * float(bas.h))
+
+
+static func _bas(racine: Node3D) -> Dictionary:
+	var maillages: Array = []
+	var ymin := INF
+	var ymax := -INF
+	for mi in racine.find_children("*", "MeshInstance3D", true, false):
+		if not (mi.mesh is ArrayMesh) or str(mi.name).begins_with("Icosphere"):
+			continue
+		var t := _vers_racine(racine, mi)
+		maillages.append([mi, t])
+		var b: AABB = t * mi.mesh.get_aabb()
+		ymin = minf(ymin, b.position.y)
+		ymax = maxf(ymax, b.end.y)
+	var h := ymax - ymin
+	if maillages.is_empty() or h <= 0.01:
+		return {}
+	var limite := ymin + SOCLE_TRANCHE * h
+	# 1) Surface des faces du haut dans la tranche du bas, tous maillages confondus.
+	var aire := 0.0
+	for m in maillages:
+		var mesh: ArrayMesh = m[0].mesh
+		var t: Transform3D = m[1]
+		for s_i in mesh.get_surface_count():
+			if mesh.surface_get_primitive_type(s_i) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var tab := mesh.surface_get_arrays(s_i)
+			var v: PackedVector3Array = tab[Mesh.ARRAY_VERTEX]
+			var ind: PackedInt32Array = tab[Mesh.ARRAY_INDEX] if tab[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var nb := ind.size() if not ind.is_empty() else v.size()
+			for k in range(0, nb - 2, 3):
+				var a := t * v[ind[k] if not ind.is_empty() else k]
+				var b := t * v[ind[k + 1] if not ind.is_empty() else k + 1]
+				var c := t * v[ind[k + 2] if not ind.is_empty() else k + 2]
+				if a.y > limite or b.y > limite or c.y > limite:
+					continue
+				var n := (b - a).cross(c - a)
+				# Godot : faces avant dans le sens horaire, la normale extérieure est -n.
+				if -n.normalized().y > 0.7:
+					aire += n.length() * 0.5
+	return {"maillages": maillages, "limite": limite, "h": h, "aire": aire}
+
+
+static func _vers_racine(racine: Node3D, n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var x: Node = n
+	while x != null and x != racine:
+		if x is Node3D:
+			t = (x as Node3D).transform * t
+		x = x.get_parent()
+	return t
 
 
 ## Animations communes pour un modèle Meshy humanoïde chargé par le catalogue, avec ses rôles
