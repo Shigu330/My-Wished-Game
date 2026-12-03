@@ -31,6 +31,8 @@
 		"maison_souche": {"fichier": "res://assets/meshy/decor/maison_souche.glb"},
 		"maison_pierre": {"fichier": "res://assets/meshy/decor/maison_pierre.glb"},
 		"caserne": {"fichier": "res://assets/meshy/decor/caserne.glb"},
-		"ecurie": {"fichier": "res://assets/meshy/decor/ecurie.glb"}
+		"ecurie": {"fichier": "res://assets/meshy/decor/ecurie.glb"},
+		"tente": {"fichier": "res://assets/meshy/decor/tente.glb", "reglages": {"hauteur": 2.6}},
+		"puits": {"fichier": "res://assets/meshy/decor/puits.glb"}
 	}
 }
