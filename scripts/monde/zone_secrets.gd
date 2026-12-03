@@ -89,6 +89,40 @@ func _feu_de_camp(pos: Vector3) -> void:
 ## remodelage, gravure, démontage. « condition » peut la fermer (rend un texte de refus, ou "").
 func _enclume_forge(forgeron: String, voulu: Vector3, limite: int, condition := Callable()) -> void:
 	var pos := _place_libre(voulu, 1.6)
+	# Correction 03/12 : l'enclume du catalogue (modèle Meshy sur le PC, sinon celle du pack) quand elle existe ;
+	# la boîte et le prisme ne restent qu'en repli.
+	if _poser("enclume", pos, 0.0, {}, true) == null:
+		_enclume_simple(pos)
+	_ajouter_lieu("Enclume " + de_nom(forgeron.get_slice(",", 0)), PackedStringArray(), pos, "E : forger", func():
+		if condition.is_valid():
+			var refus: String = await condition.call()
+			if refus != "":
+				await _dire(forgeron.get_slice(",", 0), [refus])
+				return
+		await load("res://scripts/systeme/forge.gd").ouvrir(self, forgeron, limite), 1.2)
+	# Le tableau de chasse de l'étage se tient près de l'enclume.
+	_tableau_chasse(_place_libre(pos + Vector3(2.6, 0.0, 0.8), 1.6))
+
+
+## « de » devant un nom, avec l'élision et la contraction du français : « de Pernelle », « d'Orin »,
+## « des Braisiers », « du Guet », « de la Forge ». (03/12 : « Enclume de Les Braisiers ».)
+static func de_nom(nom: String) -> String:
+	var n := nom.strip_edges()
+	if n.begins_with("Les ") or n.begins_with("les "):
+		return "des " + n.substr(4)
+	if n.begins_with("Le ") or n.begins_with("le "):
+		return "du " + n.substr(3)
+	if n.begins_with("La ") or n.begins_with("la "):
+		return "de la " + n.substr(3)
+	if n.begins_with("L'") or n.begins_with("l'"):
+		return "de l'" + n.substr(2)
+	if n != "" and "AEIOUYHÉÈÊÂÎÔaeiouyhéèêâîô".contains(n.substr(0, 1)):
+		return "d'" + n
+	return "de " + n
+
+
+## Repli sans modèle au catalogue : une enclume en formes simples.
+func _enclume_simple(pos: Vector3) -> void:
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	add_child(corps)
@@ -113,15 +147,6 @@ func _enclume_forge(forgeron: String, voulu: Vector3, limite: int, condition := 
 	col.shape = f
 	col.position.y = 0.45
 	corps.add_child(col)
-	_ajouter_lieu("Enclume de %s" % forgeron.get_slice(",", 0), PackedStringArray(), pos, "E : forger", func():
-		if condition.is_valid():
-			var refus: String = await condition.call()
-			if refus != "":
-				await _dire(forgeron.get_slice(",", 0), [refus])
-				return
-		await load("res://scripts/systeme/forge.gd").ouvrir(self, forgeron, limite), 1.2)
-	# Le tableau de chasse de l'étage se tient près de l'enclume.
-	_tableau_chasse(_place_libre(pos + Vector3(2.6, 0.0, 0.8), 1.6))
 
 
 # --- Chasses (donnees/chasses.json) : bêtes de chasse qui gardent les pièces de panoplie ---
