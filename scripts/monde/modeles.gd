@@ -177,6 +177,25 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	# Créature Meshy animée : s'il lui manque un rôle indispensable, on reprend l'ancien modèle (repli).
 	if e.get("meshy_anime", false):
 		var noms_m: Dictionary = racine.get_meta("noms_animations", {})
+		# Squelettes (lot « squelettes 1 ») : un clip qui dérive (l'os racine part et ne revient pas) est écarté.
+		var squelettes := modele.find_children("*", "Skeleton3D", true, false)
+		var ecartes: Array = []
+		for role in noms_m.keys():
+			# « en_place » (meshy.json) : ce clip perd son déplacement au sol avant d'être jugé (réaction au coup).
+			if role in e.get("en_place", []) and not squelettes.is_empty() and lecteur.has_animation(str(noms_m[role])):
+				var nom_clip := str(noms_m[role])
+				var a := lecteur.get_animation(nom_clip).duplicate(true)
+				Meshy.en_place(a, squelettes[0])
+				for nb in lecteur.get_animation_library_list():
+					var bib := lecteur.get_animation_library(nb)
+					if bib.has_animation(nom_clip):
+						bib.remove_animation(nom_clip)
+						bib.add_animation(nom_clip, a)
+			if squelettes.is_empty() or not Meshy.clip_valide(lecteur, str(noms_m[role]), str(role), squelettes[0]):
+				ecartes.append(role)
+				noms_m.erase(role)
+		racine.set_meta("clips_ecartes", ecartes)
+		modele.set_meta("noms_animations", noms_m)
 		var manquent: Array = (e.get("roles_requis", Meshy.ROLES_REQUIS) as Array).filter(func(r): return not noms_m.has(str(r)))
 		if lecteur == null or not manquent.is_empty():
 			push_warning("Modèle Meshy « %s » : rôles sans clip %s, l'ancien modèle reste." % [nom, str(manquent)])
@@ -193,6 +212,15 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 		jouer(racine, "Idle")
+		# Squelette Meshy sans clip d'attaque, de coup reçu ou de mort (quadrupèdes) : ces gestes restent ceux
+		# d'aujourd'hui, procéduraux (élan, recul, chute sur le flanc) ; la bête ne se fige jamais en combat.
+		if e.get("meshy_anime", false) and ["Attack", "Hit", "Death"].any(func(r): return not noms_gardes.has(r)):
+			var mg := MouvementFixe.new()
+			mg.name = "MouvementFixe"
+			mg.gestes_seuls = true
+			racine.add_child(mg)
+			mg.installer(racine)
+			racine.set_meta("mouvement", mg)
 	elif e.get("mouvement_fixe", false):
 		# Modèle Meshy fixe : mouvement procédural (respiration, rebond, élan, recul), en attendant ses animations.
 		var mv := MouvementFixe.new()
@@ -261,18 +289,22 @@ static func jouer(racine: Node, role: String, vitesse := 1.0) -> bool:
 		return false
 	if racine.has_meta("chute") and role != "Death":
 		_relever(racine)
+	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
+	var noms: Dictionary = racine.get_meta("noms_animations", {})
+	var nom := str(noms.get(role, ""))
+	var a_clip := lecteur != null and nom != "" and lecteur.has_animation(nom)
 	# Modèle fixe à mouvement procédural (P-154, lot 2) : il joue chaque rôle ; la mort reste la chute sur le flanc.
-	if racine.has_meta("mouvement"):
+	# Squelette sans le clip de ce rôle (squelettes 1) : même chose, par-dessus ses clips de repos et de marche.
+	if racine.has_meta("mouvement") and not a_clip:
 		var mv = racine.get_meta("mouvement")
 		if role == "Death":
 			mv.arreter()
 			return _chute(racine)
 		mv.jouer(role)
+		if lecteur and role in ["Idle", "Walk", "Run"] and noms.has("Idle"):
+			lecteur.play(str(noms.Idle), 0.2, vitesse)
 		return true
-	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
-	var noms: Dictionary = racine.get_meta("noms_animations", {})
-	var nom := str(noms.get(role, ""))
-	if lecteur == null or nom == "" or not lecteur.has_animation(nom):
+	if not a_clip:
 		return role == "Death" and _chute(racine)
 	lecteur.play(nom, 0.2, vitesse)
 	return true

@@ -42,6 +42,20 @@ static var desactive := false
 const ROLES_REQUIS := ["Idle", "Walk", "Attack", "Death"]
 static var incomplets := {}
 
+## Squelettes (lot « squelettes 1 », 03/12) : un clip du fichier ne joue son rôle que s'il garde le corps en place.
+## On mesure l'os racine (Hips, root…) dans le plan du sol, en part de la taille du squelette :
+## - repos, marche, course (en boucle) : retour au point de départ (« boucle_fin ») et faible écart (« boucle_max ») ;
+## - gestes (attaque, coup reçu…) : retour presque au départ (« geste_fin »), élan permis (« geste_max ») ;
+## - mort : le corps peut tomber en arrière (« mort »).
+## Un clip qui manque ou qui dérive est écarté : le rôle garde ce qu'il jouait avant (animation commune d'un
+## héros, mouvement procédural d'une bête). Sans repos valable, le modèle entier revient à son « repli ».
+const DERIVE := {"boucle_fin": 0.05, "boucle_max": 0.25, "geste_fin": 0.15, "geste_max": 0.5, "mort": 0.6}
+const ROLES_BOUCLE := ["Idle", "Walk", "Run"]
+
+## Rôle -> animations communes (UAL1) qu'un clip propre remplace sur un héros ou une apparence.
+const ROLES_COMMUNS := {"Idle": ["Idle"], "Walk": ["Walk"], "Run": ["Jog_Fwd", "Sprint"],
+	"Attack": ["Sword_Attack"], "Hit": ["Hit_Chest", "Hit_Head"], "Death": ["Death01"]}
+
 
 ## L'entrée Meshy de « cle » dans la table « table » (apparences ou modeles), ou {} si elle n'existe pas
 ## ou si son fichier manque sur cette machine.
@@ -58,7 +72,10 @@ static func entree(table: String, cle: String) -> Dictionary:
 ## Entrée du catalogue modeles.json avec le modèle Meshy à la place du fichier d'origine (si présent).
 static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	var m := entree("modeles", nom)
-	if m.is_empty() or incomplets.has(nom):
+	if not m.is_empty() and incomplets.has(nom):
+		# Squelette sans repos valable : son « repli » (la ligne d'avant, souvent le modèle fixe), sinon l'ancien modèle.
+		m = _repli(m)
+	if m.is_empty():
 		return e
 	var r := e.duplicate(true)
 	for k in CHAMPS_DU_PACK:
@@ -78,7 +95,102 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 		r["meshy_anime"] = true
 		r["animations"] = (m.get("roles", {}) as Dictionary).duplicate()
 		r["roles_requis"] = m.get("roles_requis", ROLES_REQUIS)
+		r["en_place"] = m.get("en_place", [])
 	return r
+
+
+## La ligne « repli » d'une entrée (même forme qu'une entrée), si son fichier est sur la machine ; sinon {}.
+static func _repli(m: Dictionary) -> Dictionary:
+	var r = m.get("repli", {})
+	if not r is Dictionary or not ResourceLoader.exists(str(r.get("fichier", ""))):
+		return {}
+	return r
+
+
+## Dérive de l'os racine d'un clip, en part de la taille du squelette : Vector2(écart à la fin, plus grand écart),
+## dans le plan du sol. L'os racine est le moins profond des os qui ont une piste de position.
+static func derive(anim: Animation, squelette: Skeleton3D) -> Vector2:
+	var taille := _taille_squelette(squelette)
+	var piste := -1
+	var profondeur := 1 << 20
+	for i in anim.get_track_count():
+		if anim.track_get_type(i) != Animation.TYPE_POSITION_3D or anim.track_get_key_count(i) == 0:
+			continue
+		var os := squelette.find_bone(anim.track_get_path(i).get_concatenated_subnames())
+		if os == -1:
+			continue
+		var p := 0
+		var b := os
+		while squelette.get_bone_parent(b) != -1:
+			b = squelette.get_bone_parent(b)
+			p += 1
+		if p < profondeur:
+			profondeur = p
+			piste = i
+	if piste == -1 or taille <= 0.0:
+		return Vector2.ZERO
+	var p0: Vector3 = anim.track_get_key_value(piste, 0)
+	var plus := 0.0
+	var fin := 0.0
+	for k in anim.track_get_key_count(piste):
+		var p: Vector3 = anim.track_get_key_value(piste, k)
+		fin = Vector2(p.x - p0.x, p.z - p0.z).length()
+		plus = maxf(plus, fin)
+	return Vector2(fin, plus) / taille
+
+
+## Rend un clip « sur place » : l'os racine garde sa hauteur mais plus son déplacement au sol (écart au premier
+## repère retiré). Pour un clip qui recule de lui-même (réaction au coup : 1,15 m), choisi par les données
+## (meshy.json › « en_place » : liste de rôles). Modifie l'animation donnée.
+static func en_place(anim: Animation, squelette: Skeleton3D) -> void:
+	var racine := -1
+	var profondeur := 1 << 20
+	for i in anim.get_track_count():
+		if anim.track_get_type(i) != Animation.TYPE_POSITION_3D or anim.track_get_key_count(i) == 0:
+			continue
+		var os := squelette.find_bone(anim.track_get_path(i).get_concatenated_subnames())
+		if os == -1:
+			continue
+		var p := 0
+		var b := os
+		while squelette.get_bone_parent(b) != -1:
+			b = squelette.get_bone_parent(b)
+			p += 1
+		if p < profondeur:
+			profondeur = p
+			racine = i
+	if racine == -1:
+		return
+	var p0: Vector3 = anim.track_get_key_value(racine, 0)
+	for k in anim.track_get_key_count(racine):
+		var p: Vector3 = anim.track_get_key_value(racine, k)
+		anim.track_set_key_value(racine, k, Vector3(p0.x, p.y, p0.z))
+
+
+## Taille d'un squelette au repos : la plus grande dimension de la boîte de ses os.
+static func _taille_squelette(squelette: Skeleton3D) -> float:
+	if squelette.get_bone_count() == 0:
+		return 0.0
+	var boite := AABB(squelette.get_bone_global_rest(0).origin, Vector3.ZERO)
+	for i in squelette.get_bone_count():
+		boite = boite.expand(squelette.get_bone_global_rest(i).origin)
+	return maxf(boite.size.x, maxf(boite.size.y, boite.size.z))
+
+
+## Le clip « nom » peut-il jouer le rôle « role » ? Il doit exister et ne pas dériver (voir DERIVE).
+static func clip_valide(lecteur: AnimationPlayer, nom: String, role: String, squelette: Skeleton3D) -> bool:
+	if lecteur == null or squelette == null or nom == "" or not lecteur.has_animation(nom):
+		return false
+	return clip_valide_anim(lecteur.get_animation(nom), role, squelette)
+
+
+static func clip_valide_anim(anim: Animation, role: String, squelette: Skeleton3D) -> bool:
+	var d := derive(anim, squelette)
+	if role in ROLES_BOUCLE:
+		return d.x <= DERIVE.boucle_fin and d.y <= DERIVE.boucle_max
+	if role == "Death":
+		return d.x <= DERIVE.mort and d.y <= DERIVE.mort
+	return d.x <= DERIVE.geste_fin and d.y <= DERIVE.geste_max
 
 
 ## Lot 5a (03/12) : accessoire tenu (arme, bouclier) remplacé par son modèle Meshy (donnees/meshy.json ›
