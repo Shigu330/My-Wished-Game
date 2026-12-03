@@ -53,6 +53,9 @@ porte
 cd "$ARBRE" || stop "cd $ARBRE"
 etape "révision $REVISION"
 git fetch -q origin || stop "git fetch"
+# Les réglages d'import (.import) que Godot a créés dans cette copie bloquent le checkout quand la révision
+# se met à les suivre (textures du sol, 03/12). Ils sont régénérés : on retire ceux que la révision suit.
+comm -12 <(git ls-files --others | grep '\.import$' | sort) <(git ls-tree -r --name-only "$REVISION" | grep '\.import$' | sort) | while IFS= read -r f; do rm -f -- "$f"; echo "   réglage d'import remplacé par celui du dépôt : $f"; done
 git checkout -q --detach "$REVISION" || stop "checkout $REVISION"
 git lfs pull >>"$JOURNAL" 2>&1 || stop "git lfs pull"
 echo "   $(git log --oneline -1)"
