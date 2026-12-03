@@ -27,6 +27,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,
   icone…) et les critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ;
   l'Atelier assemble le prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
+  Fiche du sujet (surtout pour un humain), une section du prompt par option : --age 24 --carrure "athletic"
+  --visage "…" --cheveux "…" --tenue "…" --matieres "…" --couleurs "…" --signes "…". --apercu rend aussi « avis » :
+  ce qui manque ou gêne (fiche incomplète, arme ou cape, planche à plusieurs vues, prompt trop long).
   atelier.py file [--projet ID] [--limite N | --tout]         (en cours, en attente, puis les 40 dernières terminées)
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
@@ -252,7 +255,9 @@ def _code(resultats):
     return 0 if all(t.get("etat") == "fini" for t in resultats) else 1
 
 
-CRITERES = ("nature", "mouvement", "taille", "element", "alignement", "etage", "description", "details", "comparer_jeu")
+CRITERES = ("nature", "mouvement", "taille", "element", "alignement", "etage", "description", "details", "comparer_jeu",
+            # la fiche du sujet (travaux/tout_en_un.py, FICHE) : une section du prompt par option
+            "age", "carrure", "visage", "cheveux", "tenue", "matieres", "couleurs", "signes")
 
 
 def _lire_json(chemin):

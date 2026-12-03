@@ -106,8 +106,12 @@ def choisir(criteres):
     sq, raison = _squelette(nature, mouvement, taille)
     etapes = ["prompt", "image", "3d"] + (["squelette"] if sq else []) + ["finition", "sons", "icone", "carte"]
     categorie = "decor" if nature in ("objet", "plante") else "creature"
+    # La fiche du sujet (visage, cheveux, tenue…), les détails des parties et l'alignement suivent le plan : sans
+    # eux, un Tout-en-un perdait tout ce que la demande précisait en dehors de la description.
+    plus = {k: str(criteres[k]).strip() for k in FICHE_CLES + ("details", "alignement")
+            if str(criteres.get(k) or "").strip()}
     return {"criteres": {"nature": nature, "mouvement": mouvement, "taille": taille, "element": element,
-                         "etage": criteres.get("etage", ""), "description": desc},
+                         "etage": criteres.get("etage", ""), "description": desc, **plus},
             "etapes": etapes, "squelette": sq, "raison_squelette": raison, "animations": bool(sq),
             "sons": _sons(nature, mouvement, element, desc, taille), "categorie": categorie,
             "hauteur": TAILLES.get(taille, ("", 1.0))[1],
@@ -219,6 +223,82 @@ def _modele_de(pr, c, cat, choisie=False):
     return modele.replace("{pose}", bloc(POSES.get(mouvement, "")) or bloc("pose_quadrupede"))
 
 
+# La FICHE d'un sujet (jonathan, 03/12 : des prompts complets et précis, sur le modèle de celui de Kael) : chaque
+# section est un critère à part, que le site, l'API et la ligne de commande acceptent. Dans le prompt, une section
+# s'écrit « face: … », « hair: … », « outfit: … » : le modèle d'image garde ainsi chaque détail à sa place.
+FICHE = (("age", "age"), ("carrure", "build"), ("visage", "face"), ("cheveux", "hair"), ("tenue", "outfit"),
+         ("matieres", "materials"), ("couleurs", "colors"), ("signes", "distinctive features"))
+FICHE_CLES = tuple(k for k, _ in FICHE)
+FICHE_NOMS = {"age": "Âge", "carrure": "Carrure", "visage": "Visage", "cheveux": "Cheveux", "tenue": "Tenue",
+              "matieres": "Matières", "couleurs": "Couleurs", "signes": "Signes distinctifs"}
+AGE_ADULTE = 18
+
+
+def age_de(c):
+    """L'âge donné dans la fiche, en années (None s'il n'y en a pas ou s'il n'est pas un nombre : « la trentaine »)."""
+    m = re.search(r"\d{1,3}", str((c or {}).get("age") or ""))
+    return int(m.group()) if m else None
+
+
+def fiche_de(c, negations=True):
+    """Les sections de la fiche prêtes pour le prompt : ["face: …", "hair: …"]. L'âge n'y est pas : il est dit avec
+    le bloc « adulte » (voir assembler). Les négations sont retirées comme dans la description."""
+    out = []
+    for cle, nom in FICHE:
+        v = str((c or {}).get(cle) or "").strip().rstrip(".")
+        if not v or cle == "age":
+            continue
+        if negations:
+            v = sans_negations(v)[0]
+        if v:
+            out.append(f"{nom}: {v}")
+    return out
+
+
+# Ce qu'un humain ne porte pas à la génération (règles de jonathan : arme sur un os, cape à part, jamais de planche).
+_ACCESSOIRES = re.compile(r"\b(épées?|epees?|sabres?|lances?|arcs?|haches?|dagues?|boucliers?|capes?|bâtons?|batons?"
+                          r"|swords?|spears?|bows?|axes?|daggers?|shields?|capes?|cloaks?|staffs?|weapons?)\b", re.I)
+_PLANCHE = re.compile(r"(planche|plusieurs vues|face,? (profil|côté|cote) et dos|turnaround|character sheet"
+                      r"|model sheet|multiple views|front,? side and back)", re.I)
+# Longueur au-delà de laquelle on prévient (réglage `prompt_mots_max`). Le sujet et la fiche sont écrits en premier :
+# si un moteur coupe la fin, il perd du style, pas le personnage. FLUX.1-schnell lit 256 jetons (environ 190 mots) ;
+# Qwen-Image lit plus long (sa réécriture officielle conseille moins de 200 mots pour la seule description).
+MOTS_MAX = 300
+
+
+def avis_prompt(c, categorie="", prompt=""):
+    """Ce qu'il faut savoir d'un prompt AVANT de le lancer (rien n'est bloqué) : fiche incomplète pour un humain,
+    arme ou cape dans la description, planche à plusieurs vues, âge d'enfant, prompt trop long. Rend une liste de
+    {niveau: "grave" | "conseil", texte}."""
+    c = c or {}
+    avis = []
+    humain = c.get("nature") == "humain" or categorie == "humain"
+    texte = " ".join(str(c.get(k) or "") for k in ("description", "details") + FICHE_CLES)
+    positif = " ".join(sans_negations(str(c.get(k) or ""))[0] for k in ("description", "details") + FICHE_CLES)
+    if _PLANCHE.search(texte):
+        avis.append({"niveau": "grave", "texte": "planche à plusieurs vues demandée : une image = UN seul personnage, "
+                                                 "vu une seule fois (la 3D prendrait chaque vue pour un corps)"})
+    if humain:
+        manque = [FICHE_NOMS[k] for k in ("visage", "cheveux", "tenue") if not str(c.get(k) or "").strip()]
+        if manque:
+            avis.append({"niveau": "conseil", "texte": "fiche incomplète : " + ", ".join(manque).lower()
+                         + " (sans eux, le modèle d'image invente)"})
+        m = _ACCESSOIRES.search(positif)
+        if m:
+            avis.append({"niveau": "grave", "texte": f"« {m.group(0)} » : un humain se génère sans arme, sans cape "
+                                                     "et sans bouclier (ils sont faits à part et accrochés en jeu)"})
+        age = age_de(c)
+        if age is not None and age < AGE_ADULTE:
+            avis.append({"niveau": "conseil", "texte": f"âge de {age} ans : les héros ont 20 à 30 ans et doivent "
+                                                       "paraître adultes"})
+    from noyau.config import C
+    mots, maxi = len((prompt or "").split()), int(C.get("prompt_mots_max") or MOTS_MAX)
+    if mots > maxi:
+        avis.append({"niveau": "conseil", "texte": f"prompt de {mots} mots : au-delà de {maxi}, la fin est mal "
+                                                   "lue (raccourcir la description ou la fiche)"})
+    return avis
+
+
 def assembler(p, c, categorie=None, traduire=False):
     """LE prompt assemblé (site, API, CLI, Claude) : description (+ précision anglaise), détails des parties, taille,
     élément, alignement, puis le modèle de la catégorie (pose, détails, style, fond et lumière, tous en blocs).
@@ -235,6 +315,8 @@ def assembler(p, c, categorie=None, traduire=False):
     taille = {"petit": "small", "moyen": "", "grand": "large", "gigantesque": "huge towering"}.get(c.get("taille"), "")
     # Les effets d'élément d'un être de pierre ou de bois ne parlent ni de fourrure ni de plumes.
     matiere = pr.get("elements_matiere") if c.get("nature") in NON_ANIMAL + ("objet",) else None
+    if c.get("nature") == "humain":  # un humain porte son élément sur sa tenue, jamais en fourrure ni en marques
+        matiere = pr.get("elements_humain") or matiere
     el = ((matiere if isinstance(matiere, dict) else {}).get(c.get("element", ""))
           or (pr.get("elements") or {}).get(c.get("element", ""))
           or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
@@ -244,10 +326,21 @@ def assembler(p, c, categorie=None, traduire=False):
     # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
     # seule une traduction déjà faite est reprise. Réglage éteint (défaut) : la description telle quelle.
     sujet = vision.sujet_anglais(desc, categorie or categorie_prompt(c), appeler=traduire)
-    corps = ", ".join(x for x in [sujet] + indices + [parties, taille, el, ali] if x)
+    fiche = fiche_de(c, C.get("prompt_negations") != "garder")
+    corps = ", ".join(x for x in [sujet] + indices + fiche + [parties, taille, el, ali] if x)
     modele = _modele_de(pr, c, categorie or categorie_prompt(c), choisie=bool(categorie))
     if "{base}" in modele:  # « eveil » : la forme éveillée garde la pose du mouvement du sujet
         modele = modele.replace("{base}", _modele_de(pr, c, categorie_prompt(c)))
+    # L'âge de la fiche remplace le bloc « adulte » du modèle (« adult in their twenties ») : « 24-year-old adult ».
+    # Un âge d'enfant retire le bloc (un enfant du hameau ne doit pas recevoir un corps d'adulte).
+    age, adulte = age_de(c), (pr.get("blocs") or {}).get("adulte", "") if isinstance(pr.get("blocs"), dict) else ""
+    if age is not None and (c.get("nature") == "humain" or categorie == "humain"):
+        dit = f"{age}-year-old adult" if age >= AGE_ADULTE else f"{age} years old"
+        if adulte and adulte in modele:
+            suite = adulte.split(",", 1)[1].strip() if "," in adulte and age >= AGE_ADULTE else ""
+            modele = modele.replace(adulte, ", ".join(x for x in (dit, suite) if x))
+        else:
+            corps += ", " + dit
     return corps + ", " + modele
 
 

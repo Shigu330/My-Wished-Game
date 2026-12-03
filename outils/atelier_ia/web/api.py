@@ -444,7 +444,12 @@ def apercu(req: Request, corps=Depends(corps_json)):
             if k in d:
                 params[k] = d[k]
         pr, neg = prompt_final(d, params, projets.charger(d.get("projet") or None))
-        return {"prompt": pr, "negatif": neg, "mots": len(pr.split())}
+        crit = dict(_objet(d.get("criteres") or {}, "criteres"))
+        crit.setdefault("description", params.get("description", ""))
+        cat = d.get("categorie") or params.get("categorie") or ""
+        # « avis » : ce qui manque ou gêne dans ce prompt (fiche incomplète, arme, planche, longueur). Rien n'est bloqué.
+        return {"prompt": pr, "negatif": neg, "mots": len(pr.split()),
+                "avis": tout_en_un.avis_prompt(crit, cat, pr) if d.get("type") in ("image", "modele3d", "tout_en_un") else []}
     except (ValueError, KeyError) as e:
         _erreur(e)
 
