@@ -28,6 +28,27 @@ func sauter(nom: String) -> void:
 	print("SAUTÉ  %s  (fichier Meshy absent : licence privée, seulement sur le PC)" % nom)
 
 
+## Hauteur d'un personnage dans le monde : la tête (os « Head », plus un peu pour le crâne) s'il a un
+## squelette humanoïde, sinon la boîte de ses maillages. Le pied est au sol (y = 0).
+func _hauteur_en_jeu(p: Node3D) -> float:
+	for s in p.find_children("*", "Skeleton3D", true, false):
+		var sk := s as Skeleton3D
+		var tete := sk.find_bone("Head")
+		if tete >= 0:
+			var y := (sk.global_transform * sk.get_bone_global_pose(tete)).origin.y - p.global_position.y
+			return y / 0.88
+	var b := AABB()
+	var premier := true
+	for mi in p.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var a: AABB = m.global_transform * m.get_aabb()
+		b = a if premier else b.merge(a)
+		premier = false
+	return b.end.y - p.global_position.y
+
+
 func _initialize() -> void:
 	var P = load("res://scripts/systeme/partie.gd")
 	P.sans_sauvegarde = true
@@ -114,6 +135,40 @@ func _derouler() -> void:
 		verifier("Habitants animés : squelette humanoïde commun (GeneralSkeleton)", not squel.is_empty())
 		if h:
 			h.free()
+	# Correction 03/12 (héros géants dans l'export du lot 3) : chaque apparence Meshy (héros, soldats) est bien
+	# importée (squelette renommé par sa table d'os) et, créée comme dans le jeu puis animée, garde sa hauteur.
+	var avec_fichier: Array = app.keys().filter(func(k): return app[k] is Dictionary and ResourceLoader.exists(str(app[k].get("fichier", ""))))
+	if avec_fichier.is_empty():
+		sauter("Apparences Meshy : chaque fichier est importé avec sa table d'os")
+		sauter("Apparences Meshy : hauteur voulue gardée en jeu, animation jouée")
+	else:
+		var mal_importes: Array = []
+		var hauteurs: Array = []
+		for k in avec_fichier:
+			var sc := load(str(app[k].fichier)) as PackedScene
+			var brut: Node = sc.instantiate() if sc else null
+			if brut == null or not Pers.meshy_importe(brut):
+				mal_importes.append(k)
+			if brut:
+				brut.free()
+			var p: Node3D = Pers.creer(k)
+			if p == null:
+				hauteurs.append("%s : rien" % k)
+				continue
+			root.add_child(p)
+			var lect: AnimationPlayer = p.get_meta("animations") if p.has_meta("animations") else null
+			if lect and lect.has_animation("Idle"):
+				lect.play("Idle")
+			for _i in 6:
+				await process_frame
+			var voulue := float(app[k].get("hauteur", 0.0))
+			var mesuree := _hauteur_en_jeu(p)
+			if voulue > 0.0 and (mesuree < voulue * 0.8 or mesuree > voulue * 1.1):
+				hauteurs.append("%s %.2f m pour %.2f m (échelle %.2f)" % [k, mesuree, voulue, p.scale.x])
+			p.free()
+		verifier("Apparences Meshy : chaque fichier est importé avec sa table d'os (%d)" % avec_fichier.size(), mal_importes.is_empty(),
+			"réglages du .glb.import perdus : " + str(mal_importes))
+		verifier("Apparences Meshy : hauteur voulue gardée en jeu, animation jouée (%d)" % avec_fichier.size(), hauteurs.is_empty(), str(hauteurs))
 	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
 	var cle0 := "taureau"
 	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):
