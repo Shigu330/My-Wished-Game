@@ -6,8 +6,8 @@
 			"personnalisable": ["cheveux", "yeux", "haut", "bas", "chaussures", "casque"],
 			"couleur": "#9C7A4E",
 			"accessoires": [
-				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0], "role": "main_gauche"},
-				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.1, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0], "partie_de": "Bouclier rond", "role": "main_gauche"},
+				{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0], "repos_meshy": {"os": "UpperChest", "position": [0.0, -0.12, -0.15], "rotation": [-90, 0, 0], "marge_dos": 0.035, "rayon_dos": 0.25}, "role": "main_gauche"},
+				{"nom": "Emblème Terre", "os": "LeftLowerArm", "forme": {"cone": [0.1, 0.05]}, "couleur": "#C49A6C", "position": [0.14, 0.12, 0.0], "partie_de": "Bouclier rond", "repos_meshy": {"os": "UpperChest", "position": [0.0, -0.12, -0.15], "rotation": [-90, 0, 0], "marge_dos": 0.07, "rayon_dos": 0.25}, "role": "main_gauche"},
 				{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/axe_A.gltf", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}, "role": "arme"},
 				{"nom": "Fer de la hachette", "os": "RightHand", "forme": {"boite": [0.02, 0.12, 0.1]}, "couleur": "#8E8A84", "position": [-0.05, 0.05, 0.4], "partie_de": "Hachette", "repos": {"os": "Hips", "position": [0.19, 0.06, -0.08], "rotation": [100, 0, 0]}, "role": "arme"},
 				{"nom": "Éclat d'Appel", "os": "UpperChest", "forme": {"cone": [0.022, 0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.06, 0.12], "rotation": [180, 0, 0]}
@@ -146,8 +146,8 @@
 	"equipement_visible": {
 		"_info": "Équipement visible des Appelés : selon la famille de l'arme, de la main gauche et le poids du casque portés, ces accessoires remplacent ceux marqués « role » (arme, main_gauche) dans l'apparence. Même format que les accessoires.",
 		"arme_epee": [
-			{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0]}},
-			{"nom": "Garde de l'épée", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0]}, "partie_de": "Épée"}
+			{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.045, 0.75]}, "couleur": "#C9C6C0", "position": [-0.26, 0.13, 0.28], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [0.0, -0.05, -0.17], "rotation": [56, 90, 0], "marge_dos": 0.09}},
+			{"nom": "Garde de l'épée", "os": "RightHand", "forme": {"boite": [0.03, 0.13, 0.03]}, "couleur": "#C9A961", "position": [-0.03, 0.01, 0.03], "rotation": [-19, -42, 0], "repos": {"os": "UpperChest", "position": [-0.2, 0.25, -0.17], "rotation": [56, 90, 0], "marge_dos": 0.09}, "partie_de": "Épée"}
 		],
 		"arme_hache": [
 			{"nom": "Hachette", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/axe_A.gltf", "forme": {"boite": [0.035, 0.035, 0.55]}, "couleur": "#7A5A3A", "position": [-0.05, 0.0, 0.18], "repos": {"os": "Hips", "position": [0.19, -0.12, -0.04], "rotation": [100, 0, 0]}},
@@ -178,7 +178,7 @@
 			{"nom": "Focus", "os": "RightHand", "forme": {"sphere": [0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [-0.04, 0.06, 0.06]}
 		],
 		"main_gauche_bouclier": [
-			{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0]}
+			{"nom": "Bouclier rond", "objet_rotation": [180, 0, 0], "os": "LeftLowerArm", "objet": "res://assets/accessoires/bouclier_rond.glb", "forme": {"cylindre": [0.3, 0.04]}, "couleur": "#7A5A3A", "position": [0.14, 0.09, 0.0], "rotation": [0, 0, 0], "repos_meshy": {"os": "UpperChest", "position": [0.0, -0.12, -0.15], "rotation": [-90, 0, 0], "marge_dos": 0.035, "rayon_dos": 0.25}}
 		],
 		"main_gauche_focus": [
 			{"nom": "Focus", "os": "LeftHand", "forme": {"sphere": [0.06]}, "couleur": "#9FE3E0", "brille": true, "position": [0.04, 0.06, 0.06]},
