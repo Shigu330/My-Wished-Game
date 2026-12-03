@@ -165,10 +165,11 @@
 		},
 		"forges": {
 			"nom": "Apprenti des forges",
+			"_doc_pos": "Près du bois des forges, qu'il porte aux foyers (03/12 : il était à 0,5 m du Forgeron, les deux dans le même corps).",
 			"pos": [
-				5.0,
+				1.4,
 				0,
-				7.0
+				-1.2
 			],
 			"modele": "pnj_forgeron",
 			"variantes": [

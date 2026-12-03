@@ -262,10 +262,17 @@ func _ajouter_roche(pos: Vector3, rayon: float, mat: Material) -> void:
 
 ## Pose un modèle du catalogue (donnees/modeles.json) à « pos », tourné de « angle » (radians).
 ## « solide » : on ne passe pas au travers. Rend le nœud, ou null si le modèle manque.
+## Dans un lieu qui a des règles de disposition (donnees/disposition.json), l'objet tourne et change un peu de taille
+## (règle 10, sans grille) ; « fixe » dans les réglages l'en dispense.
 func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := false) -> Node3D:
 	var modele := Modeles.instancier(nom, hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0))), reglages)
 	if modele == null:
 		return null
+	var v := Disposition.variation(self, nom, pos, bool(reglages.get("batiment", false)), reglages)
+	angle += v.x
+	if not is_equal_approx(v.y, 1.0):
+		modele.scale *= v.y
+		modele.set_meta("taille", (modele.get_meta("taille") as Vector3) * v.y)
 	var t: Vector3 = modele.get_meta("taille")
 	var noeud: Node3D = modele
 	if solide or bool(Modeles.entree(nom).get("estompable", false)):
@@ -286,12 +293,13 @@ func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := f
 	noeud.position = pos
 	noeud.rotation.y = angle
 	add_child(noeud)
+	emprises.append({"pos": pos, "rayon": maxf(t.x, t.z) * 0.5, "nom": nom, "noeud": noeud, "solide": solide})
 	return noeud
 
 
 ## Un bâtiment du catalogue : solide, estompable, marqué sur la carte.
 func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages := {}) -> Node3D:
-	var n := _poser(nom, pos, angle, reglages, true)
+	var n := _poser(nom, pos, angle, reglages.merged({"batiment": true}), true)
 	if n:
 		# La caméra ne passe pas dedans : elle avance devant (on verrait l'intérieur des murs).
 		n.set_meta("bloque_camera", true)
@@ -300,6 +308,8 @@ func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages
 		var dx := absf((r * Vector3(t.x, 0, 0)).x) + absf((r * Vector3(0, 0, t.z)).x)
 		var dz := absf((r * Vector3(t.x, 0, 0)).z) + absf((r * Vector3(0, 0, t.z)).z)
 		_marquer_bati(pos, Vector2(dx, dz), couleur)
+		# L'avant d'un bâtiment du catalogue regarde +Z une fois tourné de « angle » (la porte).
+		portes.append({"pos": pos, "avant": r * Vector3.BACK, "profondeur": t.z, "modele": nom})
 	return n
 
 

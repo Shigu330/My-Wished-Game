@@ -15,6 +15,7 @@ func _ready() -> void:
 		_creer_sol()
 		var t1 := Time.get_ticks_usec()
 		_construire_decor()
+		Disposition.appliquer(self)
 		_chasses_zone()
 		var t_relief := Time.get_ticks_usec()
 		# Le relief sculpté (donnees/relief.json) pose ensuite tout ce décor sur le sol.
@@ -45,6 +46,7 @@ func _ready() -> void:
 	_ajouter_bordures()
 	add_child(BoiteDialogue.new())
 	_construire_decor()
+	Disposition.appliquer(self)
 	_chasses_zone()
 	Relief.appliquer(self)
 	Vie.peupler(self, hash(scene_file_path))
