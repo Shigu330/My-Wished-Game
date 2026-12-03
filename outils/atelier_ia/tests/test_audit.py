@@ -171,7 +171,7 @@ def test_format_inconnu_et_comparaison_pas_finie(atelier_neuf):
     except Refus as r:
         assert r.code == 400 and "format inconnu" in r.detail and "paysage" in r.detail
     # « Garder celui-ci » dans une comparaison : seulement un résultat fini (qu'on a pu voir).
-    r = s.demander("image", attendre=False, **PAGE, comparer=["qwen_precis", "zimage"], params={"description": "un seau"})
+    r = s.demander("image", attendre=False, **PAGE, comparer=["qwen_precis", "qwen_normal"], params={"description": "un seau"})
     try:
         s.clic(f"/api/comparaisons/{r['comparaison']}/garder", {"id": r["ids"][1]})
         raise AssertionError("on ne garde pas un résultat pas encore fini")

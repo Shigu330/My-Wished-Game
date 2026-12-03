@@ -88,6 +88,9 @@ SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux q
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
 SYMETRIE_MIN = 0.75      # (0,90 avant le 02/12 : le loup, 0,85, perdait son miroir) part de la surface qui retombe sur le modèle une fois passée dans le miroir
+# Le miroir sert dès 0,75, mais un modèle n'a la même silhouette de face et de dos qu'au-dessus de 0,90 : en dessous,
+# une vue donnée pour le dos qui se cale aussi bien devant reste écartée (« vue de l'avant », chouette du PC).
+SYMETRIE_SILHOUETTE = 0.90
 MOITIE_LOIN_ANGLE = 20.0  # image à au moins tant de degrés de l'avant : un point éloigné peut prendre son jumeau
 JUMEAU_ECART = 0.08       # … s'il en diffère de plus que cela (couleurs de 0 à 1), pleinement au double
 # --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
@@ -941,7 +944,7 @@ try:
         fiche.update(silhouette=round(float(v_iou), 3), lacet=round(math.degrees(v_lc - lacet) % 360, 1),
                      tangage=round(math.degrees(v_tg), 1), part_connue=round(part_connue, 3),
                      ecart_connu=round(e_connu, 3))
-        if derriere and not symetrique and iou_devant > v_iou - MARGE_DEVANT:
+        if derriere and part_sym < SYMETRIE_SILHOUETTE and iou_devant > v_iou - MARGE_DEVANT:
             fiche["ecartee"] = ("elle se cale aussi bien devant le modèle que derrière "
                                 f"({iou_devant:.2f} devant, {v_iou:.2f} derrière) : rien ne dit que c'est une vue de dos")
         elif v_iou < IOU_VUE_DOS:

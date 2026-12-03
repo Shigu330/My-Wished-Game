@@ -186,12 +186,12 @@ def test_tout_en_un_objet_sans_squelette(atelier):
 
 # ------------------------------------------------------------------ Comparer plusieurs modèles
 def test_comparaison_de_modeles(atelier):
-    r = atelier.demander("image", attendre=False, **PAGE, comparer=["qwen_precis", "zimage"],
+    r = atelier.demander("image", attendre=False, **PAGE, comparer=["qwen_precis", "qwen_normal"],
                          params={"description": "une lanterne", "graine": 5})
     ts = [atelier.attendre(i) for i in r["ids"]]
-    assert [t["modele"] for t in ts] == ["qwen_precis", "zimage"] and all(t["etat"] == "fini" for t in ts)
+    assert [t["modele"] for t in ts] == ["qwen_precis", "qwen_normal"] and all(t["etat"] == "fini" for t in ts)
     cote = atelier.appel("GET", f"/api/comparaisons/{r['comparaison']}")
-    assert [t["nom_modele"] for t in cote] == ["Qwen-Image Lightning (précis)", "Z-Image-Turbo (rapide)"]
+    assert [t["nom_modele"] for t in cote] == ["Qwen-Image Lightning (précis)", "Qwen-Image (normal, 30 étapes)"]
     page = atelier.page(r["page"])
     assert page.count("Garder celui-ci") == 2 and "une lanterne" in page
     atelier.clic(f"/api/comparaisons/{r['comparaison']}/garder", {"id": ts[1]["id"]})
