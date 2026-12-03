@@ -89,7 +89,8 @@ func _dechainer(c) -> void:
 	_secouer(c)
 	historique.append({"acteur": combattants.find(c), "competence": str(ch.id), "cible": -1, "charge": true})
 	var camp := "ennemis" if c.camp == "heros" else "heros"
-	# P-151 : le coup chargé respecte la portée (un corps à corps ne passe pas la rangée avant) et la règle du gardien
+	# P-151 : le coup chargé frappe toute l'équipe si sa portée le dit (ia.json › charge › toute_equipe, vrai par défaut :
+	# c'est ce que l'annonce promet) ; sinon il garde la portée de sa compétence. La règle du gardien passe avant
 	# (le Molosse ne frappe qu'une rangée : l'avant enchaîné, l'arrière d'abord une fois libre).
 	var visees: Array = combattants.filter(func(y): return y.camp == camp and y.vivant())
 	var rang_vise := str(regles_gardien(c).get("cible_rangee", regles_gardien(c).get("cible_priorite", "avant")))
@@ -98,7 +99,8 @@ func _dechainer(c) -> void:
 		if y.rangee == rang_vise:
 			repere = y
 			break
-	visees = zone_permise(c, comp, visees, repere if repere != null else (visees[0] if not visees.is_empty() else null))
+	if not IA.reglage_charge(c).get("toute_equipe", true) or regles_gardien(c).get("zone_une_rangee", false):
+		visees = zone_permise(c, comp, visees, repere if repere != null else (visees[0] if not visees.is_empty() else null))
 	for x in visees:
 		if x.vivant() and c.vivant():
 			await _executer(c, str(ch.id), x, float(ch.mult), "chargé")

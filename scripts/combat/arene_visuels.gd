@@ -439,20 +439,33 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 		for c in par_rangee[rangee]:
 			_creer_visuel(c, Vector3(cote * 2.0, 0.0, 0.0))
 			tailles[c] = emprise(c.noeud)
+	var places := _positions_rangees(par_rangee, tailles, cote)
+	for c in places:
+		if c.noeud:
+			(c.noeud as Node3D).position = places[c]
+
+
+## Places d'un camp rangée par rangée (P-148), selon la taille réelle des corps : la rangée avant à 2 m du centre,
+## la rangée arrière derrière elle selon la profondeur des corps ; le long d'une rangée, au moins 2,4 m d'un centre à
+## l'autre, plus si les corps sont larges ou hauts. Rend {combattant: position}. Sert au début du combat et quand un
+## combattant change de rangée (P-151), pour que la formation reste nette.
+func _positions_rangees(par_rangee: Dictionary, tailles: Dictionary, cote: float) -> Dictionary:
+	var places := {}
 	var x_avant := cote * 2.0
 	var prof_avant := 0.0
-	for c in par_rangee.avant:
+	for c in par_rangee.get("avant", []):
 		prof_avant = maxf(prof_avant, tailles[c].size.x / 2.0)
 	var prof_arriere := 0.0
-	for c in par_rangee.arriere:
+	for c in par_rangee.get("arriere", []):
 		prof_arriere = maxf(prof_arriere, tailles[c].size.x / 2.0)
 	var x_arriere := cote * maxf(4.0, 2.0 + prof_avant + prof_arriere + ECART_CORPS)
 	for rangee in par_rangee:
 		var groupe: Array = par_rangee[rangee]
+		if groupe.is_empty():
+			continue
 		var x := x_avant if rangee == "avant" else x_arriere
 		# Largeurs le long de la rangée : au moins 2,4 m d'un centre à l'autre, plus si les corps sont larges.
 		var pas: Array = []
-		var total := 0.0
 		for i in groupe.size():
 			var largeur: float = (tailles[groupe[i]] as AABB).size.z
 			pas.append(largeur)
@@ -463,11 +476,22 @@ func _placer_camp(liste: Array, camp: String, cote: float) -> void:
 			var haut_devant: float = (tailles[groupe[i]] as AABB).size.y
 			var d := maxf(maxf(2.4, (float(pas[i - 1]) + float(pas[i])) / 2.0 + ECART_CORPS), HAUTEUR_VERS_ECART * haut_devant)
 			centres.append(float(centres[i - 1]) + d)
-		total = float(centres[-1]) if not centres.is_empty() else 0.0
+		var total := float(centres[-1])
 		for i in groupe.size():
-			var n: Node3D = groupe[i].noeud
-			if n:
-				n.position = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
+			places[groupe[i]] = Vector3(x, 0.0, float(centres[i]) - total / 2.0)
+	return places
+
+
+## P-151 : nouvelles places de tout un camp (debout, visibles), rangée par rangée, dans l'ordre où ils sont à l'écran.
+func disposition_camp(camp: String) -> Dictionary:
+	var par_rangee := {"avant": [], "arriere": []}
+	var tailles := {}
+	var corps: Array = combattants.filter(func(x): return x.camp == camp and x.vivant() and x.noeud != null and (x.noeud as Node3D).visible)
+	corps.sort_custom(func(a, b): return (a.noeud as Node3D).position.z < (b.noeud as Node3D).position.z)
+	for c in corps:
+		par_rangee["avant" if c.rangee == "avant" else "arriere"].append(c)
+		tailles[c] = emprise(c.noeud)
+	return _positions_rangees(par_rangee, tailles, 1.0 if camp == "heros" else -1.0)
 
 
 ## Cadrage (P-148, suite) : la caméra du combat recule (dans son axe) et se centre sur les combattants jusqu'à

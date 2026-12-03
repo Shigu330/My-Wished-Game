@@ -62,6 +62,15 @@ func _derouler() -> void:
 	var ennemis: Array = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant())
 	if ennemis.size() >= 2 and not ennemis.any(func(x): return x.rangee == "arriere"):
 		await arene._changer_rangee(ennemis[-1], "arriere")
+	# 0. Placement des deux camps : la rangée avant devant, la rangée arrière derrière.
+	for x in arene.combattants:
+		print("RANGEE %s (%s) : %s, x = %.1f" % [x.nom, x.camp, x.rangee, (x.noeud as Node3D).position.x if x.noeud else 0.0])
+	await _capturer("placement_debut.png")
+	# 0 bis. Infobulle d'une attaque au corps à corps : « Atteint : … ».
+	arene._montrer_fiche(arene._fiche_competence(h, arene._comp_de(h, "attaque")) + "\n\n" + arene._fiche_combattant(h))
+	arene._fiche_panneau.visible = true
+	await _capturer("infobulle_atteint.png")
+	arene._fiche_panneau.visible = false
 	# 1. Choix de cible d'un coup au corps à corps : l'arrière grisé, avec la raison.
 	arene._menu_cibles(h, "attaque")
 	await process_frame
@@ -80,11 +89,32 @@ func _derouler() -> void:
 	arene._fiche_panneau.visible = true
 	await _capturer("infobulle_changer_rangee.png")
 	arene._fiche_panneau.visible = false
-	# 3. Le héros marche jusqu'à la rangée arrière.
-	arene.soumettre_action(arene._action(h, "changer_rangee", h))
+	# 3. La touche « Changer de rangée » (G par défaut) : le héros marche jusqu'à la rangée arrière.
+	var ev := InputEventAction.new()
+	ev.action = "changer_rangee"
+	ev.pressed = true
+	Input.parse_input_event(ev)
 	await create_timer(0.3).timeout
 	await _capturer("changer_rangee_pendant.png")
 	await create_timer(1.2).timeout
 	await _capturer("changer_rangee_apres.png")
+	print("RANGEE après la touche : %s en %s" % [h.nom, h.rangee])
+	# 4. Son tour suivant : R (répéter le tour) rejoue « vers l'arrière » ; il y est déjà, l'ordre n'est plus possible.
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 30000:
+		await process_frame
+		var c = arene._c_au_menu
+		if c == h:
+			break
+		if c != null and c != h:
+			arene.soumettre_action(arene._action_auto(c))
+	if arene._c_au_menu == h:
+		var r := InputEventAction.new()
+		r.action = "repeter_tour"
+		r.pressed = true
+		Input.parse_input_event(r)
+		await create_timer(0.6).timeout
+		print("JOURNAL après R : " + " | ".join(arene._lignes_journal.slice(maxi(0, arene._lignes_journal.size() - 3))))
+		await _capturer("repeter_apres_rangee.png")
 	print("FIN : " + sortie)
 	quit()

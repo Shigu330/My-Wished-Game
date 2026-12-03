@@ -41,6 +41,8 @@
 	"par_defaut": {"sauvage": "bete", "invocation": "bete", "gardien": "gardien", "allie": "soldat", "autre": "soldat"},
 	"charge": {
 		"_info": "Coups chargés des gardiens (inspirés des verrous de Sea of Stars). Tous les « tous_les » tours, le gardien passe son tour à charger son coup le plus fort ; au tour suivant il frappe toute l'équipe, puissance × mult. Pendant la charge, des dégâts de l'élément qui lui fait le plus mal, à hauteur de « part » de ses PV max, brisent la charge : le gardien est sonné et perd son tour. Un gardien peut changer tout cela dans combattants.json › gardien › charge (ou « charge »: false pour ne jamais charger).",
+		"toute_equipe": true,
+		"_toute_equipe": "P-151 : portée du coup chargé. Vrai : il frappe toute l'équipe, rangée arrière comprise (c'est ce que l'annonce dit). Faux : il garde la portée de sa compétence (un corps à corps ne passe pas la rangée avant). La règle « zone_une_rangee » d'un gardien (le Molosse) passe avant.",
 		"tous_les": 4,
 		"premier": 3,
 		"mult": 1.6,

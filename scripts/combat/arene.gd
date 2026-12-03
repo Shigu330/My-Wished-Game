@@ -228,13 +228,11 @@ func _changer_rangee(c, vers: String) -> void:
 	_ecrire("%s passe en %s." % [c.nom, texte])
 	_bulle(c, "Rangée avant" if vers == "avant" else "Rangée arrière", C_ALLIE if c.camp == "heros" else C_ENNEMI, 1.0)
 	if c.noeud:
-		var cote := 1.0 if c.camp == "heros" else -1.0
-		var n: Node3D = c.noeud
-		var depart: Vector3 = n.position
-		var visee := Vector3(cote * (2.0 if vers == "avant" else 4.4), 0.0, depart.z)
-		var arrivee := place_libre(n, c.camp, visee, vers)
-		var t := create_tween()
-		t.tween_property(n, "position", arrivee, 0.55).set_trans(Tween.TRANS_SINE)
+		# Tout le camp se range de nouveau, rangée par rangée (comme au début du combat) : la formation reste nette.
+		var places := disposition_camp(c.camp)
+		var t := create_tween().set_parallel(true)
+		for x in places:
+			t.tween_property(x.noeud, "position", places[x], 0.55).set_trans(Tween.TRANS_SINE)
 		await t.finished
 		if _camera != null:
 			cadrer_camera()
