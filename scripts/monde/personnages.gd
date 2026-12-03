@@ -112,7 +112,7 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	var accessoires := accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros)
 	if not meshy.is_empty():
 		accessoires = accessoires_meshy(accessoires)
-	ajouter_accessoires(racine, accessoires, au_repos)
+	ajouter_accessoires(racine, accessoires, au_repos, not meshy.is_empty())
 	# La teinture de l'onglet Apparence ne vaut que pour les matériaux des VRM : un modèle Meshy
 	# garde ses couleurs (le choix reste enregistré et reviendra avec le VRM).
 	if id_heros != "" and meshy.is_empty():
@@ -415,7 +415,10 @@ static func brancher_animations(racine: Node) -> AnimationPlayer:
 
 ## Accroche chaque accessoire à son os. Sa place est donnée dans l'espace du personnage
 ## au repos ; on la convertit dans l'espace de l'os pour qu'il suive ensuite l'animation.
-static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false) -> void:
+## dos_mesure (corps Meshy, dont la carrure change d'un modèle à l'autre) : un objet rangé dans le dos
+## (os du buste, position vers l'arrière) est posé contre le dos mesuré sur le maillage, à « marge_dos »
+## mètres de la surface, au lieu de la profondeur réglée pour les VRM.
+static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false, dos_mesure := false) -> void:
 	var squelette := _squelette(racine)
 	if squelette == null:
 		return
@@ -428,10 +431,13 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false)
 		n = n.get_parent()
 	var attaches := {}
 	var objets_charges: Array[String] = []
+	var points_corps = null
 	for acc in liste:
-		if au_repos and acc.get("repos") is Dictionary:
+		# « repos_meshy » : place de rangement propre aux corps Meshy (en A, sans réglage à la main), prioritaire.
+		var cle_repos := "repos_meshy" if dos_mesure and acc.get("repos_meshy") is Dictionary else "repos"
+		if au_repos and acc.get(cle_repos) is Dictionary:
 			acc = acc.duplicate()
-			acc.merge(acc.repos, true)
+			acc.merge(acc[cle_repos], true)
 		var os: String = str(acc.get("os", "Hips"))
 		var idx := squelette.find_bone(os)
 		if idx == -1:
@@ -457,6 +463,12 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false)
 		var base := Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2])))
 		base = base.scaled(Vector3(e[0], e[1], e[2])) if e is Array else base.scaled(Vector3.ONE * float(e))
 		var voulu := Transform3D(base, repos.origin + Vector3(p[0], p[1], p[2]))
+		if dos_mesure and os in OS_DOS and float(p[2]) < -0.05:
+			if points_corps == null:
+				points_corps = _points_corps(racine)
+			var dos = surface_dos(points_corps, voulu.origin, float(acc.get("rayon_dos", 0.12)))
+			if dos != null:
+				voulu.origin.z = float(dos) - float(acc.get("marge_dos", 0.04))
 		if str(acc.get("prise", "")) == "poing":
 			var t = _prise_poing(squelette, vers_racine, os, float(acc.get("le_long", 0.0)), float(acc.get("inclinaison", 45.0)))
 			if t != null:
@@ -466,6 +478,40 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false)
 				_ajouter_pose_prise(squelette, os, (repos.basis.inverse() * axe_racine).normalized())
 		objet.transform = repos.affine_inverse() * voulu
 		attaches[os].add_child(objet)
+
+
+## Os du buste où l'on range un objet dans le dos.
+const OS_DOS := ["Spine", "Chest", "UpperChest"]
+
+
+## Sommets du corps (tous les maillages du modèle), dans l'espace de la racine au repos.
+static func _points_corps(racine: Node3D) -> PackedVector3Array:
+	var r := PackedVector3Array()
+	for m in racine.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := Transform3D()
+		var n: Node = mi
+		while n != null and n != racine:
+			if n is Node3D:
+				t = (n as Node3D).transform * t
+			n = n.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			for v in a[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+				r.append(t * v)
+	return r
+
+
+## Surface du dos (le z le plus en arrière, le modèle regarde vers +Z) derrière le point voulu : sommets
+## proches de son axe vertical (± rayon en hauteur, ± 12 cm de côté). null si aucun sommet n'y est.
+static func surface_dos(points: PackedVector3Array, centre: Vector3, rayon: float):
+	var dos = null
+	for v in points:
+		if absf(v.y - centre.y) <= rayon and absf(v.x - centre.x) <= 0.12:
+			dos = v.z if dos == null else minf(dos, v.z)
+	return dos
 
 
 ## Pose de prise (avant-bras relevé) sur le bras qui tient un objet « poing », une seule fois par bras.
