@@ -84,6 +84,12 @@ L'outil `.glb` n'utilise ni Blender ni la carte graphique, et n'écrit jamais su
 
 ## Installation sur un autre PC
 
+**Le plus simple : l'installeur complet.** Double-clic sur `AtelierIA_Installeur.exe` (fabriqué par `installation\fabriquer_installeur.ps1`, rangé à la racine du OneDrive), ou sur `installation\INSTALLER.cmd` si le dossier de l'Atelier est déjà là. Il choisit le dossier (`C:\AtelierIA` pour l'exe), regarde la carte et le disque, propose d'installer ce qui manque (Python 3.12, Git, Blender, outils de compilation, CUDA) par winget, demande l'accord une seule fois, demande le jeton Hugging Face sans l'afficher, puis lance `installer.ps1` étape par étape, démarre l'Atelier et ouvre le Studio. Une étape ratée n'arrête pas les autres ; relancer reprend ce qui manque. `-Essai` dit tout ce qu'il ferait sans rien toucher. Les moteurs préparés pour une carte plus grande ne sont jamais installés par lui.
+
+L'exe n'est pas signé : au premier lancement, Windows peut demander « Informations complémentaires » puis « Exécuter quand même ». L'archive `AtelierIA_Installeur.zip`, faite en même temps, sert de secours.
+
+À la main, étape par étape :
+
 1. Copier ce dossier dans `<local>\atelier`, et régler les chemins dans `config.json`.
 2. Vérifier les prérequis : `powershell -ExecutionPolicy Bypass -File installation\installer.ps1 -Verifier`. Le script donne les liens officiels de Python, du pilote NVIDIA, de CUDA 12.8, des Build Tools et de Blender.
 3. Lancer `installer.ps1` sans option. Comptez beaucoup de téléchargements : environ 60 Go de poids.
