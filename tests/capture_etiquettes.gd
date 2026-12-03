@@ -227,6 +227,8 @@ func _process(d: float) -> bool:
 				_shot("%02d_%s" % [i + 1, VUES[i][0]])
 				_mesurer(VUES[i][0])
 				_hors_cadre(VUES[i][0])
+				print("ETIQ : lieu %s : héros à %s, tronçon « %s », cartouche « %s »" % [VUES[i][0], str(sc.heros.global_position.snapped(Vector3.ONE * 0.1)),
+					str(sc.get("troncon_actuel")), sc.nom_lieu() if sc.has_method("nom_lieu") else ""])
 				i += 1
 				if i >= VUES.size():
 					var D = load("res://scripts/systeme/donnees.gd")

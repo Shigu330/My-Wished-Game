@@ -28,11 +28,17 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 ## Taille à l'écran (Label3D à taille fixe), un peu plus petite que les noms des habitants (0,0011).
 const PIXEL := 0.0010
 const TAILLE := 32
+## En combat (arène) : un peu plus grand, au moins la taille des noms des alliés (0,006 sans taille fixe).
+const PIXEL_COMBAT := 0.0013
 ## Au-delà, un nom de monstre est un peu plus petit (× REDUIT), sans descendre sous TAILLE_MIN px de police.
 const LOIN := 15.0
 const REDUIT := 0.8
 const TAILLE_MIN := 24.0
 const PERIODE := 0.15
+## Opacité du nom d'un monstre caché derrière un mur ou le relief.
+const PALE := 0.55
+## Au-delà de ce décalage (pixels d'écran), un trait fin relie le nom au point au-dessus de la tête du monstre.
+const TRAIT_PX := 20.0
 const COULEURS := {
 	"bien_plus_fort": Color(1.0, 0.36, 0.30),
 	"plus_fort": Color(1.0, 0.66, 0.32),
@@ -197,8 +203,10 @@ static func objet_affiche_a(e: Label3D, distance: float) -> bool:
 const PLACES := [[0, 0.0], [1, 0.0], [2, 0.0], [0, 0.55], [0, -0.55], [1, 0.55], [1, -0.55], [3, 0.0],
 	[2, 0.55], [2, -0.55], [4, 0.0], [3, 0.55], [3, -0.55], [-1, 0.0]]
 static var _derniere_mise_en_page := -100000
-## Les noms placés au dernier passage (pour les garder dans l'écran à chaque image).
+## Les noms placés au dernier passage (pour les garder dans l'écran à chaque image, et tracer leurs traits).
 static var _places: Array = []
+## Calque des traits qui relient un nom décalé à son monstre.
+static var _calque: CanvasLayer = null
 static var _image_bord := -1
 
 
@@ -228,6 +236,9 @@ func _mise_en_page() -> void:
 					continue
 			else:
 				e.visible = true
+				# Un monstre caché derrière un mur ou le relief garde son nom, plus pâle : on voit qui est à
+				# découvert et qui ne l'est pas.
+				e.modulate.a = PALE if d < 80.0 and _cache_par_un_mur(espace, cam.global_position, e.global_position, exclus) else 1.0
 				e.pixel_size = PIXEL * (REDUIT if d > LOIN else 1.0)
 				if e.font_size * e.pixel_size / PIXEL < TAILLE_MIN:
 					e.pixel_size = PIXEL * TAILLE_MIN / e.font_size
@@ -270,6 +281,17 @@ func _mise_en_page() -> void:
 func _garder_dans_ecran() -> void:
 	var vue := get_viewport()
 	var cam := vue.get_camera_3d() if vue else null
+	if not is_instance_valid(_calque):
+		_calque = CanvasLayer.new()
+		_calque.name = "TraitsEtiquettes"
+		_calque.layer = -1  # sous l'interface (HUD, menus)
+		var toile := Control.new()
+		toile.set_anchors_preset(Control.PRESET_FULL_RECT)
+		toile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		toile.draw.connect(_tracer.bind(toile))
+		_calque.add_child(toile)
+		add_child(_calque)
+	(_calque.get_child(0) as Control).queue_redraw()
 	if cam == null:
 		return
 	var ecran := Rect2(Vector2.ZERO, vue.get_visible_rect().size)
@@ -361,3 +383,34 @@ static func rect_ecran(cam: Camera3D, e: Label3D, decalage: Vector2) -> Rect2:
 	var h := maxf(0.5, absf(centre.y - sommet.y))
 	var w := h * 0.52 * float(e.text.length())
 	return Rect2(Vector2(centre.x - w * 0.5, centre.y - h * 0.5), Vector2(w, h))
+
+
+## Vrai si le nom est poussé à plus de TRAIT_PX pixels d'écran de sa place : un trait le relie à son monstre.
+static func besoin_trait(cam: Camera3D, e: Label3D) -> bool:
+	var r := rect_ecran(cam, e, e.offset)
+	var px := r.size.y / float(e.font_size) if r.size.y > 0.0 else 0.0
+	return e.offset.length() * px >= TRAIT_PX
+
+
+## Trace, pour chaque nom poussé à plus de TRAIT_PX de sa place, un trait fin du nom au point au-dessus de la tête
+## de son monstre, et ce point.
+static func _tracer(toile: Control) -> void:
+	var cam := toile.get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for x in _places:
+		if not is_instance_valid(x):
+			continue
+		var e := x as Label3D
+		if not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
+			continue
+		if not besoin_trait(cam, e):
+			continue
+		var r := rect_ecran(cam, e, e.offset)
+		var tete := cam.unproject_position(e.global_position - Vector3.UP * 0.2)
+		var bout := Vector2(clampf(tete.x, r.position.x + 4.0, r.end.x - 4.0), r.end.y if tete.y > r.end.y else r.position.y)
+		var c := e.modulate
+		toile.draw_line(bout, tete, Color(0.05, 0.05, 0.07, 0.8 * c.a), 3.0, true)
+		toile.draw_line(bout, tete, Color(c.r, c.g, c.b, 0.9 * c.a), 1.4, true)
+		toile.draw_circle(tete, 3.5, Color(0.05, 0.05, 0.07, 0.8 * c.a))
+		toile.draw_circle(tete, 2.2, Color(c.r, c.g, c.b, c.a))

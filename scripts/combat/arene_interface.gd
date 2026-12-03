@@ -758,10 +758,14 @@ func _maj_etiquette_3d(c) -> void:
 		var palier: String = load("res://scripts/combat/rencontres.gd").palier_ecart(int(c.niveau)) if int(c.niveau) > 0 else "egal"
 		c.etiquette.text = (Etiq.MARQUES[palier] + "%s · Niv %d" % [c.nom, int(c.niveau)]) if int(c.niveau) > 0 else c.nom
 		c.etiquette.visible = c.vivant()
-		c.etiquette.font_size = 36 if focal else 26
-		c.etiquette.outline_size = 12 if focal else 10
+		# Taille fixe à l'écran (P-171, vu le 03/12 : au fond de l'arène, « Sanglier · Niv 23 » faisait 9 px) :
+		# au moins la taille des noms des alliés, quel que soit l'éloignement, contour sombre épais sur le sable clair.
+		c.etiquette.fixed_size = true
+		c.etiquette.pixel_size = Etiq.PIXEL_COMBAT
+		c.etiquette.font_size = 36 if focal else 30
+		c.etiquette.outline_size = 14
+		c.etiquette.outline_modulate = Color(0.05, 0.05, 0.07, 0.95)
 		c.etiquette.modulate = Etiq.COULEURS[palier]
-		c.etiquette.modulate.a = 1.0 if focal else 0.85
 	else:
 		c.etiquette.text = c.nom
 		c.etiquette.visible = c.vivant() and focal

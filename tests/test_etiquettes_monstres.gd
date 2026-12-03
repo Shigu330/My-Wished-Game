@@ -122,6 +122,11 @@ func _lancer() -> void:
 				chevauche += 1
 	verifier("Quatre ennemis serrés : aucun nom ne chevauche un autre", chevauche == 0, str(rects))
 	verifier("… et aucun n'est retiré (les quatre restent affichés)", etiquettes.all(func(x): return x.visible))
+	var pousses: Array = etiquettes.filter(func(x): return x.offset.length() > 0.0)
+	verifier("Un nom poussé loin de sa place est relié à son monstre par un trait (au-delà de %d px)" % int(E.TRAIT_PX),
+		not pousses.is_empty() and pousses.all(func(x): return E.besoin_trait(cam, x) == (x.offset.length() * E.rect_ecran(cam, x, x.offset).size.y / x.font_size >= E.TRAIT_PX))
+			and pousses.any(func(x): return E.besoin_trait(cam, x)) and not E.besoin_trait(cam, etiquettes.filter(func(x): return x.offset == Vector2.ZERO)[0]),
+		str(etiquettes.map(func(x): return x.offset)))
 
 	# 5. Le nom d'un habitant passe devant : un nom d'ennemi qui le couvrirait monte.
 	var pnj_nom := Label3D.new()
@@ -152,8 +157,9 @@ func _lancer() -> void:
 
 	# 7. En combat : chaque ennemi vivant montre son nom et son niveau, en permanence.
 	var src_combat := FileAccess.get_file_as_string("res://scripts/combat/arene_interface.gd").replace("\r", "")
-	verifier("En combat, l'étiquette d'un ennemi vivant est toujours visible, avec « Nom · Niv N » et la couleur d'écart",
-		src_combat.contains("\"%s · Niv %d\" % [c.nom, int(c.niveau)]") and src_combat.contains("c.etiquette.modulate = Etiq.COULEURS[palier]") and src_combat.contains("c.etiquette.visible = c.vivant()\n"))
+	verifier("En combat, l'étiquette d'un ennemi vivant est toujours visible, avec « Nom · Niv N », la couleur d'écart et une taille fixe lisible (au fond de l'arène aussi)",
+		src_combat.contains("\"%s · Niv %d\" % [c.nom, int(c.niveau)]") and src_combat.contains("c.etiquette.modulate = Etiq.COULEURS[palier]")
+			and src_combat.contains("c.etiquette.fixed_size = true") and src_combat.contains("c.etiquette.pixel_size = Etiq.PIXEL_COMBAT") and src_combat.contains("c.etiquette.visible = c.vivant()\n"))
 	verifier("En combat, le panneau de la cible montre son niveau", src_combat.contains("_cible_niv.text = \"Niv %d\" % c.niveau"))
 
 	# 6 bis. Distance et murs : un monstre à 40 m reste étiqueté, un coffre à 40 m non ; derrière un mur, le
@@ -190,13 +196,14 @@ func _lancer() -> void:
 	g._process(0.2)
 	g._mise_en_page()
 	verifier("Derrière un mur : le nom d'un objet se cache, celui d'un monstre reste", not ec.visible and em.visible)
+	verifier("… plus pâle quand le monstre est caché (le nom reste affiché)", is_equal_approx(em.modulate.a, E.PALE))
 	mur.queue_free()
 	await physics_frame
 	await physics_frame
 	g._t = 0.0
 	g._process(0.2)
 	g._mise_en_page()
-	verifier("… et le nom de l'objet revient sans le mur (à 12 m)", ec.visible)
+	verifier("… et le nom de l'objet revient sans le mur (à 12 m), celui du monstre redevient plein", ec.visible and em.modulate.a == 1.0)
 
 	# 6 ter. Au bord de l'écran : le nom est ramené dedans, jamais coupé par le bord.
 	var bord := Node3D.new()
