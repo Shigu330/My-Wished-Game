@@ -31,8 +31,8 @@ Aucun chemin du PC n'est écrit dans le dépôt : il est public.
 
 ## Étapes
 
-1. Porte : le jeu ne tourne pas, la carte graphique est libre.
-2. `git fetch`, `checkout --detach <révision>`, `git lfs pull`. Avant le checkout, les `.import` non suivis de la copie que la révision suit sont retirés : sinon Git refuse le checkout.
+1. Porte : le jeu ne tourne pas, la carte graphique est libre. L'import et les tests du script tournent avec un `APPDATA` temporaire : leurs journaux ne vont pas dans `%APPDATA%\Pacte de Cendre` (le dossier du joueur). L'export garde le vrai `APPDATA`, où sont les modèles d'export de Godot.
+2. `git fetch`, `checkout --detach <révision>`, `git lfs pull`. Avant le checkout, les `.import` et `.uid` non suivis de la copie que la révision suit sont retirés : sinon Git refuse le checkout.
 3. `copie_meshy.py` : copie les fichiers Meshy cités par `donnees/meshy.json`, avec leurs réglages d'import (tables d'os des héros). `assets/meshy/` est ignoré par Git.
 4. `--import`, puis `tests/outils/textures_meshy.gd` (compression en mémoire vidéo, taille max), puis `--import` encore.
 5. **Contrôle bloquant** : `textures_meshy.gd -- --verifier`. Si une image Meshy importée n'est pas compressée ou dépasse 1024, l'export est refusé.

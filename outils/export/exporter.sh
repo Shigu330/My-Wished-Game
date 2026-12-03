@@ -50,12 +50,19 @@ porte() {
 }
 
 porte
+# Dossier utilisateur à part pour l'import et les tests : ils écrivent leurs journaux dans user://, qui serait sinon
+# %APPDATA%\Pacte de Cendre, le dossier du joueur (sauvegardes, options). On n'y touche pas. L'export lui-même garde
+# le vrai APPDATA : Godot y cherche ses modèles d'export (%APPDATA%\Godot\export_templates).
+BAC=$(mktemp -d) || stop "dossier temporaire"
+BAC_W=$(cygpath -w "$BAC" 2>/dev/null || echo "$BAC")
+godot_bac() { APPDATA="$BAC_W" "$GODOT" "$@"; }
+echo "   dossier utilisateur de l'import et des tests : $BAC_W"
 cd "$ARBRE" || stop "cd $ARBRE"
 etape "révision $REVISION"
 git fetch -q origin || stop "git fetch"
-# Les réglages d'import (.import) que Godot a créés dans cette copie bloquent le checkout quand la révision
-# se met à les suivre (textures du sol, 03/12). Ils sont régénérés : on retire ceux que la révision suit.
-comm -12 <(git ls-files --others | grep '\.import$' | sort) <(git ls-tree -r --name-only "$REVISION" | grep '\.import$' | sort) | while IFS= read -r f; do rm -f -- "$f"; echo "   réglage d'import remplacé par celui du dépôt : $f"; done
+# Les fichiers que Godot a créés dans cette copie (.import, .uid) bloquent le checkout quand la révision se met
+# à les suivre (textures du sol, puis les .uid, 03/12). Ils sont régénérés : on retire ceux que la révision suit.
+comm -12 <(git ls-files --others | grep -E '\.(import|uid)$' | sort) <(git ls-tree -r --name-only "$REVISION" | grep -E '\.(import|uid)$' | sort) | while IFS= read -r f; do rm -f -- "$f"; echo "   fichier généré remplacé par celui du dépôt : $f"; done
 git checkout -q --detach "$REVISION" || stop "checkout $REVISION"
 git lfs pull >>"$JOURNAL" 2>&1 || stop "git lfs pull"
 echo "   $(git log --oneline -1)"
@@ -65,21 +72,21 @@ etape "fichiers Meshy"
 python "$ICI/copie_meshy.py" "$MESHY" "$ARBRE" || stop "copie des fichiers Meshy"
 
 etape "import"
-"$GODOT" --headless --path . --import >>"$JOURNAL" 2>&1
+godot_bac --headless --path . --import >>"$JOURNAL" 2>&1
 etape "textures Meshy"
-"$GODOT" --headless --path . -s res://tests/outils/textures_meshy.gd 2>&1 | tee -a "$JOURNAL" | grep -a "TEXTURES MESHY"
+godot_bac --headless --path . -s res://tests/outils/textures_meshy.gd 2>&1 | tee -a "$JOURNAL" | grep -a "TEXTURES MESHY"
 etape "import des textures réglées"
-"$GODOT" --headless --path . --import >>"$JOURNAL" 2>&1
+godot_bac --headless --path . --import >>"$JOURNAL" 2>&1
 
 etape "contrôle bloquant des textures"
-VERIF=$("$GODOT" --headless --path . -s res://tests/outils/textures_meshy.gd -- --verifier 2>&1)
+VERIF=$(godot_bac --headless --path . -s res://tests/outils/textures_meshy.gd -- --verifier 2>&1)
 CODE=$?
 echo "$VERIF" >>"$JOURNAL"
 echo "$VERIF" | grep -a "TEXTURES MESHY VÉRIFIÉES\|FAUTE" | head -5
 [ $CODE -eq 0 ] && echo "$VERIF" | grep -aq "VÉRIFIÉES : [0-9]* bonnes, 0 fautives" || stop "images Meshy non compressées ou trop grandes"
 
 etape "test_meshy_anime"
-TEST=$("$GODOT" --headless --path . -s tests/test_meshy_anime.gd 2>&1)
+TEST=$(godot_bac --headless --path . -s tests/test_meshy_anime.gd 2>&1)
 echo "$TEST" >>"$JOURNAL"
 echo "$TEST" | grep -a "table d'os\|compressée\|tests OK"
 echo "$TEST" | grep -aq "tests OK, 0 échec" || stop "test_meshy_anime en échec"
