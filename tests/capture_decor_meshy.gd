@@ -34,6 +34,15 @@ const VUES := [
 	["etal_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(5.4, 0.0, -3.8), Vector3(-4.0, 0.0, 4.0)],
 	["charrette_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(-7.5, 0.0, -2.0), Vector3(6.0, 0.0, 1.5)],
 	["charrette_route", "res://scenes/zones/route.tscn", Vector3(-4.2, 0.0, 7.2), Vector3(4.0, 0.0, 4.0)],
+	["barque_mareuil", "res://scenes/zones/mareuil.tscn", Vector3(-15.0, 0.0, -17.2), Vector3(7.0, 0.0, 0.0)],
+	["barque_gouffre", "res://scenes/zones/gouffre.tscn", Vector3(20.5, 0.0, 15.5), Vector3(5.0, 0.0, -2.0)],
+	["barque_nid", "res://scenes/zones/vents_nid.tscn", Vector3(21.0, 0.0, 22.0), Vector3(-7.0, 0.0, -1.0)],
+	["torches_poste", "res://scenes/zones/poste.tscn", Vector3(0.0, 0.0, 4.6), Vector3(0.0, 0.0, 6.0)],
+	["tonneaux_poste", "res://scenes/zones/poste.tscn", Vector3(-7.6, 0.0, -5.0), Vector3(3.0, 0.0, 4.0)],
+	["bastien_route", "res://scenes/zones/route.tscn", Vector3(-3.2, 0.0, 7.0), Vector3(4.5, 0.0, -2.5)],
+	["bancs_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, 3.6), Vector3(0.0, 0.0, 6.0)],
+	["bancs_refuge", "res://scenes/zones/fracture_refuge.tscn", Vector3(-6.0, 0.0, -1.0), Vector3(0.0, 0.0, 7.0)],
+	["barrieres_village", "res://scenes/zones/faite_village.tscn", Vector3(22.0, 0.0, -4.0), Vector3(0.0, 0.0, -7.0)],
 	["charrette_caravane", "res://scenes/zones/route.tscn", Vector3(2.2, 0.0, 12.6), Vector3(4.0, 0.0, -4.0)],
 ]
 var vues: Array = VUES.duplicate()

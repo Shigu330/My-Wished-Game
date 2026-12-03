@@ -38,6 +38,13 @@
 		"tente": {"fichier": "res://assets/meshy/decor/tente.glb", "reglages": {"hauteur": 2.6}},
 		"puits": {"fichier": "res://assets/meshy/decor/puits.glb"},
 		"etal": {"fichier": "res://assets/meshy/decor/etal.glb"},
-		"charrette": {"fichier": "res://assets/meshy/decor/charrette.glb", "reglages": {"rotation_y": 90, "hauteur": 0.9}}
+		"charrette": {"fichier": "res://assets/meshy/decor/charrette.glb", "reglages": {"rotation_y": 90, "hauteur": 0.9}},
+		"torche": {"fichier": "res://assets/meshy/decor/torche.glb"},
+		"caisse": {"fichier": "res://assets/meshy/decor/caisse.glb"},
+		"tonneau": {"fichier": "res://assets/meshy/decor/tonneau.glb"},
+		"barriere": {"fichier": "res://assets/meshy/decor/barriere.glb", "reglages": {"hauteur": 1.2}},
+		"barque": {"fichier": "res://assets/meshy/decor/barque.glb", "reglages": {"rotation_y": 90, "hauteur": 0.85, "gris": 0.0}},
+		"banc": {"fichier": "res://assets/meshy/decor/banc.glb", "reglages": {"hauteur": 0.55}},
+		"sacs": {"fichier": "res://assets/meshy/decor/sacs.glb", "reglages": {"hauteur": 0.6}}
 	}
 }
