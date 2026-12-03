@@ -14,6 +14,7 @@ const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 const Meshy := preload("res://scripts/monde/meshy.gd")
+const MouvementFixe := preload("res://scripts/monde/mouvement_fixe.gd")
 
 ## Noms d'animations reconnus dans les packs, par rôle (on prend la première qui existe).
 const ALIAS := {
@@ -183,6 +184,13 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 		jouer(racine, "Idle")
+	elif e.get("mouvement_fixe", false):
+		# Modèle Meshy fixe : mouvement procédural (respiration, rebond, élan, recul), en attendant ses animations.
+		var mv := MouvementFixe.new()
+		mv.name = "MouvementFixe"
+		racine.add_child(mv)
+		mv.installer(racine)
+		racine.set_meta("mouvement", mv)
 	return racine
 
 
@@ -244,6 +252,14 @@ static func jouer(racine: Node, role: String, vitesse := 1.0) -> bool:
 		return false
 	if racine.has_meta("chute") and role != "Death":
 		_relever(racine)
+	# Modèle fixe à mouvement procédural (P-154, lot 2) : il joue chaque rôle ; la mort reste la chute sur le flanc.
+	if racine.has_meta("mouvement"):
+		var mv = racine.get_meta("mouvement")
+		if role == "Death":
+			mv.arreter()
+			return _chute(racine)
+		mv.jouer(role)
+		return true
 	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
 	var noms: Dictionary = racine.get_meta("noms_animations", {})
 	var nom := str(noms.get(role, ""))
