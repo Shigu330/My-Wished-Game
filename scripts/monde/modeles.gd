@@ -229,6 +229,7 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	var lecteur := _animations(modele, e.get("animations", {}))
 	# Créature Meshy animée : s'il lui manque un rôle indispensable, on reprend l'ancien modèle (repli).
 	if e.get("meshy_anime", false):
+		racine.set_meta("flanc", true)
 		var noms_m: Dictionary = racine.get_meta("noms_animations", {})
 		# Squelettes (lot « squelettes 1 ») : un clip qui dérive (l'os racine part et ne revient pas) est écarté.
 		var squelettes := modele.find_children("*", "Skeleton3D", true, false)
@@ -360,11 +361,61 @@ static func jouer(racine: Node, role: String, vitesse := 1.0) -> bool:
 	if not a_clip:
 		return role == "Death" and _chute(racine)
 	lecteur.play(nom, 0.2, vitesse)
+	if role == "Death":
+		_mort_au_sol(racine, lecteur.get_animation(nom).length / maxf(vitesse, 0.01))
 	return true
 
 
-## Chute de secours : la bête bascule de 85° sur son côté le plus étroit, autour de son centre au sol,
-## et se relève d'autant qu'il faut pour rester posée (rien sous le sol, rien qui disparaît).
+## Clip de mort (squelettes 2) : les clips Meshy enfoncent le corps dans le sol ou le laissent en l'air
+## (Loup-Mort : -0,3 m à +0,26 m selon la bête). À la fin du clip, le corps posé est ramené sur le sol.
+static func _mort_au_sol(racine: Node, duree: float) -> void:
+	if not racine is Node3D or racine.get_child_count() == 0 or not racine.is_inside_tree() or racine.has_meta("chute"):
+		return
+	var modele := racine.get_child(0) as Node3D
+	if modele == null:
+		return
+	racine.set_meta("chute", modele.transform)
+	var tw := racine.create_tween()
+	racine.set_meta("chute_tween", tw)
+	tw.tween_interval(duree)
+	tw.tween_callback(func() -> void:
+		var bas := bas_pose(racine, modele.transform)
+		if absf(bas) > 0.01:
+			var t2 := racine.create_tween()
+			racine.set_meta("chute_tween", t2)
+			t2.tween_property(modele, "position:y", modele.position.y - bas, 0.2))
+
+
+## Hauteur (repère de la racine) du point le plus bas du corps dans sa pose actuelle, si le modèle avait la
+## transformation « m » : sommets des maillages déformés par le squelette (un sommet sur quatre).
+static func bas_pose(racine: Node, m: Transform3D) -> float:
+	var modele := racine.get_child(0) as Node3D
+	var bas := INF
+	for mi in modele.find_children("*", "MeshInstance3D", true, false):
+		var inst := mi as MeshInstance3D
+		if inst.mesh == null or not inst.visible:
+			continue
+		var t := m * _transform_vers(inst, modele)
+		if inst.skin == null:
+			# Maillage sans squelette : les coins de sa boîte, comme Modeles.englobant (jamais sous le sol).
+			var bo := inst.get_aabb()
+			for c in 8:
+				bas = minf(bas, (t * bo.get_endpoint(c)).y)
+			continue
+		var maillage: Mesh = inst.bake_mesh_from_current_skeleton_pose()
+		if maillage == null:
+			maillage = inst.mesh
+		for s in maillage.get_surface_count():
+			var sommets: PackedVector3Array = maillage.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for i in range(0, sommets.size(), 4):
+				bas = minf(bas, (t * sommets[i]).y)
+	return 0.0 if bas == INF else bas
+
+
+## Chute de secours : la bête bascule de 85° sur le flanc (autour de son axe avant-arrière, Z : les bêtes
+## regardent vers +Z ; un modèle fixe, sur son côté le plus étroit), autour de son centre au sol. La hauteur finale vient du corps posé lui-même (sommets
+## déformés par le squelette) : le flanc touche le sol, rien dessous, rien en l'air (squelettes 2, 03/12 ;
+## avant, la bête basculait parfois sur le nez, les pattes en l'air, et restait au-dessus du sol).
 const ANGLE_CHUTE := 85.0
 static func _chute(racine: Node) -> bool:
 	if not racine is Node3D or not racine.has_meta("taille") or racine.get_child_count() == 0 or not racine.is_inside_tree():
@@ -374,22 +425,32 @@ static func _chute(racine: Node) -> bool:
 	var modele := racine.get_child(0) as Node3D
 	if modele == null:
 		return false
-	var t: Vector3 = racine.get_meta("taille")
 	var pivot: Vector3 = racine.get_meta("centre", Vector3.ZERO)
 	var depart := modele.transform
 	racine.set_meta("chute", depart)
 	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
 	if lecteur:
 		lecteur.pause()
-	# Sur le flanc (autour de Z) si la bête est plus étroite que longue, sinon en avant (autour de X).
-	var axe := Vector3.BACK if t.x <= t.z else Vector3.RIGHT
-	var demi := (t.x if t.x <= t.z else t.z) / 2.0
+	# Bête à squelette animé (quadrupèdes Meshy, qui regardent vers +Z) : sur le flanc, autour de Z. Modèle fixe :
+	# sur son côté le plus étroit, comme avant (une forme large comme l'éboulis ne lève pas un bras au ciel).
+	var t: Vector3 = racine.get_meta("taille")
+	var flanc := bool(racine.get_meta("flanc", false))
+	var axe := Vector3.BACK if flanc or t.x <= t.z else Vector3.RIGHT
+	var basculer := func(a: float, leve: float) -> Transform3D:
+		return Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, leve, 0.0)) 			* Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart
+	var fin := deg_to_rad(ANGLE_CHUTE)
+	var leve := -bas_pose(racine, basculer.call(fin, 0.0))
+	if not flanc:
+		# Modèle fixe : sa boîte entière reste au-dessus du sol (Modeles.englobant), comme avant.
+		var avant := modele.transform
+		modele.transform = basculer.call(fin, 0.0)
+		leve = maxf(leve, -englobant(modele).position.y)
+		modele.transform = avant
 	var tw := racine.create_tween()
 	racine.set_meta("chute_tween", tw)
 	tw.tween_method(func(p: float) -> void:
-		var a := deg_to_rad(ANGLE_CHUTE) * p
-		modele.transform = Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, demi * sin(a), 0.0)) \
-			* Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart,
+		var a := fin * p
+		modele.transform = basculer.call(a, leve * sin(a) / sin(fin)),
 		0.0, 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	return true
 
