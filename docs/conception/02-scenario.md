@@ -6,7 +6,7 @@ Le Reliquaire · scénario complet · validé le 28 novembre 2026 · sans code
 
 L'histoire complète de la tour, du Bois de Cendre jusqu'à la Porte du Dehors : le peuple, les sept étages, les ennemis, les quatre Appelés, les choix qui changent la route et les quatre fins.
 
-Quatre enfants nés au premier étage d'une tour-refuge montent vers un ciel qu'ils n'ont jamais vu. Ils doivent chasser l'Empire qui vole le cristal de leur tour. En chemin, ils apprennent que leur refuge a été bâti sur une injustice, et que l'Empire vole le cristal pour survivre.
+Quatre jeunes adultes nés au premier étage d'une tour-refuge montent vers un ciel qu'ils n'ont jamais vu. Ils doivent chasser l'Empire qui vole le cristal de leur tour. En chemin, ils apprennent que leur refuge a été bâti sur une injustice, et que l'Empire vole le cristal pour survivre.
 
 Le thème tient en deux verbes : **prendre ou rendre**. Chaque choix du jeu, du sort des gardiens au sort de la Légate, revient à cette question.
 
@@ -254,7 +254,7 @@ Personnages principaux
 
 ## Les quatre Appelés
 
-Ils ont tous environ dix-huit ans et sont nés à Souchebrune. Chacun a son propre fil, avec un temps fort sur un étage et trois épilogues selon sa jauge. Les rôles, éléments et titres sont ceux déjà dans le jeu.
+Ce sont des adultes de vingt à trente ans, tous nés à Souchebrune. Chacun a son propre fil, avec un temps fort sur un étage et trois épilogues selon sa jauge. Les rôles, éléments et titres sont ceux déjà dans le jeu.
 
 **Aren** : Le Rempart · tank · Terre
 
@@ -398,7 +398,7 @@ Validé le 28 novembre
 2.  On garde la grande révélation de l'étage 5 : les bâtisseurs ont causé la Grande Cendrée et ont laissé dehors les ancêtres de l'Empire.
 3.  Sorin n'est pas jouable dans la 1.0. Il vient seulement en invité au Faîte. Il pourra devenir jouable dans le Dehors.
 4.  Les personnages importants (Joran, Sorin, la Légate) peuvent mourir selon les choix. Le jeu prévient toujours avant un choix sans retour.
-5.  Aren et Sena sont des garçons, Kael et Lys des filles. Ils ont tous environ dix-huit ans.
+5.  Aren et Sena sont des garçons, Kael et Lys des filles. Ce sont des adultes de vingt à trente ans, et ils doivent paraître adultes.
 6.  On garde la fin secrète « La Trêve ».
 7.  Les noms de l'Empire sont validés : l'Empire des Cendres, les Restés, Ostrade et la Grande Cendrée.
 
