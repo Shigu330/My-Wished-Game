@@ -47,7 +47,7 @@ def test_seul_jonathan_valide(atelier):
         "dans une page, c'est toujours jonathan, quoi que dise la demande"
     # « Garder celui-ci » d'une comparaison valide aussi : même règle.
     r = atelier.demander("image", attendre=False, origine="Claude", projet="essais_libres",
-                         params={"description": "un seau"}, comparer=["qwen_precis", "zimage"])
+                         params={"description": "un seau"}, comparer=["qwen_precis", "qwen_normal"])
     for i in r["ids"]:
         atelier.attendre(i)
     with pytest.raises(Refus) as e:
@@ -84,7 +84,7 @@ def test_texte_dangereux_dans_une_page(atelier):
                                                                  "description": mechant})
     page = atelier.page(t["resultat"]["page"])
     assert "</script><script>alert(1)" not in page, "le texte ne peut pas fermer la balise <script> de la page"
-    r = atelier.demander("image", attendre=False, origine="page", comparer=["qwen_precis", "zimage"],
+    r = atelier.demander("image", attendre=False, origine="page", comparer=["qwen_precis", "qwen_normal"],
                          titre="<img src=x onerror=alert(3)>", params={"description": "x"})
     for i in r["ids"]:
         atelier.attendre(i)

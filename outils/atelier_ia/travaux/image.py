@@ -212,6 +212,9 @@ def faire_sol(t, p):
                 with file.carte("image:" + m["moteur"]):
                     IMAGES.generer(m["moteur"], pr, NEGATIF_SOL, 1024, 1024, graine, m.get("venv") or "venv_flux",
                                    retouche={"repetable": True}).save(b + "_brut.png")
+            elif simulation.active():
+                with file.carte("image:" + m["moteur"]):
+                    simulation.texture(pr, 1024, 1024, graine).save(b + "_brut.png")
             else:
                 generer(t["modele"], pr, NEGATIF_SOL, 1024, 1024, graine).save(b + "_brut.png")
             return b + "_brut.png"
