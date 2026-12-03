@@ -28,8 +28,8 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 ## Taille à l'écran (Label3D à taille fixe), un peu plus petite que les noms des habitants (0,0011).
 const PIXEL := 0.0010
 const TAILLE := 32
-## En combat (arène) : un peu plus grand, au moins la taille des noms des alliés (0,006 sans taille fixe).
-const PIXEL_COMBAT := 0.0013
+## En combat (arène, caméra plus serrée) : au moins la taille des noms des alliés (≈ 15 px), pas plus du double.
+const PIXEL_COMBAT := 0.0007
 ## Au-delà, un nom de monstre est un peu plus petit (× REDUIT), sans descendre sous TAILLE_MIN px de police.
 const LOIN := 15.0
 const REDUIT := 0.8
