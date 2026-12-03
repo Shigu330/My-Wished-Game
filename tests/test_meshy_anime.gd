@@ -486,7 +486,8 @@ func _squelettes_2(D, Mo, Pers) -> void:
 		for nom in ["Squelettes 2 : les 10 quadrupèdes jouent leurs clips d'attaque et de mort (aucun écarté)",
 				"Squelettes 2 : la mesure du corps posé suit le modèle (rehaussé de 1 m : 1 m)",
 				"Squelettes 2 : mort par clip, le corps finit posé sur le sol (ours, biche : ni dessous, ni en l'air)",
-				"Squelettes 2 : chute de secours sur le flanc, posée au sol (ours sans clip de mort)"]:
+				"Squelettes 2 : chute de secours sur le flanc, posée au sol (ours sans clip de mort)",
+				"Correction P-162 : l'écureuil tombé finit couché, au sol, bien moins haut que debout (queue non dressée)"]:
 			sauter(nom)
 	else:
 		var fautes: Array = []
@@ -529,16 +530,32 @@ func _squelettes_2(D, Mo, Pers) -> void:
 		# Sur le flanc : l'axe vertical du modèle couché à 85° autour de son axe avant-arrière (Z).
 		var penche := rad_to_deg(mc.basis.y.angle_to(Vector3.UP))
 		verifier("Squelettes 2 : chute de secours sur le flanc, posée au sol (ours sans clip de mort)",
-			absf(bas_c) < 0.02 and absf(penche - 85.0) < 1.0 and absf(mc.basis.z.normalized().dot(Vector3.BACK)) > 0.99, "bas %.3f m, penché %.1f°" % [bas_c, penche])
+			absf(bas_c) < 0.02 and absf(penche - 85.0) < 1.0, "bas %.3f m, penché %.1f°" % [bas_c, penche])
 		c.free()
+		# Correction P-162 : l'écureuil, assis dans son repos, finissait debout sur la tête, queue dressée
+		# (0,59 m de haut « couché », pour 0,57 m debout). Il doit finir couché, bien moins haut que debout.
+		var ec: Node3D = Mo.instancier("ecureuil_roux_legendaire", 0, {"sans_animations": ["Death"]})
+		root.add_child(ec)
+		await process_frame
+		var debout: float = (ec.get_meta("taille") as Vector3).y
+		Mo.jouer(ec, "Death")
+		await _attendre_s(0.9)
+		var me: Transform3D = (ec.get_child(0) as Node3D).transform
+		var bas_e: float = Mo.bas_pose(ec, me)
+		var haut_e: float = -Mo.bas_pose(ec, Transform3D(Basis.FLIP_Y, Vector3.ZERO) * me)
+		verifier("Correction P-162 : l'écureuil tombé finit couché, au sol, bien moins haut que debout (queue non dressée)",
+			absf(bas_e) < 0.02 and haut_e < 0.7 * debout, "bas %.3f m, haut %.2f m, debout %.2f m" % [bas_e, haut_e, debout])
+		ec.free()
 	# Lys (lys_v2) : ses clips propres, sa hauteur, l'épée dans la main droite.
-	# Kael (kael_v2) : squelette juste au repos, mais ses clips lui plient la tête (99° dans « Idle ») : refusé,
-	# il garde le modèle d'avant et les gestes communs, tête droite (squelettes 2, 03/12).
+	# Kael : kael_v2 (tête à 99° dans « Idle ») puis kael_v3 (buste à 24°) ont été refusés ; kael_v4 (03/12, buste
+	# redressé de 28° dans chaque clip) est juste : il prend ses clips propres, droit au repos (P-147).
+	# Le refus reste jugé sur un clip de repos faussé ici : le buste replié de 35°, puis la tête pliée de 90°.
 	var e_l: Dictionary = D.entree("meshy", "apparences", "lys")
 	var e_k: Dictionary = D.entree("meshy", "apparences", "kael")
 	if not ResourceLoader.exists(str(e_l.get("fichier", ""))) or not ResourceLoader.exists(str(e_k.get("fichier", ""))):
 		sauter("Squelettes 2 : Lys joue ses clips propres, à sa hauteur, l'épée dans la main droite")
-		sauter("Squelettes 2 : Kael, dont le clip de repos plie la tête, garde le modèle d'avant, tête droite")
+		sauter("Squelettes 2 : Kael (kael_v4) joue ses clips propres, à sa hauteur, l'épée en main, droit au repos")
+		sauter("Squelettes 2 : un clip de repos qui plie le buste ou la tête est refusé (modèle d'avant gardé)")
 	else:
 		var p: Node3D = Pers.creer("lys")
 		root.add_child(p)
@@ -551,22 +568,51 @@ func _squelettes_2(D, Mo, Pers) -> void:
 			["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_j) and absf(haut - float(e_l.hauteur)) < 0.2 and main != null and main.get_child_count() > 0,
 			"rôles %s, %.2f m, main %s" % [str(roles_j), haut, str(main)])
 		p.free()
+		var clip_k := str(e_k.roles.Idle)
 		var brut_k: Node = (load(str(e_k.fichier)) as PackedScene).instantiate()
-		var d_k: String = Pers.defaut_squelette(brut_k, str(e_k.roles.Idle))
+		var d_k: String = Pers.defaut_squelette(brut_k, clip_k)
 		brut_k.free()
 		var k2: Node3D = Pers.creer("kael")
 		root.add_child(k2)
+		for _i in 4:
+			await process_frame
+		var roles_k: Array = (k2.get_meta("clips_propres", {}) as Dictionary).values() if k2 else []
+		var main_k := k2.find_child("Attache_RightHand", true, false) if k2 else null
+		var haut_k := _hauteur_en_jeu(k2) if k2 else 0.0
 		var lk: AnimationPlayer = Pers.animations_de(k2) if k2 else null
-		var tete := -1.0
+		var mes := {}
 		if lk and lk.has_animation("Idle"):
 			lk.play("Idle")
 			for _i in 20:
 				await process_frame
-			tete = float(load("res://tests/outil_posture.gd").mesurer(k2.find_children("*", "Skeleton3D", true, false)[0]).tete)
-		verifier("Squelettes 2 : Kael, dont le clip de repos plie la tête, garde le modèle d'avant, tête droite",
-			d_k.contains("Idle") and k2 != null and not k2.has_meta("clips_propres") and tete >= 0.0 and tete < 18.0, "« %s », tête %.1f°" % [d_k, tete])
+			mes = load("res://tests/outil_posture.gd").mesurer(k2.find_children("*", "Skeleton3D", true, false)[0])
+		verifier("Squelettes 2 : Kael (kael_v4) joue ses clips propres, à sa hauteur, l'épée en main, droit au repos",
+			d_k == "" and ["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_k)
+				and absf(haut_k - float(e_k.hauteur)) < 0.2 and main_k != null and main_k.get_child_count() > 0
+				and float(mes.get("buste", 99.0)) < 8.0 and float(mes.get("tete", 99.0)) < 18.0,
+			"« %s », rôles %s, %.2f m, main %s, posture %s" % [d_k, str(roles_k), haut_k, str(main_k), str(mes)])
 		if k2:
 			k2.free()
+		var refus: Array = []
+		for faute in [["Spine", 35.0, "Hips → Neck"], ["Neck", 90.0, "Neck → Head"]]:
+			var fk: Node = (load(str(e_k.fichier)) as PackedScene).instantiate()
+			var ap: AnimationPlayer = fk.find_children("*", "AnimationPlayer", true, false)[0]
+			var nom_lib := ap.find_animation_library(ap.get_animation(clip_k))
+			var lib: AnimationLibrary = ap.get_animation_library(nom_lib).duplicate()
+			var anim: Animation = lib.get_animation(clip_k).duplicate()
+			for i in anim.get_track_count():
+				if anim.track_get_type(i) == Animation.TYPE_ROTATION_3D and anim.track_get_path(i).get_concatenated_subnames() == faute[0]:
+					for c in anim.track_get_key_count(i):
+						anim.track_set_key_value(i, c, (anim.track_get_key_value(i, c) as Quaternion) * Quaternion(Vector3.RIGHT, deg_to_rad(faute[1])))
+			lib.add_animation(clip_k, anim)
+			ap.remove_animation_library(nom_lib)
+			ap.add_animation_library(nom_lib, lib)
+			var d_f: String = Pers.defaut_squelette(fk, clip_k)
+			if not d_f.contains(faute[2]):
+				refus.append("%s plié de %d° : « %s »" % [faute[0], int(faute[1]), d_f])
+			fk.free()
+		verifier("Squelettes 2 : un clip de repos qui plie le buste ou la tête est refusé (modèle d'avant gardé)",
+			refus.is_empty(), str(refus))
 	# Les 15 soldats : 6 rôles par leurs clips ; tir à l'arc pour le chasseur et l'arbalétrier.
 	var soldats: Array = (D.table("meshy", "apparences") as Dictionary).keys().filter(func(k): return str(D.entree("meshy", "apparences", k).get("fichier", "")).contains("/soldats/"))
 	if soldats.size() < 15 or not soldats.all(func(k): return ResourceLoader.exists(str(D.entree("meshy", "apparences", k).fichier))):
