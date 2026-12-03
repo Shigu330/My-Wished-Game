@@ -128,7 +128,9 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
 	Meshy.nettoyer(racine)
 	var Modeles = load("res://scripts/monde/modeles.gd")
-	Modeles.styliser(racine)
+	# Sans contour (il passait devant les yeux et le nez) et un peu moins clair : voir Meshy.CONTOUR et LUMIERE.
+	var k := float(e.get("lumiere", Meshy.LUMIERE))
+	Modeles.styliser(racine, false, bool(e.get("contour", Meshy.CONTOUR)), 0.0, Color(k, k, k))
 	if e.has("hauteur"):
 		var boite: AABB = Modeles.englobant(racine)
 		if boite.size.y > 0.01:

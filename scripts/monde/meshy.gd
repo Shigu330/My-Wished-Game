@@ -22,6 +22,16 @@ const CHAMPS_DU_PACK := ["fichiers", "fichier", "rotation_x", "rotation_y", "tei
 const ROLES := {"Idle": "Idle", "Walk": "Walk", "Run": "Jog_Fwd", "Attack": "Sword_Attack",
 	"Hit": "Hit_Chest", "Death": "Death01"}
 
+## Contour noir des modèles Meshy (shader toon gardé). Coupé par défaut : leur maillage a des détails fins
+## (yeux, nez, doigts) que la coque inversée du contour (2 cm) recouvre, et le visage devenait des taches
+## blanches. Une entrée peut le remettre avec « contour »: true (meshy.json, ou ses « reglages »).
+const CONTOUR := false
+
+## Les textures Meshy ont déjà leur modelé et des couleurs claires : sous l'éclairage toon du jeu (face éclairée
+## pleine lumière), la peau et les tissus clairs tournaient au blanc. Ce facteur sur la couleur les ramène
+## au rendu du fichier (essai côte à côte du 03/12 : 0,85 rend la peau crème d'origine).
+const LUMIERE := 0.85
+
 ## Tests : vrai pour faire comme si aucun fichier Meshy n'était présent.
 static var desactive := false
 
@@ -48,6 +58,8 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 		r.erase(k)
 	r["fichiers"] = [str(m.fichier)]
 	r["meshy"] = true
+	r["contour"] = CONTOUR
+	r["teinte"] = [LUMIERE, LUMIERE, LUMIERE]
 	r.merge(m.get("reglages", {}), true)
 	return r
 
