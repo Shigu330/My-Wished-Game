@@ -112,20 +112,34 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 		# géant. L'ancien modèle revient, avec un avertissement dans le journal.
 		push_warning("Modèle Meshy « %s » importé sans sa table d'os (squelette non renommé) : ancien modèle gardé." % chemin)
 		racine.free()
-		var ancien := str(a.get("modele", ""))
-		if ancien == "" or not ResourceLoader.exists(ancien):
-			return null
-		meshy = {}
-		scene = _charger(ancien)
-		racine = scene.instantiate() as Node3D if scene else null
+		racine = null
+		# Squelettes (lot « squelettes 1 ») : d'abord la ligne « repli » de meshy.json (le modèle Meshy d'avant).
+		var repli = meshy.get("repli", {})
+		if repli is Dictionary and ResourceLoader.exists(str(repli.get("fichier", ""))):
+			var scene_repli := _charger(str(repli.fichier))
+			racine = scene_repli.instantiate() as Node3D if scene_repli else null
+			if racine != null and not meshy_importe(racine):
+				racine.free()
+				racine = null
+			meshy = repli if racine != null else {}
 		if racine == null:
-			return null
+			var ancien := str(a.get("modele", ""))
+			if ancien == "" or not ResourceLoader.exists(ancien):
+				return null
+			meshy = {}
+			scene = _charger(ancien)
+			racine = scene.instantiate() as Node3D if scene else null
+			if racine == null:
+				return null
 		racine.name = "Personnage"
+	# Squelettes (lot « squelettes 1 ») : les clips propres du fichier, pris avant que le nettoyage retire son lecteur.
+	var propres := clips_propres(racine, meshy.get("roles", {})) if not meshy.is_empty() else {}
 	if not meshy.is_empty():
 		_preparer_meshy(racine, meshy)
 	var t2 := Time.get_ticks_usec()
 	var lecteur := brancher_animations(racine)
 	if lecteur:
+		remplacer_par_propres(racine, lecteur, propres)
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
 	var accessoires := accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros)
@@ -408,6 +422,57 @@ static func _corriger_colonne(anim: Animation, piste: int, corrections: Dictiona
 	for k in anim.track_get_key_count(piste):
 		var q: Quaternion = anim.track_get_key_value(piste, k)
 		anim.track_set_key_value(piste, k, (c_parent.inverse() * q * c_os).normalized())
+
+
+## Squelettes (lot « squelettes 1 ») : les clips du fichier Meshy qui jouent un rôle (donnees/meshy.json › apparences
+## › « roles » : {rôle: clip}), copiés avant le nettoyage. Un clip absent ou qui dérive (Meshy.clip_valide) est
+## écarté : le rôle garde l'animation commune d'aujourd'hui. Rend {rôle: Animation}.
+static func clips_propres(racine: Node, roles: Dictionary) -> Dictionary:
+	var r := {}
+	if roles.is_empty():
+		return r
+	var lecteurs := racine.find_children("*", "AnimationPlayer", true, false)
+	var squelette := _squelette(racine)
+	if lecteurs.is_empty() or squelette == null:
+		return r
+	var lecteur := lecteurs[0] as AnimationPlayer
+	var ecartes: Array = []
+	for role in roles:
+		var nom := str(roles[role])
+		if Meshy.clip_valide(lecteur, nom, str(role), squelette):
+			r[role] = lecteur.get_animation(nom).duplicate(true)
+		else:
+			ecartes.append(role)
+	racine.set_meta("clips_ecartes", ecartes)
+	return r
+
+
+## Remplace dans la bibliothèque du lecteur les animations communes de chaque rôle (Meshy.ROLES_COMMUNS) par le
+## clip propre du modèle. Un rôle hors de cette table (ex. « Archery_Shot ») est ajouté sous son propre nom.
+static func remplacer_par_propres(racine: Node, lecteur: AnimationPlayer, propres: Dictionary) -> void:
+	if propres.is_empty():
+		return
+	var squelette := _squelette(racine)
+	var chemin := str(racine.get_path_to(squelette))
+	var bibliotheque := lecteur.get_animation_library("")
+	var joues: Dictionary = {}
+	for role in propres:
+		var anim: Animation = propres[role]
+		for i in range(anim.get_track_count() - 1, -1, -1):
+			var os := anim.track_get_path(i).get_concatenated_subnames()
+			if os == "" or squelette.find_bone(os) == -1:
+				anim.remove_track(i)
+			else:
+				anim.track_set_path(i, NodePath(chemin + ":" + os))
+		anim.loop_mode = Animation.LOOP_LINEAR if role in Meshy.ROLES_BOUCLE else Animation.LOOP_NONE
+		for nom in Meshy.ROLES_COMMUNS.get(role, [role]):
+			if bibliotheque.has_animation(nom):
+				bibliotheque.remove_animation(nom)
+			bibliotheque.add_animation(nom, anim)
+			joues[nom] = role
+	racine.set_meta("clips_propres", joues)
+	if lecteur.has_animation("Idle"):
+		lecteur.play("Idle")
 
 
 ## Copie les animations communes sur le squelette du modèle, en recalant les chemins des pistes.

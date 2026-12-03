@@ -17,6 +17,9 @@ var geste := ""
 var t_geste := 0.0
 var arrete := false
 var phase := 0.0
+## Squelettes (lot « squelettes 1 ») : le modèle a ses clips de repos et de marche ; ce nœud ne joue que les
+## gestes sans clip (élan d'attaque, recul du coup reçu), sans respiration ni rebond.
+var gestes_seuls := false
 
 const DUREE_ATTAQUE := 0.5
 const DUREE_COUP := 0.4
@@ -56,7 +59,10 @@ func _process(delta: float) -> void:
 	var pos := Vector3.ZERO
 	var rot := Vector3.ZERO
 	var echelle_y := 1.0
-	match mode:
+	match "" if gestes_seuls else mode:
+		"":
+			if geste == "":
+				return
 		"Walk", "Run":
 			var f := 2.2 if mode == "Walk" else 3.4
 			pos.y = absf(sin((t + phase) * TAU * f / 2.0)) * h * (0.04 if mode == "Walk" else 0.07)
