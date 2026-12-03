@@ -1,0 +1,27 @@
+{
+	"_doc": "Modèles Meshy (lot de la nuit du 03/12/2026, voir scripts/monde/meshy.gd). Ils ne sont pas dans le dépôt public : licence privée du compte Meshy de jonathan, fichiers sur le PC dans res://assets/meshy/ (ignoré par Git). Si un fichier manque, le jeu garde l'ancien modèle. « apparences » : remplace le modèle d'une apparence (apparences.json), « hauteur » en mètres facultative. « modeles » : remplace le fichier d'une entrée du catalogue (modeles.json, même clé) ; la hauteur et le placement du catalogue restent, « reglages » les change. Un mod peut retirer une ligne (\"_supprimer\") pour revenir à l'ancien modèle.",
+	"apparences": {
+		"aren": {"fichier": "res://assets/meshy/heros/aren.glb", "hauteur": 1.85},
+		"kael": {"fichier": "res://assets/meshy/heros/kael.glb", "hauteur": 1.65},
+		"sena": {"fichier": "res://assets/meshy/heros/sena.glb", "hauteur": 1.65},
+		"lys": {"fichier": "res://assets/meshy/heros/lys.glb", "hauteur": 1.7},
+		"dabrel": {"fichier": "res://assets/meshy/pnj/dabrel.glb", "hauteur": 1.85},
+		"varn": {"fichier": "res://assets/meshy/pnj/varn.glb", "hauteur": 1.75}
+	},
+	"modeles": {
+		"pnj_sorin": {"fichier": "res://assets/meshy/pnj/sorin.glb"},
+		"pnj_legate": {"fichier": "res://assets/meshy/pnj/legate.glb"},
+		"pnj_hald": {"fichier": "res://assets/meshy/pnj/hald.glb"},
+		"pnj_brasque": {"fichier": "res://assets/meshy/pnj/brasque.glb"},
+		"ondoire": {"fichier": "res://assets/meshy/boss/ondoire.glb"},
+		"fane": {"fichier": "res://assets/meshy/boss/fane.glb"},
+		"le_mur": {"fichier": "res://assets/meshy/boss/le_mur.glb"},
+		"molosse_de_braise": {"fichier": "res://assets/meshy/boss/molosse_de_braise.glb"},
+		"haute_aile": {"fichier": "res://assets/meshy/boss/haute_aile.glb"},
+		"automate": {"fichier": "res://assets/meshy/boss/automate.glb"},
+		"coeur_orage": {"fichier": "res://assets/meshy/boss/coeur_orage.glb"},
+		"ainee": {"fichier": "res://assets/meshy/boss/ainee.glb"},
+		"morne": {"fichier": "res://assets/meshy/boss/morne.glb"},
+		"forge": {"fichier": "res://assets/meshy/decor/forge.glb"}
+	}
+}

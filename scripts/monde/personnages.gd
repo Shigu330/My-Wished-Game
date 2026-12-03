@@ -9,6 +9,7 @@ const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Cape := preload("res://scripts/monde/cape.gd")
+const Meshy := preload("res://scripts/monde/meshy.gd")
 
 ## Animations humanoïdes (Quaternius, CC0), déjà converties au squelette standard de Godot.
 const ANIMATIONS := "res://assets/animations/UAL1_Standard.glb"
@@ -32,6 +33,7 @@ static func prechauffer() -> void:
 		var a := apparence(str(id))
 		var m := str(a.get("modele", ""))
 		chemins.append(str(substitutions.get(m, m)))
+		chemins.append(str(Meshy.entree("apparences", str(id)).get("fichier", "")))
 		for acc in a.get("accessoires", []):
 			if acc is Dictionary and str(acc.get("objet", "")) != "":
 				chemins.append(str(acc.objet))
@@ -85,6 +87,10 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 		return null
 	var chemin: String = str(a.get("modele", ""))
 	chemin = str(substitutions.get(chemin, chemin))
+	# Modèle Meshy présent sur la machine (donnees/meshy.json) : il remplace le VRM.
+	var meshy := Meshy.entree("apparences", id_apparence)
+	if not meshy.is_empty():
+		chemin = str(meshy.fichier)
 	if chemin == "" or not ResourceLoader.exists(chemin):
 		return null
 	var t0 := Time.get_ticks_usec()
@@ -96,18 +102,47 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if racine == null:
 		return null
 	racine.name = "Personnage"
+	if not meshy.is_empty():
+		_preparer_meshy(racine, meshy)
 	var t2 := Time.get_ticks_usec()
 	var lecteur := brancher_animations(racine)
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
-	ajouter_accessoires(racine, accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros), au_repos)
-	if id_heros != "":
+	var accessoires := accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros)
+	if not meshy.is_empty():
+		accessoires = accessoires_meshy(accessoires)
+	ajouter_accessoires(racine, accessoires, au_repos)
+	# La teinture de l'onglet Apparence ne vaut que pour les matériaux des VRM : un modèle Meshy
+	# garde ses couleurs (le choix reste enregistré et reviendra avec le VRM).
+	if id_heros != "" and meshy.is_empty():
 		teindre(racine, id_heros)
 	var t4 := Time.get_ticks_usec()
 	if t4 - t0 > 15000:
 		Journal.info("Mesure personnage %s : fichier %.0f ms, instance %.0f ms, animations %.0f ms, accessoires %.0f ms." % [id_apparence, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
 	return racine
+
+
+## Modèle Meshy : sans la sphère d'aide, au style du jeu (shader toon, mat : la brillance du fichier
+## disparaît), et à la hauteur voulue (« hauteur » en mètres, sinon la taille du fichier).
+static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
+	Meshy.nettoyer(racine)
+	var Modeles = load("res://scripts/monde/modeles.gd")
+	# Sans contour (il passait devant les yeux et le nez) et un peu moins clair : voir Meshy.CONTOUR et LUMIERE.
+	var k := float(e.get("lumiere", Meshy.LUMIERE))
+	Modeles.styliser(racine, false, bool(e.get("contour", Meshy.CONTOUR)), 0.0, Color(k, k, k))
+	if e.has("hauteur"):
+		var boite: AABB = Modeles.englobant(racine)
+		if boite.size.y > 0.01:
+			racine.scale = Vector3.ONE * float(e.hauteur) / boite.size.y
+
+
+## Sur un modèle Meshy, la tenue est déjà dans le modèle : on ne garde que les vrais objets (arme, bouclier,
+## accessoires tirés d'un fichier). Les formes simples dessinées pour les VRM (écharpe, épaulettes, casque
+## en boîtes et sphères, capeline) traverseraient la tenue Meshy.
+static func accessoires_meshy(liste: Array) -> Array:
+	return liste.filter(func(x): return x is Dictionary and (str(x.get("objet", "")) != "" \
+		or str(x.get("role", "")) in ["arme", "main_gauche"]))
 
 
 ## Équipement visible (apparences.json › equipement_visible) : l'arme, la main gauche et le casque
