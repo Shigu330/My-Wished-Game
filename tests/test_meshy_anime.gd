@@ -194,6 +194,32 @@ func _derouler() -> void:
 			verifier("Sans le fichier Meshy, l'ancien modèle du taureau est là", n3 != null)
 			if n3:
 				n3.free()
+	# Lot 5a (03/12) : armes et bouclier Meshy, par la section « accessoires » (clé = ancien objet).
+	var accs: Dictionary = D.table("meshy", "accessoires")
+	var cles_acc: Array = accs.keys().filter(func(k): return not str(k).begins_with("_"))
+	var mauvaises: Array = cles_acc.filter(func(k): return not FileAccess.file_exists(str(k)) or not str(accs[k].get("fichier", "")).begins_with("res://assets/meshy/"))
+	verifier("Accessoires Meshy : chaque clé (%d) est un ancien objet présent, chaque fichier est sous assets/meshy/" % cles_acc.size(),
+		cles_acc.size() >= 6 and mauvaises.is_empty(), str(mauvaises))
+	var inconnu := {"objet": "res://assets/accessoires/inconnu.glb", "os": "RightHand"}
+	verifier("Accessoires Meshy : un objet sans entrée reste tel quel", Meshy.accessoire(inconnu) == inconnu)
+	var presents: Array = cles_acc.filter(func(k): return ResourceLoader.exists(str(accs[k].fichier)))
+	if presents.is_empty():
+		sauter("Accessoires Meshy : l'objet est remplacé par le fichier Meshy, avec ses réglages  (fichiers Meshy absents)")
+	else:
+		var fautes: Array = []
+		for k in presents:
+			var r: Dictionary = Meshy.accessoire({"objet": k, "retourner": "ancien", "os": "RightHand"})
+			var reg: Dictionary = accs[k].get("reglages", {})
+			if r.objet != accs[k].fichier or not r.get("meshy", false) or r.os != "RightHand" or r.retourner != reg.get("retourner", "ancien"):
+				fautes.append(k)
+		verifier("Accessoires Meshy : l'objet est remplacé par le fichier Meshy, avec ses réglages (%d)" % presents.size(), fautes.is_empty(), str(fautes))
+	if cles_acc.is_empty():
+		sauter("Accessoires Meshy : Meshy désactivé, l'ancien objet revient")
+	else:
+		Meshy.desactive = true
+		var k0 = cles_acc[0]
+		verifier("Accessoires Meshy : Meshy désactivé, l'ancien objet revient", Meshy.accessoire({"objet": k0}).objet == k0)
+		Meshy.desactive = false
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
