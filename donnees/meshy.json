@@ -29,6 +29,8 @@
 		"kiosque": {"fichier": "res://assets/meshy/decor/kiosque.glb", "reglages": {"hauteur": 4.0}},
 		"tronc_creux": {"fichier": "res://assets/meshy/decor/tronc_creux.glb"},
 		"maison_souche": {"fichier": "res://assets/meshy/decor/maison_souche.glb"},
-		"maison_pierre": {"fichier": "res://assets/meshy/decor/maison_pierre.glb"}
+		"maison_pierre": {"fichier": "res://assets/meshy/decor/maison_pierre.glb"},
+		"caserne": {"fichier": "res://assets/meshy/decor/caserne.glb"},
+		"ecurie": {"fichier": "res://assets/meshy/decor/ecurie.glb"}
 	}
 }
