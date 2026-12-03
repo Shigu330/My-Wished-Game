@@ -59,6 +59,27 @@ func _initialize() -> void:
 		if not FileAccess.file_exists("res://" + chemin):
 			morts.append(chemin)
 	verifier("Les liens de LICENCES.md mènent à des fichiers présents", morts.is_empty(), ", ".join(morts))
+	# P-157 (03/12) : les textures d'origine des packs KayKit (lot 4) étaient ignorées par Git (.gitignore
+	# « /assets/decors/*/*.png ») : piles de bois, meubles et outils blancs dans l'export. Chaque image qu'un .gltf
+	# d'assets/ cite doit être présente (un pointeur Git LFS compte : le fichier existe aussi sans LFS).
+	var manquantes: PackedStringArray = []
+	var nb_gltf := 0
+	for d in _dossiers("res://assets"):
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gltf"):
+				continue
+			nb_gltf += 1
+			var g = JSON.parse_string(FileAccess.get_file_as_string(d.path_join(f)))
+			if not g is Dictionary:
+				continue
+			for im in g.get("images", []):
+				var uri := str(im.get("uri", ""))
+				if uri != "" and not uri.begins_with("data:") and not FileAccess.file_exists(d.path_join(uri.uri_decode())):
+					var c := d.path_join(uri).trim_prefix("res://")
+					if not c in manquantes:
+						manquantes.append(c)
+	verifier("Chaque texture citée par un .gltf d'assets/ (%d fichiers) est présente" % nb_gltf,
+		nb_gltf > 100 and manquantes.is_empty(), ", ".join(manquantes))
 	verifier("Les icônes de compétences sont créditées dans le jeu",
 		FileAccess.get_file_as_string("res://donnees/credits.json").contains("Icônes des compétences"))
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
