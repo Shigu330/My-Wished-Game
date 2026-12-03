@@ -406,6 +406,9 @@ def api_materiel():
     return {"carte": materiel.nom_carte(), "vram_go": materiel.vram_go(), "memoire_vive_go": materiel.memoire_vive_go(),
             "profil": materiel.profil(), "etapes_processeur": file.places_processeur(),
             "travaux_simultanes": file.travaux_simultanes(), "occupation": r["occupation"],
+            # Ce qu'une carte plus puissante permettrait (modèles inscrits à l'avance, voir modeles.json).
+            "profils": materiel.PROFILS, "avec_une_carte_de": {str(v): registre.debloques_par(v) for v in (16, 24, 32)},
+            "interdits": registre.interdits(),
             "simulation": simulation.active()}
 
 
@@ -430,7 +433,9 @@ def nouveau_projet(req: Request, corps=Depends(corps_json)):
 def modeles(type: str = ""):
     _toucher()
     m = registre.du_type(type) if type else registre.tous()
-    return {k: dict(v, etiquette=registre.etiquette(k)) for k, v in m.items()}
+    # « etat » et « raison » : utilisable, pas installé, préparé (pour une carte plus puissante), carte trop petite, interdit.
+    return {k: dict(v, etiquette=registre.etiquette(k), etat=registre.etat(k)[0], raison=registre.etat(k)[1],
+                    carte_demandee_go=registre.carte_demandee(v)) for k, v in m.items()}
 
 
 @routeur.post("/lots")

@@ -52,6 +52,16 @@ Chaque projet a ses propres résultats, prompts, galerie, validation et historiq
 
 Chaque onglet propose le choix du modèle. Le modèle **recommandé** est présélectionné, avec ses forces, son temps et sa VRAM. **Comparer** lance la même demande sur plusieurs modèles, l'un après l'autre. La page `/comparaison/<id>` les montre côte à côte, avec un bouton « Garder celui-ci ».
 
+### Carte graphique plus puissante
+
+L'Atelier lit la mémoire de la carte au démarrage et règle son profil tout seul (`GET /api/materiel` : `profil`, `profils`). Des moteurs sont **inscrits à l'avance** dans `modeles.json` (`prepare: true`, `vram_min_go`) pour une carte plus grande : Direct3D-S2 (24 Go, forme en 1024), SkinTokens (16 Go, squelette et poids de peau), Step1X-3D (32 Go).
+
+- Sur une carte trop petite, ils sont grisés dans le Studio et refusés avec la raison (`etat: "carte trop petite"`).
+- Sur une carte assez grande, ils passent à `préparé` : rien n'est installé ni téléchargé tant que jonathan n'a pas dit oui. `installer.ps1` ne les connaît pas.
+- `avec_une_carte_de` (dans `GET /api/materiel`) dit ce qu'une carte de 16, 24 ou 32 Go permettrait.
+- `interdits` (dans `modeles.json`) : les modèles écartés, avec la raison (Hunyuan 3D, MusicGen, TRELLIS). Le registre les refuse même installés.
+- Avant d'installer un moteur préparé : relire sa licence sur la page `source`, puis écrire son moteur dans `travaux/`.
+
 ## Installation sur un autre PC
 
 1. Copier ce dossier dans `<local>\atelier`, et régler les chemins dans `config.json`.

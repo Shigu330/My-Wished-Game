@@ -252,10 +252,10 @@ async function dessinerMoteurs() {
   for (const [genre, titre] of besoin) {
     if (!E.moteurs[genre]) E.moteurs[genre] = await api('GET', '/api/modeles?type=' + genre);
     const m = E.moteurs[genre], cles = Object.keys(m);
-    if (!E.choix[genre] || !m[E.choix[genre]]) E.choix[genre] = cles.find(k => m[k].recommande && m[k].disponible) || cles.find(k => m[k].disponible) || cles[0];
-    h += `<h2>${titre}</h2><div class="moteurs" role="radiogroup" aria-label="${titre}">` + cles.map(k => { const x = m[k], trop = /trop gros/.test(x.etiquette || ''), non = !x.disponible || trop;
-      return `<label class="moteur${non ? ' non' : ''}" title="${echap(x.licence ? 'Licence : ' + x.licence : '')}"><input type="radio" name="moteur-${genre}" value="${echap(k)}"${E.choix[genre] === k ? ' checked' : ''}${non ? ' disabled' : ''}>
-        <b>${echap(x.nom)}</b>${x.recommande ? '<span class="rec">recommandé</span>' : ''}${!x.disponible ? ' <small style="display:inline">· pas installé</small>' : trop ? ' <small style="display:inline">· trop gros pour cette carte</small>' : ''}
+    if (!E.choix[genre] || m[E.choix[genre]]?.etat !== 'utilisable') E.choix[genre] = cles.find(k => m[k].recommande && m[k].etat === 'utilisable') || cles.find(k => m[k].etat === 'utilisable') || cles[0];
+    h += `<h2>${titre}</h2><div class="moteurs" role="radiogroup" aria-label="${titre}">` + cles.map(k => { const x = m[k], non = x.etat !== 'utilisable';
+      return `<label class="moteur${non ? ' non' : ''}" title="${echap([x.licence ? 'Licence : ' + x.licence : '', x.raison].filter(Boolean).join(' · '))}"><input type="radio" name="moteur-${genre}" value="${echap(k)}"${E.choix[genre] === k ? ' checked' : ''}${non ? ' disabled' : ''}>
+        <b>${echap(x.nom)}</b>${x.recommande ? '<span class="rec">recommandé</span>' : ''}${non ? ` <small style="display:inline">· ${echap(x.etat === 'carte trop petite' ? 'pour une carte de ' + x.carte_demandee_go + ' Go' : x.etat)}</small>` : ''}
         <small>${echap(x.forces || '')}</small><div class="chiffres"><span>${x.temps_moyen_s ? '≈ ' + duree(x.temps_moyen_s) : 'temps pas encore mesuré'}</span><span>${x.vram_go === 0 ? 'processeur seul' : x.vram_go != null ? x.vram_go + ' Go de mémoire vidéo' : 'mémoire pas mesurée'}</span></div></label>`; }).join('') + '</div>';
   }
   $('bloc-moteurs').innerHTML = h;
