@@ -36,6 +36,8 @@
 		"caserne": {"fichier": "res://assets/meshy/decor/caserne.glb"},
 		"ecurie": {"fichier": "res://assets/meshy/decor/ecurie.glb"},
 		"tente": {"fichier": "res://assets/meshy/decor/tente.glb", "reglages": {"hauteur": 2.6}},
-		"puits": {"fichier": "res://assets/meshy/decor/puits.glb"}
+		"puits": {"fichier": "res://assets/meshy/decor/puits.glb"},
+		"etal": {"fichier": "res://assets/meshy/decor/etal.glb"},
+		"charrette": {"fichier": "res://assets/meshy/decor/charrette.glb", "reglages": {"rotation_y": 90, "hauteur": 0.9}}
 	}
 }
