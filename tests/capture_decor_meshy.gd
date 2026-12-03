@@ -30,6 +30,9 @@ const VUES := [
 	["l5b_lapins_pre", "res://scenes/zones/etang.tscn", Vector3(-15.5, 0.0, -15.5), Vector3(2.5, 0.0, 2.5)],
 	["l5b_lapins_talus", "res://scenes/zones/route.tscn", Vector3(11.0, 0.0, -11.0), Vector3(-3.0, 0.0, 3.0)],
 	["l5b_biche_bois", "res://scenes/test/scene_test.tscn", Vector3(-13.7, 0.0, 1.2), Vector3(3.5, 0.0, 2.5)],
+	# Textures du sol et de la paroi (03/12) : la paroi de la tour vue de près, derrière l'étang.
+	["paroi_etang", "res://scenes/zones/etang.tscn", Vector3(0.0, 0.0, 44.0), Vector3(0.0, 0.0, -16.0)],
+	["paroi_clairiere", "res://scenes/zones/clairiere.tscn", Vector3(-8.0, 0.0, 47.0), Vector3(0.0, 0.0, -20.0)],
 	["tobie_poste", "res://scenes/zones/souchebrune.tscn", Vector3(7.7, 0.0, 2.4), Vector3(-3.5, 0.0, 4.5), 900],
 	# P-154 lot 4 : stock des forges (KayKit), coulée de lave animée, table du refuge, cristaux des galeries.
 	["forges_stock", "res://scenes/zones/fournaises_forges.tscn", Vector3(12.0, 0.0, -0.5), Vector3(-1.0, 0.0, 8.0)],
