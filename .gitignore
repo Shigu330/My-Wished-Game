@@ -43,3 +43,8 @@ assets/creatures/ornements/*_Atlas.png
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Ressources dont la licence interdit de redistribuer les fichiers : gardées sur le PC et dans l'export,
+# jamais dans le dépôt public (copie d'origine : C:\MyGame\sources\itch). Voir les SOURCES.txt de ces dossiers.
+/assets/audio/musique/alkakrab/*.ogg
+/assets/creatures/kobo/*.glb

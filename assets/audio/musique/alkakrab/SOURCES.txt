@@ -17,3 +17,7 @@ frostfire_tales.ogg | 9. Frostfire Tales (Loop) | etage_4 (Fournaises)
 moonlit_journey.ogg | 10. Moonlit Journey (Loop) | hameau
 celestial_path.ogg | 11. Celestial Path (Loop) | etage_5 (Hauts-Vents)
 harmony_blades.ogg | 12. Harmony Blades (Loop) | gardien (thème par défaut des gardiens)
+
+Depuis le 2026-12-03 : ces fichiers ne sont plus dans le dépôt public (leur licence interdit de redistribuer les fichiers eux-mêmes).
+Ils restent sur le PC de jonathan (C:\MyGame, archive d origine dans C:\MyGame\sources\itch) et dans l export du jeu.
+Un clone neuf du dépôt n a pas ces fichiers : musique absente = silence sans erreur (donnees/sons.json).
