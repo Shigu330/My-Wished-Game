@@ -1,15 +1,14 @@
 extends SceneTree
-## Captures des modèles Meshy partout (SUIVI P-173), dans le vrai jeu, avec la caméra du jeu : le hameau en grand,
+## Captures des modèles Meshy partout (SUIVI P-173), dans le vrai jeu : le hameau en grand,
 ## le coffre et l'étagère du Foyer, les torches de la place, l'enclume ; les barrières et le coffre de la route
 ## (fermé, ouvert, de côté) ; la cage, la palissade, la bannière et le feu du Poste ; le feu de camp de la Montée ;
-## l'étang en grand et son coffre. Chaque vue est prise sous deux angles. Mesure les images/s.
+## le coffre de l'étang. Mesure les images/s.
 ## Partie de l'EMPLACEMENT 9 d'un dossier utilisateur à part (jamais celui du joueur), comme validation_export.gd.
 ## Lancer (fenêtre, modèles Meshy présents), APPDATA pointé sur un dossier dont le nom contient <bac> :
 ##   godot --path . -s res://tests/capture_modeles_partout.gd -- --dossier=<sortie> --bac=<bac>
 ## S'arrête si user:// ne contient pas <bac>.
 
 var P
-var Cam
 var n := 0
 var t0 := 0
 var i := 0
@@ -18,6 +17,7 @@ var bac := ""
 var etape := "menu"
 var ims: Array = []
 var mesures: Array = []
+var cam: Camera3D = null
 
 const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const ROUTE := "res://scenes/zones/route.tscn"
@@ -26,35 +26,30 @@ const POSTE := "res://scenes/zones/poste.tscn"
 const MONTEE := "res://scenes/zones/montee.tscn"
 const ETANG := "res://scenes/zones/etang.tscn"
 ## [nom, zone, distance à l'objet visé, angle caméra, objet visé, inclinaison caméra, coffre « ouvert »/« ferme »/""]
-## Objet visé : "" centre de la zone ; « coffre » le premier coffre ; sinon le début du nom d'un nœud (« Cage »,
-## « Palissade »…) ou d'un lieu (« Enclume », « Coffre du Foyer »…).
+## Objet visé : "" centre de la zone ; « coffre » le premier coffre ; « modele:<clé> » le premier modèle du catalogue de
+## cette clé ; sinon le début du nom d'un lieu (« Enclume », « Coffre du Foyer »…).
+## La vue est prise par une caméra posée à part, qui vise l'objet ; le héros est caché et mis à côté.
 const VUES := [
-	["hameau_large", HAMEAU, 20.0, 0.7, "", 32.0, ""],
-	["hameau_large_2", HAMEAU, 20.0, 3.6, "", 32.0, ""],
-	["hameau_coffre_foyer", HAMEAU, 2.6, 0.5, "Coffre du Foyer", 18.0, ""],
-	["hameau_etagere_reliques", HAMEAU, 3.0, 0.3, "Étagère des Reliques", 14.0, ""],
-	["hameau_torche", HAMEAU, 3.5, 0.9, "Torche", 12.0, ""],
-	["hameau_enclume", HAMEAU, 2.4, 0.4, "Enclume", 16.0, ""],
-	["hameau_enclume_2", HAMEAU, 2.4, 2.6, "Enclume", 22.0, ""],
-	["route_barrieres", ROUTE, 7.0, 0.6, "Barriere", 16.0, ""],
-	["route_barrieres_2", ROUTE, 7.0, 2.4, "Barriere", 26.0, ""],
-	["route_coffre_ferme", ROUTE, 2.4, 0.4, "coffre", 18.0, "ferme"],
-	["route_coffre_ouvert", ROUTE, 2.4, 0.4, "coffre", 24.0, "ouvert"],
-	["route_coffre_ouvert_cote", ROUTE, 2.4, 1.6, "coffre", 18.0, "ouvert"],
-	["clairiere_coffre", CLAIRIERE, 2.6, 2.4, "coffre", 18.0, "ferme"],
-	["poste_cage", POSTE, 4.0, 0.5, "Cage", 14.0, ""],
-	["poste_cage_2", POSTE, 4.0, 2.8, "Cage", 22.0, ""],
-	["poste_palissade", POSTE, 9.0, 0.4, "Palissade", 18.0, ""],
-	["poste_palissade_2", POSTE, 14.0, 3.4, "Palissade", 34.0, ""],
-	["poste_banniere_feu", POSTE, 6.0, 0.9, "Banniere", 16.0, ""],
-	["poste_feu", POSTE, 3.0, 2.0, "Feu", 24.0, ""],
-	["montee_feu_de_camp", MONTEE, 3.0, 0.6, "Feu de camp", 22.0, ""],
-	["montee_feu_de_camp_2", MONTEE, 3.0, 2.9, "Feu de camp", 30.0, ""],
-	["etang_large", ETANG, 20.0, 0.6, "", 32.0, ""],
-	["etang_coffre_ferme", ETANG, 2.4, 0.5, "coffre", 18.0, "ferme"],
-	["etang_coffre_ouvert", ETANG, 2.4, 2.2, "coffre", 26.0, "ouvert"],
+	["hameau_large", HAMEAU, 22.0, 0.7, "", 32.0, ""],
+	["hameau_coffre_foyer", HAMEAU, 2.8, 0.5, "Coffre du Foyer", 24.0, "ferme"],
+	["hameau_coffre_foyer_ouvert", HAMEAU, 2.4, 0.2, "Coffre du Foyer", 38.0, "ouvert"],
+	["hameau_etagere_reliques", HAMEAU, 3.4, 0.3, "Étagère des Reliques", 12.0, ""],
+	["hameau_torche", HAMEAU, 4.0, 0.9, "modele:torche", 12.0, ""],
+	["hameau_enclume", HAMEAU, 2.6, 0.4, "Enclume", 20.0, ""],
+	["route_barrieres", ROUTE, 8.0, 0.6, "modele:barriere", 18.0, ""],
+	["route_coffre_ferme", ROUTE, 2.4, 0.4, "coffre", 24.0, "ferme"],
+	["route_coffre_ouvert", ROUTE, 2.2, 0.4, "coffre", 40.0, "ouvert"],
+	["route_coffre_ouvert_cote", ROUTE, 2.6, 1.6, "coffre", 22.0, "ouvert"],
+	["clairiere_coffre", CLAIRIERE, 2.6, 2.4, "coffre", 24.0, "ferme"],
+	["poste_cage", POSTE, 4.5, 0.5, "modele:cage", 16.0, ""],
+	["poste_cage_2", POSTE, 4.5, 2.8, "modele:cage", 24.0, ""],
+	["poste_palissade", POSTE, 26.0, 0.4, "", 34.0, ""],
+	["poste_banniere", POSTE, 7.0, 0.9, "modele:banniere", 12.0, ""],
+	["poste_feu", POSTE, 3.2, 2.0, "modele:feu", 26.0, ""],
+	["montee_feu_de_camp", MONTEE, 3.2, 0.6, "Feu de camp", 26.0, ""],
+	["etang_coffre_ferme", ETANG, 2.4, 0.5, "coffre", 24.0, "ferme"],
+	["etang_coffre_ouvert", ETANG, 2.2, 2.2, "coffre", 40.0, "ouvert"],
 ]
-
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -63,7 +58,6 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(dossier)
 	root.size = Vector2i(1280, 720)
 	P = load("res://scripts/systeme/partie.gd")
-	Cam = load("res://scripts/joueur/camera_suivi.gd")
 	if bac == "" or not ProjectSettings.globalize_path("user://").contains(bac):
 		print("MODELES : ARRÊT, user:// n'est pas le bac à sable : %s" % ProjectSettings.globalize_path("user://"))
 		quit()
@@ -92,6 +86,9 @@ func _objet(zone: Node3D, debut: String) -> Node3D:
 	for c in zone.find_children("*", "Node3D", true, false):
 		if debut == "coffre":
 			if c.has_meta("coffre"):
+				return c
+		elif debut.begins_with("modele:"):
+			if c.has_meta("modele") and str(c.get_meta("modele")) == debut.substr(7):
 				return c
 		elif str(c.name).begins_with(debut) or (c.get("se_tourne") == false and str(c.get("nom")).begins_with(debut)):
 			return c
@@ -155,10 +152,22 @@ func _process(d: float) -> bool:
 							ch.rotation.x = -1.9 if VUES[i][6] == "ouvert" else 0.0
 						print("MODELES : %s → %s (%s)" % [VUES[i][0], str(o.name), "charnière" if ch else "sans charnière"])
 				var ang: float = VUES[i][3]
-				var ecart := Vector3(sin(ang), 0.0, cos(ang)) * float(VUES[i][2])
-				sc.heros.global_position = cible + ecart + Vector3(0, 0.3, 0)
-				Cam.inclinaison = float(VUES[i][5])
-				Cam.angle = atan2(ecart.x, ecart.z)
+				var dist := float(VUES[i][2])
+				var incl := deg_to_rad(float(VUES[i][5]))
+				var vise := cible + Vector3(0, 0.5 if dist < 10.0 else 0.0, 0)
+				# Le héros reste près (pour que le lieu reste chargé) mais caché, derrière la caméra.
+				sc.heros.global_position = cible + Vector3(sin(ang), 0.0, cos(ang)) * (dist + 2.0) + Vector3(0, 0.3, 0)
+				sc.heros.visible = false
+				if cam == null or not is_instance_valid(cam):
+					cam = Camera3D.new()
+					cam.fov = 60.0
+				if cam.get_parent() != sc:
+					if cam.get_parent():
+						cam.get_parent().remove_child(cam)
+					sc.add_child(cam)
+				cam.global_position = vise + Vector3(sin(ang) * cos(incl), sin(incl), cos(ang) * cos(incl)) * dist
+				cam.look_at(vise)
+				cam.make_current()
 				ims.clear()
 			if t > 90 and t <= 330:
 				ims.append(maxf(d, 0.0001))
