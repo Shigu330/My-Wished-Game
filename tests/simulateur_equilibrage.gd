@@ -1,6 +1,7 @@
 ## Simulateur d'équilibrage (outil, pas une partie du jeu) : un héros seul + sa créature affrontent
 ## les groupes du chemin principal, avec une IA simple, 5 graines par cas (SIM_GRAINES=1000 pour 1 000 combats par cas). Ne touche pas à la sauvegarde.
 ## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
+## SIM_MORAL=1 (C-6) : Moral du gardien (ou du chef d'un groupe « boss ») à chacun de ses 25 premiers tours, moyenne des graines.
 ## SIM_CHAINE=1 : les PV restent d'un combat à l'autre, par tronçon entre deux repos (sanctuaire → Poste,
 ## feu de camp → Mère-Racine, puis pour chaque étage 2 à 7 les deux derniers combats et le gardien ;
 ## SIM_TRONCONS=3,4 pour n'en jouer que certains, comptés à partir de 1), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
@@ -179,8 +180,29 @@ func _jouer(c):
 		arene.soumettre_action(arene._action(c, "objet_baume", c)); return
 	arene.soumettre_action(arene._action(c, meilleur[0], meilleur[1]))
 var usage := {}
+var _vu_hist := 0
+var _moral_tours: Array = []
+## Le gardien du combat, ou le chef d'un groupe « boss » (premier ennemi), sinon null.
+func _chef():
+	var ennemis = arene.combattants.filter(func(x): return x.camp == "ennemis")
+	for x in ennemis:
+		if not x.gardien.is_empty(): return x
+	if bool(load("res://scripts/systeme/donnees.gd").entree("groupes", "groupes", P.combat_groupe).get("boss", false)) and not ennemis.is_empty():
+		return ennemis[0]
+	return null
+func _suivre_moral():
+	var h = arene.historique
+	while _vu_hist < h.size():
+		var act = h[_vu_hist]
+		_vu_hist += 1
+		var ch = _chef()
+		var ia_ := int(act.get("acteur", -1))
+		if ch != null and ia_ >= 0 and ia_ < arene.combattants.size() and arene.combattants[ia_] == ch and _moral_tours.size() < 25:
+			_moral_tours.append(ch.moral)
 func _process(_d):
 	n += 1
+	if OS.get_environment("SIM_MORAL") != "" and arene != null:
+		_suivre_moral()
 	if arene._c_au_menu != null and not arene._fini:
 		_jouer(arene._c_au_menu)
 	# Combat sans fin (repousse plus forte que les dégâts) : compté comme une défaite après 600 actions.
@@ -190,6 +212,14 @@ func _process(_d):
 		var gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
 		var hp = arene.combattants.filter(func(x): return x.camp == "heros" and not x.creature)[0]
 		if not res.has(cle): res[cle] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": arene.combattants.filter(func(x): return x.camp == "ennemis").map(func(x): return "%s%d" % [x.nom.left(6), x.niveau])}
+		if OS.get_environment("SIM_MORAL") != "":
+			_suivre_moral()
+			if not res[cle].has("moral"): res[cle]["moral"] = []
+			for t in _moral_tours.size():
+				if res[cle].moral.size() <= t: res[cle].moral.append([0.0, 0])
+				res[cle].moral[t][0] += _moral_tours[t]; res[cle].moral[t][1] += 1
+			_moral_tours = []
+			_vu_hist = 0
 		res[cle].n += 1; res[cle].v += 1 if gagne else 0
 		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
 		res[cle].tours += arene.historique.size()
@@ -234,6 +264,8 @@ func _process(_d):
 				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
 				if r.has("echo"):
 					print("    condition de l'Écho tenue %d/%d victoires, tours moyens %d" % [r.echo, r.v, r.nb_tours / maxi(1, r.v)])
+				if r.has("moral") and not r.moral.is_empty():
+					print("    MORAL du chef, tour par tour (moyenne) : %s" % " ".join(r.moral.map(func(m): return str(int(round(m[0] / maxf(1, m[1])))))))
 				if not r.get("defis", {}).is_empty():
 					print("    défis de Maîtrise tenus : %s" % r.defis)
 			quit(); return false
