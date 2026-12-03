@@ -61,9 +61,11 @@ func _ready() -> void:
 	_alerte.modulate = Color(1.0, 0.35, 0.3)
 	_alerte.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_alerte.no_depth_test = true
-	_alerte.position.y = 2.4
+	_alerte.position.y = 2.75
 	_alerte.visible = false
 	add_child(_alerte)
+	# Nom et niveau du groupe, toujours affichés (SUIVI P-171).
+	load("res://scripts/monde/etiquettes_monstres.gd").poser(zone, self, groupe, 1.85)
 	_jouer("Walk")
 
 

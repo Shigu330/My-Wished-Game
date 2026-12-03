@@ -170,6 +170,8 @@ func _construire_decor() -> void:
 ## Un buisson de sureau : on y cueille une baie (une seule fois).
 func _sureau(p: Vector3, id_lieu: String) -> void:
 	# En fleurs tant qu'on peut y cueillir ; un buisson nu une fois cueilli (SUIVI P-76).
+	# Son nom flottant : « Baie de sureau », puis « (pris) » (P-171).
+	_nom_recoltable(id_lieu, "baie_sureau", p, 1.5)
 	if Quetes.ramasse(id_lieu):
 		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		return
@@ -199,7 +201,7 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 		if is_instance_valid(fleuri):
 			fleuri.queue_free()
 		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
-		ref.lieu.queue_free(), 1.5)
+		ref.lieu.queue_free(), 0.0)
 
 
 # --- Les traces du sanglier des chênaies ---

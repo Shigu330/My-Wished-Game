@@ -141,11 +141,12 @@ func _construire_decor() -> void:
 	_poser("sac_a_dos", CENTRE + Vector3(-4.2, 0.0, 1.0), 0.7)
 	# Les caisses de cristal : on peut y prendre un gros éclat (celui que veut Bastien),
 	# sous le nez du sergent s'il est encore là.
+	_nom_recoltable("poste_eclat", "eclat_brut", CENTRE + Vector3(5.0, 0.0, -3.6), 1.4)
 	if not Quetes.ramasse("poste_eclat"):
 		var ref := {}
 		ref.lieu = _ajouter_lieu("Caisses de cristal", PackedStringArray(), CENTRE + Vector3(5.0, 0.0, -3.6), "E : prendre un éclat", func():
 			await Quetes.ramasser(self, "poste_eclat", "eclat_brut", 1, "Les caisses débordent d'éclats bruts, arrachés au cœur de la tour. Tu en glisses un gros dans ton sac.")
-			ref.lieu.queue_free(), 1.4)
+			ref.lieu.queue_free(), 0.0)
 	_poser("piege", CENTRE + Vector3(-13.5, 0.0, 1.8), 0.0)
 	_poser("pelle", CENTRE + Vector3(-7.0, 0.0, -6.2), 0.3)
 	for i in 5:
