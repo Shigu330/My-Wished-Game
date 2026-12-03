@@ -139,6 +139,9 @@ func _derouler() -> void:
 	var mc: ShaderMaterial = Sol.materiau_chemin(Color(0.55, 0.46, 0.33), Vector2(3.0, 12.0))
 	verifier("Chemins : carte de relief et bord fondu", mc.get_shader_parameter("avec_normales") == true
 		and "ALPHA_HASH_SCALE" in mc.shader.code)
+	# Chemins peints dans le relief (hameau, 03/12 : « bords en polygones nets ») : bord ondulé et tramé.
+	verifier("Chemins peints du relief : bord ondulé par le bruit et tramé", "bruit_valeur(p / 5.0)" in ms.shader.code
+		and "float trame = hache(floor(p * 9.0))" in ms.shader.code)
 	var rp: Dictionary = D.table("etages", "etages").get("etage_1", {}).get("roche_paroi", {})
 	verifier("Paroi de l'étage 1 : roche en couleur et carte de relief présentes", ResourceLoader.exists(str(rp.get("couleur", "")))
 		and ResourceLoader.exists(str(rp.get("normale", ""))), str(rp))

@@ -61,6 +61,18 @@ vec3 nuances(sampler2D t, vec2 uv) {
 	return pow(max(n, vec3(0.0)), vec3(contraste));
 }
 
+// Bord des chemins peints (relief) : bruit de valeur procédural, indépendant des textures de l'étage.
+float hache(vec2 q) {
+	return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float bruit_valeur(vec2 q) {
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hache(i), hache(i + vec2(1.0, 0.0)), f.x), mix(hache(i + vec2(0.0, 1.0)), hache(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 float poids(vec2 p, vec4 r) {
 	vec2 d = abs(p - r.xy) - vec2(r.z);
 	float dehors = length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0);
@@ -119,7 +131,13 @@ void fragment() {
 		float roche = smoothstep(0.3, 0.7, peinture.r + frange);
 		vec3 pierre = roche_couleur.rgb * mix(1.0, l_h * 1.1, force_grain * 1.6);
 		sol = mix(sol, pierre, roche);
-		float chemin = smoothstep(0.35, 0.65, peinture.b + frange);
+		// Bord du chemin : la peinture suit la grille du relief (bords droits, marches en biais). Trois bruits
+		// le font onduler (~5 m, 1,6 m et 0,6 m), puis une trame fine mêle terre et herbe sur la transition,
+		// comme le bord fondu des chemins posés (chemin.gdshader).
+		float onde = (bruit_valeur(p / 5.0) - 0.5) * 0.8 + (bruit_valeur(p / 1.6 + 17.0) - 0.5) * 0.4 + (bruit_valeur(p / 0.6 + 41.0) - 0.5) * 0.2;
+		float chemin = smoothstep(0.28, 0.72, peinture.b + onde * smoothstep(0.0, 0.3, peinture.b) * smoothstep(1.0, 0.7, peinture.b));
+		float trame = hache(floor(p * 9.0)) - 0.5;
+		chemin = clamp(chemin + trame * 0.9 * chemin * (1.0 - chemin) * 4.0, 0.0, 1.0);
 		float l_t = dot(texture(terre, p / 2.5).rgb, vec3(0.299, 0.587, 0.114)) / 0.362;
 		vec3 n_t = mix(vec3(mix(1.0, l_t, 0.4)), nuances(terre, p / 2.5), force_couleur);
 		sol = mix(sol, chemin_couleur.rgb * n_t, chemin);

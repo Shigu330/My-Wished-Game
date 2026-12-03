@@ -352,7 +352,7 @@ func _sur_bande(bandes: Array, x: float, z: float) -> float:
 	for e in bandes:
 		var c: Vector3 = e.pos
 		var t: Vector2 = e.taille / 2.0
-		var fondu := clampf(minf(t.x, t.y) * 0.45, 0.3, 1.0)
+		var fondu := clampf(minf(t.x, t.y) * 0.45, 0.3, 1.8)
 		var dx := t.x - absf(x - c.x)
 		var dz := t.y - absf(z - c.z)
 		w = maxf(w, clampf(minf(dx, dz) / fondu + 0.5, 0.0, 1.0))
