@@ -10,6 +10,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py actions                                         (chaque action du site, avec sa route d'API et sa commande)
   atelier.py options                                         (les listes de choix : catégories, natures, étapes, fiche…)
   atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
+  atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
+      est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
   atelier.py trouvailles [--regler cle.actif=oui,cle.parametre=valeur] [--remettre cle]
       (solutions utiles à la génération : chacune s'allume, s'éteint et se règle ; --remettre : comme au départ)
   atelier.py glb modele.glb [--maillage-seul] [--sans-socle] [--hauteur 1.7] [--sortie autre.glb]
@@ -288,7 +290,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -321,6 +323,15 @@ def cli(argv):
         return sortir(appel("GET", "/api/sante"), lisible)
     if cmd in ("actions", "options"):  # le catalogue des actions, les listes de choix
         return sortir(appel("GET", "/api/" + cmd), lisible)
+    if cmd == "etapes":  # étape par étape : l'état du sujet ; --suivante lance la prochaine étape
+        sujet = _un(pos, "le nom du sujet")
+        etat = appel("GET", "/api/tout_en_un/etapes?" + urlencode(
+            {"sujet": sujet, "projet": o["projet"] if isinstance(o.get("projet"), str) else ""}))
+        if not o.get("suivante"):
+            return sortir(etat, lisible)
+        if not etat.get("suivante"):
+            raise Erreur(f"{sujet} : toutes les étapes sont faites", 1)
+        return sortir(dict(appel("POST", "/api/demandes", etat["demande"]), etape=etat["suivante"]), lisible)
     if cmd == "trouvailles":  # --regler cle.actif=oui|non, --regler cle.parametre=valeur (répétable par des virgules)
         if o.get("regler"):
             voulu = {}

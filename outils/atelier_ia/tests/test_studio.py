@@ -7,6 +7,8 @@ import os
 import re
 import urllib.request
 
+import pytest
+
 from conftest import ATELIER
 
 
@@ -129,3 +131,64 @@ def test_les_commandes_qui_manquaient(atelier):
     assert code == 0, err
     plan = r["resultats"][0]["params"]["plan"]
     assert plan["modele_3d"] == "triposg" and plan["etapes"] == ["prompt", "image", "3d"] and plan["triangles"] == 20000
+
+
+# ------------------------------------------------------------------ mode « étape par étape » (jonathan, 04/12)
+def test_etape_par_etape_l_atelier_choisit_les_etapes_et_on_les_fait_une_a_une(atelier):
+    """Le sujet dit ses étapes d'après ce qu'on veut faire ; la première demande ne fait que l'image, puis chaque
+    étape se lance seule, dans l'ordre, jusqu'à la dernière. La ligne de commande fait le même parcours."""
+    crit = {"nature": "animal", "mouvement": "quadrupede", "description": "un renard des cendres, étape par étape"}
+    plan = atelier.appel("POST", "/api/tout_en_un/plan", {"criteres": crit})
+    r = atelier.appel("POST", "/api/demandes", {"type": "tout_en_un", "projet": "essais_libres", "criteres": crit,
+                                                "premier_jet": False, "plan_modifie": {"etapes": ["prompt", "image"]}})
+    fini = atelier.attendre(r["id"])
+    assert fini["etat"] == "fini", fini.get("message")
+    sujet = os.path.basename(fini["resultat"]["dossier"])
+    e = atelier.appel("GET", f"/api/tout_en_un/etapes?projet=essais_libres&sujet={sujet}")
+    etats = {x["etape"]: x["etat"] for x in e["etapes"]}
+    assert etats["prompt"] == etats["image"] == "faite" and etats["3d"] == "à faire" and etats["parties"] == "facultative"
+    assert e["suivante"] == "3d" and e["image"] and not e["glb"] and e["cle"] == "3d:" + sujet
+    assert e["demande"] == {"type": "tout_en_un", "projet": "essais_libres", "reprendre": sujet, "etapes": ["3d"],
+                            "suite": False}
+    assert f"--reprendre {sujet} --etapes 3d" in e["commande"]
+
+    faites = []
+    for _ in range(10):  # une étape à la fois : la suivante n'est proposée qu'une fois la précédente finie
+        e = atelier.appel("GET", f"/api/tout_en_un/etapes?projet=essais_libres&sujet={sujet}")
+        if not e["suivante"]:
+            break
+        avant = {x["etape"] for x in e["etapes"] if x["etat"] == "faite"}
+        if len(faites) % 2:  # une fois sur deux par la ligne de commande : même effet que le bouton
+            code, r, err = atelier.cli("etapes", sujet, "--projet", "essais_libres", "--suivante")
+            assert code == 0 and r["etape"] == e["suivante"], err
+        else:
+            r = atelier.appel("POST", "/api/demandes", e["demande"])
+        assert atelier.attendre(r["id"])["etat"] == "fini"
+        apres = atelier.appel("GET", f"/api/tout_en_un/etapes?projet=essais_libres&sujet={sujet}")
+        nouvelles = {x["etape"] for x in apres["etapes"] if x["etat"] == "faite"} - avant
+        assert nouvelles == {e["suivante"]}, f"une seule étape devait se faire : {nouvelles}"
+        faites.append(e["suivante"])
+    attendues = [x for x in plan["etapes"] if x not in ("prompt", "image")]
+    assert faites == attendues, "les étapes choisies par l'Atelier, dans l'ordre, et aucune autre"
+    assert e["suivante"] is None and e["glb"] and "demande" not in e
+    code, r, err = atelier.cli("etapes", sujet, "--projet", "essais_libres", "--suivante")
+    assert code != 0 and "toutes les étapes sont faites" in (err or str(r))
+    with pytest.raises(Exception) as x:
+        atelier.appel("GET", "/api/tout_en_un/etapes?projet=essais_libres&sujet=sujet_absent")
+    assert x.value.code == 400 and "introuvable" in x.value.detail
+
+
+def test_le_studio_propose_le_mode_etape_par_etape_sans_case_a_cocher():
+    page = _source()
+    for repere in ("Étape par étape", "Tout d'un coup", 'id="parcours"', 'id="suite"', "/api/tout_en_un/etapes",
+                   "Étape 1 : faire l", "Continuer", "reprendre: sujet",
+                   # le sélecteur dit ce qu'on veut créer ; les étapes en découlent
+                   "'Personnage'", "'Créature'", "'Icône'", "'Texture'", "'Musique'", "'Bruitage'"):
+        assert repere in page, repere
+    assert 'type="checkbox"' not in page, "les étapes ne se choisissent plus par des cases à cocher"
+    assert "mode: 'pas'" in page, "le mode étape par étape est celui de départ"
+    # L'interface tient la main : une phrase « À faire maintenant », des numéros, un exemple, et le reste replié.
+    for repere in ('id="guide"', "À faire maintenant", "Rien à faire, patiente", 'id="mettre-exemple"',
+                   'id="avances"', "Nouvelle création", '<i class="num">3</i>'):
+        assert repere in page, repere
+    assert page.index('id="bloc-etapes"') < page.index('id="avances"'), "les étapes passent avant les réglages avancés"

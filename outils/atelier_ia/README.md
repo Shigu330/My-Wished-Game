@@ -195,6 +195,14 @@ python atelier.py demande image --categorie icone --description "une potion de s
 
 La page d'accueil est le **Studio** (`/studio`) : réglages à gauche (type, description, fiche, moteur, polygones visés, taille de texture, étapes), aperçu au centre (étapes, modèle 3D, mesures, avis), file et historique à droite. L'ancienne interface à onglets reste à l'adresse `/`.
 
+**Étape par étape** (façon de faire de départ). On choisit ce qu'on veut créer (personnage, créature, objet ou décor, icône, texture, musique, bruitage, image seule, modèle 3D seul) : l'Atelier en déduit les étapes. Pour un sujet complet, le bouton ne lance que l'image ; sous chaque résultat, un bouton propose l'étape suivante. La phrase « À faire maintenant », en haut de l'aperçu, dit toujours le prochain geste. « Tout d'un coup » enchaîne les étapes sans arrêt. En ligne de commande, le même parcours :
+
+```
+python atelier.py demande tout-en-un --nature animal --description "un renard" --etapes prompt,image --attendre
+python atelier.py etapes SUJET              (où en est le sujet, et l'étape suivante)
+python atelier.py etapes SUJET --suivante   (lance l'étape suivante, une seule)
+```
+
 Le Studio ne parle qu'à l'API. Tout ce qu'un bouton fait, une commande le fait aussi :
 
 - `python atelier.py actions` (ou `GET /api/actions`) : chaque action, avec sa route, sa commande et un exemple ;

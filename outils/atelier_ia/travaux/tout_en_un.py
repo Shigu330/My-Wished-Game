@@ -494,6 +494,54 @@ def etapes_de_reprise(res, plan, q, modif):
     return etapes, retirer_squelette
 
 
+def etat_etapes(p, ident):
+    """Où en est un sujet, brique par brique (mode « étape par étape » du Studio, jonathan 04/12) : pour chaque
+    étape son état (« faite », « à faire », « à refaire », « facultative », « impossible »), la raison, sa durée
+    estimée ; `suivante` est la prochaine à lancer, avec la commande et la demande d'API qui la lancent."""
+    from web import galerie
+    d = os.path.join(p["resultats"], "tout_en_un", ident)
+    res = lire_json(os.path.join(d, "resultat.json"), None)
+    if not isinstance(res, dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+    plan, faites = res.get("plan") or {}, res.get("etapes") or {}
+    out = []
+    for e in ETAPES:
+        b = faites.get(e)
+        b = b if isinstance(b, dict) else ({} if not b else {"fait": True})
+        etat, raison = "à faire", ""
+        if b.get("saute"):
+            etat, raison = "impossible", str(b["saute"])
+        elif b.get("perime"):
+            etat, raison = "à refaire", str(b["perime"])
+        elif e == "3d" and b and (b.get("archivee") or not b.get("glb")):
+            etat, raison = "à faire", "modèle rangé ou pas encore fait"
+        elif b:
+            etat = "faite"
+            if e == "image" and b.get("refusee"):
+                raison = "image refusée par le contrôle : " + str(b["refusee"])
+        elif e == "squelette" and not plan.get("squelette"):
+            etat, raison = "impossible", str(plan.get("raison_squelette") or "pas de squelette pour ce sujet")
+        elif e == "parties":
+            etat, raison = "facultative", "découpe en parties : seulement si tu la demandes"
+        out.append({"etape": e, "nom": NOMS_ETAPES[e], "etat": etat, "raison": raison,
+                    "duree_s": max(1, estimer([e], len(plan.get("sons") or []) or 1) - 90)})
+    suivante = next((x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")), None)
+    reste = [x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")]
+    ref = os.path.join(d, "reference.png")
+    glb = glb_final(faites) if faites else ""
+    r = {"sujet": ident, "projet": p["id"], "titre": (plan.get("criteres") or {}).get("description", ident),
+         "etapes": out, "suivante": suivante, "reste": reste, "cle": "3d:" + ident,
+         "image": galerie.url(ref) if os.path.exists(ref) else "",
+         "glb": galerie.url(glb) if glb and os.path.exists(glb) else "",
+         "page": f"/tout_en_un/{ident}?projet={p['id']}"}
+    if suivante:
+        r["demande"] = {"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": [suivante],
+                        "suite": False}
+        r["commande"] = (f"python atelier.py demande tout-en-un --reprendre {ident} --etapes {suivante} "
+                         f"--projet {p['id']}")
+    return r
+
+
 def marquer_perimes(r, refaites):
     """Dans resultat.json : les briques qui dépendent d'une brique refaite, et qui n'ont pas été refaites avec elle,
     sont marquées « périmées » (la page le montre, et le modèle final ne les prend plus)."""

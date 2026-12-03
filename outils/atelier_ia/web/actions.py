@@ -28,6 +28,8 @@ _A = [
     ("lot", "générer", "Lancer plusieurs demandes ensemble (tout ou rien)", "POST", "/api/lots", "lot demandes.json", {"demandes": []}),
     ("lot_etat", "suivre", "Bilan d'un lot", "GET", "/api/lots/{lot}", "lot-etat <lot>", None),
     ("lot_annuler", "suivre", "Annuler ce qui reste d'un lot", "DELETE", "/api/lots/{lot}", "lot-annuler <lot>", None),
+    ("etapes", "générer", "Étape par étape : où en est un sujet et quelle est l'étape suivante (rien n'est lancé ; --suivante la lance)", "GET", "/api/tout_en_un/etapes",
+     "etapes SUJET --suivante", None),
     ("depuis_lire", "générer", "Proposition pour refaire un élément existant en sujet complet", "GET", "/api/tout_en_un/depuis", "appel GET \"/api/tout_en_un/depuis?cle=3d:…\"", None),
     ("depuis_lancer", "générer", "Refaire un élément existant en sujet complet", "POST", "/api/tout_en_un/depuis", "appel POST /api/tout_en_un/depuis --json \"{…}\"", {"cle": "3d:…", "etapes": ["finition"]}),
     ("file", "suivre", "File : en cours, en attente, dernières terminées", "GET", "/api/file", "file", None),

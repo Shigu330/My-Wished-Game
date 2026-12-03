@@ -31,6 +31,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/reglages                      contrôle par vision et prompts : réglages, crédits restants, modèle local
   PUT    /api/reglages                      {controle: "api|local|desactive", prompts: "api|desactive"}
   GET    /api/trouvailles    PUT /api/trouvailles {cle: {actif, parametres}}   solutions utiles à la génération
+  GET    /api/tout_en_un/etapes?projet&sujet  étape par étape : état de chaque étape d'un sujet, et la suivante
   POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
   POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
@@ -585,6 +586,19 @@ def lancer_depuis(projet, cle, etapes, criteres=None, origine="Claude"):
                        "suite": False, "origine": origine,
                        "titre": f"Tout-en-un depuis {cle} : {', '.join(etapes)}"}, origine)
     return {"ident": ident, "id": d["id"], "gardees": faites, "page": f"/tout_en_un/{ident}?projet={p['id']}"}
+
+
+@routeur.get("/tout_en_un/etapes")
+def etapes_du_sujet(projet: str = "", sujet: str = ""):
+    """Mode « étape par étape » : où en est un sujet (état de chaque étape) et la prochaine étape à lancer, avec la
+    demande et la commande qui la lancent. Rien n'est lancé."""
+    _toucher()
+    try:
+        if not re.fullmatch(r"[\w.-]{1,80}", sujet or ""):
+            raise ValueError("il faut le nom du sujet (sujet), tel que le rend la demande Tout-en-un")
+        return tout_en_un.etat_etapes(projets.charger(projet or None), sujet)
+    except ValueError as e:
+        _erreur(e)
 
 
 @routeur.get("/tout_en_un/depuis")
