@@ -74,6 +74,18 @@
 				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.16]},
 				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
 			]
+		},
+		"varn": {
+			"modele": "res://assets/personnages/soldat.vrm",
+			"couleur": "#2E3036",
+			"_info": "Le contremaître Varn (étage 3) : même tenue que Dabrel tant qu'il n'a pas de modèle à lui ; donnees/meshy.json lui donne le sien.",
+			"accessoires": [
+				{"nom": "Écharpe rouge", "os": "UpperChest", "forme": {"boite": [0.46, 0.08, 0.3]}, "couleur": "#8E2B35", "position": [0.0, 0.0, 0.0], "rotation": [0, 0, 38]},
+				{"nom": "Épaulette gauche", "os": "LeftUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
+				{"nom": "Épaulette droite", "os": "RightUpperArm", "forme": {"sphere": [0.09]}, "couleur": "#3A3D44", "position": [-0.02, 0.05, 0.0], "echelle": [1.3, 0.6, 1.1]},
+				{"nom": "Bidon de cristal", "os": "UpperChest", "forme": {"cylindre": [0.09, 0.34]}, "couleur": "#9FE3E0", "brille": true, "position": [0.0, -0.08, -0.16]},
+				{"nom": "Épée", "os": "RightHand", "objet": "res://assets/accessoires/kaykit/sword_B.gltf", "forme": {"boite": [0.015, 0.05, 0.8]}, "couleur": "#8E8A84", "position": [-0.05, 0.0, 0.42], "repos": {"os": "Hips", "position": [-0.19, -0.2, -0.08], "rotation": [110, 0, 0]}}
+			]
 		}
 	},
 	"personnalisation": {

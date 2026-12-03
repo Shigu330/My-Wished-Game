@@ -13,6 +13,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
+const Meshy := preload("res://scripts/monde/meshy.gd")
 
 ## Noms d'animations reconnus dans les packs, par rôle (on prend la première qui existe).
 const ALIAS := {
@@ -57,7 +58,8 @@ static func terminer() -> void:
 
 ## Une entrée du catalogue : {fichiers: [..], hauteur, rotation_x (redresse un modèle couché), rotation_y, estompable, animations: {Idle: "..."}}.
 static func entree(nom: String) -> Dictionary:
-	return Donnees.entree("modeles", "modeles", nom)
+	# Un modèle Meshy présent sur la machine (donnees/meshy.json) remplace le fichier du pack.
+	return Meshy.catalogue(nom, Donnees.entree("modeles", "modeles", nom))
 
 
 static func existe(nom: String) -> bool:
@@ -122,6 +124,8 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	var modele := scene.instantiate() as Node3D
 	if modele == null:
 		return null
+	if e.get("meshy", false):
+		Meshy.nettoyer(modele)
 	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
 	for morceau in e.get("masquer", []):
 		var n := modele.find_child(str(morceau), true, false)
@@ -160,6 +164,9 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	# Centre au sol (pivot de la chute de secours, SUIVI P-99).
 	racine.set_meta("centre", Vector3.ZERO if bool(e.get("centrer", false)) else Vector3(boite.get_center().x, 0.0, boite.get_center().z))
 	var lecteur := _animations(modele, e.get("animations", {}))
+	# Modèle Meshy humanoïde (sans animations dans son fichier) : les animations communes des héros.
+	if lecteur == null and e.get("meshy", false):
+		lecteur = Meshy.animer(modele)
 	# « sans_animations » : des rôles du pack à ne pas jouer (ex. une Death qui enfonce la bête dans le sol).
 	var noms_gardes: Dictionary = racine.get_meta("noms_animations", {})
 	for role in e.get("sans_animations", []):

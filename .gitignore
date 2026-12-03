@@ -43,3 +43,7 @@ assets/creatures/ornements/*_Atlas.png
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Modèles Meshy (licence privée du compte de jonathan) : jamais dans le dépôt public.
+# Ils vivent sur le PC dans assets/meshy/ ; sans eux, le jeu garde ses anciens modèles (donnees/meshy.json).
+/assets/meshy/

@@ -17,6 +17,8 @@ func _initialize() -> void:
 	P = load("res://scripts/systeme/partie.gd")
 	Pe = load("res://scripts/monde/personnages.gd")
 	P.sans_sauvegarde = true
+	# Teinture des VRM : sans les modèles Meshy du PC (non teintables), comme sur GitHub.
+	load("res://scripts/monde/meshy.gd").desactive = true
 	load("res://scripts/combat/elements.gd").charger()
 	D.assurer()
 	P.reinitialiser()
