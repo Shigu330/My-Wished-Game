@@ -73,7 +73,8 @@ func _derouler() -> void:
 		var roles_ko: Array = []
 		for cle in presents:
 			var n: Node3D = M.instancier(cle)
-			root.add_child(n)
+			if n:
+				root.add_child(n)
 			if n == null or not n.has_meta("mouvement"):
 				sans_mv.append(cle)
 				if n:
@@ -91,6 +92,28 @@ func _derouler() -> void:
 		verifier("Modèles fixes : chacun se charge avec son mouvement procédural (%d)" % presents.size(), sans_mv.is_empty(), str(sans_mv))
 		verifier("Modèles fixes : taille du catalogue gardée", tailles.is_empty(), str(tailles))
 		verifier("Modèles fixes : chaque rôle se joue sans erreur (repos, marche, attaque, coup reçu, mort)", roles_ko.is_empty(), str(roles_ko))
+	# Lot 3 : les soldats ont chacun leur modèle Meshy (apparence propre, avant l'apparence commune « soldat »).
+	var Pers = load("res://scripts/monde/personnages.gd")
+	var app: Dictionary = D.table("meshy", "apparences")
+	var soldats: Array = ["eclaireur_imperial", "arbaletrier_imperial", "garde_legate"].filter(func(k): return app.has(k))
+	if soldats.is_empty() or not ResourceLoader.exists(str(app[soldats[0]].fichier)):
+		sauter("Soldats : chacun prend son modèle Meshy")
+	else:
+		var bons: Array = soldats.filter(func(k): return Pers.apparence_combattant(k) == k)
+		var p0: Node3D = Pers.creer(Pers.apparence_combattant(soldats[0]))
+		verifier("Soldats : chacun prend son modèle Meshy (%d)" % bons.size(), bons.size() == soldats.size() and p0 != null, str(bons))
+		if p0:
+			p0.free()
+	# Lot 3 : les habitants animés (squelette Mixamo) sont importés avec la table d'os Mixamo : « GeneralSkeleton »,
+	# comme les héros, pour que les gestes de métier (gestes.gd) leur aillent aussi.
+	if not ResourceLoader.exists("res://assets/meshy/habitants/pernelle.glb"):
+		sauter("Habitants animés : squelette humanoïde commun (GeneralSkeleton)")
+	else:
+		var h: Node3D = M.instancier("pnj_pernelle")
+		var squel: Array = h.find_children("GeneralSkeleton", "Skeleton3D", true, false) if h else []
+		verifier("Habitants animés : squelette humanoïde commun (GeneralSkeleton)", not squel.is_empty())
+		if h:
+			h.free()
 	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
 	var cle0 := "taureau"
 	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):

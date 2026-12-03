@@ -74,6 +74,9 @@ static func apparence(id: String) -> Dictionary:
 
 ## Apparence d'un combattant (champ « apparence » de combattants.json, sinon son identifiant).
 static func apparence_combattant(id_combattant: String) -> String:
+	# P-154 (lot 3) : un modèle Meshy propre à ce combattant (soldats) passe avant son apparence commune.
+	if not Meshy.entree("apparences", id_combattant).is_empty():
+		return id_combattant
 	var d := Donnees.entree("combattants", "combattants", id_combattant)
 	return str(d.get("apparence", id_combattant if not apparence(id_combattant).is_empty() else ""))
 
@@ -83,7 +86,8 @@ static func apparence_combattant(id_combattant: String) -> String:
 ## au_repos : hors combat, les armes qui ont une position « repos » sont rangées (dos, ceinture).
 static func creer(id_apparence: String, au_repos := false, id_heros := "") -> Node3D:
 	var a := apparence(id_apparence)
-	if a.is_empty():
+	# Une apparence peut n'exister que dans donnees/meshy.json (un soldat, P-154 lot 3).
+	if a.is_empty() and Meshy.entree("apparences", id_apparence).is_empty():
 		return null
 	var chemin: String = str(a.get("modele", ""))
 	chemin = str(substitutions.get(chemin, chemin))
@@ -131,10 +135,15 @@ static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
 	# Sans contour (il passait devant les yeux et le nez) et un peu moins clair : voir Meshy.CONTOUR et LUMIERE.
 	var k := float(e.get("lumiere", Meshy.LUMIERE))
 	Modeles.styliser(racine, false, bool(e.get("contour", Meshy.CONTOUR)), 0.0, Color(k, k, k))
-	if e.has("hauteur"):
-		var boite: AABB = Modeles.englobant(racine)
-		if boite.size.y > 0.01:
-			racine.scale = Vector3.ONE * float(e.hauteur) / boite.size.y
+	var boite: AABB = Modeles.englobant(racine)
+	if e.has("hauteur") and boite.size.y > 0.01:
+		racine.scale = Vector3.ONE * float(e.hauteur) / boite.size.y
+	# P-154, lot 3 : un modèle fixe (sans squelette) a souvent son origine au milieu du corps : on le pose sur
+	# ses pieds (les modèles à squelette ont déjà les pieds à 0 et ne bougent pas).
+	if boite.size.y > 0.01 and absf(boite.position.y) > 0.02 * boite.size.y:
+		for enfant in racine.get_children():
+			if enfant is Node3D:
+				(enfant as Node3D).position.y -= boite.position.y
 
 
 ## Sur un modèle Meshy, la tenue est déjà dans le modèle : on ne garde que les vrais objets (arme, bouclier,
