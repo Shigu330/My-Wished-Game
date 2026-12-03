@@ -34,15 +34,24 @@ var sautes := 0
 ## Sans les modèles Git LFS (vérification GitHub, copie sans LFS), rien du catalogue ne se pose : les vérifications
 ## qui demandent un vrai modèle (tout posé, repère, sentiers devant les portes) sont SAUTÉES, le reste est joué.
 var modeles_la := true
+var meshy_la := true
 var P
 var _zone: Node3D
 var _i := 0
 var _n := 0
 
 
-func sauter(nom: String) -> void:
+func sauter(nom: String, pourquoi := "modèles Git LFS absents") -> void:
 	sautes += 1
-	print("SAUTÉ  " + nom + "  (modèles Git LFS absents)")
+	print("SAUTÉ  " + nom + "  (" + pourquoi + ")")
+
+
+## Vrai si les modèles Meshy des bâtiments sont là (ils sont hors Git : seul le PC et l'export les ont).
+static func meshy_presents() -> bool:
+	for chemin in ["res://assets/meshy/decor/maison_souche.glb", "res://assets/meshy/decor/maison.glb"]:
+		if not ResourceLoader.exists(chemin):
+			return false
+	return true
 
 
 ## Vrai si les modèles du catalogue sont là (pas des pointeurs Git LFS).
@@ -71,6 +80,7 @@ func _initialize() -> void:
 	P.drapeaux = {"pacte_fait": true}
 	Donnees.assurer()
 	modeles_la = modeles_presents()
+	meshy_la = meshy_presents()
 	load("res://scripts/monde/zone_base.gd")._demarre = true
 	_donnees()
 	_variation()
@@ -162,8 +172,12 @@ func _verifier_lieu(z: Node3D) -> void:
 	var regles := Disposition.regles(z)
 	if not regles.is_empty():
 		var refus: Array = z.get_meta("disposition_refus", ["(pas appliqué)"])
-		if modeles_la:
+		if modeles_la and meshy_la:
 			verifier("%s : tout ce que les règles demandent a trouvé sa place" % lieu, refus.is_empty(), str(refus))
+		elif modeles_la:
+			# Copie avec Git LFS mais sans les modèles Meshy (hors Git, gitignorés) : les bâtiments reprennent
+			# leur ancien modèle, d'une autre emprise, et la disposition est réglée sur les emprises Meshy du jeu.
+			sauter("%s : tout ce que les règles demandent a trouvé sa place" % lieu, "modèles Meshy absents, hors Git")
 		else:
 			sauter("%s : tout ce que les règles demandent a trouvé sa place" % lieu)
 	# Rien ne traverse : deux objets solides posés ne se chevauchent pas (règle 10).

@@ -3,6 +3,42 @@ extends "res://scripts/monde/zone_reveil.gd"
 ## entrées et rechargement. Les scripts des zones étendent ce fichier. Voir zone_socle.gd pour les couches.
 
 
+## Correction P-161 : construction d'un tronçon sur plusieurs images. L'étage met construction_etalee avant de
+## l'ajouter (chargement en marchant). construction_pressee (le héros approche à 12 m) l'accélère : 12 ms de
+## travail par image au lieu de 4, toujours caché et sans jeu. construction_urgente (le héros est dedans) le
+## fait finir d'un coup à l'image suivante, comme avant.
+const BUDGET_IMAGE_US := 4000
+const BUDGET_PRESSE_US := 12000
+var construction_etalee := false
+var construction_pressee := false
+var construction_urgente := false
+var _souffle_debut := 0
+var _souffle_attente := 0
+var _souffle_images := 0
+
+
+## Laisse passer une image si le budget de l'image est épuisé (ou toujours, « entre_phases »), seulement pour un
+## tronçon en construction étalée et pas pressé. Rend false si le tronçon n'est pas dans l'arbre.
+func souffler(entre_phases := false) -> bool:
+	if not is_inside_tree():
+		return false
+	if not construction_etalee or construction_urgente:
+		return true
+	var budget := BUDGET_PRESSE_US if construction_pressee else BUDGET_IMAGE_US
+	if (not entre_phases or construction_pressee) and Time.get_ticks_usec() - _souffle_debut < budget:
+		return true
+	var t := Time.get_ticks_usec()
+	var arbre := get_tree()
+	await arbre.process_frame
+	# Étage mis de côté (combat) : la construction reprend à son retour.
+	while not is_inside_tree():
+		await arbre.process_frame
+	_souffle_attente += Time.get_ticks_usec() - t
+	_souffle_images += 1
+	_souffle_debut = Time.get_ticks_usec()
+	return true
+
+
 func _ready() -> void:
 	if etage_parent != null:
 		var c := Etages.coeur(etage_parent.id_etage)
@@ -11,19 +47,46 @@ func _ready() -> void:
 			rayon_coeur = c.rayon
 			# Sur la minimap et pour la vie (herbes, bêtes) : la place du tronc est prise.
 			_marquer_bati(coeur_local, Vector2.ONE * rayon_coeur * 2.0, Color(0.42, 0.30, 0.20), true)
-		var t0 := Time.get_ticks_usec()
+		# Correction P-161 (03/12) : un tronçon chargé en marchant (construction_etalee) se bâtit sur plusieurs
+		# images, environ BUDGET_IMAGE_US de travail par image, caché et sans jeu tant qu'il n'est pas fini (voir
+		# etage.gd). Avant : tout en une image, 140 à 320 ms dès que le héros arrivait à 32 m. Même ordre, mêmes
+		# graines : le tronçon fini est le même. Pressé (héros à 12 m), il accélère ; héros dedans, il finit d'un coup.
+		_souffle_debut = Time.get_ticks_usec()
+		var travail := [0, 0, 0, 0, 0]
+		var t := Time.get_ticks_usec()
 		_creer_sol()
-		var t1 := Time.get_ticks_usec()
+		travail[0] = Time.get_ticks_usec() - t
+		if not await souffler(true):
+			return
+		t = Time.get_ticks_usec()
 		_construire_decor()
-		Disposition.appliquer(self)
+		travail[1] = Time.get_ticks_usec() - t
+		if not await souffler(true):
+			return
+		# Disposition : elle souffle elle-même entre deux objets posés ; on ne compte que le travail.
+		t = Time.get_ticks_usec()
+		var attente_avant := _souffle_attente
+		await Disposition.appliquer(self)
+		if not is_inside_tree():
+			return
 		_chasses_zone()
-		var t_relief := Time.get_ticks_usec()
+		travail[2] = Time.get_ticks_usec() - t - (_souffle_attente - attente_avant)
+		if not await souffler(true):
+			return
 		# Le relief sculpté (donnees/relief.json) pose ensuite tout ce décor sur le sol.
-		Relief.appliquer(self)
-		var t2 := Time.get_ticks_usec()
+		t = Time.get_ticks_usec()
+		attente_avant = _souffle_attente
+		await Relief.appliquer(self)
+		travail[3] = Time.get_ticks_usec() - t - (_souffle_attente - attente_avant)
+		if not await souffler(true):
+			return
+		t = Time.get_ticks_usec()
 		_ajouter_bordures()
-		var t3 := Time.get_ticks_usec()
-		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, relief %.1f ms, bordures %.1f ms." % [id_troncon, (t1 - t0) / 1000.0, (t_relief - t1) / 1000.0, (t2 - t_relief) / 1000.0, (t3 - t2) / 1000.0])
+		travail[4] = Time.get_ticks_usec() - t
+		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, disposition %.1f ms, relief %.1f ms, bordures %.1f ms (%d images)." % [id_troncon,
+			travail[0] / 1000.0, travail[1] / 1000.0, travail[2] / 1000.0, travail[3] / 1000.0, travail[4] / 1000.0, _souffle_images + 1])
+		if etage_parent.has_method("troncon_construit"):
+			etage_parent.troncon_construit(self)
 		# La vie (herbes, fleurs, bêtes) vient ensuite, étalée sur plusieurs images.
 		await get_tree().process_frame
 		if is_inside_tree():
