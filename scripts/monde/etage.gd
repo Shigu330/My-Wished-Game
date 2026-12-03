@@ -24,6 +24,8 @@ const CHARGE := 32.0
 const DECHARGE := 52.0
 
 signal troncon_change(id: String, nom: String)
+## Correction P-161 : un tronçon bâti sur plusieurs images est fini (il apparaît et compte pour le jeu).
+signal troncon_pret(noeud: Node)
 
 @export var id_etage := "etage_1"
 
@@ -32,6 +34,11 @@ var _troncons: Array = []
 var _charges := {}
 ## id -> chemin de la scène en cours de chargement
 var _en_cours := {}
+## Correction P-161 : id -> nœud du tronçon en construction sur plusieurs images (caché, sans jeu). Il ne passe
+## dans _charges (minimap, combats, retraits) qu'une fois fini.
+var _chantiers := {}
+## À cette distance (m), un tronçon encore en construction finit d'un coup.
+const PRESSE := 12.0
 var troncon_actuel := ""
 var _bandeau: Label
 var _bandeau_anim: Tween
@@ -739,6 +746,10 @@ func _actualiser() -> void:
 	var p := heros.global_position
 	for t in _troncons:
 		var d := Etages.distance(t, p)
+		if _chantiers.has(t.id):
+			if d <= PRESSE:
+				_presser(_chantiers[t.id])
+			continue
 		if d <= CHARGE and not _charges.has(t.id) and not _en_cours.has(t.id):
 			if ResourceLoader.load_threaded_request(t.scene) == OK:
 				_en_cours[t.id] = t.scene
@@ -752,14 +763,16 @@ func _actualiser() -> void:
 			ResourceLoader.THREAD_LOAD_LOADED:
 				_en_cours.erase(id)
 				if Etages.distance(_troncon(id), heros.global_position) <= DECHARGE:
-					_instancier(id, ResourceLoader.load_threaded_get(chemin))
+					_instancier(id, ResourceLoader.load_threaded_get(chemin), true)
 			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				_en_cours.erase(id)
 				push_error("Chargement du tronçon impossible : " + chemin)
 	# Sécurité : le sol sous le héros doit toujours exister.
 	var ici := Etages.troncon_a(id_etage, p)
 	if not ici.is_empty():
-		if not _charges.has(ici.id):
+		if _chantiers.has(ici.id):
+			_finir_d_un_coup(_chantiers[ici.id])
+		elif not _charges.has(ici.id):
 			_charger_maintenant(ici.id)
 		if ici.id != troncon_actuel:
 			var premier := troncon_actuel == ""
@@ -789,6 +802,8 @@ func _troncon(id: String) -> Dictionary:
 func _charger_maintenant(id: String) -> Node3D:
 	if _charges.has(id):
 		return _charges[id]
+	if _chantiers.has(id):
+		return _finir_d_un_coup(_chantiers[id])
 	var t := _troncon(id)
 	if t.is_empty():
 		return null
@@ -801,9 +816,11 @@ func _charger_maintenant(id: String) -> Node3D:
 	return _instancier(id, scene)
 
 
-func _instancier(id: String, scene: PackedScene) -> Node3D:
-	if scene == null or _charges.has(id):
-		return _charges.get(id)
+## « etale » (chargement en marchant, correction P-161) : le tronçon se bâtit sur plusieurs images, caché et sans
+## jeu (ni collisions, ni rencontres, ni minimap) jusqu'à troncon_construit.
+func _instancier(id: String, scene: PackedScene, etale := false) -> Node3D:
+	if scene == null or _charges.has(id) or _chantiers.has(id):
+		return _charges.get(id, _chantiers.get(id))
 	var t := _troncon(id)
 	var t0 := Time.get_ticks_usec()
 	var n := scene.instantiate() as Node3D
@@ -818,9 +835,55 @@ func _instancier(id: String, scene: PackedScene) -> Node3D:
 	n.id_troncon = id
 	n.heros = heros
 	n.position = t.origine
+	if etale:
+		n.construction_etalee = true
+		n.visible = false
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+		n.set_meta("debut_construction", t0)
+		_chantiers[id] = n
+		add_child(n)
+		# Sa première image de travail est celle-ci : le reste suit, image après image.
+		Journal.info("Tronçon en construction : %s (%.1f ms pour cette image)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+		return n
 	add_child(n)
 	_charges[id] = n
 	Journal.info("Tronçon chargé : %s (%.1f ms)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
+	return n
+
+
+## Appelé par le tronçon (zone_base) quand sa construction est finie : il apparaît et le jeu le prend en compte.
+func troncon_construit(n: Node) -> void:
+	var id := str(n.id_troncon)
+	if _chantiers.get(id) != n:
+		return
+	_chantiers.erase(id)
+	n.visible = true
+	n.process_mode = Node.PROCESS_MODE_INHERIT
+	_charges[id] = n
+	troncon_pret.emit(n)
+	Journal.info("Tronçon chargé : %s (en %.1f ms sur %d images)." % [id, (Time.get_ticks_usec() - int(n.get_meta("debut_construction", 0))) / 1000.0, n._souffle_images + 1])
+
+
+## Le héros approche d'un tronçon encore en construction : il finit tout à l'image suivante, comme avant
+## (sans attendre), et son sol porte déjà le héros.
+## Le héros approche (PRESSE) : la construction accélère (budget plus grand par image), toujours cachée et sans
+## jeu. Mesure du 03/12 : tout finir d'un coup à 12 m coûtait encore une image de 142 à 150 ms (bois, étang).
+func _presser(n: Node) -> Node3D:
+	if not n.construction_pressee:
+		n.construction_pressee = true
+		Journal.info("Tronçon pressé : %s." % n.id_troncon)
+	return n
+
+
+## Le héros est dans le tronçon (ou une arrivée le demande) : le reste se bâtit d'un coup, comme avant P-161 ;
+## le tronçon est visible et jouable tout de suite.
+func _finir_d_un_coup(n: Node) -> Node3D:
+	if not n.construction_urgente:
+		n.construction_urgente = true
+		n.construction_pressee = true
+		n.visible = true
+		n.process_mode = Node.PROCESS_MODE_INHERIT
+		Journal.info("Tronçon fini d'un coup (héros dedans) : %s." % n.id_troncon)
 	return n
 
 

@@ -36,6 +36,13 @@ static func variation(zone: Node, nom: String, pos: Vector3, batiment: bool, reg
 
 ## Pose tout ce que les règles du lieu demandent. Ordre : sentiers (ils réservent leur place), repères,
 ## objets, puis groupes de végétation dans ce qui reste.
+## Correction P-161 : dans un tronçon bâti sur plusieurs images, laisse passer une image quand le budget est épuisé
+## (zone_base.souffler). Ailleurs (zone entière, tests), ne fait rien : tout reste en une fois, dans le même ordre.
+static func _souffler(zone: Node) -> void:
+	if zone.has_method("souffler"):
+		await zone.souffler()
+
+
 static func appliquer(zone: Node3D) -> void:
 	var r := regles(zone)
 	if r.is_empty():
@@ -53,16 +60,18 @@ static func appliquer(zone: Node3D) -> void:
 		neufs.append_array(_sentiers_portes(zone, r.sentiers_portes))
 	for s in r.get("sentiers", []):
 		neufs.append_array(_sentier(zone, s.get("points", []), float(s.get("largeur", 1.6)), _couleur(s.get("couleur"), Color(0.54, 0.46, 0.34))))
+		await _souffler(zone)
 	for o in r.get("reperes", []) + r.get("objets", []):
 		var gene := _objet(zone, o)
 		if gene != "":
 			refus.append("%s %s (%s)" % [str(o.get("modele", "?")), str(o.get("pos", [])), gene])
+		await _souffler(zone)
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = int(r.get("graine", 1))
 	for g in r.get("groupes", []):
-		refus.append_array(_groupe(zone, g, hasard))
+		refus.append_array(await _groupe(zone, g, hasard))
 	for b in r.get("bosquets", []):
-		refus.append_array(_bosquets(zone, b, hasard))
+		refus.append_array(await _bosquets(zone, b, hasard))
 	# Rien ne cache une entrée : les petits objets restés sur un sentier tout neuf s'en vont.
 	_degager_sentiers(zone, neufs)
 	zone.set_meta("disposition_refus", refus)
@@ -190,6 +199,7 @@ static func _groupe(zone: Node3D, g: Dictionary, hasard: RandomNumberGenerator) 
 			var a := hasard.randf() * TAU
 			var d := r * sqrt(hasard.randf_range(float(anneau[0]) ** 2, float(anneau[1]) ** 2))
 			var pos := centre + Vector3(cos(a) * d, 0.0, sin(a) * d)
+			await _souffler(zone)
 			if not libre(zone, pos, ecart):
 				continue
 			var t := hasard.randf_range(float(taille[0]), float(taille[1]))
@@ -223,13 +233,14 @@ static func _bosquets(zone: Node3D, b: Dictionary, hasard: RandomNumberGenerator
 	var essais := 0
 	while centres.size() < voulu and essais < voulu * 40:
 		essais += 1
+		await _souffler(zone)
 		var c := Vector3(hasard.randf_range(float(cadre[0]), float(cadre[2])), 0.0, hasard.randf_range(float(cadre[1]), float(cadre[3])))
 		if not libre(zone, c, 2.0) or centres.any(func(o): return o.distance_to(c) < ecart):
 			continue
 		centres.append(c)
 		var g := {"nom": "%s %d" % [str(b.get("nom", "bosquet")), centres.size()], "centre": [c.x, c.z],
 			"rayon": hasard.randf_range(float(rayons[0]), float(rayons[1])), "couches": b.get("couches", [])}
-		manque.append_array(_groupe(zone, g, hasard).filter(func(m): return bool(b.get("strict", false))))
+		manque.append_array((await _groupe(zone, g, hasard)).filter(func(m): return bool(b.get("strict", false))))
 	if centres.size() < voulu:
 		manque.append("%s : %d/%d bosquets" % [str(b.get("nom", "bosquet")), centres.size(), voulu])
 	return manque
