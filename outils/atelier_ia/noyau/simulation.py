@@ -112,28 +112,6 @@ def image(prompt, w, h, graine):
     return img
 
 
-def texture(prompt, w, h, graine):
-    """Fausse texture de sol : des dalles nettes et contrastées de la couleur du prompt, pour que le contrôle des
-    textures (netteté, contraste : noyau/controle.texture) juge le reste de la chaîne et pas le dessin de l'image
-    simulée, un dégradé lisse qu'il refuserait toujours comme flou."""
-    import random
-    from PIL import ImageDraw
-    img = image(prompt, w, h, graine)
-    r, v, b = (int(255 * x) for x in _couleur(f"{prompt}|{graine}"))
-    d = ImageDraw.Draw(img)
-    hasard = random.Random(f"{prompt}|{graine}")
-    pas = max(8, int(min(w, h)) // 32)
-    # Dalles décalées d'une demi-dalle : aucune limite au milieu de l'image, que le raccord par demi-décalage
-    # (travaux/image.rendre_repetable) amène sur les bords.
-    for y in range(-pas // 2, int(h), pas):
-        for x in range(-pas // 2, int(w), pas):
-            # Trois tons bien séparés (sombre, la couleur, clair) : contraste net quelle que soit la couleur du prompt.
-            ton = hasard.choice(((r // 5, v // 5, b // 5), (r, v, b), (235, 235, 230)))
-            d.rectangle([x, y, x + pas - 1, y + pas - 1], fill=ton)
-    d.text((16, 12), "SIMULATION", fill=(250, 250, 250))
-    return img
-
-
 def ecrire_glb(sortie, couleur=(0.7, 0.5, 0.3), taille=(0.6, 0.5, 1.0), nom="simulation", os_=0, parties=()):
     """Écrit un .glb valide : une boîte par « partie » (au moins le corps), chacune avec son matériau. `os_` > 0
     ajoute un squelette simple et une animation « Idle » (pour que la Galerie ait de quoi jouer)."""

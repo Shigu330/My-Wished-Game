@@ -459,26 +459,11 @@ def etapes_de_reprise(res, plan, q, modif):
     voulues = set(q.get("etapes") or [])
     if "prompt" in voulues and (modif.get("prompt") or "").strip():
         voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
-    # Les briques d'avant qui MANQUENT sont ajoutées (jonathan, 02/12 : « il faut surtout permettre de travailler le
-    # sujet même si on n'a fait que l'image et le modèle 3D, ou même juste l'image »). Un sujet du premier jet (image
-    # + 3D) lance sa finition seule ; un sujet qui n'a que l'image lance sa 3D d'abord. Rien de ce qui existe n'est
-    # refait : une image ou une 3D déjà là est reprise telle quelle. Une 3D ajoutée ainsi (absente ou rangée aux
-    # archives) entraîne sa suite comme si on l'avait demandée : ses parties, son squelette et sa finition sont refaits.
-    faites = res.get("etapes", {})
-    a_3d = bool((faites.get("3d") or {}).get("glb")) and not (faites.get("3d") or {}).get("archivee")
-    a_image = bool((faites.get("image") or {}).get("reference"))
-    # Sauf sur une image refusée : elle ne part jamais seule en 3D (la reprise est refusée avec la raison, voir faire ;
-    # « Lancer la 3D quand même » nomme la brique « 3d »).
-    image_refusee = bool((faites.get("image") or {}).get("refusee"))
-    if voulues & {"parties", "squelette", "finition"} and not a_3d and not image_refusee:
-        voulues.add("3d")
     if q.get("suite", True):
         permises = set(modif["etapes"]) if isinstance(modif.get("etapes"), list) else \
             set(res.get("etapes", {})) | set(plan.get("etapes") or [])
         for e in list(voulues):
             voulues |= set(suite.get(e, [])) & permises
-    if "3d" in voulues and not a_image:
-        voulues |= {"prompt", "image"}
     forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
     if forme_refaite and "retourner" not in modif:
         plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
@@ -490,6 +475,17 @@ def etapes_de_reprise(res, plan, q, modif):
         voulues.add("squelette")
     if "parties" in voulues and not ("parties" in res.get("etapes", {}) or "parties" in (q.get("etapes") or [])):
         voulues.discard("parties")  # les parties ne se font que si on les a demandées une fois
+    # Les briques d'avant qui MANQUENT sont ajoutées (jonathan, 02/12 : « il faut surtout permettre de travailler le
+    # sujet même si on n'a fait que l'image et le modèle 3D, ou même juste l'image »). Un sujet du premier jet (image
+    # + 3D) lance sa finition seule ; un sujet qui n'a que l'image lance sa 3D d'abord. Rien de ce qui existe n'est
+    # refait : une image ou une 3D déjà là est reprise telle quelle.
+    faites = res.get("etapes", {})
+    a_3d = bool((faites.get("3d") or {}).get("glb")) and not (faites.get("3d") or {}).get("archivee")
+    a_image = bool((faites.get("image") or {}).get("reference"))
+    if voulues & {"parties", "squelette", "finition"} and not a_3d:
+        voulues.add("3d")
+    if "3d" in voulues and not a_image:
+        voulues |= {"prompt", "image"}
     retirer_squelette = "squelette" in voulues and not plan.get("squelette")
     etapes = [e for e in ETAPES if e in voulues and (e != "squelette" or plan.get("squelette"))]
     if retirer_squelette and "squelette" in res.get("etapes", {}) and "finition" in res.get("etapes", {}) \
