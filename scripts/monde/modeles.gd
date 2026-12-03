@@ -100,6 +100,40 @@ static func _fichiers(e: Dictionary) -> Array:
 	return f if f is Array else [f]
 
 
+## Scène d'un fichier de palier, par le même cache que les modèles (null si elle ne se charge pas).
+static func _instance(chemin: String) -> Node3D:
+	var scene: PackedScene = _cache.get(chemin)
+	if scene == null:
+		scene = load(chemin) as PackedScene
+		if scene == null:
+			return null
+		_cache[chemin] = scene
+	return scene.instantiate() as Node3D
+
+
+## Tranches de distance des paliers : le modèle détaillé jusqu'au premier palier, chaque palier jusqu'au suivant,
+## le dernier sans limite. Distances en mètres = facteur × taille (plus grande dimension) ; 10 % de marge pour
+## qu'un modèle à la limite ne clignote pas. Les ombres suivent (une instance hors de sa tranche n'est pas dessinée).
+static func _distances_paliers(niveaux: Array, paliers: Array, taille: float) -> void:
+	var propres: Array = []
+	for i in niveaux.size():
+		var gi: Array = (niveaux[i] as Node).find_children("*", "GeometryInstance3D", true, false)
+		if i == 0:
+			# Le modèle détaillé contient les paliers (enfants) : on ne garde que ses propres maillages.
+			gi = gi.filter(func(g): return not niveaux.slice(1).any(func(p): return p.is_ancestor_of(g)))
+		propres.append(gi)
+	for i in niveaux.size():
+		var debut := 0.0 if i == 0 else float(paliers[i - 1][0]) * taille
+		var fin := float(paliers[i][0]) * taille if i < paliers.size() else 0.0
+		for g in propres[i]:
+			var gg := g as GeometryInstance3D
+			gg.visibility_range_begin = debut
+			gg.visibility_range_begin_margin = debut * 0.1
+			gg.visibility_range_end = fin
+			gg.visibility_range_end_margin = fin * 0.1
+			gg.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
 ## Instancie le modèle « nom » (variante choisie par « variante », un entier quelconque).
 ## « reglages » remplace des champs du catalogue (hauteur, gris, teinte, estompable…).
 ## Rend null si le catalogue ou le fichier manque.
@@ -127,6 +161,8 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		return null
 	if e.get("meshy", false):
 		Meshy.nettoyer(modele, bool(e.get("meshy_anime", false)))
+		if e.get("retirer_socle", false):
+			Meshy.retirer_socle(modele)
 	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
 	for morceau in e.get("masquer", []):
 		var n := modele.find_child(str(morceau), true, false)
@@ -138,6 +174,20 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if not sans.is_empty():
 		for mi in modele.find_children("*", "MeshInstance3D", true, false):
 			_retirer_surfaces(mi as MeshInstance3D, sans)
+	# Paliers de détail (meshy.json › paliers) : chaque fichier plus léger devient un enfant du modèle (même repère,
+	# même échelle), visible seulement dans sa tranche de distance ; voir _distances_paliers.
+	var niveaux: Array = [modele]
+	for p in e.get("paliers", []):
+		var pal := _instance(str(p[1]))
+		if pal == null:
+			continue
+		Meshy.nettoyer(pal, false)
+		if not sans.is_empty():
+			for mi in pal.find_children("*", "MeshInstance3D", true, false):
+				_retirer_surfaces(mi as MeshInstance3D, sans)
+		pal.name = "Palier%d" % niveaux.size()
+		modele.add_child(pal)
+		niveaux.append(pal)
 	var racine := Node3D.new()
 	racine.name = nom.capitalize().replace(" ", "")
 	racine.set_meta("modele", nom)  # le nom se perd entre frères homonymes ; la meta reste (tests)
@@ -156,18 +206,50 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		modele.scale = Vector3.ONE * float(e.hauteur) / boite.size.y
 	elif e.has("echelle"):
 		modele.scale = Vector3.ONE * float(e.echelle)
+	# « largeur_max » (mètres) : un modèle plat et large (pile de planches KayKit) ne dépasse pas cette emprise ;
+	# on le réduit en entier (03/12 : les piles de la scierie faisaient 3 m de large pour 0,9 m de haut).
+	if e.has("largeur_max"):
+		boite = englobant(modele)
+		var large := maxf(boite.size.x, boite.size.z)
+		if large > float(e.largeur_max):
+			modele.scale *= float(e.largeur_max) / large
 	boite = englobant(modele)
 	modele.position.y -= boite.position.y
 	if bool(e.get("centrer", false)):
 		modele.position.x -= boite.get_center().x
 		modele.position.z -= boite.get_center().z
 	racine.set_meta("taille", boite.size)
+	if niveaux.size() > 1:
+		_distances_paliers(niveaux, e.paliers, maxf(boite.size.y, maxf(boite.size.x, boite.size.z)))
+	if e.has("lod_bias"):
+		for g in modele.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).lod_bias = float(e.lod_bias)
 	# Centre au sol (pivot de la chute de secours, SUIVI P-99).
 	racine.set_meta("centre", Vector3.ZERO if bool(e.get("centrer", false)) else Vector3(boite.get_center().x, 0.0, boite.get_center().z))
 	var lecteur := _animations(modele, e.get("animations", {}))
 	# Créature Meshy animée : s'il lui manque un rôle indispensable, on reprend l'ancien modèle (repli).
 	if e.get("meshy_anime", false):
+		racine.set_meta("flanc", true)
 		var noms_m: Dictionary = racine.get_meta("noms_animations", {})
+		# Squelettes (lot « squelettes 1 ») : un clip qui dérive (l'os racine part et ne revient pas) est écarté.
+		var squelettes := modele.find_children("*", "Skeleton3D", true, false)
+		var ecartes: Array = []
+		for role in noms_m.keys():
+			# « en_place » (meshy.json) : ce clip perd son déplacement au sol avant d'être jugé (réaction au coup).
+			if role in e.get("en_place", []) and not squelettes.is_empty() and lecteur.has_animation(str(noms_m[role])):
+				var nom_clip := str(noms_m[role])
+				var a := lecteur.get_animation(nom_clip).duplicate(true)
+				Meshy.en_place(a, squelettes[0])
+				for nb in lecteur.get_animation_library_list():
+					var bib := lecteur.get_animation_library(nb)
+					if bib.has_animation(nom_clip):
+						bib.remove_animation(nom_clip)
+						bib.add_animation(nom_clip, a)
+			if squelettes.is_empty() or not Meshy.clip_valide(lecteur, str(noms_m[role]), str(role), squelettes[0]):
+				ecartes.append(role)
+				noms_m.erase(role)
+		racine.set_meta("clips_ecartes", ecartes)
+		modele.set_meta("noms_animations", noms_m)
 		var manquent: Array = (e.get("roles_requis", Meshy.ROLES_REQUIS) as Array).filter(func(r): return not noms_m.has(str(r)))
 		if lecteur == null or not manquent.is_empty():
 			push_warning("Modèle Meshy « %s » : rôles sans clip %s, l'ancien modèle reste." % [nom, str(manquent)])
@@ -184,6 +266,15 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if lecteur:
 		racine.set_meta("animations", lecteur)
 		jouer(racine, "Idle")
+		# Squelette Meshy sans clip d'attaque, de coup reçu ou de mort (quadrupèdes) : ces gestes restent ceux
+		# d'aujourd'hui, procéduraux (élan, recul, chute sur le flanc) ; la bête ne se fige jamais en combat.
+		if e.get("meshy_anime", false) and ["Attack", "Hit", "Death"].any(func(r): return not noms_gardes.has(r)):
+			var mg := MouvementFixe.new()
+			mg.name = "MouvementFixe"
+			mg.gestes_seuls = true
+			racine.add_child(mg)
+			mg.installer(racine)
+			racine.set_meta("mouvement", mg)
 	elif e.get("mouvement_fixe", false):
 		# Modèle Meshy fixe : mouvement procédural (respiration, rebond, élan, recul), en attendant ses animations.
 		var mv := MouvementFixe.new()
@@ -252,25 +343,92 @@ static func jouer(racine: Node, role: String, vitesse := 1.0) -> bool:
 		return false
 	if racine.has_meta("chute") and role != "Death":
 		_relever(racine)
+	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
+	var noms: Dictionary = racine.get_meta("noms_animations", {})
+	var nom := str(noms.get(role, ""))
+	var a_clip := lecteur != null and nom != "" and lecteur.has_animation(nom)
 	# Modèle fixe à mouvement procédural (P-154, lot 2) : il joue chaque rôle ; la mort reste la chute sur le flanc.
-	if racine.has_meta("mouvement"):
+	# Squelette sans le clip de ce rôle (squelettes 1) : même chose, par-dessus ses clips de repos et de marche.
+	if racine.has_meta("mouvement") and not a_clip:
 		var mv = racine.get_meta("mouvement")
 		if role == "Death":
 			mv.arreter()
 			return _chute(racine)
 		mv.jouer(role)
+		if lecteur and role in ["Idle", "Walk", "Run"] and noms.has("Idle"):
+			lecteur.play(str(noms.Idle), 0.2, vitesse)
 		return true
-	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
-	var noms: Dictionary = racine.get_meta("noms_animations", {})
-	var nom := str(noms.get(role, ""))
-	if lecteur == null or nom == "" or not lecteur.has_animation(nom):
+	if not a_clip:
 		return role == "Death" and _chute(racine)
 	lecteur.play(nom, 0.2, vitesse)
+	if role == "Death":
+		_mort_au_sol(racine, lecteur.get_animation(nom).length / maxf(vitesse, 0.01))
 	return true
 
 
-## Chute de secours : la bête bascule de 85° sur son côté le plus étroit, autour de son centre au sol,
-## et se relève d'autant qu'il faut pour rester posée (rien sous le sol, rien qui disparaît).
+## Clip de mort (squelettes 2) : les clips Meshy enfoncent le corps dans le sol ou le laissent en l'air
+## (Loup-Mort : -0,3 m à +0,26 m selon la bête). À la fin du clip, le corps posé est ramené sur le sol.
+static func _mort_au_sol(racine: Node, duree: float) -> void:
+	if not racine is Node3D or racine.get_child_count() == 0 or not racine.is_inside_tree() or racine.has_meta("chute"):
+		return
+	var modele := racine.get_child(0) as Node3D
+	if modele == null:
+		return
+	racine.set_meta("chute", modele.transform)
+	var tw := racine.create_tween()
+	racine.set_meta("chute_tween", tw)
+	tw.tween_interval(duree)
+	tw.tween_callback(func() -> void:
+		var bas := bas_pose(racine, modele.transform)
+		if absf(bas) > 0.01:
+			var t2 := racine.create_tween()
+			racine.set_meta("chute_tween", t2)
+			t2.tween_property(modele, "position:y", modele.position.y - bas, 0.2))
+
+
+## Hauteur (repère de la racine) du point le plus bas du corps dans sa pose actuelle, si le modèle avait la
+## transformation « m » : sommets des maillages déformés par le squelette (un sommet sur quatre).
+static func bas_pose(racine: Node, m: Transform3D) -> float:
+	var bas := INF
+	for v in sommets_pose(racine):
+		bas = minf(bas, (m * v).y)
+	return 0.0 if bas == INF else bas
+
+
+## Points du corps dans sa pose actuelle, dans le repère du modèle (transformation du modèle non comprise) :
+## sommets déformés par le squelette (un sur quatre), ou les coins de la boîte d'un maillage sans squelette.
+static func sommets_pose(racine: Node) -> PackedVector3Array:
+	var modele := racine.get_child(0) as Node3D
+	var r := PackedVector3Array()
+	for mi in modele.find_children("*", "MeshInstance3D", true, false):
+		var inst := mi as MeshInstance3D
+		if inst.mesh == null or not inst.visible:
+			continue
+		var t := modele.transform * _transform_vers(inst, modele)
+		if inst.skin == null:
+			# Maillage sans squelette : les coins de sa boîte, comme Modeles.englobant (jamais sous le sol).
+			var bo := inst.get_aabb()
+			for c in 8:
+				r.append(t * bo.get_endpoint(c))
+			continue
+		var maillage: Mesh = inst.bake_mesh_from_current_skeleton_pose()
+		if maillage == null:
+			maillage = inst.mesh
+		for su in maillage.get_surface_count():
+			var sommets: PackedVector3Array = maillage.surface_get_arrays(su)[Mesh.ARRAY_VERTEX]
+			for k in range(0, sommets.size(), 4):
+				r.append(t * sommets[k])
+	# Repère du modèle : on retire sa transformation actuelle (bas_pose applique celle qu'on lui donne).
+	var inv := modele.transform.affine_inverse()
+	for k in r.size():
+		r[k] = inv * r[k]
+	return r
+
+
+## Chute de secours : la bête bascule de 85° sur le flanc (autour de son axe avant-arrière, Z : les bêtes
+## regardent vers +Z ; un modèle fixe, sur son côté le plus étroit), autour de son centre au sol. La hauteur finale vient du corps posé lui-même (sommets
+## déformés par le squelette) : le flanc touche le sol, rien dessous, rien en l'air (squelettes 2, 03/12 ;
+## avant, la bête basculait parfois sur le nez, les pattes en l'air, et restait au-dessus du sol).
 const ANGLE_CHUTE := 85.0
 static func _chute(racine: Node) -> bool:
 	if not racine is Node3D or not racine.has_meta("taille") or racine.get_child_count() == 0 or not racine.is_inside_tree():
@@ -280,22 +438,52 @@ static func _chute(racine: Node) -> bool:
 	var modele := racine.get_child(0) as Node3D
 	if modele == null:
 		return false
-	var t: Vector3 = racine.get_meta("taille")
 	var pivot: Vector3 = racine.get_meta("centre", Vector3.ZERO)
 	var depart := modele.transform
 	racine.set_meta("chute", depart)
 	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
 	if lecteur:
 		lecteur.pause()
-	# Sur le flanc (autour de Z) si la bête est plus étroite que longue, sinon en avant (autour de X).
+	# Modèle fixe : sur son côté le plus étroit, comme avant (une forme large comme l'éboulis ne lève pas un bras
+	# au ciel), la boîte entière au-dessus du sol. Bête à squelette animé (quadrupèdes Meshy) : des quatre côtés
+	# (flancs, nez, dos), celui où le corps couché est le plus bas. Correction P-162 (03/12) : « sur le flanc
+	# autour de Z » laissait l'écureuil, assis dans son repos, debout sur la tête, queue dressée (0,59 m de haut
+	# une fois « couché », pour 0,57 m debout) ; le blaireau levait les pattes à 0,84 m.
+	var t: Vector3 = racine.get_meta("taille")
+	var flanc := bool(racine.get_meta("flanc", false))
+	var fin := deg_to_rad(ANGLE_CHUTE)
+	var basculer := func(axe: Vector3, a: float, leve: float) -> Transform3D:
+		return Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, leve, 0.0)) * Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart
 	var axe := Vector3.BACK if t.x <= t.z else Vector3.RIGHT
-	var demi := (t.x if t.x <= t.z else t.z) / 2.0
+	var leve := 0.0
+	if flanc:
+		var points := sommets_pose(racine)
+		var meilleur := INF
+		for candidat in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
+			var m: Transform3D = basculer.call(candidat, fin, 0.0)
+			var bas := INF
+			var haut := -INF
+			for v in points:
+				var y := (m * v).y
+				bas = minf(bas, y)
+				haut = maxf(haut, y)
+			# Les flancs passent en premier ; un autre côté ne gagne que s'il couche le corps 3 cm plus bas.
+			var h := haut - bas + (0.0 if candidat in [Vector3.BACK, Vector3.FORWARD] else 0.03)
+			if h < meilleur:
+				meilleur = h
+				axe = candidat
+				leve = -bas
+	else:
+		var avant := modele.transform
+		modele.transform = basculer.call(axe, fin, 0.0)
+		leve = maxf(-bas_pose(racine, modele.transform), -englobant(modele).position.y)
+		modele.transform = avant
+	racine.set_meta("chute_axe", axe)
 	var tw := racine.create_tween()
 	racine.set_meta("chute_tween", tw)
 	tw.tween_method(func(p: float) -> void:
-		var a := deg_to_rad(ANGLE_CHUTE) * p
-		modele.transform = Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, demi * sin(a), 0.0)) \
-			* Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart,
+		var a := fin * p
+		modele.transform = basculer.call(axe, a, leve * sin(a) / sin(fin)),
 		0.0, 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	return true
 

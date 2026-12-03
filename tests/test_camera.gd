@@ -94,11 +94,56 @@ func _process(_delta: float) -> bool:
 			_etape = 3
 			_image = 0
 		3:
-			if _image < 3:
+			# La caméra a fini de bouger : l'arbre se pose entre elle et le héros, puis on laisse passer des images.
+			if _image == 3:
+				_poser_arbre()
+			if _image < 8:
 				return false
+			_verifier_trou()
 			print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 			quit(1 if echecs.size() > 0 else 0)
 	return false
+
+
+## Correction 03/12 (un feuillu cachait le héros, la fenêtre percée restait au centre de l'écran) : un arbre
+## estompable posé entre la caméra et le héros.
+var _arbre: Node3D
+var _feuilles: MeshInstance3D
+
+
+func _poser_arbre() -> void:
+	_arbre = Node3D.new()
+	_feuilles = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/toon.gdshader")
+	sphere.material = m
+	_feuilles.mesh = sphere
+	_arbre.add_child(_feuilles)
+	_arbre.add_to_group("estompable")
+	_arbre.set_meta("rayon_estompe", 1.0)
+	_arbre.set_meta("hauteur_estompe", 6.0)
+	root.add_child(_arbre)
+	_arbre.global_position = _heros.global_position.lerp(Vector3(_cam.global_position.x, 0.0, _cam.global_position.z), 0.45)
+
+
+## La fenêtre percée suit le héros à l'écran et le couvre en entier ; les shaders du décor la lisent.
+func _verifier_trou() -> void:
+	var vue := _cam.get_viewport().get_visible_rect().size
+	var pied := _cam.unproject_position(_heros.global_position)
+	var tete := _cam.unproject_position(_heros.global_position + Vector3(0.0, 1.8, 0.0))
+	var voulu := (pied + tete) * 0.5 / vue
+	# La caméra note aussi sur le décor ce qu'elle donne aux shaders (« trou » : [centre, rayon]) : sans carte
+	# graphique (--headless), les paramètres d'instance ne se relisent pas.
+	var trou: Array = _arbre.get_meta("trou", [null, null])
+	var centre = trou[0]
+	var rayon = trou[1]
+	verifier("Feuillage devant le héros : la fenêtre percée est centrée sur le héros à l'écran (%s)" % str(voulu),
+		centre is Vector2 and (centre as Vector2).distance_to(voulu) < 0.01, str(centre))
+	verifier("Feuillage devant le héros : la fenêtre couvre le héros des pieds à la tête",
+		rayon != null and float(rayon) * vue.y * 0.45 >= pied.distance_to(tete) * 0.5, "rayon %s, héros %.0f px" % [str(rayon), pied.distance_to(tete)])
+	var sans: Array = ["toon", "contour", "cape", "cape_contour"].filter(func(n): return not "VIEWPORT_SIZE * trou_centre" in (load("res://shaders/%s.gdshader" % n) as Shader).code)
+	verifier("Les shaders estompables percent leur fenêtre autour du héros (trou_centre)", sans.is_empty(), str(sans))
 
 
 func _souris() -> void:

@@ -106,26 +106,58 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if racine == null:
 		return null
 	racine.name = "Personnage"
+	var defaut_squelette := defaut_squelette(racine, str(meshy.roles.get("Idle", ""))) if not meshy.is_empty() and meshy.has("roles") else ""
+	if defaut_squelette != "":
+		# Squelettes 1 (03/12) : squelette à clips propres, mais faux pour les gestes communs (combat, métier) :
+		# on garde le modèle d'avant (ligne « repli »), comme aujourd'hui.
+		if not _signales.has(chemin):
+			_signales[chemin] = true
+			push_warning("Squelette Meshy « %s » : %s ; modèle d'avant gardé." % [chemin, defaut_squelette])
+		var repli_s = meshy.get("repli", {})
+		racine.free()
+		racine = null
+		if repli_s is Dictionary and ResourceLoader.exists(str(repli_s.get("fichier", ""))):
+			var sc_r := _charger(str(repli_s.fichier))
+			racine = sc_r.instantiate() as Node3D if sc_r else null
+		if racine == null:
+			return null
+		racine.name = "Personnage"
+		meshy = repli_s
+		chemin = str(repli_s.fichier)
 	if not meshy.is_empty() and not meshy_importe(racine):
 		# Correction 03/12 : un héros Meshy à squelette importé sans sa table d'os (réglages du .glb.import
 		# perdus, cas de l'export du lot 3) garde son armature à l'échelle 0,01 : mis à la hauteur, il devenait
 		# géant. L'ancien modèle revient, avec un avertissement dans le journal.
 		push_warning("Modèle Meshy « %s » importé sans sa table d'os (squelette non renommé) : ancien modèle gardé." % chemin)
 		racine.free()
-		var ancien := str(a.get("modele", ""))
-		if ancien == "" or not ResourceLoader.exists(ancien):
-			return null
-		meshy = {}
-		scene = _charger(ancien)
-		racine = scene.instantiate() as Node3D if scene else null
+		racine = null
+		# Squelettes (lot « squelettes 1 ») : d'abord la ligne « repli » de meshy.json (le modèle Meshy d'avant).
+		var repli = meshy.get("repli", {})
+		if repli is Dictionary and ResourceLoader.exists(str(repli.get("fichier", ""))):
+			var scene_repli := _charger(str(repli.fichier))
+			racine = scene_repli.instantiate() as Node3D if scene_repli else null
+			if racine != null and not meshy_importe(racine):
+				racine.free()
+				racine = null
+			meshy = repli if racine != null else {}
 		if racine == null:
-			return null
+			var ancien := str(a.get("modele", ""))
+			if ancien == "" or not ResourceLoader.exists(ancien):
+				return null
+			meshy = {}
+			scene = _charger(ancien)
+			racine = scene.instantiate() as Node3D if scene else null
+			if racine == null:
+				return null
 		racine.name = "Personnage"
+	# Squelettes (lot « squelettes 1 ») : les clips propres du fichier, pris avant que le nettoyage retire son lecteur.
+	var propres := clips_propres(racine, meshy.get("roles", {}), meshy.get("en_place", [])) if not meshy.is_empty() else {}
 	if not meshy.is_empty():
 		_preparer_meshy(racine, meshy)
 	var t2 := Time.get_ticks_usec()
 	var lecteur := brancher_animations(racine)
 	if lecteur:
+		remplacer_par_propres(racine, lecteur, propres)
 		racine.set_meta("animations", lecteur)
 	var t3 := Time.get_ticks_usec()
 	var accessoires := accessoires_personnalises(accessoires_equipes(a.get("accessoires", []), id_heros), id_heros)
@@ -159,6 +191,7 @@ static func meshy_importe(racine: Node) -> bool:
 
 static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
 	Meshy.nettoyer(racine)
+	Meshy.retirer_socle(racine)
 	var Modeles = load("res://scripts/monde/modeles.gd")
 	# Sans contour (il passait devant les yeux et le nez) et un peu moins clair : voir Meshy.CONTOUR et LUMIERE.
 	var k := float(e.get("lumiere", Meshy.LUMIERE))
@@ -407,6 +440,136 @@ static func _corriger_colonne(anim: Animation, piste: int, corrections: Dictiona
 	for k in anim.track_get_key_count(piste):
 		var q: Quaternion = anim.track_get_key_value(piste, k)
 		anim.track_set_key_value(piste, k, (c_parent.inverse() * q * c_os).normalized())
+
+
+## Squelettes 1 (03/12) : ce qui empêche un squelette à clips propres de jouer aussi les gestes communs (UAL1),
+## ou "" s'il n'y a rien. Mesuré au repos, en part de la hauteur du maillage :
+## - les hanches doivent être entre 30 % et 85 % de la hauteur (squelette de Lys : 16 %, os tassés en bas) ;
+## - le cou et la tête doivent monter : un os à plus de 60° de la verticale (cou sous le haut du buste, tête
+##   sous le cou) retourne le buste dans les gestes communs, les bras partent au-dessus de la tête.
+const COLONNE_MONTE_MAX := 60.0
+const BUSTE_REPOS_MAX := 15.0
+static var _signales := {}
+
+
+static func defaut_squelette(racine: Node, clip_repos := "") -> String:
+	var sq := _squelette(racine)
+	if sq == null or sq.find_bone("Hips") == -1:
+		return "squelette non humanoïde"
+	var boite: AABB = load("res://scripts/monde/modeles.gd").englobant(racine)
+	if boite.size.y < 0.01:
+		return "maillage vide"
+	var hanches := (sq.get_bone_global_rest(sq.find_bone("Hips")).origin.y - boite.position.y) / boite.size.y
+	if hanches < 0.3 or hanches > 0.85:
+		return "hanches à %d %% de la hauteur" % roundi(hanches * 100.0)
+	for paire in [["UpperChest", "Neck"], ["Neck", "Head"]]:
+		var a := sq.find_bone(paire[0])
+		var b := sq.find_bone(paire[1])
+		if a == -1 or b == -1:
+			continue
+		var v := sq.get_bone_global_rest(b).origin - sq.get_bone_global_rest(a).origin
+		if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
+			return "%s → %s à %d° de la verticale" % [paire[0], paire[1], roundi(rad_to_deg(v.angle_to(Vector3.UP)))]
+	# Squelettes 2 (03/12) : un squelette juste au repos peut recevoir des clips qui lui plient la tête
+	# (kael_v2 : tête à 99° de la verticale dans son « Idle », 70 à 107° dans les autres). On juge le clip de repos.
+	var lecteurs := racine.find_children("*", "AnimationPlayer", true, false)
+	if clip_repos != "" and not lecteurs.is_empty() and (lecteurs[0] as AnimationPlayer).has_animation(clip_repos):
+		var anim := (lecteurs[0] as AnimationPlayer).get_animation(clip_repos)
+		var t := minf(0.5, anim.length / 2.0)
+		var cou := _os_anime(sq, anim, t, sq.find_bone("Neck"))
+		var tete := _os_anime(sq, anim, t, sq.find_bone("Head"))
+		if sq.find_bone("Neck") != -1 and sq.find_bone("Head") != -1:
+			var v := tete.origin - cou.origin
+			if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
+				return "Neck → Head à %d° de la verticale dans le clip « %s »" % [roundi(rad_to_deg(v.angle_to(Vector3.UP))), clip_repos]
+			# Correction P-161 (03/12) : au repos, le buste (hanches → cou) reste droit. kael_v3 se tenait courbé
+			# à 24° dans son « Idle » (les autres : 5 à 8°) ; test_animations_combat demande moins de 8° pour Kael.
+			var buste := cou.origin - _os_anime(sq, anim, t, sq.find_bone("Hips")).origin
+			if buste.length() > 0.001 and rad_to_deg(buste.angle_to(Vector3.UP)) > BUSTE_REPOS_MAX:
+				return "Hips → Neck à %d° de la verticale dans le clip « %s »" % [roundi(rad_to_deg(buste.angle_to(Vector3.UP))), clip_repos]
+	return ""
+
+
+## Pose globale (repère du squelette) d'un os à l'instant t d'un clip, sans le jouer : ses pistes de rotation et
+## de position, sinon son repos, composées le long de ses parents.
+static func _os_anime(sq: Skeleton3D, anim: Animation, t: float, os: int) -> Transform3D:
+	if os == -1:
+		return Transform3D.IDENTITY
+	var nom := sq.get_bone_name(os)
+	var repos := sq.get_bone_rest(os)
+	var rot := repos.basis.get_rotation_quaternion()
+	var pos := repos.origin
+	var echelle := repos.basis.get_scale()
+	for i in anim.get_track_count():
+		if anim.track_get_path(i).get_concatenated_subnames() != nom:
+			continue
+		match anim.track_get_type(i):
+			Animation.TYPE_ROTATION_3D:
+				rot = anim.rotation_track_interpolate(i, t)
+			Animation.TYPE_POSITION_3D:
+				pos = anim.position_track_interpolate(i, t)
+			Animation.TYPE_SCALE_3D:
+				echelle = anim.scale_track_interpolate(i, t)
+	var local := Transform3D(Basis(rot) * Basis.from_scale(echelle), pos)
+	var parent := sq.get_bone_parent(os)
+	return local if parent == -1 else _os_anime(sq, anim, t, parent) * local
+
+
+## Squelettes (lot « squelettes 1 ») : les clips du fichier Meshy qui jouent un rôle (donnees/meshy.json › apparences
+## › « roles » : {rôle: clip}), copiés avant le nettoyage. Un clip absent ou qui dérive (Meshy.clip_valide) est
+## écarté : le rôle garde l'animation commune d'aujourd'hui. Rend {rôle: Animation}.
+static func clips_propres(racine: Node, roles: Dictionary, en_place: Array = []) -> Dictionary:
+	var r := {}
+	if roles.is_empty():
+		return r
+	var lecteurs := racine.find_children("*", "AnimationPlayer", true, false)
+	var squelette := _squelette(racine)
+	if lecteurs.is_empty() or squelette == null:
+		return r
+	var lecteur := lecteurs[0] as AnimationPlayer
+	var ecartes: Array = []
+	for role in roles:
+		var nom := str(roles[role])
+		if role in en_place and lecteur.has_animation(nom):
+			var a := lecteur.get_animation(nom).duplicate(true)
+			Meshy.en_place(a, squelette)
+			if Meshy.clip_valide_anim(a, str(role), squelette):
+				r[role] = a
+				continue
+		if Meshy.clip_valide(lecteur, nom, str(role), squelette):
+			r[role] = lecteur.get_animation(nom).duplicate(true)
+		else:
+			ecartes.append(role)
+	racine.set_meta("clips_ecartes", ecartes)
+	return r
+
+
+## Remplace dans la bibliothèque du lecteur les animations communes de chaque rôle (Meshy.ROLES_COMMUNS) par le
+## clip propre du modèle. Un rôle hors de cette table (ex. « Archery_Shot ») est ajouté sous son propre nom.
+static func remplacer_par_propres(racine: Node, lecteur: AnimationPlayer, propres: Dictionary) -> void:
+	if propres.is_empty():
+		return
+	var squelette := _squelette(racine)
+	var chemin := str(racine.get_path_to(squelette))
+	var bibliotheque := lecteur.get_animation_library("")
+	var joues: Dictionary = {}
+	for role in propres:
+		var anim: Animation = propres[role]
+		for i in range(anim.get_track_count() - 1, -1, -1):
+			var os := anim.track_get_path(i).get_concatenated_subnames()
+			if os == "" or squelette.find_bone(os) == -1:
+				anim.remove_track(i)
+			else:
+				anim.track_set_path(i, NodePath(chemin + ":" + os))
+		anim.loop_mode = Animation.LOOP_LINEAR if role in Meshy.ROLES_BOUCLE else Animation.LOOP_NONE
+		for nom in Meshy.ROLES_COMMUNS.get(role, [role]):
+			if bibliotheque.has_animation(nom):
+				bibliotheque.remove_animation(nom)
+			bibliotheque.add_animation(nom, anim)
+			joues[nom] = role
+	racine.set_meta("clips_propres", joues)
+	if lecteur.has_animation("Idle"):
+		lecteur.play("Idle")
 
 
 ## Copie les animations communes sur le squelette du modèle, en recalant les chemins des pistes.

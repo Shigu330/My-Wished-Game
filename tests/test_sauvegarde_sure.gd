@@ -2,6 +2,7 @@
 ## remplace pas (tenu ouvert, en lecture seule, ou un dossier à sa place), la partie n'est jamais perdue : écriture
 ## directe, sinon elle reste dans le .tmp ; au chargement, le fichier lisible le plus récent gagne (principal,
 ## .tmp resté là, copies de secours). Un journal à part note chaque écriture.
+## S-3 (audit du 03/12) : le numéro d'écriture, pas l'heure locale, dit quel fichier est le plus récent.
 ## Origine : le 03/12, copies de secours de l'emplacement 2 plus récentes que son principal, sans aucune trace.
 ## Lancer : godot --headless --path . -s tests/test_sauvegarde_sure.gd
 ## Affiche chaque test « OK », « ÉCHEC » ou « SAUTÉ », puis le total ; code de sortie 1 s'il y a un échec.
@@ -32,6 +33,10 @@ func sauter(nom: String, pourquoi: String) -> void:
 
 func _partie(date: String, temps: float, zone := "z") -> String:
 	return JSON.stringify({"date": date, "temps_jeu": temps, "zone": zone})
+
+
+func _partie_n(date: String, temps: float, zone: String, numero: int) -> String:
+	return JSON.stringify({"date": date, "temps_jeu": temps, "zone": zone, "numero_ecriture": numero})
 
 
 func _ecrire(chemin: String, texte: String) -> void:
@@ -148,6 +153,38 @@ func _initialize() -> void:
 	P.lignes_journal = limite_avant
 	verifier("La sauvegarde du jeu passe par l'écriture sûre et note chaque écriture au journal",
 		FileAccess.get_file_as_string("res://scripts/systeme/partie.gd").contains("var resultat := ecrire_sauvegarde(cible, texte)\n\tnoter_sauvegarde(emplacement, zone, temps_jeu, resultat)"))
+
+	# 9. S-3 (audit du 03/12) : le numéro d'écriture l'emporte sur l'heure locale, qui peut reculer
+	# (changement d'heure, horloge remise en arrière). Dates inversées exprès.
+	_vider()
+	_ecrire(s, _partie_n("2026-10-25T02:30:00", 10.0, "principal", 8))
+	_ecrire(s + ".1", _partie_n("2026-10-25T02:50:00", 9.0, "ancienne", 7))
+	verifier("S-3 : heure reculée, le plus grand numéro d'écriture gagne (principal n°8 daté avant la copie n°7)",
+		str(P._lire_sauvegarde(s).get("zone", "")) == "principal")
+	_ecrire(s + ".tmp", _partie_n("2026-10-25T02:10:00", 11.0, "tmp", 9))
+	verifier("S-3 : un .tmp orphelin de numéro plus grand est repris, même daté avant", str(P._lire_sauvegarde(s).get("zone", "")) == "tmp")
+	_vider()
+	_ecrire(s, _partie_n("2026-12-01T09:00:00", 5.0, "nouveau", 1))
+	_ecrire(s + ".1", _partie("2026-12-02T09:00:00", 50.0, "ancien_format"))
+	verifier("S-3 : un fichier d'avant le numéro (sans numero_ecriture) perd contre un fichier numéroté, même daté après",
+		str(P._lire_sauvegarde(s).get("zone", "")) == "nouveau")
+	_vider()
+	_ecrire(s, _partie("2026-12-01T09:00:00", 5.0, "vieux_principal"))
+	_ecrire(s + ".1", _partie("2026-12-02T09:00:00", 6.0, "vieille_copie"))
+	verifier("S-3 : entre deux anciens fichiers sans numéro, la date décide toujours (lecture des anciennes parties)",
+		str(P._lire_sauvegarde(s).get("zone", "")) == "vieille_copie")
+	# Le numéro suivant passe au-dessus de tous les fichiers de l'emplacement, même une nouvelle partie
+	# posée sur un emplacement occupé, et il monte de 1 à chaque écriture.
+	_vider()
+	_ecrire(s, _partie_n("2026-12-01T09:00:00", 5.0, "x", 4))
+	_ecrire(s + ".2", _partie_n("2026-12-01T08:00:00", 4.0, "y", 12))
+	P._numeros.erase(s)
+	var n1: int = P._numero_suivant(s)
+	var n2: int = P._numero_suivant(s)
+	verifier("S-3 : numéro suivant = plus haut des fichiers + 1, puis +1 à chaque écriture", n1 == 13 and n2 == 14, "%d %d" % [n1, n2])
+	P._numeros.erase(s)
+	verifier("S-3 : la sauvegarde du jeu écrit son numéro d'écriture",
+		FileAccess.get_file_as_string("res://scripts/systeme/partie.gd").contains("\"numero_ecriture\": _numero_suivant(cible),"))
 
 	_vider()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DOSSIER))

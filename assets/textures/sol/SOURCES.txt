@@ -20,3 +20,8 @@ roche_claire.jpg | Dry Ground Rocks | https://polyhaven.com/a/dry_ground_rocks
 herbe_seche.jpg | Withered Grass | https://polyhaven.com/a/withered_grass
 metal_rouille.jpg | Rust Coarse 01 | https://polyhaven.com/a/rust_coarse_01
 beton_use.jpg | Concrete Floor Worn 001 | https://polyhaven.com/a/concrete_floor_worn_001
+
+Ajouts du 2026-12-03 — cartes de relief « nor_gl » 1k (normales OpenGL), téléchargées sur dl.polyhaven.org, CC0 1.0 :
+herbe_normale.jpg | Grass Ground (normale) | https://polyhaven.com/a/grass_ground
+terre_normale.jpg | Forest Ground 04 (normale) | https://polyhaven.com/a/forest_ground_04
+feuilles_normale.jpg | Forest Leaves 03 (normale) | https://polyhaven.com/a/forest_leaves_03

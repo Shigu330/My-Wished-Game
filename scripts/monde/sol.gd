@@ -8,6 +8,10 @@ const SHADER_CHEMIN := preload("res://shaders/chemin.gdshader")
 const HERBE := "res://assets/textures/sol/herbe.jpg"
 const FEUILLES := "res://assets/textures/sol/feuilles.jpg"
 const TERRE := "res://assets/textures/sol/terre.jpg"
+## Cartes de relief (normales OpenGL) des textures par défaut (03/12).
+const HERBE_NORMALE := "res://assets/textures/sol/herbe_normale.jpg"
+const FEUILLES_NORMALE := "res://assets/textures/sol/feuilles_normale.jpg"
+const TERRE_NORMALE := "res://assets/textures/sol/terre_normale.jpg"
 ## Nombre de tronçons à relief qu'un étage peut avoir (trous du sol plat, shaders/sol.gdshader).
 const MAX_TROUS := 16
 
@@ -19,6 +23,9 @@ static func _texture(chemin: String) -> Texture2D:
 ## zones : [{centre: Vector2 (x, z), demi: côté / 2, couleur: Color, feuilles: 0..1}].
 ## grain : textures propres à un étage (etages.json › « grain » : {"herbe": chemin, "feuilles": chemin}),
 ## par exemple de la roche à la Fracture ou des scories aux Fournaises. Sinon, l'herbe et les feuilles.
+## Clés en plus (03/12) : « herbe_normale », « feuilles_normale » (cartes de relief), « force_couleur »
+## (nuances de couleur de la texture, 0..1) et « force_relief ». Un étage qui donne ses propres textures sans
+## leurs cartes de relief n'a pas de relief (jamais la carte d'une autre texture).
 static func materiau_sol(zones: Array, defaut: Color, grain := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_SOL
@@ -46,6 +53,18 @@ static func materiau_sol(zones: Array, defaut: Color, grain := {}) -> ShaderMate
 		m.set_shader_parameter("feuilles", f)
 	if h == null:
 		m.set_shader_parameter("force_grain", 0.0)
+		m.set_shader_parameter("force_couleur", 0.0)
+	var propre := grain.has("herbe")
+	var hn := _texture(str(grain.get("herbe_normale", ""))) if grain.has("herbe_normale") else (null if propre else _texture(HERBE_NORMALE))
+	var fn := _texture(str(grain.get("feuilles_normale", ""))) if grain.has("feuilles_normale") else (null if propre else _texture(FEUILLES_NORMALE))
+	if hn and fn:
+		m.set_shader_parameter("herbe_normale", hn)
+		m.set_shader_parameter("feuilles_normale", fn)
+		m.set_shader_parameter("avec_normales", true)
+	if grain.has("force_couleur"):
+		m.set_shader_parameter("force_couleur", clampf(float(grain.force_couleur), 0.0, 1.0))
+	if grain.has("force_relief"):
+		m.set_shader_parameter("force_relief", clampf(float(grain.force_relief), 0.0, 2.0))
 	return m
 
 
@@ -61,6 +80,9 @@ static func peindre_relief(m: ShaderMaterial, couleur_chemin: Color, reglages :=
 	var t := _texture(TERRE)
 	if t:
 		m.set_shader_parameter("terre", t)
+	var tn := _texture(TERRE_NORMALE)
+	if tn:
+		m.set_shader_parameter("terre_normale", tn)
 
 
 ## Trous dans le sol plat de l'étage : les carrés où un relief a son propre sol (sinon le disque
@@ -95,4 +117,9 @@ static func materiau_chemin(couleur: Color, taille: Vector2) -> ShaderMaterial:
 		m.set_shader_parameter("terre", t)
 	else:
 		m.set_shader_parameter("force_grain", 0.0)
+		m.set_shader_parameter("force_couleur", 0.0)
+	var tn := _texture(TERRE_NORMALE)
+	if tn:
+		m.set_shader_parameter("terre_normale", tn)
+		m.set_shader_parameter("avec_normales", true)
 	return m

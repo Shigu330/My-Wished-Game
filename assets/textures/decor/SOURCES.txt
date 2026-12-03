@@ -38,3 +38,5 @@ tuiles_grises.jpg | grey_roof_tiles (tuiles grises de l'Empire) | https://polyha
 ecorce.jpg | bark_brown_02 (écorce) | https://polyhaven.com/a/bark_brown_02 | carte « diff » 1k, en niveaux de gris
 boue_feuilles.jpg | brown_mud_leaves_01 (boue et feuilles mortes) | https://polyhaven.com/a/brown_mud_leaves_01 | carte « diff » 1k, en niveaux de gris
 fer_forge.jpg | rusty_metal_02 (fer forgé) | https://polyhaven.com/a/rusty_metal_02 | carte « diff » 1k, en niveaux de gris
+paroi_roche_couleur.jpg | rock_wall_10 (paroi étage 1, en couleur, 03/12) | https://polyhaven.com/a/rock_wall_10 | carte « diff » 1k, couleur
+paroi_roche_normale.jpg | rock_wall_10 (paroi étage 1, relief, 03/12) | https://polyhaven.com/a/rock_wall_10 | carte « nor_gl » 1k

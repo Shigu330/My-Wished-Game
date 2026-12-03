@@ -129,6 +129,37 @@ func _derouler() -> void:
 				absents.append(str(fic))
 	verifier("Packs KayKit, cristaux et lave : fichiers présents et SOURCES.txt dans chaque dossier",
 		sans_sources.is_empty() and absents.is_empty(), str(sans_sources) + str(absents))
+	# Textures du sol et de la paroi en couleur (03/12, « le sol est un aplat » : jonathan).
+	var Sol = load("res://scripts/monde/sol.gd")
+	var ms: ShaderMaterial = Sol.materiau_sol([], Color(0.3, 0.4, 0.25))
+	var fc = ms.get_shader_parameter("force_couleur")
+	verifier("Sol de l'étage 1 : nuances de couleur de la texture et cartes de relief",
+		(fc == null or float(fc) > 0.5) and ms.get_shader_parameter("avec_normales") == true and ms.get_shader_parameter("herbe_normale") != null,
+		"force_couleur %s, normales %s" % [str(fc), str(ms.get_shader_parameter("avec_normales"))])
+	var mc: ShaderMaterial = Sol.materiau_chemin(Color(0.55, 0.46, 0.33), Vector2(3.0, 12.0))
+	verifier("Chemins : carte de relief et bord fondu", mc.get_shader_parameter("avec_normales") == true
+		and "ALPHA_HASH_SCALE" in mc.shader.code)
+	# Chemins peints dans le relief (hameau, 03/12 : « bords en polygones nets ») : bord ondulé et tramé.
+	verifier("Chemins peints du relief : bord ondulé par le bruit et tramé", "bruit_valeur(p / 5.0)" in ms.shader.code
+		and "float trame = hache(floor(p * 9.0))" in ms.shader.code)
+	var rp: Dictionary = D.table("etages", "etages").get("etage_1", {}).get("roche_paroi", {})
+	verifier("Paroi de l'étage 1 : roche en couleur et carte de relief présentes", ResourceLoader.exists(str(rp.get("couleur", "")))
+		and ResourceLoader.exists(str(rp.get("normale", ""))), str(rp))
+	# Réglages d'import suivis par Git : mipmaps (le shader lit la couleur moyenne au dernier niveau), compression
+	# en mémoire vidéo, 1024 au plus, et le drapeau « carte normale » pour les cartes de relief.
+	var mal_importees: Array = []
+	var importes := 0
+	for fi in DirAccess.get_files_at("res://assets/textures/sol"):
+		if fi.ends_with(".jpg.import"):
+			importes += 1
+			var c := ConfigFile.new()
+			c.load("res://assets/textures/sol/" + fi)
+			var lim := int(c.get_value("params", "process/size_limit", 0))
+			var attendu := 1 if fi.contains("_normale") else 0
+			if not c.get_value("params", "mipmaps/generate", false) or int(c.get_value("params", "compress/mode", 0)) != 2 \
+					or lim <= 0 or lim > 1024 or int(c.get_value("params", "compress/normal_map", 0)) != attendu:
+				mal_importees.append(fi)
+	verifier("Textures du sol importées avec mipmaps, compressées, 1024 au plus (%d)" % importes, importes >= 10 and mal_importees.is_empty(), str(mal_importees))
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)

@@ -219,6 +219,7 @@ static func dernier_emplacement() -> int:
 
 
 static func effacer_emplacement(n: int) -> void:
+	_numeros.erase(fichier(n))
 	for c in fichiers_emplacement(fichier(n)):
 		if FileAccess.file_exists(c):
 			DirAccess.remove_absolute(c)
@@ -263,6 +264,7 @@ static func reinitialiser() -> void:
 
 ## Nouvelle partie dans l'emplacement n : « seul » ou « recrutement » (Solitaire / Compagnie).
 static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := "", mode_exigeant := false, liste_contraintes: Array = []) -> void:
+	_oublier_monde()  # S-4 : jamais le monde gardé d'une autre partie (coffres, PNJ, ennemis).
 	reinitialiser()
 	emplacement = n
 	mode_solo = mode
@@ -278,6 +280,7 @@ static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := 
 
 ## Charge l'emplacement n et y emmène le joueur.
 static func continuer(arbre: SceneTree, n: int) -> void:
+	_oublier_monde()  # S-4 : le monde gardé appartient à la partie quittée, pas à celle qu'on reprend.
 	emplacement = n
 	charger(true)
 	if drapeaux.get("pacte_rompu", false):
@@ -355,6 +358,7 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"version_format": VERSION_FORMAT,
 		"version_jeu": VERSION_JEU,
 		"date": Time.get_datetime_string_from_system(),
+		"numero_ecriture": _numero_suivant(cible),
 		"zone": zone,
 		"lieu": Etages.nom_lieu(zone, pos, NOMS_ZONES),
 		"position": [pos.x, pos.y, pos.z],
@@ -385,6 +389,25 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	var resultat := ecrire_sauvegarde(cible, texte)
 	noter_sauvegarde(emplacement, zone, temps_jeu, resultat)
 	Plateforme.sauvegarde_ecrite(cible)
+
+
+## Numéro d'écriture (S-3) : +1 à chaque sauvegarde d'un emplacement, toujours au-dessus de tous ses fichiers
+## (principal, .tmp, copies), même pour une nouvelle partie posée sur un emplacement occupé. C'est lui qui dit
+## quel fichier est le plus récent : l'heure locale peut reculer (changement d'heure, horloge remise).
+static var _numeros := {}
+
+
+static func _numero_suivant(chemin: String) -> int:
+	if not _numeros.has(chemin):
+		var plus_haut := 0
+		for c in fichiers_emplacement(chemin):
+			if FileAccess.file_exists(c):
+				var d = JSON.parse_string(FileAccess.get_file_as_string(c))
+				if d is Dictionary:
+					plus_haut = maxi(plus_haut, int(d.get("numero_ecriture", 0)))
+		_numeros[chemin] = plus_haut
+	_numeros[chemin] = int(_numeros[chemin]) + 1
+	return _numeros[chemin]
 
 
 ## Journal des sauvegardes (03/12, après des copies de secours de l'emplacement 2 inexpliquées faute de
@@ -510,8 +533,17 @@ static func _lisible(c: String) -> bool:
 	return FileAccess.file_exists(c) and JSON.parse_string(FileAccess.get_file_as_string(c)) is Dictionary
 
 
-## a est-elle strictement plus récente que b ? Date d'écriture, puis temps de jeu à date égale.
+## a est-elle strictement plus récente que b ? Le numéro d'écriture d'abord (S-3 : il ne recule jamais, l'heure
+## locale si). Un fichier sans numéro date d'avant ce numéro : il est plus ancien qu'un fichier qui en a un.
+## Entre deux fichiers sans numéro : la date d'écriture, puis le temps de jeu à date égale. La date ne sert
+## plus qu'à l'affichage pour les nouveaux fichiers.
 static func _plus_recente(a: Dictionary, b: Dictionary) -> bool:
+	var na = a.get("numero_ecriture")
+	var nb = b.get("numero_ecriture")
+	if na != null and nb != null and int(na) != int(nb):
+		return int(na) > int(nb)
+	if (na == null) != (nb == null):
+		return na != null
 	var da := str(a.get("date", ""))
 	var db := str(b.get("date", ""))
 	if da != db:
@@ -1072,6 +1104,7 @@ static func mourir(id_heros: String) -> void:
 
 ## Exigeant : le Pacte est rompu. La partie est sauvegardée comme finie, puis retour au menu.
 static func rompre_pacte(arbre: SceneTree) -> void:
+	_oublier_monde()  # S-4 : la partie est finie ; son monde gardé (combat perdu) ne doit servir à aucune autre.
 	drapeaux["pacte_rompu"] = true
 	sauver(REFUGE, Vector3.ZERO)
 	Journal.info("Exigeant : le Pacte est rompu.")

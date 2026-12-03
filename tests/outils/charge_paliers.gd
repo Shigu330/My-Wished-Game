@@ -7,7 +7,8 @@ extends SceneTree
 ##   « reprendre » : garde les paliers déjà mesurés dans <sortie> (leur .json) et ne rejoue que les autres.
 ## Combat : groupe du sergent Dabrel (4 ennemis à la fois, soldats Meshy et loup) contre l'équipe complète et ses
 ## 4 créatures, soit 12 combattants. Les groupes à 6 (Fosse sans fond) n'envoient qu'un ennemi par manche.
-## Paliers choisis d'après tests/outils/recensement_charge.gd (lieux triés par modèles Meshy et personnages).
+## Paliers choisis d'après tests/outils/recensement_charge.gd (lieux triés par modèles Meshy et personnages). Le Bois et les
+## Bobines (nature semée dense, gravats et piliers) mesurent les paliers de détail (donnees/meshy.json › paliers).
 ## Carte graphique : ne pas lancer pendant une génération de l'Atelier IA ni pendant que jonathan joue.
 ## Chaque palier : Partie.sans_sauvegarde, emplacement 9 ; rien n'est écrit dans la sauvegarde ni options.json.
 
@@ -18,6 +19,8 @@ const PALIERS := [
 	["leger", "etage_6", "coeur", 1, ""],
 	["moyen", "etage_1", "poste", 1, ""],
 	["hameau", "etage_1", "hameau", 1, ""],
+	["bois", "etage_1", "bois", 1, ""],
+	["bobines", "etage_6", "bobines", 1, ""],
 	["pire_lieu", "etage_7", "enclos", 1, ""],
 	["combat_max", "etage_1", "poste", 1, "sergent_dabrel"],
 	["pire_lieu_x2", "etage_7", "enclos", 2, ""],
@@ -26,7 +29,7 @@ const PALIERS := [
 	["combat_max_x4", "etage_1", "poste", 4, "sergent_dabrel"],
 	["pire_lieu_x8", "etage_7", "enclos", 8, ""],
 ]
-const RAPIDES := ["pire_lieu", "combat_max"]
+const RAPIDES := ["pire_lieu", "bois", "combat_max"]
 
 var sortie := ""
 var resultats: Array = []
