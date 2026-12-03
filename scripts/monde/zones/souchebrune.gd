@@ -133,7 +133,7 @@ func _construire_decor() -> void:
 	if not pacte:
 		_ajouter_pnj("Mère Hulotte, l'ancienne", PackedStringArray([
 			"Te voilà debout, %s. Les pierres du Cercle ont chanté cette nuit. Je les ai entendues jusqu'ici." % heros_nom,
-			"Écoute le vieux conte : « Quand la tour devra s'ouvrir, les pierres appelleront les enfants du peuple. Leurs bêtes naîtront sans couleur, et le chemin montera vers l'Aube. »",
+			"Écoute le vieux conte : « Quand la tour devra s'ouvrir, les pierres appelleront les fils et les filles du peuple. Leurs bêtes naîtront sans couleur, et le chemin montera vers l'Aube. »",
 			"Les bêtes sans élément… On les croyait une légende. Pourtant, le bois grise, et l'Empire est là-haut.",
 			"Va au Cercle du Pacte, dans le Bois de Cendre, à l'ouest, au pied de la racine maîtresse. Ysolde t'y conduira. Et reviens me voir quand ta créature t'aura choisi.",
 		]), Vector3(-2.5, 0.0, 2.0), Color(0.55, 0.40, 0.60), 0.0, "pnj_hulotte")

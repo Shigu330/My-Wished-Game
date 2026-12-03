@@ -22,7 +22,7 @@ const TABLEAUX := [
 	{"texte": "Le peuple en prit son nom : les Aubrins.\nEt leur tour devint le Reliquaire d'Aube.", "scene": "tour"},
 	{"texte": "Les siècles passèrent. Chaque étage oublia les autres.\nPersonne ne remonta plus vers la surface.", "scene": "tour"},
 	{"texte": "Tout au fond, au premier étage, dans le Bois de Cendre,\nquatre enfants naquirent liés par le Pacte.", "scene": "quatre"},
-	{"texte": "Et cette année, quelque chose descend du sommet.", "scene": "braises"},
+	{"texte": "Ils ont grandi. Et cette année, quelque chose descend du sommet.", "scene": "braises"},
 ]
 
 ## Couleurs des quatre héros (leur élément).
