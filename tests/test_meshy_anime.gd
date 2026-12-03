@@ -220,6 +220,62 @@ func _derouler() -> void:
 		var k0 = cles_acc[0]
 		verifier("Accessoires Meshy : Meshy désactivé, l'ancien objet revient", Meshy.accessoire({"objet": k0}).objet == k0)
 		Meshy.desactive = false
+	# Lot 5b (03/12) : textures Meshy compressées en mémoire vidéo (tests/outils/textures_meshy.gd). L'outil reconnaît la
+	# carte de relief à son nom (suffixe « _2 », gardé même quand Blender réordonne les images) : on le vérifie sur
+	# chaque .glb, puis que chaque image extraite est réglée en compression « VRAM ».
+	var glbs := _fichiers_meshy("res://assets/meshy", ".glb")
+	if glbs.is_empty():
+		sauter("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2  (fichiers Meshy absents)")
+		sauter("Textures Meshy : chaque image extraite est compressée en mémoire vidéo  (fichiers Meshy absents)")
+	else:
+		var mal_nommees: Array = []
+		for g in glbs:
+			var j := _json_glb(g)
+			var tex: Array = j.get("textures", [])
+			var ims: Array = j.get("images", [])
+			for m in j.get("materials", []):
+				var cartes := {"relief": m.get("normalTexture", {}), "couleur": m.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}),
+					"rugosite": m.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture", {})}
+				for sorte in cartes:
+					if not cartes[sorte].has("index"):
+						continue
+					var src := int(tex[int(cartes[sorte].index)].get("source", -1))
+					var nom := str(ims[src].get("name", src)) if src >= 0 and src < ims.size() and ims[src].get("name") != null else str(src)
+					if (sorte == "relief") != nom.ends_with("2"):
+						mal_nommees.append("%s (%s : %s)" % [g.get_file(), sorte, nom])
+		verifier("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2 (%d modèles)" % glbs.size(), mal_nommees.is_empty(), str(mal_nommees.slice(0, 5)))
+		var non_compressees: Array = []
+		var imports := _fichiers_meshy("res://assets/meshy", ".png.import") + _fichiers_meshy("res://assets/meshy", ".jpg.import")
+		for f in imports:
+			var c := ConfigFile.new()
+			if c.load(f) == OK and int(c.get_value("params", "compress/mode", 0)) != 2:
+				non_compressees.append(f.get_file())
+		verifier("Textures Meshy : chaque image extraite est compressée en mémoire vidéo (%d images)" % imports.size(),
+			not imports.is_empty() and non_compressees.is_empty(), "%d non compressées, ex. %s ; lancer tests/outils/textures_meshy.gd" % [non_compressees.size(), str(non_compressees.slice(0, 3))])
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
+
+## Fichiers sous « dossier » (récursif) qui finissent par « fin ».
+func _fichiers_meshy(dossier: String, fin: String) -> Array:
+	var l: Array = []
+	if not DirAccess.dir_exists_absolute(dossier):
+		return l
+	for s in DirAccess.get_directories_at(dossier):
+		l.append_array(_fichiers_meshy(dossier.path_join(s), fin))
+	for f in DirAccess.get_files_at(dossier):
+		if f.ends_with(fin):
+			l.append(dossier.path_join(f))
+	return l
+
+
+## Le JSON d'un .glb (en-tête de 12 octets, puis le premier bloc, de type JSON).
+func _json_glb(chemin: String) -> Dictionary:
+	var f := FileAccess.open(chemin, FileAccess.READ)
+	if f == null or f.get_length() < 20:
+		return {}
+	f.seek(12)
+	var n := f.get_32()
+	f.get_32()
+	var j = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
+	return j if j is Dictionary else {}

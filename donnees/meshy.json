@@ -193,7 +193,11 @@
 		"tabouret": {"fichier": "res://assets/meshy/objets/tabouret.glb"},
 		"corde": {"fichier": "res://assets/meshy/objets/corde.glb"},
 		"pierre_a_aiguiser": {"fichier": "res://assets/meshy/objets/pierre_a_aiguiser.glb"},
-		"foyer": {"fichier": "res://assets/meshy/objets/feu.glb"}
+		"foyer": {"fichier": "res://assets/meshy/objets/feu.glb", "reglages": {"hauteur": 1.1}}
+	},
+	"textures": {
+		"_doc": "Lot 5b (03/12) : les images des modèles Meshy sont compressées en mémoire vidéo (tests/outils/textures_meshy.gd, à lancer avant chaque export). « taille_max » : côté maximal par dossier d'assets/meshy/ (0 = taille d'origine, 2048). La nature et les petits objets, semés en nombre et vus de loin, passent à 1024.",
+		"taille_max": {"nature": 1024, "objets": 1024}
 	},
 	"accessoires": {
 		"_doc": "Lot 5a (03/12) : armes et bouclier Meshy, réduits à 6 000 faces (Blender, Decimate), à la place de l'objet du pack. Clé : chemin de l'ancien objet (scripts/monde/meshy.gd › accessoire). « reglages » remplace la prise de l'apparence (le fichier Meshy n'a pas la même orientation).",
