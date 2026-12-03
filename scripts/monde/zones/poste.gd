@@ -83,7 +83,7 @@ func _construire_decor() -> void:
 	# Tentes rouges de l'Empire.
 	for p in [CENTRE + Vector3(-6, 0, -4), CENTRE + Vector3(-5, 0, 3), CENTRE + Vector3(5, 0, 3)]:
 		# Vraie tente, teinte du rouge de l'Empire.
-		var vraie := _batiment("tente", p, atan2(-(p - CENTRE).x, -(p - CENTRE).z), Color(0.62, 0.16, 0.20), {"teinte": [1.5, 0.55, 0.5], "hauteur": 2.6})
+		var vraie := _batiment("tente", p, atan2(-(p - CENTRE).x, -(p - CENTRE).z), Color(0.62, 0.16, 0.20), {"teinte": [0.85, 0.26, 0.26], "hauteur": 2.6})
 		if vraie:
 			vraie.set_meta("tente", true)
 			continue

@@ -26,6 +26,10 @@ const VUES := [
 	["caserne_biais", "res://scenes/zones/faite_qg.tscn", Vector3(-2.0, 0.0, -22.0), Vector3(-7.0, 0.0, 7.0)],
 	["ecurie", "res://scenes/zones/faite_enclos.tscn", Vector3(20.0, 0.0, -16.0), Vector3(0.0, 0.0, 9.0)],
 	["ecurie_biais", "res://scenes/zones/faite_enclos.tscn", Vector3(20.0, 0.0, -16.0), Vector3(-7.0, 0.0, 6.0)],
+	["tentes_enclos", "res://scenes/zones/faite_enclos.tscn", Vector3(0.2, 0.0, -14.5), Vector3(0.0, 0.0, 8.0)],
+	["tentes_poste", "res://scenes/zones/poste.tscn", Vector3(0.0, 0.0, -4.0), Vector3(0.0, 0.0, 10.0)],
+	["puits_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(-3.0, 0.0, -2.6), Vector3(4.0, 0.0, 5.0)],
+	["puits_faite", "res://scenes/zones/faite_village.tscn", Vector3(10.0, 0.0, -1.0), Vector3(4.0, 0.0, 5.0)],
 ]
 var vues: Array = VUES.duplicate()
 
