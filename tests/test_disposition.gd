@@ -1,0 +1,198 @@
+extends SceneTree
+## Disposition par règles (03/12, donnees/disposition.json, scripts/monde/disposition.gd) : les règles sont valides,
+## la variation (règle 10) est stable et bornée, et dans chaque lieu de l'étage 1 (plus la place des Forges) :
+## tout ce que les règles demandent trouve sa place, rien de posé par les règles ne traverse un autre objet,
+## le repère est là, chaque maison du hameau a son sentier, et deux habitants ne se tiennent jamais l'un dans l'autre
+## ni dans un objet solide (règle 6).
+## Lancer : godot --headless --path . -s tests/test_disposition.gd
+## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Ne touche ni à la sauvegarde ni aux options (Partie.sans_sauvegarde, emplacement 9).
+
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Disposition := preload("res://scripts/monde/disposition.gd")
+const Modeles := preload("res://scripts/monde/modeles.gd")
+## Les lieux essayés dans la scène (étage 1, plus les Forges pour ses habitants).
+const LIEUX := [
+	"res://scenes/zones/souchebrune.tscn",
+	"res://scenes/test/scene_test.tscn",
+	"res://scenes/zones/etang.tscn",
+	"res://scenes/zones/poste.tscn",
+	"res://scenes/zones/route.tscn",
+	"res://scenes/zones/clairiere.tscn",
+	"res://scenes/zones/fournaises_forges.tscn",
+]
+## Repère attendu par lieu (meta « modele » d'un nœud de la zone).
+const REPERES := {
+	"res://scenes/zones/souchebrune.tscn": "tour_cloche",
+	"res://scenes/zones/etang.tscn": "moulin",
+	"res://scenes/zones/route.tscn": "ecurie",
+}
+
+var echecs: PackedStringArray = []
+var nb := 0
+var sautes := 0
+## Sans les modèles Git LFS (vérification GitHub, copie sans LFS), rien du catalogue ne se pose : les vérifications
+## qui demandent un vrai modèle (tout posé, repère, sentiers devant les portes) sont SAUTÉES, le reste est joué.
+var modeles_la := true
+var P
+var _zone: Node3D
+var _i := 0
+var _n := 0
+
+
+func sauter(nom: String) -> void:
+	sautes += 1
+	print("SAUTÉ  " + nom + "  (modèles Git LFS absents)")
+
+
+## Vrai si les modèles du catalogue sont là (pas des pointeurs Git LFS).
+static func modeles_presents() -> bool:
+	for nom in ["arbre", "maison_souche", "tour_cloche"]:
+		var f := str((Modeles.entree(nom).get("fichiers", [""]) as Array)[0])
+		if not ResourceLoader.exists(f) or FileAccess.get_file_as_string(f).begins_with("version https://git-lfs"):
+			return false
+	return true
+
+
+func verifier(nom: String, ok: bool, detail := "") -> void:
+	nb += 1
+	print(("OK     " if ok else "ÉCHEC  ") + nom + ("" if detail == "" else "  (" + detail + ")"))
+	if not ok:
+		echecs.append(nom)
+
+
+func _initialize() -> void:
+	P = load("res://scripts/systeme/partie.gd")
+	P._charge = true
+	P.sans_sauvegarde = true
+	P.sans_rencontres = true
+	P.emplacement = 9
+	P.equipe = ["kael", "aren"]
+	P.drapeaux = {"pacte_fait": true}
+	Donnees.assurer()
+	modeles_la = modeles_presents()
+	load("res://scripts/monde/zone_base.gd")._demarre = true
+	_donnees()
+	_variation()
+
+
+func _donnees() -> void:
+	var zones: Dictionary = Donnees.table("disposition", "zones")
+	verifier("Des règles pour les six lieux de l'étage 1", zones.size() >= 6 and LIEUX.slice(0, 6).all(func(l): return zones.has(l)), str(zones.keys()))
+	var sans_scene: Array = zones.keys().filter(func(k): return not ResourceLoader.exists(str(k)))
+	verifier("Chaque lieu des règles est une scène qui existe", sans_scene.is_empty(), str(sans_scene))
+	var inconnus: Array = []
+	var sans_raison: Array = []
+	for k in zones:
+		var r: Dictionary = zones[k]
+		for o in r.get("reperes", []) + r.get("objets", []):
+			if Modeles.entree(str(o.modele)).is_empty():
+				inconnus.append(str(o.modele))
+			if str(o.get("raison", "")) == "":
+				sans_raison.append("%s %s" % [o.modele, o.pos])
+		for g in r.get("groupes", []) + r.get("bosquets", []):
+			for c in g.get("couches", []):
+				if Modeles.entree(str(c.modele)).is_empty():
+					inconnus.append(str(c.modele))
+	verifier("Chaque modèle nommé est au catalogue (donnees/modeles.json)", inconnus.is_empty(), str(inconnus))
+	verifier("Chaque repère et chaque objet dit pourquoi il est là (règle 5)", sans_raison.is_empty(), str(sans_raison))
+
+
+func _variation() -> void:
+	var avec := Node3D.new()
+	avec.scene_file_path = "res://scenes/zones/souchebrune.tscn"
+	var sans := Node3D.new()
+	sans.scene_file_path = "res://scenes/zones/inexistante.tscn"
+	var v: Dictionary = Donnees.table("disposition", "variation")
+	var rot := deg_to_rad(float(v.objets.rotation_deg)) + 0.0001
+	var pct := float(v.objets.taille_pct) / 100.0 + 0.0001
+	var bornes := true
+	var differents := {}
+	for i in 60:
+		var p := Vector3(i * 1.7 - 40.0, 0.0, i * 0.9 - 20.0)
+		var a := Disposition.variation(avec, "tonneau", p, false, {})
+		bornes = bornes and absf(a.x) <= rot and absf(a.y - 1.0) <= pct
+		differents[snappedf(a.x, 0.01)] = true
+	verifier("Variation bornée (±%.0f°, ±%.0f %%) et jamais en grille (rotations différentes)" % [v.objets.rotation_deg, v.objets.taille_pct], bornes and differents.size() > 30, str(differents.size()))
+	var p0 := Vector3(3.3, 0.0, -7.1)
+	verifier("Variation stable : même objet, même place, même résultat", Disposition.variation(avec, "caisse", p0, false, {}) == Disposition.variation(avec, "caisse", p0, false, {}))
+	verifier("Pas de variation hors des lieux qui ont des règles", Disposition.variation(sans, "caisse", p0, false, {}) == Vector2(0.0, 1.0))
+	verifier("« fixe » et les modèles de « sans » (barrières alignées) ne varient pas",
+		Disposition.variation(avec, "caisse", p0, false, {"fixe": true}) == Vector2(0.0, 1.0) and Disposition.variation(avec, "barriere", p0, false, {}) == Vector2(0.0, 1.0))
+	var b := Disposition.variation(avec, "maison_souche", p0, true, {})
+	verifier("Un bâtiment varie moins (±%.0f°)" % v.batiments.rotation_deg, absf(b.x) <= deg_to_rad(float(v.batiments.rotation_deg)) + 0.0001)
+	avec.free()
+	sans.free()
+
+
+func _process(_d: float) -> bool:
+	_n += 1
+	if _zone == null:
+		if _i >= LIEUX.size():
+			print("\n%d tests OK, %d échec(s), %d sauté(s)." % [nb - echecs.size(), echecs.size(), sautes])
+			quit(1 if echecs.size() > 0 else 0)
+			return false
+		P.zone = LIEUX[_i]
+		_zone = load(LIEUX[_i]).instantiate()
+		root.add_child(_zone)
+		_n = 0
+		return false
+	if _n < 3:
+		return false
+	_verifier_lieu(_zone)
+	_zone.queue_free()
+	_zone = null
+	_i += 1
+	return false
+
+
+func _verifier_lieu(z: Node3D) -> void:
+	var lieu := str(z.scene_file_path).get_file().get_basename()
+	var regles := Disposition.regles(z)
+	if not regles.is_empty():
+		var refus: Array = z.get_meta("disposition_refus", ["(pas appliqué)"])
+		if modeles_la:
+			verifier("%s : tout ce que les règles demandent a trouvé sa place" % lieu, refus.is_empty(), str(refus))
+		else:
+			sauter("%s : tout ce que les règles demandent a trouvé sa place" % lieu)
+	# Rien ne traverse : deux objets solides posés ne se chevauchent pas (règle 10).
+	var solides: Array = z.emprises.filter(func(e): return bool(e.get("solide", false)) and e.get("noeud") != null and str(e.nom) != "tente")
+	var croises: Array = []
+	for i in solides.size():
+		for j in range(i + 1, solides.size()):
+			var a: Dictionary = solides[i]
+			var b: Dictionary = solides[j]
+			if Vector2(a.pos.x - b.pos.x, a.pos.z - b.pos.z).length() < (float(a.rayon) + float(b.rayon)) * 0.5:
+				croises.append("%s/%s" % [a.nom, b.nom])
+	verifier("%s : aucun objet solide dans un autre" % lieu, croises.is_empty(), str(croises))
+	if REPERES.has(str(z.scene_file_path)) and not modeles_la:
+		sauter("%s : le repère est là" % lieu)
+	elif REPERES.has(str(z.scene_file_path)):
+		var voulu: String = REPERES[str(z.scene_file_path)]
+		var trouve := z.find_children("*", "Node3D", true, false).any(func(n): return str(n.get_meta("modele", "")) == voulu)
+		verifier("%s : le repère est là (%s)" % [lieu, voulu], trouve)
+	if lieu == "souchebrune" and not modeles_la:
+		sauter("souchebrune : chaque maison a un sentier devant sa porte")
+	elif lieu == "souchebrune":
+		var maisons: Array = z.portes.filter(func(p): return str(p.modele) in ["maison_souche", "maison_pierre", "auberge", "tronc_creux"])
+		var relies := maisons.filter(func(p): return z.sur_chemin(p.pos + (p.avant as Vector3) * (float(p.profondeur) / 2.0 + 0.4), 0.0))
+		verifier("souchebrune : chaque maison a un sentier devant sa porte (%d/%d)" % [relies.size(), maisons.size()], maisons.size() >= 5 and relies.size() == maisons.size())
+	# Règle 6 : habitants jamais l'un dans l'autre, ni dans un objet solide.
+	var lieux := {}
+	for e in z.carte:
+		if str(e.get("type", "")) == "lieu":
+			lieux[e.get("noeud")] = true
+	var pnjs: Array = z.get_children().filter(func(n): return n.get("lignes") != null and n.get("errance") != null and not lieux.has(n))
+	var serres: Array = []
+	for i in pnjs.size():
+		for j in range(i + 1, pnjs.size()):
+			var d := Vector2(pnjs[i].position.x - pnjs[j].position.x, pnjs[i].position.z - pnjs[j].position.z).length()
+			if d < 1.2 + float(pnjs[i].errance) + float(pnjs[j].errance):
+				serres.append("%s/%s (%.1f m)" % [pnjs[i].nom, pnjs[j].nom, d])
+	verifier("%s : aucun habitant dans un autre (%d habitants)" % [lieu, pnjs.size()], serres.is_empty(), str(serres))
+	var dedans: Array = []
+	for p in pnjs:
+		for e in z.emprises:
+			if bool(e.get("solide", false)) and e.get("noeud") != null and Vector2(p.position.x - e.pos.x, p.position.z - e.pos.z).length() < float(e.rayon) * 0.6:
+				dedans.append("%s dans %s" % [p.nom, e.nom])
+	verifier("%s : aucun habitant dans un objet solide" % lieu, dedans.is_empty(), str(dedans))

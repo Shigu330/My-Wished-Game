@@ -33,6 +33,7 @@ const Silhouettes := preload("res://scripts/monde/silhouettes.gd")
 const Rendu := preload("res://scripts/monde/rendu.gd")
 const Terrain := preload("res://scripts/monde/terrain.gd")
 const Relief := preload("res://scripts/monde/relief.gd")
+const Disposition := preload("res://scripts/monde/disposition.gd")
 const Rencontres := preload("res://scripts/combat/rencontres.gd")
 
 
@@ -56,6 +57,10 @@ var _ouvertures: Array = []
 ## à la zone, ou « noeud » pour ce qui bouge) : [{type, pos, taille, rayon, couleur, noeud, texte}].
 ## Types : bande, bati, arbre, roche, pnj, lieu, ennemi, passage. Un mod peut en ajouter.
 var carte: Array = []
+## Objets posés par _poser (disposition par règles, 03/12) : {pos, rayon, nom, noeud, solide}, pour ne rien poser au travers.
+var emprises: Array = []
+## Portes des bâtiments posés par _batiment : {pos, avant, profondeur, modele} (sentiers vers les portes).
+var portes: Array = []
 ## Bords collés à un voisin mais fermés quand même (ex. la palissade du Poste côté hameau).
 var bords_fermes: Array = []
 ## Le cœur de la tour (racine maîtresse), en coordonnées de la zone ; INF s'il n'est pas là.
