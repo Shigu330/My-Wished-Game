@@ -175,6 +175,15 @@
 						{"modele": "champignons", "couche": "petit", "nombre": 2, "taille": [0.25, 0.4]}
 					]
 				}
+			],
+			"groupes": [
+				{
+					"nom": "biche_sous_bois",
+					"_doc": "Règle 7 : une biche sous les arbres, à l'écart de l'allée.",
+					"centre": [-14.0, 4.0],
+					"rayon": 3.0,
+					"couches": [{"modele": "biche", "nombre": 1, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				}
 			]
 		},
 		"res://scenes/zones/etang.tscn": {
@@ -193,6 +202,15 @@
 						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.8]},
 						{"modele": "fleurs", "couche": "petit", "nombre": 3, "taille": [0.35, 0.5]}
 					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "lapins_pre",
+					"_doc": "Règle 7 : lapins dans le pré sec, loin de l'eau et du sentier.",
+					"centre": [-13.0, -14.0],
+					"rayon": 4.0,
+					"couches": [{"modele": "lapin", "nombre": 3, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
 				}
 			]
 		},
@@ -249,6 +267,15 @@
 						{"modele": "fougere", "couche": "petit", "nombre": 6, "taille": [0.5, 0.8]}
 					]
 				}
+			],
+			"groupes": [
+				{
+					"nom": "lapins_talus",
+					"_doc": "Règle 7 : lapins sur le talus herbu, à l'écart de la route.",
+					"centre": [13.0, -11.0],
+					"rayon": 3.5,
+					"couches": [{"modele": "lapin", "nombre": 3, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
+				}
 			]
 		},
 		"res://scenes/zones/clairiere.tscn": {
@@ -278,6 +305,29 @@
 						{"modele": "fleurs", "couche": "petit", "nombre": 4, "taille": [0.35, 0.5]},
 						{"modele": "fleurs_violettes", "couche": "petit", "nombre": 2, "taille": [0.3, 0.45]}
 					]
+				}
+			],
+			"groupes": [
+				{
+					"nom": "biches_lisiere_est",
+					"_doc": "Règle 7 : deux biches à la lisière, hors du pré des cerfs, loin du chemin.",
+					"centre": [11.0, -7.0],
+					"rayon": 3.5,
+					"couches": [{"modele": "biche", "nombre": 2, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				},
+				{
+					"nom": "biche_lisiere_ouest",
+					"_doc": "Règle 7 : une biche seule de l'autre côté du pré.",
+					"centre": [-12.0, 9.0],
+					"rayon": 2.5,
+					"couches": [{"modele": "biche", "nombre": 1, "taille": [1.3, 1.55], "couche": "moyen", "anneau": [0.0, 1.0], "ecart": 1.6}]
+				},
+				{
+					"nom": "lapins_lisiere",
+					"_doc": "Règle 7 : des lapins au bord du bois, dans l'herbe haute.",
+					"centre": [-7.0, -15.0],
+					"rayon": 3.0,
+					"couches": [{"modele": "lapin", "nombre": 2, "taille": [0.26, 0.32], "couche": "petit", "anneau": [0.0, 1.0], "ecart": 0.9}]
 				}
 			]
 		}

@@ -7,6 +7,7 @@ extends SceneTree
 ## Ne touche ni à la sauvegarde ni aux options.
 
 const Modeles := preload("res://scripts/monde/modeles.gd")
+const Meshy := preload("res://scripts/monde/meshy.gd")
 
 var echecs: PackedStringArray = []
 var nb := 0
@@ -44,6 +45,14 @@ func _initialize() -> void:
 	g.reload()
 	_faux = g.new()
 	root.add_child(_faux)
+	# Lot 5b (03/12) : quand les fichiers Meshy sont là, le buisson et le buisson fleuri sont deux modèles Meshy
+	# distincts (le premier sans fleurs, vérifié en capture). Les tests du pack ci-dessous (surface « Flowers »)
+	# portent sur le modèle de repli : on les passe Meshy désactivé.
+	var mj: Dictionary = load("res://scripts/systeme/donnees.gd").table("meshy", "modeles")
+	var f_b := str(mj.get("buisson", {}).get("fichier", ""))
+	var f_bf := str(mj.get("buisson_fleuri", {}).get("fichier", ""))
+	verifier("Meshy : le buisson du décor et le buisson fleuri ont chacun leur fichier", f_b == "" or f_bf == "" or f_b != f_bf, "%s / %s" % [f_b, f_bf])
+	Meshy.desactive = true
 	# Le catalogue : le buisson du décor sans fleurs, le buisson fleuri avec.
 	verifier("Catalogue : le buisson du décor n'a pas de fleurs", "Flowers" in Modeles.entree("buisson").get("sans_surfaces", []))
 	verifier("Catalogue : le buisson fleuri garde ses fleurs", Modeles.entree("buisson_fleuri").get("sans_surfaces", []).is_empty() and not Modeles.entree("buisson_fleuri").is_empty())
@@ -65,6 +74,7 @@ func _initialize() -> void:
 		for nom in ["Le buisson du décor, posé : aucune surface « Flowers »", "Le buisson du décor, en groupe : aucune surface « Flowers »", "Le buisson fleuri a ses fleurs"]:
 			sautes += 1
 			print("SAUTÉ  %s  (modèles absents : Git LFS)" % nom)
+	Meshy.desactive = false
 
 
 func _matieres(n: Node) -> PackedStringArray:

@@ -22,6 +22,14 @@ const VUES := [
 	["l5a_maison_mareuil", "res://scenes/zones/mareuil.tscn", Vector3(-8.0, 0.0, 16.0), Vector3(3.0, 0.0, -9.0)],
 	["l5a_gravats_refuge", "res://scenes/zones/fracture_refuge.tscn", Vector3(-17.0, 0.0, -10.0), Vector3(5.0, 0.0, 6.0)],
 	["l5a_piliers_bobines", "res://scenes/zones/sauvage/etage_6_bobines.tscn", Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 14.0)],
+	# Lot 5b (03/12) : feu de la place, faune posée par la disposition (règle 7), nature du bois.
+	["l5b_foyer", "res://scenes/zones/souchebrune.tscn", Vector3(-0.7, 0.0, -1.3), Vector3(4.5, 0.0, 1.0)],
+	["l5b_biches_est", "res://scenes/zones/clairiere.tscn", Vector3(11.0, 0.0, -7.0), Vector3(-5.0, 0.0, 4.0)],
+	["l5b_biche_ouest", "res://scenes/zones/clairiere.tscn", Vector3(-12.0, 0.0, 9.0), Vector3(5.0, 0.0, -3.0)],
+	["l5b_lapins_lisiere", "res://scenes/zones/clairiere.tscn", Vector3(-7.0, 0.0, -15.0), Vector3(3.0, 0.0, 3.0)],
+	["l5b_lapins_pre", "res://scenes/zones/etang.tscn", Vector3(-15.5, 0.0, -15.5), Vector3(2.5, 0.0, 2.5)],
+	["l5b_lapins_talus", "res://scenes/zones/route.tscn", Vector3(11.0, 0.0, -11.0), Vector3(-3.0, 0.0, 3.0)],
+	["l5b_biche_bois", "res://scenes/test/scene_test.tscn", Vector3(-13.7, 0.0, 1.2), Vector3(3.5, 0.0, 2.5)],
 	["tobie_poste", "res://scenes/zones/souchebrune.tscn", Vector3(7.7, 0.0, 2.4), Vector3(-3.5, 0.0, 4.5), 900],
 	# P-154 lot 4 : stock des forges (KayKit), coulée de lave animée, table du refuge, cristaux des galeries.
 	["forges_stock", "res://scenes/zones/fournaises_forges.tscn", Vector3(12.0, 0.0, -0.5), Vector3(-1.0, 0.0, 8.0)],
