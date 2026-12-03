@@ -313,6 +313,15 @@
    "estompable": true,
    "centrer": true
   },
+  "tronc_creux": {
+   "_doc": "Maison creusée dans un tronc creux géant (Souchebrune). Modèle Meshy (donnees/meshy.json) ; sans lui, une maison du pack.",
+   "fichiers": [
+    "res://assets/decors/village/fantasy_house_2.glb"
+   ],
+   "hauteur": 6.0,
+   "estompable": true,
+   "centrer": true
+  },
   "kiosque": {
    "fichiers": [
     "res://assets/decors/village/gazebo.glb"

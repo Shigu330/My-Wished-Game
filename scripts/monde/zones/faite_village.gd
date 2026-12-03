@@ -43,6 +43,8 @@ func _construire_decor() -> void:
 		_poser("barriere", Vector3(18.0 + k * 2.0, 0.0, -4.0), PI / 2.0)
 	_poser("puits", PLACE + Vector3(2.0, 0.0, 1.0), 0.0)
 	_poser("etal", PLACE + Vector3(6.0, 0.0, -3.5), PI)
+	# Le kiosque de la place, où les Faîtiers vendent le foin et la laine.
+	_batiment("kiosque", PLACE + Vector3(-6.5, 0.0, -1.5), 0.3, Color(0.50, 0.38, 0.26))
 	for k in 30:
 		var p := Vector3(h.randf_range(-27.0, 27.0), 0.0, h.randf_range(-27.0, 27.0))
 		if sur_chemin(p, 2.5) or pres_du_coeur(p, 4.0) or p.distance_to(ESCALIER) < 6.0 or p.distance_to(PLACE) < 16.0:

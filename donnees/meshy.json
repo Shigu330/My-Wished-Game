@@ -22,6 +22,11 @@
 		"coeur_orage": {"fichier": "res://assets/meshy/boss/coeur_orage.glb"},
 		"ainee": {"fichier": "res://assets/meshy/boss/ainee.glb"},
 		"morne": {"fichier": "res://assets/meshy/boss/morne.glb"},
-		"forge": {"fichier": "res://assets/meshy/decor/forge.glb"}
+		"forge": {"fichier": "res://assets/meshy/decor/forge.glb"},
+		"auberge": {"fichier": "res://assets/meshy/decor/auberge.glb"},
+		"tour_cloche": {"fichier": "res://assets/meshy/decor/clocher.glb"},
+		"moulin": {"fichier": "res://assets/meshy/decor/moulin.glb"},
+		"kiosque": {"fichier": "res://assets/meshy/decor/kiosque.glb", "reglages": {"hauteur": 4.0}},
+		"tronc_creux": {"fichier": "res://assets/meshy/decor/tronc_creux.glb"}
 	}
 }
