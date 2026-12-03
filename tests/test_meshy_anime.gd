@@ -69,10 +69,22 @@ func _derouler() -> void:
 			n2.free()
 		Meshy.incomplets.erase(cle0)
 	else:
-		var n3: Node3D = M.instancier(cle0)
-		verifier("Sans le fichier Meshy, l'ancien modèle du taureau est là", n3 != null and not M.entree(cle0).get("meshy", false))
-		if n3:
-			n3.free()
+		var e0: Dictionary = M.entree(cle0)
+		verifier("Sans le fichier Meshy, le taureau reprend l'entrée du pack", not e0.get("meshy", false), str(e0.get("fichiers", e0.get("fichier", ""))))
+		# Sans Git LFS (copie du cloud, vérification GitHub), le fichier du pack n'est qu'un pointeur : test SAUTÉ.
+		var pack: String = str(M._fichiers(e0)[0]) if not M._fichiers(e0).is_empty() else ""
+		var f: FileAccess = FileAccess.open(pack, FileAccess.READ) if pack != "" else null
+		var pointeur_lfs: bool = f != null and f.get_buffer(24).get_string_from_ascii().begins_with("version https://git-lfs")
+		if f:
+			f.close()
+		if pointeur_lfs:
+			sautes += 1
+			print("SAUTÉ  Sans le fichier Meshy, l'ancien modèle du taureau est là  (modèles Git LFS absents)")
+		else:
+			var n3: Node3D = M.instancier(cle0)
+			verifier("Sans le fichier Meshy, l'ancien modèle du taureau est là", n3 != null)
+			if n3:
+				n3.free()
 	await process_frame
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
 	quit(1 if echecs.size() > 0 else 0)
