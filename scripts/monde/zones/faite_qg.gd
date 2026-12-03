@@ -36,7 +36,7 @@ func _construire_decor() -> void:
 	Mine.paroi(self, Vector3(6.0, 0.0, -26.0), Vector3(6.0, 0.0, -9.0), 3.5, 0.8, bois)
 	Mine.paroi(self, Vector3(-26.0, 0.0, -2.0), Vector3(-13.0, 0.0, -2.0), 3.5, 0.8, bois)
 	Mine.paroi(self, Vector3(-7.0, 0.0, -2.0), Vector3(6.0, 0.0, -2.0), 3.5, 0.8, bois)
-	_batiment("caserne", COUR + Vector3(8.0, 0.0, -8.0), PI, Color(0.55, 0.30, 0.28))
+	_batiment("caserne", COUR + Vector3(8.0, 0.0, -8.0), PI * 0.5, Color(0.55, 0.30, 0.28))
 	_batiment("maison_pierre", BUREAU, 0.0, Color(0.62, 0.40, 0.36), {"hauteur": 5.0})
 	for p in [COUR + Vector3(-5.0, 0.0, 4.0), COUR + Vector3(5.0, 0.0, 4.0), Vector3(6.0, 0.0, -4.0), Vector3(-14.0, 0.0, -0.5)]:
 		_poser("torche", p, 0.0)
