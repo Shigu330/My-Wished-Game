@@ -353,6 +353,17 @@ def _dans_depot(f, extensions):
     return c
 
 
+@routeur.get("/externe/{rang}/{chemin:path}")
+def fichier_externe(rang: str, chemin: str):
+    """Un modèle 3D du jeu, servi depuis son dossier d'origine (réglage « dossiers du jeu ») : lecture seule, et
+    seulement un modèle à l'intérieur d'un dossier réglé."""
+    from noyau import dossiers_jeu
+    c = dossiers_jeu.chemin(rang, chemin)
+    if not c:
+        raise HTTPException(status_code=404, detail="modèle introuvable dans les dossiers du jeu")
+    return FileResponse(c, media_type="model/gltf-binary")
+
+
 @routeur.get("/depot/{chemin:path}")
 def fichier_depot(chemin: str):
     """Modèles et textures du jeu, pour la visionneuse 3D du tableau de bord."""

@@ -1,0 +1,105 @@
+"""Les modèles 3D du jeu dans la Galerie (jonathan, 04/12 : « tout au même endroit ») : montrés là où ils sont, en
+lecture seule, sans copie ; les dossiers regardés se règlent.
+
+    python -m pytest outils/atelier_ia/tests/test_dossiers_jeu.py -q"""
+import hashlib
+import os
+import urllib.error
+import urllib.request
+
+import pytest
+
+from conftest import Refus
+from test_trouvailles import _modele
+
+PROJET = "pacte_de_cendre"
+
+
+def _empreintes(dossier):
+    out = {}
+    for d, _, fichiers in os.walk(dossier):
+        for f in fichiers:
+            c = os.path.join(d, f)
+            with open(c, "rb") as fic:
+                out[os.path.relpath(c, dossier)] = (hashlib.sha256(fic.read()).hexdigest(), os.path.getmtime(c))
+    return out
+
+
+def _jeu(tmp_path):
+    jeu = tmp_path / "jeu" / "assets"
+    (jeu / "monstres").mkdir(parents=True)
+    (jeu / "decors" / "nature").mkdir(parents=True)
+    (jeu / ".git").mkdir()
+    _modele(str(jeu / "monstres" / "loup.glb"), socle=False, squelette=True)
+    _modele(str(jeu / "decors" / "nature" / "souche.glb"), socle=False, squelette=False)
+    _modele(str(jeu / ".git" / "cache.glb"), socle=False, squelette=False)
+    (jeu / "monstres" / "pas_telecharge.glb").write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:0\n")
+    (jeu / "monstres" / "notes.txt").write_text("secret du jeu", encoding="utf-8")
+    return str(jeu)
+
+
+def test_la_galerie_montre_les_modeles_du_jeu_sans_rien_copier_ni_modifier(atelier_neuf, tmp_path):
+    jeu = _jeu(tmp_path)
+    avant = _empreintes(jeu)
+    a = atelier_neuf()
+    a.demarrer()
+    # Au départ : le dossier « assets » du dépôt du jeu (config.json). Une liste vide ne montre plus rien.
+    depart = a.appel("GET", "/api/galerie/dossiers")
+    assert not depart["regle_ici"] and [d["chemin"] for d in depart["dossiers"]] == depart["defaut"]
+    assert a.appel("PUT", "/api/galerie/dossiers", {"dossiers": []})["modeles"] == 0
+    assert [e for e in a.appel("GET", f"/api/galerie?projet={PROJET}") if e["type"] == "jeu"] == []
+
+    e = a.appel("PUT", "/api/galerie/dossiers", {"dossiers": [jeu]})
+    assert e["modeles"] == 2 and e["lecture_seule"] and e["dossiers"] == [{"chemin": jeu, "existe": True, "modeles": 2}]
+    vus = {x["cle"]: x for x in a.appel("GET", f"/api/galerie?projet={PROJET}&type=jeu")}
+    assert set(vus) == {"jeu:0/monstres/loup.glb", "jeu:0/decors/nature/souche.glb"}, "ni fichier caché, ni pointeur LFS"
+    loup = vus["jeu:0/monstres/loup.glb"]
+    assert loup["titre"] == "loup" and loup["outil"] == "jeu : monstres" and loup["lecture_seule"]
+    assert loup["chemin"] == os.path.join(jeu, "monstres", "loup.glb"), "la Galerie pointe vers l'emplacement d'origine"
+    assert loup["glb"] == "/externe/0/monstres/loup.glb"
+    # Le modèle est servi depuis son dossier, octet pour octet.
+    with open(loup["chemin"], "rb") as f:
+        assert a.appel("GET", loup["glb"], brut=True) == f.read()
+    # Rien d'autre ne sort : pas un autre type de fichier, pas un dossier caché, pas un chemin qui remonte.
+    for adresse in ("/externe/0/monstres/notes.txt", "/externe/0/.git/cache.glb", "/externe/0/../../config.json",
+                    "/externe/0/%2e%2e/%2e%2e/config.json", "/externe/7/monstres/loup.glb"):
+        with pytest.raises(Refus) as x:
+            a.appel("GET", adresse, brut=True)
+        assert x.value.code == 404, adresse
+    # Les autres projets ne les montrent pas ; un avis se note sans toucher au fichier ; rien ne se refait d'ici.
+    assert [e for e in a.appel("GET", "/api/galerie?projet=essais_libres") if e["type"] == "jeu"] == []
+    a.appel("POST", "/api/validation", {"projet": PROJET, "cle": loup["cle"], "statut": "à refaire", "note": "trop léger"})
+    assert a.appel("GET", f"/api/galerie?projet={PROJET}&texte=loup&type=jeu")[0]["statut"] == "à refaire"
+    r = a.appel("POST", "/api/archives/galerie", {"projet": PROJET, "avant": "2100-01-01 00:00", "essai": True})
+    assert not [c for c in r.get("cles", []) if c.startswith("jeu:")], "les modèles du jeu ne se rangent pas"
+
+    # Aucun fichier du jeu n'a été créé, modifié ni supprimé, et rien n'a été copié chez l'Atelier.
+    assert _empreintes(jeu) == avant
+    hors_du_jeu = lambda d: not os.path.abspath(d).startswith(os.path.dirname(jeu))  # noqa: E731
+    copies = [f for d, _, fs in os.walk(a.dossier) if hors_du_jeu(d) for f in fs if f in ("loup.glb", "souche.glb")]
+    assert copies == [], f"copié dans l'Atelier : {copies}"
+
+
+def test_les_dossiers_se_reglent_par_l_api_et_par_la_commande(atelier_neuf, tmp_path):
+    jeu = _jeu(tmp_path)
+    autre = tmp_path / "packs"
+    autre.mkdir()
+    _modele(str(autre / "coffre.glb"), socle=False, squelette=False)
+    a = atelier_neuf()
+    a.demarrer()
+    a.appel("PUT", "/api/galerie/dossiers", {"dossiers": []})
+    code, r, err = a.cli("dossiers-jeu", "--ajouter", jeu)
+    assert code == 0 and r["modeles"] == 2 and r["regle_ici"], err
+    code, r, err = a.cli("dossiers-jeu", "--ajouter", str(autre))
+    assert code == 0 and [d["modeles"] for d in r["dossiers"]] == [2, 1], err
+    code, vus, err = a.cli("galerie", "--projet", PROJET, "--type", "jeu")
+    assert code == 0 and {e["cle"] for e in vus} >= {"jeu:1/coffre.glb"}, err
+    code, r, err = a.cli("dossiers-jeu", "--retirer", jeu)
+    assert code == 0 and [d["chemin"] for d in r["dossiers"]] == [str(autre)], err
+    for faux, mot in (([str(tmp_path / "absent")], "introuvable"), ("C:\\x", "une liste"), ([os.path.abspath(os.sep)], "disque entier")):
+        with pytest.raises(Refus) as x:
+            a.appel("PUT", "/api/galerie/dossiers", {"dossiers": faux})
+        assert x.value.code == 400 and mot in x.value.detail
+    assert [d["chemin"] for d in a.appel("GET", "/api/galerie/dossiers")["dossiers"]] == [str(autre)], "rien n'est écrit sur un refus"
+    code, r, err = a.cli("dossiers-jeu", "--remettre")
+    assert code == 0 and not r["regle_ici"], err

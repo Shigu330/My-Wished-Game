@@ -216,7 +216,7 @@ function filtrer() {
   const frag = document.createDocumentFragment();
   visibles.forEach((x, i) => {
     const d = document.createElement('div'); d.className = 'el';
-    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
+    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : x.glb ? '◆' : '?'}</div>`) +
       `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.sans_modele ? (/refus/i.test(x.sans_modele) ? '<span class="perf rouge" style="white-space:nowrap" title="Pas de modèle 3D : son image de référence est refusée (3 images neuves), à refaire">image refusée</span>' : `<span class="perf orange" style="white-space:nowrap" title="${echap(x.sans_modele)}">sans 3D</span>`) : ''}${x.archive ? '<span class="perf orange" style="white-space:nowrap" title="Modèle rangé dans les archives : à refaire avec la nouvelle chaîne 3D">3D archivée</span>' : ''}${x.titre}<small>${x.projet_nom ? echap(x.projet_nom) + ' · ' : ''}${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small>${x.date ? `<small title="Date de la dernière brique faite">${x.refait ? 'refait' : 'fait'} le ${dateCourte(x.date)}</small>` : ''}</div>`;
     d.onclick = () => ouvrir(i);
     frag.appendChild(d);

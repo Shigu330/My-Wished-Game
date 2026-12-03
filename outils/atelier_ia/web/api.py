@@ -31,6 +31,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/reglages                      contrôle par vision et prompts : réglages, crédits restants, modèle local
   PUT    /api/reglages                      {controle: "api|local|desactive", prompts: "api|desactive"}
   GET    /api/trouvailles    PUT /api/trouvailles {cle: {actif, parametres}}   solutions utiles à la génération
+  GET    /api/galerie/dossiers   PUT {dossiers: […]}   dossiers du jeu dont la Galerie montre les modèles (lecture seule)
   GET    /api/tout_en_un/etapes?projet&sujet  étape par étape : état de chaque étape d'un sujet, et la suivante
   POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
@@ -876,6 +877,29 @@ def archiver_3d(req: Request, corps=Depends(corps_json)):
     if not bilan["essai"]:
         _toucher()
     return bilan
+
+
+@routeur.get("/galerie/dossiers")
+def lire_dossiers_jeu():
+    """Les dossiers du jeu dont la Galerie montre les modèles 3D (lecture seule, rien n'est copié)."""
+    from noyau import dossiers_jeu
+    return dossiers_jeu.etat()
+
+
+@routeur.put("/galerie/dossiers")
+def regler_dossiers_jeu(req: Request, corps=Depends(corps_json)):
+    """{"dossiers": ["C:\\…\\assets", …]} remplace la liste ; {"dossiers": null} remet le réglage de départ."""
+    from noyau import dossiers_jeu
+    _toucher()
+    d = _objet(corps)
+    if "dossiers" not in d:
+        _erreur("il faut « dossiers » : une liste de dossiers, ou null pour le réglage de départ")
+    try:
+        r = dossiers_jeu.regler(d["dossiers"])
+    except ValueError as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    return r
 
 
 @routeur.get("/trouvailles")

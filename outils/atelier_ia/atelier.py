@@ -12,6 +12,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
   atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
       est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
+  atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre]
+      (les dossiers du jeu dont la Galerie montre les modèles 3D, là où ils sont : lecture seule, rien n'est copié ;
+       ensuite : atelier.py galerie --type jeu)
   atelier.py trouvailles [--regler cle.actif=oui,cle.parametre=valeur] [--remettre cle]
       (solutions utiles à la génération : chacune s'allume, s'éteint et se règle ; --remettre : comme au départ)
   atelier.py glb modele.glb [--maillage-seul] [--sans-socle] [--hauteur 1.7] [--sortie autre.glb]
@@ -290,7 +293,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("dossiers-jeu", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -332,6 +335,18 @@ def cli(argv):
         if not etat.get("suivante"):
             raise Erreur(f"{sujet} : toutes les étapes sont faites", 1)
         return sortir(dict(appel("POST", "/api/demandes", etat["demande"]), etape=etat["suivante"]), lisible)
+    if cmd == "dossiers-jeu":
+        if o.get("remettre"):
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"dossiers": None}), lisible)
+        if isinstance(o.get("ajouter"), str) or isinstance(o.get("retirer"), str):
+            liste = [d["chemin"] for d in appel("GET", "/api/galerie/dossiers")["dossiers"]]
+            if isinstance(o.get("retirer"), str):
+                voulu = os.path.normcase(os.path.abspath(o["retirer"]))
+                liste = [d for d in liste if os.path.normcase(os.path.abspath(d)) != voulu]
+            if isinstance(o.get("ajouter"), str):
+                liste.append(os.path.abspath(o["ajouter"]))
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"dossiers": liste}), lisible)
+        return sortir(appel("GET", "/api/galerie/dossiers"), lisible)
     if cmd == "trouvailles":  # --regler cle.actif=oui|non, --regler cle.parametre=valeur (répétable par des virgules)
         if o.get("regler"):
             voulu = {}

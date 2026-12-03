@@ -613,7 +613,7 @@ function choisirElement(cle) {
     $('s-vue').onclick = () => { mv.cameraOrbit = '25deg 72deg auto'; mv.fieldOfView = 'auto'; mv.jumpCameraToGoal?.(); };
     if ($('s-ref')) $('s-ref').onclick = () => window.open(e.reference, '_blank'); }
   $('fiche').hidden = false; $('f-titre').textContent = e.titre;
-  $('f-sous').textContent = [e.type, e.modele || e.outil, e.date ? 'fait le ' + e.date : '', e.graine ? 'graine ' + e.graine : ''].filter(Boolean).join(' · ');
+  $('f-sous').textContent = e.lecture_seule ? `Modèle du jeu, lecture seule · ${e.chemin}` : [e.type, e.modele || e.outil, e.date ? 'fait le ' + e.date : '', e.graine ? 'graine ' + e.graine : ''].filter(Boolean).join(' · ');
   const p = e.perf?.apres || e.perf || null, b = p?.badge;
   $('f-mesures').innerHTML = [p?.triangles != null ? `<span><b class="${b ? 'badge-' + b : ''}">${milliers(p.triangles)}</b> triangles${p.budget_triangles ? ' (visé ' + milliers(p.budget_triangles[0]) + ')' : ''}</span>` : '',
     p?.textures?.length ? `<span>texture <b>${echap(Math.max(...p.textures.map(x => x.largeur || x.taille || 0)) || '?')}</b> px</span>` : '', p?.os ? `<span><b>${p.os}</b> os</span>` : '',

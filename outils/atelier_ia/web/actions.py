@@ -53,6 +53,8 @@ _A = [
     ("archiver_3d", "ranger", "Ranger les anciens modèles 3D d'après un inventaire", "POST", "/api/archives/3d", "archiver-3d inventaire.csv --essai", {"inventaire": "…", "essai": True}),
     ("reglages_lire", "régler", "Réglages : contrôle par vision, traductions, trouvailles, crédits", "GET", "/api/reglages", "reglages", None),
     ("reglages_ecrire", "régler", "Changer un réglage", "PUT", "/api/reglages", "reglages --controle local", {"controle": "local"}),
+    ("dossiers_jeu_lire", "régler", "Dossiers du jeu dont la Galerie montre les modèles 3D (lecture seule, sans copie)", "GET", "/api/galerie/dossiers", "dossiers-jeu", None),
+    ("dossiers_jeu_regler", "régler", "Choisir les dossiers du jeu montrés par la Galerie", "PUT", "/api/galerie/dossiers", "dossiers-jeu --ajouter C:\\MyGame\\My-Wished-Game\\assets", {"dossiers": ["C:\\MyGame\\My-Wished-Game\\assets"]}),
     ("trouvailles_lire", "régler", "Trouvailles : solutions utiles à la génération, état et paramètres", "GET", "/api/trouvailles", "trouvailles", None),
     ("trouvailles_regler", "régler", "Allumer, éteindre ou régler une trouvaille", "PUT", "/api/trouvailles", "trouvailles --regler retirer_socle.actif=oui", {"retirer_socle": {"actif": True}}),
     ("glb", "outils", "Mesurer un .glb, en garder le maillage seul (sans squelette), retirer un socle, fixer sa hauteur", "POST", "/api/outils/glb",

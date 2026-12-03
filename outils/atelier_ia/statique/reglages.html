@@ -16,6 +16,13 @@ select{background:#323a45;color:var(--texte);border:1px solid var(--trait);borde
 <div class="sous">Ce qui se fait avec les crédits API, avec le modèle local de la carte graphique, ou pas du tout.
  <a href="/tableau">Tableau de bord</a> · <a href="/galerie">Galerie</a> · <a href="/journal">Journal</a></div>
 <div id="zones"></div>
+<section><h2>Modèles 3D du jeu dans la Galerie</h2>
+ <div class="note">La Galerie montre aussi les modèles 3D de ces dossiers, là où ils sont : rien n'est copié ni modifié. Dans la Galerie, choisis le type « jeu » pour ne voir qu'eux.</div>
+ <div id="dossiers"></div>
+ <div style="display:flex;gap:8px;margin-top:8px"><input id="dossier-nouveau" placeholder="Chemin complet d'un dossier, par exemple C:\MyGame\My-Wished-Game\assets" style="flex:1;background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:6px 10px;font:inherit">
+  <button id="dossier-ajouter">Ajouter</button><button id="dossier-defaut">Remettre comme au départ</button></div>
+ <div id="dossiers-msg" class="note"></div>
+</section>
 <section><h2>Modèle local</h2><div id="local" class="note">…</div></section>
 <div id="msg" class="note"></div>
 </main>
@@ -54,4 +61,23 @@ async function enregistrer(valeurs) {
   if (r.ok) dessiner(j);
 }
 charger();
+// ---- dossiers du jeu montrés par la Galerie (GET / PUT /api/galerie/dossiers)
+function dessinerDossiers(d) {
+  const z = $('dossiers'); z.textContent = '';
+  d.dossiers.forEach(x => { const l = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span');
+    l.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px';
+    t.textContent = x.chemin + (x.existe ? ` : ${x.modeles} modèle${x.modeles > 1 ? 's' : ''}` : ' : dossier introuvable'); t.className = x.existe ? '' : 'alerte'; t.style.flex = '1';
+    b.textContent = 'Retirer'; b.onclick = () => reglerDossiers(d.dossiers.map(y => y.chemin).filter(c => c !== x.chemin));
+    l.append(t, b); z.appendChild(l); });
+  if (!d.dossiers.length) z.textContent = 'Aucun dossier pour l\'instant.';
+  $('dossier-ajouter').onclick = () => { const c = $('dossier-nouveau').value.trim(); if (c) reglerDossiers([...d.dossiers.map(y => y.chemin), c]); };
+}
+async function reglerDossiers(liste) {
+  const r = await fetch('/api/galerie/dossiers', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dossiers: liste})});
+  const j = await r.json().catch(() => ({}));
+  $('dossiers-msg').textContent = r.ok ? `Enregistré : ${j.modeles} modèle(s) du jeu dans la Galerie.` : 'Refusé : ' + (j.detail || r.status);
+  if (r.ok) { $('dossier-nouveau').value = ''; dessinerDossiers(j); }
+}
+$('dossier-defaut').onclick = () => reglerDossiers(null);
+fetch('/api/galerie/dossiers').then(r => r.json()).then(dessinerDossiers);
 </script></body></html>
