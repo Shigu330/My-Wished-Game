@@ -448,6 +448,7 @@ static func _corriger_colonne(anim: Animation, piste: int, corrections: Dictiona
 ## - le cou et la tête doivent monter : un os à plus de 60° de la verticale (cou sous le haut du buste, tête
 ##   sous le cou) retourne le buste dans les gestes communs, les bras partent au-dessus de la tête.
 const COLONNE_MONTE_MAX := 60.0
+const BUSTE_REPOS_MAX := 15.0
 static var _signales := {}
 
 
@@ -481,6 +482,11 @@ static func defaut_squelette(racine: Node, clip_repos := "") -> String:
 			var v := tete.origin - cou.origin
 			if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
 				return "Neck → Head à %d° de la verticale dans le clip « %s »" % [roundi(rad_to_deg(v.angle_to(Vector3.UP))), clip_repos]
+			# Correction P-161 (03/12) : au repos, le buste (hanches → cou) reste droit. kael_v3 se tenait courbé
+			# à 24° dans son « Idle » (les autres : 5 à 8°) ; test_animations_combat demande moins de 8° pour Kael.
+			var buste := cou.origin - _os_anime(sq, anim, t, sq.find_bone("Hips")).origin
+			if buste.length() > 0.001 and rad_to_deg(buste.angle_to(Vector3.UP)) > BUSTE_REPOS_MAX:
+				return "Hips → Neck à %d° de la verticale dans le clip « %s »" % [roundi(rad_to_deg(buste.angle_to(Vector3.UP))), clip_repos]
 	return ""
 
 

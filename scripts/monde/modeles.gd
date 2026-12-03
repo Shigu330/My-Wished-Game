@@ -389,27 +389,40 @@ static func _mort_au_sol(racine: Node, duree: float) -> void:
 ## Hauteur (repère de la racine) du point le plus bas du corps dans sa pose actuelle, si le modèle avait la
 ## transformation « m » : sommets des maillages déformés par le squelette (un sommet sur quatre).
 static func bas_pose(racine: Node, m: Transform3D) -> float:
-	var modele := racine.get_child(0) as Node3D
 	var bas := INF
+	for v in sommets_pose(racine):
+		bas = minf(bas, (m * v).y)
+	return 0.0 if bas == INF else bas
+
+
+## Points du corps dans sa pose actuelle, dans le repère du modèle (transformation du modèle non comprise) :
+## sommets déformés par le squelette (un sur quatre), ou les coins de la boîte d'un maillage sans squelette.
+static func sommets_pose(racine: Node) -> PackedVector3Array:
+	var modele := racine.get_child(0) as Node3D
+	var r := PackedVector3Array()
 	for mi in modele.find_children("*", "MeshInstance3D", true, false):
 		var inst := mi as MeshInstance3D
 		if inst.mesh == null or not inst.visible:
 			continue
-		var t := m * _transform_vers(inst, modele)
+		var t := modele.transform * _transform_vers(inst, modele)
 		if inst.skin == null:
 			# Maillage sans squelette : les coins de sa boîte, comme Modeles.englobant (jamais sous le sol).
 			var bo := inst.get_aabb()
 			for c in 8:
-				bas = minf(bas, (t * bo.get_endpoint(c)).y)
+				r.append(t * bo.get_endpoint(c))
 			continue
 		var maillage: Mesh = inst.bake_mesh_from_current_skeleton_pose()
 		if maillage == null:
 			maillage = inst.mesh
-		for s in maillage.get_surface_count():
-			var sommets: PackedVector3Array = maillage.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
-			for i in range(0, sommets.size(), 4):
-				bas = minf(bas, (t * sommets[i]).y)
-	return 0.0 if bas == INF else bas
+		for su in maillage.get_surface_count():
+			var sommets: PackedVector3Array = maillage.surface_get_arrays(su)[Mesh.ARRAY_VERTEX]
+			for k in range(0, sommets.size(), 4):
+				r.append(t * sommets[k])
+	# Repère du modèle : on retire sa transformation actuelle (bas_pose applique celle qu'on lui donne).
+	var inv := modele.transform.affine_inverse()
+	for k in r.size():
+		r[k] = inv * r[k]
+	return r
 
 
 ## Chute de secours : la bête bascule de 85° sur le flanc (autour de son axe avant-arrière, Z : les bêtes
@@ -431,26 +444,46 @@ static func _chute(racine: Node) -> bool:
 	var lecteur: AnimationPlayer = racine.get_meta("animations") if racine.has_meta("animations") else null
 	if lecteur:
 		lecteur.pause()
-	# Bête à squelette animé (quadrupèdes Meshy, qui regardent vers +Z) : sur le flanc, autour de Z. Modèle fixe :
-	# sur son côté le plus étroit, comme avant (une forme large comme l'éboulis ne lève pas un bras au ciel).
+	# Modèle fixe : sur son côté le plus étroit, comme avant (une forme large comme l'éboulis ne lève pas un bras
+	# au ciel), la boîte entière au-dessus du sol. Bête à squelette animé (quadrupèdes Meshy) : des quatre côtés
+	# (flancs, nez, dos), celui où le corps couché est le plus bas. Correction P-162 (03/12) : « sur le flanc
+	# autour de Z » laissait l'écureuil, assis dans son repos, debout sur la tête, queue dressée (0,59 m de haut
+	# une fois « couché », pour 0,57 m debout) ; le blaireau levait les pattes à 0,84 m.
 	var t: Vector3 = racine.get_meta("taille")
 	var flanc := bool(racine.get_meta("flanc", false))
-	var axe := Vector3.BACK if flanc or t.x <= t.z else Vector3.RIGHT
-	var basculer := func(a: float, leve: float) -> Transform3D:
-		return Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, leve, 0.0)) 			* Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart
 	var fin := deg_to_rad(ANGLE_CHUTE)
-	var leve := -bas_pose(racine, basculer.call(fin, 0.0))
-	if not flanc:
-		# Modèle fixe : sa boîte entière reste au-dessus du sol (Modeles.englobant), comme avant.
+	var basculer := func(axe: Vector3, a: float, leve: float) -> Transform3D:
+		return Transform3D(Basis.IDENTITY, pivot + Vector3(0.0, leve, 0.0)) * Transform3D(Basis(axe, a), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -pivot) * depart
+	var axe := Vector3.BACK if t.x <= t.z else Vector3.RIGHT
+	var leve := 0.0
+	if flanc:
+		var points := sommets_pose(racine)
+		var meilleur := INF
+		for candidat in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
+			var m: Transform3D = basculer.call(candidat, fin, 0.0)
+			var bas := INF
+			var haut := -INF
+			for v in points:
+				var y := (m * v).y
+				bas = minf(bas, y)
+				haut = maxf(haut, y)
+			# Les flancs passent en premier ; un autre côté ne gagne que s'il couche le corps 3 cm plus bas.
+			var h := haut - bas + (0.0 if candidat in [Vector3.BACK, Vector3.FORWARD] else 0.03)
+			if h < meilleur:
+				meilleur = h
+				axe = candidat
+				leve = -bas
+	else:
 		var avant := modele.transform
-		modele.transform = basculer.call(fin, 0.0)
-		leve = maxf(leve, -englobant(modele).position.y)
+		modele.transform = basculer.call(axe, fin, 0.0)
+		leve = maxf(-bas_pose(racine, modele.transform), -englobant(modele).position.y)
 		modele.transform = avant
+	racine.set_meta("chute_axe", axe)
 	var tw := racine.create_tween()
 	racine.set_meta("chute_tween", tw)
 	tw.tween_method(func(p: float) -> void:
 		var a := fin * p
-		modele.transform = basculer.call(a, leve * sin(a) / sin(fin)),
+		modele.transform = basculer.call(axe, a, leve * sin(a) / sin(fin)),
 		0.0, 1.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	return true
 
