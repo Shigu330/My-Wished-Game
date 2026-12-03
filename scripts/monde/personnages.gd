@@ -36,7 +36,7 @@ static func prechauffer() -> void:
 		chemins.append(str(Meshy.entree("apparences", str(id)).get("fichier", "")))
 		for acc in a.get("accessoires", []):
 			if acc is Dictionary and str(acc.get("objet", "")) != "":
-				chemins.append(str(acc.objet))
+				chemins.append(str(Meshy.accessoire(acc).objet))
 	for chemin in chemins:
 		if chemin == "" or _cache.has(chemin) or _en_attente.has(chemin) or not ResourceLoader.exists(chemin):
 			continue
@@ -488,6 +488,7 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false,
 			attaches[os] = attache
 		if acc.has("partie_de") and str(acc.partie_de) in objets_charges:
 			continue
+		acc = Meshy.accessoire(acc)
 		var objet := _objet(acc)
 		if objet == null:
 			continue
@@ -608,6 +609,10 @@ static func _objet(acc: Dictionary) -> Node3D:
 		if s:
 			var o := s.instantiate() as Node3D
 			if o:
+				if acc.get("meshy", false):
+					# Arme Meshy (lot 5a) : au style du jeu, comme les personnages Meshy.
+					Meshy.nettoyer(o)
+					load("res://scripts/monde/modeles.gd").styliser(o, false, Meshy.CONTOUR, 0.0, Color(Meshy.LUMIERE, Meshy.LUMIERE, Meshy.LUMIERE))
 				return _ajuster_objet(o, _gabarit(forme), acc)
 	if forme.is_empty():
 		return null
