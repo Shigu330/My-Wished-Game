@@ -113,7 +113,7 @@ static func nettoyer(racine: Node, garder_animations := false) -> void:
 ## Socle sous les pieds (03/12 : plaque vert foncé sous Mère Hulotte) : certaines générations Meshy livrent le
 ## personnage debout sur une plaque plate, fondue dans le même maillage. On la reconnaît à sa surface : des faces
 ## tournées vers le haut, toutes dans la tranche du bas (SOCLE_TRANCHE de la hauteur), qui couvrent plus de
-## SOCLE_AIRE × hauteur². Les semelles des pieds restent bien en dessous (0,0025 au plus sur les 29 humains Meshy
+## SOCLE_AIRE × hauteur². Les semelles des pieds restent bien en dessous (0,0025 au plus sur les 43 autres humains Meshy
 ## du 03/12, contre 0,32 pour la plaque). On retire alors toutes les faces de cette tranche : seuls les dessous
 ## des semelles partent avec, et ils ne se voient pas. Rend le nombre de faces retirées.
 const SOCLE_TRANCHE := 0.012
