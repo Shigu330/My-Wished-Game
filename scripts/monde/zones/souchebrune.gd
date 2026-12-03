@@ -45,7 +45,8 @@ func _construire_decor() -> void:
 	_souche(MAISON, 3.0, "Maison des Appelés")
 	_souche(Vector3(-11.0, 0.0, 6.0), 2.6, "")
 	_souche(Vector3(11.0, 0.0, 7.0), 2.4, "")
-	_souche(Vector3(-12.0, 0.0, -9.0), 2.8, "")
+	# Au nord-ouest, la plus vieille : un tronc creux géant (modèle Meshy s'il est là, sinon une maison).
+	_souche(Vector3(-12.0, 0.0, -9.0), 2.8, "", "tronc_creux")
 	_souche(Vector3(12.0, 0.0, -8.0), 2.2, "")
 
 	# La place : un puits, l'étal de Pernelle, des bancs ; le coin de Tobie et ses rondins.
@@ -188,10 +189,12 @@ func _nom_heros() -> String:
 
 
 ## Maison creusée dans une souche géante, avec toit de mousse, porte et fenêtre éclairée.
-func _souche(pos: Vector3, rayon: float, nom: String) -> void:
+func _souche(pos: Vector3, rayon: float, nom: String, sorte_voulue := "") -> void:
 	# Vraie maison du catalogue, porte tournée vers la grand-rue.
 	var vers_rue := Vector3(-pos.x, 0.0, -pos.z).normalized() if Vector2(pos.x, pos.z).length() > 0.1 else Vector3.FORWARD
 	var sorte := "auberge" if nom != "" else ("maison" if int(absf(pos.x + pos.z)) % 3 != 0 else "maison_pierre")
+	if sorte_voulue != "":
+		sorte = sorte_voulue
 	if _batiment(sorte, pos, atan2(vers_rue.x, vers_rue.z), Color(0.42, 0.30, 0.20), {"hauteur": rayon * 2.3}):
 		# Une souche moussue au pied : le hameau est bâti dans les vieilles souches.
 		var cote := vers_rue.rotated(Vector3.UP, PI * 0.75) * rayon * 1.25

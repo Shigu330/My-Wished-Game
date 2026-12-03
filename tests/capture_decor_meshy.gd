@@ -1,0 +1,82 @@
+extends SceneTree
+## Captures du décor Meshy posé en jeu (moulin, tronc creux, kiosque, auberge, clocher) : pour chaque vue,
+## on charge la zone, on place le héros devant le bâtiment et la caméra le regarde.
+## Lancer : godot --path . -s res://tests/capture_decor_meshy.gd -- <dossier de sortie>
+## Prend decor_<nom>.png. Ne touche ni à la sauvegarde ni aux options. Sans les fichiers Meshy, on voit
+## le modèle de repli du catalogue.
+var n := 0
+var P
+var Cam
+var sortie := "user://"
+var i := 0
+var t0 := 0
+## [nom, zone, bâtiment visé, place du héros par rapport à lui] (coordonnées de la zone). La caméra suit
+## le héros de dos et regarde le bâtiment.
+const VUES := [
+	["moulin", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(8.0, 0.0, -6.0)],
+	["moulin_dos", "res://scenes/zones/etang.tscn", Vector3(-9.3, 0.0, 14.2), Vector3(-6.0, 0.0, 6.0)],
+	["tronc_creux", "res://scenes/zones/souchebrune.tscn", Vector3(-12.0, 0.0, -9.0), Vector3(6.0, 0.0, 5.0)],
+	["auberge_hameau", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, 14.0), Vector3(0.0, 0.0, -9.0)],
+	["kiosque", "res://scenes/zones/faite_village.tscn", Vector3(1.5, 0.0, -3.5), Vector3(5.0, 0.0, 4.0)],
+	["auberge_faite", "res://scenes/zones/faite_village.tscn", Vector3(7.0, 0.0, -14.0), Vector3(0.0, 0.0, 9.0)],
+	["clocher", "res://scenes/zones/vents_veilleurs.tscn", Vector3(3.0, 0.0, -6.0), Vector3(7.0, 0.0, 7.0)],
+]
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		sortie = args[0].trim_suffix("/").trim_suffix("\\") + "/"
+	DirAccess.make_dir_recursive_absolute(sortie)
+	P = load("res://scripts/systeme/partie.gd")
+	Cam = load("res://scripts/joueur/camera_suivi.gd")
+	P._charge = true
+	P.sans_sauvegarde = true
+	P.sans_rencontres = true
+	P.equipe = ["aren", "kael", "lys", "sena"]
+	P.drapeaux["pacte_fait"] = true
+	for k in range(1, 8):
+		P.drapeaux["vu_etage_%d" % k] = true
+	_aller()
+
+
+func _aller() -> void:
+	t0 = n
+	P.aller(self, VUES[i][1], "")
+
+
+func _process(_d: float) -> bool:
+	n += 1
+	if n > 6000:
+		print("CAPTURE DECOR : délai dépassé à la vue ", i)
+		quit()
+		return false
+	var sc = current_scene
+	if sc == null or sc.get("heros") == null:
+		return false
+	# Les zones sont des tronçons d'un étage : on cherche la zone chargée pour placer le héros chez elle.
+	var zone: Node3D = sc if str(sc.scene_file_path) == VUES[i][1] else null
+	if zone == null:
+		for z in sc.find_children("*", "Node3D", true, false):
+			if str(z.scene_file_path) == VUES[i][1]:
+				zone = z
+				break
+	if zone == null:
+		return false
+	var t := n - t0
+	if t == 60:
+		var ecart: Vector3 = VUES[i][3]
+		sc.heros.global_position = zone.global_transform * (VUES[i][2] + ecart + Vector3(0, 0.3, 0))
+		Cam.inclinaison = 18.0
+		Cam.angle = atan2(ecart.x, ecart.z)
+	if t == 200:
+		root.get_viewport().get_texture().get_image().save_png(sortie + "decor_%s.png" % VUES[i][0])
+		i += 1
+		if i >= VUES.size() or n > 6000:
+			print("CAPTURE DECOR OK : ", sortie)
+			quit()
+		elif VUES[i][1] == VUES[i - 1][1]:
+			t0 = n - 30
+		else:
+			_aller()
+	return false

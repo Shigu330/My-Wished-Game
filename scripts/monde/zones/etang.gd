@@ -19,6 +19,9 @@ const PIERRES := [Vector3(21.0, 0.0, -5.5), Vector3(-17.5, 0.0, 17.0), Vector3(-
 
 ## Place du coffre de la rive, loin de la Racine creuse (SUIVI P-66 : il était pris dans ses racines) ; les arbres tirés au hasard l'évitent.
 const COFFRE := Vector3(16.5, 0.0, 10.0)
+## Vieux moulin à eau, sur la rive sud-ouest, sa roue côté étang.
+const MOULIN := Vector3(-9.3, 0.0, 14.2)
+const MOULIN_ANGLE := 0.63
 
 
 func _init() -> void:
@@ -49,7 +52,7 @@ func _construire_decor() -> void:
 		if _dans_eau(pos, 5.0) or (absf(pos.x - 8.0) < 3.5 and pos.z < -10.0) or (absf(pos.z) < 3.5 and pos.x < -12.0):
 			continue
 		# Pas d'arbre sur le coffre ni devant lui.
-		if pos.distance_to(COFFRE) < 3.0:
+		if pos.distance_to(COFFRE) < 3.0 or pos.distance_to(MOULIN) < 6.0:
 			continue
 		_ajouter_arbre(pos, hasard.randf_range(0.8, 1.4), tronc_mat, feuille_mat)
 	# Roseaux en touffes, sur la rive.
@@ -57,10 +60,13 @@ func _construire_decor() -> void:
 		var a := hasard.randf() * TAU
 		var r := hasard.randf_range(1.0, 1.25)
 		var p := EAU + Vector3(cos(a) * RAYON_EAU.x * r, 0.0, sin(a) * RAYON_EAU.y * r)
+		if p.distance_to(MOULIN) < 4.0:
+			continue
 		_roseaux(p, hasard)
 	# Pierres plates du gué et rochers.
 	for p in [Vector3(-12.0, 0.0, -4.0), Vector3(14.0, 0.0, 12.0), Vector3(-6.0, 0.0, 17.0)]:
 		_ajouter_roche(p, 0.8, roche_mat)
+	_batiment("moulin", MOULIN, MOULIN_ANGLE, Color(0.40, 0.36, 0.30))
 	_poser("fougere", Vector3(-9.0, 0.0, -6.0), 0.4)
 	_poser("champignons", Vector3(12.0, 0.0, -5.0), 0.0)
 
