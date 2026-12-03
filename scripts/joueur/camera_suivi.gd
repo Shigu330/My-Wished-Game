@@ -281,6 +281,33 @@ func _estomper() -> void:
 		if not d in _estompes:
 			_regler(d, estompe)
 	_estompes = caches
+	_placer_trou(caches)
+
+
+## La fenêtre percée suit le héros à l'écran (03/12 : un feuillu près de la caméra le cachait en entier,
+## la fenêtre restait au centre de l'écran, au-dessus de lui). Rayon : la moitié de sa taille à l'écran,
+## plus une marge, pour qu'il se lise en entier à travers le feuillage.
+func _placer_trou(caches: Array) -> void:
+	if caches.is_empty():
+		return
+	var vue := get_viewport().get_visible_rect().size
+	if vue.y <= 0.0:
+		return
+	var pied := cible.global_position
+	var tete := pied + Vector3(0.0, 1.8, 0.0)
+	if is_position_behind(pied) or is_position_behind(tete):
+		return
+	var e_pied := unproject_position(pied)
+	var e_tete := unproject_position(tete)
+	var milieu := (e_pied + e_tete) * 0.5
+	# FRAGCOORD part du haut de l'écran, comme unproject_position.
+	var centre := Vector2(milieu.x / vue.x, milieu.y / vue.y)
+	var rayon := clampf(e_pied.distance_to(e_tete) / vue.y * 0.6 + 0.08, 0.2, 0.5)
+	for d in caches:
+		(d as Node).set_meta("trou", [centre, rayon])
+		for m in (d as Node).find_children("*", "GeometryInstance3D", true, false):
+			(m as GeometryInstance3D).set_instance_shader_parameter("trou_centre", centre)
+			(m as GeometryInstance3D).set_instance_shader_parameter("trou_rayon", rayon)
 
 
 func _regler(d: Node, valeur: float) -> void:

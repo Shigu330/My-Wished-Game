@@ -217,6 +217,11 @@ func _derouler() -> void:
 				p.free()
 		verifier("Personnages Meshy : aucune plaque plate sous les pieds, en jeu (%d habitants, %d apparences)" % [persos.size(), avec_fichier.size()],
 			plaques.is_empty(), str(plaques))
+	# Correction 03/12 : les arbres Meshy (feuillu, pin) restent estompables : la caméra perce leur feuillage.
+	var arbres_meshy: Array = ["arbre", "pin"].filter(func(k): return table.has(k))
+	# Modeles.entree passe par Meshy.catalogue : l'entrée Meshy (sur le PC) ou celle du pack (ailleurs).
+	var non_estompables: Array = arbres_meshy.filter(func(k): return not bool(M.entree(k).get("estompable", false)))
+	verifier("Arbres Meshy : estompables par la caméra comme ceux du pack (%s)" % ", ".join(arbres_meshy), arbres_meshy.size() == 2 and non_estompables.is_empty(), str(non_estompables))
 	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
 	var cle0 := "taureau"
 	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):
