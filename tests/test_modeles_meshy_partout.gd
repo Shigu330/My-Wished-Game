@@ -29,6 +29,9 @@ const ATTENDUS := {
 	"faite_enclos": ["feu"],
 }
 
+## Les lieux qui ont des coffres (le test des couvercles y tourne ; sans Meshy, il y est compté comme sauté).
+const LIEUX_COFFRES := ["route", "clairiere", "etang", "montee", "faite_enclos"]
+
 var ok := 0
 var echecs: PackedStringArray = []
 var sautes := 0
@@ -67,7 +70,13 @@ func _derouler() -> void:
 	for chemin in LIEUX + [LIEU_FEU]:
 		var lieu := str(chemin).get_file().get_basename()
 		if not avec_meshy:
-			sauter("%s : objets en modèles Meshy" % lieu)
+			# Autant de « sautés » que de tests faits avec Meshy, pour que le compte ne dépende pas du PC.
+			sauter("%s : aucun ancien modèle là où un modèle Meshy existe" % lieu)
+			sauter("%s : aucun objet en formes simples de repli" % lieu)
+			if ATTENDUS.has(lieu):
+				sauter("%s : %s en modèle Meshy" % [lieu, ", ".join(ATTENDUS[lieu])])
+			if lieu in LIEUX_COFFRES:
+				sauter("%s : coffres Meshy au couvercle séparé" % lieu)
 			continue
 		await _tester_lieu(str(chemin))
 	print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
