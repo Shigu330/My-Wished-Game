@@ -91,12 +91,44 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	# Lot 2 : « anime »: false = modèle fixe (sans squelette) qui bouge quand même (scripts/monde/mouvement_fixe.gd).
 	if m.has("anime") and not bool(m.anime):
 		r["mouvement_fixe"] = true
+	# Paliers de détail (meshy.json › paliers) : fichiers plus légers au-delà d'une distance, en tailles du modèle.
+	var pal := paliers(m)
+	if not pal.is_empty():
+		r["paliers"] = pal
+	var biais := biais_lod(str(m.fichier))
+	if biais != 1.0:
+		r["lod_bias"] = biais
 	if m.get("anime", false):
 		r["meshy_anime"] = true
 		r["animations"] = (m.get("roles", {}) as Dictionary).duplicate()
 		r["roles_requis"] = m.get("roles_requis", ROLES_REQUIS)
 		r["en_place"] = m.get("en_place", [])
 	return r
+
+
+## Les paliers d'une entrée, du plus détaillé au plus léger : [[distance en tailles du modèle, chemin], …].
+## Seuls les fichiers présents comptent ; la distance de chaque palier (20000, 10000, 3000…) vient de
+## meshy.json › paliers › distances (en plus grandes dimensions du modèle, la taille à l'écran ne dépend que d'elle).
+static func paliers(m: Dictionary) -> Array:
+	var fichiers = m.get("paliers", {})
+	if not fichiers is Dictionary or fichiers.is_empty():
+		return []
+	var distances: Dictionary = (Donnees.table("meshy", "paliers") as Dictionary).get("distances", {})
+	var r: Array = []
+	for cle in fichiers.keys():
+		var chemin := str(fichiers[cle])
+		if distances.has(str(cle)) and ResourceLoader.exists(chemin):
+			r.append([float(distances[str(cle)]), chemin])
+	r.sort_custom(func(a, b): return a[0] < b[0])
+	return r
+
+
+## Biais des LOD automatiques pour un fichier (meshy.json › paliers › lod_bias, par dossier d'assets/meshy/) :
+## sous 1, le modèle s'allège plus près (petits décors semés par centaines) ; 1 par défaut.
+static func biais_lod(chemin: String) -> float:
+	var b: Dictionary = (Donnees.table("meshy", "paliers") as Dictionary).get("lod_bias", {})
+	var dossier := chemin.trim_prefix("res://assets/meshy/").get_slice("/", 0)
+	return float(b.get(dossier, b.get("defaut", 1.0)))
 
 
 ## La ligne « repli » d'une entrée (même forme qu'une entrée), si son fichier est sur la machine ; sinon {}.

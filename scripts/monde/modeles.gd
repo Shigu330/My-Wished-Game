@@ -100,6 +100,40 @@ static func _fichiers(e: Dictionary) -> Array:
 	return f if f is Array else [f]
 
 
+## Scène d'un fichier de palier, par le même cache que les modèles (null si elle ne se charge pas).
+static func _instance(chemin: String) -> Node3D:
+	var scene: PackedScene = _cache.get(chemin)
+	if scene == null:
+		scene = load(chemin) as PackedScene
+		if scene == null:
+			return null
+		_cache[chemin] = scene
+	return scene.instantiate() as Node3D
+
+
+## Tranches de distance des paliers : le modèle détaillé jusqu'au premier palier, chaque palier jusqu'au suivant,
+## le dernier sans limite. Distances en mètres = facteur × taille (plus grande dimension) ; 10 % de marge pour
+## qu'un modèle à la limite ne clignote pas. Les ombres suivent (une instance hors de sa tranche n'est pas dessinée).
+static func _distances_paliers(niveaux: Array, paliers: Array, taille: float) -> void:
+	var propres: Array = []
+	for i in niveaux.size():
+		var gi: Array = (niveaux[i] as Node).find_children("*", "GeometryInstance3D", true, false)
+		if i == 0:
+			# Le modèle détaillé contient les paliers (enfants) : on ne garde que ses propres maillages.
+			gi = gi.filter(func(g): return not niveaux.slice(1).any(func(p): return p.is_ancestor_of(g)))
+		propres.append(gi)
+	for i in niveaux.size():
+		var debut := 0.0 if i == 0 else float(paliers[i - 1][0]) * taille
+		var fin := float(paliers[i][0]) * taille if i < paliers.size() else 0.0
+		for g in propres[i]:
+			var gg := g as GeometryInstance3D
+			gg.visibility_range_begin = debut
+			gg.visibility_range_begin_margin = debut * 0.1
+			gg.visibility_range_end = fin
+			gg.visibility_range_end_margin = fin * 0.1
+			gg.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
 ## Instancie le modèle « nom » (variante choisie par « variante », un entier quelconque).
 ## « reglages » remplace des champs du catalogue (hauteur, gris, teinte, estompable…).
 ## Rend null si le catalogue ou le fichier manque.
@@ -140,6 +174,20 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 	if not sans.is_empty():
 		for mi in modele.find_children("*", "MeshInstance3D", true, false):
 			_retirer_surfaces(mi as MeshInstance3D, sans)
+	# Paliers de détail (meshy.json › paliers) : chaque fichier plus léger devient un enfant du modèle (même repère,
+	# même échelle), visible seulement dans sa tranche de distance ; voir _distances_paliers.
+	var niveaux: Array = [modele]
+	for p in e.get("paliers", []):
+		var pal := _instance(str(p[1]))
+		if pal == null:
+			continue
+		Meshy.nettoyer(pal, false)
+		if not sans.is_empty():
+			for mi in pal.find_children("*", "MeshInstance3D", true, false):
+				_retirer_surfaces(mi as MeshInstance3D, sans)
+		pal.name = "Palier%d" % niveaux.size()
+		modele.add_child(pal)
+		niveaux.append(pal)
 	var racine := Node3D.new()
 	racine.name = nom.capitalize().replace(" ", "")
 	racine.set_meta("modele", nom)  # le nom se perd entre frères homonymes ; la meta reste (tests)
@@ -171,6 +219,11 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		modele.position.x -= boite.get_center().x
 		modele.position.z -= boite.get_center().z
 	racine.set_meta("taille", boite.size)
+	if niveaux.size() > 1:
+		_distances_paliers(niveaux, e.paliers, maxf(boite.size.y, maxf(boite.size.x, boite.size.z)))
+	if e.has("lod_bias"):
+		for g in modele.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).lod_bias = float(e.lod_bias)
 	# Centre au sol (pivot de la chute de secours, SUIVI P-99).
 	racine.set_meta("centre", Vector3.ZERO if bool(e.get("centrer", false)) else Vector3(boite.get_center().x, 0.0, boite.get_center().z))
 	var lecteur := _animations(modele, e.get("animations", {}))

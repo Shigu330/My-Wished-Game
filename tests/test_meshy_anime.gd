@@ -257,6 +257,7 @@ func _derouler() -> void:
 			if n3:
 				n3.free()
 	await _squelettes_1(D, M, Pers)
+	_paliers_detail(D, M)
 	# Lot 5a (03/12) : armes et bouclier Meshy, par la section « accessoires » (clé = ancien objet).
 	var accs: Dictionary = D.table("meshy", "accessoires")
 	var cles_acc: Array = accs.keys().filter(func(k): return not str(k).begins_with("_"))
@@ -439,4 +440,55 @@ func _squelettes_1(D, Mo, Pers) -> void:
 		verifier("Squelettes : Aren garde sa hauteur et son arme dans la main droite",
 			absf(h - 1.85) < 0.2 and main != null and main.get_child_count() > 0, "%.2f m, main %s" % [h, str(main)])
 		a.free()
+
+
+## Paliers de détail (03/12) : aucun modèle Meshy au-dessus de 40 000 triangles ; fichiers réduits (Blender) pour ceux
+## que les LOD automatiques n'allègent pas, chacun dans sa tranche de distance ; biais des LOD par dossier.
+func _paliers_detail(D, Mo) -> void:
+	var pal: Array = Meshy.paliers({"paliers": {"3000": "res://absent_3k.glb", "10000": str(D.entree("meshy", "modeles", "maison").get("paliers", {}).get("10000", ""))}})
+	verifier("Paliers : un fichier de palier absent est ignoré, les présents sont rangés du plus proche au plus loin",
+		pal.all(func(p): return ResourceLoader.exists(str(p[1]))) and pal.size() <= 1, str(pal))
+	var bn: Dictionary = (D.table("meshy", "paliers") as Dictionary).get("lod_bias", {})
+	verifier("Paliers : biais des LOD par dossier (décor et nature plus tôt, créatures et héros à 1)",
+		is_equal_approx(Meshy.biais_lod("res://assets/meshy/nature/x.glb"), float(bn.get("nature", 1.0)))
+		and is_equal_approx(Meshy.biais_lod("res://assets/meshy/heros/x.glb"), float(bn.get("heros", bn.get("defaut", 1.0)))), str(bn))
+	if not ResourceLoader.exists(str(D.entree("meshy", "modeles", "buisson").get("paliers", {}).get("3000", ""))):
+		sauter("Paliers : le buisson a son palier réduit, visible seulement au-delà du modèle détaillé")
+	else:
+		var b: Node3D = Mo.instancier("buisson")
+		var palier: Node = b.find_child("Palier1", true, false) if b else null
+		var detail: Array = []
+		var leger: Array = []
+		for g in (b.find_children("*", "GeometryInstance3D", true, false) if b else []):
+			(leger if palier and palier.is_ancestor_of(g) else detail).append(g)
+		var ok: bool = palier != null and not detail.is_empty() and not leger.is_empty() 			and detail.all(func(g): return g.visibility_range_begin == 0.0 and g.visibility_range_end > 0.5) 			and leger.all(func(g): return g.visibility_range_end == 0.0 and is_equal_approx(g.visibility_range_begin, detail[0].visibility_range_end))
+		verifier("Paliers : le buisson a son palier réduit, visible seulement au-delà du modèle détaillé", ok,
+			"détail jusqu'à %.1f m" % (detail[0].visibility_range_end if not detail.is_empty() else -1.0))
+		if b:
+			b.free()
+	# Plafond de 40 000 triangles (décision de jonathan) : chaque fichier Meshy cité par meshy.json.
+	var trop: Array = []
+	var vus := 0
+	var texte := FileAccess.get_file_as_string("res://donnees/meshy.json")
+	var rx := RegEx.create_from_string("res://assets/meshy/[^\"]+[.]glb")
+	var chemins := {}
+	for r in rx.search_all(texte):
+		chemins[r.get_string()] = true
+	for c in chemins.keys():
+		if not ResourceLoader.exists(c):
+			continue
+		var n: Node = (load(c) as PackedScene).instantiate()
+		var tri := 0
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh:
+				for s in mi.mesh.get_surface_count():
+					tri += mi.mesh.surface_get_array_index_len(s) / 3
+		n.free()
+		vus += 1
+		if tri > 40000:
+			trop.append("%s : %d" % [c.get_file(), tri])
+	if vus == 0:
+		sauter("Paliers : aucun modèle Meshy au-dessus de 40 000 triangles")
+	else:
+		verifier("Paliers : aucun modèle Meshy au-dessus de 40 000 triangles (%d fichiers)" % vus, trop.is_empty(), str(trop))
 
