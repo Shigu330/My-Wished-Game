@@ -879,6 +879,11 @@ def _executer(t):
             verif = controle.resultat(t["type"], resultat, t.get("params"))
             for a in verif["alertes"]:
                 journal.noter("ALERTE du contrôle automatique : " + a)
+            if verif.get("refus"):
+                # Un seul personnage par modèle (règle de jonathan, 03/12/2026) : refusé avant toute note.
+                refus = RuntimeError("REFUS du contrôle : " + " ; ".join(verif["refus"]))
+                refus.resultat = resultat  # le fichier reste trouvable pour comprendre le refus
+                raise refus
             duree = time.time() - t["debut"]
             journal.noter(f"fini en {duree:.0f} s : {message}")
             if t.get("modele") and t["type"] != "tout_en_un" and not t.get("reprises"):
