@@ -74,6 +74,7 @@ func _initialize() -> void:
 	load("res://scripts/monde/zone_base.gd")._demarre = true
 	_donnees()
 	_variation()
+	_de_nom()
 
 
 func _donnees() -> void:
@@ -96,6 +97,16 @@ func _donnees() -> void:
 					inconnus.append(str(c.modele))
 	verifier("Chaque modèle nommé est au catalogue (donnees/modeles.json)", inconnus.is_empty(), str(inconnus))
 	verifier("Chaque repère et chaque objet dit pourquoi il est là (règle 5)", sans_raison.is_empty(), str(sans_raison))
+
+
+## « de » devant un nom de forgeron (zone_secrets.gd › de_nom) : élision et contraction.
+func _de_nom() -> void:
+	var Z = load("res://scripts/monde/zone_secrets.gd")
+	var cas := {"Les Braisiers": "des Braisiers", "Pernelle": "de Pernelle", "Orin": "d'Orin", "Le Guet": "du Guet",
+		"La Forge": "de la Forge", "L'Atelier": "de l'Atelier", "Hesk": "d'Hesk"}
+	var faux: Array = cas.keys().filter(func(k): return Z.de_nom(k) != cas[k])
+	verifier("Noms de forge : « de » s'élide et se contracte (des Braisiers, d'Orin, du Guet…)", faux.is_empty(),
+		str(faux.map(func(k): return Z.de_nom(k))))
 
 
 func _variation() -> void:
@@ -165,6 +176,40 @@ func _verifier_lieu(z: Node3D) -> void:
 			if Vector2(a.pos.x - b.pos.x, a.pos.z - b.pos.z).length() < (float(a.rayon) + float(b.rayon)) * 0.5:
 				croises.append("%s/%s" % [a.nom, b.nom])
 	verifier("%s : aucun objet solide dans un autre" % lieu, croises.is_empty(), str(croises))
+	# Correction 03/12 (« un arbre dans l'eau, sur le nénuphar ») : rien de solide ni d'arbre dans l'eau de l'étang,
+	# sauf sur l'îlot du vieux saule (le gué y mène) ; rien sur le nénuphar d'aube qu'on cueille.
+	if lieu == "etang":
+		var Etang = load("res://scripts/monde/zones/etang.gd")
+		var mouilles: Array = []
+		for n in z.find_children("*", "Node3D", true, false):
+			# Les objets posés : un modèle nommé, ou un corps solide qui en porte un (arbre, roche…). Le sol, le relief
+			# et le bord de l'eau (qui retient le héros) ne sont pas des objets posés.
+			var porte_modele: bool = n.has_meta("modele") or n.get_children().any(func(c): return c.has_meta("modele"))
+			if not porte_modele:
+				continue
+			var p: Vector3 = z.global_transform.affine_inverse() * n.global_position
+			var e: float = Vector2((p.x - Etang.EAU.x) / Etang.RAYON_EAU.x, (p.z - Etang.EAU.z) / Etang.RAYON_EAU.y).length()
+			var sur_ilot: bool = Vector2(p.x - Etang.EAU.x, p.z - Etang.EAU.z).length() < Etang.ILOT
+			var fleur: Vector3 = Etang.EAU + Vector3(-1.0, 0.0, -Etang.RAYON_EAU.y + 0.5)
+			if (e < 0.95 and not sur_ilot) or Vector2(p.x - fleur.x, p.z - fleur.z).length() < 1.2:
+				mouilles.append("%s %s (%.1f, %.1f)" % [n.name, str(n.get_meta("modele", "")), p.x, p.z])
+		verifier("etang : rien de solide dans l'eau hors de l'îlot, rien sur le nénuphar d'aube", mouilles.is_empty(), str(mouilles))
+		# L'îlot se lit comme une île : une berge de terre qui sort de l'eau, plus large que son dessus d'herbe.
+		var berge := z.get_children().any(func(n): return n is MeshInstance3D and n.mesh is CylinderMesh 			and (n.mesh as CylinderMesh).bottom_radius > Etang.ILOT + 0.5 and (n.mesh as CylinderMesh).height >= 0.3)
+		verifier("etang : l'îlot du vieux saule a sa berge (pas un disque plat)", berge)
+	# Correction 03/12 : l'enclume où l'on forge porte un nom juste (« des Braisiers », pas « de Les Braisiers ») et
+	# c'est l'enclume du catalogue, pas une boîte.
+	if lieu in ["souchebrune", "fournaises_forges"]:
+		var voulu_nom: String = {"souchebrune": "Enclume de Pernelle", "fournaises_forges": "Enclume des Braisiers"}[lieu]
+		var enclumes: Array = z.carte.filter(func(e): return str(e.get("type", "")) == "lieu" and str(e.get("texte", "")).begins_with("Enclume d"))
+		verifier("%s : l'enclume de forge s'appelle « %s »" % [lieu, voulu_nom], enclumes.size() == 1 and str(enclumes[0].texte) == voulu_nom,
+			str(enclumes.map(func(e): return e.texte)))
+		if not modeles_la:
+			sauter("%s : l'enclume de forge est le modèle du catalogue" % lieu)
+		elif enclumes.size() == 1:
+			var pe: Vector3 = (enclumes[0].noeud as Node3D).position
+			var modele := z.find_children("*", "Node3D", true, false).any(func(n): return str(n.get_meta("modele", "")) == "enclume" 				and Vector2(n.global_position.x - z.to_global(pe).x, n.global_position.z - z.to_global(pe).z).length() < 0.6)
+			verifier("%s : l'enclume de forge est le modèle du catalogue" % lieu, modele)
 	if REPERES.has(str(z.scene_file_path)) and not modeles_la:
 		sauter("%s : le repère est là" % lieu)
 	elif REPERES.has(str(z.scene_file_path)):

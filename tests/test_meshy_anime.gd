@@ -169,6 +169,59 @@ func _derouler() -> void:
 		verifier("Apparences Meshy : chaque fichier est importé avec sa table d'os (%d)" % avec_fichier.size(), mal_importes.is_empty(),
 			"réglages du .glb.import perdus : " + str(mal_importes))
 		verifier("Apparences Meshy : hauteur voulue gardée en jeu, animation jouée (%d)" % avec_fichier.size(), hauteurs.is_empty(), str(hauteurs))
+	# Correction 03/12 (plaque vert foncé sous Mère Hulotte) : un socle plat fondu dans le maillage est retiré,
+	# les pieds d'un personnage sans socle ne bougent pas. Avec la plaque partent aussi les faces du dessous des pieds
+	# (ici le dessous de la boîte : 2 faces), qui ne se voient pas.
+	var corps := BoxMesh.new()
+	corps.size = Vector3(0.3, 1.6, 0.2)
+	var plaque := PlaneMesh.new()
+	plaque.size = Vector2(0.9, 0.9)
+	for avec_plaque in [true, false]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.append_from(corps, 0, Transform3D(Basis(), Vector3(0.0, 0.8 + (0.005 if avec_plaque else 0.0), 0.0)))
+		if avec_plaque:
+			st.append_from(plaque, 0, Transform3D(Basis(), Vector3(0.0, 0.004, 0.0)))
+			st.append_from(plaque, 0, Transform3D(Basis(Vector3.RIGHT, PI), Vector3.ZERO))
+		st.index()
+		var faux := Node3D.new()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		faux.add_child(mi)
+		var avant_aire: float = Meshy.aire_socle(faux)
+		var retirees: int = Meshy.retirer_socle(faux)
+		var reste: int = mi.mesh.get_faces().size() / 3
+		if avec_plaque:
+			verifier("Socle Meshy : la plaque sous les pieds est retirée, le corps reste (aire %.2f, %d faces retirées, %d restent)" % [avant_aire, retirees, reste],
+				avant_aire > Meshy.SOCLE_AIRE and retirees == 6 and reste == 10 and Meshy.aire_socle(faux) < Meshy.SOCLE_AIRE)
+		else:
+			verifier("Socle Meshy : sans plaque, rien n'est retiré (aire %.4f)" % avant_aire, retirees == 0 and reste == 12)
+		faux.free()
+	# En jeu : aucun personnage Meshy (habitants du catalogue « pnj_… », apparences) n'a de plaque plate sous les pieds.
+	var persos: Array = table.keys().filter(func(k): return str(k).begins_with("pnj_") and table[k] is Dictionary and ResourceLoader.exists(str(table[k].get("fichier", ""))))
+	if persos.is_empty() and avec_fichier.is_empty():
+		sauter("Personnages Meshy : aucune plaque plate sous les pieds, en jeu")
+	else:
+		var plaques: Array = []
+		for k in persos:
+			var n: Node3D = M.instancier(k)
+			if n and Meshy.aire_socle(n) >= Meshy.SOCLE_AIRE:
+				plaques.append("%s %.2f" % [k, Meshy.aire_socle(n)])
+			if n:
+				n.free()
+		for k in avec_fichier:
+			var p: Node3D = Pers.creer(k)
+			if p and Meshy.aire_socle(p) >= Meshy.SOCLE_AIRE:
+				plaques.append("%s %.2f" % [k, Meshy.aire_socle(p)])
+			if p:
+				p.free()
+		verifier("Personnages Meshy : aucune plaque plate sous les pieds, en jeu (%d habitants, %d apparences)" % [persos.size(), avec_fichier.size()],
+			plaques.is_empty(), str(plaques))
+	# Correction 03/12 : les arbres Meshy (feuillu, pin) restent estompables : la caméra perce leur feuillage.
+	var arbres_meshy: Array = ["arbre", "pin"].filter(func(k): return table.has(k))
+	# Modeles.entree passe par Meshy.catalogue : l'entrée Meshy (sur le PC) ou celle du pack (ailleurs).
+	var non_estompables: Array = arbres_meshy.filter(func(k): return not bool(M.entree(k).get("estompable", false)))
+	verifier("Arbres Meshy : estompables par la caméra comme ceux du pack (%s)" % ", ".join(arbres_meshy), arbres_meshy.size() == 2 and non_estompables.is_empty(), str(non_estompables))
 	# Repli : un rôle requis sans clip -> l'ancien modèle (pack) revient.
 	var cle0 := "taureau"
 	if ResourceLoader.exists(str(table.get(cle0, {}).get("fichier", ""))):

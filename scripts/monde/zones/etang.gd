@@ -282,17 +282,44 @@ func _gue() -> void:
 	var posees := int(Partie.drapeaux.get("gue_posees", 0))
 	var pierre_mat := _materiau(Color(0.36, 0.36, 0.38))
 	# L'îlot : une butte d'herbe, le vieux saule, et ce qui vit dessous.
+	# Correction 03/12 : l'ancien disque vert plat (16 cm) se lisait comme un nénuphar géant, et le saule comme un
+	# arbre planté dans l'eau. La butte a maintenant une berge de terre qui sort de l'eau, une couronne de galets et
+	# des roseaux sur son bord : on voit une île. Le dessus reste à 10 cm (on y marche sans marche).
+	var berge := MeshInstance3D.new()
+	var b := CylinderMesh.new()
+	b.top_radius = ILOT
+	b.bottom_radius = ILOT + 0.7
+	b.height = 0.4
+	b.radial_segments = 28
+	b.material = _materiau(Color(0.42, 0.34, 0.24))
+	berge.mesh = b
+	berge.position = EAU + Vector3(0.0, -0.1, 0.0)
+	add_child(berge)
 	var ilot := MeshInstance3D.new()
 	var d := CylinderMesh.new()
-	d.top_radius = ILOT
-	d.bottom_radius = ILOT + 0.3
-	d.height = 0.16
-	d.radial_segments = 24
+	d.top_radius = ILOT - 0.35
+	d.bottom_radius = ILOT - 0.05
+	d.height = 0.1
+	d.radial_segments = 28
 	d.material = _materiau(Color(0.32, 0.46, 0.27))
 	ilot.mesh = d
-	ilot.position = EAU + Vector3(0.0, 0.06, 0.0)
+	ilot.position = EAU + Vector3(0.0, 0.1, 0.0)
 	add_child(ilot)
-	_ajouter_arbre(EAU + Vector3(0.9, 0.0, 0.8), 1.5, _materiau(Color(0.34, 0.27, 0.21)), _materiau(Color(0.36, 0.50, 0.30)))
+	var h_ilot := RandomNumberGenerator.new()
+	h_ilot.seed = 2611
+	var galet_mat := _materiau(Color(0.48, 0.47, 0.44))
+	for k in 14:
+		var a_g := TAU * k / 14.0 + h_ilot.randf_range(-0.15, 0.15)
+		var r_g := ILOT + h_ilot.randf_range(0.05, 0.35)
+		var g := _pierre_plate(EAU + Vector3(cos(a_g) * r_g, -0.04, sin(a_g) * r_g), galet_mat, h_ilot.randf_range(0.14, 0.26))
+		g.rotation.y = h_ilot.randf() * TAU
+	for k in 6:
+		var a_r := TAU * k / 6.0 + 0.4 + h_ilot.randf_range(-0.2, 0.2)
+		# Pas de roseaux sur l'arrivée du gué (rive nord de l'îlot, vers GUE).
+		if absf(wrapf(a_r - (-PI / 2.0), -PI, PI)) < 0.6:
+			continue
+		_roseaux(EAU + Vector3(cos(a_r), 0.0, sin(a_r)) * (ILOT - 0.15), h_ilot)
+	_ajouter_arbre(EAU + Vector3(0.9, 0.0, 0.8), 1.9, _materiau(Color(0.34, 0.27, 0.21)), _materiau(Color(0.36, 0.50, 0.30)))
 	# Les pierres déjà remises.
 	for k in GUE.size():
 		if k < posees or gue_fait:

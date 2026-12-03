@@ -159,6 +159,7 @@ static func meshy_importe(racine: Node) -> bool:
 
 static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
 	Meshy.nettoyer(racine)
+	Meshy.retirer_socle(racine)
 	var Modeles = load("res://scripts/monde/modeles.gd")
 	# Sans contour (il passait devant les yeux et le nez) et un peu moins clair : voir Meshy.CONTOUR et LUMIERE.
 	var k := float(e.get("lumiere", Meshy.LUMIERE))

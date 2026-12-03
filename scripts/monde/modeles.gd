@@ -127,6 +127,8 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		return null
 	if e.get("meshy", false):
 		Meshy.nettoyer(modele, bool(e.get("meshy_anime", false)))
+		if e.get("retirer_socle", false):
+			Meshy.retirer_socle(modele)
 	# « masquer » : des morceaux du modèle à retirer (ex. l'épée nue d'un habitant paisible).
 	for morceau in e.get("masquer", []):
 		var n := modele.find_child(str(morceau), true, false)
@@ -156,6 +158,13 @@ static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
 		modele.scale = Vector3.ONE * float(e.hauteur) / boite.size.y
 	elif e.has("echelle"):
 		modele.scale = Vector3.ONE * float(e.echelle)
+	# « largeur_max » (mètres) : un modèle plat et large (pile de planches KayKit) ne dépasse pas cette emprise ;
+	# on le réduit en entier (03/12 : les piles de la scierie faisaient 3 m de large pour 0,9 m de haut).
+	if e.has("largeur_max"):
+		boite = englobant(modele)
+		var large := maxf(boite.size.x, boite.size.z)
+		if large > float(e.largeur_max):
+			modele.scale *= float(e.largeur_max) / large
 	boite = englobant(modele)
 	modele.position.y -= boite.position.y
 	if bool(e.get("centrer", false)):
