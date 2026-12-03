@@ -192,7 +192,7 @@ func _nom_heros() -> String:
 func _souche(pos: Vector3, rayon: float, nom: String, sorte_voulue := "") -> void:
 	# Vraie maison du catalogue, porte tournée vers la grand-rue.
 	var vers_rue := Vector3(-pos.x, 0.0, -pos.z).normalized() if Vector2(pos.x, pos.z).length() > 0.1 else Vector3.FORWARD
-	var sorte := "auberge" if nom != "" else ("maison" if int(absf(pos.x + pos.z)) % 3 != 0 else "maison_pierre")
+	var sorte := "auberge" if nom != "" else ("maison_souche" if int(absf(pos.x + pos.z)) % 3 != 0 else "maison_pierre")
 	if sorte_voulue != "":
 		sorte = sorte_voulue
 	if _batiment(sorte, pos, atan2(vers_rue.x, vers_rue.z), Color(0.42, 0.30, 0.20), {"hauteur": rayon * 2.3}):

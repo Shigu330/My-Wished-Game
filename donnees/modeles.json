@@ -313,6 +313,16 @@
    "estompable": true,
    "centrer": true
   },
+  "maison_souche": {
+   "_doc": "Maison bâtie dans une vieille souche (Souchebrune). Modèle Meshy (donnees/meshy.json) ; sans lui, une maison du pack.",
+   "fichiers": [
+    "res://assets/decors/village/fantasy_house_2.glb",
+    "res://assets/decors/village/fantasy_house_3.glb"
+   ],
+   "hauteur": 6.0,
+   "estompable": true,
+   "centrer": true
+  },
   "tronc_creux": {
    "_doc": "Maison creusée dans un tronc creux géant (Souchebrune). Modèle Meshy (donnees/meshy.json) ; sans lui, une maison du pack.",
    "fichiers": [
