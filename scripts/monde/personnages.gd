@@ -106,6 +106,21 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if racine == null:
 		return null
 	racine.name = "Personnage"
+	if not meshy.is_empty() and not meshy_importe(racine):
+		# Correction 03/12 : un héros Meshy à squelette importé sans sa table d'os (réglages du .glb.import
+		# perdus, cas de l'export du lot 3) garde son armature à l'échelle 0,01 : mis à la hauteur, il devenait
+		# géant. L'ancien modèle revient, avec un avertissement dans le journal.
+		push_warning("Modèle Meshy « %s » importé sans sa table d'os (squelette non renommé) : ancien modèle gardé." % chemin)
+		racine.free()
+		var ancien := str(a.get("modele", ""))
+		if ancien == "" or not ResourceLoader.exists(ancien):
+			return null
+		meshy = {}
+		scene = _charger(ancien)
+		racine = scene.instantiate() as Node3D if scene else null
+		if racine == null:
+			return null
+		racine.name = "Personnage"
 	if not meshy.is_empty():
 		_preparer_meshy(racine, meshy)
 	var t2 := Time.get_ticks_usec()
@@ -129,6 +144,19 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 
 ## Modèle Meshy : sans la sphère d'aide, au style du jeu (shader toon, mat : la brillance du fichier
 ## disparaît), et à la hauteur voulue (« hauteur » en mètres, sinon la taille du fichier).
+## Un modèle Meshy est-il bien importé ? Sans squelette (modèle fixe) : oui. Avec squelette : il doit avoir
+## été renommé « GeneralSkeleton » avec ses os humanoïdes (table d'os de son .glb.import), sinon les
+## animations ne le tiennent pas et son armature reste à l'échelle du fichier (0,01 : héros géant).
+static func meshy_importe(racine: Node) -> bool:
+	var squelettes := racine.find_children("*", "Skeleton3D", true, false)
+	if squelettes.is_empty():
+		return true
+	for s in squelettes:
+		if s.name == "GeneralSkeleton" and (s as Skeleton3D).find_bone("Hips") >= 0:
+			return true
+	return false
+
+
 static func _preparer_meshy(racine: Node3D, e: Dictionary) -> void:
 	Meshy.nettoyer(racine)
 	var Modeles = load("res://scripts/monde/modeles.gd")
