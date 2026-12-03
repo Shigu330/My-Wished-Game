@@ -106,6 +106,24 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 	if racine == null:
 		return null
 	racine.name = "Personnage"
+	var defaut_squelette := defaut_squelette(racine) if not meshy.is_empty() and meshy.has("roles") else ""
+	if defaut_squelette != "":
+		# Squelettes 1 (03/12) : squelette à clips propres, mais faux pour les gestes communs (combat, métier) :
+		# on garde le modèle d'avant (ligne « repli »), comme aujourd'hui.
+		if not _signales.has(chemin):
+			_signales[chemin] = true
+			push_warning("Squelette Meshy « %s » : %s ; modèle d'avant gardé." % [chemin, defaut_squelette])
+		var repli_s = meshy.get("repli", {})
+		racine.free()
+		racine = null
+		if repli_s is Dictionary and ResourceLoader.exists(str(repli_s.get("fichier", ""))):
+			var sc_r := _charger(str(repli_s.fichier))
+			racine = sc_r.instantiate() as Node3D if sc_r else null
+		if racine == null:
+			return null
+		racine.name = "Personnage"
+		meshy = repli_s
+		chemin = str(repli_s.fichier)
 	if not meshy.is_empty() and not meshy_importe(racine):
 		# Correction 03/12 : un héros Meshy à squelette importé sans sa table d'os (réglages du .glb.import
 		# perdus, cas de l'export du lot 3) garde son armature à l'échelle 0,01 : mis à la hauteur, il devenait
@@ -133,7 +151,7 @@ static func creer(id_apparence: String, au_repos := false, id_heros := "") -> No
 				return null
 		racine.name = "Personnage"
 	# Squelettes (lot « squelettes 1 ») : les clips propres du fichier, pris avant que le nettoyage retire son lecteur.
-	var propres := clips_propres(racine, meshy.get("roles", {})) if not meshy.is_empty() else {}
+	var propres := clips_propres(racine, meshy.get("roles", {}), meshy.get("en_place", [])) if not meshy.is_empty() else {}
 	if not meshy.is_empty():
 		_preparer_meshy(racine, meshy)
 	var t2 := Time.get_ticks_usec()
@@ -424,10 +442,40 @@ static func _corriger_colonne(anim: Animation, piste: int, corrections: Dictiona
 		anim.track_set_key_value(piste, k, (c_parent.inverse() * q * c_os).normalized())
 
 
+## Squelettes 1 (03/12) : ce qui empêche un squelette à clips propres de jouer aussi les gestes communs (UAL1),
+## ou "" s'il n'y a rien. Mesuré au repos, en part de la hauteur du maillage :
+## - les hanches doivent être entre 30 % et 85 % de la hauteur (squelette de Lys : 16 %, os tassés en bas) ;
+## - le cou et la tête doivent monter : un os à plus de 60° de la verticale (cou sous le haut du buste, tête
+##   sous le cou) retourne le buste dans les gestes communs, les bras partent au-dessus de la tête.
+const COLONNE_MONTE_MAX := 60.0
+static var _signales := {}
+
+
+static func defaut_squelette(racine: Node) -> String:
+	var sq := _squelette(racine)
+	if sq == null or sq.find_bone("Hips") == -1:
+		return "squelette non humanoïde"
+	var boite: AABB = load("res://scripts/monde/modeles.gd").englobant(racine)
+	if boite.size.y < 0.01:
+		return "maillage vide"
+	var hanches := (sq.get_bone_global_rest(sq.find_bone("Hips")).origin.y - boite.position.y) / boite.size.y
+	if hanches < 0.3 or hanches > 0.85:
+		return "hanches à %d %% de la hauteur" % roundi(hanches * 100.0)
+	for paire in [["UpperChest", "Neck"], ["Neck", "Head"]]:
+		var a := sq.find_bone(paire[0])
+		var b := sq.find_bone(paire[1])
+		if a == -1 or b == -1:
+			continue
+		var v := sq.get_bone_global_rest(b).origin - sq.get_bone_global_rest(a).origin
+		if v.length() > 0.001 and rad_to_deg(v.angle_to(Vector3.UP)) > COLONNE_MONTE_MAX:
+			return "%s → %s à %d° de la verticale" % [paire[0], paire[1], roundi(rad_to_deg(v.angle_to(Vector3.UP)))]
+	return ""
+
+
 ## Squelettes (lot « squelettes 1 ») : les clips du fichier Meshy qui jouent un rôle (donnees/meshy.json › apparences
 ## › « roles » : {rôle: clip}), copiés avant le nettoyage. Un clip absent ou qui dérive (Meshy.clip_valide) est
 ## écarté : le rôle garde l'animation commune d'aujourd'hui. Rend {rôle: Animation}.
-static func clips_propres(racine: Node, roles: Dictionary) -> Dictionary:
+static func clips_propres(racine: Node, roles: Dictionary, en_place: Array = []) -> Dictionary:
 	var r := {}
 	if roles.is_empty():
 		return r
@@ -439,6 +487,12 @@ static func clips_propres(racine: Node, roles: Dictionary) -> Dictionary:
 	var ecartes: Array = []
 	for role in roles:
 		var nom := str(roles[role])
+		if role in en_place and lecteur.has_animation(nom):
+			var a := lecteur.get_animation(nom).duplicate(true)
+			Meshy.en_place(a, squelette)
+			if Meshy.clip_valide_anim(a, str(role), squelette):
+				r[role] = a
+				continue
 		if Meshy.clip_valide(lecteur, nom, str(role), squelette):
 			r[role] = lecteur.get_animation(nom).duplicate(true)
 		else:

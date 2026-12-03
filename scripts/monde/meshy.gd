@@ -95,6 +95,7 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 		r["meshy_anime"] = true
 		r["animations"] = (m.get("roles", {}) as Dictionary).duplicate()
 		r["roles_requis"] = m.get("roles_requis", ROLES_REQUIS)
+		r["en_place"] = m.get("en_place", [])
 	return r
 
 
@@ -138,6 +139,34 @@ static func derive(anim: Animation, squelette: Skeleton3D) -> Vector2:
 	return Vector2(fin, plus) / taille
 
 
+## Rend un clip « sur place » : l'os racine garde sa hauteur mais plus son déplacement au sol (écart au premier
+## repère retiré). Pour un clip qui recule de lui-même (réaction au coup : 1,15 m), choisi par les données
+## (meshy.json › « en_place » : liste de rôles). Modifie l'animation donnée.
+static func en_place(anim: Animation, squelette: Skeleton3D) -> void:
+	var racine := -1
+	var profondeur := 1 << 20
+	for i in anim.get_track_count():
+		if anim.track_get_type(i) != Animation.TYPE_POSITION_3D or anim.track_get_key_count(i) == 0:
+			continue
+		var os := squelette.find_bone(anim.track_get_path(i).get_concatenated_subnames())
+		if os == -1:
+			continue
+		var p := 0
+		var b := os
+		while squelette.get_bone_parent(b) != -1:
+			b = squelette.get_bone_parent(b)
+			p += 1
+		if p < profondeur:
+			profondeur = p
+			racine = i
+	if racine == -1:
+		return
+	var p0: Vector3 = anim.track_get_key_value(racine, 0)
+	for k in anim.track_get_key_count(racine):
+		var p: Vector3 = anim.track_get_key_value(racine, k)
+		anim.track_set_key_value(racine, k, Vector3(p0.x, p.y, p0.z))
+
+
 ## Taille d'un squelette au repos : la plus grande dimension de la boîte de ses os.
 static func _taille_squelette(squelette: Skeleton3D) -> float:
 	if squelette.get_bone_count() == 0:
@@ -152,7 +181,11 @@ static func _taille_squelette(squelette: Skeleton3D) -> float:
 static func clip_valide(lecteur: AnimationPlayer, nom: String, role: String, squelette: Skeleton3D) -> bool:
 	if lecteur == null or squelette == null or nom == "" or not lecteur.has_animation(nom):
 		return false
-	var d := derive(lecteur.get_animation(nom), squelette)
+	return clip_valide_anim(lecteur.get_animation(nom), role, squelette)
+
+
+static func clip_valide_anim(anim: Animation, role: String, squelette: Skeleton3D) -> bool:
+	var d := derive(anim, squelette)
 	if role in ROLES_BOUCLE:
 		return d.x <= DERIVE.boucle_fin and d.y <= DERIVE.boucle_max
 	if role == "Death":

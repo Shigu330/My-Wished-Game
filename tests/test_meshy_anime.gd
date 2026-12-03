@@ -66,7 +66,10 @@ func _derouler() -> void:
 	verifier("Des créatures Meshy animées sont déclarées dans donnees/meshy.json (%d)" % animes.size(), animes.size() >= 2, str(animes))
 	for cle in animes:
 		var roles: Dictionary = table[cle].get("roles", {})
-		verifier("%s : ses rôles requis ont chacun un clip nommé" % cle, Meshy.ROLES_REQUIS.all(func(r): return roles.has(r)), str(roles))
+		# Rôles requis de l'entrée (« roles_requis », Meshy.ROLES_REQUIS par défaut) : un quadrupède n'a que repos,
+		# marche et course (squelettes 1), ses autres gestes restent procéduraux.
+		var requis: Array = table[cle].get("roles_requis", Meshy.ROLES_REQUIS)
+		verifier("%s : ses rôles requis ont chacun un clip nommé" % cle, requis.all(func(r): return roles.has(r)), str(roles))
 		if not ResourceLoader.exists(str(table[cle].fichier)):
 			sauter("%s : le modèle Meshy joue ses clips" % cle)
 			sauter("%s : taille du catalogue gardée" % cle)
@@ -74,8 +77,14 @@ func _derouler() -> void:
 		var n: Node3D = M.instancier(cle)
 		var noms: Dictionary = n.get_meta("noms_animations", {}) if n else {}
 		var lecteur: AnimationPlayer = n.get_meta("animations") if n and n.has_meta("animations") else null
-		verifier("%s : le modèle Meshy joue ses clips (%s)" % [cle, ", ".join(noms.keys())],
-			lecteur != null and Meshy.ROLES_REQUIS.all(func(r): return noms.has(r)) and lecteur.is_playing() and not Meshy.incomplets.has(cle), str(noms))
+		if Meshy.incomplets.has(cle) and table[cle].has("repli"):
+			# Squelettes 1 : un clip requis écarté (os racine qui dérive, ex. le repos du Mapinguari qui erre de 1,4 m)
+			# ramène la ligne « repli » : le modèle d'avant, avec son mouvement procédural. C'est le repli voulu.
+			verifier("%s : clips écartés, le modèle d'avant revient avec son mouvement" % cle,
+				n != null and n.has_meta("mouvement") and not n.has_meta("animations"), str(noms))
+		else:
+			verifier("%s : le modèle Meshy joue ses clips (%s)" % [cle, ", ".join(noms.keys())],
+				lecteur != null and requis.all(func(r): return noms.has(r)) and lecteur.is_playing() and not Meshy.incomplets.has(cle), str(noms))
 		var h := float(D.entree("modeles", "modeles", cle).get("hauteur", 0.0))
 		var t: Vector3 = n.get_meta("taille", Vector3.ZERO) if n else Vector3.ZERO
 		verifier("%s : taille du catalogue gardée (%.2f m pour %.2f m voulus)" % [cle, t.y, h], h <= 0.0 or absf(t.y - h) < 0.05 * h + 0.01, str(t))
@@ -247,6 +256,7 @@ func _derouler() -> void:
 			verifier("Sans le fichier Meshy, l'ancien modèle du taureau est là", n3 != null)
 			if n3:
 				n3.free()
+	await _squelettes_1(D, M, Pers)
 	# Lot 5a (03/12) : armes et bouclier Meshy, par la section « accessoires » (clé = ancien objet).
 	var accs: Dictionary = D.table("meshy", "accessoires")
 	var cles_acc: Array = accs.keys().filter(func(k): return not str(k).begins_with("_"))
@@ -333,3 +343,100 @@ func _json_glb(chemin: String) -> Dictionary:
 	f.get_32()
 	var j = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
 	return j if j is Dictionary else {}
+
+
+## Squelettes 1 (03/12) : clips propres des modèles Meshy à squelette Mixamo, et leur repli obligatoire.
+func _squelettes_1(D, Mo, Pers) -> void:
+	# 1. Dérive de l'os racine, sur un squelette et des clips fabriqués ici (rien à charger).
+	var sq := Skeleton3D.new()
+	sq.add_bone("Hips")
+	sq.set_bone_rest(0, Transform3D(Basis(), Vector3(0, 1, 0)))
+	sq.add_bone("Head")
+	sq.set_bone_parent(1, 0)
+	sq.set_bone_rest(1, Transform3D(Basis(), Vector3(0, 0.8, 0)))
+	var fait := func(pas: Vector3) -> Animation:
+		var a := Animation.new()
+		var i := a.add_track(Animation.TYPE_POSITION_3D)
+		a.track_set_path(i, NodePath(".:Hips"))
+		for k in 5:
+			a.position_track_insert_key(i, k * 0.25, Vector3(0, 1, 0) + pas * k + Vector3(0, 0.05 * (k % 2), 0))
+		return a
+	var sur_place: Animation = fait.call(Vector3.ZERO)
+	var part: Animation = fait.call(Vector3(0, 0, 0.3))  # l'os racine part de 1,2 m (squelette de 1,8 m)
+	verifier("Squelettes : un clip qui garde le corps en place joue son rôle (repos, coup reçu, mort)",
+		Meshy.clip_valide_anim(sur_place, "Idle", sq) and Meshy.clip_valide_anim(sur_place, "Hit", sq) and Meshy.clip_valide_anim(sur_place, "Death", sq))
+	verifier("Squelettes : un clip dont l'os racine dérive est écarté (marche, coup reçu, mort) : repli",
+		not Meshy.clip_valide_anim(part, "Walk", sq) and not Meshy.clip_valide_anim(part, "Hit", sq) and not Meshy.clip_valide_anim(part, "Death", sq),
+		str(Meshy.derive(part, sq)))
+	Meshy.en_place(part, sq)
+	var fin: Vector3 = part.track_get_key_value(0, 4)
+	verifier("Squelettes : « en_place » retire le déplacement au sol et garde la hauteur",
+		Meshy.clip_valide_anim(part, "Hit", sq) and absf(fin.z) < 0.001 and absf(fin.y - 1.0) < 0.001, str(fin))
+	sq.free()
+	# 2. Quadrupède (3 clips) : repos, marche, course par ses clips ; attaque, coup reçu et mort restent procéduraux.
+	var cle_q := "ours_brun_legendaire"
+	if not ResourceLoader.exists(str(D.entree("meshy", "modeles", cle_q).get("fichier", ""))):
+		sauter("Squelettes : un quadrupède joue ses clips de repos, de marche et de course")
+		sauter("Squelettes : sans clip, l'attaque, le coup reçu et la mort restent procéduraux (jamais figé)")
+		sauter("Squelettes : sans clip de repos, le modèle reprend sa ligne « repli » (modèle fixe d'aujourd'hui)")
+	else:
+		var q: Node3D = Mo.instancier(cle_q)
+		root.add_child(q)
+		var lq: AnimationPlayer = q.get_meta("animations") if q.has_meta("animations") else null
+		var nq: Dictionary = q.get_meta("noms_animations", {})
+		verifier("Squelettes : un quadrupède joue ses clips de repos, de marche et de course",
+			lq != null and lq.is_playing() and nq.has("Idle") and nq.has("Walk") and nq.has("Run") and Mo.jouer(q, "Walk") and lq.current_animation == str(nq.Walk), str(nq))
+		var mv = q.get_meta("mouvement", null)
+		var gestes_ok: bool = mv != null and mv.gestes_seuls and Mo.jouer(q, "Attack") and mv.geste == "Attack" and Mo.jouer(q, "Hit") and mv.geste == "Hit"
+		await process_frame
+		gestes_ok = gestes_ok and Mo.jouer(q, "Death") and q.has_meta("chute")
+		verifier("Squelettes : sans clip, l'attaque, le coup reçu et la mort restent procéduraux (jamais figé)", gestes_ok)
+		q.free()
+		var r: Node3D = Mo.instancier(cle_q, 0, {"animations": {"Idle": "clip_absent"}})
+		var repli_ok: bool = r != null and Meshy.incomplets.has(cle_q) and r.has_meta("mouvement") and not r.has_meta("animations") 			and str(Mo.entree(cle_q).get("fichiers", [""])[0]) == str(D.entree("meshy", "modeles", cle_q).repli.fichier)
+		verifier("Squelettes : sans clip de repos, le modèle reprend sa ligne « repli » (modèle fixe d'aujourd'hui)", repli_ok)
+		if r:
+			r.free()
+		Meshy.incomplets.erase(cle_q)
+	# 3. Héros : un squelette faux pour les gestes communs (cou retourné, hanches tassées) garde le modèle d'avant ;
+	# un bon squelette prend ses clips propres, à la même hauteur, l'arme toujours dans la main.
+	var faux := {"res://assets/meshy/heros/kael_squelette.glb": "Neck", "res://assets/meshy/heros/lys_squelette.glb": "hanches"}
+	var presents: Array = faux.keys().filter(func(f): return ResourceLoader.exists(f))
+	if presents.is_empty():
+		sauter("Squelettes : squelette faux (cou retourné de Kael, hanches de Lys) repéré")
+		sauter("Squelettes : héros au squelette faux : modèle d'avant gardé (ligne « repli »)")
+	else:
+		var defauts: Array = []
+		for f in presents:
+			var brut: Node = (load(f) as PackedScene).instantiate()
+			var d: String = Pers.defaut_squelette(brut)
+			if not d.contains(str(faux[f])):
+				defauts.append("%s : « %s »" % [f.get_file(), d])
+			brut.free()
+		verifier("Squelettes : squelette faux (cou retourné de Kael, hanches de Lys) repéré", defauts.is_empty(), str(defauts))
+		var k: Node3D = Pers.creer("kael")
+		var fichier_k := ""
+		for sk in (k.find_children("*", "Skeleton3D", true, false) if k else []):
+			fichier_k = str(sk.get_bone_count())
+		verifier("Squelettes : héros au squelette faux : modèle d'avant gardé (ligne « repli »)",
+			k != null and not k.has_meta("clips_propres") and Pers.meshy_importe(k), "os " + fichier_k)
+		if k:
+			k.free()
+	var bon := "aren"
+	if not ResourceLoader.exists(str(D.entree("meshy", "apparences", bon).get("fichier", ""))):
+		sauter("Squelettes : Aren joue ses clips propres (repos, marche, course, attaque, coup reçu sur place, mort)")
+		sauter("Squelettes : Aren garde sa hauteur et son arme dans la main droite")
+	else:
+		var a: Node3D = Pers.creer(bon)
+		root.add_child(a)
+		var propres: Dictionary = a.get_meta("clips_propres", {})
+		verifier("Squelettes : Aren joue ses clips propres (repos, marche, course, attaque, coup reçu sur place, mort)",
+			["Idle", "Walk", "Jog_Fwd", "Sword_Attack", "Hit_Chest", "Death01"].all(func(n): return propres.has(n)), str(propres))
+		for _i in 4:
+			await process_frame
+		var h := _hauteur_en_jeu(a)
+		var main := a.find_child("Attache_RightHand", true, false)
+		verifier("Squelettes : Aren garde sa hauteur et son arme dans la main droite",
+			absf(h - 1.85) < 0.2 and main != null and main.get_child_count() > 0, "%.2f m, main %s" % [h, str(main)])
+		a.free()
+
