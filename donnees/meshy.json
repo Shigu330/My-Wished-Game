@@ -148,10 +148,10 @@
 	},
 	"accessoires": {
 		"_doc": "Lot 5a (03/12) : armes et bouclier Meshy, réduits à 6 000 faces (Blender, Decimate), à la place de l'objet du pack. Clé : chemin de l'ancien objet (scripts/monde/meshy.gd › accessoire). « reglages » remplace la prise de l'apparence (le fichier Meshy n'a pas la même orientation).",
-		"res://assets/accessoires/kaykit/sword_B.gltf": {"fichier": "res://assets/meshy/armes/epee.glb"},
+		"res://assets/accessoires/kaykit/sword_B.gltf": {"fichier": "res://assets/meshy/armes/epee.glb", "reglages": {"retourner": true}},
 		"res://assets/accessoires/kaykit/axe_A.gltf": {"fichier": "res://assets/meshy/armes/hachette.glb"},
-		"res://assets/accessoires/kaykit/staff_B.gltf": {"fichier": "res://assets/meshy/armes/baton.glb"},
-		"res://assets/accessoires/kaykit/spear_A.gltf": {"fichier": "res://assets/meshy/armes/lance.glb"},
+		"res://assets/accessoires/kaykit/staff_B.gltf": {"fichier": "res://assets/meshy/armes/baton.glb", "reglages": {"retourner": false}},
+		"res://assets/accessoires/kaykit/spear_A.gltf": {"fichier": "res://assets/meshy/armes/lance.glb", "reglages": {"retourner": false}},
 		"res://assets/accessoires/kaykit/bow_A_withString.gltf": {"fichier": "res://assets/meshy/armes/arc.glb"},
 		"res://assets/accessoires/bouclier_rond.glb": {"fichier": "res://assets/meshy/armes/bouclier_rond.glb"}
 	}
