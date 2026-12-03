@@ -24,6 +24,10 @@
 		"varn": {"fichier": "res://assets/meshy/pnj/varn.glb", "hauteur": 1.75}
 	},
 	"modeles": {
+		"rainette_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/rainette_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.53, "centrer": true}},
+		"heron_cendre_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/heron_cendre_legendaire.glb", "anime": false, "reglages": {"hauteur": 1.35, "centrer": true, "vole": true}},
+		"sanglier_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/sanglier_legendaire.glb", "anime": false, "reglages": {"hauteur": 1.27, "centrer": true}},
+		"loutre_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/loutre_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.6, "centrer": true}},
 		"tortue_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/tortue_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.75, "centrer": true}},
 		"blaireau_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/blaireau_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.68, "centrer": true}},
 		"pangolin_legendaire": {"fichier": "res://assets/meshy/bestiaire/legendaires/pangolin_legendaire.glb", "anime": false, "reglages": {"hauteur": 0.6, "centrer": true}},

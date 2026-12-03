@@ -37,3 +37,6 @@ assets/ui/competences/*.webp -filter -diff -merge binary
 # Scripts Windows de l'Atelier : fins de ligne Windows (cmd et wscript)
 outils/atelier_ia/*.bat text eol=crlf
 outils/atelier_ia/*.vbs text eol=crlf
+
+# Textures de décor (grain des murs et des toits) : petites, stockées directement dans git (pas LFS)
+assets/textures/decor/*.jpg -filter -diff -merge binary

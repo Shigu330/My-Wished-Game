@@ -136,6 +136,7 @@
    "ombre": false
   },
   "dalles": {
+   "grain": {"mur": "res://assets/textures/decor/paves_uses.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/nature_mk/RockPath_Round_Small_1.gltf",
     "res://assets/decors/nature_mk/RockPath_Round_Small_2.gltf",
@@ -148,6 +149,7 @@
    "ombre": false
   },
   "maison": {
+   "grain": {"mur": "res://assets/textures/decor/crepi.jpg", "toit": "res://assets/textures/decor/chaume.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/fantasy_house_2.glb",
     "res://assets/decors/village/fantasy_house_3.glb"
@@ -157,6 +159,7 @@
    "centrer": true
   },
   "maison_pierre": {
+   "grain": {"mur": "res://assets/textures/decor/moellons.jpg", "toit": "res://assets/textures/decor/ardoise.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/fantasy_house.glb"
    ],
@@ -165,6 +168,7 @@
    "centrer": true
   },
   "auberge": {
+   "grain": {"mur": "res://assets/textures/decor/planches_horizontales.jpg", "toit": "res://assets/textures/decor/tuiles.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/fantasy_inn.glb"
    ],
@@ -197,6 +201,7 @@
    "centrer": true
   },
   "forge": {
+   "grain": {"mur": "res://assets/textures/decor/pierre_taille.jpg", "toit": "res://assets/textures/decor/tuiles_variante.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/blacksmith.glb"
    ],
@@ -205,6 +210,7 @@
    "centrer": true
   },
   "puits": {
+   "grain": {"mur": "res://assets/textures/decor/moellons.jpg", "toit": "res://assets/textures/decor/ardoise.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/village/well.glb"
    ],
@@ -212,6 +218,7 @@
    "centrer": true
   },
   "etal": {
+   "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "toit": "res://assets/textures/decor/tuiles_variante.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/props_mk/Stall_Empty.gltf",
     "res://assets/decors/props_mk/Stall_Cart_Empty.gltf"
@@ -227,6 +234,7 @@
    "centrer": true
   },
   "tonneau": {
+   "grain": {"mur": "res://assets/textures/decor/planches_verticales.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/props_mk/Barrel.gltf",
     "res://assets/decors/props_mk/Barrel_Apples.gltf"
@@ -235,6 +243,7 @@
    "centrer": true
   },
   "caisse": {
+   "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/props_mk/Crate_Wooden.gltf",
     "res://assets/decors/props_mk/FarmCrate_Apple.gltf",
@@ -268,6 +277,7 @@
    "centrer": true
   },
   "banc": {
+   "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/props_mk/Bench.gltf"
    ],
@@ -289,6 +299,7 @@
    "centrer": true
   },
   "barriere": {
+   "grain": {"mur": "res://assets/textures/decor/planches_verticales.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/village_mk/Prop_WoodenFence_Single.gltf",
     "res://assets/decors/village_mk/Prop_WoodenFence_Extension1.gltf",
@@ -298,6 +309,7 @@
    "centrer": true
   },
   "palissade": {
+   "grain": {"mur": "res://assets/textures/decor/planches_verticales.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/village/fence_2.glb",
     "res://assets/decors/village/fence_3.glb"
@@ -306,6 +318,7 @@
    "centrer": true
   },
   "moulin": {
+   "grain": {"mur": "res://assets/textures/decor/planches_verticales.jpg", "toit": "res://assets/textures/decor/chaume.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/mill.glb"
    ],
@@ -314,6 +327,7 @@
    "centrer": true
   },
   "maison_souche": {
+   "grain": {"mur": "res://assets/textures/decor/ecorce.jpg", "toit": "res://assets/textures/decor/roseaux.jpg", "force": 0.45},
    "_doc": "Maison bâtie dans une vieille souche (Souchebrune). Modèle Meshy (donnees/meshy.json) ; sans lui, une maison du pack.",
    "fichiers": [
     "res://assets/decors/village/fantasy_house_2.glb",
@@ -347,6 +361,7 @@
    "centrer": true
   },
   "tour_cloche": {
+   "grain": {"mur": "res://assets/textures/decor/pierre_claire.jpg", "toit": "res://assets/textures/decor/ardoise.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/village/bell_tower.glb"
    ],
@@ -355,6 +370,7 @@
    "centrer": true
   },
   "escalier_pierre": {
+   "grain": {"mur": "res://assets/textures/decor/pierre_taille.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/village/stairs.glb"
    ],
@@ -895,6 +911,7 @@
    "gris": 0.4
   },
   "tuyau_empire": {
+   "grain": {"mur": "res://assets/textures/decor/metal_rivete.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/camp/propane_tank.glb"
    ],
@@ -1206,6 +1223,7 @@
    ]
   },
   "enclume": {
+   "grain": {"mur": "res://assets/textures/decor/fer_forge.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/props_mk/Anvil.gltf",
     "res://assets/decors/props_mk/Anvil_Log.gltf"
@@ -1310,6 +1328,7 @@
    "centrer": true
   },
   "grande_table": {
+   "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/props_mk/Table_Large.gltf"
    ],
@@ -1361,6 +1380,7 @@
    "centrer": true
   },
   "chariot": {
+   "grain": {"mur": "res://assets/textures/decor/plancher.jpg", "force": 0.35},
    "fichiers": [
     "res://assets/decors/village_mk/Prop_Wagon.gltf"
    ],
@@ -1368,6 +1388,7 @@
    "centrer": true
   },
   "mur_galerie": {
+   "grain": {"mur": "res://assets/textures/decor/mur_galerie.jpg", "force": 0.45},
    "fichiers": [
     "res://assets/decors/donjon_kk/wall.gltf",
     "res://assets/decors/donjon_kk/wall_cracked.gltf",
@@ -1378,6 +1399,7 @@
    "centrer": true
   },
   "pilier": {
+   "grain": {"mur": "res://assets/textures/decor/pierre_taille.jpg", "force": 0.4},
    "fichiers": [
     "res://assets/decors/donjon_kk/pillar.gltf",
     "res://assets/decors/donjon_kk/column.gltf"
