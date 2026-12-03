@@ -78,6 +78,21 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	return r
 
 
+## Lot 5a (03/12) : accessoire tenu (arme, bouclier) remplacé par son modèle Meshy (donnees/meshy.json ›
+## accessoires, clé = chemin de l'ancien objet). Les « reglages » de l'entrée remplacent ceux de l'apparence
+## (prise, retournement, rotation : le fichier Meshy n'a pas la même orientation que celui du pack).
+## Sans fichier sur la machine, l'accessoire reste celui du pack.
+static func accessoire(acc: Dictionary) -> Dictionary:
+	var m := entree("accessoires", str(acc.get("objet", "")))
+	if m.is_empty():
+		return acc
+	var r := acc.duplicate(true)
+	r["objet"] = str(m.fichier)
+	r["meshy"] = true
+	r.merge(m.get("reglages", {}), true)
+	return r
+
+
 ## Retire les morceaux parasites des fichiers Meshy : la sphère d'aide « Icosphere » livrée avec le squelette,
 ## et le lecteur d'animations du fichier (un seul clip de pose, qui masquerait les animations communes),
 ## sauf pour un modèle « anime » : ses clips sont ceux qu'il joue.

@@ -132,6 +132,27 @@
 		"barriere": {"fichier": "res://assets/meshy/decor/barriere.glb", "reglages": {"hauteur": 1.2}},
 		"barque": {"fichier": "res://assets/meshy/decor/barque.glb", "reglages": {"rotation_y": 90, "hauteur": 0.85, "gris": 0.0}},
 		"banc": {"fichier": "res://assets/meshy/decor/banc.glb", "reglages": {"hauteur": 0.55}},
-		"sacs": {"fichier": "res://assets/meshy/decor/sacs.glb", "reglages": {"hauteur": 0.6}}
+		"sacs": {"fichier": "res://assets/meshy/decor/sacs.glb", "reglages": {"hauteur": 0.6}},
+		"lapin": {"fichier": "res://assets/meshy/decor/lapin.glb", "anime": false},
+		"biche": {"fichier": "res://assets/meshy/decor/biche.glb", "anime": false},
+		"maison": {"fichier": "res://assets/meshy/decor/maison.glb"},
+		"scierie": {"fichier": "res://assets/meshy/decor/scierie.glb"},
+		"poulailler": {"fichier": "res://assets/meshy/decor/poulailler.glb"},
+		"palissade": {"fichier": "res://assets/meshy/decor/palissade.glb"},
+		"escalier_pierre": {"fichier": "res://assets/meshy/decor/escalier_pierre.glb"},
+		"cheminee": {"fichier": "res://assets/meshy/decor/cheminee.glb"},
+		"chariot": {"fichier": "res://assets/meshy/decor/chariot.glb"},
+		"etai": {"fichier": "res://assets/meshy/decor/etai.glb"},
+		"gravats": {"fichier": "res://assets/meshy/decor/gravats.glb"},
+		"pilier": {"fichier": "res://assets/meshy/decor/pilier.glb"}
+	},
+	"accessoires": {
+		"_doc": "Lot 5a (03/12) : armes et bouclier Meshy, réduits à 6 000 faces (Blender, Decimate), à la place de l'objet du pack. Clé : chemin de l'ancien objet (scripts/monde/meshy.gd › accessoire). « reglages » remplace la prise de l'apparence (le fichier Meshy n'a pas la même orientation).",
+		"res://assets/accessoires/kaykit/sword_B.gltf": {"fichier": "res://assets/meshy/armes/epee.glb", "reglages": {"retourner": true}},
+		"res://assets/accessoires/kaykit/axe_A.gltf": {"fichier": "res://assets/meshy/armes/hachette.glb"},
+		"res://assets/accessoires/kaykit/staff_B.gltf": {"fichier": "res://assets/meshy/armes/baton.glb", "reglages": {"retourner": false}},
+		"res://assets/accessoires/kaykit/spear_A.gltf": {"fichier": "res://assets/meshy/armes/lance.glb", "reglages": {"retourner": false}},
+		"res://assets/accessoires/kaykit/bow_A_withString.gltf": {"fichier": "res://assets/meshy/armes/arc.glb"},
+		"res://assets/accessoires/bouclier_rond.glb": {"fichier": "res://assets/meshy/armes/bouclier_rond.glb"}
 	}
 }
