@@ -320,7 +320,8 @@ def assembler(p, c, categorie=None, traduire=False):
     el = ((matiere if isinstance(matiere, dict) else {}).get(c.get("element", ""))
           or (pr.get("elements") or {}).get(c.get("element", ""))
           or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
-              ELEMENTS_EN[c["element"]] + " elemental markings on the body only"))
+              ELEMENTS_EN[c["element"]] + (" colored accents on the outfit only" if c.get("nature") == "humain"
+                                          else " elemental markings on the body only")))
     ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
     parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
     # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
@@ -822,7 +823,8 @@ def faire(t, p):
                 lacet = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)[0]
             cat = "decor" if plan.get("categorie") == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
                                                                     else "creature")
-            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet)
+            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet,
+                                              **modele3d.reglages_finition(plan))
             fait(e, {"glb": glb_jeu, "hd": src, "source": brique, "rapport": rapport.get("apres", {}),
                      "avant": rapport.get("avant", {}).get("triangles"), "lacet": lacet})
         elif e == "sons":

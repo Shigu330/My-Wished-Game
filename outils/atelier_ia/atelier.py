@@ -7,6 +7,10 @@ Ligne de commande (pour jonathan et les sessions Claude ; démarre le serveur en
 n'utilise que la bibliothèque standard de Python, donc n'importe quel python fait l'affaire) :
 
   atelier.py sante | materiel
+  atelier.py actions                                         (chaque action du site, avec sa route d'API et sa commande)
+  atelier.py options                                         (les listes de choix : catégories, natures, étapes, fiche…)
+  atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
+  atelier.py garder <groupe> <id>                            (comparaison : garder ce résultat, les autres sont rejetés)
   atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
   atelier.py projets | atelier.py projet-nouveau "Mon projet"
   atelier.py modeles [--type modele3d]
@@ -16,6 +20,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       squelette : --glb modele.glb --squelette quadrupede [--lacet 90] [--retourner] (sens du modèle en degrés, et
                   demi-tour si l'animal marchait à reculons)
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
+                   [--modele-image qwen_normal] [--modele-3d triposg] [--etapes prompt,image,3d] (moteurs et étapes)
+                   [--triangles 40000] [--texture 2048] (finition : polygones visés et côté des textures en pixels ;
+                   sans eux, le budget de la catégorie ; pour un modele3d : les mêmes options)
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
                    [--dos auto|toujours|jamais] (dos du modèle 3D : repeint s'il jure avec l'avant, toujours, jamais)
                    --reprendre SUJET --etapes 3d --dos-seul --dos toujours|jamais [--sans-suite] (repeindre le dos,
@@ -276,7 +283,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -307,6 +314,20 @@ def cli(argv):
     q_projet = "?" + urlencode({"projet": projet}) if projet else ""
     if cmd in ("sante", "demarrer"):  # « demarrer » : lance l'Atelier en arrière-plan s'il ne tourne pas (fait ci-dessus)
         return sortir(appel("GET", "/api/sante"), lisible)
+    if cmd in ("actions", "options"):  # le catalogue des actions, les listes de choix
+        return sortir(appel("GET", "/api/" + cmd), lisible)
+    if cmd == "appel":  # n'importe quelle route : atelier.py appel POST /api/pause --json "{\"pause\": true}"
+        if len(pos) < 2 or pos[0].upper() not in ("GET", "POST", "PUT", "DELETE"):
+            raise Erreur("appel : il manque la méthode (GET, POST, PUT, DELETE) et le chemin (/api/…)", 2)
+        try:
+            corps = json.loads(o["json"]) if isinstance(o.get("json"), str) else None
+        except ValueError:
+            raise Erreur("appel : --json doit être du JSON", 2)
+        return sortir(appel(pos[0].upper(), pos[1], corps if corps is not None or pos[0].upper() == "GET" else {}), lisible)
+    if cmd == "garder":  # comparaison : garder ce résultat (validé au nom de jonathan s'il l'a écrit : --auteur jonathan)
+        if len(pos) < 2:
+            raise Erreur("garder : il manque le groupe de la comparaison et le numéro de la demande à garder", 2)
+        return sortir(appel("POST", f"/api/comparaisons/{pos[0]}/garder", {"id": pos[1], "auteur": o.get("auteur")}), lisible)
     if cmd == "materiel":
         return sortir(appel("GET", "/api/materiel"), lisible)
     if cmd == "projets":
@@ -327,6 +348,15 @@ def cli(argv):
                 d["params"] = params
             if o.get("reprendre"):
                 d.update(reprendre=o["reprendre"], etapes=[e for e in str(o.get("etapes", "")).split(",") if e])
+            # Moteurs et étapes d'un sujet neuf (ce que le Studio règle) : ils vont dans plan_modifie.
+            pm = {k: o[k] for k in ("modele_image", "modele_3d") if o.get(k)}
+            if o.get("etapes") and not o.get("reprendre"):
+                pm["etapes"] = [e for e in str(o["etapes"]).split(",") if e]
+            if pm:
+                d["plan_modifie"] = pm
+            for k in ("triangles", "texture"):  # polygones visés et taille de texture de la finition
+                if k in o:
+                    d[k] = o[k]
             if o.get("forcer_3d"):  # la 3D part même sur une image de référence refusée par le contrôle
                 d["forcer_3d"] = True
             if o.get("dos"):  # dos du modèle 3D : auto (repeint s'il jure avec l'avant), toujours, jamais
@@ -339,7 +369,7 @@ def cli(argv):
                 d["suite"] = True
         else:
             for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
-                      "categorie", "dos", "lacet"):
+                      "categorie", "dos", "lacet", "triangles", "texture"):
                 if k in o:
                     params[k] = o[k]
             if o.get("retourner"):  # squelette : demi-tour (l'animal marchait à reculons)
@@ -652,7 +682,7 @@ def serveur(navigateur=False, avec_interface=True):
     file.definir_quitter(quitter)
     file.demarrer()
     if navigateur:
-        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/")).start()
+        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/studio")).start()
     threading.Thread(target=veille, daemon=True).start()
     try:
         uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[prise])

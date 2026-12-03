@@ -365,7 +365,7 @@ def _elements(p):
 
     def ajouter(cle, type_, titre, etage, outil, vignette, glb="", actuel="", reference="", anime=False, audio="",
                 extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone="",
-                archive=None, sans_modele="", essais="", date_s=None, refait=False):
+                archive=None, sans_modele="", essais="", date_s=None, refait=False, faites=None):
         v = valid.get(cle) or {}
         if date_s is None:  # date du plus récent de ses fichiers
             date_s = _date_fichiers([chemin_de(glb), vignette, chemin_de(audio), chemin_de(reference),
@@ -390,6 +390,7 @@ def _elements(p):
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
                     "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
                     "archive": archive, "sans_modele": sans_modele, "essais": essais,
+                    "faites": faites,  # sujet complet : ses étapes faites (le Studio les montre en haut de l'aperçu)
                     "vision": vus.get(cle) if type_ != "audio" else None,
                     "vision_resume": vision.resume(vus.get(cle)) if type_ != "audio" else "",
                     "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
@@ -431,7 +432,8 @@ def _elements(p):
                     **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume_sujet(et),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
-                    icone=url(et.get("icone", {}).get("icone", "")), date_s=date_s, refait=refait)
+                    icone=url(et.get("icone", {}).get("icone", "")), date_s=date_s, refait=refait,
+                    faites=[k for k, v in et.items() if v and not (isinstance(v, dict) and v.get("perime"))])
             continue
         if k.startswith("atelier_") or e.get("projet"):
             d = os.path.join(res, "modeles", k)

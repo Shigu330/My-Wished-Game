@@ -116,6 +116,20 @@ Toute génération passe par `atelier.py` ou l'API, avec **sujet + catégorie + 
 - Il ne passe qu'avec `--brut` : l'option est notée dans la demande et dans l'historique, et doit rester exceptionnelle.
 - `--apercu` montre le prompt final (et le négatif) sans rien lancer.
 
+**Fiche du sujet** (surtout pour un humain) : au lieu d'une longue description, on remplit une section par option, et l'Atelier les écrit à leur place dans le prompt (« face: … », « hair: … », « outfit: … »).
+
+```
+python atelier.py demande image --categorie humain --nature humain --element feu --description "Kael, jeune femme, épéiste de feu" ^
+  --age 24 --carrure "athletic and agile build" --visage "expressive bright blue eyes, determined expression" ^
+  --cheveux "long dark chocolate-brown twin tails tied high with small red ribbons" ^
+  --tenue "fitted black leather light armor, dark steel chest plate, knee-high armored black boots" --apercu
+```
+
+- Sections : `--age`, `--carrure`, `--visage`, `--cheveux`, `--tenue`, `--matieres`, `--couleurs`, `--signes` (dans l'API : les mêmes clés dans `criteres`). En anglais de préférence.
+- Un humain est adulte par défaut (bloc `adulte`) ; `--age` le remplace par l'âge exact. Un âge d'enfant retire le bloc.
+- Un humain se génère seul, mains vides, sans arme, sans cape et sans socle. C'est dit en positif dans le prompt (les moteurs rapides ignorent le négatif) et répété dans le négatif pour Qwen normal. Son élément est porté sur la tenue (`elements_humain`), jamais en marques sur le corps.
+- `--apercu` rend aussi `avis` : fiche incomplète, arme ou cape dans la description, planche à plusieurs vues, âge d'enfant, prompt trop long (réglage `prompt_mots_max`, 300 par défaut). Rien n'est bloqué.
+
 Catégories :
 - `creature` (quadrupède), `humain`, `volant`, `nageur`, `rampant` : la pose suit le mouvement. Un Tout-en-un la choisit seul d'après `--mouvement` ; une plante qui bouge prend la pose de son mouvement, pas celle d'un décor ;
 - `elementaire`, `plante` : ce qui n'est pas un animal (être de pierre, de métal, d'énergie, de bois). Un Tout-en-un les choisit seul d'après `--nature elementaire` ou `--nature plante` ; `{pose}` dans leur modèle devient la pose du mouvement (debout pour un bipède). Leurs blocs ne parlent ni de museau, ni de fourrure, ni de griffes, et leurs effets d'élément (`elements_matiere`) ni de poils ni de plumes. Un animal bipède garde `creature`, avec la pose debout ;
@@ -146,6 +160,21 @@ python atelier.py demande modele3d --categorie creature --description "une hermi
 python atelier.py demande modele3d --categorie humain --nature humain --description "une forgeronne naine au tablier de cuir" --details "braided copper hair, clear green eyes, small steel hammer" --attendre
 python atelier.py demande image --categorie icone --description "une potion de soin rouge dans une fiole ronde" --element feu
 ```
+
+### Studio et catalogue des actions
+
+La page d'accueil est le **Studio** (`/studio`) : réglages à gauche (type, description, fiche, moteur, polygones visés, taille de texture, étapes), aperçu au centre (étapes, modèle 3D, mesures, avis), file et historique à droite. L'ancienne interface à onglets reste à l'adresse `/`.
+
+Le Studio ne parle qu'à l'API. Tout ce qu'un bouton fait, une commande le fait aussi :
+
+- `python atelier.py actions` (ou `GET /api/actions`) : chaque action, avec sa route, sa commande et un exemple ;
+- `python atelier.py options` (ou `GET /api/options`) : les listes de choix (catégories, natures, formats, squelettes, étapes, fiche, bornes) ;
+- `python atelier.py appel POST /api/pause --json "{\"pause\": true}"` : n'importe quelle route, telle quelle ;
+- le bouton « Commande équivalente » du Studio écrit la commande et l'appel d'API de ce qui est à l'écran.
+
+Les tests (`tests/test_studio.py`) échouent si une route d'API n'a pas sa ligne dans `web/actions.py`, si sa commande n'existe pas, ou si le Studio appelle une adresse hors de ce catalogue.
+
+Polygones et texture : `--triangles 40000` et `--texture 2048` (ou `triangles` et `texture` dans la demande) remplacent, pour la finition, le budget et la taille de texture de la catégorie. Bornes : 500 à 200 000 triangles ; 512, 1024, 2048 ou 4096 pixels.
 
 ### Ligne de commande
 

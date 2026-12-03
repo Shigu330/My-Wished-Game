@@ -9,4 +9,7 @@ if (-not (EnMarche)) {
     for ($i = 0; $i -lt 90 -and -not (EnMarche); $i++) { Start-Sleep -Milliseconds 700 }
 }
 $firefox = @("$env:ProgramFiles\Mozilla Firefox\firefox.exe", "${env:ProgramFiles(x86)}\Mozilla Firefox\firefox.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($firefox) { Start-Process -FilePath $firefox -ArgumentList '-new-window', $adresse } else { Start-Process $adresse }
+# La page d'accueil est le Studio (réglages à gauche, aperçu au centre, file et historique à droite) ; l'ancienne
+# interface à onglets reste à l'adresse « / ».
+$accueil = $adresse + 'studio'
+if ($firefox) { Start-Process -FilePath $firefox -ArgumentList '-new-window', $accueil } else { Start-Process $accueil }

@@ -48,6 +48,13 @@ async def _corps(req: Request):
 
 
 # ------------------------------------------------------------------ Galerie
+@routeur.get("/studio", response_class=HTMLResponse)
+def page_studio():
+    """Le Studio (jonathan, 03/12) : réglages à gauche, aperçu au centre, file et historique à droite. La page ne
+    parle qu'à l'API : tout ce qu'elle fait, un script ou une session Claude peut le faire (GET /api/actions)."""
+    return _page("studio.html")
+
+
 @routeur.get("/sujets", response_class=HTMLResponse)
 def page_sujets():
     """« Travailler le sujet » sans passer par la Galerie (jonathan, 02/12) : liste des sujets, recherche, projet."""

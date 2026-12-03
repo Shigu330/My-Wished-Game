@@ -3,6 +3,8 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
 
   GET    /api/journal?lignes=300            journal du serveur + derniers travaux en échec
   GET    /api/sante                         l'Atelier répond ; file, carte, simulation (ne compte pas comme activité)
+  GET    /api/actions                       chaque action, avec sa route et sa commande (web/actions.py)
+  GET    /api/options                       les listes de choix (catégories, natures, formats, étapes, fiche, bornes)
   GET    /api/materiel                      carte graphique, mémoire, taux d'occupation de la carte
   GET    /api/projets                       projets (Pacte de Cendre par défaut, Essais libres, …)
   POST   /api/projets                       {nom, description}            -> nouveau projet
@@ -165,12 +167,16 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         raise ValueError(f"{type_} : il faut une description (ou un prompt_brut, ou une image pour la 3D)")
     if type_ == "image" and str(params.get("format") or "carre") not in t_image.FORMATS:
         raise ValueError(f"format inconnu : {params['format']} (formats : {', '.join(t_image.FORMATS)})")
-    if origine != "page" and type_ in ("image", "sol", "modele3d"):
-        if params.get("prompt_brut") and not d.get("brut"):
+    # Hors de la page : toujours assemblé ici. Depuis une page : seulement si elle envoie la catégorie ou les
+    # critères (le Studio) ; les onglets de l'ancienne interface envoient leur prompt déjà assemblé.
+    hors_page = origine != "page"
+    if type_ in ("image", "sol", "modele3d") and (hors_page or d.get("criteres") or d.get("categorie")):
+        if hors_page and params.get("prompt_brut") and not d.get("brut"):
             raise ValueError("prompt brut refusé : envoie la description, la catégorie et les critères (l'Atelier "
                              "assemble le prompt avec ses blocs), ou ajoute \"brut\": true (option --brut) si c'est voulu")
         if params.get("prompt_brut"):
-            params["brut"] = True  # visible dans la file et l'historique
+            if hors_page:
+                params["brut"] = True  # visible dans la file et l'historique
         elif not params.get("image"):
             # Assemblé ici SANS appel réseau (une traduction déjà gardée est reprise). Si le réglage « prompts »
             # demande une traduction, c'est le travail qui la fait (vision.prompt_traduit), pas cette requête.
@@ -195,6 +201,8 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
     for k in ("froid", "bouclable", "ajuster"):
         if isinstance(params.get(k), str):
             params[k] = params[k].lower() in ("1", "true", "oui", "vrai")
+    if type_ == "modele3d":  # polygones visés et taille de texture : refusés ici s'ils sont hors bornes
+        params.update(t_modele3d.reglages_finition(params))
     if params.get("dos") not in (None, ""):  # dos du modèle 3D : auto, toujours ou jamais (refusé ici si autre chose)
         params["dos"] = t_modele3d.mode_dos(params["dos"])
     if params.get("ident") and not re.fullmatch(r"[\w.-]{1,80}", str(params["ident"])):
@@ -249,6 +257,10 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
             plan["dos"] = d["dos"]
         if plan.get("dos") not in (None, ""):
             plan["dos"] = t_modele3d.mode_dos(plan["dos"])
+        for k in ("triangles", "texture"):  # polygones visés et taille de texture (Studio, --param) : vérifiés ici
+            if d.get(k) not in (None, ""):
+                plan[k] = d[k]
+        plan.update(t_modele3d.reglages_finition(plan))
         for cle, genre in (("modele_image", "image"), ("modele_3d", "modele3d"), ("modele_icone", "image"),
                            ("modele_son", "bruitage")):
             plan[cle] = registre.verifier(genre, plan.get(cle), pour_icone=(cle == "modele_icone"))  # modèle inconnu ou indisponible : refusé ici
@@ -366,6 +378,20 @@ def sante():
             "projets": [p["id"] for p in projets.lister()],
             "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
             **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
+
+
+@routeur.get("/actions")
+def api_actions():
+    """Chaque action de l'Atelier, avec sa route et sa commande (web/actions.py)."""
+    from . import actions
+    return actions.ACTIONS
+
+
+@routeur.get("/options")
+def api_options():
+    """Les listes de choix : catégories, natures, formats, squelettes, étapes, fiche du sujet, bornes."""
+    from . import actions
+    return actions.options()
 
 
 @routeur.get("/journal")
