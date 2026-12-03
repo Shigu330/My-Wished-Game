@@ -1202,8 +1202,49 @@ func _materiau_paroi(teinte := 1.0) -> Material:
 	m.uv1_scale = Vector3(0.012, 0.09, 0.012)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_BACK
-	_grain_paroi(m)
+	if not _roche_paroi(m, tex, teinte):
+		_grain_paroi(m)
 	return m
+
+
+## « roche_paroi » de l'étage (donnees/etages.json, 03/12) : la vraie roche en couleur et sa carte de relief, en
+## projection triplanaire du monde, « taille » mètres par carreau ; les strates de bruit passent en détail (grandes
+## variations, plus sombre en bas). Remplace « grain_paroi » quand elle est donnée.
+## {"couleur": chemin, "normale": chemin, "taille": m, "teinte": "#rrggbb" (multiplie la couleur), "relief": 0..2}
+func _roche_paroi(m: StandardMaterial3D, strates: Texture2D, teinte: float) -> bool:
+	var r: Dictionary = Etages.etage(id_etage).get("roche_paroi", {})
+	var chemin := str(r.get("couleur", ""))
+	if chemin == "" or not ResourceLoader.exists(chemin):
+		return false
+	m.albedo_texture = load(chemin)
+	# « clarte » (> 1 permis) : la roche CC0 est sombre en moyenne ; sous la brume, elle doit rester lisible.
+	var c := Color.html(str(r.get("teinte", "#ffffff"))) * teinte * float(r.get("clarte", 1.0))
+	c.a = 1.0
+	m.albedo_color = c
+	var normale := str(r.get("normale", ""))
+	if normale != "" and ResourceLoader.exists(normale):
+		m.normal_enabled = true
+		m.normal_texture = load(normale)
+		m.normal_scale = float(r.get("relief", 1.0))
+	var taille := maxf(float(r.get("taille", 4.0)), 0.1)
+	m.uv1_scale = Vector3.ONE / taille
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	# Strates plus douces que l'ancienne paroi : elles ne font que varier la roche (0,7 à 1,15).
+	var douces := strates.duplicate() as NoiseTexture2D
+	if douces:
+		var rampe := Gradient.new()
+		rampe.set_color(0, Color(0.7, 0.68, 0.66))
+		rampe.set_color(1, Color(1.15, 1.12, 1.08))
+		douces.color_ramp = rampe
+		m.detail_albedo = douces
+	else:
+		m.detail_albedo = strates
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	m.uv2_scale = Vector3(0.012, 0.09, 0.012)
+	return true
 
 
 static var _grains_paroi := {}
