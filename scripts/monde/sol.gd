@@ -17,6 +17,8 @@ const BOUE := "res://assets/textures/decor/boue_feuilles.jpg"
 const Etages := preload("res://scripts/monde/etages.gd")
 ## Nombre de tronçons à relief qu'un étage peut avoir (trous du sol plat, shaders/sol.gdshader).
 const MAX_TROUS := 16
+## Bandes de chemin d'un relief que le sol calcule à chaque point (sol.gdshader › bandes).
+const MAX_BANDES := 32
 
 
 static func _texture(chemin: String) -> Texture2D:
@@ -88,8 +90,94 @@ static func peindre_relief(m: ShaderMaterial, couleur_chemin: Color, reglages :=
 		m.set_shader_parameter("terre_normale", tn)
 
 
-## Trous dans le sol plat de l'étage : les carrés où un relief a son propre sol (sinon le disque
-## plat couvrirait le fond des creux). rects : [Vector4(centre x, centre z, demi-côté, 0)].
+## Chemins d'un relief calculés à chaque point (SUIVI P-229) : les bandes de la zone (« pos », « taille », en
+## coordonnées du tronçon) et le demi-côté du tronçon. Un bout de bande qui touche le bord du tronçon (à 1 m près)
+## le dépasse de 2 m : le chemin va jusqu'au bord sans fondu, et rejoint celui du tronçon voisin. Près du bord, la
+## terre prend la teinte commune de l'étage (etages.json › sol_varie › chemin : « teinte » × « clarte ») ; sans
+## elle, la couleur du chemin du tronçon reste partout.
+static func chemins_relief(m: ShaderMaterial, bandes: Array, demi: float, id_etage := "") -> void:
+	var v := bandes_relief(bandes, demi)
+	if v.size() > MAX_BANDES:
+		push_error("Sol : %d bandes de chemin dans un tronçon, le relief n'en calcule que %d." % [v.size(), MAX_BANDES])
+		v = v.slice(0, MAX_BANDES)
+	m.set_shader_parameter("nb_bandes", v.size())
+	m.set_shader_parameter("bandes", v)
+	m.set_shader_parameter("demi_troncon", demi)
+	m.set_shader_parameter("chemin_bord", couleur_chemin_commune(id_etage, m.get_shader_parameter("chemin_couleur")))
+
+
+## Les bandes [centre x, z ; demi-côtés x, z], les bouts au bord du tronçon prolongés de 2 m au-delà.
+static func bandes_relief(bandes: Array, demi: float) -> PackedVector4Array:
+	var v := PackedVector4Array()
+	for e in bandes:
+		var c: Vector3 = e.pos
+		var h: Vector2 = (e.taille as Vector2) / 2.0
+		var x0 := c.x - h.x
+		var x1 := c.x + h.x
+		var z0 := c.z - h.y
+		var z1 := c.z + h.y
+		if x0 <= -demi + 1.0:
+			x0 = -demi - 2.0
+		if x1 >= demi - 1.0:
+			x1 = demi + 2.0
+		if z0 <= -demi + 1.0:
+			z0 = -demi - 2.0
+		if z1 >= demi - 1.0:
+			z1 = demi + 2.0
+		v.append(Vector4((x0 + x1) / 2.0, (z0 + z1) / 2.0, (x1 - x0) / 2.0, (z1 - z0) / 2.0))
+	return v
+
+
+## La teinte commune des chemins de l'étage (« teinte » × « clarte » de sol_varie › chemin), ou « defaut » sans elle.
+static func couleur_chemin_commune(id_etage: String, defaut) -> Color:
+	var d: Color = defaut if defaut is Color else Color(0.55, 0.47, 0.33)
+	if id_etage == "":
+		return d
+	var r: Dictionary = Etages.etage(id_etage).get("sol_varie", {}).get("chemin", {})
+	if r.is_empty():
+		return d
+	var t := Color.html(str(r.get("teinte", "#6e5638")))
+	var k := clampf(float(r.get("clarte", 1.0)), 0.3, 1.5)
+	return Color(t.r * k, t.g * k, t.b * k, 1.0)
+
+
+## Trous dans le sol plat de l'étage : les rectangles où un relief a son propre sol (sinon le disque
+## plat couvrirait le fond des creux). rects : [Vector4(centre x, centre z, demi-côté x, demi-côté z)], voir trous_reliefs.
+## Les trous du sol plat pour des tronçons à relief : carres = [{centre: Vector2, demi: float}]. Chaque côté garde
+## 30 cm de sol plat (il passe sous le bord du relief, sans fente entre les deux), SAUF un côté collé à un autre
+## tronçon à relief : là, les deux reliefs se touchent et le sol plat ne doit rien laisser entre eux (avant, une
+## bande d'herbe de 60 cm, sans chemin, coupait chaque chemin au raccord de deux tronçons ; SUIVI P-229).
+static func trous_reliefs(carres: Array) -> Array:
+	const BORD := 0.3
+	var rects: Array = []
+	for a in carres:
+		var c: Vector2 = a.centre
+		var h := float(a.demi)
+		var marge := [BORD, BORD, BORD, BORD]  # -x, +x, -z, +z
+		for b in carres:
+			if b == a:
+				continue
+			var cb: Vector2 = b.centre
+			var hb := float(b.demi)
+			# Un voisin couvre tout le côté : collé à lui (à 1 cm près) et au moins aussi long.
+			if absf(cb.y - c.y) <= hb - h + 0.01:
+				if absf((c.x - h) - (cb.x + hb)) < 0.01:
+					marge[0] = 0.0
+				if absf((c.x + h) - (cb.x - hb)) < 0.01:
+					marge[1] = 0.0
+			if absf(cb.x - c.x) <= hb - h + 0.01:
+				if absf((c.y - h) - (cb.y + hb)) < 0.01:
+					marge[2] = 0.0
+				if absf((c.y + h) - (cb.y - hb)) < 0.01:
+					marge[3] = 0.0
+		var x0: float = c.x - h + marge[0]
+		var x1: float = c.x + h - marge[1]
+		var z0: float = c.y - h + marge[2]
+		var z1: float = c.y + h - marge[3]
+		rects.append(Vector4((x0 + x1) / 2.0, (z0 + z1) / 2.0, (x1 - x0) / 2.0, (z1 - z0) / 2.0))
+	return rects
+
+
 static func trouer(m: ShaderMaterial, rects: Array) -> void:
 	if rects.size() > MAX_TROUS:
 		push_error("Sol : %d tronçons à relief dans un étage, le sol plat n'en troue que %d." % [rects.size(), MAX_TROUS])

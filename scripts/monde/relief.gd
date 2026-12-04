@@ -351,7 +351,11 @@ func _maillage(zone: Node3D) -> ArrayMesh:
 	tableaux[Mesh.ARRAY_INDEX] = indices
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
-	m.surface_set_material(0, _materiau(zone, couleur_chemin))
+	var mat := _materiau(zone, couleur_chemin)
+	# Les chemins sont calculés à chaque point du sol (P-229) ; la peinture des sommets (b) reste pour les autres usages.
+	var parent = zone.get("etage_parent")
+	Sol.chemins_relief(mat, bandes, demi, str(parent.get("id_etage")) if parent != null and parent.get("id_etage") != null else "")
+	m.surface_set_material(0, mat)
 	return m
 
 
