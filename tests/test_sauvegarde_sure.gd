@@ -239,7 +239,7 @@ func _initialize() -> void:
 	verifier("S-2 : la sauvegarde du jeu lance l'écriture sur le fil à part",
 		code.contains("\tlancer_ecriture(cible, texte, emplacement, zone, temps_jeu)") and code.contains("WorkerThreadPool.add_task(_boucle_ecriture"))
 	verifier("S-2 : relire un emplacement attend la fin de l'écriture",
-		code.contains("static func _lire_sauvegarde(chemin: String):\n\tattendre_ecritures()"))
+		code.contains("static func _lire_sauvegarde(chemin: String, noter := true):\n\tattendre_ecritures()"))
 	verifier("S-2 : en quittant le jeu, on attend la dernière sauvegarde",
 		FileAccess.get_file_as_string("res://scripts/systeme/outils.gd").contains("func _exit_tree() -> void:\n\tPartie.attendre_ecritures()"))
 

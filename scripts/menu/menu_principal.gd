@@ -313,6 +313,9 @@ func _texte_emplacement(n: int, r: Dictionary) -> String:
 		return "Emplacement %d · vide" % n
 	if r.has("illisible"):
 		return "Emplacement %d · fichier illisible" % n
+	if r.has("plus_recente"):
+		# S-6 : jamais ouverte ici, pour ne pas la réécrire dans l'ancien format.
+		return "Emplacement %d · partie faite avec une version plus récente du jeu (%s) : à ouvrir avec cette version" % [n, str(r.get("version_jeu", "?"))]
 	var t := int(float(r.get("temps_jeu", 0.0)))
 	var equipe: Array = r.get("equipe", [])
 	var noms := ", ".join(equipe.map(func(id): return Partie.nom_heros(str(id))))
@@ -493,7 +496,7 @@ func _afficher_charger() -> void:
 		var b := _bouton(_texte_emplacement(n, r), func(): Partie.continuer(get_tree(), n), l)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.disabled = r.is_empty() or r.has("illisible") or r.get("pacte_rompu", false)
+		b.disabled = r.is_empty() or r.has("illisible") or r.has("plus_recente") or r.get("pacte_rompu", false)
 		if not b.disabled and premier == null:
 			premier = b
 		if not r.is_empty():
@@ -508,7 +511,8 @@ func _afficher_charger() -> void:
 				_afficher_charger())
 	if premier:
 		premier.grab_focus.call_deferred()
-	_texte("[color=#%s]Le jeu sauvegarde tout seul à chaque passage, combat et dialogue important.[/color]" % _hex(Charte.couleur("brume")), 15)
+	# S-8 : dit ce que fait vraiment le jeu (zone_base : en entrant dans un lieu, toutes les 10 s au sol, en quittant).
+	_texte("[color=#%s]Le jeu sauvegarde tout seul : en entrant dans un lieu, toutes les 10 secondes pendant que tu marches, et quand tu quittes.[/color]" % _hex(Charte.couleur("brume")), 15)
 
 
 # --- Registre des Pactes ---
@@ -526,7 +530,7 @@ func _afficher_registre() -> void:
 	var parties := 0
 	for n in range(1, Partie.NB_EMPLACEMENTS + 1):
 		var r := Partie.resume(n)
-		if r.is_empty() or r.has("illisible"):
+		if r.is_empty() or r.has("illisible") or r.has("plus_recente"):
 			continue
 		parties += 1
 		var dr: Dictionary = r.get("drapeaux", {})
