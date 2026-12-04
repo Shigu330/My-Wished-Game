@@ -58,15 +58,10 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 		comp.sceau = str(acteur.get_meta("sceau", ""))
 		if comp.sceau != "" and not Partie.simulation:
 			Partie.ajouter_objet(comp.sceau, -1)
-	# Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris.
-	if comp.type == "degats" and acteur.modificateur("confusion") > 0.0:
-		var chance := float(_regles_statuts().get("confusion_chance", 40))
-		if rng.randf() * 100.0 < chance:
-			var autres := combattants.filter(func(x): return x != acteur and x.vivant() and not x.enfui)
-			if not autres.is_empty():
-				cible = autres[rng.randi_range(0, autres.size() - 1)]
-				_bulle(acteur, "Confus", C_DEBUFF, 0.8)
-				_ecrire("[color=#%s]%s est confus (%d %%) et frappe %s.[/color]" % [C_DEBUFF.to_html(false), acteur.nom, int(chance), cible.nom])
+	# Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris (règle dans le moteur).
+	var conf: Dictionary = moteur.confusion(acteur, comp, cible)
+	cible = conf.cible
+	_jouer_evenements(conf.evenements)
 	if puissance_mult != 1.0:
 		comp = comp.duplicate()
 		comp.puissance = float(comp.get("puissance", 0.0)) * puissance_mult
@@ -96,143 +91,29 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 				_bulle(cible, "Raté", C_GRIS)
 				_animer(cible, "Esquive")
 				_ecrire("%s · [color=#%s]%s[/color] → %s : raté." % [acteur.nom, coul, comp.nom, cible.nom])
-			elif Partie.dieu and cible.camp == "heros" and not r.nourrit:
-				_bulle(cible, "0", C_GRIS)
-				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
-			elif r.nourrit:
-				Sons.jouer("soin")
-				cible.pv = mini(cible.pv_max, cible.pv + res.montant)
-				_bulle(cible, "+%d" % res.montant, C_BUFF)
-				# Nourri : sa prochaine action est renforcée.
-				cible.ajouter_effet({"id": "nourri", "stat": "nourri", "valeur": float(Donnees.valeur("elements", "nourri_elan", {}).get("bonus", 0.15)), "tours": 1}, false)
-				_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
-					acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), res.montant])
-			elif cible.modificateur("invulnerable") > 0.0:
-				_bulle(cible, "Intouchable", C_ALLIE, 1.0)
-				_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (Citadelle)." % [acteur.nom, coul, comp.nom, cible.nom])
 			else:
-				# Citadelle (fusion) : un allié fusionné prend une part du coup à la place de la cible.
-				res.montant = _encaisser(cible, int(res.montant))
-				# Bouclier (Soin béni) : absorbe d'abord.
-				var absorbe := _absorber(cible, int(res.montant))
-				res.montant = int(res.montant) - absorbe
-				if absorbe > 0:
-					_bulle(cible, "Bouclier −%d" % absorbe, C_ALLIE, 1.2)
-				cible.pv = maxi(0, cible.pv - res.montant)
-				# Tenir bon (passif du Rempart) : une fois par combat, il reste à 1 PV.
-				if cible.pv <= 0 and cible.modificateur("egide") > 0.0:
-					cible.pv = 1
-					_bulle(cible, "Égide", C_OR, 1.3)
-				elif cible.pv <= 0 and _serment_tenu(cible):
-					cible.pv = 1
-					_bulle(cible, "Serment tenu", C_OR, 1.3)
-					_ecrire("[color=#%s]Le serment tient %s debout, à 1 PV.[/color]" % [C_OR.to_html(false), cible.nom])
-				elif cible.pv <= 0 and float(cible.speciaux.get("renaissance", 0.0)) > 0.0 and not cible.has_meta("renaissance_prise"):
-					# Forme légendaire (Tanngrisnir, Bennu) : une fois par combat, revient avec une part de ses PV.
-					cible.set_meta("renaissance_prise", true)
-					cible.pv = maxi(1, int(round(cible.pv_max * float(cible.speciaux.renaissance))))
-					_bulle(cible, "Renaît", C_OR, 1.3)
-					_ecrire("[color=#%s]%s renaît avec %d PV ![/color]" % [C_OR.to_html(false), cible.nom, cible.pv])
-				elif cible.pv <= 0 and float(cible.speciaux.get("tenir_bon", 0.0)) > 0.0 and not cible.has_meta("tenir_bon_pris"):
-					cible.pv = 1
-					cible.set_meta("tenir_bon_pris", true)
-					_bulle(cible, "Tient bon", C_OR, 1.3)
-					_ecrire("[color=#%s]%s tient bon, à 1 PV ![/color]" % [C_OR.to_html(false), cible.nom])
-				# Bjarki (ours) : la première fois sous 50 % de ses PV, il entre en furie.
-				if cible.vivant() and float(cible.speciaux.get("furie", 0.0)) > 0.0 and not cible.has_meta("furie_prise") and cible.pv < cible.pv_max * 0.5:
-					cible.set_meta("furie_prise", true)
-					cible.ajouter_effet({"id": "furie", "stat": "attaque", "valeur": 0.3, "tours": 3}, false)
-					cible.ajouter_effet({"id": "furie_egide", "stat": "egide", "valeur": 1, "tours": 2}, false)
-					_bulle(cible, "Furie", C_DEBUFF, 1.3)
-					_ecrire("[color=#%s]%s entre en furie : ATQ +30 %%, et il ne peut plus tomber pendant 2 tours ![/color]" % [C_OR.to_html(false), cible.nom])
-				_apres_coup(acteur, cible, comp, int(res.montant))
-				_gagner_fusion(acteur, float(res.montant) / maxf(1.0, cible.pv_max), "inflige")
-				_gagner_fusion(cible, float(res.montant) / maxf(1.0, cible.pv_max), "subi")
-				var texte := str(res.montant)
-				var col := C_TEXTE
-				if r.mult > 1.0:
-					col = Color(1.0, 0.62, 0.30)
-				elif r.mult < 1.0:
-					col = C_GRIS
-				if res.critique:
-					Sons.jouer("critique")
-				elif comp.get("nature", "physique") == "magique":
-					Sons.jouer_parmi(["el_" + str(comp.get("element", "neutre")), "coup_magique"])
-				else:
-					Sons.jouer_parmi(["arme_" + _famille_arme(acteur), "el_" + str(comp.get("element", "neutre")) if acteur.creature else "", "coup"])
-				if res.critique:
-					texte = "%d !" % res.montant
-					col = C_OR
-					_bulle(cible, "CRITIQUE", C_OR, 0.9)
-				_bulle(cible, texte, col, 0.0, str(comp.get("element", "neutre")))
-				_secouer(cible)
-				EffetsSorts.impact(self, cible, comp, res.critique)
-				_ressenti_coup(res.critique)
-				if res.critique:
-					cible.perdre_moral(5.0)
-				var note := ""
-				if r.mult > 1.0:
-					note = " · efficace ×%s" % _virgule(r.mult)
-				elif r.mult < 1.0:
-					note = " · résisté ×%s" % _virgule(r.mult)
-				if res.critique:
-					note += " · critique"
-				if res.get("pare", false):
-					note += " · gardé ×0,5"
-					Sons.jouer("parade")
-					_bulle(cible, "Garde", C_OR, 0.7)
-				_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
-				for e in comp.get("effets_soi", []):
-					acteur.ajouter_effet(e, true)
-				if res.critique and cible.vivant() and acteur.camp != cible.camp \
-						and float(res.montant) > cible.pv_max * float(Donnees.valeur("blessures", "seuil_pct", 25)) / 100.0:
-					await _blessure_grave(cible)
-				if not cible.vivant():
-					Sons.jouer("ko")
-					_moral_chute(cible)
-					_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
-					var faim := float(acteur.speciaux.get("faim", 0.0))
-					if faim > 0.0 and acteur.camp != cible.camp and acteur.vivant():
-						var gf := int(round(acteur.pv_max * faim))
-						acteur.pv = mini(acteur.pv_max, acteur.pv + gf)
-						_bulle(acteur, "Faim +%d" % gf, C_DEBUFF, 1.2)
-					var souffle := float(acteur.speciaux.get("second_souffle", 0.0))
-					if souffle > 0.0 and acteur.camp != cible.camp:
-						acteur.jauge += souffle
-						_bulle(acteur, "Second souffle", C_BUFF, 1.2)
-					var t := create_tween()
-					if _animer(cible, "Death", false):
-						# La bête s'effondre, puis s'efface.
-						t.tween_interval(1.4)
-						t.tween_property(cible.noeud, "scale", Vector3(0.6, 0.6, 0.6), 0.25)
-					else:
-						t.tween_property(cible.noeud, "scale", Vector3(1.0, 0.05, 1.0), 0.3)
-					t.tween_callback(func(): cible.noeud.visible = false)
+				# Règles du coup dans le moteur (lot 2d) ; l'arène garde le son, les bulles, l'impact et la chute.
+				var coup: Dictionary = moteur.porter_coup(acteur, cible, r, res)
+				_jouer_evenements(coup.evenements)
+				res.montant = int(coup.montant)
+				match str(coup.cas):
+					"dieu":
+						_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (mode dieu)." % [acteur.nom, coul, comp.nom, cible.nom])
+					"nourrit":
+						_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]l'élément le nourrit, +%d PV[/color]." % [
+							acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), res.montant])
+					"intouchable":
+						_ecrire("%s · [color=#%s]%s[/color] → %s : aucun dégât (Citadelle)." % [acteur.nom, coul, comp.nom, cible.nom])
+					_:
+						await _coup_porte(acteur, cible, comp, r, res, coul)
 		"capture":
 			await _elan(acteur, cible)
-			var reussi: bool = rng.randf() * 100.0 < r.touche
+			var reussi: bool = moteur.jet_capture(r)
 			if not reussi and await _proposer_fortune(acteur, "%s n'arrive pas à apprivoiser %s (%d %%)." % [acteur.nom, cible.nom, int(round(r.touche))]):
-				reussi = rng.randf() * 100.0 < r.touche
+				reussi = moteur.jet_capture(r)
 			Sons.jouer("capture" if reussi else "rate")
 			if reussi:
-				cible.enfui = true
-				# Elle connaît toute sa liste jusqu'à son niveau (P-79).
-				var etat := Creature.nouvelle(cible.animal, int(cible.niveau))
-				etat.eveil = cible.eveil
-				etat.traits = cible.traits.duplicate()
-				if cible.variante != "":
-					etat.variante = cible.variante
-				var ou := Partie.capturer(etat)
-				# Légendaire unique : elle est liée pour toute la partie, et reprend sa pierre.
-				if Creature.est_unique(etat):
-					Partie.drapeaux["legendaire_" + str(cible.animal)] = "liee"
-					var obj_ep := str(Creature.animal(cible.animal).get("epreuve", {}).get("objet", ""))
-					if obj_ep != "" and not Partie.simulation:
-						Partie.ajouter_objet(obj_ep, -int(Partie.inventaire.get(obj_ep, 0)))
-				_bulle(cible, "Apprivoisé !", C_OR)
-				_ecrire("[color=#%s]%s apprivoise %s (%d %%). %s[/color]" % [C_OR.to_html(false), acteur.nom, cible.nom, int(round(r.touche)),
-					"Il rejoint les créatures portées." if ou == "portees" else "Les créatures portées sont au complet : il part dans la réserve."])
-				Journal.info("Capture : %s niv. %d." % [cible.animal, cible.niveau])
+				_jouer_evenements(moteur.apprivoiser(acteur, cible, float(r.touche)).evenements)
 				var t := create_tween()
 				t.tween_property(cible.noeud, "scale", Vector3(0.1, 0.1, 0.1), 0.4)
 				t.tween_callback(func(): cible.noeud.visible = false)
@@ -245,7 +126,7 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			EffetsSorts.soutien(self, acteur, cible, comp)
 			if acteur.camp == "heros":
 				_echo_soins += 1
-			# Règles du soin dans le moteur ; la Floraison (réaction d'éléments) reste ici jusqu'au lot 2c.
+			# Règles du soin, Floraison comprise, dans le moteur.
 			var so: Dictionary = moteur.soigner(acteur, cible, r)
 			_suivi_de(acteur).soins += int(so.utile)
 			_jouer_evenements(so.evenements)
@@ -277,6 +158,59 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(ef.textes)])
 	_maj_interface()
 	await _attendre(0.45)
+
+
+## Un coup qui a porté, après les règles du moteur : après-coup, suites, puis ce qu'on voit et entend
+## (son, chiffre, secousse, impact), le journal, la Blessure grave (Fortune possible) et la chute.
+func _coup_porte(acteur, cible, comp: Dictionary, r: Dictionary, res: Dictionary, coul: String) -> void:
+	_apres_coup(acteur, cible, comp, int(res.montant))
+	_jouer_evenements(moteur.suites_coup(acteur, cible, comp, int(res.montant), bool(res.critique)))
+	var texte := str(res.montant)
+	var col := C_TEXTE
+	if r.mult > 1.0:
+		col = Color(1.0, 0.62, 0.30)
+	elif r.mult < 1.0:
+		col = C_GRIS
+	if res.critique:
+		Sons.jouer("critique")
+	elif comp.get("nature", "physique") == "magique":
+		Sons.jouer_parmi(["el_" + str(comp.get("element", "neutre")), "coup_magique"])
+	else:
+		Sons.jouer_parmi(["arme_" + _famille_arme(acteur), "el_" + str(comp.get("element", "neutre")) if acteur.creature else "", "coup"])
+	if res.critique:
+		texte = "%d !" % res.montant
+		col = C_OR
+		_bulle(cible, "CRITIQUE", C_OR, 0.9)
+	_bulle(cible, texte, col, 0.0, str(comp.get("element", "neutre")))
+	_secouer(cible)
+	EffetsSorts.impact(self, cible, comp, res.critique)
+	_ressenti_coup(res.critique)
+	var note := ""
+	if r.mult > 1.0:
+		note = " · efficace ×%s" % _virgule(r.mult)
+	elif r.mult < 1.0:
+		note = " · résisté ×%s" % _virgule(r.mult)
+	if res.critique:
+		note += " · critique"
+	if res.get("pare", false):
+		note += " · gardé ×0,5"
+		Sons.jouer("parade")
+		_bulle(cible, "Garde", C_OR, 0.7)
+	_ecrire("%s · [color=#%s]%s[/color] → %s : [b]%d[/b] dégâts%s." % [acteur.nom, coul, comp.nom, cible.nom, res.montant, note])
+	if moteur.blessure_possible(acteur, cible, int(res.montant), bool(res.critique)):
+		await _blessure_grave(cible)
+	if not cible.vivant():
+		Sons.jouer("ko")
+		_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), cible.nom])
+		_jouer_evenements(moteur.vaincu(acteur, cible))
+		var t := create_tween()
+		if _animer(cible, "Death", false):
+			# La bête s'effondre, puis s'efface.
+			t.tween_interval(1.4)
+			t.tween_property(cible.noeud, "scale", Vector3(0.6, 0.6, 0.6), 0.25)
+		else:
+			t.tween_property(cible.noeud, "scale", Vector3(1.0, 0.05, 1.0), 0.3)
+		t.tween_callback(func(): cible.noeud.visible = false)
 
 
 ## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi.
