@@ -14,6 +14,7 @@ extends PanelContainer
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Controles := preload("res://scripts/systeme/controles.gd")
 const Reperes := preload("res://scripts/interface/reperes.gd")
+const Options := preload("res://scripts/systeme/options.gd")
 
 ## Rayon montré autour du héros dans la petite carte, en mètres.
 const RAYON := 40.0
@@ -116,7 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	var ok := source != null and is_instance_valid(source) and source.get("heros") != null
 	# Interface épurée ou aucune (Options) : la petite carte disparaît, la grande reste sur Tab.
-	var mode_hud := str(load("res://scripts/systeme/options.gd").valeur("hud", "complet"))
+	var mode_hud := str(Options.valeur("hud", "complet"))
 	visible = ok and (grande or mode_hud == "complet")
 	if ok:
 		var nom: String = source.nom_lieu()

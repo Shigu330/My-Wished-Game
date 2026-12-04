@@ -21,6 +21,7 @@ const ARENE := "res://scenes/combat/arene.tscn"
 const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Plateforme := preload("res://scripts/plateforme/plateforme.gd")
 const Etages := preload("res://scripts/monde/etages.gd")
+const Creature := preload("res://scripts/creatures/creature.gd")
 ## Le hameau de Souchebrune : départ d'une nouvelle partie, et refuge après une défaite.
 const REFUGE := "res://scenes/zones/souchebrune.tscn"
 ## Nom affiché de chaque zone (menu Charger).
@@ -298,6 +299,7 @@ static func continuer(arbre: SceneTree, n: int) -> void:
 	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
 	# « Précédemment… » : un court rappel, posé sur la racine pour survivre au changement de scène.
 	if not simulation and arbre.root:
+		# Chargé à l'exécution exprès : precedemment.gd précharge partie.gd (boucle sinon).
 		var Prec = load("res://scripts/interface/precedemment.gd")
 		var lieu := Etages.nom_lieu(zone, position, NOMS_ZONES) if a_une_position else str(NOMS_ZONES.get(zone, ""))
 		arbre.root.add_child.call_deferred(Prec.new(Prec.rappel(lieu)))
@@ -364,6 +366,7 @@ static func appliquer(d: Dictionary) -> void:
 	heros = d.get("heros", {})
 	_traits_anciennes_creatures()
 	# Pièces trouvées en combat : réinscrites dans la table des objets.
+	# Chargé à l'exécution exprès : butin.gd précharge partie.gd (boucle sinon).
 	load("res://scripts/systeme/butin.gd").enregistrer_tous()
 	_migrer_recompenses()
 	if d.has("triche_active"):
@@ -666,7 +669,7 @@ static func ouvre_sceau(element: String) -> String:
 	for id in equipe_active():
 		var c := creature(str(id))
 		if not c.is_empty() and str(c.get("eveil", "")) == element:
-			return load("res://scripts/creatures/creature.gd").nom(c)
+			return Creature.nom(c)
 	return ""
 
 
@@ -710,7 +713,7 @@ static func voir_animal(id: String) -> void:
 	if sc and sc.has_method("nom_lieu"):
 		lieu = str(sc.nom_lieu())
 	elif combat_retour_zone != "":
-		lieu = str(load("res://scripts/monde/etages.gd").nom_lieu(combat_retour_zone, combat_retour_position))
+		lieu = str(Etages.nom_lieu(combat_retour_zone, combat_retour_position))
 	if lieu != "":
 		var l: Array = bestiaire[id].get("lieux", [])
 		if not lieu in l:
@@ -903,7 +906,7 @@ static func _au_repertoire(Cr, c: Dictionary, id: String) -> void:
 
 
 static func _traits_anciennes_creatures() -> void:
-	var Cr = load("res://scripts/creatures/creature.gd")
+	var Cr = Creature
 	var liste: Array = []
 	for id in heros:
 		var c = heros[id].get("creature", {})
