@@ -22,6 +22,7 @@
 		"test_controles": 19,
 		"test_detection": 26,
 		"test_echange_competence": 7,
+		"test_effet_sans_duree": 9,
 		"test_effets_affiches": 27,
 		"test_embrasement": 10,
 		"test_escalier_montee": 1,
