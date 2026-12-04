@@ -93,9 +93,6 @@ func _succes_de_fin(fin: String) -> void:
 func _ready() -> void:
 	Sons.musique("fin")
 	get_tree().paused = false
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	Outils.installer(get_tree())
 	var fin := fin_de_la_tour()
 	Partie.drapeaux["fin_tour"] = fin
