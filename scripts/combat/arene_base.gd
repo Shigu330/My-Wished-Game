@@ -22,8 +22,6 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
-## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
-var COMPETENCES := {}
 
 # Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json), lue au début du combat
 # (audit I-2) : elle suit donc le mode contraste élevé et les mods qui changent la charte.
@@ -70,6 +68,12 @@ var rng: RandomNumberGenerator:
 	set(v):
 		moteur.rng = v
 var graine := 0
+## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md). Les compétences vivent dans le moteur.
+var COMPETENCES: Dictionary:
+	get:
+		return moteur.competences
+	set(v):
+		moteur.competences = v
 ## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
 var historique: Array = []
 
@@ -110,7 +114,7 @@ signal _fortune_choisie(oui: bool)
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := MoteurCombat.JAUGE_TOUR
 ## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
-const ACTIONS_COMMUNES := ["defendre", "passer"]
+const ACTIONS_COMMUNES := MoteurCombat.ACTIONS_COMMUNES
 
 ## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
 var _gardiens_appeles: Array = []
@@ -129,8 +133,8 @@ var _gardiens_appeles: Array = []
 ## jamais plus facile. Le temps se compte en tours d'un combattant de Vitesse 10 (« apres_tours ») : un
 ## gardien rapide joue plus souvent, il lui faut donc plus de tours (Haute-Aile, Vitesse 20 : deux fois plus).
 ## Réglable par gardien : combattants.json › <gardien> › gardien › embrasement.
-const EMBRASEMENT := {"apres_tours": 90, "bonus_par_tour": 0.10}
-const VITESSE_REFERENCE := 10.0
+const EMBRASEMENT := MoteurCombat.EMBRASEMENT
+const VITESSE_REFERENCE := MoteurCombat.VITESSE_REFERENCE
 
 
 # --- Expérience et apprentissage (après une victoire) ---
@@ -235,7 +239,12 @@ var _echo := {}
 var _echo_objets := 0
 var _echo_soins := 0
 var _echo_ko := false
-var _echo_charges := 0
+## Charges de gardien brisées (condition d'Écho) : comptées par le moteur.
+var _echo_charges: int:
+	get:
+		return moteur.charges_brisees
+	set(v):
+		moteur.charges_brisees = v
 var _echo_tours := 0
 ## Défis de Maîtrise (donnees/defis.json) : ce que chaque combattant a fait, par id.
 var _suivi := {}

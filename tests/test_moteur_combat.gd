@@ -2,7 +2,8 @@
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
 ## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
 ## les actions sans jet : soin, relever, passer, effet (lot 2b), ce qui suit un coup avec les réactions d'éléments (lot 2c),
-## et le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d).
+## le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d),
+## et les gardiens : charge, embrasement, repousse, phases, renforts, silence (lot 2e).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -365,6 +366,62 @@ func _initialize() -> void:
 		affame.pv == 70 and affame.jauge == 300.0 and compagne.moral < 100.0 and ev.size() == 2, "%d / %.0f" % [affame.pv, affame.jauge])
 	m = moteur([affame, proie], 5)
 	verifier("Apprivoiser : 100 % réussit toujours, 0 % jamais", m.jet_capture({"touche": 100.0}) and not m.jet_capture({"touche": 0.0}))
+
+	# Lot 2e : les gardiens.
+	var comps_toutes: Dictionary = Donnees.table("competences", "competences")
+	var gard := bete("gard", "ennemis", 10, {"pv_max": 1000, "competences": ["attaque", "coup_lourd"],
+		"gardien": {"charge": {"premier": 2, "tous_les": 3, "element": "feu", "mult": 2.0, "part": 0.1}, "embrasement": {"apres_tours": 2, "bonus_par_tour": 0.1},
+			"phases": [{"nom": "Une", "repousse": 0.05}, {"nom": "Deux", "seuil": 0.5, "competences": ["attaque"], "regles": {"cible_rangee": "avant"}}]}})
+	var heros_g := bete("heros_g", "heros", 10)
+	var arriere_g := bete("arriere_g", "heros", 10, {"rangee": "arriere"})
+	m = moteur([heros_g, arriere_g, gard])
+	m.competences = comps_toutes
+	var prem: Dictionary = m.charge_gardien(gard)
+	var deux: Dictionary = m.charge_gardien(gard)
+	var trois: Dictionary = m.charge_gardien(gard)
+	verifier("Charge du gardien : rien au 1er tour, il charge au 2e (seuil = 10 % des PV, élément affiché), et la charge part au 3e",
+		prem.is_empty() and deux.has("charge") and int(deux.charge.seuil) == 100 and str(deux.charge.element) == "feu"
+		and trois.has("dechaine") and not gard.has_meta("charge"), str([prem, deux.keys(), trois.keys()]))
+	m.charge_gardien(gard)
+	m.charge_gardien(gard)
+	var recharge: Dictionary = m.charge_gardien(gard)
+	var brisee_eau: bool = m.suivre_charge(gard, {"element": "eau"}, 500)
+	var brisee_peu: bool = m.suivre_charge(gard, {"element": "feu"}, 60)
+	var brisee: bool = m.suivre_charge(gard, {"element": "feu"}, 60)
+	verifier("Charge brisée : seuls les dégâts de l'élément affiché comptent, cumulés ; le gardien est sonné, compté pour l'Écho",
+		recharge.has("charge") and not brisee_eau and not brisee_peu and brisee and gard.modificateur("sonne") != 0.0 and m.charges_brisees == 1)
+	verifier("Embrasement : seuil selon la Vitesse (2 tours à VIT 10), puis +10 % d'ATQ et de Magie par tour",
+		m.seuil_embrasement(gard) == 2 and m.embraser(gard).is_empty() and m.embraser(gard).is_empty() and not m.embraser(gard).is_empty()
+		and gard.effets.any(func(e): return str(e.get("id", "")) == "embrasement_attaque") and m.embrase(gard))
+	var gard2 := bete("gard2", "ennemis", 10, {"pv_max": 1000, "gardien": {"phases": [{"nom": "Une", "repousse": 0.05, "regles": {"coupe_repousse": {"alterations": true}}}]}})
+	m = moteur([heros_g, gard2])
+	m.competences = comps_toutes
+	gard2.pv = 500
+	var rep: Dictionary = m.repousse(gard2)
+	gard2.ajouter_effet({"id": "saigne", "stat": "pv_tour", "valeur": -0.02, "tours": 3, "saignement": true}, false)
+	var rep_coupee: Dictionary = m.repousse(gard2)
+	verifier("Repousse : +5 % des PV max (solo), coupée par un saignement", int(rep.gain) == 50 and gard2.pv == 550
+		and str(rep_coupee.coupee) == "il saigne", str([rep, rep_coupee]))
+	m = moteur([heros_g, arriere_g, gard])
+	m.competences = comps_toutes
+	gard.phase = 0
+	gard.pv = 400
+	var franchies: Array = m.phases_franchies()
+	var opts: Array = m.filtrer_cibles_regles(gard, [{"id": "attaque", "cible": heros_g}, {"id": "attaque", "cible": arriere_g}])
+	verifier("Phase franchie sous son seuil : nouvelles compétences, règle « rangée avant seule »", franchies.size() == 1 and gard.phase == 1
+		and gard.competences == ["attaque"] and opts.size() == 1 and opts[0].cible == heros_g)
+	var renforts: Array = m.ajouter_renforts(gard, [{"id": "r1", "nom": "Racine", "pv_max": 30}, {"id": "r2", "nom": "Racine", "pv_max": 30}])
+	verifier("Renforts : ajoutés au combat dans le camp du gardien, rangée avant, nommés A et B", renforts.size() == 2
+		and m.combattants.has(renforts[1]) and renforts[0].camp == "ennemis" and renforts[0].invocation and renforts[1].nom == "Racine B")
+	var muet := bete("muet", "heros", 10)
+	muet.ajouter_effet({"id": "silence", "stat": "silence", "valeur": 1.0, "tours": 2}, false)
+	var sort_magique := ""
+	for id in comps_toutes:
+		if comps_toutes[id].get("type", "") == "degats" and comps_toutes[id].get("nature", "") == "magique":
+			sort_magique = str(id)
+			break
+	verifier("Silence : bloque un sort magique, jamais l'Attaque ni Défendre", m.silence_bloque(muet, sort_magique)
+		and not m.silence_bloque(muet, "attaque") and not m.silence_bloque(muet, "defendre"), sort_magique)
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)

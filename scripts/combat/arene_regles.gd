@@ -11,7 +11,7 @@ extends "res://scripts/combat/arene_gardiens.gd"
 
 ## Joue à l'écran les événements rendus par le moteur de combat (journal, bulles, chute).
 func _jouer_evenements(ev: Array) -> void:
-	var teintes := {"or": C_OR, "buff": C_BUFF, "debuff": C_DEBUFF, "gris": C_GRIS, "texte": C_TEXTE, "allie": C_ALLIE, "fusion": C_FUSION, "moral": C_MORAL, "reaction": Color(1.0, 0.85, 0.45)}
+	var teintes := {"or": C_OR, "buff": C_BUFF, "debuff": C_DEBUFF, "gris": C_GRIS, "texte": C_TEXTE, "allie": C_ALLIE, "fusion": C_FUSION, "moral": C_MORAL, "reaction": Color(1.0, 0.85, 0.45), "feu": Elements.couleur("feu")}
 	for e in ev:
 		var c = e.get("c")
 		match str(e.quoi):

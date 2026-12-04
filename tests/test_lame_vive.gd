@@ -51,8 +51,11 @@ func _initialize() -> void:
 	var lc: Dictionary = D.entree("competences", "competences", "lame_chargee")
 	verifier("Lame chargée (élément du héros) : feu pour Kael", str(F.pour_lanceur(c2, "lame_chargee", lc).get("element", "")) == "feu")
 	# Combat et menu Équipe utilisent la même règle.
+	# Depuis C-1 lot 2e, la règle vit dans le moteur de combat ; l'arène l'appelle (_comp_de → moteur.comp_de).
+	var moteur_src := FileAccess.get_file_as_string("res://scripts/combat/moteur_combat.gd")
 	var arene := FileAccess.get_file_as_string("res://scripts/combat/arene_gardiens.gd")
-	verifier("En combat, la compétence passe par FicheCompetence.pour_lanceur", arene.contains("FicheCompetence.pour_lanceur(acteur, id, COMPETENCES[id])"))
+	verifier("En combat, la compétence passe par FicheCompetence.pour_lanceur", moteur_src.contains("FicheCompetence.pour_lanceur(acteur, id, competences[id])")
+		and arene.contains("return moteur.comp_de(acteur, id)"))
 	var menu: String = load("res://scripts/menu/menu_equipe.gd").source_complete()  # toutes les couches (découpage P-47)
 	verifier("Menu Équipe : la liste passe par FicheCompetence.pour_lanceur", menu.contains("FicheCompetence.pour_lanceur(_c[_sel].c, cid, brute)"))
 	var M = load("res://scripts/menu/menu_equipe.gd").new()
