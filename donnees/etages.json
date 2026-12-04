@@ -2,7 +2,7 @@
 	"_doc": "Étages de la tour. « grain_paroi » (facultatif) : la matière de la roche des parois, avec « texture » (une image de assets/textures/decor), « force » (0 à 1) et « taille » (côté d'une répétition, en mètres).« grain » (facultatif) : textures du sol de l'étage, à la place de l'herbe et des feuilles (la couleur de chaque zone reste la moyenne, la texture y ajoute ses nuances de couleur ; clés « herbe_normale », « feuilles_normale », « force_couleur », « force_relief », voir scripts/monde/sol.gd). « roche_paroi » (facultatif, remplace grain_paroi) : la roche des parois en couleur, avec « couleur », « normale », « taille », « teinte », « clarte », « relief » (scripts/monde/etage.gd › _roche_paroi). Chaque étage est une seule carte, sans écran de chargement : ses tronçons sont chargés autour du héros pendant qu'il marche, puis retirés quand il s'éloigne. Un tronçon est une zone (scène) posée à une « origine » dans le monde de l'étage ; « taille » = côtés du terrain carré en mètres (même valeur que taille_terrain dans son script). Le nord est vers -Z. Deux tronçons voisins se touchent par un bord ; un passage d'une zone vers une zone voisine du même étage devient une ouverture dans ce bord. Un mod peut ajouter un tronçon ou en déplacer un. « voute » (facultatif) : le plafond de roche de l'étage, avec son oculus de cristal et ce qui pend de la voûte (scripts/monde/voute.gd : hauteur_bord, hauteur_sommet, oculus, suspendus « racines », « stalactites » ou « aucun », nb_suspendus, cristal, nb_cristaux) ; sans elle, le ciel de cristal reste ouvert.",
 	"etages": {
 		"etage_1": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/paroi_roche.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/paroi_roche.jpg", "force": 0.45, "taille": 6.0},
 			"roche_paroi": {"couleur": "res://assets/textures/decor/paroi_roche_couleur.jpg", "normale": "res://assets/textures/decor/paroi_roche_normale.jpg", "taille": 6.0, "teinte": "#e2d6c4", "clarte": 1.7, "relief": 1.2},
 			"nom": "Étage 1 · Les Racines",
 			"scene": "res://scenes/etages/etage_1.tscn",
@@ -148,7 +148,7 @@
 			"_doc_sol": "Chaque tronçon donne la couleur de son sol (« sol ») et sa part de tapis de feuilles (« feuilles », 0..1) : le sol de l'étage est continu, les couleurs se fondent près des bords."
 		},
 		"etage_2": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/pierre_moussue.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/pierre_moussue.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 2 · Les Bassins",
 			"scene": "res://scenes/etages/etage_2.tscn",
 			"grain": {"herbe": "res://assets/textures/sol/vase.jpg", "feuilles": "res://assets/textures/sol/galets.jpg"},
@@ -169,7 +169,7 @@
 			"paroi": 140
 		},
 		"etage_3": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/falaise.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/falaise.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 3 · La Fracture",
 			"scene": "res://scenes/etages/etage_3.tscn",
 			"grain": {"herbe": "res://assets/textures/sol/roche.jpg", "feuilles": "res://assets/textures/sol/eboulis.jpg"},
@@ -190,7 +190,7 @@
 			"paroi": 140
 		},
 		"etage_4": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/roche_volcanique.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/roche_volcanique.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 4 · Les Fournaises",
 			"scene": "res://scenes/etages/etage_4.tscn",
 			"grain": {"herbe": "res://assets/textures/sol/scories.jpg", "feuilles": "res://assets/textures/sol/cendre_noire.jpg"},
@@ -211,7 +211,7 @@
 			"paroi": 140
 		},
 		"etage_5": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/paroi_sombre.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/paroi_sombre.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 5 · Les Hauts-Vents",
 			"scene": "res://scenes/etages/etage_5.tscn",
 			"grain": {"herbe": "res://assets/textures/sol/roche_claire.jpg", "feuilles": "res://assets/textures/sol/herbe_seche.jpg"},
@@ -232,7 +232,7 @@
 			"paroi": 140
 		},
 		"etage_6": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/metal_rivete.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/metal_rivete.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 6 · Le Ciel captif",
 			"scene": "res://scenes/etages/etage_6.tscn",
 			"grain": {"herbe": "res://assets/textures/sol/metal_rouille.jpg", "feuilles": "res://assets/textures/sol/beton_use.jpg"},
@@ -253,7 +253,7 @@
 			"paroi": 140
 		},
 		"etage_7": {
-			"grain_paroi": {"texture": "res://assets/textures/decor/pierre_claire.jpg", "force": 0.45, "taille": 8.0},
+			"grain_paroi": {"texture": "res://assets/textures/decor/pierre_claire.jpg", "force": 0.45, "taille": 6.0},
 			"nom": "Étage 7 · Le Faîte",
 			"scene": "res://scenes/etages/etage_7.tscn",
 			"musique": "etage_7",
