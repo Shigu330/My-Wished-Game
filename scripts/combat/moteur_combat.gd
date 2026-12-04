@@ -11,6 +11,9 @@ extends RefCounted
 ## Lot 2d : le coup lui-même (confusion, dégâts portés, survies à 1 PV, furie, suites, vaincu) et l'apprivoisement.
 ## Les jets que la Fortune peut relancer restent tirés par l'arène, qui demande le choix au joueur.
 ## Lot 2e : les gardiens (charge annoncée, embrasement, règles et phases, repousse, renforts) et la repousse de la Flore.
+## Lot 2f : l'IA des combattants joués par le jeu (actions possibles, choix, hasard, possession).
+## Lot 3 : un combat entier joué sans écran (action, tour, boucle), Fortune, Blessure grave et objets compris :
+## c'est ce que joue le simulateur, sans arène. L'arène garde son propre déroulé, qui affiche et attend le joueur.
 ## Un événement : {"quoi": "journal" | "bulle" | "bulle_effet" | "tombe" | "cache" | "secouer" | "son" | "info",
 ## "c": combattant, "texte": …, "teinte": …}. « tombe » : vaincu (son, journal, disparition) ; « cache » : disparaît
 ## sans rien dire ; « son » : {"nom"} ; « info » : une ligne pour le fichier journal du jeu.
@@ -48,6 +51,12 @@ var rng := RandomNumberGenerator.new()
 var competences := {}
 ## Charges de gardien brisées dans ce combat (condition d'Écho).
 var charges_brisees := 0
+## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
+var fortune := {}
+## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
+var historique: Array = []
+## Composition du combat (composition.gd), pour les fiches des renforts quand le moteur joue seul.
+var composition = null
 
 
 # --- Mise en place ---
@@ -1346,3 +1355,392 @@ func suivre_charge(cible, comp: Dictionary, montant: int) -> bool:
 	cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
 	charges_brisees += 1
 	return true
+
+
+# --- IA des combattants joués par le jeu (lot 2f) ---
+
+## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}].
+func options_ia(c) -> Array:
+	var options: Array = []
+	for id in c.competences:
+		if not competences.has(id) or silence_bloque(c, id) or id in ["passer", "apprivoiser"]:
+			continue
+		var comp: Dictionary = comp_de(c, str(id))
+		if comp.get("type", "") == "capture":
+			continue
+		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+		var cibles := [c] if comp.cible == "soi" else cibles_valides(c, comp, camp)
+		for x in cibles:
+			var zone: Array = []
+			if comp.get("zone", false):
+				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
+				if comp.has("zone_rangee"):
+					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
+			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
+	return options
+
+
+## Choix de l'IA pour ce tour (profil de donnees/ia.json, règles de cibles du gardien, première action d'une phase).
+## Renvoie {id, cible, …} ou {} : l'arène joue alors au hasard (choix_aleatoire).
+func choisir_ia(c) -> Dictionary:
+	var options := options_ia(c)
+	if not c.gardien.is_empty():
+		options = filtrer_cibles_regles(c, options)
+	var choix := IA.choisir(c, options, rng)
+	# P-149 : « premiere_action » d'une phase (le brame de l'Aînée, annoncé par le texte de phase) : jouée à son
+	# premier tour de la phase, sur la meilleure cible ; ensuite l'IA choisit seule.
+	if not c.gardien.is_empty() and c.has_meta("action_entree"):
+		var id_e := str(c.get_meta("action_entree"))
+		c.remove_meta("action_entree")
+		var forcees := options.filter(func(o): return str(o.id) == id_e)
+		if not forcees.is_empty():
+			choix = forcees[0]
+	return choix
+
+
+## Compétence et cible au hasard (possession, confusion, secours) ; évite de nourrir une cible si une autre est possible.
+## Renvoie {id, cible} ou {} s'il n'y a aucune cible.
+func choix_aleatoire(c) -> Dictionary:
+	var possibles: Array = c.competences.filter(func(x): return not silence_bloque(c, x))
+	if possibles.is_empty():
+		possibles = ["attaque"] if competences.has("attaque") else c.competences
+	var id: String = possibles[rng.randi_range(0, possibles.size() - 1)]
+	var comp: Dictionary = competences[id]
+	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+	var cibles := cibles_valides(c, comp, camp)
+	if comp.cible == "soi":
+		cibles = [c]
+	if cibles.is_empty():
+		return {}
+	if comp.type == "degats":
+		var utiles := cibles.filter(func(x): return not Regles.prevoir(c, x, comp).nourrit)
+		if not utiles.is_empty():
+			cibles = utiles
+	return {"id": id, "cible": cibles[rng.randi_range(0, cibles.size() - 1)]}
+
+
+## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour. Renvoie {possede, evenements}.
+func possession(c) -> Dictionary:
+	var chance := float(c.speciaux.get("possede", 0.0))
+	if chance <= 0.0 or rng.randf() * 100.0 >= chance:
+		return {"possede": false, "evenements": []}
+	return {"possede": true, "evenements": [{"quoi": "bulle", "c": c, "texte": "Possédé", "teinte": "debuff", "hauteur": 0.8},
+		{"quoi": "journal", "c": c, "teinte": "debuff", "texte": "%s est possédé (%d %%) et agit seul ce tour." % [c.nom, int(chance)]}]}
+
+
+# --- Combat joué sans écran (lot 3) ---
+
+## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi.
+func proprio_fortune(c) -> String:
+	if c.camp != "heros":
+		return ""
+	return str(c.maitre) if c.creature else str(c.id)
+
+
+## Points de Fortune au début du combat : 1 par héros, 0 avec la contrainte « Fortune éteinte ».
+func preparer_fortune() -> void:
+	for c in combattants:
+		if c.camp == "heros" and not c.creature:
+			fortune[str(c.id)] = 0 if Partie.contrainte("fortune_eteinte") else 1
+
+
+## Fortune jouée sans écran (simulation) : le point est toujours dépensé s'il en reste. Renvoie true si on relance.
+func fortune_auto(c) -> bool:
+	var h := proprio_fortune(c)
+	if h == "" or int(fortune.get(h, 0)) <= 0:
+		return false
+	fortune[h] = int(fortune[h]) - 1
+	return true
+
+
+## Blessure grave : tirage d'une blessure (donnees/blessures.json), chacune avec la même chance. "" si aucune.
+func tirer_blessure() -> String:
+	var table := Donnees.table("blessures", "blessures")
+	if table.is_empty():
+		return ""
+	var ids: Array = table.keys()
+	return str(ids[rng.randi() % ids.size()])
+
+
+## Pose la Blessure grave tirée : ses effets (qui restent après le combat) et −10 de Moral.
+## Renvoie {nom, desc, pct, evenements}.
+func appliquer_blessure(cible, id: String) -> Dictionary:
+	var table := Donnees.table("blessures", "blessures")
+	var b: Dictionary = table.get(id, {})
+	var k := 0
+	for e in b.get("effets", []):
+		var eff: Dictionary = (e as Dictionary).duplicate()
+		eff["id"] = "blessure_%s_%d" % [id, k]
+		eff["blessure"] = id
+		cible.ajouter_effet(eff, cible == actif)
+		k += 1
+	cible.perdre_moral(10.0)
+	return {"nom": str(b.get("nom", id)), "desc": str(b.get("desc", "")), "pct": 100.0 / maxf(1.0, table.size()),
+		"evenements": [{"quoi": "son", "nom": "critique"}, {"quoi": "bulle", "c": cible, "texte": str(b.get("nom", id)), "teinte": "debuff", "hauteur": 1.6}]}
+
+
+## Effet d'un objet utilisé en combat (donnees/objets.json › effet) : soin, Moral, bandage, purge, calme, toniques,
+## Phénix, bombe d'élément. Le sac (Partie) reste à l'arène. Renvoie {textes, evenements}.
+func effet_objet(acteur, effet: Dictionary, cible) -> Dictionary:
+	var textes: PackedStringArray = []
+	var ev: Array = []
+	var mult := 1.0 + float(acteur.speciaux.get("objets_mult", 0.0))
+	if effet.has("soin_pct"):
+		var soin := soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * mult)
+		cible.pv = mini(cible.pv_max, cible.pv + soin)
+		ev.append({"quoi": "bulle", "c": cible, "texte": "+%d" % soin, "teinte": "buff"})
+		textes.append("+%d PV" % soin)
+	if effet.has("moral"):
+		cible.gagner_moral(float(effet.moral))
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Moral +%d" % int(effet.moral), "teinte": "moral", "hauteur": 0.6})
+		textes.append("Moral +%d" % int(effet.moral))
+	if effet.get("bandage", false):
+		var bl: Array = cible.blessures()
+		if bl.is_empty():
+			textes.append("aucune blessure grave à panser")
+		else:
+			var dern: String = str(bl[-1])
+			cible.effets = cible.effets.filter(func(e): return str(e.get("blessure", "")) != dern)
+			ev.append({"quoi": "bulle", "c": cible, "texte": "Pansé", "teinte": "buff", "hauteur": 0.95})
+			textes.append("%s pansée" % Donnees.entree("blessures", "blessures", dern).get("nom", dern))
+	if effet.get("purge", false):
+		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Purgé", "teinte": "buff", "hauteur": 0.95})
+		textes.append("effets négatifs retirés")
+	# Sel de courage : sort de la Panique (Moral remonté au seuil d'Ébranlé au moins).
+	if effet.get("calme", false) and cible.etat_moral() == "panique":
+		cible.moral = maxf(cible.moral, 25.0)
+		textes.append("sort de la Panique")
+	# Toniques : bonus de stat pendant quelques tours.
+	for e in effet.get("effets", []):
+		cible.ajouter_effet(e, cible == acteur)
+		ev.append({"quoi": "bulle_effet", "c": cible, "effet": e, "teinte": "buff", "hauteur": 1.1})
+		textes.append(Combattant.texte_effet(e))
+	# Phénix de cendre : ranime un allié à terre.
+	if effet.has("ranime_pct"):
+		cible.pv = maxi(1, int(round(cible.pv_max * float(effet.ranime_pct) / 100.0)))
+		cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
+		cible.moral = maxf(cible.moral, 50.0)
+		cible.jauge = 0.0
+		ev.append({"quoi": "releve", "c": cible})
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Ranimé", "teinte": "buff", "hauteur": 0.95})
+		textes.append("ranimé à %d PV" % cible.pv)
+	# Bombe d'élément : dégâts fixes sur la rangée de la cible, sans DÉF ni RÉS, multiplicateur de la Boussole.
+	if effet.has("bombe"):
+		var bo: Dictionary = effet.bombe
+		var el := str(bo.get("element", "neutre"))
+		ev.append({"quoi": "son", "nom": "impact"})
+		for x in combattants.filter(func(y): return y.camp == cible.camp and y.vivant() and y.rangee == cible.rangee):
+			var m := Elements.multiplicateur(el, x.elements)
+			var d := int(round(float(bo.get("degats", 0)) * absf(m) * mult))
+			if m < 0.0:
+				var g := soin_recu(x, float(d) * Regles.PART_NOURRIT)
+				x.pv = mini(x.pv_max, x.pv + g)
+				ev.append({"quoi": "bulle", "c": x, "texte": "+%d" % g, "teinte": "buff"})
+				textes.append("%s nourri +%d" % [x.nom, g])
+				continue
+			x.pv = maxi(0, x.pv - d)
+			ev.append({"quoi": "bulle", "c": x, "texte": str(d), "teinte": "debuff"})
+			ev.append({"quoi": "secouer", "c": x})
+			textes.append("%s −%d (×%s)" % [x.nom, d, str(snappedf(m, 0.01)).replace(".", ",")])
+			if not x.vivant():
+				moral_chute(x)
+				ev.append({"quoi": "son", "nom": "ko"})
+				ev.append({"quoi": "cache", "c": x})
+	return {"textes": textes, "evenements": ev}
+
+
+## Une compétence jouée sans écran, comme _executer dans l'arène : confusion, protection, jet (Fortune automatique),
+## coup, après-coup, suites, Blessure grave, chute ; soin, relever, passer, effet. (Dérober et l'alignement ne
+## jouent pas en simulation ; l'apprivoisement non plus : le simulateur ne capture pas.)
+func executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "écho") -> void:
+	var comp: Dictionary = comp_de(acteur, id)
+	cible = confusion(acteur, comp, cible).cible
+	if puissance_mult != 1.0:
+		comp = comp.duplicate()
+		comp.puissance = float(comp.get("puissance", 0.0)) * puissance_mult
+		comp.nom = "%s (%s)" % [comp.nom, suffixe]
+	if comp.type == "degats" and acteur.camp != cible.camp:
+		var p = protecteur(cible)
+		if p != null:
+			cible = p
+	var r := Regles.prevoir(acteur, cible, comp)
+	match comp.type:
+		"degats":
+			var res := Regles.resoudre(r, rng)
+			if not res.touche and not r.nourrit:
+				if fortune_auto(acteur):
+					res = Regles.resoudre(r, rng)
+			elif res.critique and acteur.camp != cible.camp:
+				if fortune_auto(cible):
+					res = Regles.resoudre(r, rng)
+			if not res.touche:
+				return
+			var coup: Dictionary = porter_coup(acteur, cible, r, res)
+			if str(coup.cas) != "coup":
+				return
+			var montant := int(coup.montant)
+			if montant > 0:
+				suivre_charge(cible, comp, montant)
+				apres_coup_a(acteur, cible, comp, montant)
+				apres_coup_b(acteur, cible, comp, montant)
+			suites_coup(acteur, cible, comp, montant, bool(res.critique))
+			if blessure_possible(acteur, cible, montant, bool(res.critique)):
+				var bid := tirer_blessure()
+				if bid != "" and fortune_auto(cible):
+					bid = tirer_blessure()
+				if bid != "":
+					appliquer_blessure(cible, bid)
+			if not cible.vivant():
+				vaincu(acteur, cible)
+		"soin":
+			soigner(acteur, cible, r)
+			floraison_alliee(acteur, cible, comp)
+			soin_suite(acteur, cible, comp, r)
+		"relever":
+			relever(cible, comp)
+		"passer":
+			passer(acteur, comp)
+		"effet":
+			appliquer_effet(acteur, cible, comp)
+
+
+## Compétence lourde : le prochain tour du lanceur arrive plus tard (jauge −300, moitié avec Fil de cristal).
+func lourde(acteur, comp: Dictionary) -> void:
+	if comp.get("lourde", false) and acteur.vivant():
+		acteur.jauge -= 300.0 * (1.0 - clampf(float(acteur.speciaux.get("lourde_reduite", 0.0)), 0.0, 1.0))
+
+
+## Une action validée {acteur, competence, cible} (index dans combattants), jouée sans écran : objet, zone,
+## Double frappe, Écho, compétence lourde. (Relais et appel d'un gardien : seulement dans l'arène.)
+func executer_action(action: Dictionary) -> void:
+	historique.append(action)
+	var acteur = combattants[action.acteur]
+	var id := String(action.competence)
+	if id.begins_with("objet_"):
+		var id_objet := id.trim_prefix("objet_")
+		Partie.ajouter_objet(id_objet, -1)
+		effet_objet(acteur, Donnees.entree("objets", "objets", id_objet).get("effet", {}), combattants[action.cible])
+		return
+	var comp: Dictionary = competences.get(id, {})
+	if comp.get("zone", false):
+		var cible0 = combattants[action.cible]
+		var toutes := combattants.filter(func(x): return x.camp == cible0.camp and x.vivant())
+		if comp.has("zone_rangee"):
+			var rang := toutes.filter(func(x): return x.rangee == str(comp.zone_rangee))
+			if not rang.is_empty():
+				toutes = rang
+		toutes.erase(cible0)
+		toutes.push_front(cible0)
+		for x in toutes:
+			if x.vivant():
+				executer(acteur, id, x)
+		lourde(acteur, comp)
+		return
+	var cible = combattants[action.cible]
+	executer(acteur, id, cible)
+	# Double frappe (passif de la Lame) : l'attaque de base frappe parfois deux fois.
+	var df := float(acteur.speciaux.get("double_frappe", 0.0))
+	if df > 0.0 and id == "attaque" and cible.vivant() and acteur.vivant() and rng.randf() < df:
+		executer(acteur, "attaque", cible)
+	# Écho (passif de l'Évocateur) : un sort à cible unique se relance parfois, à 50 % de puissance.
+	var echo := float(acteur.speciaux.get("echo", 0.0))
+	if echo > 0.0 and comp.get("type", "") == "degats" and comp.get("nature", "") == "magique" and cible.vivant() and acteur.vivant() \
+			and rng.randf() < echo:
+		executer(acteur, id, cible, 0.5)
+	lourde(acteur, comp)
+
+
+## Renforts joués sans écran : fiches par la composition du combat, puis ajoutés au moteur.
+func invoquer(source, ids: Array) -> Array:
+	if composition == null or ids.is_empty():
+		return []
+	return ajouter_renforts(source, composition.fiches(ids))
+
+
+## Tour d'un combattant joué par le jeu, sans écran : charge du gardien, IA, ou hasard (héros confus ou possédé).
+func tour_ia(c) -> void:
+	if c.camp == "heros" and not c.allie:
+		var ha := choix_aleatoire(c)
+		if not ha.is_empty():
+			executer_action({"acteur": combattants.find(c), "competence": str(ha.id), "cible": combattants.find(ha.cible)})
+		return
+	if not c.gardien.is_empty():
+		var ch: Dictionary = charge_gardien(c)
+		if ch.has("dechaine"):
+			historique.append({"acteur": combattants.find(c), "competence": str(ch.dechaine.id), "cible": -1, "charge": true})
+			var camp := "ennemis" if c.camp == "heros" else "heros"
+			for x in combattants.filter(func(y): return y.camp == camp and y.vivant()):
+				if x.vivant() and c.vivant():
+					executer(c, str(ch.dechaine.id), x, float(ch.dechaine.mult), "chargé")
+			return
+		if ch.has("charge"):
+			return
+	var choix := choisir_ia(c)
+	if choix.is_empty():
+		choix = choix_aleatoire(c)
+		if choix.is_empty():
+			return
+	executer_action({"acteur": combattants.find(c), "competence": str(choix.id), "cible": combattants.find(choix.cible)})
+
+
+## Moral au début du tour, sans écran : sous-nombre, puis Panique (vraie chance, Fortune automatique).
+## Renvoie false si le combattant ne joue pas ce tour (une bête sauvage paniquée s'enfuit).
+func moral_debut_tour(c) -> bool:
+	sous_nombre(c)
+	if c.etat_moral() != "panique":
+		return true
+	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
+		return true
+	if fortune_auto(c) and rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
+		return true
+	if c.sauvage:
+		c.enfui = true
+	return false
+
+
+## Un combat entier joué sans écran, comme la boucle de l'arène. choix_heros(c) -> {competence, cible} (index) pour
+## les héros et créatures du joueur ; {} = tour au hasard. S'arrête à l'issue ou après max_actions actions.
+## Renvoie "victoire", "defaite" ou "" (trop long : compté comme une défaite par le simulateur).
+func jouer(choix_heros: Callable, groupe_boss_ := false, max_actions := 600) -> String:
+	for g in debut_gardiens():
+		if not (g.renforts as Array).is_empty():
+			invoquer(g.c, g.renforts)
+	groupe_boss = groupe_boss_
+	preparer(false)
+	preparer_fortune()
+	while issue() == "" and historique.size() <= max_actions:
+		var c = prochain()
+		if c == null:
+			break
+		c.debut_tour()
+		effets_debut(c)
+		if not c.vivant():
+			for id in fusions_finies():
+				fin_fusion(str(id))
+			continue
+		gagner_fusion(c, 1.0, "par_tour")
+		actif = c
+		if not c.gardien.is_empty():
+			embraser(c)
+			repousse(c)
+		else:
+			repousse_flore(c)
+		var perd_tour: bool = sonne(c) or statut_bloque(c) != ""
+		if not perd_tour and moral_debut_tour(c):
+			if c.camp == "heros" and not c.allie and not possession(c).possede:
+				var a: Dictionary = choix_heros.call(c)
+				if a.is_empty():
+					tour_ia(c)
+				else:
+					a.acteur = combattants.find(c)
+					executer_action(a)
+			else:
+				tour_ia(c)
+		c.fin_tour()
+		for id in fusions_finies():
+			fin_fusion(str(id))
+		for f in phases_franchies():
+			if not (f.renforts as Array).is_empty():
+				invoquer(f.c, f.renforts)
+	return issue()

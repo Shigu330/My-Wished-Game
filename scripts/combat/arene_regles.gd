@@ -31,6 +31,11 @@ func _jouer_evenements(ev: Array) -> void:
 				Sons.jouer(str(e.nom))
 			"info":
 				Journal.info(str(e.texte))
+			"releve":
+				if c.noeud:
+					c.noeud.visible = true
+					c.noeud.scale = Vector3.ONE
+					_animer(c, "Idle", false)
 			"tombe":
 				Sons.jouer("ko")
 				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
@@ -213,11 +218,9 @@ func _coup_porte(acteur, cible, comp: Dictionary, r: Dictionary, res: Dictionary
 		t.tween_callback(func(): cible.noeud.visible = false)
 
 
-## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi.
+## Héros dont la Fortune couvre ce combattant (lui-même, ou le maître d'une créature) ; "" pour l'ennemi (moteur).
 func _proprio_fortune(c) -> String:
-	if c.camp != "heros":
-		return ""
-	return str(c.maitre) if c.creature else str(c.id)
+	return moteur.proprio_fortune(c)
 
 
 ## Fortune : propose au joueur de relancer un jet qui tourne mal pour ce combattant.
@@ -227,8 +230,7 @@ func _proposer_fortune(c, texte: String) -> bool:
 	if h == "" or int(fortune.get(h, 0)) <= 0 or _fini:
 		return false
 	if Partie.simulation:
-		fortune[h] = int(fortune[h]) - 1
-		return true
+		return moteur.fortune_auto(c)
 	if Partie.controleur(h) != "local":
 		return false
 	# Combat automatique : jamais de jet de Fortune, ce choix reste au joueur (le point est gardé).
@@ -316,29 +318,18 @@ func _serment_tenu(cible) -> bool:
 	return moteur.serment_tenu(cible)
 
 
-## Blessure grave (Règles du Pacte) : tirée dans donnees/blessures.json, chacune avec la même chance.
-## La Fortune d'un héros peut relancer le tirage (le nouveau compte, même pire).
+## Blessure grave : tirage et effets dans le moteur ; la Fortune d'un héros peut relancer le tirage (le nouveau compte, même pire).
 func _blessure_grave(cible) -> void:
-	var table := Donnees.table("blessures", "blessures")
-	if table.is_empty():
+	var id: String = moteur.tirer_blessure()
+	if id == "":
 		return
-	var ids: Array = table.keys()
-	var id: String = str(ids[rng.randi() % ids.size()])
-	var pct := 100.0 / ids.size()
+	var table := Donnees.table("blessures", "blessures")
+	var pct := 100.0 / table.size()
 	if await _proposer_fortune(cible, "%s subit une Blessure grave : %s (%.1f %%)." % [cible.nom, table[id].get("nom", id), pct]):
-		id = str(ids[rng.randi() % ids.size()])
-	var b: Dictionary = table[id]
-	var k := 0
-	for e in b.get("effets", []):
-		var eff: Dictionary = (e as Dictionary).duplicate()
-		eff["id"] = "blessure_%s_%d" % [id, k]
-		eff["blessure"] = id
-		cible.ajouter_effet(eff, cible == _actif)
-		k += 1
-	cible.perdre_moral(10.0)
-	Sons.jouer("critique")
-	_bulle(cible, b.get("nom", id), C_DEBUFF, 1.6)
-	_ecrire("[color=#%s]Blessure grave : %s subit %s (%s, %.1f %%).[/color]" % [C_DEBUFF.to_html(false), cible.nom, str(b.get("nom", id)).to_lower(), b.get("desc", ""), pct])
+		id = moteur.tirer_blessure()
+	var b: Dictionary = moteur.appliquer_blessure(cible, id)
+	_jouer_evenements(b.evenements)
+	_ecrire("[color=#%s]Blessure grave : %s subit %s (%s, %.1f %%).[/color]" % [C_DEBUFF.to_html(false), cible.nom, str(b.nom).to_lower(), b.desc, pct])
 	_maj_interface()
 	await _attendre(0.4)
 
