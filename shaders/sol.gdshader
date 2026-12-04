@@ -16,7 +16,9 @@ uniform int nb_zones = 0;
 uniform vec4 zones_rect[16];
 uniform vec4 zones_couleur[16];
 uniform float fondu = 10.0;
-uniform float echelle_grain = 2.4;
+uniform float echelle_grain = 2.0;
+// Chemins de terre : matière moyenne, 3 m par répétition (bible de style 5b, donnees/echelle.json).
+uniform float echelle_chemin = 3.0;
 uniform float force_grain = 0.32;
 // Force des nuances de couleur de la texture (0 = ancien grain en luminance seulement).
 uniform float force_couleur = 0.85;
@@ -138,11 +140,11 @@ void fragment() {
 		float chemin = smoothstep(0.28, 0.72, peinture.b + onde * smoothstep(0.0, 0.3, peinture.b) * smoothstep(1.0, 0.7, peinture.b));
 		float trame = hache(floor(p * 9.0)) - 0.5;
 		chemin = clamp(chemin + trame * 0.9 * chemin * (1.0 - chemin) * 4.0, 0.0, 1.0);
-		float l_t = dot(texture(terre, p / 2.5).rgb, vec3(0.299, 0.587, 0.114)) / 0.362;
-		vec3 n_t = mix(vec3(mix(1.0, l_t, 0.4)), nuances(terre, p / 2.5), force_couleur);
+		float l_t = dot(texture(terre, p / echelle_chemin).rgb, vec3(0.299, 0.587, 0.114)) / 0.362;
+		vec3 n_t = mix(vec3(mix(1.0, l_t, 0.4)), nuances(terre, p / echelle_chemin), force_couleur);
 		sol = mix(sol, chemin_couleur.rgb * n_t, chemin);
 		if (avec_normales) {
-			relief_normale = mix(relief_normale, texture(terre_normale, p / 2.5).rgb, chemin);
+			relief_normale = mix(relief_normale, texture(terre_normale, p / echelle_chemin).rgb, chemin);
 		}
 	}
 	ALBEDO = sol;

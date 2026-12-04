@@ -13,7 +13,6 @@ extends SceneTree
 var ok := 0
 var echecs: PackedStringArray = []
 ## Défauts du code quand les données ne donnent pas de taille (lus dans les scripts, vérifiés plus bas).
-const DEFAUT_GRAIN_MODELE := 2.0  # modeles.gd › styliser : grain.get("taille", 2.0)
 const DEFAUT_ROCHE_PAROI := 4.0  # etage.gd › _roche_paroi : r.get("taille", 4.0)
 const DEFAUT_GRAIN_PAROI := 3.0  # etage.gd › _grain_paroi : g.get("taille", 3.0)
 
@@ -60,9 +59,15 @@ func _initialize() -> void:
 	# Défauts du code : le test les suppose ; s'ils changent, il doit suivre.
 	var src_modeles := FileAccess.get_file_as_string("res://scripts/monde/modeles.gd")
 	var src_etage := FileAccess.get_file_as_string("res://scripts/monde/etage.gd")
-	verifier("Défauts du code connus du test (grain des modèles 2, roche des parois 4, grain des parois 3)",
-		src_modeles.contains("float(grain.get(\"taille\", 2.0))") and src_etage.contains("float(r.get(\"taille\", 4.0))")
-		and src_etage.contains("float(g.get(\"taille\", 3.0))"))
+	verifier("Défauts du code connus du test (roche des parois 4, grain des parois 3)",
+		src_etage.contains("float(r.get(\"taille\", 4.0))") and src_etage.contains("float(g.get(\"taille\", 3.0))"))
+	# P-200 : le grain des modèles suit la classe de son image, mur et toit à part (Modeles.repetition_grain).
+	var toon := FileAccess.get_file_as_string("res://shaders/toon.gdshader")
+	verifier("Le grain des modèles prend sa taille de la classe de l'image, mur et toit à part",
+		src_modeles.contains("t.set_shader_parameter(\"taille_grain\", repetition_grain(grain, chemin_mur))")
+		and src_modeles.contains("t.set_shader_parameter(\"taille_grain_toit\", repetition_grain(grain,")
+		and toon.contains("lum_grain(grain_toit, pos_grain / taille_grain_toit, n_g)") and toon.contains("lum_grain(grain_mur, pos_grain / taille_grain, n_g)"))
+	var Modeles = load("res://scripts/monde/modeles.gd")
 
 	# Sol et chemins : shaders/sol.gdshader.
 	var sol := FileAccess.get_file_as_string("res://shaders/sol.gdshader")
@@ -70,8 +75,10 @@ func _initialize() -> void:
 	verifier("Le shader du sol donne sa répétition (echelle_grain)", e_sol.size() == 1)
 	if e_sol.size() == 1 and e_sol[0] != rep.call("sol"):
 		ecarts["sol"] = "%.2f m au lieu de %.2f" % [e_sol[0], rep.call("sol")]
-	var e_chemin := nombres_apres(sol, "texture\\(terre(?:_normale)?,\\s*p\\s*/") + nombres_apres(sol, "nuances\\(terre,\\s*p\\s*/")
-	verifier("Le shader du sol donne la répétition des chemins (terre)", e_chemin.size() >= 2, str(e_chemin))
+	var e_chemin := nombres_apres(sol, "uniform float echelle_chemin\\s*=")
+	verifier("Le shader du sol donne la répétition des chemins (echelle_chemin), et la terre la suit partout",
+		e_chemin.size() == 1 and sol.count("terre, p / echelle_chemin") + sol.count("terre_normale, p / echelle_chemin") >= 3
+		and not RegEx.create_from_string("terre(?:_normale)?,\\s*p\\s*/\\s*[0-9]").search(sol), str(e_chemin))
 	for x in e_chemin:
 		if x != rep.call("chemin"):
 			ecarts["chemin"] = "%.2f m au lieu de %.2f" % [x, rep.call("chemin")]
@@ -119,7 +126,7 @@ func _initialize() -> void:
 				sans_classe.append("%s (%s)" % [image, k])
 				continue
 			var attendu := float(classes[classe_image[image]].repetition)
-			var applique := float(g.get("taille", DEFAUT_GRAIN_MODELE))
+			var applique: float = Modeles.repetition_grain(g, str(g[surface]))
 			if applique != attendu:
 				ecarts["modele:%s:%s" % [k, surface]] = "%s : %.2f m au lieu de %.2f (%s)" % [image, applique, attendu, classe_image[image]]
 	print("   %d surfaces de modèles avec un grain." % nb)
