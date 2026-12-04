@@ -28,6 +28,10 @@ static var _en_attente := {}
 ## Lance en arrière-plan le chargement de tous les modèles de personnages, des animations
 ## et des accessoires : quand une zone en a besoin, ils sont déjà prêts.
 static func prechauffer() -> void:
+	# Sans affichage (--headless), pas de préchargement : le rendu factice ne supporte pas les maillages créés sur
+	# un autre fil (P-221, voir Modeles.prechauffer).
+	if DisplayServer.get_name() == "headless":
+		return
 	var chemins: Array = [ANIMATIONS]
 	for id in Donnees.table("apparences", "apparences"):
 		var a := apparence(str(id))

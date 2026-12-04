@@ -51,6 +51,23 @@ func _process(_d: float) -> bool:
 		_etape = 1
 		var l: Array = get_nodes_in_group("scene_a_ecouter")
 		verifier("Au palier de l'étage 2, une scène à écouter (Aren et Kael dans l'équipe)", l.size() == 1)
+		# P-221 : ce test plantait parfois sur le PC (« wrong RID ») : sans affichage, le rendu factice ne supporte
+		# pas les maillages créés sur un autre fil par le préchargement. Sans affichage, on ne précharge donc pas.
+		if DisplayServer.get_name() == "headless":
+			var M = load("res://scripts/monde/modeles.gd")
+			var Pe = load("res://scripts/monde/personnages.gd")
+			# Un modèle et un personnage déjà lus sont oubliés : le préchargement aurait à les relire.
+			var oublies := 0
+			for C in [M, Pe]:
+				if not C._cache.is_empty():
+					C._cache.erase(C._cache.keys()[0])
+					oublies += 1
+			M.prechauffer()
+			Pe.prechauffer()
+			verifier("Sans affichage, rien ne se précharge sur un autre fil (P-221)", M._en_attente.is_empty() and Pe._en_attente.is_empty(),
+				"%d oubliés ; %d modèles, %d personnages en attente" % [oublies, M._en_attente.size(), Pe._en_attente.size()])
+			M.terminer()
+			Pe.terminer()
 		if l.is_empty():
 			print("%d tests, %d échec(s)" % [nb, echecs.size()])
 			quit(1)
