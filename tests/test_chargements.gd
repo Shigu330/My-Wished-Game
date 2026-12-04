@@ -5,7 +5,7 @@
 ##   - les scripts qui préchargent maintenant leurs voisins se chargent sans erreur.
 ## Lancer : godot --headless --path . -s tests/test_chargements.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
-## Ne lit que les sources : n'écrit ni la sauvegarde ni options.json.
+## Ne lit que les sources ; pose Partie.sans_sauvegarde comme tous les tests (n'écrit ni la sauvegarde ni options.json).
 extends SceneTree
 
 const PAR_IMAGE := ["_process", "_physics_process", "_draw"]
@@ -54,6 +54,7 @@ static func fonction_de(lignes: PackedStringArray, i: int) -> String:
 
 
 func _initialize() -> void:
+	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
 	# 1. Rien n'est chargé à chaque image.
 	var par_image: PackedStringArray = []
 	for f in scripts("res://scripts"):
