@@ -446,12 +446,8 @@ func _interface() -> void:
 
 
 func _label(texte: String, police: String, taille: int, couleur: Color) -> Label:
-	var l := Label.new()
-	l.text = texte
+	var l := Charte.libelle(texte, taille, couleur, police)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
 	return l
 
 

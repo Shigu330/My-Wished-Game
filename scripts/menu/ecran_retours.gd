@@ -41,9 +41,7 @@ func _ready() -> void:
 	p.add_child(col)
 	var t := Label.new()
 	t.text = "Donner mon avis"
-	t.add_theme_font_override("font", Charte.police("titre_sc"))
-	t.add_theme_font_size_override("font_size", 28)
-	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	t.theme_type_variation = &"TitreEcran"
 	col.add_child(t)
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 6)
@@ -67,8 +65,7 @@ func _ready() -> void:
 	_champ(col, "bugs", "Bugs rencontrés (où, et ce que tu faisais)")
 	_info = Label.new()
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.add_theme_font_size_override("font_size", 15)
-	_info.add_theme_color_override("font_color", Charte.couleur("brume"))
+	_info.theme_type_variation = &"Note"
 	_info.text = "Ton avis reste sur ton ordinateur tant que tu ne l'envoies pas toi-même. Le temps de jeu par lieu et la version du jeu y sont ajoutés pour aider à équilibrer."
 	col.add_child(_info)
 	var bas := HBoxContainer.new()

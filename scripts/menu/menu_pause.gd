@@ -67,9 +67,7 @@ func _ready() -> void:
 	p.add_child(col)
 	var t := Label.new()
 	t.text = "Pause"
-	t.add_theme_font_override("font", Charte.police("titre_sc"))
-	t.add_theme_font_size_override("font_size", 28)
-	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	t.theme_type_variation = &"TitreEcran"
 	col.add_child(t)
 	_premier = _bouton(col, "Reprendre", fermer)
 	var sc0 := get_tree().current_scene
@@ -97,8 +95,7 @@ func _ready() -> void:
 			_sauver()
 			get_tree().quit())
 	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 15)
-	_info.add_theme_color_override("font_color", Charte.couleur("brume"))
+	_info.theme_type_variation = &"Note"
 	_info.text = "Emplacement %d · la partie se sauvegarde aussi en quittant." % Partie.emplacement
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_info)
@@ -297,11 +294,7 @@ func _texte_bandeau(id: String) -> String:
 
 
 func _petit(texte: String, taille: int, couleur: Color, police: String) -> Label:
-	var l := Label.new()
-	l.text = texte
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
+	var l := Charte.libelle(texte, taille, couleur, police)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -360,9 +353,7 @@ func _ouvrir_options() -> void:
 	cadre.add_child(col)
 	var t := Label.new()
 	t.text = "Options"
-	t.add_theme_font_override("font", Charte.police("titre_sc"))
-	t.add_theme_font_size_override("font_size", 28)
-	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	t.theme_type_variation = &"TitreEcran"
 	col.add_child(t)
 	var defil := ScrollContainer.new()
 	defil.size_flags_vertical = Control.SIZE_EXPAND_FILL
