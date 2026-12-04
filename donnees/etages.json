@@ -29,9 +29,9 @@
 				}
 			},
 			"sol_varie": {
-				"_doc": "Sol varié de l'étage (plan studio é18, T-1 et T-2 ; lu par scripts/monde/sol.gd › varier et couleur_chemin). Un bruit large (« echelle » m) fait passer l'herbe à des taches de terre et de feuilles mortes (« terre », grain de boue_feuilles.jpg ; « part_terre », plus « terre_sous_bois » × le tapis de feuilles de la zone) ou à une herbe moussue, la même herbe un peu plus sombre et froide (« part_mousse »). Le sol fonce et verdit (vers « mousse ») au pied de la paroi (« pied_paroi », sur « largeur_pied » m) et du cœur (« pied_coeur », « largeur_coeur »), et fonce sous les bois (« sous_bois »). « chemin » : la couleur des chemins tirée vers le brun du sous-bois (« teinte », « melange ») et assombrie (« clarte »).",
+				"_doc": "Sol varié de l'étage (plan studio é18, T-1 et T-2 ; lu par scripts/monde/sol.gd › varier et couleur_chemin). Un bruit large (« echelle » m) fait passer l'herbe à des taches de terre et de feuilles mortes (« terre », grain de boue_feuilles.jpg ; « part_terre », plus « terre_sous_bois » × le tapis de feuilles de la zone ; à 0 depuis l'essai sur le PC du 04/12, où ces taches sortaient presque noires à bords en escalier : à reprendre avec é20, sous-bois) ou à une herbe moussue, la même herbe un peu plus sombre et froide (« part_mousse »). Le sol fonce et verdit (vers « mousse ») au pied de la paroi (« pied_paroi », sur « largeur_pied » m) et du cœur (« pied_coeur », « largeur_coeur »), et fonce sous les bois (« sous_bois »). « chemin » : la couleur des chemins tirée vers le brun du sous-bois (« teinte », « melange ») et assombrie (« clarte »).",
 				"echelle": 22.0, "terre": "#7a6b55", "mousse": "#48683a",
-				"part_terre": 0.09, "part_mousse": 0.3, "terre_sous_bois": 0.05,
+				"part_terre": 0.0, "part_mousse": 0.3, "terre_sous_bois": 0.0,
 				"pied_paroi": 0.7, "largeur_pied": 16.0, "pied_coeur": 0.6, "largeur_coeur": 10.0, "sous_bois": 0.5,
 				"chemin": {"teinte": "#6e5638", "melange": 0.45, "clarte": 0.85}
 			},

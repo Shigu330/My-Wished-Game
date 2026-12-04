@@ -178,7 +178,8 @@ void fragment() {
 		v = clamp((v - 0.5) * 1.8 + 0.5, 0.0, 1.0);
 		float bord_t = (bruit_valeur(r2 / 1.3 + vec2(11.0, 5.0)) - 0.5) * 0.12;
 		float seuil_terre = part_terre + tapis * terre_sous_bois;
-		float t_terre = smoothstep(seuil_terre + 0.03, seuil_terre - 0.05, v + bord_t);
+		// « part_terre » et « terre_sous_bois » à 0 : aucune tache de terre (le bruit, ramené à 0..1, touche 0 par endroits).
+		float t_terre = seuil_terre > 0.001 ? smoothstep(seuil_terre + 0.03, seuil_terre - 0.05, v + bord_t) : 0.0;
 		float t_mousse = smoothstep(1.0 - part_mousse - 0.12, 1.0 - part_mousse + 0.08, v + bord_t);
 		// Terre et feuilles : la couleur de terre et le grain de la boue aux feuilles mortes (moyenne 0,5).
 		float g_b = texture(boue, p / echelle_grain).r * 2.0;
