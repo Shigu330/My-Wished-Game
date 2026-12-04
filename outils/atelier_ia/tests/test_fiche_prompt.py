@@ -91,3 +91,16 @@ def test_la_fiche_passe_par_l_api_la_commande_et_le_tout_en_un(atelier):
     # Le plan d'un Tout-en-un garde la fiche (elle était perdue : seuls six critères suivaient).
     plan = atelier.appel("POST", "/api/tout_en_un/plan", {"criteres": KAEL})
     assert plan["criteres"]["cheveux"] == KAEL["cheveux"] and plan["criteres"]["age"] == "24"
+
+
+def test_un_amphibien_a_queue_prend_la_pose_etiree_pas_celle_de_la_grenouille():
+    """Règle des poses (03/12) : salamandre, triton et axolotl ont le corps et la queue étirés ; seuls les amphibiens
+    sans queue (grenouille, rainette, crapaud) gardent le modèle « amphibien »."""
+    from travaux.tout_en_un import categorie_prompt
+    for bete in ("une salamandre tachetée", "un triton crêté", "un axolotl rose", "deux salamandres"):
+        assert categorie_prompt({"nature": "animal", "description": bete}) == "rampant", bete
+    for bete in ("une rainette verte", "un crapaud brun", "une grenouille des marais"):
+        assert categorie_prompt({"nature": "animal", "description": bete}) == "amphibien", bete
+    assert categorie_prompt({"nature": "animal", "description": "un renard roux"}) == "creature"
+    # Le mouvement choisi à la main l'emporte toujours.
+    assert categorie_prompt({"nature": "animal", "mouvement": "nageur", "description": "un axolotl rose"}) == "nageur"
