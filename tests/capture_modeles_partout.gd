@@ -147,13 +147,31 @@ func _process(d: float) -> bool:
 					else:
 						cible = o.global_position
 						# Le couvercle d'un coffre : ouvert ou fermé pour la vue.
-						var ch := o.find_child("Charniere", true, false) as Node3D
-						if ch and VUES[i][6] != "":
-							ch.rotation.x = -1.9 if VUES[i][6] == "ouvert" else 0.0
+						# Chaque palier de distance du modèle a sa propre charnière : on les tourne toutes
+						# (P-212 : seule la première l'était, le coffre de la route restait fermé à l'image).
+						var charnieres := o.find_children("Charniere", "", true, false)
+						var ch: Node3D = charnieres[0] if not charnieres.is_empty() else null
+						for c in charnieres:
+							if VUES[i][6] != "":
+								(c as Node3D).rotation.x = -1.9 if VUES[i][6] == "ouvert" else 0.0
 						print("MODELES : %s → %s (%s)" % [VUES[i][0], str(o.name), "charnière" if ch else "sans charnière"])
 				var ang: float = VUES[i][3]
 				var dist := float(VUES[i][2])
 				var incl := deg_to_rad(float(VUES[i][5]))
+				# P-210/P-212 : un coffre de terrain est au fond de sa niche de pierre (dalle à 2 m, obstacle
+				# devant). Vu sous un angle fixe du monde, la caméra entrait dans les murs. On le regarde par
+				# l'ouverture, dans son axe, assez bas pour passer sous la dalle ; ouvert, l'obstacle est levé.
+				var o_niche := _objet(zone, quoi) if quoi == "coffre" else null
+				if o_niche and str(o_niche.get_meta("coffre", "")).begins_with("terrain_"):
+					# La vue « de côté » reste dans l'ouverture : un léger biais, plus bas.
+					var cote: bool = str(VUES[i][0]).ends_with("_cote")
+					ang = o_niche.global_rotation.y + (0.35 if cote else 0.0)
+					dist = 3.4
+					incl = deg_to_rad(18.0 if cote else 30.0)
+					var devant: Vector3 = o_niche.global_position + o_niche.global_transform.basis.z * 1.35
+					for x in zone.get_children():
+						if x is StaticBody3D and x != o_niche and (x as Node3D).global_position.distance_to(devant) < 0.3:
+							(x as Node3D).visible = VUES[i][6] != "ouvert"
 				var vise := cible + Vector3(0, 0.5 if dist < 10.0 else 0.0, 0)
 				# Le héros reste près (pour que le lieu reste chargé) mais caché, derrière la caméra.
 				sc.heros.global_position = cible + Vector3(sin(ang), 0.0, cos(ang)) * (dist + 2.0) + Vector3(0, 0.3, 0)

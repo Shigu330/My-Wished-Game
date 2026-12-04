@@ -76,3 +76,54 @@ static func gene(monde: World3D, arbre: SceneTree, oeil: Vector3, cible: Vector3
 		if t < 0.95 and (a + ab * t).distance_to(p2) <= float(nd.get_meta("rayon_estompe", 1.0)) + 0.3:
 			n += 1
 	return n
+
+
+## Vrai si un objet visible (même sans collision : cristal, feuillage bas, accessoire) occupe la place
+## d'un corps debout en « p » (global) : une boîte de « rayon » autour de l'axe, des pieds à 1,8 m.
+## Le sol, les très grands maillages (paroi, relief) et les textes ne comptent pas.
+static func encombre(racine: Node, p: Vector3, rayon := 0.45) -> bool:
+	var corps := AABB(p + Vector3(-rayon, 0.25, -rayon), Vector3(rayon * 2.0, 1.55, rayon * 2.0))
+	for g in racine.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi is Label3D or gi is MultiMeshInstance3D or gi is GPUParticles3D or gi is CPUParticles3D \
+				or not gi.is_visible_in_tree() or gi.is_in_group("heros") or _dans_le_groupe(gi, "heros"):
+			continue
+		var b := gi.global_transform * gi.get_aabb()
+		if b.size.length() > 12.0 or b.size.length() < 0.2:
+			continue
+		if b.intersects(corps):
+			return true
+	return false
+
+
+static func _dans_le_groupe(n: Node, groupe: String) -> bool:
+	var p := n.get_parent()
+	while p:
+		if p.is_in_group(groupe):
+			return true
+		p = p.get_parent()
+	return false
+
+
+## Vrai si « p » est au niveau du relief (pas sur une racine, un rocher ou un toit).
+static func au_niveau_du_sol(p: Vector3) -> bool:
+	return absf(p.y - Pas._hauteur(p)) < 0.6
+
+
+## Vrai si rien de solide n'est au-dessus de « p » (à plus de 2,2 m) : sinon on est sous un toit, sous une
+## passerelle ou DANS un grand corps creux (le tronc central : une sphère posée dedans ne le touche pas).
+static func a_ciel_ouvert(monde: World3D, p: Vector3, exclus: Array[RID] = []) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0.0, 60.0, 0.0), p + Vector3(0.0, 2.2, 0.0))
+	q.exclude = exclus
+	q.collide_with_areas = false
+	return monde.direct_space_state.intersect_ray(q).is_empty()
+
+
+## Vrai s'il y a du sol sous « p » (un rayon vers le bas touche un solide à moins de 3 m du relief) :
+## hors de la tour, derrière la paroi, il n'y a que le vide.
+static func a_du_sol(monde: World3D, p: Vector3, exclus: Array[RID] = []) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 4.0, p.z), Vector3(p.x, p.y - 4.0, p.z))
+	q.exclude = exclus
+	q.collide_with_areas = false
+	var r := monde.direct_space_state.intersect_ray(q)
+	return not r.is_empty() and absf((r.position as Vector3).y - Pas._hauteur(p)) < 3.0
