@@ -73,9 +73,7 @@ func _ready() -> void:
 	col.add_child(haut)
 	var titre := Label.new()
 	titre.text = "Forge · %s" % nom_forgeron
-	titre.add_theme_font_override("font", Charte.police("titre_sc"))
-	titre.add_theme_font_size_override("font_size", 28)
-	titre.add_theme_color_override("font_color", Charte.couleur("or"))
+	titre.theme_type_variation = &"TitreEcran"
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	haut.add_child(titre)
 	_bourse = Label.new()
@@ -113,8 +111,7 @@ func _ready() -> void:
 	corps.add_child(_detail)
 	var aide := Label.new()
 	aide.text = "Entrée : valider · Tab : onglet suivant · Échap : retour / partir"
-	aide.add_theme_font_size_override("font_size", 14)
-	aide.add_theme_color_override("font_color", Charte.couleur("brume"))
+	aide.theme_type_variation = &"Aide"
 	col.add_child(aide)
 	_changer(0)
 

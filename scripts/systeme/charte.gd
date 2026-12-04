@@ -87,7 +87,28 @@ static func marquer_autre(b: Button) -> void:
 	b.add_theme_color_override("font_color", Color(couleur("ivoire"), 0.72))
 
 
-## Thème commun : boutons, libellés, curseurs, cases à cocher.
+## Étiquette simple (police, taille, couleur) : une seule fonction pour tous les écrans (audit I-1).
+static func libelle(texte: String, taille: int, coul: Color, role := "texte") -> Label:
+	var l := Label.new()
+	l.text = texte
+	l.add_theme_font_override("font", police(role))
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", coul)
+	return l
+
+
+## Styles de texte communs à plusieurs écrans (audit I-1) : variantes de Label du thème commun.
+## Un écran les prend par `theme_type_variation` ; ses réglages uniques restent chez lui.
+const VARIANTES := {
+	"TitreEcran": {"police": "titre_sc", "taille": 28, "couleur": "or"},
+	"TitreFenetre": {"police": "titre_sc", "taille": 26, "couleur": "or"},
+	"TitreSection": {"police": "titre", "taille": 20, "couleur": "or_pale"},
+	"Note": {"taille": 15, "couleur": "brume"},
+	"Aide": {"taille": 14, "couleur": "brume"},
+}
+
+
+## Thème commun : boutons, libellés, curseurs, cases à cocher, et les variantes de texte.
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = police("texte")
@@ -137,4 +158,11 @@ static func theme() -> Theme:
 	plein_survol.bg_color = cristal
 	t.set_stylebox("grabber_area_highlight", "HSlider", plein_survol)
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	for nom in VARIANTES:
+		var v: Dictionary = VARIANTES[nom]
+		t.set_type_variation(nom, "Label")
+		if v.has("police"):
+			t.set_font("font", nom, police(v.police))
+		t.set_font_size("font_size", nom, int(v.taille))
+		t.set_color("font_color", nom, couleur(v.couleur))
 	return t

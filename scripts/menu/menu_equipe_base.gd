@@ -275,12 +275,7 @@ func _jauge(titre: String, droite: String, ratio: float, couleur: Color) -> void
 
 
 func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
-	var l := Label.new()
-	l.text = texte
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
-	return l
+	return Charte.libelle(texte, taille, couleur, police)
 
 
 ## Cadrage (02/12) : un bloc qui défile en hauteur, pour qu'une colonne longue (liste des héros, portrait)

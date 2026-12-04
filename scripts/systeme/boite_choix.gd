@@ -48,9 +48,7 @@ func _ready() -> void:
 	p.add_child(col)
 	var t := Label.new()
 	t.text = titre
-	t.add_theme_font_override("font", Charte.police("titre_sc"))
-	t.add_theme_font_size_override("font_size", 26)
-	t.add_theme_color_override("font_color", Charte.couleur("or"))
+	t.theme_type_variation = &"TitreFenetre"
 	col.add_child(t)
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true

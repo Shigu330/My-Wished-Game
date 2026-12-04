@@ -174,11 +174,7 @@ func _theme() -> Theme:
 
 
 func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
-	var l := Label.new()
-	l.text = texte
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
+	var l := Charte.libelle(texte, taille, couleur, police)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
