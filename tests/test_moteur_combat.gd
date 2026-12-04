@@ -1,6 +1,7 @@
 ## Moteur de combat sans écran (audit du 03/12, C-1 ; plan studio é13 ; SUIVI P-204) : les règles du combat
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
-## sans aucune scène ni nœud. Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
+## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a).
+## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne lit que des données : ni sauvegarde ni options (Partie.sans_sauvegarde posé par principe).
@@ -177,6 +178,42 @@ func _initialize() -> void:
 	hx.enfui = true
 	var i3: String = m.issue()
 	verifier("Fin : en cours, victoire, défaite", i1 == "" and i2 == "victoire" and i3 == "defaite", "%s/%s/%s" % [i1, i2, i3])
+
+	# Fusion héros + créature (lot 2a) : jauge, fusion, fin de fusion, sans écran.
+	var heros := bete("hf", "heros", 10, {"role": "tank"})
+	var bete_f := bete("cf", "heros", 10, {"role": "tank", "creature": true, "maitre": "hf"})
+	var autre := bete("af", "heros", 10)
+	m = moteur([heros, bete_f, autre, bete("ef", "ennemis", 10)])
+	var mx := float(m.cfg_fusion().get("max", 100))
+	ev = m.gagner_fusion(bete_f, 0.5, "inflige")
+	var mi_chemin := float(m.jauge_fusion.get("hf", 0.0))
+	var ev_plein: Array = m.gagner_fusion(heros, 10.0, "subi")
+	verifier("Jauge de fusion : la créature remplit celle de son héros, « Fusion prête » une fois pleine",
+		ev.is_empty() and mi_chemin > 0.0 and mi_chemin < mx and is_equal_approx(float(m.jauge_fusion.hf), mx)
+		and ev_plein.any(func(e): return str(e.get("texte", "")) == "Fusion prête") and m.fusion_possible(heros), "%s / %s" % [mi_chemin, ev_plein])
+	verifier("Même rôle (tank + tank) : l'aperçu le dit", m.apercu_fusion(heros).get("meme", false) and m.apercu_fusion(heros).cle == "tank+tank")
+	var fu: Dictionary = m.fusionner(heros)
+	verifier("Fusion : la créature quitte le terrain, le héros porte l'effet, la jauge repart à 0",
+		not fu.is_empty() and bete_f.enfui and heros.modificateur("fusion") > 0.0 and m.fusions.has("hf")
+		and is_equal_approx(float(m.jauge_fusion.hf), 0.0) and not m.fusion_possible(heros), str(fu.keys()))
+	for i in 4:
+		heros.fin_tour()
+	var finies: Array = m.fusions_finies()
+	var fin: Dictionary = m.fin_fusion("hf")
+	verifier("Fin de fusion : après sa durée, la créature revient et le héros perd ses effets de fusion",
+		finies == ["hf"] and not fin.is_empty() and not bete_f.enfui and not m.fusions.has("hf")
+		and not heros.effets.any(func(e): return str(e.get("id", "")).begins_with("fusion")), str(finies))
+	# Dégâts pris à la place d'un allié : Lien vital, puis Couverture sous 30 % des PV.
+	autre.ajouter_effet({"id": "lien", "stat": "lien", "valeur": 0.5, "tours": 2, "par": "hf"}, false)
+	var pv_h: int = heros.pv
+	var en: Dictionary = m.encaisser(autre, 40)
+	verifier("Lien vital : le lanceur prend la moitié des dégâts de l'allié lié", en.reste == 20 and heros.pv == pv_h - 20
+		and en.evenements.size() == 2, str(en))
+	autre.effets.clear()
+	autre.pv = 20
+	heros.speciaux = {"couverture": 0.25}
+	var couv: Dictionary = m.encaisser(autre, 40)
+	verifier("Couverture : sous 30 % de ses PV, un allié prend une part du coup", couv.reste == 30, str(couv))
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
