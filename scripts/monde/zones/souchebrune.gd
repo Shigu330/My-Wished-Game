@@ -52,24 +52,27 @@ func _construire_decor() -> void:
 	# La place : un puits, l'étal de Pernelle, des bancs ; le coin de Tobie et ses rondins.
 	_poser("puits", Vector3(-3.0, 0.0, -2.6), 0.4, {}, true)
 	_poser("etal", Vector3(5.4, 0.0, -3.8), -PI / 2.0 - 0.6, {}, true)
-	_poser("sacs", Vector3(6.6, 0.0, -2.0), 0.4)
+	_poser("sacs", Vector3(6.6, 0.0, -2.0), 0.4, {}, true)
 	# Solide (P-208, 04/12) : le héros entrait dans le ballot de tissu devant l'étal de Pernelle.
 	_poser("ballot", Vector3(3.2, 0.0, -4.6), 1.0, {}, true)
-	# Solides (P-220, 04/12) : les bancs, la caisse, la cage et le foin de la place se traversaient.
+	# Solides (P-220, 04/12) : les objets de la place (bancs, foin, sacs, cage, seau, chaudron, tabouret, hache,
+	# barrières) se traversaient.
 	_poser("banc", Vector3(-4.0, 0.0, 3.2), PI / 2.0, {}, true)
 	_poser("banc", Vector3(3.6, 0.0, 4.0), -PI / 2.0, {}, true)
 	_poser("charrette", Vector3(-7.5, 0.0, -2.0), 1.2, {}, true)
 	_poser("foin", Vector3(-8.6, 0.0, 0.2), 0.0, {}, true)
 	for k in 4:
 		_poser("rondin", Vector3(8.6, 0.25 * (k / 2), 1.4 + (k % 2) * 0.5), PI / 2.0)
-	_poser("hache", Vector3(9.4, 0.0, 2.6), 0.8)
-	_poser("chaudron", Vector3(-1.8, 0.0, 11.0), 0.0)
-	_poser("tabouret", Vector3(-0.6, 0.0, 11.8), 0.7)
-	_poser("seau", Vector3(-1.9, 0.0, -1.7), 0.0)
-	_poser("caisse", Vector3(4.2, 0.0, -5.4), 0.3, {}, true)
+	_poser("hache", Vector3(9.4, 0.0, 2.6), 0.8, {}, true)
+	_poser("chaudron", Vector3(-1.8, 0.0, 11.0), 0.0, {}, true)
+	_poser("tabouret", Vector3(-0.6, 0.0, 11.8), 0.7, {}, true)
+	_poser("seau", Vector3(-1.9, 0.0, -1.7), 0.0, {}, true)
+	# Pas solide, exprès : elle tombe sur un sentier tracé par la disposition, et la règle 9 (rien ne cache une
+	# entrée) y retire les petits objets non solides. Solide, elle resterait et barrerait le passage.
+	_poser("caisse", Vector3(4.2, 0.0, -5.4), 0.3)
 	_poser("cage", Vector3(6.9, 0.0, -4.6), 0.9, {}, true)
-	_poser("barriere", Vector3(-3.2, 0.0, 13.0), PI / 2.0)
-	_poser("barriere", Vector3(3.2, 0.0, 13.0), PI / 2.0)
+	_poser("barriere", Vector3(-3.2, 0.0, 13.0), PI / 2.0, {}, true)
+	_poser("barriere", Vector3(3.2, 0.0, 13.0), PI / 2.0, {}, true)
 
 	# Lanternes autour de la place.
 	for p in [Vector3(-5.5, 0, -5.5), Vector3(5.5, 0, -5.5), Vector3(-5.5, 0, 5.5), Vector3(5.5, 0, 5.5)]:
