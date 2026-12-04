@@ -58,11 +58,10 @@ func _boucle_combat() -> void:
 	Partie.combat_surprise = false
 	moteur.groupe_boss = bool(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false))
 	_jouer_evenements(moteur.preparer(surprise))
+	# Points de Fortune (contrainte « Fortune éteinte » comprise) : dans le moteur.
+	moteur.preparer_fortune()
 	for c in combattants:
-		if c.camp == "heros" and not c.creature:
-			# Contrainte du Pacte « Fortune éteinte » : aucun point de Fortune.
-			fortune[str(c.id)] = 0 if Partie.contrainte("fortune_eteinte") else 1
-		elif c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
+		if c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
 			var vus: Array = Partie.drapeaux.get("codex_ennemis", [])
 			var base := str(c.id).get_slice("#", 0)
 			if Donnees.entree("combattants", "combattants", base).size() > 0 and not base in vus:
@@ -290,73 +289,10 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	_besace_utilises[cle_b] = int(_besace_utilises.get(cle_b, 0)) + 1
 	if acteur.camp == "heros":
 		_echo_objets += 1
-	var textes: PackedStringArray = []
-	if effet.has("soin_pct"):
-		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0))))
-		cible.pv = mini(cible.pv_max, cible.pv + soin)
-		_bulle(cible, "+%d" % soin, C_BUFF)
-		textes.append("+%d PV" % soin)
-	if effet.has("moral"):
-		cible.gagner_moral(float(effet.moral))
-		_bulle(cible, "Moral +%d" % int(effet.moral), C_MORAL, 0.6)
-		textes.append("Moral +%d" % int(effet.moral))
-	if effet.get("bandage", false):
-		var bl: Array = cible.blessures()
-		if bl.is_empty():
-			textes.append("aucune blessure grave à panser")
-		else:
-			var dern: String = str(bl[-1])
-			cible.effets = cible.effets.filter(func(e): return str(e.get("blessure", "")) != dern)
-			_bulle(cible, "Pansé", C_BUFF, 0.95)
-			textes.append("%s pansée" % Donnees.entree("blessures", "blessures", dern).get("nom", dern))
-	if effet.get("purge", false):
-		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
-		_bulle(cible, "Purgé", C_BUFF, 0.95)
-		textes.append("effets négatifs retirés")
-	# Sel de courage : sort de la Panique (Moral remonté au seuil d'Ébranlé au moins).
-	if effet.get("calme", false) and cible.etat_moral() == "panique":
-		cible.moral = maxf(cible.moral, 25.0)
-		textes.append("sort de la Panique")
-	# Toniques : bonus de stat pendant quelques tours.
-	for e in effet.get("effets", []):
-		cible.ajouter_effet(e, cible == acteur)
-		_bulle(cible, _tag_effet(e), C_BUFF, 1.1)
-		textes.append(Combattant.texte_effet(e))
-	# Phénix de cendre : ranime un allié à terre.
-	if effet.has("ranime_pct"):
-		cible.pv = maxi(1, int(round(cible.pv_max * float(effet.ranime_pct) / 100.0)))
-		cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
-		cible.moral = maxf(cible.moral, 50.0)
-		cible.jauge = 0.0
-		if cible.noeud:
-			cible.noeud.visible = true
-			cible.noeud.scale = Vector3.ONE
-			_animer(cible, "Idle", false)
-		_bulle(cible, "Ranimé", C_BUFF, 0.95)
-		textes.append("ranimé à %d PV" % cible.pv)
-	# Bombe d'élément : dégâts fixes sur la rangée de la cible, sans DÉF ni RÉS, multiplicateur de la Boussole.
-	if effet.has("bombe"):
-		var bo: Dictionary = effet.bombe
-		var el := str(bo.get("element", "neutre"))
-		Sons.jouer("impact")
-		for x in combattants.filter(func(y): return y.camp == cible.camp and y.vivant() and y.rangee == cible.rangee):
-			var m := Elements.multiplicateur(el, x.elements)
-			var d := int(round(float(bo.get("degats", 0)) * absf(m) * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0)))))
-			if m < 0.0:
-				var g := _soin_recu(x, float(d) * Regles.PART_NOURRIT)
-				x.pv = mini(x.pv_max, x.pv + g)
-				_bulle(x, "+%d" % g, C_BUFF)
-				textes.append("%s nourri +%d" % [x.nom, g])
-				continue
-			x.pv = maxi(0, x.pv - d)
-			_bulle(x, str(d), C_DEBUFF)
-			_secouer(x)
-			textes.append("%s −%d (×%s)" % [x.nom, d, _virgule(m)])
-			if not x.vivant():
-				Sons.jouer("ko")
-				_moral_chute(x)
-				if x.noeud:
-					x.noeud.visible = false
+	# Effet de l'objet : règle dans le moteur (soin, Moral, bandage, purge, toniques, Phénix, bombe).
+	var eo: Dictionary = moteur.effet_objet(acteur, effet, cible)
+	_jouer_evenements(eo.evenements)
+	var textes: PackedStringArray = eo.textes
 	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
 		C_BUFF.to_html(false), ", ".join(textes), int(Partie.inventaire.get(id_objet, 0))])
 	_maj_interface()
@@ -511,10 +447,9 @@ func _executer_action(action: Dictionary) -> void:
 	_lourde(acteur, comp)
 
 
-## Compétence lourde : le prochain tour du lanceur arrive plus tard (jauge −300, moitié avec Fil de cristal).
+## Compétence lourde : le prochain tour du lanceur arrive plus tard (règle dans le moteur).
 func _lourde(acteur, comp: Dictionary) -> void:
-	if comp.get("lourde", false) and acteur.vivant():
-		acteur.jauge -= 300.0 * (1.0 - clampf(float(acteur.speciaux.get("lourde_reduite", 0.0)), 0.0, 1.0))
+	moteur.lourde(acteur, comp)
 
 
 func _tour_ennemi(c) -> void:

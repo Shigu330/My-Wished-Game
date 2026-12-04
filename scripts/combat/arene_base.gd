@@ -61,6 +61,9 @@ signal _action_validee(action: Dictionary)
 ## Moteur de combat (C-1) : l'état et les règles, sans nœud ni écran. L'arène l'affiche.
 const MoteurCombat := preload("res://scripts/combat/moteur_combat.gd")
 var moteur = MoteurCombat.new()
+## Composition du combat (qui se bat, avec quelles fiches), sans nœud : partagée avec le simulateur (C-1 lot 3).
+const Composition := preload("res://scripts/combat/composition.gd")
+var composition = Composition.new(moteur)
 ## Hasard du combat à graine connue : même graine + mêmes actions = même combat. Il vit dans le moteur.
 var rng: RandomNumberGenerator:
 	get:
@@ -74,8 +77,12 @@ var COMPETENCES: Dictionary:
 		return moteur.competences
 	set(v):
 		moteur.competences = v
-## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
-var historique: Array = []
+## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat) : tenues dans le moteur.
+var historique: Array:
+	get:
+		return moteur.historique
+	set(v):
+		moteur.historique = v
 
 ## Les combattants vivent dans le moteur ; l'arène les lit et les affiche.
 var combattants: Array:
@@ -105,7 +112,11 @@ var _liste_ennemis: VBoxContainer
 ## Hauteur du bandeau de l'équipe, en bas de l'écran.
 const HAUTEUR_BANDEAU := 132.0
 ## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
-var fortune := {}
+var fortune: Dictionary:
+	get:
+		return moteur.fortune
+	set(v):
+		moteur.fortune = v
 signal _fortune_choisie(oui: bool)
 
 

@@ -4,7 +4,8 @@
 ## les actions sans jet : soin, relever, passer, effet (lot 2b), ce qui suit un coup avec les réactions d'éléments (lot 2c),
 ## le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d),
 ## les gardiens : charge, embrasement, repousse, phases, renforts, silence (lot 2e),
-## et l'IA des combattants joués par le jeu : options, choix, hasard, possession (lot 2f).
+## l'IA des combattants joués par le jeu : options, choix, hasard, possession (lot 2f),
+## et un combat entier joué par le moteur seul : boucle, Fortune, Blessure grave, objets (lot 3).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -71,6 +72,18 @@ func combat_seul(graine: int) -> Dictionary:
 		c.fin_tour()
 		tours += 1
 	return {"issue": m.issue(), "tours": tours, "trace": ",".join(trace)}
+
+
+## Un combat entier joué par la boucle du moteur (lot 3) : héros et ennemis choisis par l'IA du moteur.
+func combat_entier(graine: int) -> Dictionary:
+	var a := bete("a", "heros", 12)
+	var b := bete("b", "heros", 9, {"rangee": "arriere"})
+	var x := bete("x", "ennemis", 11)
+	var y := bete("y", "ennemis", 8, {"attaque": 25})
+	var m = moteur([a, b, x, y], graine)
+	m.competences = Donnees.table("competences", "competences")
+	var issue: String = m.jouer(func(_c): return {}, false, 400)
+	return {"issue": issue, "actions": m.historique.size(), "trace": str(m.historique.map(func(h): return "%d%s%d" % [h.acteur, h.competence, h.cible]))}
 
 
 func _initialize() -> void:
@@ -462,6 +475,36 @@ func _initialize() -> void:
 		if m.possession(possede).possede:
 			nb_poss += 1
 	verifier("Possession : la vraie chance affichée (30 %) est tenue sur 400 tours", absf(nb_poss / 4.0 - 30.0) < 7.0, str(nb_poss))
+
+	# Lot 3 : un combat entier joué par le moteur (boucle, IA, Fortune, Blessure grave, objets).
+	var h_fo := bete("h_fo", "heros", 10)
+	var cr_fo := bete("cr_fo", "heros", 10, {"creature": true, "maitre": "h_fo"})
+	var en_fo := bete("en_fo", "ennemis", 10)
+	m = moteur([h_fo, cr_fo, en_fo])
+	m.preparer_fortune()
+	verifier("Fortune : 1 point par héros, partagé avec sa créature, dépensé une fois", m.fortune.get("h_fo", 0) == 1
+		and m.proprio_fortune(cr_fo) == "h_fo" and m.fortune_auto(cr_fo) and not m.fortune_auto(h_fo) and m.proprio_fortune(en_fo) == "")
+	var bless_g := bete("bless_g", "heros", 10)
+	m = moteur([bless_g], 6)
+	var id_bl: String = m.tirer_blessure()
+	var bl: Dictionary = m.appliquer_blessure(bless_g, id_bl)
+	verifier("Blessure grave : tirée dans blessures.json, ses effets restent (marqués), −10 de Moral", id_bl != ""
+		and bless_g.blessures().has(id_bl) and bless_g.moral == 90.0 and float(bl.pct) > 0.0, id_bl)
+	var soigne := bete("soigne", "heros", 10)
+	soigne.pv = 20
+	m = moteur([soigne])
+	var eo: Dictionary = m.effet_objet(soigne, {"soin_pct": 30}, soigne)
+	verifier("Objet : un Baume (30 % des PV max) soigne sans écran", soigne.pv == 50 and not (eo.textes as PackedStringArray).is_empty(), str(soigne.pv))
+	var bombe_c := bete("bombe_c", "ennemis", 10, {"elements": ["flore"]})
+	bombe_c.pv = 5
+	var voisin_b := bete("voisin_b", "ennemis", 10)
+	m = moteur([soigne, bombe_c, voisin_b])
+	m.effet_objet(soigne, {"bombe": {"element": "feu", "degats": 10}}, bombe_c)
+	verifier("Objet : la bombe frappe la rangée de la cible (Feu ×2 sur la Flore), et la cible tombe", not bombe_c.vivant() and voisin_b.pv == 90, str(voisin_b.pv))
+	var fin_a := combat_entier(77)
+	var fin_b := combat_entier(77)
+	verifier("Combat entier joué par le moteur (boucle, IA des deux camps) : il se termine", fin_a.issue != "" and fin_a.actions > 0, str(fin_a))
+	verifier("Combat entier : même graine, même combat, action pour action", fin_a.trace == fin_b.trace and fin_a.issue == fin_b.issue)
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
