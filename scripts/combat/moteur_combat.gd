@@ -10,6 +10,7 @@ extends RefCounted
 ## posés) et les réactions entre éléments (trace, Brasier, Orage, Vapeur, Floraison, Électrocution, Incendie).
 ## Lot 2d : le coup lui-même (confusion, dégâts portés, survies à 1 PV, furie, suites, vaincu) et l'apprivoisement.
 ## Les jets que la Fortune peut relancer restent tirés par l'arène, qui demande le choix au joueur.
+## Lot 2e : les gardiens (charge annoncée, embrasement, règles et phases, repousse, renforts) et la repousse de la Flore.
 ## Un événement : {"quoi": "journal" | "bulle" | "bulle_effet" | "tombe" | "cache" | "secouer" | "son" | "info",
 ## "c": combattant, "texte": …, "teinte": …}. « tombe » : vaincu (son, journal, disparition) ; « cache » : disparaît
 ## sans rien dire ; « son » : {"nom"} ; « info » : une ligne pour le fichier journal du jeu.
@@ -23,6 +24,8 @@ const Partie := preload("res://scripts/systeme/partie.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
+const IA := preload("res://scripts/combat/ia.gd")
+const FicheCompetence := preload("res://scripts/systeme/fiche_competence.gd")
 const Regles := preload("res://scripts/combat/regles.gd")
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
@@ -41,6 +44,10 @@ var fusions := {}
 var actif = null
 ## Hasard du combat à graine connue : même graine + mêmes actions = même combat.
 var rng := RandomNumberGenerator.new()
+## Compétences du combat (donnees/competences.json, mods compris), lues par l'arène au début du combat.
+var competences := {}
+## Charges de gardien brisées dans ce combat (condition d'Écho).
+var charges_brisees := 0
 
 
 # --- Mise en place ---
@@ -1030,3 +1037,312 @@ func apprivoiser(acteur, cible, touche: float) -> Dictionary:
 		{"quoi": "journal", "c": acteur, "teinte": "or", "texte": "%s apprivoise %s (%d %%). %s" % [acteur.nom, cible.nom, int(round(touche)),
 			"Il rejoint les créatures portées." if ou == "portees" else "Les créatures portées sont au complet : il part dans la réserve."]},
 		{"quoi": "info", "texte": "Capture : %s niv. %d." % [cible.animal, cible.niveau]}]}
+
+
+# --- Gardiens (lot 2e) ---
+
+## Embrasement par défaut d'un gardien (combattants.json › gardien › embrasement pour le changer).
+const EMBRASEMENT := {"apres_tours": 90, "bonus_par_tour": 0.10}
+const VITESSE_REFERENCE := 10.0
+const ACTIONS_COMMUNES := ["defendre", "passer"]
+
+
+## Compétence telle que l'acteur la lance : une arme gravée donne son élément aux attaques physiques neutres.
+func comp_de(acteur, id: String) -> Dictionary:
+	return FicheCompetence.pour_lanceur(acteur, id, competences[id])
+
+
+## Silence : ni sort (magique), ni soin, ni chant ou effet élémentaire. Restent les coups physiques et les actions de base.
+func silence_bloque(c, id: String) -> bool:
+	if c.modificateur("silence") <= 0.0 or id in ACTIONS_COMMUNES or id == "attaque":
+		return false
+	var comp: Dictionary = competences.get(id, {})
+	if comp.is_empty():
+		return false
+	if comp.get("type", "") == "degats":
+		return comp.get("nature", "physique") == "magique"
+	return comp.get("type", "") in ["soin", "effet", "relever"]
+
+
+func nb_heros() -> int:
+	return combattants.filter(func(x): return x.camp == "heros" and not x.creature).size()
+
+
+func phase_de(c) -> Dictionary:
+	var phases: Array = c.gardien.get("phases", [])
+	return phases[c.phase] if c.phase < phases.size() else {}
+
+
+func reglage_embrasement(c) -> Dictionary:
+	var r := EMBRASEMENT.duplicate()
+	r.merge(c.gardien.get("embrasement", {}), true)
+	return r
+
+
+## Tours que le gardien a commencés dans ce combat.
+func tours_gardien(c) -> int:
+	return int(c.get_meta("tours_gardien", 0))
+
+
+## Nombre de ses propres tours après lequel le gardien s'embrase (selon sa Vitesse de base).
+func seuil_embrasement(c) -> int:
+	var vit := maxf(1.0, float(c.vitesse))
+	return int(ceil(float(reglage_embrasement(c).apres_tours) * vit / VITESSE_REFERENCE))
+
+
+func embrase(c) -> bool:
+	return not c.gardien.is_empty() and tours_gardien(c) > seuil_embrasement(c)
+
+
+## Au début du tour du gardien : compte ses tours, puis l'embrase une fois le seuil passé.
+func embraser(c) -> Array:
+	if not c.vivant():
+		return []
+	var n := tours_gardien(c) + 1
+	c.set_meta("tours_gardien", n)
+	var r := reglage_embrasement(c)
+	var seuil := seuil_embrasement(c)
+	var k := n - seuil
+	if k <= 0:
+		return []
+	var bonus := float(r.bonus_par_tour) * k
+	for st in ["attaque", "magie"]:
+		c.ajouter_effet({"id": "embrasement_" + st, "nom": "Embrasé", "stat": st, "valeur": bonus, "tours": 999}, true)
+	var ev: Array = [{"quoi": "bulle", "c": c, "texte": "Embrasé +%d %%" % int(round(bonus * 100.0)), "teinte": "debuff"}]
+	if k == 1:
+		ev.append({"quoi": "journal", "c": c, "teinte": "feu", "texte": "%s s'embrase : le combat dure depuis %d de ses tours. Plus de repousse, et +%d %% d'Attaque et de Magie à chacun de ses tours." % [
+			c.nom, seuil, int(round(float(r.bonus_par_tour) * 100.0))]})
+	else:
+		ev.append({"quoi": "journal", "c": c, "texte": "%s · Embrasé : Attaque et Magie +%d %%." % [c.nom, int(round(bonus * 100.0))]})
+	return ev
+
+
+## Règles de la phase en cours (celles du gardien entier, puis celles de la phase par-dessus).
+## Clés : voir arene_gardiens.gd (reduction, esquive_bonus, charge_sans_esquive, charge_vulnerable, annonce_charge,
+## cible_rangee, cible_priorite, coupe_repousse, ajoute_competences, premiere_action).
+func regles_gardien(c) -> Dictionary:
+	if c == null or c.gardien.is_empty():
+		return {}
+	var r: Dictionary = (c.gardien.get("regles", {}) as Dictionary).duplicate()
+	r.merge(phase_de(c).get("regles", {}), true)
+	return r
+
+
+## Applique les règles de la phase (au début du combat et à chaque changement de phase).
+func appliquer_regles(c) -> void:
+	var r := regles_gardien(c)
+	var red: Dictionary = r.get("reduction", {})
+	c.speciaux = c.speciaux.duplicate()  # jamais le dictionnaire partagé des données
+	c.speciaux["reduc_physique"] = float(red.get("physique", 0.0))
+	c.speciaux["reduc_magique"] = float(red.get("magique", 0.0))
+	c.speciaux["charge_sans_esquive"] = 1.0 if r.get("charge_sans_esquive", false) else 0.0
+	c.speciaux["charge_vulnerable"] = float(r.get("charge_vulnerable", 0.0))
+	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "regle_esquive")
+	if float(r.get("esquive_bonus", 0.0)) != 0.0:
+		c.ajouter_effet({"id": "regle_esquive", "nom": "En vol", "stat": "esquive", "valeur": float(r.esquive_bonus), "tours": 999}, false)
+	# P-149 : action jouée au premier tour de la phase (une fois par phase).
+	if str(r.get("premiere_action", "")) != "" and int(c.get_meta("phase_action_faite", -1)) != int(c.phase):
+		c.set_meta("phase_action_faite", int(c.phase))
+		c.set_meta("action_entree", str(r.premiere_action))
+	# Compétences ajoutées pendant la phase (le brame de l'Aînée).
+	for id in r.get("ajoute_competences", []):
+		if competences.has(str(id)) and not str(id) in c.competences:
+			c.competences = c.competences + [str(id)]
+
+
+## Renforts d'une phase, limités en solo (gardien › solo › renforts_max).
+func renforts_de(c, ph: Dictionary) -> Array:
+	var renforts: Array = ph.get("renforts", [])
+	if nb_heros() <= 1:
+		renforts = renforts.slice(0, int(c.gardien.get("solo", {}).get("renforts_max", renforts.size())))
+	return renforts
+
+
+## Au début du combat : règles de la première phase de chaque gardien.
+## Renvoie [{c, phase, renforts}] : l'arène fait entrer les renforts (« renforts_debut ») et annonce la phase.
+func debut_gardiens() -> Array:
+	var l: Array = []
+	for c in combattants.duplicate():
+		if c.gardien.is_empty() or not c.vivant():
+			continue
+		appliquer_regles(c)
+		var ph := phase_de(c)
+		var renforts: Array = renforts_de(c, ph) if ph.get("renforts_debut", false) else []
+		l.append({"c": c, "phase": ph, "renforts": renforts})
+	return l
+
+
+## Passe à la phase suivante quand les PV du gardien descendent sous son seuil.
+## Renvoie [{c, phase, renforts}] pour chaque phase franchie : l'arène l'annonce et fait entrer les renforts.
+func phases_franchies() -> Array:
+	var l: Array = []
+	for c in combattants.duplicate():
+		if c.gardien.is_empty() or not c.vivant():
+			continue
+		var phases: Array = c.gardien.get("phases", [])
+		while c.phase + 1 < phases.size() and float(c.pv) / float(c.pv_max) <= float(phases[c.phase + 1].get("seuil", 0.0)):
+			c.phase += 1
+			var ph: Dictionary = phases[c.phase]
+			var comps: Array = ph.get("competences", [])
+			comps = comps.filter(func(x): return competences.has(x))
+			if not comps.is_empty():
+				c.competences = comps
+			appliquer_regles(c)
+			l.append({"c": c, "phase": ph, "renforts": renforts_de(c, ph)})
+	return l
+
+
+## Renforts qui entrent dans le camp d'un combattant, en rangée avant, à partir de leurs fiches.
+## Renvoie les nouveaux combattants (déjà dans le combat) ; l'arène leur donne un corps.
+func ajouter_renforts(source, fiches: Array) -> Array:
+	var lettres := "ABCDEFGH"
+	var nouveaux: Array = []
+	for d in fiches:
+		var c = Combattant.creer(d)
+		c.camp = source.camp
+		c.invocation = true
+		c.rangee = "avant"
+		c.couleur = Elements.couleur(c.element_principal())
+		if fiches.size() > 1:
+			c.nom = "%s %s" % [c.nom, lettres[nouveaux.size()]]
+		c.jauge = 0.0
+		combattants.append(c)
+		nouveaux.append(c)
+	return nouveaux
+
+
+## Filtre les actions d'un gardien selon sa règle de cibles (rangée avant seule, ou rangée arrière d'abord).
+func filtrer_cibles_regles(c, options: Array) -> Array:
+	var r := regles_gardien(c)
+	var seule := str(r.get("cible_rangee", ""))
+	var prio := str(r.get("cible_priorite", ""))
+	if seule != "":
+		var f := options.filter(func(o): return o.cible.camp == c.camp or o.cible.rangee == seule)
+		if not f.is_empty():
+			options = f
+	if prio != "":
+		var p := options.filter(func(o): return o.cible.camp != c.camp and o.cible.rangee == prio)
+		if not p.is_empty():
+			options = p
+	return options
+
+
+## Coupe de la repousse (Ondoire) : saignement ou soins reçus réduits, ou trop de dégâts en un tour.
+func repousse_coupee(c) -> String:
+	var r: Dictionary = regles_gardien(c).get("coupe_repousse", {})
+	if r.is_empty():
+		return ""
+	if r.get("alterations", false):
+		for e in c.effets:
+			if e.get("saignement", false):
+				return "il saigne"
+			if str(e.get("stat", "")) == "soins_recus" and float(e.get("valeur", 0.0)) < 0.0:
+				return "ses soins sont réduits"
+	var part := float(r.get("degats_part", 0.0))
+	var avant := int(c.get_meta("pv_tour_precedent", c.pv))
+	if part > 0.0 and avant - c.pv >= int(round(c.pv_max * part)):
+		return "il a perdu %d PV depuis son dernier tour (%d %% de ses PV max au moins)" % [avant - c.pv, int(round(part * 100.0))]
+	return ""
+
+
+## Repousse au début du tour du gardien. Renvoie {coupee : raison ou "", gain, part, nourrie (par ses renforts)}.
+func repousse(c) -> Dictionary:
+	var coupe := repousse_coupee(c) if c.vivant() else ""
+	c.set_meta("pv_tour_precedent", c.pv)
+	if coupe != "":
+		return {"coupee": coupe, "gain": 0, "part": 0.0, "nourrie": false}
+	if not c.vivant() or embrase(c):
+		return {"coupee": "", "gain": 0, "part": 0.0, "nourrie": false}
+	var ph := phase_de(c)
+	var part := float(ph.get("repousse", 0.0))
+	var renforts_vivants := combattants.any(func(x): return x.invocation and x.vivant() and x.camp == c.camp)
+	var nourrie := renforts_vivants and ph.has("repousse_renforts")
+	if nourrie:
+		part = float(ph.repousse_renforts)
+	if nb_heros() <= 1:
+		part *= float(c.gardien.get("solo", {}).get("repousse_facteur", 1.0))
+	if part <= 0.0 or c.pv >= c.pv_max:
+		return {"coupee": "", "gain": 0, "part": part, "nourrie": nourrie}
+	var gain := mini(c.pv_max - c.pv, int(round(c.pv_max * part)))
+	c.pv += gain
+	return {"coupee": "", "gain": gain, "part": part, "nourrie": nourrie}
+
+
+## Repousse de la Flore (Boussole des éléments) : +5 % des PV max au début de chaque tour. Renvoie {gain, part}.
+func repousse_flore(c) -> Dictionary:
+	if not c.vivant() or c.pv >= c.pv_max or not ("flore" in c.elements):
+		return {"gain": 0, "part": 0.0}
+	var part := float(Donnees.valeur("elements", "repousse_flore", {}).get("part", 0.05))
+	var gain := mini(c.pv_max - c.pv, maxi(1, int(round(c.pv_max * part))))
+	c.pv += gain
+	return {"gain": gain, "part": part}
+
+
+# Charge du gardien : il passe un tour à charger son coup le plus fort, annoncé avec ses chiffres.
+# Au tour suivant, il frappe toute l'équipe (puissance × mult), sauf si des dégâts de l'élément affiché
+# ont brisé la charge entre-temps : il est alors sonné.
+
+func coup_le_plus_fort(c) -> String:
+	var meilleur := ""
+	var p_max := -1.0
+	for id in c.competences:
+		var comp: Dictionary = competences.get(id, {})
+		if comp.get("type", "") != "degats" or silence_bloque(c, id):
+			continue
+		var p := float(comp.get("puissance", 0.0))
+		if p > p_max:
+			p_max = p
+			meilleur = str(id)
+	return meilleur
+
+
+## Au tour du gardien. Renvoie {} (il joue normalement), {"dechaine": {id, mult, element…}} (la charge part
+## ce tour : l'arène frappe toute l'équipe) ou {"charge": {id, mult, element, seuil}} (il commence à charger).
+func charge_gardien(c) -> Dictionary:
+	var reg := IA.reglage_charge(c)
+	if reg.is_empty():
+		return {}
+	if c.has_meta("charge"):
+		var ch: Dictionary = c.get_meta("charge")
+		c.remove_meta("charge")
+		c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "charge")
+		return {"dechaine": ch}
+	var n := int(c.get_meta("tours_sans_charge", 0)) + 1
+	c.set_meta("tours_sans_charge", n)
+	var seuil := int(reg.get("premier", 3)) if not c.has_meta("deja_charge") else int(reg.get("tous_les", 4))
+	if n < seuil:
+		return {}
+	var id := coup_le_plus_fort(c)
+	if id == "":
+		return {}
+	var part := float(reg.get("part_solo", reg.get("part", 0.1))) if nb_heros() <= 1 else float(reg.get("part", 0.1))
+	var ch := {"id": id, "mult": float(reg.get("mult", 1.6)), "element": str(reg.get("element", "")),
+		"seuil": maxi(1, int(round(c.pv_max * part))), "cumul": 0}
+	c.set_meta("charge", ch)
+	# Visible partout où s'affichent les effets : icône à la couleur de l'élément, chiffre = dégâts qui manquent pour la briser.
+	c.ajouter_effet({"id": "charge", "stat": "charge", "valeur": 0.0, "tours": 3, "cumul": 0, "seuil": int(ch.seuil), "element": str(ch.element),
+		"nom_element": Elements.nom(str(ch.element)) if str(ch.element) != "" else ""}, false)
+	c.set_meta("deja_charge", true)
+	c.set_meta("tours_sans_charge", 0)
+	return {"charge": ch}
+
+
+## Dégâts reçus pendant une charge : ceux de l'élément affiché la brisent (le gardien est sonné).
+## Renvoie true si la charge vient d'être brisée.
+func suivre_charge(cible, comp: Dictionary, montant: int) -> bool:
+	if not cible.has_meta("charge") or montant <= 0:
+		return false
+	var ch: Dictionary = cible.get_meta("charge")
+	if str(ch.element) == "" or str(comp.get("element", "")) != str(ch.element):
+		return false
+	ch.cumul = int(ch.cumul) + montant
+	for e in cible.effets:
+		if str(e.get("id", "")) == "charge":
+			e.cumul = mini(int(ch.cumul), int(ch.seuil))
+	if int(ch.cumul) < int(ch.seuil):
+		return false
+	cible.remove_meta("charge")
+	cible.effets = cible.effets.filter(func(e): return str(e.get("id", "")) != "charge")
+	cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
+	charges_brisees += 1
+	return true
