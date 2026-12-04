@@ -71,7 +71,7 @@ function ligne(t) {
   const etat = {fini: ['v', 'fini'], 'échec': ['r', 'échec'], 'annulé': ['', 'annulé'], 'en cours': ['a', 'en cours'], 'en attente': ['b', 'en attente']}[t.etat] || ['', t.etat];
   return `<div class="travail${cours ? ' cours' : ''}" data-id="${echap(t.id)}"><div class="t" title="${echap(t.titre)}">${echap(t.titre)}</div>
    <div class="s"><span class="etat ${etat[0]}">${etat[1]}</span><span>${echap(TYPE[t.type] || t.type)}</span><span>demandé par ${echap(QUI[t.origine] || t.origine || '?')}</span><span>${quand}</span>${cours && t.etape ? `<span>${echap(t.etape)}</span>` : ''}</div>
-   <div class="actions">${t.etat === 'fini' ? '<button data-a="voir">Voir</button>' : ''}${fini ? '' : '<button data-a="annuler">Annuler</button>'}${['échec', 'annulé'].includes(t.etat) ? '<button data-a="relancer">Relancer</button>' : ''}<button data-a="journal">Journal</button></div>
+   <div class="actions">${t.prive ? (fini ? '' : '<button data-a="annuler">Annuler</button>') : `${t.etat === 'fini' ? '<button data-a="voir">Voir</button>' : ''}${fini ? '' : '<button data-a="annuler">Annuler</button>'}${['échec', 'annulé'].includes(t.etat) ? '<button data-a="relancer">Relancer</button>' : ''}<button data-a="journal">Journal</button>`}</div>
    ${cours ? `<div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div>` : ''}${t.etat === 'échec' && t.message ? `<div class="echec">${echap(t.message.slice(0, 220))}</div>` : ''}</div>`;
 }
 function dessiner() {

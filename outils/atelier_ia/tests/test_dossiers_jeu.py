@@ -176,6 +176,8 @@ def test_la_fiche_d_un_modele_du_jeu_dit_ses_triangles_ses_textures_et_son_origi
                    "accessors": [{"count": 12}, {"count": 30}],
                    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}], "padding": "x" * 1200}, f)
     Image.new("RGB", (16, 8), (120, 90, 60)).save(os.path.join(decor, "mur.png"))
+    os.makedirs(os.path.join(jeu, "meshy", "loutre"))
+    _modele(os.path.join(jeu, "meshy", "loutre", "loutre.glb"), socle=False, squelette=False)
     avant = _empreintes(jeu)
     a = atelier_neuf()
     a.demarrer()
@@ -191,6 +193,9 @@ def test_la_fiche_d_un_modele_du_jeu_dit_ses_triangles_ses_textures_et_son_origi
     assert mur["textures"] == [{"nom": "mur.png", "largeur": 16, "hauteur": 8}]
     code, cli, err = a.cli("modele-jeu", "jeu:0/monstres/loup.glb")
     assert code == 0 and cli["triangles"] == attendu, err
+    # Sans SOURCES.txt, le dossier « meshy » dit l'origine (le dossier du jeu n'est jamais modifié pour cela).
+    meshy = a.appel("GET", "/api/galerie/modele_jeu?cle=jeu:0/meshy/loutre/loutre.glb")["origine"]
+    assert meshy["deduite"] and meshy["ligne"].startswith("Meshy") and "licence privée" in meshy["ligne"]
     for cle in ("jeu:0/monstres/notes.txt", "jeu:0/../../config.json", "3d:loup", "jeu:9/x.glb"):
         with pytest.raises(Refus) as x:
             a.appel("GET", "/api/galerie/modele_jeu?cle=" + cle)

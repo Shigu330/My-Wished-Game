@@ -58,7 +58,7 @@ def envoyer(d):
 def tableau_file():
     noms = {p["id"]: p["nom"] for p in projets.lister()}
     lignes = []
-    for t in file.etat_file(limite=25)[:30]:
+    for t in file.voiler(file.etat_file(limite=25))[:30]:  # un projet privé n'est pas nommé dans la file commune
         if t["etat"] == "en cours":
             ou = " (sur la carte)" if t.get("sur_la_carte") else " (attend la carte)" if t.get("attend_la_carte") else ""
             et = f"▶ en cours{ou}{(' · ' + t['etape']) if t.get('etape') else ''}"

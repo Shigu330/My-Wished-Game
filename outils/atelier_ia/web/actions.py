@@ -17,6 +17,7 @@ _A = [
     ("actions", "état", "Ce catalogue", "GET", "/api/actions", "actions", None),
     ("projets", "projets", "Liste des projets", "GET", "/api/projets", "projets", None),
     ("projet_nouveau", "projets", "Créer un projet", "POST", "/api/projets", "projet-nouveau \"Mon projet\"", {"nom": "Mon projet"}),
+    ("projet_prive", "projets", "Rendre un projet privé : jamais nommé ni montré hors de sa propre vue (ou l'inverse)", "POST", "/api/projets/{ident}/prive", "projet-prive <id> [--non]", {"prive": True}),
     ("projet_archiver", "projets", "Retirer un projet des listes sans rien supprimer (ou l'y remettre)", "POST", "/api/projets/{ident}/archiver", "projet-archiver <id> [--remettre]", {"remettre": False}),
     ("modeles", "moteurs", "Moteurs d'IA d'un type, le recommandé d'abord", "GET", "/api/modeles", "modeles --type modele3d", {"type": "modele3d"}),
     ("apercu", "générer", "Prompt final, négatif et avis, sans rien lancer", "POST", "/api/apercu", "demande image --categorie humain --description \"…\" --apercu",

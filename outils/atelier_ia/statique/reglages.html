@@ -51,7 +51,7 @@ table.moteurs small{display:block;color:var(--doux)}
 
 <h2>Projets</h2>
 <section class="bloc">
- <div class="note">Archiver un projet le retire des listes de l'Atelier. Rien n'est supprimé : ses fichiers restent dans son dossier, et tu peux le remettre ici quand tu veux.</div>
+ <div class="note">Archiver un projet le retire des listes de l'Atelier. Rien n'est supprimé : ses fichiers restent dans son dossier, et tu peux le remettre ici quand tu veux. Un projet privé n'est jamais nommé ni montré en dehors de sa propre page : ni dans le bandeau des nouveautés, ni dans « Tous les projets », ni dans la file d'attente vue d'un autre projet.</div>
  <div id="projets"></div>
  <div id="projets-msg" class="note" style="margin-top:6px" role="status"></div>
 </section>
@@ -65,7 +65,7 @@ table.moteurs small{display:block;color:var(--doux)}
  <p><code>python atelier.py trouvailles</code> : lire ou régler les aides automatiques (API : <code>GET</code> et <code>PUT /api/trouvailles</code>).</p>
  <p><code>python atelier.py reglages</code> : contrôle et prompts (API : <code>GET</code> et <code>PUT /api/reglages</code>).</p>
  <p><code>python atelier.py dossiers-jeu</code> : dossiers du jeu montrés par la Galerie (API : <code>GET</code> et <code>PUT /api/galerie/dossiers</code>).</p>
- <p><code>python atelier.py projets --archives</code> et <code>python atelier.py projet-archiver &lt;id&gt; [--remettre]</code> : les projets (API : <code>GET /api/projets?archives=1</code>, <code>POST /api/projets/{id}/archiver</code>).</p>
+ <p><code>python atelier.py projets --archives</code> et <code>python atelier.py projet-archiver &lt;id&gt; [--remettre]</code> : les projets (API : <code>GET /api/projets?archives=1</code>, <code>POST /api/projets/{id}/archiver</code>). <code>python atelier.py projet-prive &lt;id&gt; [--non]</code> : projet privé (API : <code>POST /api/projets/{id}/prive</code>).</p>
  <p><code>python atelier.py materiel</code> et <code>python atelier.py modeles</code> : la carte et les moteurs (API : <code>GET /api/materiel</code>, <code>GET /api/modeles</code>).</p>
 </div></details>
 <div id="msg" role="status"></div>
@@ -179,7 +179,11 @@ async function dessinerProjets() {
     b.hidden = !p.archive && i < 2;
     b.onclick = async () => { const r = await fetch(`/api/projets/${encodeURIComponent(p.id)}/archiver`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({remettre: !!p.archive})});
       const j = await r.json().catch(() => ({})); $('projets-msg').textContent = r.ok ? (p.archive ? `« ${p.nom} » est de retour dans les listes.` : `« ${p.nom} » est archivé. Rien n'a été supprimé.`) : 'Refusé : ' + (j.detail || r.status); if (r.ok) dessinerProjets(); };
-    l.append(t, b); z.appendChild(l); });
+    const c = document.createElement('label'), k = document.createElement('input'); k.type = 'checkbox'; k.checked = !!p.prive;
+    c.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:13.5px'; c.append(k, 'Privé');
+    k.onchange = async () => { const r = await fetch(`/api/projets/${encodeURIComponent(p.id)}/prive`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prive: k.checked})});
+      $('projets-msg').textContent = r.ok ? (k.checked ? `« ${p.nom} » est privé : il ne se voit que dans sa propre page.` : `« ${p.nom} » n'est plus privé.`) : 'Refusé.'; if (!r.ok) k.checked = !k.checked; };
+    l.append(t, c, b); z.appendChild(l); });
 }
 dessinerProjets();
 </script></body></html>
