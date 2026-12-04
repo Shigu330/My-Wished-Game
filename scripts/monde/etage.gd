@@ -166,12 +166,12 @@ func _creer_tour() -> void:
 		disque.material = Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25), Etages.etage(id_etage).get("grain", {}))
 		Sol.varier(disque.material, id_etage)
 		# Un tronçon sculpté (relief.gd) a son propre sol : le disque plat s'efface sous lui.
-		var trous: Array = []
+		var carres: Array = []
 		for t in Etages.troncons(id_etage):
 			if not Relief.donnees_de(str(t.scene).get_file().get_basename()).is_empty():
-				# 30 cm de moins : le sol plat passe sous le bord du relief, sans fente entre les deux.
-				trous.append(Vector4(t.origine.x, t.origine.z, t.taille / 2.0 - 0.3, 0.0))
-		Sol.trouer(disque.material, trous)
+				carres.append({"centre": Vector2(t.origine.x, t.origine.z), "demi": t.taille / 2.0})
+		# 30 cm de moins sur les côtés libres (le sol plat passe sous le bord du relief), rien entre deux reliefs.
+		Sol.trouer(disque.material, Sol.trous_reliefs(carres))
 		sol.mesh = disque
 		sol.position = centre + Vector3(0.0, -0.052, 0.0)
 		add_child(sol)

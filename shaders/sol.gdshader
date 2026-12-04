@@ -37,7 +37,18 @@ uniform vec4 chemin_couleur : source_color = vec4(0.55, 0.47, 0.33, 1.0);
 uniform vec4 roche_couleur : source_color = vec4(0.47, 0.44, 0.38, 1.0);
 uniform vec4 humide_couleur : source_color = vec4(0.25, 0.30, 0.18, 1.0);
 uniform sampler2D terre : filter_linear_mipmap, repeat_enable;
-// Sol plat de l'étage : carrés laissés au sol d'un relief (centre x, z et demi-côté).
+// Chemins d'un relief, calculés à chaque point (SUIVI P-229) : avant, la peinture des sommets (grille de 0,5 m) donnait
+// des marches aux coins, et le fondu des bouts coupait le chemin d'une bande d'herbe à chaque raccord entre deux
+// tronçons. Bandes en coordonnées du tronçon : centre (x, z) et demi-côtés (x, z) ; Sol.chemins_relief les pose
+// (un bout qui touche le bord du tronçon le dépasse). Leur union est adoucie : coins arrondis, jonctions en congé.
+uniform int nb_bandes = 0;
+uniform vec4 bandes[32];
+// Demi-côté du tronçon : près de son bord, la terre prend la teinte commune de l'étage (« chemin_bord »), pour que
+// deux tronçons voisins se raccordent sans changement de couleur.
+uniform float demi_troncon = 0.0;
+uniform vec4 chemin_bord : source_color = vec4(0.55, 0.47, 0.33, 1.0);
+uniform float fondu_couleur_bord = 6.0;
+// Sol plat de l'étage : rectangles laissés au sol d'un relief (centre x, z et demi-côtés x, z ; Sol.trous_reliefs).
 uniform int nb_trous = 0;
 uniform vec4 trous[16];
 
@@ -71,9 +82,11 @@ uniform float sous_bois = 0.0;
 varying vec3 monde;
 varying vec4 peinture;
 varying vec3 normale_monde;
+varying vec2 local_xz;
 
 void vertex() {
 	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	local_xz = VERTEX.xz;
 	normale_monde = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	peinture = relief ? COLOR : vec4(0.0);
 }
@@ -119,6 +132,35 @@ float bruit_valeur(vec2 q) {
 	return mix(mix(hache(i), hache(i + vec2(1.0, 0.0)), f.x), mix(hache(i + vec2(0.0, 1.0)), hache(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Distance signée à une bande (négative dedans), coins arrondis de rayon r.
+float distance_bande(vec2 q, vec4 b, float r) {
+	vec2 d = abs(q - b.xy) - (b.zw - vec2(r));
+	return length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0) - r;
+}
+
+// Union adoucie de deux distances (congé de largeur k).
+float union_douce(float a, float b, float k) {
+	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+	return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+// Part de chemin (0..1) au point q du tronçon : 1 dedans, 0 dehors, en fondu sur le bord (même fondu que la
+// peinture d'avant : 0,45 × le demi-côté court, entre 0,3 et 1,8 m ; le plus étroit des chemins proches, pour qu'un
+// sentier qui touche une place ne se fonde pas à leur jonction).
+float part_chemin(vec2 q) {
+	float d = 1e3;
+	float f = 1.8;
+	for (int i = 0; i < nb_bandes; i++) {
+		float court = min(bandes[i].z, bandes[i].w);
+		float di = distance_bande(q, bandes[i], min(court * 0.6, 1.2));
+		if (di < 2.0) {
+			f = min(f, clamp(court * 0.45, 0.3, 1.8));
+		}
+		d = i == 0 ? di : union_douce(d, di, 2.0);
+	}
+	return clamp(-d / f + 0.5, 0.0, 1.0);
+}
+
 float poids(vec2 p, vec4 r) {
 	vec2 d = abs(p - r.xy) - vec2(r.z);
 	float dehors = length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0);
@@ -129,7 +171,7 @@ void fragment() {
 	vec2 p = monde.xz;
 	for (int i = 0; i < nb_trous; i++) {
 		vec2 d = abs(p - trous[i].xy);
-		if (max(d.x, d.y) < trous[i].z) {
+		if (d.x < trous[i].z && d.y < trous[i].w) {
 			discard;
 		}
 	}
@@ -216,13 +258,22 @@ void fragment() {
 		// Bord du chemin : la peinture suit la grille du relief (bords droits, marches en biais). Trois bruits
 		// le font onduler (~5 m, 1,6 m et 0,6 m), puis une trame fine mêle terre et herbe sur la transition,
 		// comme le bord fondu des chemins posés (chemin.gdshader).
+		// P-229 : la part de chemin est calculée à chaque point quand le relief donne ses bandes (sinon, la peinture).
+		float b_ch = nb_bandes > 0 ? part_chemin(local_xz) : peinture.b;
 		float onde = (bruit_valeur(p / 5.0) - 0.5) * 0.8 + (bruit_valeur(p / 1.6 + 17.0) - 0.5) * 0.4 + (bruit_valeur(p / 0.6 + 41.0) - 0.5) * 0.2;
-		float chemin = smoothstep(0.28, 0.72, peinture.b + onde * smoothstep(0.0, 0.3, peinture.b) * smoothstep(1.0, 0.7, peinture.b));
-		float trame = hache(floor(p * 9.0)) - 0.5;
+		float chemin = smoothstep(0.28, 0.72, b_ch + onde * smoothstep(0.0, 0.3, b_ch) * smoothstep(1.0, 0.7, b_ch));
+		// Mélange fin de terre et d'herbe sur la transition : un bruit doux (avant, des cases de 11 cm se voyaient en
+		// petits carrés, P-229).
+		float trame = bruit_valeur(p * 7.0 + vec2(23.0, 7.0)) - 0.5;
 		chemin = clamp(chemin + trame * 0.9 * chemin * (1.0 - chemin) * 4.0, 0.0, 1.0);
 		float l_t = dot(texture(terre, p / echelle_chemin).rgb, vec3(0.299, 0.587, 0.114)) / 0.362;
 		vec3 n_t = mix(vec3(mix(1.0, l_t, 0.4)), nuances(terre, p / echelle_chemin), force_couleur);
-		sol = mix(sol, chemin_couleur.rgb * n_t, chemin);
+		vec3 terre_ch = chemin_couleur.rgb;
+		if (demi_troncon > 0.0) {
+			float au_bord = demi_troncon - max(abs(local_xz.x), abs(local_xz.y));
+			terre_ch = mix(chemin_bord.rgb, terre_ch, smoothstep(0.0, fondu_couleur_bord, au_bord));
+		}
+		sol = mix(sol, terre_ch * n_t, chemin);
 		if (avec_normales) {
 			relief_normale = mix(relief_normale, texture(terre_normale, p / echelle_chemin).rgb, chemin);
 		}

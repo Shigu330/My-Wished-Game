@@ -140,8 +140,9 @@ func _derouler() -> void:
 	verifier("Chemins : carte de relief et bord fondu", mc.get_shader_parameter("avec_normales") == true
 		and "ALPHA_HASH_SCALE" in mc.shader.code)
 	# Chemins peints dans le relief (hameau, 03/12 : « bords en polygones nets ») : bord ondulé et tramé.
+	# P-229 (04/12) : la trame en cases de 11 cm se voyait en petits carrés ; elle est devenue un bruit doux.
 	verifier("Chemins peints du relief : bord ondulé par le bruit et tramé", "bruit_valeur(p / 5.0)" in ms.shader.code
-		and "float trame = hache(floor(p * 9.0))" in ms.shader.code)
+		and "float trame = bruit_valeur(p * 7.0" in ms.shader.code)
 	var rp: Dictionary = D.table("etages", "etages").get("etage_1", {}).get("roche_paroi", {})
 	verifier("Paroi de l'étage 1 : roche en couleur et carte de relief présentes", ResourceLoader.exists(str(rp.get("couleur", "")))
 		and ResourceLoader.exists(str(rp.get("normale", ""))), str(rp))

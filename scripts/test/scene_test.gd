@@ -46,8 +46,9 @@ func _construire_decor() -> void:
 	_ajouter_bande(Vector3(16.0, 0.0, 0.0), Vector2(28.0, 4.0), Color(0.55, 0.45, 0.32))
 	_ajouter_bande(Vector3(0.0, 0.0, -14.0), Vector2(4.0, 32.0), Color(0.55, 0.45, 0.32))
 	_ajouter_bande(Vector3(3.0, 0.0, -11.0), Vector2(3.0, 2.5), Color(0.55, 0.45, 0.32))
-	# Une sente à peine tracée part au sud, vers la Clairière des cerfs.
-	_ajouter_bande(Vector3(0.0, 0.0, 20.0), Vector2(2.5, 16.0), Color(0.52, 0.44, 0.32))
+	# Une sente plus étroite part au sud, du coude du sentier jusqu'au bord, vers la Clairière des cerfs (P-229 : elle
+	# commençait 10 m plus loin et s'arrêtait 2 m avant le bord, deux trous dans le chemin).
+	_ajouter_bande(Vector3(0.0, 0.0, 16.0), Vector2(2.5, 28.0), Color(0.52, 0.44, 0.32))
 
 	# Graine fixe : la forêt est la même à chaque lancement.
 	var hasard := RandomNumberGenerator.new()
