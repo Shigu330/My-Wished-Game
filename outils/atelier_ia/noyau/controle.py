@@ -581,7 +581,10 @@ TYPES_DE_CORPS = (
      "corps long, presque droit, vu de profil, jamais enroulé, lové ni en spirale"),
     ("grenouille ou crapaud",
      r"grenouilles?|rainettes?|crapauds?|frogs?|toads?",
-     "en plein saut, pattes arrière tendues vers l'arrière, pattes avant vers l'avant ; jamais assise ni accroupie"),
+     # jonathan, 04/12 (« oui change ») : plus de saut. Pour poser le squelette, il faut voir les articulations.
+     "exception à la pose allongée : pose neutre, légèrement accroupie, ventre décollé du sol, les quatre pattes "
+     "bien distinctes et écartées du corps, coudes, genoux et chevilles visibles, doigts visibles, vue de trois "
+     "quarts ou de profil ; jamais en plein saut, jamais une patte cachée sous le ventre ni collée au corps"),
     ("oiseau ou créature ailée",
      r"oiseaux?|birds?|aigles?|eagle|faucon|falcon|hiboux?|owl|chouette|hulotte|corbeau|crow|raven|milan|buse|"
      r"moineau|pie|heron|cygne|swan|canard|duck|oie|goose|chauve-souris|bat|ailes?|aile|winged|wings?|volant",
@@ -632,10 +635,15 @@ def types_de_corps(description, criteres=None):
 # c'est la lecture de la vision, avec les mots de chaque type de corps.
 POSE_REPLIEE_COMMUNE = (r"en boule|recroquevill\w*|(?:pattes?|ailes?|jambes?|bras|membres?|corps|queue) "
                         r"(?:repli\w*|crois\w*)|repli\w* sous")  # pas « les replis du manteau »
+# Grenouille, rainette, crapaud (jonathan, 04/12) : légèrement accroupie est la bonne pose, donc des pattes arrière
+# pliées à côté du corps ne sont pas un défaut ; ce qui est replié SOUS le corps ou croisé le reste.
+POSE_REPLIEE_ACCROUPIE = (r"en boule|recroquevill\w*|(?:pattes?|jambes?|bras|membres?) crois\w*|repli\w* sous")
+ACCROUPIS = ("grenouille ou crapaud",)
 POSE_REPLIEE = {
     "serpent, anguille ou poisson": r"enroul\w*|lov[ée]\w*|spirale|en forme de [cus]|en [us]\b|courb\w* en [cus]\b|"
                                     r"revient sur lui",
-    "grenouille ou crapaud": r"assis\w*|accroupi\w*|au repos|tapi\w*",
+    "grenouille ou crapaud": r"en plein saut|saut\w*|bondi\w*|tapi\w*|aplati\w*|"
+                             r"(?:pattes?|membres?|doigts?) (?:cach\w*|invisibles?|coll\w*)|cach\w* sous",
     "oiseau ou créature ailée": r"ailes? ferm\w*|ailes? pli\w*|ailes? le long|ailes? contre",
     "quadrupède": r"couch\w*|assis\w*|accroupi\w*|tapi\w*",
     "créature à longue queue": r"queue enroul\w*|queue autour",
@@ -652,7 +660,8 @@ def pose_repliee_dans(resume, description, criteres=None):
     types = [nom for nom, _ in types_de_corps(description, criteres)]
     if not types or not resume:
         return ""
-    motif = re.compile(r"\b(?:" + "|".join([POSE_REPLIEE_COMMUNE] + [POSE_REPLIEE[t] for t in types]) + r")",
+    commune = POSE_REPLIEE_ACCROUPIE if all(t in ACCROUPIS for t in types) else POSE_REPLIEE_COMMUNE
+    motif = re.compile(r"\b(?:" + "|".join([commune] + [POSE_REPLIEE[t] for t in types]) + r")",
                        re.I)
     for morceau in re.split(r"[,.;:()\n]", str(resume)):
         for m in motif.finditer(morceau):
