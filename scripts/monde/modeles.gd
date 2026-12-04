@@ -599,7 +599,9 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				t.set_shader_parameter("grain_mur", grain_mur)
 				t.set_shader_parameter("grain_toit", grain_toit if grain_toit else grain_mur)
 				t.set_shader_parameter("force_grain", float(grain.get("force", 0.45)))
-				t.set_shader_parameter("taille_grain", float(grain.get("taille", 2.0)))
+				var chemin_mur := str(grain.get("mur", grain.get("toit", "")))
+				t.set_shader_parameter("taille_grain", repetition_grain(grain, chemin_mur))
+				t.set_shader_parameter("taille_grain_toit", repetition_grain(grain, str(grain.get("toit", chemin_mur))))
 			if contour and decoupe <= 0.0:
 				var c := ShaderMaterial.new()
 				c.shader = ligne
@@ -611,6 +613,20 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 
 static var _variantes := {}
 static var _grains := {}
+
+
+## Côté d'une répétition du grain d'une image, en mètres (bible de style 5b, P-200) : « taille » si le modèle la
+## donne, sinon la classe de l'image dans donnees/echelle.json › textures (fines 2 m, moyennes 3 m), sinon 2 m.
+static func repetition_grain(grain: Dictionary, chemin: String) -> float:
+	if grain.has("taille"):
+		return float(grain.taille)
+	var tx = Donnees.valeur("echelle", "textures", {})
+	if tx is Dictionary:
+		var images: Dictionary = tx.get("images_modeles", {})
+		for c in images:
+			if chemin.get_file() in (images[c] as Array):
+				return float(tx.get("classes", {}).get(c, {}).get("repetition", 2.0))
+	return 2.0
 
 
 ## Variante du shader avec le grain de matière (murs, toits) : voir styliser().
