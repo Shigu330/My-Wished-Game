@@ -590,7 +590,9 @@ def etat_etapes(p, ident):
          "etapes": out, "suivante": suivante, "reste": reste, "cle": "3d:" + ident,
          "image": galerie.url(ref) if os.path.exists(ref) else "",
          "glb": galerie.url(glb) if glb and os.path.exists(glb) else "",
-         "page": f"/tout_en_un/{ident}?projet={p['id']}", "essais_image": essais_image(d, faites.get("image"))}
+         "page": f"/tout_en_un/{ident}?projet={p['id']}", "essais_image": essais_image(d, faites.get("image")),
+         "taille": (plan.get("criteres") or {}).get("taille", "moyen"), "hauteur": plan.get("hauteur", 1.0),
+         "squelette": plan.get("squelette") or ""}
     if suivante:
         r["demande"] = {"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": [suivante],
                         "suite": False}
@@ -661,6 +663,35 @@ def choisir_image(p, ident, essai, auteur="jonathan"):
         return r
     modifier_json(fichier, {}, maj)
     shutil.copy(source, os.path.join(d, "reference.png"))
+    return etat_etapes(p, ident)
+
+
+def changer_taille(p, ident, taille):
+    """Change la taille d'un sujet déjà commencé (jonathan, 04/12 : une rainette restée en « moyen » allait recevoir
+    le squelette du loup). Le plan suit : hauteur, squelette de cette taille (toujours de la même famille : un
+    quadrupède reste un quadrupède), sons. Un squelette déjà posé avec un autre animal est marqué « à refaire ».
+    Rien n'est lancé. Rend l'état des étapes du sujet."""
+    if taille not in TAILLES:
+        raise ValueError(f"taille inconnue : {taille} (tailles : {', '.join(TAILLES)})")
+    fichier = os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json")
+    if not isinstance(lire_json(fichier, None), dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+
+    def maj(r):
+        plan = r.setdefault("plan", {})
+        crit = plan.setdefault("criteres", {})
+        crit["taille"] = taille
+        nouveau = choisir(crit)
+        ancien = plan.get("squelette")
+        for k in ("sons", "squelette", "raison_squelette", "hauteur"):
+            if not (k == "squelette" and ancien == "existant"):
+                plan[k] = nouveau[k]
+        pose = (r.get("etapes") or {}).get("squelette")
+        if isinstance(pose, dict) and not pose.get("saute") and ancien != "existant" and ancien != plan.get("squelette"):
+            pose["perime"] = "posé avant le changement de taille, avec un autre squelette : à refaire"
+            marquer_perimes(r, ["squelette"])
+        return r
+    modifier_json(fichier, {}, maj)
     return etat_etapes(p, ident)
 
 

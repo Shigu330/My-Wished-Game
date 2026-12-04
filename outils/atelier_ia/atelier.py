@@ -337,6 +337,9 @@ def cli(argv):
         if o.get("image"):  # reprendre un essai d'image (même refusé par le contrôle) comme image de référence
             etat = appel("POST", "/api/tout_en_un/image", {"sujet": sujet, "essai": o["image"],
                                                            "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
+        if isinstance(o.get("taille"), str):  # changer la taille d'un sujet commencé (hauteur et squelette suivent)
+            etat = appel("POST", "/api/tout_en_un/taille", {"sujet": sujet, "taille": o["taille"],
+                                                            "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
         if not o.get("suivante"):
             return sortir(etat, lisible)
         if not etat.get("suivante"):

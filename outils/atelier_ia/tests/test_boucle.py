@@ -733,3 +733,35 @@ def test_le_temps_restant_compte_les_essais_refuses_et_dit_quand_il_est_depasse(
     horloge[0] += 2000
     reste, ecoule, depasse = file.avancement(t)
     assert depasse and round(ecoule) == 2450 and reste > 0
+
+
+def test_la_taille_d_un_sujet_commence_se_change_et_le_squelette_suit(atelier_neuf):
+    """04/12 : la rainette de jonathan, restée en « moyen », allait recevoir le squelette du loup et une hauteur
+    de 1 m. La taille se change sur un sujet commencé : la hauteur et le squelette suivent, et le squelette reste
+    un quadrupède (choix ferme de jonathan pour la rainette)."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image", "3d", "squelette"]},
+                   criteres=dict(NAIN, description="une rainette verte en plein saut"))
+    assert t["etat"] == "fini", t.get("message")
+    ident = sujet_de(t)["ident"]
+    avant = a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")
+    assert (avant["taille"], avant["squelette"], avant["hauteur"]) == ("moyen", "wolf", 1.0)
+    with pytest.raises(Refus) as x:
+        a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "minuscule"})
+    assert "taille inconnue" in x.value.detail
+    apres = a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "petit"})
+    assert (apres["taille"], apres["squelette"], apres["hauteur"]) == ("petit", "fox", 0.4)
+    plan = sujet_de(t)["plan"]
+    assert plan["criteres"]["taille"] == "petit" and plan["hauteur"] == 0.4 and plan["squelette"] == "fox"
+    assert plan["criteres"]["mouvement"] == "quadrupede", "la famille du squelette ne change pas"
+    sq = next(e for e in apres["etapes"] if e["etape"] == "squelette")
+    assert sq["etat"] == "à refaire" and "changement de taille" in sq["raison"], "le squelette du loup est à refaire"
+    # La même taille une seconde fois ne marque rien de plus ; la commande fait la même chose que le bouton.
+    encore = a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "petit"})
+    assert encore["squelette"] == "fox"
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["squelette"], suite=False)
+    assert t2["etat"] == "fini", t2.get("message")
+    fait = next(e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]
+                if e["etape"] == "squelette")
+    assert fait["etat"] == "faite"

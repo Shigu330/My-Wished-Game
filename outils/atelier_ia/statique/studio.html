@@ -69,6 +69,7 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 #suite .quoi{flex:1;min-width:220px}#suite .quoi b{display:block;font-size:15px}#suite .quoi span{color:var(--doux);font-size:12.5px}
 #suite .boutons{display:flex;gap:6px;flex-wrap:wrap}#suite .principal{width:auto;padding:8px 16px;font-size:14px}
 #suite.finie{border-color:var(--v)}
+#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;padding:3px 6px;font-size:12.5px}#suite .taille i{font-style:normal}
 #essais{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px}
 #essais h3{margin:0 0 2px;font-size:14px}#essais p{margin:0 0 8px;color:var(--doux);font-size:12.5px}
 #essais .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}#essais figure button{flex:none;align-self:stretch}
@@ -564,6 +565,11 @@ async function dessinerSuite(sujet, vise) {
       ${!vise && d.etapes.some(x => x.etape === 'image' && x.etat === 'faite') && e.etape === '3d' ? `<button data-a="image">Refaire l'image</button>` : ''}
       ${!vise && reste.length > 1 ? `<button data-a="reste" title="${echap(reste.map(x => COURT[x]).join(', '))}">Tout le reste d'un coup</button>` : ''}
       ${vise ? `<button data-a="retour">Revenir à la suite</button>` : ''}<button data-a="commande">Commande</button></div>`;
+  const NOMS_SQ = {fox: 'renard (petit quadrupède)', wolf: 'loup (quadrupède moyen)', stag: 'cerf (grand quadrupède)', bull: 'taureau (très grand quadrupède)', existant: 'celui du modèle'};
+  $('suite').querySelector('.quoi').insertAdjacentHTML('beforeend', `<label class="taille" title="La taille règle la hauteur du modèle dans le jeu et le squelette qui sera posé.">Taille du sujet <select>${Object.entries(E.options.tailles || {}).map(([k, x]) => `<option value="${k}"${k === d.taille ? ' selected' : ''}>${echap(x.nom)} (${String(x.hauteur_m).replace('.', ',')} m)</option>`).join('')}</select>${d.squelette ? `<i>squelette : ${echap(NOMS_SQ[d.squelette] || d.squelette)}</i>` : ''}</label>`);
+  $('suite').querySelector('.taille select').onchange = async ev => {
+    try { await api('POST', '/api/tout_en_un/taille', {projet: E.projet, sujet, taille: ev.target.value}); dire('Taille changée : la hauteur et le squelette suivent.', 'ok'); } catch (x) { dire(x.message, 'erreur'); }
+    dessinerSuite(sujet, vise); };
   const court = COURT[e.etape] || e.nom;
   guider(non ? `Cette étape n'est pas possible pour ce sujet (${e.raison}). Clique sur « Revenir à la suite ».`
     : refaire ? `Cette étape est déjà faite. Clique sur « Refaire : ${court} » seulement si le résultat ne te plaît pas.`
