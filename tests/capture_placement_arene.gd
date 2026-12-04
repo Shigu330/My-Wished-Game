@@ -62,9 +62,17 @@ func _derouler() -> void:
 			if not cr.is_empty():
 				P.etat_heros(h).creature = cr
 		P.combat_groupe = g
+		# Grand lot v20 : la Garde de la Légate (VIT 20) ouvrait le combat du QG et avait déjà frappé à la
+		# capture (Renard roux vaincu, menu vide). Le placement se voit avant tout coup : attaque surprise,
+		# le groupe ouvre, et on attend le menu du premier héros (20 s au plus).
+		P.combat_surprise = true
 		var arene = load("res://scenes/combat/arene.tscn").instantiate()
 		root.add_child(arene)
 		await _attendre(2.5)
+		var t0 := Time.get_ticks_msec()
+		while arene._c_au_menu == null and Time.get_ticks_msec() - t0 < 20000:
+			await process_frame
+		await _attendre(0.3)
 		var taille := DisplayServer.window_get_size()
 		root.get_texture().get_image().save_png(sortie + "placement_%s%s_%dx%d.png" % [g, "_ours" if ours else "", taille.x, taille.y])
 		print("PLACEMENT %s : mal cadrés %s" % [g, str(arene.cadrage_libre())])
