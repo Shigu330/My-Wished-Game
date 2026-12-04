@@ -942,7 +942,9 @@ def _executer(t):
             if isinstance(getattr(e, "resultat", None), dict):  # ce qui a été fait avant la panne reste trouvable
                 final["resultat"] = e.resultat
             # Une ligne dans le journal du serveur (page « Journal ») ; la trace complète est dans celui de la demande.
-            print(f"ÉCHEC · demande {ident} · {t['type']} · {t['titre']} : {final['message']}", flush=True)
+            # D'un projet privé, ni titre ni message : le journal du serveur se lit hors du projet.
+            print(f"ÉCHEC · demande {ident} · {t['type']} · " + ("projet privé (détail dans son journal)"
+                  if t.get("projet") in projets.prives() else f"{t['titre']} : {final['message']}"), flush=True)
         finally:
             _carte.rendre(ident)
             _carte.temps_de(ident)  # oublié, mesuré ou non

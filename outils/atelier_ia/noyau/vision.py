@@ -499,6 +499,9 @@ def _controler_travail(t):
     file.noter_vision(t["id"], [v["cle"] for v in verdicts])  # sans verdict : retire seulement la marque d'attente
     for v in verdicts:
         if v.get("fait") and not v.get("ok") and v.get("demande") == t["id"]:
+            if projets.est_prive(p):  # le journal du serveur se lit hors du projet : ni titre ni défauts
+                print(f"CONTRÔLE · demande {t['id']} · projet privé : défauts vus (détail dans son projet)", flush=True)
+                continue
             print(f"CONTRÔLE · demande {t['id']} · {t.get('titre')} : {resume(v)} · "
                   + " ; ".join(v.get("defauts") or [])[:300], flush=True)
 

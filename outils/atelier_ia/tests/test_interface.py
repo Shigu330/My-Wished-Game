@@ -165,7 +165,9 @@ def test_un_projet_prive_n_est_jamais_nomme_hors_de_sa_propre_vue(atelier_neuf):
     nulle_part(a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre"), "bandeau des nouveautés")
     nulle_part(a.appel("GET", "/galerie/donnees?projet=*"), "« Tous les projets »")
     nulle_part(a.appel("GET", "/api/journal")["echecs"], "journal")
-    nulle_part(a.appel("GET", "/api/sante")["dernier_echec"], "santé")
+    nulle_part(a.appel("GET", "/api/sante"), "santé (dernier échec et liste des projets)")
+    journal = a.appel("GET", "/api/journal?lignes=2000")["texte"]
+    assert f"demande {rate} · " in journal and secret not in journal, "le journal du serveur ne recopie pas le sujet"
     # Dans sa propre vue, tout est là.
     for adresse in ("/api/file?projet=essais_libres", "/api/file?vue=essais_libres"):
         chez_lui = next(t for t in a.appel("GET", adresse) if t["id"] == ident)
@@ -181,3 +183,23 @@ def test_un_projet_prive_n_est_jamais_nomme_hors_de_sa_propre_vue(atelier_neuf):
     assert a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre") == []
     assert a.appel("POST", f"/api/projets/{p['id']}/prive", {"prive": False})["prive"] is False
     assert [x["projet"] for x in a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre")] == [p["id"]]
+
+
+def test_les_anciennes_lignes_du_journal_d_une_demande_privee_sont_voilees(tmp_path, monkeypatch):
+    """Essai du PC du 04/12 : quatre lignes « CONTRÔLE · demande … » déjà écrites recopiaient la description d'une
+    image d'un projet privé. Elles sont voilées à la lecture ; celles des autres projets restent entières."""
+    from noyau import journal
+    monkeypatch.setattr(journal, "DOSSIER", str(tmp_path))
+    monkeypatch.setattr(journal, "SERVEUR", str(tmp_path / "serveur.log"))
+    journal.ecrire("1ad5dc2b", "demande 1ad5dc2b · image · projet essais_libres · origine page · sujet secret")
+    journal.ecrire("0b0b0b0b", "demande 0b0b0b0b · image · projet pacte_de_cendre · origine page · une loutre")
+    with open(journal.SERVEUR, "w", encoding="utf-8") as f:
+        f.write("=== Atelier démarré ===\n"
+                "CONTRÔLE · demande 1ad5dc2b · sujet secret : 2 défauts · détail secret du contrôle\n"
+                "ÉCHEC · demande 1ad5dc2b · image · sujet secret : panne\n"
+                "CONTRÔLE · demande 0b0b0b0b · une loutre : 1 défaut · deux queues\n"
+                "CONTRÔLE · demande ffffffff · demande sans journal : gardée telle quelle\n")
+    texte = journal.lire_serveur(100, {"essais_libres"})
+    assert "secret" not in texte and texte.count("demande 1ad5dc2b · projet privé") == 2
+    assert "une loutre : 1 défaut · deux queues" in texte and "demande sans journal" in texte
+    assert "secret" in journal.lire_serveur(100), "sans projet privé, rien n'est retiré"
