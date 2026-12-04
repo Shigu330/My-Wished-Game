@@ -197,6 +197,9 @@ def test_les_prompts_demandent_la_pose_allongee():
                 "amphibien": ("slightly crouched", "all four legs clearly separate", "elbows, knees and ankles",
                               "every toe spread and visible", "three-quarter side view")}
     assert "jump" not in resoudre_blocs(d["amphibien"], blocs)
+    # Mesuré sur le PC le 04/12 : avec la description, la rainette passait à 141 et 144 mots. Le modèle garde de la
+    # place pour une description d'une quinzaine de mots.
+    assert len(resoudre_blocs(d["amphibien"], blocs).split()) <= 125, "amphibien : pas de place pour la description"
     for cle, mots in attendus.items():
         texte = resoudre_blocs(d[cle], blocs)
         assert all(m in texte for m in mots), cle
@@ -230,3 +233,26 @@ def test_le_negatif_d_une_grenouille_ecarte_le_saut_pas_la_pose_accroupie():
     assert "crouching" in loup and "sitting pose" in loup and "jumping" not in loup
     assert "crouching" not in grenouille and "sitting pose" not in grenouille and "tucked legs" not in grenouille
     assert "jumping" in grenouille and "mid-air" in grenouille and "coiled body" in grenouille
+
+
+def test_les_prompts_d_un_projet_en_retard_sur_l_exemple_se_voient(atelier_neuf):
+    """Vu sur le PC le 04/12 : après la mise à jour, le projet du jeu gardait dans SA copie la grenouille « en plein
+    saut » et rien ne le disait. La santé et `prompts --retard` nomment les clés en retard ; réimporter l'exemple
+    les remet à jour."""
+    a = atelier_neuf()
+    a.demarrer()
+    exemple = json.load(open(PROMPTS, encoding="utf-8"))
+    a.appel("PUT", "/api/prompts?projet=pacte_de_cendre", exemple)
+    r = a.appel("GET", "/api/prompts/retard?projet=pacte_de_cendre")
+    assert r["differents"] == [] and r["exemple"].endswith("prompts_pacte_de_cendre.json")
+    assert "pacte_de_cendre" not in a.appel("GET", "/api/sante")["prompts_en_retard"]
+    a.appel("PUT", "/api/prompts?projet=pacte_de_cendre", {"bloc:pose_amphibien": "full body caught mid-jump",
+                                                         "eveil": "ancien texte", "en_plus": "propre au projet"})
+    r = a.appel("GET", "/api/prompts/retard?projet=pacte_de_cendre")
+    assert r["differents"] == ["bloc:pose_amphibien", "eveil"], "une clé en plus dans le projet n'est pas un retard"
+    assert a.appel("GET", "/api/sante")["prompts_en_retard"] == {"pacte_de_cendre": 2}
+    code, sortie, _ = a.cli("prompts", "--retard", "--projet", "pacte_de_cendre")
+    assert code == 0 and sortie["differents"] == r["differents"]
+    a.appel("PUT", "/api/prompts?projet=pacte_de_cendre", exemple)
+    assert a.appel("GET", "/api/prompts/retard?projet=pacte_de_cendre")["differents"] == []
+    assert a.appel("GET", "/api/prompts?projet=pacte_de_cendre")["en_plus"] == "propre au projet"

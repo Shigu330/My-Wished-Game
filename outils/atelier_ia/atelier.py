@@ -559,6 +559,8 @@ def cli(argv):
     if cmd == "prompts":
         if o.get("mettre"):
             return sortir(appel("PUT", "/api/prompts" + q_projet, _lire_json(o["mettre"])), lisible)
+        if o.get("retard"):  # ce qui sépare les prompts du projet de l'exemple livré avec l'Atelier
+            return sortir(appel("GET", "/api/prompts/retard" + q_projet), lisible)
         return sortir(appel("GET", "/api/prompts" + q_projet), lisible)
     if cmd == "reglages":
         voulu = {k: o[k] for k in ("controle", "prompts") if k in o}
