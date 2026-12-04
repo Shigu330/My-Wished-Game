@@ -3,7 +3,8 @@
 	"etages": {
 		"etage_1": {
 			"grain_paroi": {"texture": "res://assets/textures/decor/paroi_roche.jpg", "force": 0.45, "taille": 6.0},
-			"roche_paroi": {"couleur": "res://assets/textures/decor/paroi_roche_couleur.jpg", "normale": "res://assets/textures/decor/paroi_roche_normale.jpg", "taille": 6.0, "teinte": "#e2d6c4", "clarte": 1.7, "relief": 1.2},
+			"_doc_roche_paroi": "Paroi en roche naturelle (é18 b, T-3, P-202) : rock_wall_04 (paroi_sombre.jpg, niveaux de gris) teintée, mêlée à 6 m (« taille ») et 1,5 m (« seconde »), bas moussu sur « hauteur_mousse » m (etage.gd › _materiau_falaise, shaders/paroi.gdshader). L'ancienne rock_wall_10 se lisait comme un mur maçonné, répété en bandes.",
+			"roche_paroi": {"couleur": "res://assets/textures/decor/paroi_sombre.jpg", "gris": true, "taille": 6.0, "seconde": 1.5, "part_seconde": 0.45, "teinte": "#9c9080", "clarte": 1.45, "mousse": "#55703f", "hauteur_mousse": 7.0, "force_mousse": 0.6},
 			"nom": "Étage 1 · Les Racines",
 			"scene": "res://scenes/etages/etage_1.tscn",
 			"musique": "racines",
