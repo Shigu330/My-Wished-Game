@@ -34,6 +34,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/galerie/dossiers   PUT {dossiers: […]}   dossiers du jeu dont la Galerie montre les modèles (lecture seule)
   GET    /api/tout_en_un/etapes?projet&sujet  étape par étape : état de chaque étape d'un sujet, et la suivante
   POST   /api/tout_en_un/image              {projet, sujet, essai} : jonathan reprend un essai d'image, même refusé
+  POST   /api/tout_en_un/taille             {projet, sujet, taille} : change la taille d'un sujet commencé (hauteur, squelette)
   POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
   POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
@@ -706,6 +707,37 @@ def choisir_image_du_sujet(req: Request, corps=Depends(corps_json)):
             raise ValueError("une étape de ce sujet est encore dans la file : attends sa fin (ou annule-la), puis "
                              "choisis l'image")
         r = tout_en_un.choisir_image(p, sujet, d.get("essai"), auteur_de(req, d.get("auteur"), "validé"))
+    except ValueError as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    return r
+
+
+def _sujet_libre(p, sujet, quoi):
+    """Refuse de toucher à un sujet dont une étape est encore dans la file."""
+    with file.verrou:
+        occupe = any(t.get("etat") in ("en attente", "en cours") and t.get("type") == "tout_en_un"
+                     and t.get("projet") == p["id"]
+                     and sujet in ((t.get("params") or {}).get("reprendre"), (t.get("faites") or {}).get("ident"))
+                     for t in file.travaux)
+    if occupe:
+        raise ValueError(f"une étape de ce sujet est encore dans la file : attends sa fin (ou annule-la), puis {quoi}")
+
+
+@routeur.post("/tout_en_un/taille")
+def changer_taille_du_sujet(corps=Depends(corps_json)):
+    """{projet, sujet, taille} : change la taille d'un sujet déjà commencé (petit, moyen, grand, gigantesque). Le plan
+    suit : hauteur dans le jeu et squelette de cette taille, de la même famille. Rien n'est lancé : la réponse est
+    l'état des étapes. Refusé tant qu'une demande de ce sujet est dans la file."""
+    _toucher()
+    d = _objet(corps)
+    sujet = str(d.get("sujet") or "")
+    try:
+        if not re.fullmatch(r"[\w.-]{1,80}", sujet):
+            raise ValueError("il faut le nom du sujet (sujet), tel que le rend la demande Tout-en-un")
+        p = projets.charger(d.get("projet") or None)
+        _sujet_libre(p, sujet, "change la taille")
+        r = tout_en_un.changer_taille(p, sujet, str(d.get("taille") or ""))
     except ValueError as e:
         _erreur(e)
     galerie.oublier_cache()
