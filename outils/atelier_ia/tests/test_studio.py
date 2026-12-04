@@ -206,3 +206,17 @@ def test_la_vue_3d_garde_une_vraie_hauteur():
     assert m and int(m.group(1)) >= 320 and int(m.group(2)) >= 50, "la vue 3D doit garder une grande hauteur plancher"
     assert re.search(r"#centre\{[^}]*overflow-y:auto", page), "la colonne du milieu défile au lieu d'écraser la vue"
     assert "mv.cameraTarget = 'auto auto auto'" in page, "« Recentrer » recadre aussi la cible"
+
+
+def test_le_champ_cache_d_un_moteur_reste_dans_son_cadre():
+    """jonathan, 04/12 : en choisissant le moteur « hybride », toute la page remontait hors de l'écran. Le bouton
+    radio caché était placé hors de son cadre : le navigateur faisait défiler la fenêtre pour le montrer."""
+    import os
+    import re
+    ici = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(ici, "statique", "studio.html"), encoding="utf-8") as f:
+        page = f.read()
+    assert re.search(r"\.moteur\{[^}]*position:relative", page), "le cadre du moteur ancre son champ caché"
+    assert re.search(r"\.moteur input\{[^}]*top:0;left:0", page), "le champ caché reste dans le cadre"
+    assert "html{overflow:hidden}" in page, "la fenêtre elle-même ne défile jamais"
+    assert "Moteur de l'étape" in page and "plan_modifie: planModifie" in page
