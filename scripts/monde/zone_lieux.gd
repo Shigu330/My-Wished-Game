@@ -210,8 +210,20 @@ func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: N
 		ref.lieu.queue_free(), 0.0)
 
 
-## Caisse faite de boîtes. Rend la charnière du couvercle.
+## Le coffre du catalogue (modèle Meshy sur le PC, SUIVI P-173), coupé en deux pour que le couvercle s'ouvre
+## (meshy.json › coffre › « couvercle » : hauteur relative de la coupe). Rend la charnière du couvercle.
+## Repli sans modèle (CI) : la caisse faite de boîtes.
 func _caisse_coffre(corps: Node3D, ouvert: bool) -> Node3D:
+	var modele := Modeles.instancier("coffre", 0, {"hauteur": 0.85, "centrer": true})
+	if modele:
+		corps.add_child(modele)
+		var pivot := Modeles.separer_couvercle(modele, float(Modeles.entree("coffre").get("couvercle", 0.62)))
+		if pivot:
+			if ouvert:
+				pivot.rotation.x = -1.9
+			return pivot
+		modele.queue_free()
+	corps.set_meta("repli", "coffre")
 	var bois := _materiau(Color(0.45, 0.30, 0.18))
 	var fer := _materiau(Color(0.36, 0.36, 0.38))
 	var caisse := MeshInstance3D.new()
