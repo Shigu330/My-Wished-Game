@@ -271,6 +271,11 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         modif = _objet(d.get("plan_modifie") or {}, "plan_modifie")
         if modif.get("dos") not in (None, ""):
             modif = dict(modif, dos=t_modele3d.mode_dos(modif["dos"]))
+        # Le moteur se choisit à chaque étape (jonathan, 04/12) : un moteur inconnu, du mauvais genre ou pas installé
+        # est refusé ici, avant la file.
+        for cle, genre in tout_en_un.MOTEURS_DU_PLAN.values():
+            if modif.get(cle):
+                modif = dict(modif, **{cle: registre.verifier(genre, modif[cle], pour_icone=(cle == "modele_icone"))})
         if d.get("dos_seul") and etapes != ["3d"]:
             raise ValueError("dos_seul (repeindre le dos sans refaire la forme) : avec \"etapes\": [\"3d\"] seulement")
         # « Avec la suite » : par défaut pour un bouton de la page seulement. Une demande de Claude ou d'une série ne

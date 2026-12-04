@@ -590,6 +590,9 @@ def etat_etapes(p, ident):
         elif e == "parties":
             etat, raison = "facultative", "découpe en parties : seulement si tu la demandes"
         out.append({"etape": e, "nom": NOMS_ETAPES[e], "etat": etat, "raison": raison,
+                    **({"genre": MOTEURS_DU_PLAN[e][1],
+                        "moteur": plan.get(MOTEURS_DU_PLAN[e][0]) or registre.recommande(MOTEURS_DU_PLAN[e][1])}
+                       if e in MOTEURS_DU_PLAN else {}),
                     "duree_s": max(1, estimer([e], len(plan.get("sons") or []) or 1) - 90)})
     suivante = next((x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")), None)
     reste = [x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")]
@@ -673,6 +676,13 @@ def choisir_image(p, ident, essai, auteur="jonathan"):
     modifier_json(fichier, {}, maj)
     shutil.copy(source, os.path.join(d, "reference.png"))
     return etat_etapes(p, ident)
+
+
+# Le moteur de chaque étape qui en a un : étape -> (clé du plan, genre de moteur du registre). jonathan, 04/12 :
+# « on doit pouvoir changer de modèle à toutes les étapes ».
+MOTEURS_DU_PLAN = {"image": ("modele_image", "image"), "3d": ("modele_3d", "modele3d"),
+                   "squelette": ("modele_squelette", "squelette"), "sons": ("modele_son", "bruitage"),
+                   "icone": ("modele_icone", "image")}
 
 
 def changer_taille(p, ident, taille):
