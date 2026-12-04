@@ -38,6 +38,9 @@ func _construire_decor() -> void:
 	for c in clotures:
 		var a: Vector3 = c[0]
 		var b: Vector3 = c[1]
+		# La barrière du catalogue (P-173) ; les poteaux et planches en boîtes ne restent qu'en repli.
+		if _cloture("barriere", a, b, {"hauteur": 1.1}) > 0:
+			continue
 		var n := int(a.distance_to(b) / 4.0)
 		for k in n + 1:
 			var p := a.lerp(b, float(k) / maxf(n, 1))

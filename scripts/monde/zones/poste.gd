@@ -52,6 +52,17 @@ func _construire_decor() -> void:
 	_porte_montee()
 
 	# Palissade : un anneau de pieux, ouvert au sud (entrée gardée) et à l'ouest (brèche discrète).
+	# Avec le modèle du catalogue (P-173), des tronçons de palissade relient les pieux voisins ; chaque pieu garde
+	# sa collision, et les pieux en cylindres ne restent qu'en repli sans modèle.
+	var avec_palissade := Modeles.existe("palissade")
+	var precedent := Vector3.INF
+	for i in 41:
+		var a := TAU * i / 40.0
+		var p := CENTRE + Vector3(cos(a) * 12.0, 0.0, sin(a) * 9.5)
+		var ouvert: bool = (absf(p.x - CENTRE.x) < 2.2 and p.z > CENTRE.z) or (absf(p.z - CENTRE.z) < 1.2 and p.x < CENTRE.x)
+		if avec_palissade and not ouvert and precedent != Vector3.INF:
+			_cloture("palissade", precedent, p, {"hauteur": 2.2})
+		precedent = Vector3.INF if ouvert else p
 	for i in 40:
 		var a := TAU * i / 40.0
 		var p := CENTRE + Vector3(cos(a) * 12.0, 0.0, sin(a) * 9.5)
@@ -61,15 +72,17 @@ func _construire_decor() -> void:
 			continue
 		var pieu := StaticBody3D.new()
 		pieu.position = p
-		var m := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.12
-		c.bottom_radius = 0.2
-		c.height = 2.6
-		c.material = bois_mat
-		m.mesh = c
-		m.position.y = 1.3
-		pieu.add_child(m)
+		if not avec_palissade:
+			pieu.set_meta("repli", "palissade")
+			var m := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.12
+			c.bottom_radius = 0.2
+			c.height = 2.6
+			c.material = bois_mat
+			m.mesh = c
+			m.position.y = 1.3
+			pieu.add_child(m)
 		var col := CollisionShape3D.new()
 		var f := CylinderShape3D.new()
 		f.radius = 0.55
@@ -106,21 +119,9 @@ func _construire_decor() -> void:
 		corps_tente.add_child(forme_tente)
 		add_child(corps_tente)
 		_marquer_bati(p, Vector2(3.2, 3.0), Color(0.62, 0.16, 0.20))
-	# Bannière.
-	var mat_b := MeshInstance3D.new()
-	var mb := BoxMesh.new()
-	mb.size = Vector3(0.12, 4.0, 0.12)
-	mb.material = fer_mat
-	mat_b.mesh = mb
-	mat_b.position = CENTRE + Vector3(0.0, 2.0, -7.0)
-	add_child(mat_b)
-	var drapeau := MeshInstance3D.new()
-	var md := BoxMesh.new()
-	md.size = Vector3(1.4, 1.0, 0.05)
-	md.material = toile_mat
-	drapeau.mesh = md
-	drapeau.position = CENTRE + Vector3(0.75, 3.4, -7.0)
-	add_child(drapeau)
+	# Bannière : celle du catalogue (P-173), teinte du rouge de l'Empire ; le mât et le drapeau en boîtes en repli.
+	if not _poser("banniere", CENTRE + Vector3(0.0, 0.0, -7.0), 0.0, {"hauteur": 4.0, "teinte": [0.85, 0.26, 0.26]}):
+		_banniere_simple(fer_mat, toile_mat)
 
 	# Caisses de cristal volé, et la veine de cristal au nord.
 	var cristal := StandardMaterial3D.new()
@@ -306,9 +307,33 @@ func coeur_centre() -> Vector3:
 	return coeur_local if coeur_local.x != INF else Vector3(-30.0, 0.0, 30.0)
 
 
+## Repli sans modèle : le mât de fer et le drapeau rouge en boîtes.
+func _banniere_simple(fer_mat: Material, toile_mat: Material) -> void:
+	var repere := Node3D.new()
+	repere.set_meta("repli", "banniere")
+	add_child(repere)
+	var mat_b := MeshInstance3D.new()
+	var mb := BoxMesh.new()
+	mb.size = Vector3(0.12, 4.0, 0.12)
+	mb.material = fer_mat
+	mat_b.mesh = mb
+	mat_b.position = CENTRE + Vector3(0.0, 2.0, -7.0)
+	add_child(mat_b)
+	var drapeau := MeshInstance3D.new()
+	var md := BoxMesh.new()
+	md.size = Vector3(1.4, 1.0, 0.05)
+	md.material = toile_mat
+	drapeau.mesh = md
+	drapeau.position = CENTRE + Vector3(0.75, 3.4, -7.0)
+	add_child(drapeau)
+
+
 ## Palissade de pieux le long du bord sud : on ne passe pas au hameau par ici.
 func _palissade_sud(bois_mat: Material) -> void:
 	var x := coeur_centre().x + 15.5
+	# Avec le modèle du catalogue (P-173) : des tronçons de palissade ; le mur invisible reste la collision.
+	if _cloture("palissade", Vector3(x - 0.2, 0.0, 29.3), Vector3(30.0, 0.0, 29.3), {"hauteur": 2.8}) > 0:
+		x = 30.0
 	while x < 30.0:
 		var pieu := MeshInstance3D.new()
 		var c := CylinderMesh.new()
@@ -375,6 +400,12 @@ func _prochain_appele() -> String:
 
 
 func _cage() -> void:
+	# La cage du catalogue (P-173), à la taille d'un homme debout ; les barreaux en cylindres en repli.
+	if _poser("cage", CAGE, 0.0, {"hauteur": 2.4, "centrer": true}):
+		return
+	var repere := Node3D.new()
+	repere.set_meta("repli", "cage")
+	add_child(repere)
 	var fer := _materiau(Color(0.2, 0.2, 0.22))
 	for i in 8:
 		var a := TAU * i / 8.0
