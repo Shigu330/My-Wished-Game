@@ -306,6 +306,14 @@ func _traits() -> void:
 	Cr.tirer_traits(deja, de)
 	verifier("Une bête garde ses traits", deja.traits == ["vif"])
 	verifier("Description des traits lisible", Cr.description_traits(robuste).begins_with("Traits : Robuste"), Cr.description_traits(robuste))
+	# P-211 : la fiche dit où comptent les traits (leur part à côté de la stat) et qu'un pelage n'est qu'une allure.
+	var fiche_t := {"traits": ["precis", "placide"], "variante": "sombre"}
+	verifier("Part d'un trait dans une stat : « +4 » en points, « +8 % » et « −4 % » en %, rien ailleurs",
+		Cr.part_trait(fiche_t, "precision") == "+4" and Cr.part_trait(fiche_t, "pv_max") == "+8 %"
+		and Cr.part_trait(fiche_t, "vitesse") == "−4 %" and Cr.part_trait(fiche_t, "attaque") == "",
+		"%s / %s / %s" % [Cr.part_trait(fiche_t, "precision"), Cr.part_trait(fiche_t, "pv_max"), Cr.part_trait(fiche_t, "vitesse")])
+	verifier("Un pelage est écrit « apparence seule » (aucun effet caché)",
+		Cr.description_traits(fiche_t).ends_with("Pelage sombre (apparence seule)"), Cr.description_traits(fiche_t))
 
 
 func _reveil() -> void:
@@ -357,20 +365,20 @@ func _reveil() -> void:
 
 ## Copies de secours de la sauvegarde, sur un fichier de test à part (jamais la vraie sauvegarde).
 func _copies() -> void:
-	var P = load("res://scripts/systeme/partie.gd")
+	var S = load("res://scripts/systeme/sauvegarde.gd")
 	var t := "user://test_copies_sauvegarde.json"
 	for i in 5:
 		var f := FileAccess.open(t, FileAccess.WRITE)
 		f.store_string(JSON.stringify({"n": i}))
 		f.close()
 		if i < 4:
-			P._tourner_copies(t)
+			S._tourner_copies(t)
 	verifier("Copies de secours : trois, de la plus récente à la plus ancienne",
 		int(JSON.parse_string(FileAccess.get_file_as_string(t + ".1")).n) == 3 and int(JSON.parse_string(FileAccess.get_file_as_string(t + ".3")).n) == 1 and not FileAccess.file_exists(t + ".4"))
 	var f2 := FileAccess.open(t, FileAccess.WRITE)
 	f2.store_string("{abîmé")
 	f2.close()
-	var d = P._lire_sauvegarde(t)
+	var d = S.lire(t)
 	verifier("Sauvegarde abîmée : reprise depuis la copie la plus récente", d is Dictionary and int(d.n) == 3)
 	for c in [t, t + ".1", t + ".2", t + ".3"]:
 		if FileAccess.file_exists(c):

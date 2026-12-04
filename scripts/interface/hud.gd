@@ -19,6 +19,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Elements := preload("res://scripts/combat/elements.gd")
 const Pnj := preload("res://scripts/monde/pnj.gd")
 const Reperes := preload("res://scripts/interface/reperes.gd")
+const Principale := preload("res://scripts/systeme/principale.gd")
 
 ## Un lieu est « vu » (donc sur la boussole) quand le héros passe à moins de cette distance.
 const DISTANCE_DECOUVERTE := 14.0
@@ -567,7 +568,7 @@ func _process(delta: float) -> void:
 	if _fil_attente <= 0.0:
 		_fil_attente = 1.0
 		if not Partie.simulation:
-			load("res://scripts/systeme/principale.gd").avancer(get_tree())
+			Principale.avancer(get_tree())
 	var ok := source != null and is_instance_valid(source) and source.get("heros") != null
 	var m := mode()
 	var dialogue: bool = ok and source.heros.bloque

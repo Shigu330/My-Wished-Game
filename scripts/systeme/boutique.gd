@@ -126,9 +126,7 @@ func _ready() -> void:
 			t_acc = ""
 		if t_acc != "":
 			_titre.text += "  ·  " + t_acc
-	_titre.add_theme_font_override("font", Charte.police("titre_sc"))
-	_titre.add_theme_font_size_override("font_size", 28)
-	_titre.add_theme_color_override("font_color", Charte.couleur("or"))
+	_titre.theme_type_variation = &"TitreEcran"
 	_titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	haut.add_child(_titre)
 	_eclats = Label.new()
@@ -168,8 +166,7 @@ func _ready() -> void:
 	corps.add_child(_detail)
 	var aide := Label.new()
 	aide.text = "Entrée : %s · Tab : acheter / revendre · Échap : partir" % "acheter ou revendre"
-	aide.add_theme_font_size_override("font_size", 14)
-	aide.add_theme_color_override("font_color", Charte.couleur("brume"))
+	aide.theme_type_variation = &"Aide"
 	col.add_child(aide)
 	_changer(false)
 

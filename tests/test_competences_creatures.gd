@@ -95,8 +95,8 @@ func _initialize() -> void:
 		lc.all(func(x): return x in vieille.repertoire) and "soin_eau" in vieille.repertoire and vieille.competences.size() <= maxi, str(vieille.repertoire))
 	P.portees = []
 	# --- Combat : capture et bêtes sauvages passent le niveau ---
-	verifier("Capture : la bête est créée à son niveau (arene_regles.gd)", FileAccess.get_file_as_string("res://scripts/combat/arene_regles.gd").contains("Creature.nouvelle(cible.animal, int(cible.niveau))"))
-	verifier("Bête sauvage : créée à son niveau (arene_visuels.gd)", FileAccess.get_file_as_string("res://scripts/combat/arene_visuels.gd").contains("Creature.nouvelle(id.get(\"animal\", \"\"), int(id.get(\"niveau\", 1)))"))
+	verifier("Capture : la bête est créée à son niveau (moteur_combat.gd, C-1 lot 2d)", FileAccess.get_file_as_string("res://scripts/combat/moteur_combat.gd").contains("Creature.nouvelle(cible.animal, int(cible.niveau))"))
+	verifier("Bête sauvage : créée à son niveau (composition.gd, C-1 lot 3)", FileAccess.get_file_as_string("res://scripts/combat/composition.gd").contains("Creature.nouvelle(id.get(\"animal\", \"\"), int(id.get(\"niveau\", 1)))"))
 	verifier("Oublier quelle compétence ? : détail et comparaison avec la nouvelle (arene.gd)", FileAccess.get_file_as_string("res://scripts/combat/arene.gd").contains("func _comparer_competences("))
 	P.reinitialiser()
 	print("%d tests, %d échec(s)" % [nb, echecs.size()])

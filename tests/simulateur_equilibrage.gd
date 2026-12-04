@@ -1,6 +1,10 @@
 ## Simulateur d'équilibrage (outil, pas une partie du jeu) : un héros seul + sa créature affrontent
 ## les groupes du chemin principal, avec une IA simple, 5 graines par cas (SIM_GRAINES=1000 pour 1 000 combats par cas). Ne touche pas à la sauvegarde.
 ## Lancer : godot --path . -s tests/simulateur_equilibrage.gd  (SIM_GROUPE=a,b et SIM_HEROS=x,y pour filtrer).
+## Par défaut, le combat est joué par le moteur seul (scripts/combat/moteur_combat.gd), sans arène ni écran (C-1 lot 3) :
+## même composition (composition.gd), mêmes règles, même hasard à graine. SIM_ARENE=1 : l'ancienne façon, l'arène entière
+## (nécessaire pour les conditions d'Écho et les défis de Maîtrise, comptés par l'arène).
+## SIM_MORAL=1 (C-6, avec SIM_ARENE=1) : Moral du gardien (ou du chef d'un groupe « boss ») à chacun de ses 25 premiers tours, moyenne des graines.
 ## SIM_CHAINE=1 : les PV restent d'un combat à l'autre, par tronçon entre deux repos (sanctuaire → Poste,
 ## feu de camp → Mère-Racine, puis pour chaque étage 2 à 7 les deux derniers combats et le gardien ;
 ## SIM_TRONCONS=3,4 pour n'en jouer que certains, comptés à partir de 1), avec SIM_BAUMES baumes par tronçon (3 par défaut), donnés hors combat sous 50 %.
@@ -8,6 +12,14 @@ extends SceneTree
 ## Simulateur d'équilibrage : un héros seul + sa créature sur le chemin principal, IA simple.
 var P; var V; var Cr; var R
 var arene = null
+## Moteur seul (par défaut) ou arène entière (SIM_ARENE=1).
+var moteur_seul := true
+## SIM_SANS_BRUIT=1 : l'IA des héros choisit sans tirage au hasard ; avec la même graine, moteur seul et arène
+## jouent alors le même combat, action pour action (preuve que le moteur seul suit les mêmes règles).
+var sans_bruit := false
+const Moteur := preload("res://scripts/combat/moteur_combat.gd")
+const Composition := preload("res://scripts/combat/composition.gd")
+var m = null
 var n := 0
 var cas: Array = []
 var idx := 0
@@ -52,6 +64,8 @@ func _initialize():
 	for kv in OS.get_environment("SIM_DRAPEAUX").split(",", false):
 		var k = kv.get_slice("=", 0); var v = kv.get_slice("=", 1)
 		P.drapeaux[k] = true if v == "true" else v
+	moteur_seul = OS.get_environment("SIM_ARENE") == ""
+	sans_bruit = OS.get_environment("SIM_SANS_BRUIT") != ""
 	var filtre = OS.get_environment("SIM_GROUPE")
 	chaine = OS.get_environment("SIM_CHAINE") != ""
 	if OS.get_environment("SIM_BAUMES") != "": baumes = int(OS.get_environment("SIM_BAUMES"))
@@ -68,7 +82,7 @@ func _initialize():
 						var c = niv[TRONCONS[t][i]]
 						cas.append([h, c[0], c[1], c[2], g, t, i])
 		Engine.time_scale = 30.0
-		_lancer()
+		if not moteur_seul: _lancer()
 		return
 	for h in (OS.get_environment("SIM_HEROS").split(",") if OS.get_environment("SIM_HEROS") != "" else HEROS.keys()):
 		for c in CHEMIN:
@@ -76,7 +90,7 @@ func _initialize():
 			for g in range(1, int(OS.get_environment("SIM_GRAINES")) + 1 if OS.get_environment("SIM_GRAINES") != "" else 6):
 				cas.append([h, c[0], c[1], c[2], g])
 	Engine.time_scale = 30.0
-	_lancer()
+	if not moteur_seul: _lancer()
 func _lancer():
 	var c = cas[idx]
 	P.heros = {}
@@ -137,9 +151,38 @@ func _lancer():
 				P.pv_manquants[k] = max(0, int(P.pv_manquants[k]) - int(round(cles[k] * 0.3)))
 	P.combat_groupe = c[1]
 	P.combat_graine = c[4]
+	n = 0
+	if moteur_seul:
+		_jouer_moteur(c)
+		return
 	arene = load("res://scenes/combat/arene.tscn").instantiate()
 	root.add_child(arene)
-	n = 0
+
+
+## Un combat joué par le moteur seul : composition, puis la boucle du moteur avec l'IA simple des héros.
+func _jouer_moteur(c) -> void:
+	m = Moteur.new()
+	var compo = Composition.new(m)
+	m.composition = compo
+	m.rng.seed = c[4]
+	var eq: Dictionary = compo.equipes()
+	compo.creer(eq.heros, "heros")
+	compo.creer(eq.ennemis, "ennemis")
+	var groupe: Dictionary = load("res://scripts/systeme/donnees.gd").entree("groupes", "groupes", P.combat_groupe)
+	m.jouer(func(x): return _choix_moteur(x), bool(groupe.get("boss", false)), 600)
+	var gagne = m.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
+	var hp = m.combattants.filter(func(x): return x.camp == "heros" and not x.creature)[0]
+	_noter(c, gagne, hp, m.historique, m.combattants.filter(func(x): return x.camp == "ennemis"))
+	if chaine:
+		# Après une victoire, le groupe garde ses blessures ; un héros à terre se relève à 1 PV.
+		for x in m.combattants:
+			if x.camp == "heros" and not x.invocation and not x.allie:
+				var manque: int = x.pv_max - maxi(1, x.pv)
+				if manque > 0:
+					P.pv_manquants[x.id] = manque
+				else:
+					P.pv_manquants.erase(x.id)
+	_suivant(gagne)
 func _score(a, comp, cible) -> float:
 	var r = R.prevoir(a, cible, comp)
 	match comp.type:
@@ -171,71 +214,141 @@ func _jouer(c):
 		var camp = c.camp if comp.cible == "allie" else "ennemis"
 		var cibles = [c] if comp.cible == "soi" else arene._cibles_valides(c, comp, camp)
 		for x in cibles:
-			var s = _score(c, comp, x) + randf() * 3.0
+			var s = _score(c, comp, x) + (0.0 if sans_bruit else randf() * 3.0)
 			if id == "defendre": s = 2.0
 			if s > sc: sc = s; meilleur = [id, x]
 	# Objet : un Baume si le héros est bas et qu'il en reste.
 	if not c.creature and c.pv < c.pv_max * 0.3 and int(P.inventaire.get("baume", 0)) > 0:
 		arene.soumettre_action(arene._action(c, "objet_baume", c)); return
 	arene.soumettre_action(arene._action(c, meilleur[0], meilleur[1]))
+## L'IA simple des héros, pour le moteur seul : même score que _jouer, rend {competence, cible} (index).
+func _choix_moteur(c) -> Dictionary:
+	# Comme l'arène en simulation : le héros fusionne dès que sa jauge le permet.
+	if m.fusion_possible(c):
+		m.fusionner(c)
+	var meilleur = null; var sc := -999.0
+	for id in c.competences:
+		if id == "apprivoiser" or id == "passer": continue
+		if m.silence_bloque(c, id): continue
+		var comp = m.competences.get(id, {})
+		if comp.is_empty(): continue
+		var camp = c.camp if comp.cible == "allie" else "ennemis"
+		var cibles = [c] if comp.cible == "soi" else m.cibles_valides(c, comp, camp)
+		for x in cibles:
+			var s = _score(c, comp, x) + (0.0 if sans_bruit else randf() * 3.0)
+			if id == "defendre": s = 2.0
+			if s > sc: sc = s; meilleur = [id, x]
+	if not c.creature and c.pv < c.pv_max * 0.3 and int(P.inventaire.get("baume", 0)) > 0:
+		return {"competence": "objet_baume", "cible": m.combattants.find(c)}
+	if meilleur == null:
+		return {}
+	return {"competence": meilleur[0], "cible": m.combattants.find(meilleur[1])}
 var usage := {}
+var _vu_hist := 0
+var _moral_tours: Array = []
+## Le gardien du combat, ou le chef d'un groupe « boss » (premier ennemi), sinon null.
+func _chef():
+	var ennemis = arene.combattants.filter(func(x): return x.camp == "ennemis")
+	for x in ennemis:
+		if not x.gardien.is_empty(): return x
+	if bool(load("res://scripts/systeme/donnees.gd").entree("groupes", "groupes", P.combat_groupe).get("boss", false)) and not ennemis.is_empty():
+		return ennemis[0]
+	return null
+func _suivre_moral():
+	var h = arene.historique
+	while _vu_hist < h.size():
+		var act = h[_vu_hist]
+		_vu_hist += 1
+		var ch = _chef()
+		var ia_ := int(act.get("acteur", -1))
+		if ch != null and ia_ >= 0 and ia_ < arene.combattants.size() and arene.combattants[ia_] == ch and _moral_tours.size() < 25:
+			_moral_tours.append(ch.moral)
 func _process(_d):
 	n += 1
+	# Moteur seul : un combat entier par image, joué d'un coup.
+	if moteur_seul:
+		if idx < cas.size():
+			_lancer()
+		return false
+	if OS.get_environment("SIM_MORAL") != "" and arene != null:
+		_suivre_moral()
 	if arene._c_au_menu != null and not arene._fini:
 		_jouer(arene._c_au_menu)
 	# Combat sans fin (repousse plus forte que les dégâts) : compté comme une défaite après 600 actions.
 	if arene._fini or n > 20000 or arene.historique.size() > 600:
 		var c = cas[idx]
-		var cle = ("%s T%d %d. %-22s niv %d" % [c[0], c[5] + 1, c[6] + 1, c[1], c[2]]) if chaine else "%s %-22s niv %d" % [c[0], c[1], c[2]]
 		var gagne = arene.combattants.filter(func(x): return x.camp == "ennemis" and x.vivant()).is_empty()
 		var hp = arene.combattants.filter(func(x): return x.camp == "heros" and not x.creature)[0]
-		if not res.has(cle): res[cle] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": arene.combattants.filter(func(x): return x.camp == "ennemis").map(func(x): return "%s%d" % [x.nom.left(6), x.niveau])}
-		res[cle].n += 1; res[cle].v += 1 if gagne else 0
-		res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
-		res[cle].tours += arene.historique.size()
-		if gagne and not arene._echo.is_empty():
-			res[cle]["echo"] = int(res[cle].get("echo", 0)) + (1 if arene.echo_tenu(arene._echo.get("condition", {})) else 0)
-			res[cle]["nb_tours"] = int(res[cle].get("nb_tours", 0)) + arene._echo_tours
-		if gagne and arene.has_method("_defis_maitrise"):
-			if not res[cle].has("defis"): res[cle]["defis"] = {}
-			for k in arene._defis_maitrise(true):
-				res[cle].defis[k] = int(res[cle].defis.get(k, 0)) + 1
-		# SIM_USAGE=1 (P-149) : combien de fois chaque compétence est jouée par les ennemis, sur tous les combats.
-		if OS.get_environment("SIM_USAGE") != "":
-			for act in arene.historique:
-				var ia_ := int(act.get("acteur", -1))
-				if ia_ >= 0 and ia_ < arene.combattants.size() and arene.combattants[ia_].camp == "ennemis":
-					usage[str(act.competence)] = int(usage.get(str(act.competence), 0)) + 1
-		if OS.get_environment("SIM_FORME") != "":
-			var sigs = arene.historique.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
-			print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
-		if chaine:
-			print("PAS %s graine %d : %s, PV héros %d %%" % [cle, c[4], "gagné" if gagne else "PERDU", int(100.0 * max(0, hp.pv) / hp.pv_max)])
+		_noter(c, gagne, hp, arene.historique, arene.combattants.filter(func(x): return x.camp == "ennemis"))
 		if chaine and arene.has_method("_garder_pv"):
 			arene._garder_pv()
 		arene.queue_free()
-		idx += 1
-		if chaine and not gagne:
-			# Défaite : le reste du tronçon n'est pas joué (compté comme non atteint).
-			while idx < cas.size() and cas[idx][6] != 0:
-				var cc = cas[idx]
-				var k2 = "%s T%d %d. %-22s niv %d" % [cc[0], cc[5] + 1, cc[6] + 1, cc[1], cc[2]]
-				if not res.has(k2): res[k2] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": []}
-				res[k2].n += 1
-				idx += 1
-		if idx >= cas.size():
-			var total_u := 0
-			for u in usage:
-				total_u += int(usage[u])
-			for u in usage:
-				print("USAGE %-24s %6d  %5.1f %%" % [u, int(usage[u]), 100.0 * int(usage[u]) / maxf(1.0, total_u)])
-			for k in res:
-				var r = res[k]
-				print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
-				if r.has("echo"):
-					print("    condition de l'Écho tenue %d/%d victoires, tours moyens %d" % [r.echo, r.v, r.nb_tours / maxi(1, r.v)])
-				if not r.get("defis", {}).is_empty():
-					print("    défis de Maîtrise tenus : %s" % r.defis)
-			quit(); return false
-		_lancer()
+		_suivant(gagne)
 	return false
+
+
+## Résultat d'un combat (moteur seul ou arène), compté dans res.
+func _noter(c, gagne, hp, hist: Array, ennemis: Array) -> void:
+	var cle = ("%s T%d %d. %-22s niv %d" % [c[0], c[5] + 1, c[6] + 1, c[1], c[2]]) if chaine else "%s %-22s niv %d" % [c[0], c[1], c[2]]
+	if not res.has(cle): res[cle] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": ennemis.map(func(x): return "%s%d" % [x.nom.left(6), x.niveau])}
+	if OS.get_environment("SIM_MORAL") != "" and arene != null:
+		_suivre_moral()
+		if not res[cle].has("moral"): res[cle]["moral"] = []
+		for t in _moral_tours.size():
+			if res[cle].moral.size() <= t: res[cle].moral.append([0.0, 0])
+			res[cle].moral[t][0] += _moral_tours[t]; res[cle].moral[t][1] += 1
+		_moral_tours = []
+		_vu_hist = 0
+	res[cle].n += 1; res[cle].v += 1 if gagne else 0
+	res[cle].pv += max(0, hp.pv) / float(hp.pv_max)
+	res[cle].tours += hist.size()
+	if arene != null and gagne and not arene._echo.is_empty():
+		res[cle]["echo"] = int(res[cle].get("echo", 0)) + (1 if arene.echo_tenu(arene._echo.get("condition", {})) else 0)
+		res[cle]["nb_tours"] = int(res[cle].get("nb_tours", 0)) + arene._echo_tours
+	if arene != null and gagne and arene.has_method("_defis_maitrise"):
+		if not res[cle].has("defis"): res[cle]["defis"] = {}
+		for k in arene._defis_maitrise(true):
+			res[cle].defis[k] = int(res[cle].defis.get(k, 0)) + 1
+	# SIM_USAGE=1 (P-149) : combien de fois chaque compétence est jouée par les ennemis, sur tous les combats.
+	if OS.get_environment("SIM_USAGE") != "":
+		var tous: Array = m.combattants if moteur_seul else arene.combattants
+		for act in hist:
+			var ia_ := int(act.get("acteur", -1))
+			if ia_ >= 0 and ia_ < tous.size() and tous[ia_].camp == "ennemis":
+				usage[str(act.competence)] = int(usage.get(str(act.competence), 0)) + 1
+	if OS.get_environment("SIM_FORME") != "":
+		var sigs = hist.filter(func(a): return str(a.competence).begins_with("sig_")).map(func(a): return a.competence)
+		print("SIGNATURE %s : %s" % [OS.get_environment("SIM_FORME"), sigs])
+	if chaine:
+		print("PAS %s graine %d : %s, PV héros %d %%" % [cle, c[4], "gagné" if gagne else "PERDU", int(100.0 * max(0, hp.pv) / hp.pv_max)])
+
+
+## Cas suivant (une défaite en chaîne saute le reste du tronçon), ou fin : affiche tout et quitte.
+func _suivant(gagne) -> void:
+	idx += 1
+	if chaine and not gagne:
+		# Défaite : le reste du tronçon n'est pas joué (compté comme non atteint).
+		while idx < cas.size() and cas[idx][6] != 0:
+			var cc = cas[idx]
+			var k2 = "%s T%d %d. %-22s niv %d" % [cc[0], cc[5] + 1, cc[6] + 1, cc[1], cc[2]]
+			if not res.has(k2): res[k2] = {"v": 0, "n": 0, "pv": 0.0, "tours": 0, "compo": []}
+			res[k2].n += 1
+			idx += 1
+	if idx >= cas.size():
+		var total_u := 0
+		for u in usage:
+			total_u += int(usage[u])
+		for u in usage:
+			print("USAGE %-24s %6d  %5.1f %%" % [u, int(usage[u]), 100.0 * int(usage[u]) / maxf(1.0, total_u)])
+		for k in res:
+			var r = res[k]
+			print("SIM %s  victoires %d/%d  PV héros %3d %%  actions %3d  %s" % [k, r.v, r.n, int(100 * r.pv / r.n), r.tours / r.n, r.compo])
+			if r.has("echo"):
+				print("    condition de l'Écho tenue %d/%d victoires, tours moyens %d" % [r.echo, r.v, r.nb_tours / maxi(1, r.v)])
+			if r.has("moral") and not r.moral.is_empty():
+				print("    MORAL du chef, tour par tour (moyenne) : %s" % " ".join(r.moral.map(func(m): return str(int(round(m[0] / maxf(1, m[1])))))))
+			if not r.get("defis", {}).is_empty():
+				print("    défis de Maîtrise tenus : %s" % r.defis)
+		quit(); return
+	if not moteur_seul:
+		_lancer()

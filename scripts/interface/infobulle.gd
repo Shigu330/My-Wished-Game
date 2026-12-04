@@ -252,12 +252,7 @@ static func riche(d: Dictionary) -> Control:
 
 
 static func _lbl(texte: String, taille: int, couleur: Color, police: String) -> Label:
-	var l := Label.new()
-	l.text = texte
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
-	return l
+	return Charte.libelle(texte, taille, couleur, police)
 
 
 static func _filet(coul: Color) -> Control:

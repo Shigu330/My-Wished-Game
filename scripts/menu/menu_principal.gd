@@ -48,9 +48,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	get_tree().paused = false
 	# Les modèles 3D se lisent en arrière-plan pendant qu'on est au menu.
 	load("res://scripts/monde/modeles.gd").prechauffer()
@@ -131,8 +128,7 @@ func _construire() -> void:
 
 	var pied := Label.new()
 	pied.text = "Entrée / A : valider  ·  Échap / B : retour"
-	pied.add_theme_font_size_override("font_size", 14)
-	pied.add_theme_color_override("font_color", Charte.couleur("brume"))
+	pied.theme_type_variation = &"Aide"
 	pied.position = Vector2(64, 694)
 	add_child(pied)
 
@@ -148,9 +144,7 @@ func _construire() -> void:
 	col.add_theme_constant_override("separation", 10)
 	defile.add_child(col)
 	_titre_section = Label.new()
-	_titre_section.add_theme_font_override("font", Charte.police("titre_sc"))
-	_titre_section.add_theme_font_size_override("font_size", 26)
-	_titre_section.add_theme_color_override("font_color", Charte.couleur("or"))
+	_titre_section.theme_type_variation = &"TitreFenetre"
 	col.add_child(_titre_section)
 	_contenu = VBoxContainer.new()
 	_contenu.add_theme_constant_override("separation", 10)
@@ -220,9 +214,7 @@ func _texte(t: String, taille := 18, couleur := Color()) -> RichTextLabel:
 func _sous_titre(t: String) -> void:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_override("font", Charte.police("titre"))
-	l.add_theme_font_size_override("font_size", 20)
-	l.add_theme_color_override("font_color", Charte.couleur("or_pale"))
+	l.theme_type_variation = &"TitreSection"
 	_contenu.add_child(l)
 
 

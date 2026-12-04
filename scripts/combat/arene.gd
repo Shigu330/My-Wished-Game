@@ -18,10 +18,6 @@ func _ready() -> void:
 	Partie.combat_graine = 0
 	rng.seed = graine
 	Outils.installer(get_tree())
-	# L'interface est dessinée pour 1280×720 et s'agrandit avec la fenêtre.
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	_creer_decor()
 	_creer_equipes()
 	_creer_interface()
@@ -57,53 +53,22 @@ func _boucle_combat() -> void:
 		_ecrire("[color=#%s]Combat automatique interdit ici : gardien, boss ou combat spécial, à toi de jouer.[/color]" % C_GRIS.to_html(false))
 		_maj_aide()
 	_debut_gardiens()
-	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
+	# Jauges de départ, pouvoirs légendaires, passifs et attaque surprise : règles dans le moteur.
+	var surprise: bool = Partie.combat_surprise
+	Partie.combat_surprise = false
+	moteur.groupe_boss = bool(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false))
+	_jouer_evenements(moteur.preparer(surprise))
+	# Points de Fortune (contrainte « Fortune éteinte » comprise) : dans le moteur.
+	moteur.preparer_fortune()
 	for c in combattants:
-		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
-		_pouvoir_legendaire(c)
-		# Veille (passif du Guérisseur) : régénération pour tout le combat.
-		if float(c.speciaux.get("regen_permanent", 0.0)) > 0.0:
-			c.ajouter_effet({"id": "veille", "stat": "regen", "valeur": float(c.speciaux.regen_permanent), "tours": 999}, false)
-		# Alignement : Serment « Jamais en arrière », Équilibre, Serment « Cœur ferme ».
-		if float(c.speciaux.get("defense_avant", 0.0)) > 0.0 and c.rangee == "avant":
-			c.ajouter_effet({"id": "serment_avant", "stat": "defense", "valeur": float(c.speciaux.defense_avant), "tours": 999}, false)
-		# Affixe « Pertes de Moral réduites » : s'ajoute aux autres réductions.
-		if float(c.speciaux.get("moral_affixe", 0.0)) > 0.0:
-			c.reduction_moral = minf(0.9, c.reduction_moral + float(c.speciaux.moral_affixe))
-		if float(c.speciaux.get("equilibre_moral", 0.0)) > 0.0:
-			c.reduction_moral = maxf(c.reduction_moral, float(c.speciaux.equilibre_moral))
-		var cf := float(c.speciaux.get("moral_voisins", 0.0))
-		if cf > 0.0:
-			for x in combattants:
-				if x.camp == c.camp and x.rangee == c.rangee:
-					x.reduction_moral = maxf(x.reduction_moral, cf)
-		# Présence (passif du Héraut) : toute l'équipe perd moins de Moral.
-		var pr := float(c.speciaux.get("presence", 0.0))
-		if pr > 0.0:
-			for x in combattants:
-				if x.camp == c.camp:
-					x.reduction_moral = maxf(x.reduction_moral, pr)
-	if Partie.combat_surprise:
-		# Infiltration réussie : tout le groupe agit avant l'ennemi.
-		Partie.combat_surprise = false
-		for c in combattants:
-			if c.camp == "heros":
-				c.jauge = JAUGE_TOUR - 1.0 - (100.0 - c.stat("vitesse"))
-			else:
-				c.jauge = 0.0
-		_ecrire("[color=#%s]Attaque surprise ! Le groupe frappe le premier.[/color]" % C_OR.to_html(false))
-	for c in combattants:
-		if c.camp == "heros" and not c.creature:
-			# Contrainte du Pacte « Fortune éteinte » : aucun point de Fortune.
-			fortune[str(c.id)] = 0 if Partie.contrainte("fortune_eteinte") else 1
-		elif c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
+		if c.camp == "ennemis" and not c.sauvage and not Partie.simulation:
 			var vus: Array = Partie.drapeaux.get("codex_ennemis", [])
 			var base := str(c.id).get_slice("#", 0)
 			if Donnees.entree("combattants", "combattants", base).size() > 0 and not base in vus:
 				vus.append(base)
 				Partie.drapeaux["codex_ennemis"] = vus
 	while not _fini:
-		var c = _prochain()
+		var c = moteur.prochain()
 		if c == null:
 			break
 		c.debut_tour()
@@ -142,31 +107,12 @@ func _boucle_combat() -> void:
 		await _attendre(0.35)
 
 
-## Avance le temps jusqu'au prochain combattant prêt et le renvoie (sa jauge repart à 0).
-func _prochain():
-	var vivants := combattants.filter(func(x): return x.vivant())
-	if vivants.is_empty():
-		return null
-	var choisi = null
-	var t_min := INF
-	for x in vivants:
-		var t: float = maxf(0.0, JAUGE_TOUR - x.jauge) / maxf(1.0, x.stat("vitesse"))
-		if t < t_min - 0.000001:
-			t_min = t
-			choisi = x
-	for x in vivants:
-		x.jauge += x.stat("vitesse") * t_min
-	choisi.jauge = 0.0
-	return choisi
-
-
 ## Moral au début du tour : sous-nombre, puis Panique (vraie chance, affichée en %).
 ## Renvoie false si le combattant ne joue pas ce tour.
+## Sous-nombre (groupes.json › rencontres › moral_sous_nombre, C-6) : « perte » points de Moral à chaque tour ;
+## un gardien ou le chef d'un groupe « boss », faits pour tenir seuls contre l'équipe, en sont épargnés.
 func _moral_debut_tour(c) -> bool:
-	var miens := combattants.filter(func(x): return x.camp == c.camp and x.vivant()).size()
-	var autres := combattants.filter(func(x): return x.camp != c.camp and x.vivant()).size()
-	if miens < autres:
-		c.perdre_moral(5.0)
+	moteur.sous_nombre(c)
 	if c.etat_moral() != "panique":
 		return true
 	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
@@ -188,6 +134,13 @@ func _moral_debut_tour(c) -> bool:
 		_ecrire("%s panique (%d %%) et perd son tour." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
 	await _attendre(0.6)
 	return false
+
+
+## Vrai pour un gardien du camp ennemi, ou pour le chef (premier ennemi) d'un groupe « boss ».
+## Jamais pour un allié, même un gardien Libéré qui se bat avec l'équipe.
+func chef_ennemi(c) -> bool:
+	moteur.groupe_boss = bool(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false))
+	return moteur.chef_ennemi(c)
 
 
 func _tour_joueur(c) -> void:
@@ -336,73 +289,10 @@ func _utiliser_objet(acteur, id_objet: String, cible) -> void:
 	_besace_utilises[cle_b] = int(_besace_utilises.get(cle_b, 0)) + 1
 	if acteur.camp == "heros":
 		_echo_objets += 1
-	var textes: PackedStringArray = []
-	if effet.has("soin_pct"):
-		var soin := _soin_recu(cible, cible.pv_max * float(effet.soin_pct) / 100.0 * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0))))
-		cible.pv = mini(cible.pv_max, cible.pv + soin)
-		_bulle(cible, "+%d" % soin, C_BUFF)
-		textes.append("+%d PV" % soin)
-	if effet.has("moral"):
-		cible.gagner_moral(float(effet.moral))
-		_bulle(cible, "Moral +%d" % int(effet.moral), C_MORAL, 0.6)
-		textes.append("Moral +%d" % int(effet.moral))
-	if effet.get("bandage", false):
-		var bl: Array = cible.blessures()
-		if bl.is_empty():
-			textes.append("aucune blessure grave à panser")
-		else:
-			var dern: String = str(bl[-1])
-			cible.effets = cible.effets.filter(func(e): return str(e.get("blessure", "")) != dern)
-			_bulle(cible, "Pansé", C_BUFF, 0.95)
-			textes.append("%s pansée" % Donnees.entree("blessures", "blessures", dern).get("nom", dern))
-	if effet.get("purge", false):
-		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
-		_bulle(cible, "Purgé", C_BUFF, 0.95)
-		textes.append("effets négatifs retirés")
-	# Sel de courage : sort de la Panique (Moral remonté au seuil d'Ébranlé au moins).
-	if effet.get("calme", false) and cible.etat_moral() == "panique":
-		cible.moral = maxf(cible.moral, 25.0)
-		textes.append("sort de la Panique")
-	# Toniques : bonus de stat pendant quelques tours.
-	for e in effet.get("effets", []):
-		cible.ajouter_effet(e, cible == acteur)
-		_bulle(cible, _tag_effet(e), C_BUFF, 1.1)
-		textes.append(Combattant.texte_effet(e))
-	# Phénix de cendre : ranime un allié à terre.
-	if effet.has("ranime_pct"):
-		cible.pv = maxi(1, int(round(cible.pv_max * float(effet.ranime_pct) / 100.0)))
-		cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
-		cible.moral = maxf(cible.moral, 50.0)
-		cible.jauge = 0.0
-		if cible.noeud:
-			cible.noeud.visible = true
-			cible.noeud.scale = Vector3.ONE
-			_animer(cible, "Idle", false)
-		_bulle(cible, "Ranimé", C_BUFF, 0.95)
-		textes.append("ranimé à %d PV" % cible.pv)
-	# Bombe d'élément : dégâts fixes sur la rangée de la cible, sans DÉF ni RÉS, multiplicateur de la Boussole.
-	if effet.has("bombe"):
-		var bo: Dictionary = effet.bombe
-		var el := str(bo.get("element", "neutre"))
-		Sons.jouer("impact")
-		for x in combattants.filter(func(y): return y.camp == cible.camp and y.vivant() and y.rangee == cible.rangee):
-			var m := Elements.multiplicateur(el, x.elements)
-			var d := int(round(float(bo.get("degats", 0)) * absf(m) * (1.0 + float(acteur.speciaux.get("objets_mult", 0.0)))))
-			if m < 0.0:
-				var g := _soin_recu(x, float(d) * Regles.PART_NOURRIT)
-				x.pv = mini(x.pv_max, x.pv + g)
-				_bulle(x, "+%d" % g, C_BUFF)
-				textes.append("%s nourri +%d" % [x.nom, g])
-				continue
-			x.pv = maxi(0, x.pv - d)
-			_bulle(x, str(d), C_DEBUFF)
-			_secouer(x)
-			textes.append("%s −%d (×%s)" % [x.nom, d, _virgule(m)])
-			if not x.vivant():
-				Sons.jouer("ko")
-				_moral_chute(x)
-				if x.noeud:
-					x.noeud.visible = false
+	# Effet de l'objet : règle dans le moteur (soin, Moral, bandage, purge, toniques, Phénix, bombe).
+	var eo: Dictionary = moteur.effet_objet(acteur, effet, cible)
+	_jouer_evenements(eo.evenements)
+	var textes: PackedStringArray = eo.textes
 	_ecrire("%s utilise [b]%s[/b] sur %s : [color=#%s]%s[/color]. (reste %d)" % [acteur.nom, objet.get("nom", id_objet), cible.nom,
 		C_BUFF.to_html(false), ", ".join(textes), int(Partie.inventaire.get(id_objet, 0))])
 	_maj_interface()
@@ -557,10 +447,9 @@ func _executer_action(action: Dictionary) -> void:
 	_lourde(acteur, comp)
 
 
-## Compétence lourde : le prochain tour du lanceur arrive plus tard (jauge −300, moitié avec Fil de cristal).
+## Compétence lourde : le prochain tour du lanceur arrive plus tard (règle dans le moteur).
 func _lourde(acteur, comp: Dictionary) -> void:
-	if comp.get("lourde", false) and acteur.vivant():
-		acteur.jauge -= 300.0 * (1.0 - clampf(float(acteur.speciaux.get("lourde_reduite", 0.0)), 0.0, 1.0))
+	moteur.lourde(acteur, comp)
 
 
 func _tour_ennemi(c) -> void:
@@ -571,64 +460,25 @@ func _tour_ennemi(c) -> void:
 		return
 	if not c.gardien.is_empty() and await _charge_gardien(c):
 		return
-	var options := _options_ia(c)
-	if not c.gardien.is_empty():
-		options = _filtrer_cibles_regles(c, options)
-	var choix := IA.choisir(c, options, rng)
-	# P-149 : « premiere_action » d'une phase (le brame de l'Aînée, annoncé par le texte de phase) : jouée à son
-	# premier tour de la phase, sur la meilleure cible ; ensuite l'IA choisit seule.
-	if not c.gardien.is_empty() and c.has_meta("action_entree"):
-		var id_e := str(c.get_meta("action_entree"))
-		c.remove_meta("action_entree")
-		var forcees := options.filter(func(o): return str(o.id) == id_e)
-		if not forcees.is_empty():
-			choix = forcees[0]
+	# Choix de l'IA (profil, règles de cibles du gardien, première action d'une phase) : dans le moteur.
+	var choix: Dictionary = moteur.choisir_ia(c)
 	if choix.is_empty():
 		await _tour_aleatoire(c)
 		return
 	await _executer_action(_action(c, str(choix.id), choix.cible))
 
 
-## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}].
+## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}] (moteur).
 func _options_ia(c) -> Array:
-	var options: Array = []
-	for id in c.competences:
-		if not COMPETENCES.has(id) or _silence_bloque(c, id) or id in ["passer", "apprivoiser"]:
-			continue
-		var comp: Dictionary = _comp_de(c, str(id))
-		if comp.get("type", "") == "capture":
-			continue
-		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
-		var cibles := [c] if comp.cible == "soi" else _cibles_valides(c, comp, camp)
-		for x in cibles:
-			var zone: Array = []
-			if comp.get("zone", false):
-				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
-				if comp.has("zone_rangee"):
-					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
-			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
-	return options
+	return moteur.options_ia(c)
 
 
-## Ancien comportement : compétence et cible au hasard (possession, confusion, secours).
+## Ancien comportement : compétence et cible au hasard (possession, confusion, secours), tirées par le moteur.
 func _tour_aleatoire(c) -> void:
-	var possibles: Array = c.competences.filter(func(x): return not _silence_bloque(c, x))
-	if possibles.is_empty():
-		possibles = ["attaque"] if COMPETENCES.has("attaque") else c.competences
-	var id: String = possibles[rng.randi_range(0, possibles.size() - 1)]
-	var comp: Dictionary = COMPETENCES[id]
-	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
-	var cibles := _cibles_valides(c, comp, camp)
-	if comp.cible == "soi":
-		cibles = [c]
-	if cibles.is_empty():
+	var choix: Dictionary = moteur.choix_aleatoire(c)
+	if choix.is_empty():
 		return
-	# Évite de nourrir une cible si une autre est possible.
-	if comp.type == "degats":
-		var utiles := cibles.filter(func(x): return not Regles.prevoir(c, x, comp).nourrit)
-		if not utiles.is_empty():
-			cibles = utiles
-	await _executer_action(_action(c, id, cibles[rng.randi_range(0, cibles.size() - 1)]))
+	await _executer_action(_action(c, str(choix.id), choix.cible))
 
 
 # --- Expérience et apprentissage (après une victoire) ---

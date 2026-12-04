@@ -22,10 +22,9 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
-## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
-var COMPETENCES := {}
 
-# Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json).
+# Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json), lue au début du combat
+# (audit I-2) : elle suit donc le mode contraste élevé et les mods qui changent la charte.
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
@@ -39,35 +38,65 @@ const Modeles := preload("res://scripts/monde/modeles.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 const EvolutionVisuel := preload("res://scripts/combat/evolution_visuel.gd")
 const Artisanat := preload("res://scripts/systeme/artisanat.gd")
-const C_FOND := Color("161f29eb")       # pierre
-const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
-const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
-const C_OR := Color("c9a961")
-const C_OR_PALE := Color("e6d3a0")
-const C_TEXTE := Color("ece6d6")        # ivoire
-const C_GRIS := Color("93a0ab")         # brume
-const C_ALLIE := Color("9fe3e0")        # cristal
-const C_ENNEMI := Color("d9505e")       # sang impérial
-const C_MORAL := Color("e2b85a")
+var C_FOND := Color(Charte.couleur("pierre"), 0.92)
+var C_FOND_CLAIR := Color(Charte.couleur("pierre_claire"), 0.95)
+var C_BRONZE := Charte.couleur("or").darkened(0.31)  # or éteint (filets au repos)
+var C_OR := Charte.couleur("or")
+var C_OR_PALE := Charte.couleur("or_pale")
+var C_TEXTE := Charte.couleur("ivoire")
+var C_GRIS := Charte.couleur("brume")
+var C_ALLIE := Charte.couleur("cristal")
+var C_ENNEMI := Charte.couleur("empire")  # sang impérial
+var C_MORAL := Charte.couleur("moral")
 const EffetsSorts := preload("res://scripts/combat/effets_sorts.gd")
-const C_BUFF := Color("9ee6b0")
-const C_DEBUFF := Color("f29a8f")
-const C_FUSION := Color("54d8f2")      # cristal vif : jauge et fusion
+var C_BUFF := Charte.couleur("bonus")
+var C_DEBUFF := Charte.couleur("malus")
+var C_FUSION := Charte.couleur("fusion")  # cristal vif : jauge et fusion
 
 ## Une action validée : {acteur, competence, cible} (acteur et cible = index dans combattants).
 ## Toutes les actions passent par soumettre_action(), qu'elles viennent de l'écran,
 ## d'un autre joueur (plus tard, en ligne) ou de l'IA : c'est ce qui permettra la coop et le PvP.
 signal _action_validee(action: Dictionary)
 
-## Hasard du combat à graine connue : même graine + mêmes actions = même combat.
-var rng := RandomNumberGenerator.new()
+## Moteur de combat (C-1) : l'état et les règles, sans nœud ni écran. L'arène l'affiche.
+const MoteurCombat := preload("res://scripts/combat/moteur_combat.gd")
+var moteur = MoteurCombat.new()
+## Composition du combat (qui se bat, avec quelles fiches), sans nœud : partagée avec le simulateur (C-1 lot 3).
+const Composition := preload("res://scripts/combat/composition.gd")
+var composition = Composition.new(moteur)
+## Hasard du combat à graine connue : même graine + mêmes actions = même combat. Il vit dans le moteur.
+var rng: RandomNumberGenerator:
+	get:
+		return moteur.rng
+	set(v):
+		moteur.rng = v
 var graine := 0
-## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
-var historique: Array = []
+## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md). Les compétences vivent dans le moteur.
+var COMPETENCES: Dictionary:
+	get:
+		return moteur.competences
+	set(v):
+		moteur.competences = v
+## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat) : tenues dans le moteur.
+var historique: Array:
+	get:
+		return moteur.historique
+	set(v):
+		moteur.historique = v
 
-var combattants: Array = []
+## Les combattants vivent dans le moteur ; l'arène les lit et les affiche.
+var combattants: Array:
+	get:
+		return moteur.combattants
+	set(v):
+		moteur.combattants = v
 var _fini := false
-var _actif = null
+## Combattant dont c'est le tour : tenu dans le moteur (une règle en a besoin, la Vapeur).
+var _actif:
+	get:
+		return moteur.actif
+	set(v):
+		moteur.actif = v
 var _ordre_box: HBoxContainer
 var _menu: VBoxContainer
 var _titre_menu: Label
@@ -83,16 +112,20 @@ var _liste_ennemis: VBoxContainer
 ## Hauteur du bandeau de l'équipe, en bas de l'écran.
 const HAUTEUR_BANDEAU := 132.0
 ## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
-var fortune := {}
+var fortune: Dictionary:
+	get:
+		return moteur.fortune
+	set(v):
+		moteur.fortune = v
 signal _fortune_choisie(oui: bool)
 
 
 # --- Déroulement ---
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
-const JAUGE_TOUR := 1000.0
+const JAUGE_TOUR := MoteurCombat.JAUGE_TOUR
 ## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
-const ACTIONS_COMMUNES := ["defendre", "passer"]
+const ACTIONS_COMMUNES := MoteurCombat.ACTIONS_COMMUNES
 
 ## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
 var _gardiens_appeles: Array = []
@@ -111,8 +144,8 @@ var _gardiens_appeles: Array = []
 ## jamais plus facile. Le temps se compte en tours d'un combattant de Vitesse 10 (« apres_tours ») : un
 ## gardien rapide joue plus souvent, il lui faut donc plus de tours (Haute-Aile, Vitesse 20 : deux fois plus).
 ## Réglable par gardien : combattants.json › <gardien> › gardien › embrasement.
-const EMBRASEMENT := {"apres_tours": 90, "bonus_par_tour": 0.10}
-const VITESSE_REFERENCE := 10.0
+const EMBRASEMENT := MoteurCombat.EMBRASEMENT
+const VITESSE_REFERENCE := MoteurCombat.VITESSE_REFERENCE
 
 
 # --- Expérience et apprentissage (après une victoire) ---
@@ -125,8 +158,17 @@ signal _choix_fin(valeur: String)
 # fusionne au début de son tour (sans perdre le tour) : la créature se fond en lui pendant 3 actions.
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
-var _jauge_fusion := {}  # id du héros -> points (0 à max)
-var _fusions := {}  # id du héros -> {creature, cle, nom}
+## Fusion : état tenu par le moteur (id du héros -> points ; id du héros -> {creature, cle, nom}).
+var _jauge_fusion: Dictionary:
+	get:
+		return moteur.jauge_fusion
+	set(v):
+		moteur.jauge_fusion = v
+var _fusions: Dictionary:
+	get:
+		return moteur.fusions
+	set(v):
+		moteur.fusions = v
 
 
 # --- Menus ---
@@ -208,7 +250,12 @@ var _echo := {}
 var _echo_objets := 0
 var _echo_soins := 0
 var _echo_ko := false
-var _echo_charges := 0
+## Charges de gardien brisées (condition d'Écho) : comptées par le moteur.
+var _echo_charges: int:
+	get:
+		return moteur.charges_brisees
+	set(v):
+		moteur.charges_brisees = v
 var _echo_tours := 0
 ## Défis de Maîtrise (donnees/defis.json) : ce que chaque combattant a fait, par id.
 var _suivi := {}

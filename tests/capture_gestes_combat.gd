@@ -74,6 +74,10 @@ func _derouler() -> void:
 			else:
 				cam.global_position = k + Vector3(2.2 * signf(-k.x if absf(k.x) > 0.1 else 1.0), 1.5, 2.4)
 				cam.look_at(k + Vector3(0, 1.0, 0))
+			# Grand lot v20 : de près, le nom au-dessus de la tête (Label3D) sortait de l'image par le haut.
+			# La vue « pres » montre le geste : on cache les noms, la vue « combat » les garde.
+			for l in kael.noeud.find_children("*", "Label3D", true, false):
+				(l as Label3D).visible = vue == "combat"
 			arene._animer(kael, g[0], false)
 			await _attendre(0.45 if g[0] != "Death" else 1.2)
 			root.get_texture().get_image().save_png(sortie + "geste_%s%s_%s.png" % ["" if heros == "kael" else heros + "_", g[1], vue])

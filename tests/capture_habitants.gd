@@ -8,6 +8,8 @@ extends SceneTree
 
 const ZONES := {"souchebrune": "res://scenes/zones/souchebrune.tscn", "route": "res://scenes/zones/route.tscn"}
 const ATTENTE := 1.4  # secondes de jeu : le geste a le temps de se poser
+const Aide := preload("res://tests/aide_capture.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
 
 var P
 var sortie := "user://"
@@ -122,6 +124,7 @@ func _placer(f: Array) -> void:
 		zone.heros.global_position = Vector3(0, 0, 200)
 		cam.global_position = Vector3(0.0, 9.0, 13.0)
 		cam.look_at(Vector3(0.0, 0.5, 0.0))
+		_mini_carte(false)
 		return
 	if f[1] >= 0:
 		zone.heros.global_position = Vector3(0, 0, 200)
@@ -135,8 +138,17 @@ func _placer(f: Array) -> void:
 		for i in 60:
 			p._process(0.05)
 	else:
+		# P-212 : posé sans regarder, le héros se tenait dans le feu de Mère Hulotte ou dans la charrette de
+		# Bastien. On fait le tour de l'habitant (2,6 m) jusqu'à une place libre : sur le sol (pas sur un étal), ni solide, ni objet du décor.
+		var ex: Array[RID] = [(zone.heros as CollisionObject3D).get_rid()]
+		var monde := zone.get_world_3d()
 		var devant: Vector3 = p.global_position - p.global_transform.basis.x * 2.6
-		zone.heros.global_position = devant
+		for k in 12:
+			var essai := Aide.sol(monde, p.global_position + (-p.global_transform.basis.x).rotated(Vector3.UP, TAU * k / 12.0) * 2.6, ex)
+			if Aide.au_niveau_du_sol(essai) and not Pas.dans_un_solide(monde, essai, 0.45, ex) and not Aide.encombre(zone, essai):
+				devant = essai
+				break
+		zone.heros.global_position = devant + Vector3(0.0, 0.05, 0.0)
 		for i in 60:
 			p._process(0.05)
 	_suivre(f)
@@ -194,9 +206,63 @@ func _suivre(f: Array) -> void:
 		if meilleur >= 1.0:
 			print("  angle imparfait pour %s (score %.1f, %d obstacles)" % [_court(p.nom), meilleur, obstacles.size()])
 	dir = _dir
+	var vise: Vector3 = p.global_position + Vector3(0.0, 0.9, 0.0)
 	cam.global_position = p.global_position + dir * _recul + Vector3(0.0, 1.5, 0.0)
-	cam.look_at(p.global_position + Vector3(0.0, 0.9, 0.0))
-	_estomper(cam.global_position, p.global_position + Vector3(0.0, 0.9, 0.0))
+	if f[1] == -1:
+		# P-212 : le héros qui approche n'entrait qu'à moitié, coupé au bord de l'image. On cadre les deux,
+		# de côté (perpendiculaire à la ligne qui les relie), en visant entre eux.
+		var axe: Vector3 = (zone.heros.global_position - p.global_position) * Vector3(1, 0, 1)
+		var cote := axe.cross(Vector3.UP).normalized()
+		vise = (p.global_position + zone.heros.global_position) * 0.5 + Vector3(0.0, 0.9, 0.0)
+		# Le côté le moins bouché (un étal cachait le héros de Joran) : visées vers l'un et l'autre.
+		var monde := zone.get_world_3d()
+		var gene_a := 0
+		var gene_b := 0
+		for c in [p.global_position, zone.heros.global_position]:
+			var cible: Vector3 = c + Vector3(0.0, 1.0, 0.0)
+			gene_a += Aide.gene(monde, self, vise + cote * 4.4 + Vector3(0.0, 0.6, 0.0), cible, [(zone.heros as CollisionObject3D).get_rid()])
+			gene_b += Aide.gene(monde, self, vise - cote * 4.4 + Vector3(0.0, 0.6, 0.0), cible, [(zone.heros as CollisionObject3D).get_rid()])
+		if gene_b < gene_a or (gene_b == gene_a and cote.dot(dir) < 0.0):
+			cote = -cote
+		cam.global_position = vise + cote * maxf(_recul, 3.4) * 1.3 + Vector3(0.0, 0.6, 0.0)
+	cam.look_at(vise)
+	_estomper(cam.global_position, vise)
+	_ecarter_voisins(p, cam.global_position, vise)
+	_mini_carte(f[1] == -1)
+
+
+## P-212 : un autre habitant, qui suit sa routine pendant l'attente, entrait dans la caméra (bras et coiffe
+## en gros plan). On cache, à chaque image, ceux qui sont dans le champ et plus près de l'œil que l'habitant
+## filmé (ou tout contre l'œil).
+var _voisins_caches: Array = []
+func _ecarter_voisins(p: Node3D, a: Vector3, b: Vector3) -> void:
+	for v in _voisins_caches:
+		if is_instance_valid(v):
+			v.visible = true
+	_voisins_caches.clear()
+	var loin := a.distance_to(b)
+	for n in zone.find_children("*", "Node3D", true, false):
+		if n == p or n.get_script() != load("res://scripts/monde/pnj.gd"):
+			continue
+		var devant := false
+		for h in [0.3, 0.9, 1.6]:
+			for cote in [-0.4, 0.0, 0.4]:  # un bras ou une épaule qui dépasse au bord de l'image
+				var c: Vector3 = n.global_position + Vector3(0.0, h, 0.0) + cam.global_basis.x * cote
+				if c.distance_to(a) < 1.2 or (cam.is_position_in_frustum(c) and c.distance_to(a) < loin - 0.6):
+					devant = true
+		if devant:
+			n.visible = false
+			_voisins_caches.append(n)
+
+
+## La mini-carte suit le héros : garé à 200 m pour les vues d'habitants, elle n'était qu'un disque noir.
+## On la cache sur ces vues, on la garde sur la vue « _heros ». Elle règle elle-même sa visibilité à
+## chaque image : on suspend donc son _process tant qu'elle est cachée.
+func _mini_carte(montree: bool) -> void:
+	for n in root.find_children("*", "PanelContainer", true, false):
+		if n.get_script() == load("res://scripts/interface/minimap.gd"):
+			n.set_process(montree)
+			n.visible = montree
 
 
 ## Comme la caméra du jeu : les décors « estompables » (arbres…) qui coupent la vue sont

@@ -11,24 +11,7 @@ extends "res://scripts/combat/arene_base.gd"
 
 ## Les n prochains tours, simulés sans rien changer (pour la barre du haut).
 func _prevision_tours(n: int) -> Array:
-	var vivants := combattants.filter(func(x): return x.vivant())
-	var jauges := {}
-	for x in vivants:
-		jauges[x] = x.jauge
-	var liste: Array = []
-	while liste.size() < n and not vivants.is_empty():
-		var choisi = null
-		var t_min := INF
-		for x in vivants:
-			var t: float = maxf(0.0, JAUGE_TOUR - jauges[x]) / maxf(1.0, x.stat("vitesse"))
-			if t < t_min - 0.000001:
-				t_min = t
-				choisi = x
-		for x in vivants:
-			jauges[x] += x.stat("vitesse") * t_min
-		jauges[choisi] = 0.0
-		liste.append(choisi)
-	return liste
+	return moteur.prevision_tours(n)
 
 
 # --- Fusion héros + créature (donnees/fusion.json) ---
@@ -37,14 +20,11 @@ func _prevision_tours(n: int) -> Array:
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
 func _cfg_fusion() -> Dictionary:
-	return Donnees.table("fusion", "jauge")
+	return moteur.cfg_fusion()
 
 
 func _creature_de(h):
-	for x in combattants:
-		if x.creature and str(x.maitre) == str(h.id) and x.camp == h.camp and not x.allie:
-			return x
-	return null
+	return moteur.creature_de(h)
 
 
 # --- Menus ---
@@ -194,11 +174,7 @@ func _theme() -> Theme:
 
 
 func _label(texte: String, taille: int, couleur: Color, police := "texte") -> Label:
-	var l := Label.new()
-	l.text = texte
-	l.add_theme_font_override("font", Charte.police(police))
-	l.add_theme_font_size_override("font_size", taille)
-	l.add_theme_color_override("font_color", couleur)
+	var l := Charte.libelle(texte, taille, couleur, police)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -819,6 +795,24 @@ func _shader_rond() -> Shader:
 	return _rond
 
 
+## Le visage d'un humanoïde pour sa miniature : [point visé, recul de la caméra].
+## Par l'os « Head » du squelette quand il existe (P-207, 04/12 : l'épée et le bouclier d'Aren, encore pendus
+## au repos, étiraient sa boîte de -0,46 à 1,85 m ; « 85 % de la boîte » tombait au-dessus de la tête, et le
+## jeton ne montrait qu'un bout d'épaule). Sans squelette : le haut de la boîte, comme avant.
+static func cadrage_visage(modele: Node3D, b: AABB) -> Array:
+	for s in modele.find_children("*", "Skeleton3D", true, false):
+		var sq := s as Skeleton3D
+		var i := sq.find_bone("Head")
+		if i < 0:
+			continue
+		var os := sq.global_transform * sq.get_bone_global_pose(i).origin
+		var hauteur := maxf(os.y - modele.global_position.y, 0.3)
+		# L'os part de la nuque : le milieu du visage est un peu au-dessus.
+		return [os + Vector3.UP * hauteur * 0.06, maxf(hauteur * 0.42, 0.4)]
+	var haut := b.size.y
+	return [Vector3(b.get_center().x, b.position.y + haut * 0.85, b.get_center().z), maxf(haut * 0.36, 0.4)]
+
+
 ## Une miniature par combattant, prise sur son propre modèle 3D (le visage d'un humain, la bête de trois quarts).
 func _generer_miniatures(liste: Array = []) -> void:
 	if Partie.simulation or DisplayServer.get_name() == "headless":
@@ -877,10 +871,9 @@ func _generer_miniatures(liste: Array = []) -> void:
 			cam.position = centre + devant * r * 0.85 + cote * r * 0.55 + Vector3.UP * r * 0.25
 			cam.look_at(centre)
 		else:
-			# Le visage : le haut du modèle.
-			var tete := Vector3(b.get_center().x, b.position.y + haut * 0.85, b.get_center().z)
-			cam.position = tete + devant * maxf(haut * 0.36, 0.4)
-			cam.look_at(tete)
+			var visage := cadrage_visage(copie, b)
+			cam.position = visage[0] + devant * float(visage[1])
+			cam.look_at(visage[0])
 			cam.fov = 40.0
 		vues.append([c, vp])
 	if vues.is_empty():

@@ -149,9 +149,7 @@ func _appliquer() -> void:
 func _sous_titre(t: String) -> void:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_override("font", Charte.police("titre"))
-	l.add_theme_font_size_override("font_size", 20)
-	l.add_theme_color_override("font_color", Charte.couleur("or_pale"))
+	l.theme_type_variation = &"TitreSection"
 	add_child(l)
 
 

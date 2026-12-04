@@ -11,6 +11,7 @@ const CharteUI := preload("res://scripts/systeme/charte.gd")
 const Sol := preload("res://scripts/monde/sol.gd")
 const Racines := preload("res://scripts/monde/racines.gd")
 const Voute := preload("res://scripts/monde/voute.gd")
+const Eau := preload("res://scripts/monde/eau.gd")
 ## Hauteur du tronc de la racine maîtresse (plus haute sous une voûte : il monte dans l'oculus).
 var _hauteur_tronc := 90.0
 ## Voûte de l'étage (etages.json › « voute »), son centre et le rayon de la paroi : les puits de lumière en partent.
@@ -51,12 +52,14 @@ func _ready() -> void:
 	_creer_controles()
 	_creer_ambiance()
 	add_child(BoiteDialogue.new())
-	load("res://scripts/monde/modeles.gd").prechauffer()
-	load("res://scripts/monde/personnages.gd").prechauffer()
+	# M-2 (P-224) : le décor des autres étages quitte la mémoire ; seul celui de cet étage se préchauffe.
+	var retires := Modeles.vider_hors_etage(id_etage)
+	Modeles.prechauffer(id_etage)
+	Personnages.prechauffer()
 	var t0 := Time.get_ticks_usec()
-	load("res://scripts/monde/modeles.gd").terminer()
-	load("res://scripts/monde/personnages.gd").terminer()
-	Journal.info("Mesure : modèles prêts en %.0f ms au début de l'étage." % ((Time.get_ticks_usec() - t0) / 1000.0))
+	Modeles.terminer()
+	Personnages.terminer()
+	Journal.info("Mesure : modèles prêts en %.0f ms au début de l'étage (%d à préchauffer, %d fichiers retirés du cache)." % [(Time.get_ticks_usec() - t0) / 1000.0, Modeles.noms_a_prechauffer(id_etage).size(), retires])
 	_creer_tour()
 	_troncons = Etages.troncons(id_etage)
 	if _troncons.is_empty():
@@ -337,7 +340,6 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 ## Le cœur des Bassins : une colonne d'eau qui tombe du plafond dans un puits sans fond,
 ## cerclé de pierres des bâtisseurs et de cristaux.
 func _cascade_maitresse(pos: Vector3, rayon: float) -> void:
-	var Eau = load("res://scripts/monde/eau.gd")
 	var corps := StaticBody3D.new()
 	corps.name = "PuitsDesBassins"
 	corps.position = pos

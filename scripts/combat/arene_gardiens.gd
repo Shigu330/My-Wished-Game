@@ -20,40 +20,28 @@ func _fin_fusion(id_heros: String) -> void:
 func _experience() -> void:
 	pass
 
+## Talon : la vraie fonction est dans arene_regles.gd (couche du dessus).
+func _jouer_evenements(_ev: Array) -> void:
+	pass
+
 
 # --- Coups chargés des gardiens (donnees/ia.json › charge) ---
 # Le gardien passe un tour à charger son coup le plus fort, annoncé avec ses chiffres.
 # Au tour suivant, il frappe toute l'équipe (puissance × mult), sauf si des dégâts
 # de l'élément affiché ont brisé la charge entre-temps : il est alors sonné.
 
-## Gère la charge au tour du gardien. Renvoie true si le tour est pris par la charge.
+## Gère la charge au tour du gardien (règle dans le moteur). Renvoie true si le tour est pris par la charge.
 func _charge_gardien(c) -> bool:
-	var reg := IA.reglage_charge(c)
-	if reg.is_empty():
-		return false
-	if c.has_meta("charge"):
-		await _dechainer(c)
+	var r: Dictionary = moteur.charge_gardien(c)
+	if r.has("dechaine"):
+		await _dechainer(c, r.dechaine)
 		return true
-	var n := int(c.get_meta("tours_sans_charge", 0)) + 1
-	c.set_meta("tours_sans_charge", n)
-	var seuil := int(reg.get("premier", 3)) if not c.has_meta("deja_charge") else int(reg.get("tous_les", 4))
-	if n < seuil:
+	if not r.has("charge"):
 		return false
-	var id := _coup_le_plus_fort(c)
-	if id == "":
-		return false
-	var part := float(reg.get("part_solo", reg.get("part", 0.1))) if _nb_heros() <= 1 else float(reg.get("part", 0.1))
-	var ch := {"id": id, "mult": float(reg.get("mult", 1.6)), "element": str(reg.get("element", "")),
-		"seuil": maxi(1, int(round(c.pv_max * part))), "cumul": 0}
-	c.set_meta("charge", ch)
-	# Visible partout où s'affichent les effets : icône à la couleur de l'élément, chiffre = dégâts qui manquent pour la briser.
-	c.ajouter_effet({"id": "charge", "stat": "charge", "valeur": 0.0, "tours": 3, "cumul": 0, "seuil": int(ch.seuil), "element": str(ch.element),
-		"nom_element": Elements.nom(str(ch.element)) if str(ch.element) != "" else ""}, false)
-	c.set_meta("deja_charge", true)
-	c.set_meta("tours_sans_charge", 0)
-	var comp: Dictionary = _comp_de(c, id)
+	var ch: Dictionary = r.charge
+	var comp: Dictionary = _comp_de(c, str(ch.id))
 	var el := str(ch.element)
-	_ecrire("[color=#%s][b]%s charge %s[/b] (puissance ×%s, toute l'équipe, à son prochain tour).[/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", id), str(ch.mult).replace(".", ",")])
+	_ecrire("[color=#%s][b]%s charge %s[/b] (puissance ×%s, toute l'équipe, à son prochain tour).[/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", ch.id), str(ch.mult).replace(".", ",")])
 	if el != "":
 		_ecrire("[color=#%s]Pour briser la charge : %d dégâts %s avant son tour.[/color]" % [Elements.couleur(el).to_html(false), int(ch.seuil), Elements.nom(el)])
 	var annonce := str(regles_gardien(c).get("annonce_charge", ""))
@@ -67,23 +55,11 @@ func _charge_gardien(c) -> bool:
 
 
 func _coup_le_plus_fort(c) -> String:
-	var meilleur := ""
-	var p_max := -1.0
-	for id in c.competences:
-		var comp: Dictionary = COMPETENCES.get(id, {})
-		if comp.get("type", "") != "degats" or _silence_bloque(c, id):
-			continue
-		var p := float(comp.get("puissance", 0.0))
-		if p > p_max:
-			p_max = p
-			meilleur = str(id)
-	return meilleur
+	return moteur.coup_le_plus_fort(c)
 
 
-func _dechainer(c) -> void:
-	var ch: Dictionary = c.get_meta("charge")
-	c.remove_meta("charge")
-	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "charge")
+## La charge part : le gardien frappe toute l'équipe adverse, puissance × mult.
+func _dechainer(c, ch: Dictionary) -> void:
 	var comp: Dictionary = _comp_de(c, str(ch.id))
 	_ecrire("[color=#%s][b]%s déchaîne %s ![/b][/color]" % [C_ENNEMI.to_html(false), c.nom, comp.get("nom", ch.id)])
 	_secouer(c)
@@ -94,38 +70,25 @@ func _dechainer(c) -> void:
 			await _executer(c, str(ch.id), x, float(ch.mult), "chargé")
 
 
-## Dégâts reçus pendant une charge : ceux de l'élément affiché la brisent.
+## Dégâts reçus pendant une charge : ceux de l'élément affiché la brisent (règle dans le moteur).
 func _suivre_charge(cible, comp: Dictionary, montant: int) -> void:
-	if not cible.has_meta("charge") or montant <= 0:
+	if not moteur.suivre_charge(cible, comp, montant):
 		return
-	var ch: Dictionary = cible.get_meta("charge")
-	if str(ch.element) == "" or str(comp.get("element", "")) != str(ch.element):
-		return
-	ch.cumul = int(ch.cumul) + montant
-	for e in cible.effets:
-		if str(e.get("id", "")) == "charge":
-			e.cumul = mini(int(ch.cumul), int(ch.seuil))
-	if int(ch.cumul) >= int(ch.seuil):
-		cible.remove_meta("charge")
-		cible.effets = cible.effets.filter(func(e): return str(e.get("id", "")) != "charge")
-		cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
-		_echo_charges += 1
-		_bulle(cible, "Charge brisée !", C_OR, 1.4)
-		if not Partie.simulation:
-			Partie.Plateforme.debloquer_succes("charge_brisee")
-		_ecrire("[color=#%s][b]La charge de %s est brisée ![/b] Sonné, il perd son prochain tour.[/color]" % [C_OR.to_html(false), cible.nom])
-		Sons.jouer("critique")
+	_bulle(cible, "Charge brisée !", C_OR, 1.4)
+	if not Partie.simulation:
+		Partie.Plateforme.debloquer_succes("charge_brisee")
+	_ecrire("[color=#%s][b]La charge de %s est brisée ![/b] Sonné, il perd son prochain tour.[/color]" % [C_OR.to_html(false), cible.nom])
+	Sons.jouer("critique")
 
 
 func _verifier_fin() -> void:
 	if _fini:
 		return
-	var heros_debout := combattants.any(func(c): return c.camp == "heros" and c.vivant())
-	var ennemis_debout := combattants.any(func(c): return c.camp == "ennemis" and c.vivant())
-	if not ennemis_debout:
-		_fin_combat(true)
-	elif not heros_debout:
-		_fin_combat(false)
+	match moteur.issue():
+		"victoire":
+			_fin_combat(true)
+		"defaite":
+			_fin_combat(false)
 
 
 func _fin_combat(victoire: bool) -> void:
@@ -458,55 +421,37 @@ func _garder_pv() -> void:
 
 ## Nombre de héros (sans les créatures) : le gardien s'adapte au solo.
 func _nb_heros() -> int:
-	return combattants.filter(func(x): return x.camp == "heros" and not x.creature).size()
+	return moteur.nb_heros()
 
 
 func _phase_de(c) -> Dictionary:
-	var phases: Array = c.gardien.get("phases", [])
-	return phases[c.phase] if c.phase < phases.size() else {}
+	return moteur.phase_de(c)
 
 
 func _reglage_embrasement(c) -> Dictionary:
-	var r := EMBRASEMENT.duplicate()
-	r.merge(c.gardien.get("embrasement", {}), true)
-	return r
+	return moteur.reglage_embrasement(c)
 
 
 ## Tours que le gardien a commencés dans ce combat.
 func _tours_gardien(c) -> int:
-	return int(c.get_meta("tours_gardien", 0))
+	return moteur.tours_gardien(c)
 
 
 ## Nombre de ses propres tours après lequel le gardien s'embrase (selon sa Vitesse de base).
 func seuil_embrasement(c) -> int:
-	var vit := maxf(1.0, float(c.vitesse))
-	return int(ceil(float(_reglage_embrasement(c).apres_tours) * vit / VITESSE_REFERENCE))
+	return moteur.seuil_embrasement(c)
 
 
 func embrase(c) -> bool:
-	return not c.gardien.is_empty() and _tours_gardien(c) > seuil_embrasement(c)
+	return moteur.embrase(c)
 
 
-## Au début du tour du gardien : compte ses tours, puis l'embrase une fois le seuil passé.
+## Au début du tour du gardien : compte ses tours, puis l'embrase une fois le seuil passé (règle dans le moteur).
 func _embraser(c) -> void:
-	if not c.vivant():
+	var ev: Array = moteur.embraser(c)
+	if ev.is_empty():
 		return
-	var n := _tours_gardien(c) + 1
-	c.set_meta("tours_gardien", n)
-	var r := _reglage_embrasement(c)
-	var seuil := seuil_embrasement(c)
-	var k := n - seuil
-	if k <= 0:
-		return
-	var bonus := float(r.bonus_par_tour) * k
-	for st in ["attaque", "magie"]:
-		c.ajouter_effet({"id": "embrasement_" + st, "nom": "Embrasé", "stat": st, "valeur": bonus, "tours": 999}, true)
-	_bulle(c, "Embrasé +%d %%" % int(round(bonus * 100.0)), C_DEBUFF)
-	if k == 1:
-		_ecrire("[color=#%s]%s s'embrase : le combat dure depuis %d de ses tours. Plus de repousse, et +%d %% d'Attaque et de Magie à chacun de ses tours.[/color]" % [
-			Elements.couleur("feu").to_html(false), c.nom, seuil, int(round(float(r.bonus_par_tour) * 100.0))])
-	else:
-		_ecrire("%s · Embrasé : Attaque et Magie +%d %%." % [c.nom, int(round(bonus * 100.0))])
+	_jouer_evenements(ev)
 	_maj_interface()
 
 
@@ -524,109 +469,48 @@ func _embraser(c) -> void:
 
 ## Règles de la phase en cours (celles du gardien entier, puis celles de la phase par-dessus).
 func regles_gardien(c) -> Dictionary:
-	if c == null or c.gardien.is_empty():
-		return {}
-	var r: Dictionary = (c.gardien.get("regles", {}) as Dictionary).duplicate()
-	r.merge(_phase_de(c).get("regles", {}), true)
-	return r
+	return moteur.regles_gardien(c)
 
 
 ## Applique les règles de la phase (au début du combat et à chaque changement de phase).
 func _appliquer_regles(c) -> void:
-	var r := regles_gardien(c)
-	var red: Dictionary = r.get("reduction", {})
-	c.speciaux = c.speciaux.duplicate()  # jamais le dictionnaire partagé des données
-	c.speciaux["reduc_physique"] = float(red.get("physique", 0.0))
-	c.speciaux["reduc_magique"] = float(red.get("magique", 0.0))
-	c.speciaux["charge_sans_esquive"] = 1.0 if r.get("charge_sans_esquive", false) else 0.0
-	c.speciaux["charge_vulnerable"] = float(r.get("charge_vulnerable", 0.0))
-	c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "regle_esquive")
-	if float(r.get("esquive_bonus", 0.0)) != 0.0:
-		c.ajouter_effet({"id": "regle_esquive", "nom": "En vol", "stat": "esquive", "valeur": float(r.esquive_bonus), "tours": 999}, false)
-	# P-149 : action jouée au premier tour de la phase (une fois par phase).
-	if str(r.get("premiere_action", "")) != "" and int(c.get_meta("phase_action_faite", -1)) != int(c.phase):
-		c.set_meta("phase_action_faite", int(c.phase))
-		c.set_meta("action_entree", str(r.premiere_action))
-	# Compétences ajoutées pendant la phase (le brame de l'Aînée).
-	for id in r.get("ajoute_competences", []):
-		if COMPETENCES.has(str(id)) and not str(id) in c.competences:
-			c.competences = c.competences + [str(id)]
+	moteur.appliquer_regles(c)
 
 
-## Au début du combat : règles de la première phase, et ses renforts (le Cœur-d'Orage arrive avec ses tuyaux).
+## Au début du combat : règles de la première phase (moteur), ses renforts (le Cœur-d'Orage arrive avec ses tuyaux)
+## et son texte.
 func _debut_gardiens() -> void:
-	for c in combattants.duplicate():
-		if c.gardien.is_empty() or not c.vivant():
-			continue
-		_appliquer_regles(c)
-		var ph := _phase_de(c)
-		if ph.get("renforts_debut", false) and not (ph.get("renforts", []) as Array).is_empty():
-			var renforts: Array = ph.renforts
-			if _nb_heros() <= 1:
-				renforts = renforts.slice(0, int(c.gardien.get("solo", {}).get("renforts_max", renforts.size())))
-			_invoquer(c, renforts)
+	for g in moteur.debut_gardiens():
+		var c = g.c
+		var ph: Dictionary = g.phase
+		if not (g.renforts as Array).is_empty():
+			_invoquer(c, g.renforts)
 		if str(ph.get("texte", "")) != "":
 			_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
 
 
 ## Filtre les actions d'un gardien selon sa règle de cibles (rangée avant seule, ou rangée arrière d'abord).
 func _filtrer_cibles_regles(c, options: Array) -> Array:
-	var r := regles_gardien(c)
-	var seule := str(r.get("cible_rangee", ""))
-	var prio := str(r.get("cible_priorite", ""))
-	if seule != "":
-		var f := options.filter(func(o): return o.cible.camp == c.camp or o.cible.rangee == seule)
-		if not f.is_empty():
-			options = f
-	if prio != "":
-		var p := options.filter(func(o): return o.cible.camp != c.camp and o.cible.rangee == prio)
-		if not p.is_empty():
-			options = p
-	return options
+	return moteur.filtrer_cibles_regles(c, options)
 
 
 ## Coupe de la repousse (Ondoire) : saignement ou soins reçus réduits, ou trop de dégâts en un tour.
 func _repousse_coupee(c) -> String:
-	var r: Dictionary = regles_gardien(c).get("coupe_repousse", {})
-	if r.is_empty():
-		return ""
-	if r.get("alterations", false):
-		for e in c.effets:
-			if e.get("saignement", false):
-				return "il saigne"
-			if str(e.get("stat", "")) == "soins_recus" and float(e.get("valeur", 0.0)) < 0.0:
-				return "ses soins sont réduits"
-	var part := float(r.get("degats_part", 0.0))
-	var avant := int(c.get_meta("pv_tour_precedent", c.pv))
-	if part > 0.0 and avant - c.pv >= int(round(c.pv_max * part)):
-		return "il a perdu %d PV depuis son dernier tour (%d %% de ses PV max au moins)" % [avant - c.pv, int(round(part * 100.0))]
-	return ""
+	return moteur.repousse_coupee(c)
 
 
-## Repousse au début du tour du gardien, en clair : « Repousse +31 PV (5 %) ».
+## Repousse au début du tour du gardien (règle dans le moteur), en clair : « Repousse +31 PV (5 %) ».
 func _repousse(c) -> void:
-	var coupe := _repousse_coupee(c) if c.vivant() else ""
-	c.set_meta("pv_tour_precedent", c.pv)
-	if coupe != "":
+	var r: Dictionary = moteur.repousse(c)
+	if str(r.coupee) != "":
 		_bulle(c, "Repousse coupée", C_GRIS)
-		_ecrire("%s · [color=#%s]Repousse coupée[/color] : %s." % [c.nom, C_GRIS.to_html(false), coupe])
+		_ecrire("%s · [color=#%s]Repousse coupée[/color] : %s." % [c.nom, C_GRIS.to_html(false), r.coupee])
 		return
-	if not c.vivant() or embrase(c):
+	if int(r.gain) <= 0:
 		return
-	var ph := _phase_de(c)
-	var part := float(ph.get("repousse", 0.0))
-	var renforts_vivants := combattants.any(func(x): return x.invocation and x.vivant() and x.camp == c.camp)
-	if renforts_vivants and ph.has("repousse_renforts"):
-		part = float(ph.repousse_renforts)
-	if _nb_heros() <= 1:
-		part *= float(c.gardien.get("solo", {}).get("repousse_facteur", 1.0))
-	if part <= 0.0 or c.pv >= c.pv_max:
-		return
-	var gain := mini(c.pv_max - c.pv, int(round(c.pv_max * part)))
-	c.pv += gain
-	_bulle(c, "+%d" % gain, C_BUFF)
+	_bulle(c, "+%d" % int(r.gain), C_BUFF)
 	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%s %% de ses PV max%s)." % [c.nom, Elements.couleur("flore").to_html(false),
-		gain, _virgule(part * 100.0), ", nourrie par ses racines" if renforts_vivants and ph.has("repousse_renforts") else ""])
+		int(r.gain), _virgule(float(r.part) * 100.0), ", nourrie par ses racines" if r.nourrie else ""])
 	_maj_interface()
 	await _attendre(0.5)
 
@@ -662,14 +546,11 @@ func _serment_rangee(c) -> void:
 		c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "serment_avant")
 
 
-## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour.
+## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour (tirée par le moteur).
 func _possession(c) -> bool:
-	var chance := float(c.speciaux.get("possede", 0.0))
-	if chance <= 0.0 or rng.randf() * 100.0 >= chance:
-		return false
-	_bulle(c, "Possédé", C_DEBUFF, 0.8)
-	_ecrire("[color=#%s]%s est possédé (%d %%) et agit seul ce tour.[/color]" % [C_DEBUFF.to_html(false), c.nom, int(chance)])
-	return true
+	var p: Dictionary = moteur.possession(c)
+	_jouer_evenements(p.evenements)
+	return bool(p.possede)
 
 
 ## Ce qu'une action change à l'alignement : Emprise (face Chaos), Serment « Pas de coup bas », Équilibre.
@@ -741,67 +622,45 @@ func _alignement_fin() -> void:
 			Alignement.preter_serment(hid, str(libres[maxi(0, i)]))
 
 
-## Repousse de la Flore (Boussole des éléments) : +5 % des PV max au début de chaque tour.
+## Repousse de la Flore (Boussole des éléments) : +5 % des PV max au début de chaque tour (règle dans le moteur).
 func _repousse_flore(c) -> void:
-	if not c.vivant() or c.pv >= c.pv_max or not ("flore" in c.elements):
+	var r: Dictionary = moteur.repousse_flore(c)
+	if int(r.gain) <= 0:
 		return
-	var part := float(Donnees.valeur("elements", "repousse_flore", {}).get("part", 0.05))
-	var gain := mini(c.pv_max - c.pv, maxi(1, int(round(c.pv_max * part))))
-	c.pv += gain
-	_bulle(c, "+%d" % gain, C_BUFF)
-	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%d %% de ses PV max, Flore)." % [c.nom, Elements.couleur("flore").to_html(false), gain, int(round(part * 100.0))])
+	_bulle(c, "+%d" % int(r.gain), C_BUFF)
+	_ecrire("%s · [color=#%s]Repousse[/color] : +%d PV (%d %% de ses PV max, Flore)." % [c.nom, Elements.couleur("flore").to_html(false), int(r.gain), int(round(float(r.part) * 100.0))])
 	_maj_interface()
 
 
-## Passe à la phase suivante quand les PV du gardien descendent sous son seuil.
+## Passe à la phase suivante quand les PV du gardien descendent sous son seuil (règle dans le moteur) : bannière,
+## texte, secousse et renforts.
 func _verifier_phases() -> void:
-	for c in combattants.duplicate():
-		if c.gardien.is_empty() or not c.vivant():
-			continue
-		var phases: Array = c.gardien.get("phases", [])
-		while c.phase + 1 < phases.size() and float(c.pv) / float(c.pv_max) <= float(phases[c.phase + 1].get("seuil", 0.0)):
-			c.phase += 1
-			var ph: Dictionary = phases[c.phase]
-			var comps: Array = ph.get("competences", [])
-			comps = comps.filter(func(x): return COMPETENCES.has(x))
-			if not comps.is_empty():
-				c.competences = comps
-			_banniere.text = str(ph.get("nom", "Phase %d" % (c.phase + 1)))
-			_banniere.add_theme_color_override("font_color", C_OR_PALE)
-			_banniere.visible = true
-			_banniere.modulate.a = 1.0
-			_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
-			_appliquer_regles(c)
-			_secouer(c)
-			var renforts: Array = ph.get("renforts", [])
-			if _nb_heros() <= 1:
-				renforts = renforts.slice(0, int(c.gardien.get("solo", {}).get("renforts_max", renforts.size())))
-			if not renforts.is_empty():
-				_invoquer(c, renforts)
-			_maj_interface()
-			await _attendre(1.4)
-			var t := create_tween()
-			t.tween_property(_banniere, "modulate:a", 0.0, 0.4)
-			t.tween_callback(func(): _banniere.visible = false)
+	for f in moteur.phases_franchies():
+		var c = f.c
+		var ph: Dictionary = f.phase
+		_banniere.text = str(ph.get("nom", "Phase %d" % (c.phase + 1)))
+		_banniere.add_theme_color_override("font_color", C_OR_PALE)
+		_banniere.visible = true
+		_banniere.modulate.a = 1.0
+		_ecrire("[color=#%s][b]%s — %s[/b][/color] %s" % [C_OR.to_html(false), c.nom, ph.get("nom", ""), ph.get("texte", "")])
+		_secouer(c)
+		if not (f.renforts as Array).is_empty():
+			_invoquer(c, f.renforts)
+		_maj_interface()
+		await _attendre(1.4)
+		var t := create_tween()
+		t.tween_property(_banniere, "modulate:a", 0.0, 0.4)
+		t.tween_callback(func(): _banniere.visible = false)
 
 
-## Fait entrer des renforts dans le camp d'un combattant, en rangée avant.
+## Fait entrer des renforts dans le camp d'un combattant, en rangée avant (le moteur les ajoute ; ici, leur corps).
 func _invoquer(source, ids: Array) -> void:
-	var fiches := _fiches(ids)
-	var lettres := "ABCDEFGH"
+	var nouveaux: Array = moteur.ajouter_renforts(source, _fiches(ids))
 	var n := 0
-	for d in fiches:
-		var c = Combattant.creer(d)
-		c.camp = source.camp
-		c.invocation = true
-		c.rangee = "avant"
-		c.couleur = Elements.couleur(c.element_principal())
-		if fiches.size() > 1:
-			c.nom = "%s %s" % [c.nom, lettres[n]]
+	for c in nouveaux:
 		var cote := -1.0 if source.camp == "ennemis" else 1.0
 		var z := (3.6 + 1.2 * (n / 2)) * (1.0 if n % 2 == 0 else -1.0)
 		var pos := Vector3(cote * 1.6, 0.0, z)
-		combattants.append(c)
 		_creer_visuel(c, pos)
 		# P-150 : posé selon la taille réelle des corps, à la place libre la plus proche du gardien.
 		if c.noeud:
@@ -811,9 +670,8 @@ func _invoquer(source, ids: Array) -> void:
 		var pousse := create_tween()
 		pousse.tween_property(c.noeud, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK)
 		# Les nouveaux corps restent dans le cadre : la caméra recule au besoin (même angle), une fois sortis du sol.
-		if _camera != null and n == fiches.size() - 1:
+		if _camera != null and n == nouveaux.size() - 1:
 			pousse.finished.connect(func(): cadrer_camera())
-		c.jauge = 0.0
 		if _liste_ennemis and c.camp == "ennemis":
 			_liste_ennemis.add_child(_creer_ligne_ennemi(c))
 		_ecrire("%s surgit du sol." % c.nom)
@@ -825,18 +683,11 @@ func _invoquer(source, ids: Array) -> void:
 
 ## Compétence telle que l'acteur la lance : une arme gravée donne son élément aux attaques physiques neutres.
 func _comp_de(acteur, id: String) -> Dictionary:
-	return FicheCompetence.pour_lanceur(acteur, id, COMPETENCES[id])
+	return moteur.comp_de(acteur, id)
 
 
 # --- Statuts (Règles du Pacte) : sommeil, paralysie, confusion, silence, aveuglé ---
 
-## Silence : ni sort (magique), ni soin, ni chant ou effet élémentaire. Restent les coups physiques et les actions de base.
+## Silence : ni sort (magique), ni soin, ni chant ou effet élémentaire (règle dans le moteur).
 func _silence_bloque(c, id: String) -> bool:
-	if c.modificateur("silence") <= 0.0 or id in ACTIONS_COMMUNES or id == "attaque":
-		return false
-	var comp: Dictionary = COMPETENCES.get(id, {})
-	if comp.is_empty():
-		return false
-	if comp.get("type", "") == "degats":
-		return comp.get("nature", "physique") == "magique"
-	return comp.get("type", "") in ["soin", "effet", "relever"]
+	return moteur.silence_bloque(c, id)
