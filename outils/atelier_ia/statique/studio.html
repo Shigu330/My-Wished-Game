@@ -28,7 +28,7 @@ header select{width:auto;min-width:170px}
 .panneau{overflow-y:auto;background:var(--panneau);min-height:0}
 #gauche{grid-area:gauche;border-right:1px solid var(--trait);display:flex;flex-direction:column;overflow:hidden}
 #formulaire{overflow-y:auto;padding:14px 16px 8px;flex:1;min-height:0}
-#centre{grid-area:centre;display:flex;flex-direction:column;min-width:0;min-height:0}
+#centre{grid-area:centre;display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto}
 #droite{grid-area:droite;border-left:1px solid var(--trait);display:flex;flex-direction:column;overflow:hidden}
 h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--doux);margin:16px 0 7px;font-weight:600}
 h2:first-child{margin-top:0}
@@ -98,7 +98,7 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 .etape.faite{color:var(--texte)}.etape.faite::after{background:var(--v);border-color:var(--v)}.etape.faite::before{background:var(--v)}
 .etape.cours{color:var(--or2);font-weight:600}.etape.cours::after{background:var(--or);border-color:var(--or);animation:battre 1.4s infinite}
 .etape.rate{color:var(--r)}.etape.rate::after{background:var(--r);border-color:var(--r)}
-#scene{flex:1;min-height:0;margin:12px 18px;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#dfe4dc,#b9c1b6);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#scene{flex:1 0 clamp(340px,60vh,760px);margin:12px 18px;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#dfe4dc,#b9c1b6);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
 #scene.sombre{background:var(--creux);border:1px dashed var(--trait)}
 #scene model-viewer{width:100%;height:100%}#scene img.vue{max-width:100%;max-height:100%;object-fit:contain}
 #vide{color:var(--doux);text-align:center;max-width:440px;padding:20px}#vide b{display:block;color:var(--texte);font-size:17px;margin-bottom:6px}
@@ -658,7 +658,7 @@ function choisirElement(cle) {
     : `<div id="vide"><b>${echap(e.titre)}</b>${echap(e.sans_modele || 'Pas d\'aperçu pour cet élément.')}</div>`, !e.glb && !image);
   const mv = $('scene').querySelector('model-viewer');
   if (mv) { $('s-tourner').onclick = () => { const on = mv.toggleAttribute('auto-rotate'); $('s-tourner').setAttribute('aria-pressed', on); };
-    $('s-vue').onclick = () => { mv.cameraOrbit = '25deg 72deg auto'; mv.fieldOfView = 'auto'; mv.jumpCameraToGoal?.(); };
+    $('s-vue').onclick = () => { mv.cameraTarget = 'auto auto auto'; mv.cameraOrbit = '25deg 72deg auto'; mv.fieldOfView = 'auto'; mv.updateFraming?.(); mv.jumpCameraToGoal?.(); };
     if ($('s-ref')) $('s-ref').onclick = () => window.open(e.reference, '_blank'); }
   $('fiche').hidden = false; $('f-titre').textContent = e.titre;
   $('f-sous').textContent = e.lecture_seule ? `Modèle du jeu, lecture seule · ${e.chemin}` : [e.type, e.modele || e.outil, e.date ? 'fait le ' + e.date : '', e.graine ? 'graine ' + e.graine : ''].filter(Boolean).join(' · ');
