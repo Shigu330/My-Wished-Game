@@ -35,6 +35,8 @@ func _creer_ambiance() -> void:
 	soleil.directional_shadow_blend_splits = true
 	soleil.shadow_bias = 0.05
 	add_child(soleil)
+	# Style de l'étage (etages.json › style, planche de style J0) : lumière basse et teintée, brume, palette, grain.
+	Rendu.regler_style(self, env, soleil, Rendu.style_etage(str(get("id_etage")) if get("id_etage") != null else ""))
 
 
 func _creer_sol() -> void:
