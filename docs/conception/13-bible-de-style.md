@@ -73,23 +73,27 @@ Tout réglage de lumière passe par les deux fichiers prévus (`toon_lumiere.gds
 ## 5. Échelle
 
 ### 5a. Les modèles, comparés au héros
-Héros : de 1,65 m (Kael, Sena) à 1,85 m (Aren). Soldats impériaux : 1,78 m. Le test d'échelle automatique (étape é10) vérifie chaque modèle dans la fourchette de sa famille.
+Héros : de 1,65 m (Kael, Sena) à 1,85 m (Aren). Soldats impériaux : 1,78 m. Le test d'échelle automatique (étape é10, `tests/test_echelle_familles.gd`) vérifie chaque modèle dans la fourchette de sa famille. Les fourchettes et la famille de chaque modèle vivent dans `donnees/echelle.json` ; le test vérifie que ce tableau dit les mêmes chiffres.
 
 | Famille | Fourchette de hauteur | Exemples en jeu aujourd'hui |
 |---|---|---|
 | Petits objets qu'on prend | 0,1 à 0,5 m | livres, potions, marmite, champignons |
 | Objets du quotidien | 0,4 à 1,2 m | coffre 0,7, tonneau 0,95, enclume 0,8, banc 0,45 |
-| Meubles hauts, outils debout | 1,0 à 2,0 m | étagère 1,8, râtelier 1,6, chandelier 1,5 |
+| Meubles hauts, outils debout | 1 à 2 m | étagère 1,8, râtelier 1,6, chandelier 1,5 |
 | Végétation basse | 0,2 à 0,9 m | herbe 0,45, fleurs 0,45 (**jamais plus haut que la hanche**), buisson 0,9 |
-| Fougères, lierre | 0,5 à 2,0 m | fougère 0,7, lierre 2,0 |
+| Fougères, lierre | 0,5 à 2 m | fougère 0,7, lierre 2,0 |
 | Arbres | 4 à 8 m, et 3 tailles mêlées dans un même bois | arbre 5, pin 6 |
+| Roches et pierres posées | 0,1 à 1,5 m | caillou 0,3, rocher 1, rocher anguleux 1,4 |
 | Habitants et humains | 1,55 à 1,95 m | habitants de 1,60 à 1,90 |
 | Petites bêtes | 0,25 à 0,6 m | rainette 0,35, écureuil 0,38 |
 | Bêtes moyennes | 0,6 à 1,3 m | renard 0,7, loup 0,95, sanglier 0,85 |
-| Grandes bêtes | 1,3 à 2,0 m | ours 1,3, biche 1,5, cerf 1,9 |
-| Monstres | 1,0 à 1,8 m | loup de cendre 1,05, racine vive 1,8 |
+| Grandes bêtes | 1,3 à 2 m | ours 1,3, biche 1,5, cerf 1,9 |
+| Monstres | 1 à 1,8 m | loup de cendre 1,05, racine vive 1,8 |
 | Gardiens | 2,5 à 5 m | Haute-Aile 2,8, le Mur 4,2, Morne 4,8 |
-| Bâtiments | porte de 2 m, étage de 2,5 à 3 m | maison-souche 6, auberge 6,5, clocher 9 |
+| Formes légendaires | 1,5 fois leur bête telle qu'elle est en jeu | cerf légendaire 2,85, rainette légendaire 0,53 |
+| Petites constructions | 1,5 à 4 m | puits 2,4, étal 2,6, tente 2,3, kiosque 3,2 |
+| Galeries de mine | 3 à 5 m | mur de galerie, pilier et étai 4 |
+| Bâtiments | 4 à 10 m ; porte de 2 m, étage de 2,5 à 3 m | maison-souche 6, auberge 6,5, clocher 9 |
 | Repère d'étage | ce qui se voit de partout, 20 m et plus | racine maîtresse |
 
 ### 5b. Les textures

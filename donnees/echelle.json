@@ -1,0 +1,332 @@
+{
+	"_doc": "Échelle des modèles (bible de style, section 5a ; plan studio, étape é10). Chaque modèle de modeles.json et de meshy.json (modeles et apparences) appartient à une famille et sa hauteur en jeu (réglage Meshy, sinon modeles.json) tombe dans la fourchette de la famille. Héros : 1,65 à 1,85 m. Test : tests/test_echelle_familles.gd. Un nouveau modèle sans famille fait échouer le test : on l'ajoute ici.",
+	"familles": {
+		"petits_objets": {
+			"nom": "Petits objets qu'on prend",
+			"min": 0.1,
+			"max": 0.5,
+			"modeles": [
+				"lingots",
+				"minerai",
+				"seau_fer",
+				"lanterne_pose",
+				"caillou",
+				"champignons",
+				"marmite",
+				"rondin",
+				"piege",
+				"livres",
+				"potions",
+				"seau",
+				"corde"
+			]
+		},
+		"objets_quotidien": {
+			"nom": "Objets du quotidien",
+			"min": 0.4,
+			"max": 1.2,
+			"modeles": [
+				"pile_bois",
+				"briques_pierre",
+				"palette",
+				"meule",
+				"lit",
+				"chaise",
+				"table",
+				"tonneau",
+				"caisse",
+				"sacs",
+				"ballot",
+				"foin",
+				"banc",
+				"chaudron",
+				"foyer",
+				"barriere",
+				"palissade",
+				"feu",
+				"hache",
+				"sac_a_dos",
+				"enclume",
+				"etabli",
+				"coffre",
+				"lanterne_murale",
+				"grande_table",
+				"tabouret",
+				"pierre_a_aiguiser",
+				"cage",
+				"coffre_fer",
+				"tonnelet",
+				"torche_murale",
+				"escalier_pierre",
+				"barque",
+				"gravats",
+				"pelle",
+				"charrette"
+			]
+		},
+		"meubles_hauts": {
+			"nom": "Meubles hauts, outils debout",
+			"min": 1.0,
+			"max": 2.0,
+			"modeles": [
+				"chandelier",
+				"mannequin",
+				"ratelier",
+				"etagere",
+				"torche",
+				"cheminee",
+				"chariot"
+			]
+		},
+		"vegetation_basse": {
+			"nom": "Végétation basse (jamais plus haut que la hanche)",
+			"min": 0.2,
+			"max": 0.9,
+			"modeles": [
+				"buisson",
+				"buisson_fleuri",
+				"buisson_roux",
+				"fleurs",
+				"herbe",
+				"fleurs_violettes"
+			]
+		},
+		"fougeres_lierre": {
+			"nom": "Fougères, lierre",
+			"min": 0.5,
+			"max": 2.0,
+			"modeles": [
+				"fougere",
+				"lierre"
+			]
+		},
+		"arbres": {
+			"nom": "Arbres",
+			"min": 4.0,
+			"max": 8.0,
+			"modeles": [
+				"arbre",
+				"pin",
+				"arbre_mort",
+				"arbre_tordu"
+			]
+		},
+		"roches": {
+			"nom": "Roches et pierres posées",
+			"min": 0.1,
+			"max": 1.5,
+			"modeles": [
+				"rocher",
+				"pierre_taillee",
+				"rocher_anguleux",
+				"dalles"
+			]
+		},
+		"petites_betes": {
+			"nom": "Petites bêtes",
+			"min": 0.25,
+			"max": 0.6,
+			"modeles": [
+				"rainette",
+				"ecureuil_roux",
+				"hermine",
+				"loutre",
+				"pangolin",
+				"blaireau",
+				"tortue",
+				"lapin",
+				"chouette_effraie",
+				"martinet_noir",
+				"anguille_electrique",
+				"milan_noir"
+			]
+		},
+		"betes_moyennes": {
+			"nom": "Bêtes moyennes",
+			"min": 0.6,
+			"max": 1.3,
+			"modeles": [
+				"renard_roux",
+				"loup_gris",
+				"sanglier",
+				"paresseux",
+				"aigle_royal",
+				"heron_cendre",
+				"bouc"
+			]
+		},
+		"grandes_betes": {
+			"nom": "Grandes bêtes",
+			"min": 1.3,
+			"max": 2.0,
+			"modeles": [
+				"ours_brun",
+				"biche",
+				"cerf_elaphe",
+				"taureau",
+				"vouivre"
+			]
+		},
+		"monstres": {
+			"nom": "Monstres",
+			"min": 1.0,
+			"max": 1.8,
+			"modeles": [
+				"loup_de_cendre",
+				"racine_vive",
+				"remous_vivant",
+				"eboulis_vivant",
+				"fane",
+				"braise_vivante",
+				"rafale_vivante",
+				"automate",
+				"etincelle_vivante",
+				"ombre_gardienne",
+				"tuyau_empire"
+			]
+		},
+		"constructions": {
+			"nom": "Petites constructions (puits, étal, tente…)",
+			"min": 1.5,
+			"max": 4.0,
+			"modeles": [
+				"puits",
+				"etal",
+				"tente",
+				"kiosque",
+				"poulailler",
+				"banniere"
+			]
+		},
+		"galeries": {
+			"nom": "Galeries de mine (murs, piliers, étais)",
+			"min": 3.0,
+			"max": 5.0,
+			"modeles": [
+				"mur_galerie",
+				"pilier",
+				"etai"
+			]
+		},
+		"batiments": {
+			"nom": "Bâtiments",
+			"min": 4.0,
+			"max": 10.0,
+			"modeles": [
+				"maison",
+				"maison_pierre",
+				"auberge",
+				"scierie",
+				"ecurie",
+				"caserne",
+				"forge",
+				"moulin",
+				"maison_souche",
+				"tronc_creux",
+				"tour_cloche"
+			]
+		}
+	},
+	"regles": {
+		"humains": {
+			"nom": "Habitants et humains : clés « pnj_… » et apparences Meshy (héros, soldats)",
+			"min": 1.55,
+			"max": 1.95
+		},
+		"gardiens": {
+			"nom": "Gardiens : combattants qui ont une fiche « gardien » (combattants.json)",
+			"min": 2.5,
+			"max": 5.0
+		},
+		"legendaires": {
+			"nom": "Formes légendaires : clés « …_legendaire », 1,5 fois leur bête telle qu'elle est en jeu",
+			"suffixe": "_legendaire",
+			"rapport": 1.5,
+			"ecart": 0.05
+		}
+	},
+	"hors_familles": {
+		"tapis": "posé à plat, sans hauteur",
+		"racine_mere": "Mère-Racine : décision à part de jonathan (P-174)",
+		"mere_racine_tronc": "Mère-Racine : décision à part de jonathan (P-174)",
+		"mere_racine": "Mère-Racine : décision à part de jonathan (P-174)"
+	},
+	"ecarts_a_corriger": {
+		"_doc": "Écarts trouvés par le test et pas encore corrigés, avec leur point du plan. Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu (il faut alors l'enlever de la liste).",
+		"martinet_noir_legendaire": "P-200 : 0,68 m pour un martinet en jeu à 0,32 m (2,1 fois) ; 1,5 fois donne 0,48 m",
+		"anguille_electrique_legendaire": "P-200 : 0,75 m pour une anguille en jeu à 0,35 m (2,1 fois) ; 1,5 fois donne 0,53 m"
+	},
+	"textures": {
+		"_doc": "Échelle des textures (bible de style, section 5b ; plan studio, étape é11) : une pierre de 20 cm fait 20 cm partout. « repetition » : côté d'une répétition de la texture, en mètres. Le sol prend les matières fines, les chemins les moyennes, les parois les roches (avec une seconde échelle mêlée). Pour le grain des modèles (modeles.json › grain), chaque image a sa classe ci-dessous. Test : tests/test_echelle_textures.gd.",
+		"classes": {
+			"fines": {
+				"nom": "Matières fines (herbe, terre, sable, planches, écorce)",
+				"repetition": 2.0
+			},
+			"moyennes": {
+				"nom": "Matières moyennes (pavés, chemins, murs maçonnés, tuiles, métal)",
+				"repetition": 3.0
+			},
+			"roches": {
+				"nom": "Roches et parois",
+				"repetition": 6.0,
+				"seconde": 1.5
+			}
+		},
+		"usages": {
+			"sol": "fines",
+			"chemin": "moyennes",
+			"paroi": "roches"
+		},
+		"images_modeles": {
+			"fines": [
+				"plancher.jpg",
+				"crepi.jpg",
+				"chaume.jpg",
+				"planches_horizontales.jpg",
+				"planches_verticales.jpg",
+				"ecorce.jpg",
+				"roseaux.jpg",
+				"fer_forge.jpg"
+			],
+			"moyennes": [
+				"paves_uses.jpg",
+				"moellons.jpg",
+				"ardoise.jpg",
+				"tuiles.jpg",
+				"tuiles_variante.jpg",
+				"pierre_taille.jpg",
+				"pierre_claire.jpg",
+				"metal_rivete.jpg",
+				"mur_galerie.jpg"
+			]
+		},
+		"ecarts_a_corriger": {
+			"_doc": "Écarts trouvés par le test et pas encore corrigés (P-200). Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu.",
+			"sol": "P-200 : sol à 2,4 m (shaders/sol.gdshader › echelle_grain), règle 2 m",
+			"chemin": "P-200 : chemins à 2,5 m (sol.gdshader, texture « terre »), règle 3 m",
+			"paroi_seconde": "P-200 : aucune paroi n'a encore la seconde échelle de 1,5 m",
+			"paroi:etage_2": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"paroi:etage_3": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"paroi:etage_4": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"paroi:etage_5": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"paroi:etage_6": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"paroi:etage_7": "P-200 : grain de paroi à 8 m, règle 6 m",
+			"modele:dalles:mur": "P-200 : paves_uses.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:maison_pierre:mur": "P-200 : moellons.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:maison_pierre:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:auberge:toit": "P-200 : tuiles.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:forge:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:forge:toit": "P-200 : tuiles_variante.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:puits:mur": "P-200 : moellons.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:puits:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:etal:toit": "P-200 : tuiles_variante.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:tour_cloche:mur": "P-200 : pierre_claire.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:tour_cloche:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:escalier_pierre:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:tuyau_empire:mur": "P-200 : metal_rivete.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:mur_galerie:mur": "P-200 : mur_galerie.jpg à 2 m (une seule taille par modèle), règle 3 m",
+			"modele:pilier:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m"
+		}
+	}
+}
