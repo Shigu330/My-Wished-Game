@@ -275,9 +275,10 @@ func _racine_maitresse(pos: Vector3, rayon: float) -> void:
 	var corps := StaticBody3D.new()
 	corps.name = "RacineMaitresse"
 	corps.position = pos
-	# Écorce texturée (sillons), répétée autour du tronc et sur sa hauteur (T-4) : un carreau fait 3 m de large et
-	# 5 m de haut (étirée dans le sens du tronc), au lieu de 9 m sur 7 qui en faisaient de gros galets clairs.
-	var ecorce := Racines.materiau_ecorce(Vector2(roundf(TAU * rayon / 3.0), maxf(1.0, roundf(_hauteur_tronc / 5.0))))
+	# Écorce texturée (sillons), répétée autour du tronc et sur sa hauteur (T-4) : un carreau fait 4 m de large et
+	# 8 m de haut (étirée dans le sens du tronc), au lieu de 9 m sur 7 qui en faisaient de gros galets clairs ; à 3 m
+	# sur 5, les sillons se fondaient dans la brume dès la caméra du jeu (essai sur le PC du 04/12).
+	var ecorce := Racines.materiau_ecorce(Vector2(roundf(TAU * rayon / 4.0), maxf(1.0, roundf(_hauteur_tronc / 8.0))))
 	# Pas de contour : la caméra peut passer dans le tronc (héros au nord), et la coque
 	# de contour se verrait alors de l'intérieur.
 	var tronc := MeshInstance3D.new()

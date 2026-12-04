@@ -180,9 +180,10 @@ void fragment() {
 		// Terre et feuilles : la couleur de terre et le grain de la boue aux feuilles mortes (moyenne 0,5).
 		float g_b = texture(boue, p / echelle_grain).r * 2.0;
 		vec3 terre_sol = terre_couleur.rgb * mix(1.0, g_b, 0.5);
-		// Herbe moussue : la même herbe (mêmes brins), plus sombre et plus froide.
-		vec3 mousse_sol = mousse_couleur.rgb * n_h;
-		sol = mix(sol, mousse_sol, t_mousse * 0.7);
+		// Herbe moussue : la même herbe de la zone, un peu plus sombre et plus froide (jamais une couleur fixe : dans la
+		// clairière, plus claire, une couleur fixe faisait de grandes taches très sombres, essai sur le PC du 04/12).
+		vec3 mousse_sol = sol * vec3(0.84, 0.93, 0.8);
+		sol = mix(sol, mousse_sol, t_mousse);
 		sol = mix(sol, terre_sol, t_terre);
 		// Le sol fonce et verdit au pied de la paroi et du cœur, et fonce sous les bois.
 		float frange = (bruit_valeur(r1 / 4.0 + vec2(3.0, 9.0)) - 0.5) * 6.0;
