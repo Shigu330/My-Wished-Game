@@ -144,12 +144,19 @@ def categorie_prompt(c):
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
         return c["mouvement"]
     # Amphibien (jonathan, 02/12 : une rainette recevait « queue, fourrure, griffes ou sabots » du modèle des animaux).
-    if c.get("nature") in ("animal", "", None) and re.search(AMPHIBIENS, (c.get("description") or "").lower()):
-        return "amphibien"
+    if c.get("nature") in ("animal", "", None):
+        description = (c.get("description") or "").lower()
+        # Amphibien à longue queue (salamandre, triton, axolotl) : corps et queue étirés, donc la pose « rampant »
+        # (peau nue aussi, sans fourrure), jamais la pose de la grenouille (règle des poses, 03/12).
+        if re.search(AMPHIBIENS_A_QUEUE, description):
+            return "rampant"
+        if re.search(AMPHIBIENS, description):
+            return "amphibien"
     return "creature"
 
 
-AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?|salamandres?|tritons?|axolotls?)\b"
+AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?)\b"
+AMPHIBIENS_A_QUEUE = r"\b(salamandres?|tritons?|axolotls?|salamanders?|newts?)\b"
 
 
 def prompt_de(plan, p, traduire=False):
