@@ -1,7 +1,7 @@
 extends RefCounted
 ## Ce que l'alignement change, d'après donnees/alignement.json (Règles du Pacte › L'alignement) :
 ## Emprise et Marques (Chaos), Serments (Bon), Équilibre (Neutre), accueil des marchands.
-## L'état vit dans Partie.etat_heros(id) : emprise, marques, serments, serments_rompus, faces_choisies.
+## L'état vit dans Partie.etat_heros(id) : emprise, marques, serments, serments_rompus.
 
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")

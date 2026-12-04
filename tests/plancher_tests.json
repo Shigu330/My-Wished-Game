@@ -30,6 +30,7 @@
 		"test_effets_affiches": 27,
 		"test_embrasement": 10,
 		"test_escalier_montee": 1,
+		"test_etat_cles": 4,
 		"test_etiquettes_monstres": 30,
 		"test_exemple_mod": 20,
 		"test_export_allege": 9,
@@ -82,6 +83,7 @@
 		"test_scenes_ecouter": 19,
 		"test_sena_heraut": 7,
 		"test_troncons": 4,
+		"test_voies_decoupe": 9,
 		"test_voute": 16,
 		"test_zones_sauvages": 229
 	}
