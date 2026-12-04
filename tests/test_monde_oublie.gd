@@ -12,6 +12,7 @@ extends SceneTree
 var ok := 0
 var echecs: PackedStringArray = []
 var P
+var Sc
 
 const MONDE_FACTICE := """extends Node3D
 var repris := false
@@ -37,12 +38,13 @@ func _garder(scene: String) -> Node3D:
 	var monde: Node3D = s.new()
 	monde.scene_file_path = scene
 	monde.set_meta("coffre_ouvert", true)
-	P._monde_garde = monde
+	Sc.monde_garde = monde
 	return monde
 
 
 func _initialize() -> void:
 	P = load("res://scripts/systeme/partie.gd")
+	Sc = load("res://scripts/systeme/scenes.gd")
 	P.sans_sauvegarde = true
 	P.emplacement = 9
 	_lancer.call_deferred()
@@ -56,28 +58,28 @@ func _lancer() -> void:
 
 	var ancien := _garder(scene_refuge)
 	P.rompre_pacte(essai)
-	verifier("Pacte rompu : plus de monde gardé, l'ancien est libéré", P._monde_garde == null and ancien.is_queued_for_deletion())
+	verifier("Pacte rompu : plus de monde gardé, l'ancien est libéré", Sc.monde_garde == null and ancien.is_queued_for_deletion())
 	verifier("Pacte rompu : la partie est bien marquée finie", bool(P.drapeaux.get("pacte_rompu", false)))
 
 	ancien = _garder(scene_refuge)
 	P.nouvelle_partie(essai, 9, "seul")
-	verifier("Nouvelle partie (même étage) : le monde gardé n'est pas repris", P._monde_garde == null and ancien.is_queued_for_deletion())
+	verifier("Nouvelle partie (même étage) : le monde gardé n'est pas repris", Sc.monde_garde == null and ancien.is_queued_for_deletion())
 	verifier("Nouvelle partie : rien de l'ancien monde dans l'arbre", not ancien.is_inside_tree() and essai.current_scene != ancien)
 
 	ancien = _garder(scene_refuge)
 	P.continuer(essai, 9)
-	verifier("Continuer un emplacement (même étage) : le monde gardé n'est pas repris", P._monde_garde == null and ancien.is_queued_for_deletion())
+	verifier("Continuer un emplacement (même étage) : le monde gardé n'est pas repris", Sc.monde_garde == null and ancien.is_queued_for_deletion())
 
 	ancien = _garder(scene_refuge)
 	P.drapeaux["pacte_rompu"] = true
 	P.continuer(essai, 9)
-	verifier("Continuer une partie au Pacte rompu : le monde gardé est quand même oublié", P._monde_garde == null and ancien.is_queued_for_deletion())
+	verifier("Continuer une partie au Pacte rompu : le monde gardé est quand même oublié", Sc.monde_garde == null and ancien.is_queued_for_deletion())
 	P.drapeaux.erase("pacte_rompu")
 
 	# Le retour de combat garde son comportement : le monde mis de côté est retrouvé tel quel.
 	var garde := _garder(scene_refuge)
-	verifier("Retour de combat : le monde gardé est repris tel quel", P._reprendre_monde(essai, scene_refuge)
-		and essai.current_scene == garde and garde.repris and bool(garde.get_meta("coffre_ouvert")) and P._monde_garde == null)
+	verifier("Retour de combat : le monde gardé est repris tel quel", Sc.reprendre_monde(essai, scene_refuge)
+		and essai.current_scene == garde and garde.repris and bool(garde.get_meta("coffre_ouvert")) and Sc.monde_garde == null)
 
 	await process_frame
 	await process_frame
