@@ -11,7 +11,10 @@
 		"brume": "#93a0ab",
 		"empire": "#d9505e",
 		"amethyste": "#a68cf0",
-		"moral": "#e2b85a"
+		"moral": "#e2b85a",
+		"bonus": "#9ee6b0",
+		"malus": "#f29a8f",
+		"fusion": "#54d8f2"
 	},
 	"polices": {
 		"titre": "res://assets/ui/polices/Marcellus-Regular.woff2",
