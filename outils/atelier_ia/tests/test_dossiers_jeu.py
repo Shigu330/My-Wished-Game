@@ -158,3 +158,41 @@ def test_les_gltf_et_leurs_fichiers_lies_se_montrent_et_les_vignettes_se_retrouv
         a.appel("PUT", "/api/galerie/dossiers", {"miniatures": [str(tmp_path / "absent")]})
     assert x.value.code == 400 and "introuvable" in x.value.detail
     assert _empreintes(jeu) == avant and _empreintes(str(minis)), "rien n'est écrit dans les dossiers du jeu"
+
+
+def test_la_fiche_d_un_modele_du_jeu_dit_ses_triangles_ses_textures_et_son_origine(atelier_neuf, tmp_path):
+    """Essai du PC (04/12) : la fiche d'un modèle du jeu ne disait ni son origine, ni ses triangles, ni ses textures.
+    Elle est lue dans le fichier lui-même et dans le SOURCES.txt de son dossier, sans rien écrire."""
+    import json
+    from PIL import Image
+    from noyau import glb_outils
+    jeu = _jeu(tmp_path)
+    with open(os.path.join(jeu, "monstres", "SOURCES.txt"), "w", encoding="utf-8") as f:
+        f.write("ours.glb : autre modèle\nloup.glb : Atelier IA, 02/12, CC0\n")
+    decor = os.path.join(jeu, "decors", "kit")
+    os.makedirs(decor)
+    with open(os.path.join(decor, "mur.gltf"), "w", encoding="utf-8") as f:
+        json.dump({"asset": {"version": "2.0"}, "images": [{"uri": "mur.png"}], "materials": [{}],
+                   "accessors": [{"count": 12}, {"count": 30}],
+                   "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}], "padding": "x" * 1200}, f)
+    Image.new("RGB", (16, 8), (120, 90, 60)).save(os.path.join(decor, "mur.png"))
+    avant = _empreintes(jeu)
+    a = atelier_neuf()
+    a.demarrer()
+    a.appel("PUT", "/api/galerie/dossiers", {"dossiers": [jeu]})
+    g, _ = glb_outils.lire(os.path.join(jeu, "monstres", "loup.glb"))
+    attendu = sum(g["accessors"][p.get("indices", p["attributes"]["POSITION"])]["count"] // 3
+                  for m in g["meshes"] for p in m["primitives"])
+    r = a.appel("GET", "/api/galerie/modele_jeu?cle=jeu:0/monstres/loup.glb")
+    assert r["triangles"] == attendu > 0 and r["os"] > 0 and r["lecture_seule"]
+    assert r["origine"]["ligne"] == "loup.glb : Atelier IA, 02/12, CC0"
+    mur = a.appel("GET", "/api/galerie/modele_jeu?cle=jeu:0/decors/kit/mur.gltf")
+    assert mur["triangles"] == 10 and mur["materiaux"] == 1 and mur["origine"] is None
+    assert mur["textures"] == [{"nom": "mur.png", "largeur": 16, "hauteur": 8}]
+    code, cli, err = a.cli("modele-jeu", "jeu:0/monstres/loup.glb")
+    assert code == 0 and cli["triangles"] == attendu, err
+    for cle in ("jeu:0/monstres/notes.txt", "jeu:0/../../config.json", "3d:loup", "jeu:9/x.glb"):
+        with pytest.raises(Refus) as x:
+            a.appel("GET", "/api/galerie/modele_jeu?cle=" + cle)
+        assert x.value.code == 400, cle
+    assert _empreintes(jeu) == avant, "rien n'est écrit dans les dossiers du jeu"

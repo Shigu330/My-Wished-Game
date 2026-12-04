@@ -159,6 +159,51 @@ AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?)\b"
 AMPHIBIENS_A_QUEUE = r"\b(salamandres?|tritons?|axolotls?|salamanders?|newts?)\b"
 
 
+# Mots qui disent ce qu'est le sujet d'une « Image seule » ou d'un « Modèle 3D seul » quand personne n'a choisi de
+# catégorie (essai du PC du 04/12 : « une auberge de pierre » recevait la pose d'un quadrupède). Sans accents.
+MOTS_CATEGORIE = (
+    ("portrait", r"portraits?|bustes?"),
+    ("concept", r"villages?|villes?|paysages?|forets?|cavernes?|grottes?|salles?|panoramas?|interieurs?|scenes?|"
+                r"rues?|vallees?|landscapes?|sceneries|scenery|towns?|caves?"),
+    ("decor", r"auberges?|maisons?|tours?|murs?|ponts?|portes?|portails?|batiments?|temples?|ruines?|forges?|moulins?|"
+              r"puits|fontaines?|statues?|steles?|arbres?|rochers?|cabanes?|tentes?|escaliers?|colonnes?|piliers?|"
+              r"palissades?|autels?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
+              r"houses?|inns?|towers?|walls?|bridges?|gates?|buildings?|trees?|rocks?|pillars?"),
+    ("objet", r"epees?|armes?|boucliers?|coffres?|potions?|cles?|clefs?|lanternes?|tonneaux?|caisses?|livres?|anneaux?|"
+              r"casques?|haches?|arcs?|batons?|sacs?|gemmes?|cristaux|cristal|outils?|marteaux?|enclumes?|"
+              r"soufflets?|torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
+              r"swords?|shields?|chests?|barrels?|crates?|keys?|lanterns?|books?|rings?|helmets?|axes?"),
+    ("humain", r"hommes?|femmes?|guerriers?|guerrieres?|mages?|gardes?|soldats?|marchands?|marchandes?|heros|heroines?|"
+               r"filles?|garcons?|villageois|villageoises?|forgerons?|chevaliers?|pretres?|pretresses?|archers?|"
+               r"archeres?|voleurs?|voleuses?|sergents?|personnages?|humains?|humaines?|aubergistes?|paysans?|"
+               r"paysannes?|man|woman|warriors?|knights?|merchants?|soldiers?"),
+    ("volant", r"oiseaux?|aigles?|milans?|chouettes?|hiboux?|corbeaux?|chauves?-souris|herons?|martinets?|faucons?|"
+               r"birds?|eagles?|owls?|bats?"),
+    ("nageur", r"poissons?|anguilles?|requins?|carpes?|truites?|silures?|brochets?|fish|eels?|sharks?"),
+    ("rampant", r"serpents?|limaces?|lezards?|mille-pattes|chenilles?|viperes?|couleuvres?|snakes?|worms?|"
+                r"lizards?|" + AMPHIBIENS_A_QUEUE[3:-3]),
+    ("amphibien", AMPHIBIENS[3:-3]),
+    ("creature", r"loups?|ours|renards?|chiens?|chats?|cerfs?|sangliers?|loutres?|rats?|souris|betes?|monstres?|"
+                 r"creatures?|dragons?|lions?|tigres?|chevaux|cheval|vaches?|moutons?|chevres?|lapins?|blaireaux?|"
+                 r"belettes?|taupes?|animal|animaux|wolf|wolves|bears?|fox|foxes|dogs?|cats?|beasts?|monsters?"),
+)
+
+
+def deviner_categorie(description):
+    """La catégorie de prompt que dit la description, ou "" si aucun mot connu n'y est. Le premier mot reconnu
+    l'emporte : « un garde devant une auberge » est un humain, « une auberge gardée par un loup » un décor."""
+    import unicodedata
+    texte = unicodedata.normalize("NFD", str(description or "").lower())
+    texte = "".join(c for c in texte if unicodedata.category(c) != "Mn")
+    trouve = ""
+    debut = len(texte) + 1
+    for categorie, mots in MOTS_CATEGORIE:
+        m = re.search(rf"\b(?:{mots})\b", texte)
+        if m and m.start() < debut:
+            trouve, debut = categorie, m.start()
+    return trouve
+
+
 def prompt_de(plan, p, traduire=False):
     """Prompt de l'image de base d'un Tout-en-un (voir assembler)."""
     return assembler(p, plan["criteres"], traduire=traduire)

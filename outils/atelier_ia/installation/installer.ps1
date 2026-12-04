@@ -14,11 +14,13 @@ Ce que fait ce script, dans l'ordre (chaque étape peut être sautée, voir les 
 Aucun chemin n'est écrit en dur : tout vient de ..\config.json. Rien n'est téléchargé hors des sources officielles.
 Usage :  powershell -ExecutionPolicy Bypass -File installer.ps1 [-Verifier] [-SansVenv] [-SansCode] [-SansPoids] [-SansRaccourcis]
          -Verifier : seulement l'étape 1 (rien n'est modifié).
+         -Reparer  : refait aussi ce qui est déjà là. Sans cette option, un environnement Python déjà installé est
+                     gardé tel quel, et un modèle d'IA déjà téléchargé n'est JAMAIS retéléchargé ni copié une 2e fois.
          -Archive atelier_ia_<date>.zip            : reprend les réglages d'un autre PC (fait par exporter.ps1) :
                                                      projets, prompts, validation, catalogues, orientations, squelettes
          -ArchiveResultats atelier_ia_resultats_<date>.zip : reprend aussi les résultats (images, modèles, sons)
 #>
-param([switch]$Verifier, [switch]$SansVenv, [switch]$SansCode, [switch]$SansPoids, [switch]$SansRaccourcis,
+param([switch]$Verifier, [switch]$SansVenv, [switch]$SansCode, [switch]$SansPoids, [switch]$SansRaccourcis, [switch]$Reparer,
       [string]$Archive = "", [string]$ArchiveResultats = "")
 $ErrorActionPreference = 'Stop'
 $ICI = $PSScriptRoot
@@ -103,12 +105,20 @@ if (-not $SansVenv) {
     Write-Host "2. Environnements Python"
     foreach ($v in $venvs) {
         $dossier = if ($v -eq 'venv_outils') { Join-Path $C.base 'venv' } else { Join-Path $C.local $v }
+        # Déjà installé = gardé tel quel (le témoin « en cours » reste si une installation a été coupée en route).
+        $temoin = Join-Path $dossier 'atelier_installation_en_cours.txt'
+        if ((Test-Path "$dossier\Scripts\python.exe") -and -not (Test-Path $temoin) -and -not $Reparer) {
+            Write-Host "  [ok] $v : déjà installé, gardé tel quel (-Reparer pour le refaire)"
+            continue
+        }
         if (-not (Test-Path "$dossier\Scripts\python.exe")) { & python -m venv $dossier }
+        Set-Content $temoin "Installation commencée le $(Get-Date -Format 'yyyy-MM-dd HH:mm')." -Encoding utf8
         $req = Join-Path $env:TEMP "req_$v.txt"
         # Les paquets compilés sur place (file:///…) sont refaits à l'étape 4 ; torch vient de l'index officiel PyTorch.
         Get-Content (Join-Path $ICI "requirements_$v.txt") | Where-Object { $_ -notmatch '@ file:' } | Set-Content $req
         & "$dossier\Scripts\python.exe" -m pip install --upgrade pip
         & "$dossier\Scripts\python.exe" -m pip install -r $req --extra-index-url https://download.pytorch.org/whl/cu128
+        if ($LASTEXITCODE -eq 0) { Remove-Item $temoin -Force -ErrorAction SilentlyContinue }
         Write-Host "  [ok] $v"
     }
 }
@@ -157,7 +167,25 @@ from huggingface_hub import snapshot_download
 p = json.load(open(sys.argv[1], encoding="utf-8"))
 local, cache, jeton_f = sys.argv[2], os.path.join(sys.argv[2], "modeles_hf"), sys.argv[3]
 jeton = open(jeton_f, encoding="utf-8-sig").read().strip() if os.path.exists(jeton_f) else None
+reparer = len(sys.argv) > 4 and sys.argv[4] == "reparer"
+
+
+def present(w):
+    # Meme regle que Poids-Present d'installer_complet.ps1 : un modele deja la n'est jamais retelecharge.
+    if w["dossier"] == "local":
+        d = w["vers"].replace("${local}", local)
+        return any(os.path.getsize(os.path.join(r, f)) > 1 << 20 for r, _, fs in os.walk(d) for f in fs)
+    hub = cache if w["dossier"] == "cache" else os.environ.get("HF_HUB_CACHE") or os.path.join(
+        os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface"), "hub")
+    fichiers = [f for r, _, fs in os.walk(os.path.join(hub, "models--" + w["depot"].replace("/", "--"), "snapshots"))
+                for f in fs]
+    return all(m in fichiers for m in w["motifs"]) if w.get("motifs") else bool(fichiers)
+
+
 for w in p["poids"]:
+    if present(w) and not reparer:
+        print("  [ok]", w["depot"], ": deja la, reutilise (aucun telechargement)", flush=True)
+        continue
     kw = dict(repo_id=w["depot"], revision=w["revision"], token=jeton if w.get("jeton") else None,
               allow_patterns=w.get("motifs"), ignore_patterns=w.get("motifs_exclus"))
     if w["dossier"] == "local":
@@ -169,7 +197,7 @@ for w in p["poids"]:
 '@
     $f = Join-Path $env:TEMP 'atelier_poids.py'
     Set-Content $f $script -Encoding utf8
-    & "$($C.local)\venv_flux\Scripts\python.exe" $f (Join-Path $ICI 'poids.json') $C.local $C.jeton_hf_fichier
+    & "$($C.local)\venv_flux\Scripts\python.exe" $f (Join-Path $ICI 'poids.json') $C.local $C.jeton_hf_fichier $(if ($Reparer) { 'reparer' } else { 'garder' })
 }
 
 # ---------------------------------------------------------------- 6. raccourcis

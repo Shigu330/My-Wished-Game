@@ -104,3 +104,27 @@ def test_un_amphibien_a_queue_prend_la_pose_etiree_pas_celle_de_la_grenouille():
     assert categorie_prompt({"nature": "animal", "description": "un renard roux"}) == "creature"
     # Le mouvement choisi à la main l'emporte toujours.
     assert categorie_prompt({"nature": "animal", "mouvement": "nageur", "description": "un axolotl rose"}) == "nageur"
+
+
+def test_une_image_seule_sans_categorie_suit_sa_description(atelier):
+    """Essai du PC du 04/12 : en « Image seule », « une auberge de pierre » recevait la pose d'un quadrupède. Sans
+    catégorie choisie, la description décide ; une catégorie choisie reste la plus forte."""
+    from travaux.tout_en_un import deviner_categorie
+    for texte, attendu in (("une auberge de pierre", "decor"), ("un village sous terre", "concept"),
+                           ("un tonneau en bois", "objet"), ("un garde devant une auberge", "humain"),
+                           ("une anguille électrique", "nageur"), ("un triton crêté", "rampant"),
+                           ("une rainette verte", "amphibien"), ("un loup gris", "creature"), ("une chose", "")):
+        assert deviner_categorie(texte) == attendu, texte
+
+    def apercu(type_, description, **plus):
+        return atelier.appel("POST", "/api/apercu", {"type": type_, "projet": "pacte_de_cendre", "categorie": "",
+                                                    "criteres": {"description": description},
+                                                    "params": {"description": description, "categorie": ""}, **plus})
+    choisi = {c: apercu("image", "une auberge de pierre", categorie=c) for c in ("decor", "creature")}
+    assert choisi["decor"]["prompt"] != choisi["creature"]["prompt"] and choisi["creature"]["categorie"] == "creature"
+    r = apercu("image", "une auberge de pierre")
+    assert r["categorie"] == "decor" and r["prompt"] == choisi["decor"]["prompt"], "le décor ne prend pas la pose d'un animal"
+    r = apercu("image", "une chose étrange")
+    assert r["categorie"] == "concept", "sans indice : aucune pose de corps"
+    r = apercu("modele3d", "un tonneau en bois")
+    assert r["categorie"] == "objet" and r["prompt"] == apercu("modele3d", "un tonneau en bois", categorie="objet")["prompt"]

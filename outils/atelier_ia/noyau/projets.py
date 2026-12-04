@@ -86,14 +86,15 @@ def preparer(p):
     os.makedirs(os.path.join(p["audio"], "bruitages"), exist_ok=True)
 
 
-def lister():
+def lister(archives=False):
+    """Les projets, sans ceux qui sont archivés (voir archiver) ; `archives=True` les donne tous."""
     out = []
     if not os.path.isdir(C["projets"]):
         return out
     for n in sorted(os.listdir(C["projets"])):
         f = os.path.join(C["projets"], n, "projet.json")
         p = lire_json(f, None) if os.path.exists(f) else None
-        if isinstance(p, dict) and p.get("id"):
+        if isinstance(p, dict) and p.get("id") and (archives or not p.get("archive")):
             out.append(_resoudre(p))
     # Le projet par défaut en premier, puis Essais libres, puis les autres.
     rang = {C.get("projet_defaut", "pacte_de_cendre"): 0, "essais_libres": 1}
@@ -133,6 +134,26 @@ def creer(nom, description="", ident=None):
     p = charger(ident)
     preparer(p)
     return p
+
+
+def archiver(ident, remettre=False):
+    """Retire un projet des listes (ou l'y remet) SANS rien supprimer : son dossier, ses résultats et sa Galerie
+    restent en place, et il se rouvre par son identifiant. Le projet par défaut et « Essais libres » ne s'archivent
+    pas. Rend le projet."""
+    p = charger(ident)
+    if not remettre and p["id"] in (C.get("projet_defaut", "pacte_de_cendre"), "essais_libres"):
+        raise ValueError(f"le projet « {p['nom']} » ne s'archive pas : l'Atelier en a toujours besoin")
+    f = os.path.join(_dossier(p["id"]), "projet.json")
+
+    def maj(v):
+        if remettre:
+            v.pop("archive", None)
+        else:
+            v["archive"] = time.strftime("%Y-%m-%d %H:%M")
+        return v
+    with _verrou:
+        modifier_json(f, {}, maj)
+    return charger(p["id"])
 
 
 # ------------------------------------------------------------------ prompts, validation, historique

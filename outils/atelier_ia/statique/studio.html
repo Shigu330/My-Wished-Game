@@ -257,14 +257,14 @@ function champ(id, nom, html) { return `<label><span>${nom}</span>${html.replace
 function dessinerChamps() {
   const o = E.options, t = E.type, v = id => $(id)?.value;
   const garde = {nature: v('nature') || 'animal', mouvement: v('mouvement') || 'quadrupede', taille: v('taille') || 'moyen', element: v('element') || '',
-                 etage: v('etage') || '', categorie: v('categorie') || 'creature', format: v('format') || 'carre', nombre: v('nombre') || 1,
+                 etage: v('etage') || '', categorie: v('categorie') ?? '', format: v('format') || 'carre', nombre: v('nombre') || 1,
                  image: v('image') || '', squelette: v('squelette') || '', hauteur: v('hauteur') || 1, palette: v('palette') || '',
                  ambiance: v('ambiance') || '', duree: v('duree') || (t === 'musique' ? 60 : 2)};
   let h = '';
   if (t === 'tout_en_un') h = `<div class="ligne">${champ('nature', 'Nature', `<select>${option(o.natures, garde.nature)}</select>`)}${champ('mouvement', 'Déplacement', `<select>${option(o.mouvements, garde.mouvement)}</select>`)}</div>
     <div class="ligne trois">${champ('taille', 'Taille', `<select>${option(o.tailles, garde.taille)}</select>`)}${champ('element', 'Élément', `<select>${option(o.elements, garde.element)}</select>`)}${champ('etage', 'Étage', `<select>${option({'': '—', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7'}, garde.etage)}</select>`)}</div>`;
-  if (t === 'image') h = `<div class="ligne trois">${champ('categorie', 'Catégorie', `<select>${option(Object.fromEntries(o.categories.map(c => [c, c])), garde.categorie)}</select>`)}${champ('format', 'Format', `<select>${option(o.formats, garde.format)}</select>`)}${champ('nombre', 'Nombre', `<input type="number" min="1" max="4" value="${echap(garde.nombre)}">`)}</div>`;
-  if (t === 'modele3d') h = `<div class="ligne">${champ('categorie', 'Catégorie', `<select>${option(Object.fromEntries(o.categories.map(c => [c, c])), garde.categorie)}</select>`)}${champ('squelette', 'Squelette', `<select>${option(o.squelettes, garde.squelette)}</select>`)}</div>
+  if (t === 'image') h = `<div class="ligne trois">${champ('categorie', 'Catégorie', `<select>${option({'': 'Automatique', ...Object.fromEntries(o.categories.map(c => [c, c]))}, garde.categorie)}</select>`)}${champ('format', 'Format', `<select>${option(o.formats, garde.format)}</select>`)}${champ('nombre', 'Nombre', `<input type="number" min="1" max="4" value="${echap(garde.nombre)}">`)}</div>`;
+  if (t === 'modele3d') h = `<div class="ligne">${champ('categorie', 'Catégorie', `<select>${option({'': 'Automatique', ...Object.fromEntries(o.categories.map(c => [c, c]))}, garde.categorie)}</select>`)}${champ('squelette', 'Squelette', `<select>${option(o.squelettes, garde.squelette)}</select>`)}</div>
     <div class="ligne">${champ('hauteur', 'Hauteur en jeu (m)', `<input type="number" min="0.05" max="50" step="0.05" value="${echap(garde.hauteur)}">`)}${champ('image', 'Image de départ (chemin sur le PC, facultatif)', `<input type="text" value="${echap(garde.image)}" placeholder="C:\\…\\image.png">`)}</div>`;
   if (t === 'sol') h = `<div class="ligne">${champ('palette', 'Palette (facultatif)', `<input type="text" value="${echap(garde.palette)}" placeholder="warm greens and ochre">`)}<label><span>&nbsp;</span></label></div>`;
   if (t === 'musique') h = `<div class="ligne">${champ('ambiance', 'Ambiance', `<input type="text" value="${echap(garde.ambiance)}" placeholder="calme, exploration">`)}${champ('duree', 'Durée (s)', `<input type="number" min="5" max="240" value="${echap(garde.duree)}">`)}</div>`;
@@ -386,6 +386,8 @@ async function apercu() {
     const debut = r.prompt.indexOf(desc) === 0 ? desc.length : 0;
     $('prompt-boite').innerHTML = (debut ? `<mark>${echap(r.prompt.slice(0, debut))}</mark>` : '') + echap(r.prompt.slice(debut)) + (r.negatif ? `\n\n<span style="color:var(--doux)">À éviter (lu par Qwen normal seulement) : ${echap(r.negatif)}</span>` : '');
     $('mots').textContent = `· ${r.mots} mots`;
+    // « Automatique » dit la catégorie que l'Atelier a trouvée dans la description.
+    const auto = $('categorie')?.querySelector('option[value=""]'); if (auto) auto.textContent = r.categorie ? `Automatique : ${r.categorie}` : 'Automatique';
     $('avis').innerHTML = (r.avis || []).map(a => `<div class="avis ${a.niveau === 'grave' ? 'grave' : ''}">${a.niveau === 'grave' ? '⚠ ' : ''}${echap(a.texte)}</div>`).join('');
   } catch (e) { $('prompt-boite').textContent = e.message; }
 }
