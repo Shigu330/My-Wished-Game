@@ -384,7 +384,9 @@ func _materiau(zone: Node3D, couleur_chemin: Color) -> ShaderMaterial:
 		var g := zone.global_position
 		zones.append({"centre": Vector2(g.x, g.z), "demi": taille / 2.0, "couleur": zone.couleur_sol, "feuilles": 0.3})
 	var m := Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25), grain)
-	Sol.peindre_relief(m, couleur_chemin, reglages)
+	var id_etage := str(parent.get("id_etage")) if parent != null and parent.get("id_etage") != null else ""
+	Sol.peindre_relief(m, Sol.couleur_chemin(couleur_chemin, id_etage), reglages)
+	Sol.varier(m, id_etage)
 	return m
 
 
