@@ -8,6 +8,7 @@ noter une étape) écrivent dans le bon journal sans qu'on leur passe l'identifi
 import contextlib
 import contextvars
 import os
+import re
 import sys
 import threading
 import time
@@ -165,8 +166,37 @@ def brancher_serveur():
     print("=== Atelier démarré ===", flush=True)
 
 
-def lire_serveur(lignes=300):
-    """Les dernières lignes du journal du serveur."""
+def projet_de(ident):
+    """Le projet d'une demande d'après la première ligne de son journal (« demande … · projet <id> · … »), ou ""."""
+    try:
+        with open(chemin(ident), encoding="utf-8", errors="replace") as f:
+            m = re.search(r" · projet ([a-z0-9_]+) · ", f.readline())
+            return m.group(1) if m else ""
+    except OSError:
+        return ""
+
+
+_LIGNE_DEMANDE = re.compile(r"^(.*?\b(?:CONTRÔLE|ÉCHEC) · demande ([0-9a-f]{8}) · ).*$")
+
+
+def lire_serveur(lignes=300, prives=()):
+    """Les dernières lignes du journal du serveur. Les lignes « CONTRÔLE » et « ÉCHEC » des demandes des projets
+    `prives` perdent leur détail (titre, défauts vus, message) : ce journal se lit hors de tout projet, et les
+    lignes écrites avant ce réglage sont voilées elles aussi."""
+    texte = _lire_serveur(lignes)
+    if not prives:
+        return texte
+    vus = {}
+
+    def voile(m):
+        ident = m.group(2)
+        if ident not in vus:
+            vus[ident] = projet_de(ident) in prives
+        return m.group(1) + "projet privé (détail dans son projet)" if vus[ident] else m.group(0)
+    return "\n".join(_LIGNE_DEMANDE.sub(voile, ligne) for ligne in texte.split("\n"))
+
+
+def _lire_serveur(lignes=300):
     try:
         with open(SERVEUR, "rb") as f:
             f.seek(0, os.SEEK_END)

@@ -446,7 +446,7 @@ def sante():
     return {"ok": True, "simulation": simulation.active(), "en_attente": r["en_attente"],
             "en_cours": (r["en_cours"] or [None])[0], "travaux_en_cours": r["en_cours"],
             "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"], "pause": r["pause"],
-            "projets": [p["id"] for p in projets.lister()],
+            "projets": [p["id"] for p in projets.lister() if not projets.est_prive(p)],  # jamais un projet privé
             "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
             **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
 
@@ -468,7 +468,7 @@ def api_options():
 @routeur.get("/journal")
 def api_journal(lignes: int = 300, echecs: int = 20):
     """Journal du serveur (dernières lignes) et derniers travaux en échec : ce qu'affichait la fenêtre console."""
-    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes), "echecs": file.echecs(echecs, sauf=projets.prives())}
+    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes, projets.prives()), "echecs": file.echecs(echecs, sauf=projets.prives())}
 
 
 @routeur.get("/materiel")
