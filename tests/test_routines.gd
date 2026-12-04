@@ -275,6 +275,24 @@ func _verifier_retours_pc() -> void:
 		verifier("Le ballot de l'étal de Pernelle est solide : le héros ne le traverse pas (P-208)",
 			ballot.get_parent() is StaticBody3D and Pas.dans_un_solide(z0.get_world_3d(), ballot.global_position, Pas.RAYON, ex_h),
 			str(ballot.get_parent()))
+	# P-220 : les bancs, la caisse, la cage et le foin de la place sont solides (le héros les traversait).
+	var places := {"banc": 0, "caisse": 0, "cage": 0, "foin": 0}
+	var traverses: PackedStringArray = []
+	var ex_p: Array[RID] = [_heros.get_rid()]
+	for n in z0.find_children("*", "Node3D", true, false):
+		if not n.has_meta("modele") or not places.has(str(n.get_meta("modele"))):
+			continue
+		var local: Vector3 = z0.to_local(n.global_position)
+		if Vector2(local.x, local.z).length() > 10.0:
+			continue  # la place seulement (les caisses des maisons restent du décor)
+		places[str(n.get_meta("modele"))] += 1
+		if not (n.get_parent() is StaticBody3D and Pas.dans_un_solide(z0.get_world_3d(), n.global_position + Vector3(0.0, 0.5, 0.0), Pas.RAYON, ex_p)):
+			traverses.append("%s en %s" % [n.get_meta("modele"), str(local.snapped(Vector3(0.1, 0.1, 0.1)))])
+	if places.values().any(func(x): return x == 0):
+		sauter("Les bancs, la caisse, la cage et le foin de la place sont solides (P-220)")
+	else:
+		verifier("Les bancs, la caisse, la cage et le foin de la place sont solides (P-220)", traverses.is_empty(),
+			"%s ; %s" % [str(places), ", ".join(traverses)])
 	if lit:
 		var avant: float = lit.rotation.y
 		_heros.global_position = lit.global_position + Vector3(1.5, 0.0, 0.5)
