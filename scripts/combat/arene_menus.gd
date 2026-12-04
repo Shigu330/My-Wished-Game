@@ -539,7 +539,10 @@ func _fiche_combattant(c) -> String:
 	var t := "[color=#%s][b]%s[/b][/color]  %s · %s · rangée %s\n" % [
 		titre_col, c.nom, c.role.capitalize(), elems, "avant" if c.rangee == "avant" else "arrière"]
 	if not c.traits.is_empty() or c.variante != "":
-		t += "[color=#%s]%s[/color]\n" % [C_OR.to_html(false), Creature.description_traits({"traits": c.traits, "variante": c.variante})]
+		# P-211 : les traits sont déjà dans la base ; leur part est écrite en or à côté de la stat qu'ils changent.
+		t += "[color=#%s]%s[/color]" % [C_OR.to_html(false), Creature.description_traits({"traits": c.traits, "variante": c.variante})]
+		t += ("[color=#%s] · déjà comptés dans la base[/color]" % C_GRIS.to_html(false)) if not c.traits.is_empty() else ""
+		t += "\n"
 	if _proprio_fortune(c) != "":
 		t += "Fortune : %d relance%s pour ce combat (partagée avec %s)\n" % [int(fortune.get(_proprio_fortune(c), 0)),
 			"" if int(fortune.get(_proprio_fortune(c), 0)) <= 1 else "s", "sa créature" if not c.creature else _proprio_fortune(c).capitalize()]
@@ -567,6 +570,9 @@ func _fiche_combattant(c) -> String:
 			mod_txt = ("%+d pts" % int(m)) if plate else ("%+d %%" % int(round(m * 100.0)))
 			col = (C_BUFF if m > 0.0 else C_DEBUFF).to_html(false)
 		var base_txt := "%d/%d" % [c.pv, c.pv_max] if s == "pv_max" else "%d%s" % [int(b), suffixe]
+		var part := Creature.part_trait({"traits": c.traits}, s)
+		if part != "":
+			base_txt += " [color=#%s](%s)[/color]   " % [C_OR.to_html(false), part]
 		var fin_txt := "%d/%d" % [c.pv, c.pv_max] if s == "pv_max" else "%d%s" % [int(round(f)), suffixe]
 		t += "[cell]%s[/cell][cell]%s[/cell][cell][color=#%s]%s[/color][/cell][cell][color=#%s][b]%s[/b][/color][/cell]" % [
 			nom, base_txt, col, mod_txt, col, fin_txt]
