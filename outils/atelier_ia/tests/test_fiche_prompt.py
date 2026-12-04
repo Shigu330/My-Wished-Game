@@ -128,3 +128,24 @@ def test_une_image_seule_sans_categorie_suit_sa_description(atelier):
     assert r["categorie"] == "concept", "sans indice : aucune pose de corps"
     r = apercu("modele3d", "un tonneau en bois")
     assert r["categorie"] == "objet" and r["prompt"] == apercu("modele3d", "un tonneau en bois", categorie="objet")["prompt"]
+
+
+def test_une_grenouille_en_image_seule_ou_en_3d_seule_prend_le_modele_amphibien(atelier):
+    """Essai du PC du 04/12 : l'aperçu « Image seule » d'une rainette gardait le modèle « creature » (quadrupède
+    debout), alors que le Tout-en-un appliquait le modèle amphibien. La catégorie « creature » (choisie, ou celle d'un
+    modèle 3D par défaut) d'un amphibien devient celle de son espèce, comme dans le Tout-en-un."""
+    def apercu(type_, description, **plus):
+        return atelier.appel("POST", "/api/apercu", dict({"type": type_, "projet": "pacte_de_cendre",
+                                                          "criteres": {"description": description},
+                                                          "params": {"description": description}}, **plus))
+    tout = atelier.appel("POST", "/api/apercu", {"type": "tout_en_un", "projet": "pacte_de_cendre",
+                                                 "criteres": {"nature": "animal", "mouvement": "quadrupede",
+                                                              "description": "une rainette verte"}})
+    for type_ in ("image", "modele3d"):
+        for plus in ({}, {"categorie": "creature"}):
+            r = apercu(type_, "une rainette verte", **plus)
+            assert r["categorie"] == "amphibien", (type_, plus)
+            assert r["prompt"] == tout["prompt"], (type_, plus, "le même modèle que le Tout-en-un")
+        assert apercu(type_, "un triton crêté", categorie="creature")["categorie"] == "rampant"
+        assert apercu(type_, "un loup gris", categorie="creature")["categorie"] == "creature"
+        assert apercu(type_, "une rainette verte", categorie="decor")["categorie"] == "decor", "un autre choix reste"

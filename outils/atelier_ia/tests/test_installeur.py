@@ -114,3 +114,14 @@ def test_l_installeur_reutilise_ce_qui_est_deja_installe(tmp_path, monkeypatch):
     assert lancer("garder") == ["a/local-vide", "b/cache-autre-fichier", "c/cache-absent"], \
         "un modèle déjà là (même à une autre révision) n'est pas retéléchargé"
     assert len(lancer("reparer")) == 5, "-Reparer refait tout"
+
+
+def test_l_exe_se_fabrique_et_le_config_du_pc_ne_part_pas():
+    """Essai du PC du 04/12 : le chemin du .sed passé à IExpress avec des guillemets en trop donnait le code 1 (pas
+    d'exe) ; et une archive fabriquée depuis l'Atelier installé emportait le config.json du PC. Le chemin part seul,
+    config.json est écarté de la copie et remplacé par celui du dépôt."""
+    f = _lire("fabriquer_installeur.ps1").decode("utf-8-sig")
+    assert "'/Q', \"$fichierSed\" -Wait" in f and '"`"$fichierSed`""' not in f
+    copie = next(ligne for ligne in f.splitlines() if ligne.startswith("robocopy $ATELIER"))
+    assert re.search(r"/XF [^\n]*\bconfig\.json\b", copie), "le config.json du PC n'est jamais copié"
+    assert "show HEAD:./config.json" in f, "celui du dépôt le remplace"

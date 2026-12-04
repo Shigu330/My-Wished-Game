@@ -11,7 +11,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py options                                         (les listes de choix : catégories, natures, étapes, fiche…)
   atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
   atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
-      est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
+      est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image ;
+      --affiner N refait l'essai d'image N en qualité max, avec le moteur lent : un essai de plus, à garder ou non)
   atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre] [--miniatures DOSSIER]
   atelier.py modele-jeu <cle>                      fiche d'un modèle du jeu (triangles, textures, os, origine)
       (les dossiers du jeu dont la Galerie montre les modèles 3D, .glb et .gltf, là où ils sont : lecture seule,
@@ -337,6 +338,10 @@ def cli(argv):
         if o.get("image"):  # reprendre un essai d'image (même refusé par le contrôle) comme image de référence
             etat = appel("POST", "/api/tout_en_un/image", {"sujet": sujet, "essai": o["image"],
                                                            "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
+        if o.get("affiner"):  # refaire un essai d'image en qualité max (moteur lent) : un essai de plus dans la file
+            return sortir(appel("POST", "/api/tout_en_un/affiner", {
+                "sujet": sujet, "essai": o["affiner"], "projet": o["projet"] if isinstance(o.get("projet"), str) else ""}),
+                lisible)
         if isinstance(o.get("taille"), str):  # changer la taille d'un sujet commencé (hauteur et squelette suivent)
             etat = appel("POST", "/api/tout_en_un/taille", {"sujet": sujet, "taille": o["taille"],
                                                             "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})

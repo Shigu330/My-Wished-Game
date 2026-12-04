@@ -702,6 +702,53 @@ def test_jonathan_reprend_une_image_refusee_par_le_controle(atelier_neuf):
     assert code != 0 and "seul jonathan" in (err + str(cli)), "la commande ne choisit pas à la place de jonathan"
 
 
+def test_les_reessais_restent_rapides_et_l_affinage_en_qualite_max_est_au_choix(atelier_neuf):
+    """Décision du 04/12 (11 h 40), qui remplace la règle du 02/12 « réessai en moteur lent » : les réessais après un
+    refus gardent le moteur de l'étape (Lightning, environ 3 minutes), avec l'angle changé et le prompt reformulé ;
+    le moteur lent reste au choix, par « Affiner en qualité max » sur un essai : même prompt, même graine, un essai
+    de plus jugé par le contrôle (critères inchangés), que jonathan garde ou non."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un nain têtu, cadre simulé tenace"))
+    s = sujet_de(t)
+    ident, img = s["ident"], s["etapes"]["image"]
+    assert [e["modele"] for e in img["essais"]] == ["qwen_precis"] * 3, "les réessais ne passent plus au moteur lent"
+    assert img["essais"][1]["prompt"].startswith(FOND) and not img["essais"][0]["prompt"].startswith(FOND), \
+        "le réessai reformule : la consigne tirée du défaut vient en tête"
+    assert len({e["graine"] for e in img["essais"]}) == 3, "chaque essai change de graine"
+    assert "extra limbs" in img["essais"][1]["negatif"] and "extra limbs" not in img["essais"][0]["negatif"]
+    # Affiner l'essai 2 : une demande dans la file, avec le moteur lent, sans toucher à l'image du sujet.
+    with pytest.raises(Refus) as x:
+        a.clic("/api/tout_en_un/affiner", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 9})
+    assert "n'existe pas" in x.value.detail
+    r = a.clic("/api/tout_en_un/affiner", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 2})
+    assert r["modele"] == "qwen_normal" and r["essai"] == 2 and r["estimation_s"] > 0
+    t2 = a.attendre(r["id"])
+    assert t2["etat"] == "fini", t2.get("message")
+    assert "qualité max" in t2["titre"] and "Utiliser cette image" in t2["message"]
+    img2 = sujet_de(t)["etapes"]["image"]
+    assert len(img2["essais"]) == 4 and img2["garde"] == img["garde"], "un essai de plus ; l'image du sujet ne change pas"
+    nouveau = img2["essais"][3]
+    assert nouveau["essai"] == 4 and nouveau["modele"] == "qwen_normal" and nouveau["affine_depuis"] == 2
+    assert nouveau["graine"] == img["essais"][1]["graine"] and nouveau["prompt"] == img["essais"][1]["prompt"]
+    assert nouveau["negatif"] == img["essais"][1]["negatif"] and "ok" in nouveau and "note" in nouveau, "jugé"
+    etat = a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")
+    vu = etat["essais_image"][3]
+    assert vu["essai"] == 4 and vu["affine"] and vu["affine_depuis"] == 2 and not vu["gardee"]
+    assert a.appel("GET", vu["image"], brut=True)[:4] == b"\x89PNG"
+    # Un essai déjà affiné ne se réaffine pas ; jonathan peut le garder comme n'importe quel essai.
+    with pytest.raises(Refus) as x:
+        a.clic("/api/tout_en_un/affiner", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 4})
+    assert "déjà fait avec le moteur le plus fin" in x.value.detail
+    apres = a.clic("/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 4})
+    assert [e["gardee"] for e in apres["essais_image"]] == [False, False, False, True]
+    # La commande fait la même chose que le bouton (Claude peut l'utiliser, la demande part dans la file).
+    code, cli, err = a.cli("etapes", ident, "--affiner", "1", "--projet", "pacte_de_cendre")
+    assert code == 0 and cli["modele"] == "qwen_normal", err
+    assert a.attendre(cli["id"])["etat"] == "fini"
+    assert len(sujet_de(t)["etapes"]["image"]["essais"]) == 5
+
+
 def test_le_temps_restant_compte_les_essais_refuses_et_dit_quand_il_est_depasse(monkeypatch):
     """jonathan, 04/12 : la file disait « encore 81 s » depuis plus de dix minutes pendant le troisième essai d'une
     image. Chaque essai refait allonge la durée prévue du temps de l'essai refusé ; au-delà, le travail est dit
