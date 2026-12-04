@@ -45,6 +45,7 @@ Un projet est choisi en haut de la page.
 - **Pacte de Cendre** est le projet par défaut. Ses fichiers restent dans `nuit_3d\`.
 - **Essais libres** est toujours présent. Il sert aux tests sans rapport avec le jeu, avec des styles neutres.
 - Les autres projets sont créés avec « Nouveau projet ».
+- Un projet qui ne sert plus s'archive : `atelier.py projet-archiver <id>` (ou le bouton « Archiver » des Réglages). Il quitte les listes, mais rien n'est supprimé, et `--remettre` le fait revenir. `atelier.py projets --archives` les montre tous.
 
 Chaque projet a ses propres résultats, prompts, galerie, validation et historique. La file reste commune, et chaque demande porte l'étiquette de son projet.
 
@@ -52,7 +53,45 @@ Chaque projet a ses propres résultats, prompts, galerie, validation et historiq
 
 Chaque onglet propose le choix du modèle. Le modèle **recommandé** est présélectionné, avec ses forces, son temps et sa VRAM. **Comparer** lance la même demande sur plusieurs modèles, l'un après l'autre. La page `/comparaison/<id>` les montre côte à côte, avec un bouton « Garder celui-ci ».
 
+### Carte graphique plus puissante
+
+L'Atelier lit la mémoire de la carte au démarrage et règle son profil tout seul (`GET /api/materiel` : `profil`, `profils`). Des moteurs sont **inscrits à l'avance** dans `modeles.json` (`prepare: true`, `vram_min_go`) pour une carte plus grande : Direct3D-S2 (24 Go, forme en 1024), TRELLIS.2 (24 Go, permis le 03/12 à condition d'un détourage libre : l'Atelier détoure l'image lui-même, jamais RMBG-2.0), SkinTokens (16 Go, squelette et poids de peau), Step1X-3D (32 Go).
+
+- Sur une carte trop petite, ils sont grisés dans le Studio et refusés avec la raison (`etat: "carte trop petite"`).
+- Sur une carte assez grande, ils passent à `préparé` : rien n'est installé ni téléchargé tant que jonathan n'a pas dit oui. `installer.ps1` ne les connaît pas.
+- `avec_une_carte_de` (dans `GET /api/materiel`) dit ce qu'une carte de 16, 24 ou 32 Go permettrait.
+- `interdits` (dans `modeles.json`) : les modèles écartés, avec la raison (Hunyuan 3D, MusicGen, l'ancien TRELLIS). Le registre les refuse même installés.
+- Avant d'installer un moteur préparé : relire sa licence sur la page `source`, puis écrire son moteur dans `travaux/`.
+
+### Trouvailles (solutions utiles à la génération)
+
+Chaque trouvaille a son interrupteur et ses paramètres (`GET` / `PUT /api/trouvailles`, `atelier.py trouvailles`). Ce qui améliore clairement le résultat est allumé d'office ; ce qui n'a pas été vérifié sur de vrais résultats part éteint. Les réglages de ce PC sont dans `<projets>\trouvailles.json`.
+
+| Trouvaille | Au départ | Ce qu'elle fait |
+|---|---|---|
+| `refuser_planche` | allumée | refuse, avant d'occuper la carte, une demande qui décrit une planche à plusieurs vues |
+| `refuser_arme_cape` | allumée | refuse un humain décrit avec une arme, une cape ou un bouclier (`--forcer-prompt` passe outre) |
+| `maillage_seul` | allumée | `atelier.py glb modele.glb --maillage-seul [--hauteur 1.7]` : retire squelette, animations et poids, pour refaire le squelette ailleurs à la bonne taille |
+| `retirer_socle` | éteinte | retire un socle plat sous les pieds ; seuils réglables (`hauteur_max`, `largeur_min`, `part_max`) ; `--sans-socle` le fait à la demande |
+
+```
+python atelier.py trouvailles
+python atelier.py trouvailles --regler retirer_socle.actif=oui,retirer_socle.part_max=0.3
+python atelier.py trouvailles --remettre retirer_socle
+python atelier.py glb C:\…\modele.glb                      (mesures seules)
+```
+
+L'outil `.glb` n'utilise ni Blender ni la carte graphique, et n'écrit jamais sur le fichier d'origine.
+
 ## Installation sur un autre PC
+
+**Le plus simple : l'installeur complet.** Double-clic sur `AtelierIA_Installeur.exe` (fabriqué par `installation\fabriquer_installeur.ps1`, rangé à la racine du OneDrive), ou sur `installation\INSTALLER.cmd` si le dossier de l'Atelier est déjà là. Il choisit le dossier (`C:\AtelierIA` pour l'exe), regarde la carte et le disque, propose d'installer ce qui manque (Python 3.12, Git, Blender, outils de compilation, CUDA) par winget, demande l'accord une seule fois, demande le jeton Hugging Face sans l'afficher, puis lance `installer.ps1` étape par étape, démarre l'Atelier et ouvre le Studio. Une étape ratée n'arrête pas les autres ; relancer reprend ce qui manque. `-Essai` dit tout ce qu'il ferait sans rien toucher. Les moteurs préparés pour une carte plus grande ne sont jamais installés par lui.
+
+L'exe n'est pas signé : au premier lancement, Windows peut demander « Informations complémentaires » puis « Exécuter quand même ». L'archive `AtelierIA_Installeur.zip`, faite en même temps, sert de secours.
+
+**Ce qui est déjà là est réutilisé.** Avant de demander l'accord, l'installeur compte les environnements Python et les modèles d'IA déjà en place : il les garde tels quels et n'annonce que ce qui manque. Un modèle d'IA déjà téléchargé n'est jamais retéléchargé ni copié une deuxième fois. `-Reparer` refait tout, pour un environnement abîmé.
+
+À la main, étape par étape :
 
 1. Copier ce dossier dans `<local>\atelier`, et régler les chemins dans `config.json`.
 2. Vérifier les prérequis : `powershell -ExecutionPolicy Bypass -File installation\installer.ps1 -Verifier`. Le script donne les liens officiels de Python, du pilote NVIDIA, de CUDA 12.8, des Build Tools et de Blender.
@@ -115,6 +154,22 @@ Toute génération passe par `atelier.py` ou l'API, avec **sujet + catégorie + 
 - Un prompt brut (`--prompt-brut`) est **refusé**.
 - Il ne passe qu'avec `--brut` : l'option est notée dans la demande et dans l'historique, et doit rester exceptionnelle.
 - `--apercu` montre le prompt final (et le négatif) sans rien lancer.
+- Sans catégorie ni nature, une image ou un modèle 3D « seul » prend la catégorie que dit sa description (`deviner_categorie` : « une auberge de pierre » est un décor, « un village sous terre » un concept). Sans aucun mot connu : « concept » pour une image, « creature » pour un modèle 3D. L'aperçu rend la catégorie trouvée.
+- Le prompt assemblé tient en 140 mots avec une description courte, pour toute nature, tout déplacement et toute catégorie (`test_noyau`).
+
+**Fiche du sujet** (surtout pour un humain) : au lieu d'une longue description, on remplit une section par option, et l'Atelier les écrit à leur place dans le prompt (« face: … », « hair: … », « outfit: … »).
+
+```
+python atelier.py demande image --categorie humain --nature humain --element feu --description "Kael, jeune femme, épéiste de feu" ^
+  --age 24 --carrure "athletic and agile build" --visage "expressive bright blue eyes, determined expression" ^
+  --cheveux "long dark chocolate-brown twin tails tied high with small red ribbons" ^
+  --tenue "fitted black leather light armor, dark steel chest plate, knee-high armored black boots" --apercu
+```
+
+- Sections : `--age`, `--carrure`, `--visage`, `--cheveux`, `--tenue`, `--matieres`, `--couleurs`, `--signes` (dans l'API : les mêmes clés dans `criteres`). En anglais de préférence.
+- Un humain est adulte par défaut (bloc `adulte`) ; `--age` le remplace par l'âge exact. Un âge d'enfant retire le bloc.
+- Un humain se génère seul, mains vides, sans arme, sans cape et sans socle. C'est dit en positif dans le prompt (les moteurs rapides ignorent le négatif) et répété dans le négatif pour Qwen normal. Son élément est porté sur la tenue (`elements_humain`), jamais en marques sur le corps.
+- `--apercu` rend aussi `avis` : fiche incomplète, arme ou cape dans la description, planche à plusieurs vues, âge d'enfant, prompt trop long (réglage `prompt_mots_max`, 300 par défaut). Rien n'est bloqué.
 
 Catégories :
 - `creature` (quadrupède), `humain`, `volant`, `nageur`, `rampant` : la pose suit le mouvement. Un Tout-en-un la choisit seul d'après `--mouvement` ; une plante qui bouge prend la pose de son mouvement, pas celle d'un décor ;
@@ -146,6 +201,44 @@ python atelier.py demande modele3d --categorie creature --description "une hermi
 python atelier.py demande modele3d --categorie humain --nature humain --description "une forgeronne naine au tablier de cuir" --details "braided copper hair, clear green eyes, small steel hammer" --attendre
 python atelier.py demande image --categorie icone --description "une potion de soin rouge dans une fiole ronde" --element feu
 ```
+
+### L'interface : un menu, six pages
+
+Toutes les pages portent le même menu à gauche et le même habillage (`statique/menu.html`, `commun.css`, `commun.js`, posés par `web/pages.py::_page`). L'adresse `/` mène à l'accueil.
+
+| Page | Adresse | Ce qu'on y fait |
+|---|---|---|
+| Accueil | `/accueil` | Choisir ce qu'on crée (neuf grandes cases), reprendre un sujet pas fini, voir les dernières créations et l'état de la carte. |
+| Créer | `/studio` | Le pas à pas. `?quoi=creature` ouvre une création neuve de ce type, `?voir=<clé>` montre une création faite. |
+| Galerie | `/galerie` | Tout ce qui a été produit, plus les modèles 3D du jeu (lecture seule : ni contrôle, ni Tout-en-un, ni relance). Leur fiche donne origine, triangles, textures, squelette et animations (`atelier.py modele-jeu <clé>`) ; l'avis qu'on leur donne est noté dans l'Atelier seulement. |
+| File d'attente | `/file` | Ce qui tourne, ce qui attend, ce qui est fini ; pause, vider, annuler, relancer, journal, fermer l'Atelier. |
+| Réglages | `/reglages` | Aides automatiques (trouvailles), carte et moteurs, dossiers du jeu, projets (archiver, remettre) ; le contrôle et les crédits sont repliés. |
+| Aide | `/aide` | Le mode d'emploi en cinq gestes, les questions courantes, l'installeur. |
+
+« Outils avancés » (replié dans le menu) : Sujets, Tableau de bord, Journal, et l'ancienne interface à onglets, qui reste entière à l'adresse `/ancien`.
+
+### Créer (Studio) et catalogue des actions
+
+La page **Créer** (`/studio`) : réglages à gauche (type, description, fiche, moteur, polygones visés, taille de texture, étapes), aperçu au centre (étapes, modèle 3D, mesures, avis), file et historique à droite.
+
+**Étape par étape** (façon de faire de départ). On choisit ce qu'on veut créer (personnage, créature, objet ou décor, icône, texture, musique, bruitage, image seule, modèle 3D seul) : l'Atelier en déduit les étapes. Pour un sujet complet, le bouton ne lance que l'image ; sous chaque résultat, un bouton propose l'étape suivante. La phrase « À faire maintenant », en haut de l'aperçu, dit toujours le prochain geste. « Tout d'un coup » enchaîne les étapes sans arrêt. En ligne de commande, le même parcours :
+
+```
+python atelier.py demande tout-en-un --nature animal --description "un renard" --etapes prompt,image --attendre
+python atelier.py etapes SUJET              (où en est le sujet, et l'étape suivante)
+python atelier.py etapes SUJET --suivante   (lance l'étape suivante, une seule)
+```
+
+Le Studio ne parle qu'à l'API. Tout ce qu'un bouton fait, une commande le fait aussi :
+
+- `python atelier.py actions` (ou `GET /api/actions`) : chaque action, avec sa route, sa commande et un exemple ;
+- `python atelier.py options` (ou `GET /api/options`) : les listes de choix (catégories, natures, formats, squelettes, étapes, fiche, bornes) ;
+- `python atelier.py appel POST /api/pause --json "{\"pause\": true}"` : n'importe quelle route, telle quelle ;
+- le bouton « Commande équivalente » du Studio écrit la commande et l'appel d'API de ce qui est à l'écran.
+
+Les tests (`tests/test_studio.py`) échouent si une route d'API n'a pas sa ligne dans `web/actions.py`, si sa commande n'existe pas, ou si le Studio appelle une adresse hors de ce catalogue.
+
+Polygones et texture : `--triangles 40000` et `--texture 2048` (ou `triangles` et `texture` dans la demande) remplacent, pour la finition, le budget et la taille de texture de la catégorie. Bornes : 500 à 200 000 triangles ; 512, 1024, 2048 ou 4096 pixels.
 
 ### Ligne de commande
 

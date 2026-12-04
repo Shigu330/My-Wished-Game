@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Aide — Atelier IA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+:root{--v:#5bb37a;--r:#d9655c;--a:#e0a940;--b:#6aa5e8}
+body{margin:0}
+.pas{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;counter-reset:pas;list-style:none;padding:0;margin:0}
+.pas li{counter-increment:pas;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:14px 16px}
+.pas li::before{content:counter(pas);display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--or);color:#1b1408;font-weight:700;margin-bottom:8px}
+.pas b{display:block;font-size:16px;margin-bottom:2px}.pas span{color:var(--doux);font-size:14px}
+@media (max-width:1250px){.pas{grid-template-columns:repeat(2,1fr)}}
+.pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.pages a{display:block;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:12px 16px;color:var(--texte);text-decoration:none}
+.pages a:hover{border-color:var(--or)}.pages b{color:var(--or);display:block}.pages span{color:var(--doux);font-size:14px}
+code{background:var(--creux);border:1px solid var(--trait);border-radius:5px;padding:1px 5px;font-size:13px}
+.repli p{margin:8px 0}.repli ol{margin:8px 0;padding-left:22px}.repli li{margin:4px 0}
+</style></head>
+<body><main class="ap">
+<h1>Aide</h1>
+<p class="chapeau">L'Atelier fabrique des images, des modèles 3D, des textures et des sons sur ta carte graphique, sans connexion.</p>
+
+<h2>Créer quelque chose</h2>
+<ol class="pas">
+ <li><b>Choisis</b><span>Sur l'<a href="/accueil">Accueil</a>, clique sur ce que tu veux créer : personnage, créature, objet, icône, texture, son.</span></li>
+ <li><b>Décris</b><span>Écris une phrase en français. Tu peux cliquer sur « Mettre un exemple » pour voir à quoi ça ressemble.</span></li>
+ <li><b>Lance l'étape 1</b><span>Clique sur le bouton doré. L'image arrive au centre de la page.</span></li>
+ <li><b>Continue ou refais</b><span>Si l'image te plaît, clique sur « Continuer ». Sinon, clique sur « Refaire l'image ».</span></li>
+ <li><b>Donne ton avis</b><span>À la fin, dis si c'est validé, à refaire ou rejeté. Tout est rangé dans la Galerie.</span></li>
+</ol>
+<p class="note" style="margin-top:10px">La phrase « À faire maintenant », en haut de la page Créer, te dit toujours le geste suivant.</p>
+
+<h2>À quoi sert chaque page</h2>
+<div class="pages">
+ <a href="/accueil"><b>Accueil</b><span>Choisir ce qu'on crée, reprendre ce qui n'est pas fini, voir les dernières créations.</span></a>
+ <a href="/studio"><b>Créer</b><span>Le pas à pas : description à gauche, résultat au centre, file et historique à droite.</span></a>
+ <a href="/galerie"><b>Galerie</b><span>Tout ce qui a été produit, plus les modèles 3D du jeu. C'est ici qu'on compare et qu'on valide.</span></a>
+ <a href="/file"><b>File d'attente</b><span>Ce qui tourne sur la carte graphique, ce qui attend, ce qui vient de finir. Pause, annuler, relancer.</span></a>
+ <a href="/reglages"><b>Réglages</b><span>Les aides automatiques, la carte et ses moteurs, les dossiers du jeu. Rien n'est obligatoire.</span></a>
+ <a href="/tableau"><b>Outils avancés</b><span>Sujets, tableau de bord, journal et ancienne interface : pour aller plus loin, jamais nécessaires.</span></a>
+</div>
+
+<h2>Questions courantes</h2>
+<details class="repli"><summary>J'ai cliqué et rien ne s'affiche</summary><div>
+ <p>La carte graphique ne fait qu'une génération à la fois. Ta demande attend son tour : regarde la <a href="/file">File d'attente</a>. Si la file est en pause, clique sur « Reprendre ».</p></div></details>
+<details class="repli"><summary>Le résultat est raté</summary><div>
+ <p>Clique sur « Refaire l'image » : l'Atelier en tire une autre avec la même description. Si le défaut revient, change un mot de la description. Un résultat marqué « à refaire » ou « rejeté » ne part jamais dans le jeu.</p></div></details>
+<details class="repli"><summary>Ma demande est refusée</summary><div>
+ <p>L'Atelier refuse avant d'occuper la carte ce qui donne de mauvais modèles : une planche à plusieurs vues, ou un humain décrit avec une arme ou une cape (elles se font à part). Le message dit le mot en cause. Ces refus se règlent dans les <a href="/reglages">Réglages</a>, partie « Aides automatiques ».</p></div></details>
+<details class="repli"><summary>Une bande rouge dit « MODE SIMULATION »</summary><div>
+ <p>L'Atelier tourne alors sans aucun modèle d'IA : les résultats sont des faux, pour essayer l'interface. Sur ton PC, lancé normalement, cette bande n'apparaît pas.</p></div></details>
+<details class="repli"><summary>L'Atelier ne répond plus</summary><div>
+ <p>Il se met en veille quand il ne sert pas. L'icône près de l'horloge de Windows le relance, ou bien double-clique sur <code>lancer_atelier.vbs</code> dans son dossier.</p></div></details>
+<details class="repli"><summary>Où sont rangés mes fichiers ?</summary><div>
+ <p>Dans le dossier du projet choisi en haut de la page Créer. La Galerie montre chaque fichier, et le bouton « Commande » de chaque écran donne son chemin exact.</p></div></details>
+
+<h2 id="installeur">Installer l'Atelier sur un autre PC</h2>
+<div class="bloc">
+ <ol style="margin:0;padding-left:22px">
+  <li>Sur ce PC, lance <code>installation\fabriquer_installeur.ps1</code> : il range <code>AtelierIA_Installeur.exe</code> à la racine de ton OneDrive.</li>
+  <li>Sur l'autre PC, double-clique sur ce fichier.</li>
+  <li>Il liste ce qu'il va installer et télécharger (environ 60 Go de modèles), puis demande ton accord une seule fois.</li>
+  <li>À la fin, il démarre l'Atelier et ouvre cette interface.</li>
+ </ol>
+ <p class="note" style="margin:10px 0 0">Pour voir ce qu'il ferait sans rien installer : <code>installer_complet.ps1 -Essai</code>. Les moteurs prévus pour une carte plus puissante ne sont jamais installés sans ton accord.</p>
+</div>
+
+<h2 id="ancienne">Ancienne interface</h2>
+<div class="bloc"><p style="margin:0">L'interface d'avant, avec ses onglets, reste disponible à l'adresse <a href="/ancien">/ancien</a>. Elle n'est pas montée quand l'Atelier est lancé avec <code>--sans-interface</code>. Tout ce qu'elle faisait se fait aussi depuis les pages du menu.</p></div>
+
+<h2>Pour Claude et les scripts</h2>
+<div class="bloc"><p style="margin:0">Chaque bouton de l'interface a sa commande et sa route d'API. La liste complète : <code>python atelier.py actions</code> ou <a href="/api/actions">GET /api/actions</a>. Le mode d'emploi détaillé est dans le <a href="/document?f=outils/atelier_ia/README.md">README de l'Atelier</a>.</p></div>
+</main></body></html>

@@ -1,5 +1,5 @@
 {
- "_doc": "Registre des modèles d'IA de l'Atelier. Ajouter un modèle = ajouter une entrée ici (et, s'il demande une nouvelle façon de tourner, un « moteur » dans travaux/). Champs : nom, type (image, modele3d, squelette, musique, bruitage, parties, vision), moteur (code qui le fait tourner), licence, venv (dossier dans local\\), vram_go (pic mesuré, null = pas encore mesuré), temps_moyen_s (mis à jour tout seul après chaque travail), mesures (nombre de travaux mesurés), disponible, recommande (un par type), forces (une ligne affichée dans l'onglet).",
+ "_doc": "Registre des modèles d'IA de l'Atelier. Ajouter un modèle = ajouter une entrée ici (et, s'il demande une nouvelle façon de tourner, un « moteur » dans travaux/). Champs : nom, type (image, modele3d, squelette, musique, bruitage, parties, vision), moteur (code qui le fait tourner), licence, venv (dossier dans local\\), vram_go (pic mesuré, null = pas encore mesuré), temps_moyen_s (mis à jour tout seul après chaque travail), mesures (nombre de travaux mesurés), disponible, recommande (un par type), forces (une ligne affichée dans l'onglet). Champs facultatifs : vram_min_go (taille de carte demandée par le modèle, d'après sa fiche officielle : sur une carte plus petite il est grisé et refusé), prepare (vrai = inscrit à l'avance pour une carte plus puissante : jamais installé, téléchargé ni lancé sans l'accord écrit de jonathan), source (page officielle où la licence a été lue), licence_lue (date de cette lecture). « interdits » : les modèles écartés, avec la raison ; le registre les refuse même s'ils sont installés.",
  "modeles": {
   "qwen_precis": {
    "nom": "Qwen-Image Lightning (précis)",
@@ -93,17 +93,22 @@
    "forces": "Forme TripoSG habillée par SPAR3D ; ~115 s de calage sur le processeur, rendu proche de SPAR3D."
   },
   "trellis2": {
-   "nom": "TRELLIS.2",
+   "nom": "TRELLIS.2 (forme et matières détaillées)",
    "type": "modele3d",
    "moteur": "trellis2",
    "licence": "MIT",
    "venv": "venv_trellis2",
    "vram_go": null,
+   "vram_min_go": 24,
    "temps_moyen_s": null,
    "mesures": 0,
    "disponible": false,
    "recommande": false,
-   "forces": "Pas encore installé : la compilation de ses extensions CUDA bute sur torch 2.11 sous Windows."
+   "prepare": true,
+   "detourage": "fait par l'Atelier d'après le fond uni de l'image (code du dépôt) ; en secours rembg u2net (Apache 2.0), celui de la chaîne TripoSG ; jamais RMBG-2.0 (CC BY-NC, non commercial)",
+   "source": "https://huggingface.co/microsoft/TRELLIS.2-4B",
+   "licence_lue": "2026-12-03 (fiche officielle : mit pour le code et les poids, « at least 24GB », essayé sous Linux seulement ; la chaîne officielle détoure avec RMBG-2.0, non commercial : remplacé ici par un outil libre)",
+   "forces": "Préparé pour une carte de 24 Go (accord de jonathan du 03/12, à condition d'un détourage libre) : forme fine et matières complètes. L'image est détourée par l'Atelier avant d'entrer dans le moteur. Windows reste à essayer."
   },
   "partcrafter": {
    "nom": "PartCrafter (modèle déjà en parties)",
@@ -172,7 +177,9 @@
    "mesures": 0,
    "disponible": false,
    "recommande": false,
-   "forces": "Pas encore installé : demande Python 3.11, flash-attn et bpy 4.2."
+   "forces": "Pas encore installé : demande Python 3.11, flash-attn et bpy 4.2.",
+   "vram_min_go": 8,
+   "source": "https://huggingface.co/VAST-AI/UniRig"
   },
   "ace_step": {
    "nom": "ACE-Step",
@@ -199,6 +206,62 @@
    "disponible": true,
    "recommande": true,
    "forces": "Bruitages et cris courts (jusqu'à ~10 s), découpés et normalisés."
+  },
+  "direct3d_s2": {
+   "nom": "Direct3D-S2 (forme très détaillée)",
+   "type": "modele3d",
+   "moteur": "direct3d_s2",
+   "licence": "MIT",
+   "venv": "venv_direct3d_s2",
+   "vram_go": null,
+   "vram_min_go": 24,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": false,
+   "recommande": false,
+   "prepare": true,
+   "source": "https://github.com/DreamTechAI/Direct3D-S2",
+   "licence_lue": "2026-12-03 (source indirecte : à relire sur la page officielle avant l'installation)",
+   "forces": "Préparé pour une carte de 24 Go : forme en 1024 beaucoup plus fine (doigts, mèches, pièces d'armure), sans texture, à peindre par la texture projetée de l'Atelier."
+  },
+  "step1x3d": {
+   "nom": "Step1X-3D (forme et texture)",
+   "type": "modele3d",
+   "moteur": "step1x3d",
+   "licence": "Apache 2.0",
+   "venv": "venv_step1x3d",
+   "vram_go": null,
+   "vram_min_go": 28,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": false,
+   "recommande": false,
+   "prepare": true,
+   "source": "https://huggingface.co/stepfun-ai/Step1X-3D",
+   "licence_lue": "2026-12-03 (fiche officielle : apache-2.0 ; mémoire demandée : environ 27 Go d'après une source indirecte, à mesurer)",
+   "forces": "Préparé pour une carte de 32 Go : forme puis texture, les deux étapes séparées. Trop gros pour une carte de 24 Go d'après ce qui est publié."
+  },
+  "skintokens": {
+   "nom": "SkinTokens (squelette et poids de peau)",
+   "type": "squelette",
+   "moteur": "skintokens",
+   "licence": "MIT",
+   "venv": "venv_skintokens",
+   "vram_go": null,
+   "vram_min_go": 14,
+   "temps_moyen_s": null,
+   "mesures": 0,
+   "disponible": false,
+   "recommande": false,
+   "prepare": true,
+   "source": "https://huggingface.co/VAST-AI/SkinTokens",
+   "licence_lue": "2026-12-03 (fiche officielle : mit, « at least 14 GB »)",
+   "forces": "Préparé pour une carte de 16 Go ou plus : squelette ET poids de peau pour toute forme de corps (bipèdes, oiseaux, serpents), sans gabarit."
   }
+ },
+ "interdits": {
+  "hunyuan3d": "choix de jonathan : licence communautaire Tencent, qui exclut l'Union européenne",
+  "musicgen": "choix de jonathan : poids sous licence non commerciale (CC BY-NC)",
+  "trellis": "choix de jonathan (03/12) : l'ancien TRELLIS (première version) reste écarté. TRELLIS.2 est permis depuis le 03/12, avec un détourage libre"
  }
 }

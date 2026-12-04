@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Accueil — Atelier IA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/statique/favicon.ico">
+<style>
+:root{--v:#5bb37a;--r:#d9655c;--a:#e0a940;--b:#6aa5e8}
+body{margin:0}
+.haut{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}.haut h1{flex:1;margin:0}
+.haut label{color:var(--doux);font-size:13px;display:flex;flex-direction:column;gap:3px}
+.choix{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.choix{grid-template-columns:repeat(2,1fr)}}
+.choix a{display:flex;flex-direction:column;gap:4px;background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:16px 16px 14px;
+ color:var(--texte);text-decoration:none;min-height:138px;transition:border-color .12s,transform .12s}
+.choix a:hover{border-color:var(--or);transform:translateY(-2px)}
+.choix svg{width:44px;height:44px;color:var(--or);margin-bottom:6px}
+.choix b{font-size:17px}.choix span{color:var(--doux);font-size:13.5px;line-height:1.4}
+.choix em{margin-top:auto;padding-top:8px;font-style:normal;font-size:12.5px;color:var(--or2)}
+@media (prefers-reduced-motion:reduce){.choix a{transition:none}.choix a:hover{transform:none}}
+.ligne{display:flex;align-items:center;gap:14px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px;margin-bottom:8px}
+.ligne img,.ligne .sans{width:56px;height:56px;border-radius:8px;object-fit:contain;background:#fff;flex:none}
+.ligne .sans{background:var(--creux);display:flex;align-items:center;justify-content:center;color:var(--doux)}
+.ligne .sans svg{width:28px;height:28px}
+.ligne .quoi{flex:1;min-width:0}.ligne .quoi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ligne .quoi span{color:var(--doux);font-size:13.5px}
+.vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.vignettes a{background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);overflow:hidden;color:var(--texte);text-decoration:none;font-size:13px}
+.vignettes a:hover{border-color:var(--or)}
+.vignettes img,.vignettes .sans{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}
+.vignettes .sans{background:var(--creux);display:flex;align-items:center;justify-content:center;color:var(--doux)}.vignettes .sans svg{width:42px;height:42px}
+.vignettes span{display:block;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vide{color:var(--doux);background:var(--carte);border:1px dashed var(--trait);border-radius:var(--rayon);padding:14px 16px}
+#carte{display:flex;align-items:center;gap:12px}
+#carte i{width:12px;height:12px;border-radius:50%;background:var(--v);flex:none}#carte i.occupe{background:var(--or)}#carte i.pause{background:var(--r)}
+#carte div{flex:1}
+</style></head>
+<body>
+<main class="ap">
+ <div class="haut"><h1>Que veux-tu créer ?</h1>
+  <label>Projet<select id="projet" aria-label="Projet"></select></label></div>
+ <p class="chapeau">Clique sur une case. L'Atelier te guide ensuite, une étape à la fois.</p>
+ <div class="choix" id="choix"></div>
+
+ <h2>Reprendre <small>ce qui n'est pas fini</small></h2>
+ <div id="reprendre"><div class="vide">Recherche…</div></div>
+
+ <h2>Carte graphique</h2>
+ <div class="bloc" id="carte"><i id="c-voyant"></i><div><b id="c-titre">…</b><div class="note" id="c-texte"></div></div><a class="bouton" href="/file">Voir la file d'attente</a></div>
+
+ <h2>Dernières créations</h2>
+ <div class="vignettes" id="dernieres"></div>
+ <p style="margin-top:12px"><a class="bouton" href="/galerie">Tout voir dans la Galerie</a></p>
+</main>
+<script>
+// L'accueil ne parle qu'à l'API : projets, Galerie, étapes d'un sujet, santé (catalogue : GET /api/actions).
+const $ = id => document.getElementById(id);
+const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lire = async chemin => { const r = await fetch(chemin); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
+// [clé du Studio, nom, ce que c'est, ce que l'Atelier fera]
+const CHOIX = [['personnage', 'Personnage', 'Un humain ou un humanoïde.', 'Image, modèle 3D, sons, icône, carte'],
+  ['creature', 'Créature', 'Une bête ou un monstre.', 'Image, modèle 3D, squelette, sons, icône, carte'],
+  ['objet', 'Objet ou décor', 'Une arme, un coffre, un rocher, un meuble.', 'Image, modèle 3D, icône, carte'],
+  ['icone', 'Icône', 'Un petit dessin pour l\'interface du jeu.', 'Une seule étape'],
+  ['sol', 'Texture', 'Un sol ou un mur qui se répète sans raccord.', 'Une seule étape'],
+  ['musique', 'Musique', 'Une musique d\'ambiance.', 'Une seule étape'],
+  ['bruitage', 'Bruitage', 'Un son court : pas, coup, cri.', 'Une seule étape'],
+  ['image', 'Image seule', 'Un portrait ou un dessin de recherche.', 'Une seule étape'],
+  ['modele3d', 'Modèle 3D seul', 'Un modèle 3D à partir d\'une description ou d\'une image.', 'Image, modèle 3D, finition']];
+let projet = '';
+const memoire = { lire(k, d) { try { return JSON.parse(localStorage.getItem('studio.' + k)) ?? d; } catch { return d; } },
+                  ecrire(k, v) { try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch {} } };
+const versStudio = extra => '/studio?projet=' + encodeURIComponent(projet) + '&' + extra;
+function dessinerChoix() {
+  $('choix').innerHTML = CHOIX.map(([k, nom, quoi, fait]) => `<a href="${versStudio('quoi=' + k)}">${ICONES[k]}<b>${nom}</b><span>${quoi}</span><em>${fait}</em></a>`).join('');
+}
+const SANS = {audio: 'bruitage', musique: 'musique', jeu: 'modele3d', '3d': 'modele3d', 'tout-en-un': 'creature'};
+function image(x) { return x.vignette ? `<img src="${echap(x.vignette)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=sans>'+ICONES.image+'</div>'">` : `<div class="sans">${ICONES[SANS[x.type]] || ICONES.image}</div>`; }
+async function dessinerGalerie() {
+  let tous = [];
+  try { tous = (await lire('/api/galerie?projet=' + encodeURIComponent(projet))).filter(x => x.type !== 'jeu'); } catch (e) {}
+  const derniers = tous.slice(0, 12);
+  $('dernieres').innerHTML = derniers.length ? derniers.map(x => `<a href="${versStudio('voir=' + encodeURIComponent(x.cle))}" title="${echap(x.titre)}">${image(x)}<span>${echap(x.titre)}</span></a>`).join('')
+    : '<div class="vide" style="grid-column:1/-1">Rien pour l\'instant. Choisis une case en haut pour faire ta première création.</div>';
+  // À reprendre : les sujets complets (image, 3D, sons…) dont une étape reste à faire.
+  const sujets = tous.filter(x => x.type === 'tout-en-un').slice(0, 8), lignes = [];
+  for (const x of sujets) {
+    try { const e = await lire(`/api/tout_en_un/etapes?projet=${encodeURIComponent(projet)}&sujet=${encodeURIComponent(x.cle.slice(3))}`);
+      if (e.suivante) lignes.push(`<div class="ligne">${image(x)}<div class="quoi"><b>${echap(e.titre || x.titre)}</b><span>Étape suivante : ${echap((e.etapes.find(y => y.etape === e.suivante) || {}).nom || e.suivante)}</span></div><a class="bouton or" href="${versStudio('voir=' + encodeURIComponent(x.cle))}">Continuer</a></div>`);
+    } catch (e) {}
+  }
+  $('reprendre').innerHTML = lignes.join('') || '<div class="vide">Rien à reprendre : toutes tes créations sont allées au bout.</div>';
+}
+async function dessinerCarte() {
+  try { const s = await lire('/api/sante'), sur = s.sur_la_carte, n = s.en_attente || 0;
+    $('c-voyant').className = s.pause ? 'pause' : sur ? 'occupe' : '';
+    $('c-titre').textContent = s.pause ? 'File en pause' : sur ? 'Occupée par une génération' : 'Libre';
+    $('c-texte').textContent = (s.pause ? 'Rien ne démarre tant que la file est en pause. ' : '') + (n ? `${n} demande${n > 1 ? 's' : ''} en attente. ` : 'Rien n\'attend. ') + 'Une seule génération tourne à la fois : les autres attendent leur tour.';
+  } catch (e) { $('c-voyant').className = 'pause'; $('c-titre').textContent = 'L\'Atelier ne répond pas'; $('c-texte').textContent = 'Nouvel essai dans quelques secondes.'; }
+}
+async function demarrer() {
+  const liste = await lire('/api/projets');
+  const voulu = new URLSearchParams(location.search).get('projet') || memoire.lire('projet', '');
+  projet = liste.some(p => p.id === voulu) ? voulu : liste[0].id;
+  $('projet').innerHTML = liste.map(p => `<option value="${echap(p.id)}"${p.id === projet ? ' selected' : ''}>${echap(p.nom)}</option>`).join('');
+  $('projet').onchange = () => { projet = $('projet').value; memoire.ecrire('projet', projet); dessinerChoix(); dessinerGalerie(); };
+  dessinerChoix(); dessinerGalerie(); dessinerCarte();
+  setInterval(() => { if (!document.hidden) dessinerCarte(); }, 5000);
+}
+demarrer();
+</script></body></html>

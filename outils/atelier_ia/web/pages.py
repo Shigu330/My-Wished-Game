@@ -21,12 +21,26 @@ STATIQUE = C["statique"]
 
 BANDEAU_SIMULATION = ("<div style='position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#a02020;color:#fff;"
                       "font:600 13px Segoe UI,sans-serif;text-align:center;padding:4px'>MODE SIMULATION : aucun modèle "
-                      "d'IA ne tourne, les résultats sont des faux marqués « SIMULATION ».</div>")
+                      "d'IA ne tourne, les résultats sont des faux marqués « SIMULATION ».</div><style>#am{bottom:26px}</style>")
+
+
+def _menu():
+    with open(os.path.join(STATIQUE, "menu.html"), encoding="utf-8") as f:
+        return f.read()
 
 
 def _page(nom):
+    """Une page de l'Atelier, habillée comme les autres (jonathan, 04/12 : « une interface complète », pas une page
+    posée à côté de l'ancien site) : le même menu à gauche et les mêmes couleurs partout. Le menu est écrit dans la
+    page par le serveur : il est là même si un script de la page échoue."""
     with open(os.path.join(STATIQUE, nom), encoding="utf-8") as f:
         page = f.read()
+    # Page montrée dans un cadre (l'ancienne interface en montre deux) : sans le menu, qui y serait en double.
+    page = page.replace("</head>", '<link rel="stylesheet" href="/statique/commun.css"><script>if(top!==self)'
+                        "document.documentElement.classList.add('cadre')</script></head>", 1)
+    # Le script commun suit le menu : les icônes (ICONES) sont prêtes avant le script de la page.
+    debut = _menu() + '<script src="/statique/commun.js"></script>'
+    page = re.sub(r"<body[^>]*>", lambda m: m.group(0) + debut, page, count=1)
     return page.replace("</body>", BANDEAU_SIMULATION + "</body>") if simulation.active() else page
 
 
@@ -47,7 +61,32 @@ async def _corps(req: Request):
     return d
 
 
-# ------------------------------------------------------------------ Galerie
+# ------------------------------------------------------------------ pages de l'interface
+@routeur.get("/accueil", response_class=HTMLResponse)
+def page_accueil():
+    """L'accueil : ce qu'on peut créer (grandes icônes), ce qui est à reprendre, les dernières créations."""
+    return _page("accueil.html")
+
+
+@routeur.get("/file", response_class=HTMLResponse)
+def page_file():
+    """La file d'attente et la carte graphique : ce qui tourne, ce qui attend, ce qui vient de finir."""
+    return _page("file.html")
+
+
+@routeur.get("/aide", response_class=HTMLResponse)
+def page_aide():
+    """Le mode d'emploi : créer pas à pas, la Galerie, la file, installer l'Atelier sur un autre PC."""
+    return _page("aide.html")
+
+
+@routeur.get("/studio", response_class=HTMLResponse)
+def page_studio():
+    """Le Studio (jonathan, 03/12) : réglages à gauche, aperçu au centre, file et historique à droite. La page ne
+    parle qu'à l'API : tout ce qu'elle fait, un script ou une session Claude peut le faire (GET /api/actions)."""
+    return _page("studio.html")
+
+
 @routeur.get("/sujets", response_class=HTMLResponse)
 def page_sujets():
     """« Travailler le sujet » sans passer par la Galerie (jonathan, 02/12) : liste des sujets, recherche, projet."""
@@ -344,6 +383,17 @@ def _dans_depot(f, extensions):
             or not os.path.isfile(c):
         raise HTTPException(status_code=404, detail="fichier introuvable dans le dépôt du jeu")
     return c
+
+
+@routeur.get("/externe/{rang}/{chemin:path}")
+def fichier_externe(rang: str, chemin: str):
+    """Un modèle 3D du jeu, servi depuis son dossier d'origine (réglage « dossiers du jeu ») : lecture seule, et
+    seulement un modèle à l'intérieur d'un dossier réglé."""
+    from noyau import dossiers_jeu
+    c = dossiers_jeu.chemin(rang, chemin)
+    if not c:
+        raise HTTPException(status_code=404, detail="modèle introuvable dans les dossiers du jeu")
+    return FileResponse(c, media_type=dossiers_jeu.TYPES_MIME.get(os.path.splitext(c)[1].lower(), "application/octet-stream"))
 
 
 @routeur.get("/depot/{chemin:path}")

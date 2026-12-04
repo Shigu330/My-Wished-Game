@@ -267,7 +267,16 @@ def _forme(moteur, ref, d):
         script = os.path.join(C["local"], "lancer_trellis2.py")
         if not os.path.exists(script):
             raise RuntimeError("TRELLIS.2 n'est pas encore installé.")
-        out = lancer([python_venv("venv_trellis2"), script, ref, final], 3600)
+        # Accord de jonathan (03/12) : TRELLIS.2 seulement avec un détourage libre. L'image est donc détourée ICI,
+        # d'après son fond uni, et le script du moteur reçoit une image déjà transparente : il ne doit jamais
+        # charger RMBG-2.0 (licence non commerciale).
+        import numpy as np
+        with Image.open(ref) as im:
+            taille = im.size
+        rgb, alpha = detourage_sur_fond(ref, taille)
+        detouree = os.path.join(d, "reference_detouree.png")
+        Image.fromarray((np.dstack([rgb, alpha]) * 255).astype(np.uint8), "RGBA").save(detouree)
+        out = lancer([python_venv("venv_trellis2"), script, detouree, final, "--deja-detouree"], 3600)
         nom = "TRELLIS.2"
     else:
         raise ValueError(f"moteur 3D inconnu : {moteur}")
@@ -665,7 +674,34 @@ def miniature(glb, dossier, lacet=None):
     return sortie
 
 
-def finir(glb, categorie="creature", etage="", options=(), lacet=None):
+TEXTURES_PX = (512, 1024, 2048, 4096)
+TRIANGLES = (500, 200000)  # bornes du réglage « polygones visés »
+
+
+def reglages_finition(d):
+    """Réglages de finition d'une demande ou d'un plan, vérifiés : {"triangles": N, "texture": N} (clés absentes =
+    le budget et la taille de la catégorie, comme avant). Un réglage hors bornes est refusé avec la raison."""
+    out = {}
+    if d.get("triangles") not in (None, "", 0, "0", "auto"):
+        try:
+            n = int(float(d["triangles"]))
+        except (TypeError, ValueError):
+            raise ValueError(f"triangles doit être un nombre (reçu : {d['triangles']!r})")
+        if not TRIANGLES[0] <= n <= TRIANGLES[1]:
+            raise ValueError(f"triangles doit être entre {TRIANGLES[0]} et {TRIANGLES[1]} (reçu : {n})")
+        out["triangles"] = n
+    if d.get("texture") not in (None, "", 0, "0", "auto"):
+        try:
+            n = int(float(d["texture"]))
+        except (TypeError, ValueError):
+            raise ValueError(f"texture doit être un nombre de pixels (reçu : {d['texture']!r})")
+        if n not in TEXTURES_PX:
+            raise ValueError(f"texture : {', '.join(map(str, TEXTURES_PX))} pixels (reçu : {n})")
+        out["texture"] = n
+    return out
+
+
+def finir(glb, categorie="creature", etage="", options=(), lacet=None, triangles=None, texture=None):
     """« Finition jeu » (Blender, processeur) : réduction au budget, normales cuites, délighting, harmonisation,
     texture à la bonne taille, LOD à côté. Rend (glb_jeu, rapport) ; le modèle d'origine reste à côté.
     `lacet` (voir lacet_connu) : pour un modèle SANS squelette, il dit où est la tête, dont les détails sont gardés
@@ -677,11 +713,13 @@ def finir(glb, categorie="creature", etage="", options=(), lacet=None):
     _effacer(sortie, rapport, *voisins)
     with file.processeur():
         if simulation.active():
-            simulation.finir(glb, sortie, rapport, categorie)
+            simulation.finir(glb, sortie, rapport, categorie, triangles, texture)
         else:
             out = blender(os.path.join(ICI, "finition", "finition_jeu.py"), glb, sortie, rapport, categorie,
                           *(["--etage", etage] if str(etage).isdigit() else []),
-                          *(["--lacet", lacet] if lacet is not None else []), *options)
+                          *(["--lacet", lacet] if lacet is not None else []),
+                          *(["--triangles", int(triangles)] if triangles else []),
+                          *(["--texture", int(texture)] if texture else []), *options)
             if "FINITION OK" not in out or not os.path.exists(sortie):
                 _effacer(sortie, rapport, *voisins)
                 erreurs = [l.split("ERREUR FINITION :", 1)[1].strip() for l in out.splitlines() if "ERREUR FINITION :" in l]
@@ -824,7 +862,7 @@ def faire_modele3d(t, p, progression=None):
 
         def finition():
             lacet = None if avec_rig else lacet_connu(final, image_sens)[0]
-            return finir(final, categorie_finition(q), q.get("etage", ""), lacet=lacet)[0]
+            return finir(final, categorie_finition(q), q.get("etage", ""), lacet=lacet, **reglages_finition(q))[0]
         final = file.etape(t, "finition", finition)
         nom += " + finition jeu"
     annoncer("miniatures et Galerie")

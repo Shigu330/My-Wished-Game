@@ -312,7 +312,7 @@ def miniature(glb, dossier, lacet=None):
         img.save(os.path.join(dossier, f"{vue}.png"))
 
 
-def finir(glb, sortie, rapport, categorie):
+def finir(glb, sortie, rapport, categorie, triangles=None, texture=None):
     """Fausse finition jeu : copie le modèle et écrit un rapport au format de finition_jeu.py."""
     from . import controle
     _attendre()
@@ -322,7 +322,9 @@ def finir(glb, sortie, rapport, categorie):
                "decor": (2000, 6000), "objet": (1000, 3000)}
     perf = {"triangles": m.get("triangles", 0), "sommets": m.get("sommets", 0), "materiaux": m.get("materiaux", 1),
             "textures": [], "os": m.get("os", 0), "memoire_mo": 0.1,
-            "budget_triangles": list(budgets.get(categorie, budgets["creature"])), "categorie": categorie,
+            "budget_triangles": [int(triangles), int(int(triangles) * 1.25)] if triangles
+            else list(budgets.get(categorie, budgets["creature"])), "categorie": categorie,
+            **({"texture_px": int(texture)} if texture else {}),
             "badge": "vert"}
     from .stockage import ecrire_json
     ecrire_json(rapport, {"avant": perf, "apres": perf, "etapes": ["simulation"], "secondes": 0.0})

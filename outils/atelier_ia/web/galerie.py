@@ -22,7 +22,7 @@ from urllib.parse import quote, unquote
 
 from PIL import Image
 
-from noyau import file, projets, registre, simulation, vision
+from noyau import dossiers_jeu, file, projets, registre, simulation, vision
 from noyau.config import C
 from noyau.outils import SANS_FENETRE, dans, horodate, lire_json
 from noyau.stockage import ecrire_json, modifier_json
@@ -59,7 +59,7 @@ def url(chemin):
     for racine, pre in RACINES:  # JEU est dans NUIT : il passe avant
         if os.path.normcase(c).startswith(os.path.normcase(os.path.abspath(racine)) + os.sep):
             return pre + quote(os.path.relpath(c, racine).replace("\\", "/"))
-    return ""
+    return dossiers_jeu.url(c)  # modèle du jeu, montré là où il est (lecture seule)
 
 
 def chemin_de(u):
@@ -69,6 +69,9 @@ def chemin_de(u):
         if u and u.startswith(pre):
             c = os.path.abspath(os.path.join(racine, unquote(u[len(pre):]).replace("/", os.sep)))
             return c if dans(c, racine) else ""
+    if u and u.startswith("/externe/"):
+        rang, _, rel = u[len("/externe/"):].partition("/")
+        return dossiers_jeu.chemin(rang, unquote(rel))
     return ""
 
 
@@ -263,7 +266,9 @@ def ranger(projet=None, avant=None, essai=False, remettre=False):
     else:
         if avant is None:
             raise ValueError("Il manque la date : --avant \"2026-12-02 05:00\" (tout ce qui est fait avant est rangé).")
-        touches = [e for e in elems if not e["rangee"] and (e["date_s"] is None or e["date_s"] < avant)]
+        # Les modèles du jeu ne se rangent pas : ce ne sont pas des résultats de l'Atelier.
+        touches = [e for e in elems if not e["rangee"] and not e.get("lecture_seule")
+                   and (e["date_s"] is None or e["date_s"] < avant)]
         date = horodate()
         fiches = {e["cle"]: {"date": date, "avant": avant, "vu": e["date_s"], "statut": e["statut"], "note": e["note"],
                              "titre": e["titre"], "type": e["type"]} for e in touches}
@@ -280,6 +285,7 @@ def ranger(projet=None, avant=None, essai=False, remettre=False):
     for e in touches:
         par_type[e["type"]] = par_type.get(e["type"], 0) + 1
     oublier_cache()
+    elems = [e for e in elems if not e.get("lecture_seule")]  # les modèles du jeu ne comptent pas : ils ne se rangent pas
     visibles = sum(1 for e in elems if not e["rangee"])
     return {"essai": bool(essai), "remettre": bool(remettre), "projet": p["id"],
             "avant": time.strftime("%d/%m/%Y %H:%M", time.localtime(avant)) if avant is not None else "",
@@ -331,7 +337,8 @@ def nouveaux_ailleurs(projet=None):
     for p in projets.lister():
         if p["id"] == ici:
             continue
-        n = sum(1 for e in elements(p["id"]) if not e.get("rangee") and e.get("statut") == "à juger")
+        n = sum(1 for e in elements(p["id"]) if not e.get("rangee") and e.get("statut") == "à juger"
+                and not e.get("lecture_seule"))  # un modèle du jeu n'est pas une nouveauté à juger
         if n:
             out.append({"projet": p["id"], "nom": p.get("nom", p["id"]), "nouveaux": n})
     return out
@@ -365,7 +372,7 @@ def _elements(p):
 
     def ajouter(cle, type_, titre, etage, outil, vignette, glb="", actuel="", reference="", anime=False, audio="",
                 extra="", prompt="", graine="", modele="", chaine="", version_de="", page="", icone="",
-                archive=None, sans_modele="", essais="", date_s=None, refait=False):
+                archive=None, sans_modele="", essais="", date_s=None, refait=False, faites=None):
         v = valid.get(cle) or {}
         if date_s is None:  # date du plus récent de ses fichiers
             date_s = _date_fichiers([chemin_de(glb), vignette, chemin_de(audio), chemin_de(reference),
@@ -390,6 +397,7 @@ def _elements(p):
                     "prompt": prompt, "graine": graine, "modele": modele, "chaine": chaine, "version_de": version_de,
                     "page": page, "icone": icone, "perf": perf.get(chemin_de(glb)) if glb else None,
                     "archive": archive, "sans_modele": sans_modele, "essais": essais,
+                    "faites": faites,  # sujet complet : ses étapes faites (le Studio les montre en haut de l'aperçu)
                     "vision": vus.get(cle) if type_ != "audio" else None,
                     "vision_resume": vision.resume(vus.get(cle)) if type_ != "audio" else "",
                     "hauteur": cat.get(cle.split(":", 1)[-1], {}).get("hauteur") if cle.startswith("3d:") else None})
@@ -431,7 +439,8 @@ def _elements(p):
                     **modele_ou_image(os.path.join(d, "reference.png")), essais=boucle.resume_sujet(et),
                     prompt=et.get("prompt", {}).get("prompt", ""), modele=registre.tous().get(e.get("chaine", ""), {}).get("nom", ""),
                     chaine=e.get("chaine", ""), page=f"/tout_en_un/{k}?projet={p['id']}",
-                    icone=url(et.get("icone", {}).get("icone", "")), date_s=date_s, refait=refait)
+                    icone=url(et.get("icone", {}).get("icone", "")), date_s=date_s, refait=refait,
+                    faites=[k for k, v in et.items() if v and not (isinstance(v, dict) and v.get("perime"))])
             continue
         if k.startswith("atelier_") or e.get("projet"):
             d = os.path.join(res, "modeles", k)
@@ -511,6 +520,15 @@ def _elements(p):
                 extra=v.get("type", "") + " — " + str(v.get("infos", ""))[:120], prompt=v.get("description", ""))
     # Les plus récents d'abord (à date égale ou sans date : l'ordre de lecture, les sans date à la fin).
     out.sort(key=lambda e: -(e["date_s"] or 0))
+    # Les modèles 3D du jeu (type « jeu »), après tout ce que l'Atelier a produit : montrés là où ils sont, sans
+    # copie, en lecture seule. Seulement pour le projet du jeu (celui qui lit aussi la file de nuit).
+    if nuit_ok:
+        for m in dossiers_jeu.modeles():
+            partie = m["rel"].rsplit("/", 1)[0] if "/" in m["rel"] else ""
+            ajouter(f"jeu:{m['rang']}/{m['rel']}", "jeu", os.path.splitext(os.path.basename(m["rel"]))[0], "",
+                    "jeu : " + (partie or "racine"), dossiers_jeu.miniature(m["rel"]), glb=f"/externe/{m['rang']}/" + quote(m["rel"]),
+                    date_s=m["date_s"])
+            out[-1].update(lecture_seule=True, chemin=m["chemin"], octets=m["octets"], dossier_jeu=partie)
     par_base = {}
     for e in out:
         if e["version_de"] and not e["archive"]:  # une version rangée aux archives n'a plus de modèle à comparer
@@ -521,10 +539,13 @@ def _elements(p):
     for e in out:
         e["versions"] = par_base.get(e["cle"], [])
         e["actuel_nom"] = noms_jeu.get(e["actuel"], "")
-    tous = sorted({chemin_de(e["glb"]) for e in out if e["glb"]} | {chemin_de(e["actuel"]) for e in out if e["actuel"]})
+    # Les modèles du jeu ne passent pas par Blender ici (boîtes, sens, mesures) : ils sont des centaines, et la
+    # Galerie ne fait que les montrer.
+    faits = [e for e in out if not e.get("lecture_seule")]
+    tous = sorted({chemin_de(e["glb"]) for e in faits if e["glb"]} | {chemin_de(e["actuel"]) for e in faits if e["actuel"]})
     calculer_boites(tous)
     calculer_orientations(tous)
-    calculer_perf([[chemin_de(e["glb"]), categorie_perf(e)] for e in out if e["glb"]])
+    calculer_perf([[chemin_de(e["glb"]), categorie_perf(e)] for e in faits if e["glb"]])
     return out
 
 
@@ -549,7 +570,8 @@ def vignette(f):
 
 def vignette_ou_raison(f):
     """(chemin de la miniature, None) ou (None, pourquoi il n'y en a pas)."""
-    if not f or not dans(f, NUIT, PROJETS):  # confiné AVANT de toucher au disque
+    # confiné AVANT de toucher au disque : les dossiers de l'Atelier, et ceux des miniatures des modèles du jeu
+    if not f or not dans(f, NUIT, PROJETS, *dossiers_jeu.miniatures()) or not f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
         return None, "fichier hors des dossiers de l'Atelier"
     if not os.path.exists(f):
         return None, "fichier absent : " + os.path.basename(f)
@@ -603,6 +625,8 @@ def relancer(projet, cle, prompt, origine="page"):
     if ":" not in str(cle) or not str(prompt or "").strip():
         raise ValueError("il faut la clé de l'élément (genre:nom) et un prompt")
     genre, nom = cle.split(":", 1)
+    if genre == "jeu":
+        raise ValueError("modèle du jeu : la Galerie le montre en lecture seule, il ne se refait pas d'ici")
     g = random.randint(0, 2**31 - 1)
     if genre == "3d" and lire_json(p["catalogue_3d"], {}).get(nom, {}).get("tout_en_un"):
         # Sujet Tout-en-un : on refait son image (et la 3D, le squelette, la finition) avec le nouveau prompt.

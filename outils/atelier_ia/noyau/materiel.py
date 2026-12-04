@@ -82,6 +82,18 @@ def profil():
     return "grande" if v >= 20 else "moyenne" if v >= 11 else "petite"
 
 
+# Ce que chaque profil règle (lu par les programmes lancés, et montré par GET /api/materiel). Une carte plus
+# puissante n'a rien à régler à la main : le profil suit la mémoire lue sur la carte au démarrage.
+PROFILS = {
+    "petite": {"carte": "moins de 11 Go", "images": "gros modèles déchargés vers la mémoire vive (plus lent)",
+               "moteurs": "ceux qui demandent plus que la carte sont grisés et refusés"},
+    "moyenne": {"carte": "11 à 20 Go (réglage actuel, 12 Go)", "images": "gros modèles déchargés vers la mémoire vive",
+                "moteurs": "à partir de 16 Go : SkinTokens (squelette et poids de peau pour toute forme de corps)"},
+    "grande": {"carte": "20 Go et plus (par exemple 24 Go)", "images": "modèles d'image entièrement sur la carte (plus rapide)",
+               "moteurs": "à 24 Go : Direct3D-S2 (forme en 1024) ; à 32 Go : Step1X-3D"},
+}
+
+
 def etapes_processeur():
     """Nombre d'étapes Blender menées de front : 1 avec 32 Go (les modèles d'image prennent déjà ~22 Go de mémoire
     vive), 2 à partir de 48 Go, 3 à partir de 96 Go."""

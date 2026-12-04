@@ -45,7 +45,10 @@ def ecrire_config(dossier, port, **plus):
          "verrou_atelier": "${local}\\outil_images\\generation_en_cours.lock",
          "verrou_nuit": "${base}\\generation_en_cours.lock", "projet_defaut": "pacte_de_cendre", "simulation": True,
          # Le contrôle par vision local attend 20 s de file calme sur le PC (P-119) ; les essais n'attendent pas.
-         "vision_file_vide_s": 0}
+         "vision_file_vide_s": 0,
+         # Les modèles 3D du jeu dans la Galerie (noyau/dossiers_jeu.py) : aucun dossier au départ pendant les
+         # essais, sinon les vrais modèles du dépôt se mêlent aux résultats que les tests comptent.
+         "dossiers_jeu": []}
     c.update(plus)
     f = os.path.join(dossier, "config.json")
     with open(f, "w", encoding="utf-8") as fic:

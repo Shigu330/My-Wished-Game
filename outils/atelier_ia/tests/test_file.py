@@ -24,7 +24,7 @@ def refus(atelier, corps, chemin="/api/demandes"):
     ({"type": "image", "projet": "../../etc", "params": {"description": "x"}}, "projet inconnu"),
     ({"type": "image", "modele": "spar3d", "categorie": "creature", "params": {"description": "x"}}, "modele3d"),
     ({"type": "image", "modele": "inconnu", "categorie": "creature", "params": {"description": "x"}}, "inconnu"),
-    ({"type": "modele3d", "modele": "trellis2", "categorie": "creature", "params": {"description": "x"}}, "pas disponible"),
+    ({"type": "modele3d", "modele": "trellis2", "categorie": "creature", "params": {"description": "x"}}, "préparé pour une carte de 24 Go"),  # trellis2 : préparé depuis le 03/12 (avant : « pas disponible »)
     ({"type": "image", "categorie": "creature", "params": {"description": "x", "nombre": "beaucoup"}}, "nombre"),
     ({"type": "image", "categorie": "creature", "params": {"description": "x", "nombre": 500}}, "entre 1 et 4"),
     ({"type": "image", "categorie": "licorne", "params": {"description": "x"}}, "catégorie inconnue"),
