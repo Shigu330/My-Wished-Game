@@ -252,9 +252,7 @@
 		"mere_racine": "Mère-Racine : décision à part de jonathan (P-174)"
 	},
 	"ecarts_a_corriger": {
-		"_doc": "Écarts trouvés par le test et pas encore corrigés, avec leur point du plan. Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu (il faut alors l'enlever de la liste).",
-		"martinet_noir_legendaire": "P-200 : 0,68 m pour un martinet en jeu à 0,32 m (2,1 fois) ; 1,5 fois donne 0,48 m",
-		"anguille_electrique_legendaire": "P-200 : 0,75 m pour une anguille en jeu à 0,35 m (2,1 fois) ; 1,5 fois donne 0,53 m"
+		"_doc": "Écarts trouvés par le test et pas encore corrigés, avec leur point du plan. Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu (il faut alors l'enlever de la liste)."
 	},
 	"textures": {
 		"_doc": "Échelle des textures (bible de style, section 5b ; plan studio, étape é11) : une pierre de 20 cm fait 20 cm partout. « repetition » : côté d'une répétition de la texture, en mètres. Le sol prend les matières fines, les chemins les moyennes, les parois les roches (avec une seconde échelle mêlée). Pour le grain des modèles (modeles.json › grain), chaque image a sa classe ci-dessous. Test : tests/test_echelle_textures.gd.",
@@ -302,31 +300,8 @@
 			]
 		},
 		"ecarts_a_corriger": {
-			"_doc": "Écarts trouvés par le test et pas encore corrigés (P-200). Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu.",
-			"sol": "P-200 : sol à 2,4 m (shaders/sol.gdshader › echelle_grain), règle 2 m",
-			"chemin": "P-200 : chemins à 2,5 m (sol.gdshader, texture « terre »), règle 3 m",
-			"paroi_seconde": "P-200 : aucune paroi n'a encore la seconde échelle de 1,5 m",
-			"paroi:etage_2": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"paroi:etage_3": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"paroi:etage_4": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"paroi:etage_5": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"paroi:etage_6": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"paroi:etage_7": "P-200 : grain de paroi à 8 m, règle 6 m",
-			"modele:dalles:mur": "P-200 : paves_uses.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:maison_pierre:mur": "P-200 : moellons.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:maison_pierre:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:auberge:toit": "P-200 : tuiles.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:forge:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:forge:toit": "P-200 : tuiles_variante.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:puits:mur": "P-200 : moellons.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:puits:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:etal:toit": "P-200 : tuiles_variante.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:tour_cloche:mur": "P-200 : pierre_claire.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:tour_cloche:toit": "P-200 : ardoise.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:escalier_pierre:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:tuyau_empire:mur": "P-200 : metal_rivete.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:mur_galerie:mur": "P-200 : mur_galerie.jpg à 2 m (une seule taille par modèle), règle 3 m",
-			"modele:pilier:mur": "P-200 : pierre_taille.jpg à 2 m (une seule taille par modèle), règle 3 m"
+			"_doc": "Écarts trouvés par le test et pas encore corrigés (P-200, puis P-202). Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu.",
+			"paroi_seconde": "P-202 : aucune paroi n'a encore la seconde échelle de 1,5 m (il faut un shader de paroi : les deux couches du matériau servent déjà)"
 		}
 	}
 }

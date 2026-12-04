@@ -35,8 +35,10 @@ instance uniform float trou_rayon : hint_range(0.0, 1.0) = 0.26;
 uniform sampler2D grain_mur : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D grain_toit : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float force_grain : hint_range(0.0, 1.0) = 0.45;
-// Côté d'une répétition de la texture, en mètres.
+// Côté d'une répétition de la texture, en mètres : murs et toits à part, chacun selon sa matière (fines 2 m,
+// moyennes 3 m : bible de style 5b, donnees/echelle.json › textures).
 uniform float taille_grain = 2.0;
+uniform float taille_grain_toit = 2.0;
 uniform float seuil_toit : hint_range(0.0, 1.0) = 0.45;
 varying vec3 pos_grain;
 varying vec3 norm_grain;
@@ -74,8 +76,7 @@ void fragment() {
 	vec3 c = couleur.rgb * tex.rgb * COLOR.rgb;
 #ifdef GRAIN
 	vec3 n_g = normalize(norm_grain);
-	vec3 p_g = pos_grain / taille_grain;
-	float g = n_g.y > seuil_toit ? lum_grain(grain_toit, p_g, n_g) : lum_grain(grain_mur, p_g, n_g);
+	float g = n_g.y > seuil_toit ? lum_grain(grain_toit, pos_grain / taille_grain_toit, n_g) : lum_grain(grain_mur, pos_grain / taille_grain, n_g);
 	c *= mix(1.0, g * 2.0, force_grain);
 #endif
 	float l =dot(c, vec3(0.299, 0.587, 0.114));
