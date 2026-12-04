@@ -33,17 +33,95 @@ static var _materiaux := {}
 
 ## Fichiers demandés en arrière-plan par prechauffer().
 static var _en_attente := {}
+## Noms du catalogue demandés à instancier() depuis le début (outil M-2 : tests/outil_modeles_etages.gd).
+static var _demandes := {}
 
 
-## Lit tous les modèles du catalogue en arrière-plan (au menu, au début d'un étage),
+## Mémoire par étage (M-2, SUIVI P-224) : les modèles qui ne sont QUE le décor d'autres étages
+## (donnees/modeles_etages.json, relevé par tests/outil_modeles_etages.gd). Un modèle qui peut paraître en combat
+## (animal, modèle d'un combattant, forme légendaire) n'y est jamais : un combat peut montrer n'importe quelle bête.
+## Vide pour un étage sans liste (étage d'un mod) : tout se préchauffe et rien n'est retiré, comme avant.
+static func hors_etage(id_etage: String) -> Dictionary:
+	var listes := Donnees.table("modeles_etages", "etages")
+	if not listes.has(id_etage):
+		return {}
+	var miens := {}
+	for n in listes[id_etage]:
+		miens[str(n)] = true
+	var combat := noms_combat()
+	var r := {}
+	for e in listes:
+		for n in listes[e]:
+			if not miens.has(str(n)) and not combat.has(str(n)):
+				r[str(n)] = true
+	return r
+
+
+## Les modèles qu'un combat peut montrer : animaux, leurs formes légendaires, modèles des combattants.
+static func noms_combat() -> Dictionary:
+	var r := {}
+	for a in Donnees.table("animaux", "animaux"):
+		r[str(a)] = true
+		r[str(a) + "_legendaire"] = true
+	for c in Donnees.table("combattants", "combattants").values():
+		if c is Dictionary and str(c.get("modele", "")) != "":
+			r[str(c.modele)] = true
+	return r
+
+
+## Les noms du catalogue à préchauffer pour cet étage (tout le catalogue si id_etage est vide).
+static func noms_a_prechauffer(id_etage := "") -> Array:
+	var hors := hors_etage(id_etage) if id_etage != "" else {}
+	return Donnees.table("modeles", "modeles").keys().map(func(n): return str(n)).filter(func(n): return not hors.has(n))
+
+
+## Fichiers d'un modèle du catalogue, paliers de détail compris.
+static func _fichiers_complets(nom: String) -> Array:
+	var e := entree(nom)
+	var r: Array = _fichiers(e).map(func(f): return str(f))
+	for p in e.get("paliers", []):
+		if p is Array and p.size() > 1:
+			r.append(str(p[1]))
+	return r
+
+
+## Retire du cache le décor des autres étages (au début d'un étage) : il ne reste en mémoire que ce que cet étage
+## peut montrer. Un fichier partagé avec un modèle gardé reste. Ce qui est retiré se relit à la demande s'il sert.
+static func vider_hors_etage(id_etage: String) -> int:
+	var hors := hors_etage(id_etage)
+	if hors.is_empty():
+		return 0
+	var gardes := {}
+	for n in Donnees.table("modeles", "modeles"):
+		if not hors.has(str(n)):
+			for f in _fichiers_complets(str(n)):
+				gardes[f] = true
+	var retires := 0
+	for n in hors:
+		for f in _fichiers_complets(n):
+			if not gardes.has(f) and _cache.has(f):
+				_cache.erase(f)
+				retires += 1
+			elif not gardes.has(f) and _en_attente.has(f):
+				# Lancé au menu (tout le catalogue) : on le récupère pour clore la demande, puis on ne le garde pas.
+				_en_attente.erase(f)
+				ResourceLoader.load_threaded_get(f)
+				retires += 1
+	for cle in _maillages.keys():
+		if hors.has(str(cle).get_slice("|", 0)):
+			_maillages.erase(cle)
+	return retires
+
+
+## Lit en arrière-plan les modèles du catalogue (au menu : tous ; au début d'un étage : ceux de noms_a_prechauffer),
 ## pour que les tronçons se construisent ensuite sans aller chercher sur le disque.
-static func prechauffer() -> void:
+static func prechauffer(id_etage := "") -> void:
 	# Sans affichage (--headless : tests, outils), le rendu factice n'accepte pas qu'un autre fil crée des maillages
 	# (P-221 : « Attempting to initialize the wrong RID », parfois un plantage, seulement avec les vrais modèles,
 	# donc sur le PC). On n'y précharge pas : les modèles se lisent alors à la demande, comme avant le préchargement.
 	if DisplayServer.get_name() == "headless":
 		return
-	for nom in Donnees.table("modeles", "modeles"):
+	for nom in noms_a_prechauffer(id_etage):
 		for f in _fichiers(entree(str(nom))):
 			var chemin := str(f)
 			if _cache.has(chemin) or _en_attente.has(chemin) or not ResourceLoader.exists(chemin):
@@ -146,6 +224,7 @@ static func _distances_paliers(niveaux: Array, paliers: Array, taille: float) ->
 ## « reglages » remplace des champs du catalogue (hauteur, gris, teinte, estompable…).
 ## Rend null si le catalogue ou le fichier manque.
 static func instancier(nom: String, variante := 0, reglages := {}) -> Node3D:
+	_demandes[nom] = true
 	var e := entree(nom).duplicate()
 	e.merge(reglages, true)
 	var fichiers := _fichiers(e).filter(func(f): return _present(str(f)))

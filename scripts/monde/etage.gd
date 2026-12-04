@@ -52,12 +52,14 @@ func _ready() -> void:
 	_creer_controles()
 	_creer_ambiance()
 	add_child(BoiteDialogue.new())
-	Modeles.prechauffer()
+	# M-2 (P-224) : le décor des autres étages quitte la mémoire ; seul celui de cet étage se préchauffe.
+	var retires := Modeles.vider_hors_etage(id_etage)
+	Modeles.prechauffer(id_etage)
 	Personnages.prechauffer()
 	var t0 := Time.get_ticks_usec()
 	Modeles.terminer()
 	Personnages.terminer()
-	Journal.info("Mesure : modèles prêts en %.0f ms au début de l'étage." % ((Time.get_ticks_usec() - t0) / 1000.0))
+	Journal.info("Mesure : modèles prêts en %.0f ms au début de l'étage (%d à préchauffer, %d fichiers retirés du cache)." % [(Time.get_ticks_usec() - t0) / 1000.0, Modeles.noms_a_prechauffer(id_etage).size(), retires])
 	_creer_tour()
 	_troncons = Etages.troncons(id_etage)
 	if _troncons.is_empty():
