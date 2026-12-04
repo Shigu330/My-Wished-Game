@@ -72,7 +72,9 @@ ACTIVITE = {"t": time.time()}  # dernière requête d'une page ou d'un script (w
 PARAMS_DEFAUT = {
     "image": {"description": "", "format": "carre", "nombre": 1, "eviter": ""},
     "sol": {"description": "", "palette": "", "froid": False},
-    "modele3d": {"description": "", "squelette": "", "hauteur": 1.0, "categorie": "creature"},
+    # Pas de catégorie imposée : sans choix, la description décide (essai du 04/12 : « une stèle » ou « un tonneau »
+    # en « Modèle 3D seul » recevait la pose d'un quadrupède debout, « standing on all four legs »).
+    "modele3d": {"description": "", "squelette": "", "hauteur": 1.0, "categorie": ""},
     "squelette": {"glb": "", "squelette": "fox"},
     "musique": {"description": "", "ambiance": "", "duree": 60, "bouclable": True},
     "bruitage": {"description": "", "duree": 2.0},
@@ -125,7 +127,7 @@ def prompt_final(d, params, p, traduire=False):
             return (t_image.prompt_image(p, crit["description"], params.get("format", "carre"), traduire),
                     pr.get("negatif_image", ""))
         return (tout_en_un.assembler(p, crit, cat, traduire),
-                tout_en_un.negatif_de(p, crit, "negatif_3d" if type_ == "modele3d" else "negatif_image"))
+                tout_en_un.negatif_de(p, crit, "negatif_3d" if type_ == "modele3d" else "negatif_image", cat))
     if type_ == "tout_en_un":
         return tout_en_un.assembler(p, crit, traduire=traduire), tout_en_un.negatif_de(p, crit)
     if type_ == "sol":
@@ -236,6 +238,8 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
             # demande une traduction, c'est le travail qui la fait (vision.prompt_traduit), pas cette requête.
             params["prompt_brut"], neg = prompt_final(d, params, p)
             params["prompt_assemble"] = True
+            if neg:
+                params["negatif_assemble"] = neg
             if type_ != "sol":
                 crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
                 cat = d.get("categorie") or params.get("categorie")

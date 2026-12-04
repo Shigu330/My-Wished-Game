@@ -3,6 +3,9 @@ Kael). Sections « face: », « hair: », « outfit: », humains adultes, un seu
 donné avant de lancer (fiche incomplète, arme ou cape, planche à plusieurs vues).
 
     python -m pytest outils/atelier_ia/tests/test_fiche_prompt.py -q"""
+import os
+
+from conftest import ATELIER
 from test_noyau import _projet_pacte
 
 KAEL = {"nature": "humain", "mouvement": "bipede", "taille": "moyen", "element": "feu", "age": "24",
@@ -149,3 +152,64 @@ def test_une_grenouille_en_image_seule_ou_en_3d_seule_prend_le_modele_amphibien(
         assert apercu(type_, "un triton crêté", categorie="creature")["categorie"] == "rampant"
         assert apercu(type_, "un loup gris", categorie="creature")["categorie"] == "creature"
         assert apercu(type_, "une rainette verte", categorie="decor")["categorie"] == "decor", "un autre choix reste"
+
+
+def test_un_objet_de_decor_n_est_jamais_traite_comme_un_corps(atelier_neuf):
+    """jonathan, 04/12 : l'Atelier « ne fonctionne pas encore pour les objets ». Vu dans le cloud avec les vrais
+    prompts du projet : en « Modèle 3D seul », une stèle ou un tonneau recevait la pose d'un quadrupède debout
+    (« standing on all four legs ») ; en « Objet ou décor », une stèle devenait un « small game item » ; le négatif
+    interdisait le socle d'une stèle (« pedestal, base, stand ») et les armes ; et un défaut qui parlait du « bois »
+    d'un soufflet ajoutait « correct anatomy, the right number of limbs » au réessai. Un objet ou un décor garde ses
+    propres blocs, sans rien du corps."""
+    from travaux import boucle
+    a = atelier_neuf()
+    a.demarrer()
+    code, _, err = a.cli("prompts", "--projet", "pacte_de_cendre", "--mettre",
+                         os.path.join(ATELIER, "exemples", "prompts_pacte_de_cendre.json"))
+    assert code == 0, err
+    corps = ("four legs", "body stretched", "full body", "anatomy", "limbs")
+
+    def apercu(type_, description, **crit):
+        return a.appel("POST", "/api/apercu", {"type": type_, "projet": "pacte_de_cendre",
+                                               "criteres": dict(crit, description=description),
+                                               "params": {"description": description}})
+    for desc, cat in (("une stèle de pierre gravée de runes", "decor"), ("un soufflet de forge en cuir et bois", "decor"),
+                      ("un tonneau en bois", "objet")):
+        tout = apercu("tout_en_un", desc, nature="objet", mouvement="immobile", taille="moyen")
+        seuls = [apercu(t, desc) for t in ("image", "modele3d")]
+        for r in [tout] + seuls:
+            assert not any(m in r["prompt"] for m in corps), (desc, r["prompt"])
+            for interdit in ("pedestal", "base", "stand", "sword", "crouching", "extra limbs"):
+                assert interdit not in [x.strip() for x in r["negatif"].split(",")], (desc, interdit)
+            assert "blurry" in r["negatif"] and "multiple views" in r["negatif"], "le reste du négatif est gardé"
+        assert [s["categorie"] for s in seuls] == [cat, cat], desc
+        assert ("game prop" in tout["prompt"]) == (cat == "decor"), desc
+    # Un animal garde tout son négatif et sa pose.
+    loup = apercu("modele3d", "un loup gris")
+    assert loup["categorie"] == "creature" and "four legs" in loup["prompt"] and "pedestal" in loup["negatif"]
+    # Les consignes des réessais : rien du corps pour un objet, la pose accroupie pour une grenouille.
+    defauts = ["[BLOQUANT] bras du soufflet en bois fondu dans le corps", "[BLOQUANT] pose : corps replié"]
+    assert boucle.CORPS[0] in boucle.consignes(defauts) and boucle.CORPS[1] in boucle.consignes(defauts)
+    assert not set(boucle.CORPS) & set(boucle.consignes(defauts, "objet"))
+    grenouille = boucle.consignes(defauts, "amphibien")
+    assert boucle.POSE_ACCROUPIE in grenouille and boucle.CORPS[1] not in grenouille
+
+
+def test_la_regle_de_pose_n_est_pas_dite_au_controle_d_un_objet(monkeypatch):
+    """La règle de pose parle des créatures et des personnages : le contrôle de l'image d'un objet ne la reçoit pas,
+    et un mot de pose dans son résumé (« stèle couchée ») ne refuse pas l'image. Les autres critères ne changent pas."""
+    from travaux import boucle
+    vus = {}
+
+    def controler(p, cle, images, description, contexte, *x, **k):
+        vus["contexte"] = contexte
+        return {"fait": True, "ok": True, "note": 8, "defauts": [], "resume": "un quadrupède couché sur le flanc"}
+    monkeypatch.setattr(boucle.vision, "controler", controler)
+    monkeypatch.setattr(boucle.vision, "reglages", lambda: {"controle": "local"})
+    monkeypatch.setattr(boucle.controle, "bords", lambda image: {"ok": True, "mesures": {}, "alertes": []})
+    p = {"id": "pacte_de_cendre"}
+    animal = boucle.juger_image(p, "c", "x.png", "un loup gris", 1)
+    assert "Pose" in vus["contexte"] and not animal["ok"], "un animal couché est refusé, comme avant"
+    objet = boucle.juger_image(p, "c", "x.png", "un loup gris", 1, genre="objet")
+    assert "Pose" not in vus["contexte"] and objet["ok"]
+    assert boucle.GRAVITE in vus["contexte"], "les autres critères du contrôle sont les mêmes"

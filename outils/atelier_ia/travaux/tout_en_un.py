@@ -139,7 +139,11 @@ def categorie_prompt(c):
     if c.get("nature") == "humain":
         return "humain"
     if c.get("nature") in ("objet",):
-        return "objet"
+        # « Objet ou décor » : une stèle, un soufflet de forge ou un mur est un élément de décor (« stylized JRPG 3D
+        # game prop »), pas un petit objet d'inventaire ; la description le dit (voir MOTS_CATEGORIE).
+        # Un grand objet aussi (un « grand » coffre de la forge n'est pas un objet d'inventaire).
+        return "decor" if (deviner_categorie(c.get("description")) == "decor"
+                           or c.get("taille") in ("grand", "gigantesque")) else "objet"
     if c.get("mouvement") == "immobile" or (c.get("nature") == "plante" and not c.get("mouvement")):
         return "decor"
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
@@ -168,11 +172,11 @@ MOTS_CATEGORIE = (
                 r"rues?|vallees?|landscapes?|sceneries|scenery|towns?|caves?"),
     ("decor", r"auberges?|maisons?|tours?|murs?|ponts?|portes?|portails?|batiments?|temples?|ruines?|forges?|moulins?|"
               r"puits|fontaines?|statues?|steles?|arbres?|rochers?|cabanes?|tentes?|escaliers?|colonnes?|piliers?|"
-              r"palissades?|autels?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
+              r"palissades?|autels?|soufflets?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
               r"houses?|inns?|towers?|walls?|bridges?|gates?|buildings?|trees?|rocks?|pillars?"),
     ("objet", r"epees?|armes?|boucliers?|coffres?|potions?|cles?|clefs?|lanternes?|tonneaux?|caisses?|livres?|anneaux?|"
               r"casques?|haches?|arcs?|batons?|sacs?|gemmes?|cristaux|cristal|outils?|marteaux?|enclumes?|"
-              r"soufflets?|torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
+              r"torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
               r"swords?|shields?|chests?|barrels?|crates?|keys?|lanterns?|books?|rings?|helmets?|axes?"),
     ("humain", r"hommes?|femmes?|guerriers?|guerrieres?|mages?|gardes?|soldats?|marchands?|marchandes?|heros|heroines?|"
                r"filles?|garcons?|villageois|villageoises?|forgerons?|chevaliers?|pretres?|pretresses?|archers?|"
@@ -252,11 +256,32 @@ NEGATIF_PAS_ACCROUPI = ("sitting pose", "crouching", "tucked legs")
 NEGATIF_AMPHIBIEN = ("jumping", "leaping", "mid-air", "legs hidden under the belly", "flattened on the ground")
 
 
-def negatif_de(p, c, cle="negatif_3d"):
-    """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif."""
+# Ce que le négatif commun interdit pour les corps (pose repliée, membres, armes et socles des personnages) : un objet
+# ou un décor ne le reçoit pas. « pedestal, base, stand » refusait le socle d'une stèle, « weapon, sword, shield »
+# l'objet lui-même quand c'en est un.
+NEGATIF_CORPS = ("extra limbs", "extra legs", "extra fingers", "missing limbs", "deformed anatomy",
+                 "fur color bleeding into the eyes", "merged eyes", "two tails", "duplicated body parts",
+                 "second character", "child", "oversized head", "fused fingers", "weapon", "sword", "shield", "cape",
+                 "cloak", "pedestal", "base", "stand", "turned head", "twisted body", "coiled body", "curled up body",
+                 "spiral body", "sitting pose", "crouching", "folded wings", "tucked legs", "crossed limbs",
+                 "limbs touching the body", "curled tail", "overlapping body parts", "cropped body")
+OBJETS = ("objet", "decor")
+
+
+def genre_du_sujet(c, categorie=None):
+    """« objet » (objet ou décor : ni pose ni anatomie), « amphibien », ou "" (les autres corps)."""
+    cat = categorie or categorie_prompt(c or {})
+    return "objet" if cat in OBJETS else ("amphibien" if cat == "amphibien" else "")
+
+
+def negatif_de(p, c, cle="negatif_3d", categorie=None):
+    """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif. `categorie` :
+    celle du prompt, quand elle n'est pas celle des critères (image ou modèle 3D seul)."""
     from noyau.config import C
     negatif = projets.prompts(p).get(cle, "")
-    if c and categorie_prompt(c) == "amphibien":
+    if genre_du_sujet(c, categorie) == "objet":
+        negatif = ", ".join(m for m in (x.strip() for x in negatif.split(",")) if m and m not in NEGATIF_CORPS)
+    elif genre_du_sujet(c, categorie) == "amphibien":
         # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose demandée est légèrement accroupie, donc le
         # négatif commun ne doit plus l'interdire ; c'est le saut qu'on écarte.
         mots = [m.strip() for m in negatif.split(",")]
@@ -729,7 +754,7 @@ def affiner_image(t, p, q):
         img.save(sortie)
         file.progresser(t, f"1/1 · Affiner l'essai {n} : contrôle de l'image", 0.8)
         juge = dict(boucle.juger_image(p, f"3d:{ident}#image", sortie, (plan.get("criteres") or {}).get("description", ""),
-                                       nouveau, t["id"]),
+                                       nouveau, t["id"], genre_du_sujet(plan.get("criteres"))),
                     essai=nouveau, graine=graine, fichier=sortie, consignes=list(fiche.get("consignes") or []),
                     prompt=texte, negatif=neg, modele=modele, affine_depuis=n)
 
@@ -1049,7 +1074,7 @@ def faire(t, p):
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if une_image else None,
+                essais_max=1 if une_image else None, genre=genre_du_sujet(plan.get("criteres")),
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
             for x in fiche.get("essais") or []:
                 x.update(textes.get(x.get("essai"), {}))
