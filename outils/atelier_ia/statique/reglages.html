@@ -49,6 +49,13 @@ table.moteurs small{display:block;color:var(--doux)}
  <div class="rang" style="margin-top:8px"><input type="text" id="mini-dossier" placeholder="Chemin complet du dossier des vignettes" style="flex:1;min-width:260px"><button id="mini-regler">Enregistrer</button></div>
 </section>
 
+<h2>Projets</h2>
+<section class="bloc">
+ <div class="note">Archiver un projet le retire des listes de l'Atelier. Rien n'est supprimé : ses fichiers restent dans son dossier, et tu peux le remettre ici quand tu veux.</div>
+ <div id="projets"></div>
+ <div id="projets-msg" class="note" style="margin-top:6px" role="status"></div>
+</section>
+
 <h2>Réglages avancés</h2>
 <details class="repli"><summary>Contrôle automatique des résultats et crédits <small>API, modèle local ou désactivé</small></summary><div>
  <div id="zones"></div>
@@ -58,6 +65,7 @@ table.moteurs small{display:block;color:var(--doux)}
  <p><code>python atelier.py trouvailles</code> : lire ou régler les aides automatiques (API : <code>GET</code> et <code>PUT /api/trouvailles</code>).</p>
  <p><code>python atelier.py reglages</code> : contrôle et prompts (API : <code>GET</code> et <code>PUT /api/reglages</code>).</p>
  <p><code>python atelier.py dossiers-jeu</code> : dossiers du jeu montrés par la Galerie (API : <code>GET</code> et <code>PUT /api/galerie/dossiers</code>).</p>
+ <p><code>python atelier.py projets --archives</code> et <code>python atelier.py projet-archiver &lt;id&gt; [--remettre]</code> : les projets (API : <code>GET /api/projets?archives=1</code>, <code>POST /api/projets/{id}/archiver</code>).</p>
  <p><code>python atelier.py materiel</code> et <code>python atelier.py modeles</code> : la carte et les moteurs (API : <code>GET /api/materiel</code>, <code>GET /api/modeles</code>).</p>
 </div></details>
 <div id="msg" role="status"></div>
@@ -160,4 +168,18 @@ async function reglerDossiers(liste) {
 }
 $('dossier-defaut').onclick = () => reglerDossiers(null);
 fetch('/api/galerie/dossiers').then(r => r.json()).then(dessinerDossiers);
+// ---- projets : archiver ou remettre (GET /api/projets?archives=1, POST /api/projets/{id}/archiver)
+async function dessinerProjets() {
+  const liste = await (await fetch('/api/projets?archives=1')).json(), z = $('projets'); z.textContent = '';
+  liste.forEach((p, i) => { const l = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+    l.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px'; t.style.flex = '1';
+    t.textContent = p.nom + (p.archive ? ` (archivé le ${p.archive})` : ''); if (p.archive) t.className = 'note';
+    b.textContent = p.archive ? 'Remettre' : 'Archiver';
+    // Les deux premiers (le projet du jeu et les essais libres) servent toujours : pas de bouton.
+    b.hidden = !p.archive && i < 2;
+    b.onclick = async () => { const r = await fetch(`/api/projets/${encodeURIComponent(p.id)}/archiver`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({remettre: !!p.archive})});
+      const j = await r.json().catch(() => ({})); $('projets-msg').textContent = r.ok ? (p.archive ? `« ${p.nom} » est de retour dans les listes.` : `« ${p.nom} » est archivé. Rien n'a été supprimé.`) : 'Refusé : ' + (j.detail || r.status); if (r.ok) dessinerProjets(); };
+    l.append(t, b); z.appendChild(l); });
+}
+dessinerProjets();
 </script></body></html>

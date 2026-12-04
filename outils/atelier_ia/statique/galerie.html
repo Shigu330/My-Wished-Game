@@ -97,7 +97,7 @@
         <div id="teu-msg" style="font-size:13px;color:var(--doux)"></div>
       </details>
       <img id="reference" alt="">
-      <div><b>Ton avis</b></div>
+      <div><b>Ton avis</b> <span id="avis-jeu" class="note" style="display:none">(noté dans l'Atelier seulement : le fichier du jeu n'est pas touché)</span></div>
       <div class="rangee"><button class="bv" data-s="validé">Valider</button><button class="br" data-s="rejeté">Rejeter</button>
         <button class="ba" data-s="à refaire">À refaire</button><button data-s="à juger">Effacer</button></div>
       <textarea id="note" placeholder="Note (facultatif) : ce qui ne va pas, ce qu'il faudrait changer…"></textarea>
@@ -202,7 +202,8 @@ function compter() {
   const ici = duBonCote();
   const n = s => ici.filter(e => e.statut === s).length;
   const ranges = tous.filter(e => e.rangee).length;
-  $('compteur').innerHTML = `<span>${ici.length} éléments${$('f-archives').checked ? ' aux archives' : (ranges ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
+  const filtre = visibles.length !== ici.length ? `${visibles.length} affichés sur ` : '';
+  $('compteur').innerHTML = `<span>${filtre}${ici.length} éléments${$('f-archives').checked ? ' aux archives' : (ranges ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
 }
 
 function filtrer() {
@@ -499,8 +500,17 @@ function ouvrir(i) {
   montrerVision(x);
   // Un modèle du jeu est montré là où il est, en lecture seule : ni contrôle payant, ni Tout-en-un, ni relance,
   // ni orientation enregistrée (le serveur refuse aussi ces demandes).
+  $('avis-jeu').style.display = x.lecture_seule ? '' : 'none';
   if (x.lecture_seule) { for (const id of ['bloc-teu', 'boutons-orient', 'bloc-prompt']) $(id).style.display = 'none';
-    $('vision').textContent = ''; $('infos').innerHTML = `<span class="note" style="overflow-wrap:anywhere">Modèle du jeu, montré là où il est : <b>${String(x.chemin || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</b>. Lecture seule : rien n'est copié ni modifié.</span>`; }
+    const net = t => String(t ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const tete = `<span class="note" style="overflow-wrap:anywhere">Modèle du jeu, montré là où il est : <b>${net(x.chemin)}</b>. Lecture seule : rien n'est copié ni modifié.</span>`;
+    $('vision').textContent = ''; $('infos').innerHTML = tete + '<br><span class="note">Lecture de la fiche…</span>';
+    // La fiche (triangles, textures, os, origine) est lue à l'ouverture : GET /api/galerie/modele_jeu.
+    fetch('/api/galerie/modele_jeu?cle=' + encodeURIComponent(x.cle)).then(r => r.ok ? r.json() : Promise.reject()).then(m => {
+      if (visibles[courant] !== x) return;
+      const tex = m.textures.length ? m.textures.map(t => net(t.nom) + (t.largeur ? ` (${t.largeur} × ${t.hauteur})` : '')).join(', ') : 'aucune';
+      $('infos').innerHTML = tete + `<br><b>Origine :</b> ${m.origine ? net(m.origine.ligne) : 'pas de ligne à son nom dans un SOURCES.txt de son dossier'}<br><b>Triangles :</b> ${m.triangles.toLocaleString('fr-FR')} · <b>Poids :</b> ${m.octets < 1048576 ? Math.max(1, Math.round(m.octets / 1024)) + ' Ko' : (m.octets / 1048576).toFixed(1) + ' Mo'} · <b>Matériaux :</b> ${m.materiaux}<br><b>Textures :</b> ${tex}<br><b>Squelette :</b> ${m.os ? m.os + ' os' : 'aucun'} · <b>Animations :</b> ${m.animations.length ? m.animations.length + ' (' + m.animations.slice(0, 8).map(net).join(', ') + (m.animations.length > 8 ? '…' : '') + ')' : 'aucune'}`;
+    }).catch(() => { if (visibles[courant] === x) $('infos').innerHTML = tete + '<br><span class="note">Fiche illisible pour ce fichier.</span>'; }); }
   else $('bloc-prompt').style.display = '';
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
   $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;

@@ -13,6 +13,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
       est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
   atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre] [--miniatures DOSSIER]
+  atelier.py modele-jeu <cle>                      fiche d'un modèle du jeu (triangles, textures, os, origine)
       (les dossiers du jeu dont la Galerie montre les modèles 3D, .glb et .gltf, là où ils sont : lecture seule,
        rien n'est copié ; --miniatures : le dossier des vignettes déjà faites, retrouvées par le nom du modèle ;
        ensuite : atelier.py galerie --type jeu)
@@ -23,7 +24,8 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
        ailleurs à la vraie taille ; --sans-socle retire un socle plat sous les pieds ; l'original n'est jamais modifié)
   atelier.py garder <groupe> <id>                            (comparaison : garder ce résultat, les autres sont rejetés)
   atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
-  atelier.py projets | atelier.py projet-nouveau "Mon projet"
+  atelier.py projets [--archives] | atelier.py projet-nouveau "Mon projet"
+  atelier.py projet-archiver <id> [--remettre]     retire un projet des listes sans rien supprimer (ou l'y remet)
   atelier.py modeles [--type modele3d]
   atelier.py demande <type> --description "..." [--projet ID] [--modele ID] [--comparer a,b] [--param cle=valeur]…
                            [--origine Claude] [--attendre]
@@ -294,7 +296,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("dossiers-jeu", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("dossiers-jeu", "modele-jeu", "projet-archiver", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -387,8 +389,18 @@ def cli(argv):
         return sortir(appel("POST", f"/api/comparaisons/{pos[0]}/garder", {"id": pos[1], "auteur": o.get("auteur")}), lisible)
     if cmd == "materiel":
         return sortir(appel("GET", "/api/materiel"), lisible)
+    if cmd == "modele-jeu":
+        from urllib.parse import quote
+        if not pos:
+            sys.exit("usage : atelier.py modele-jeu <cle>   (clé « jeu:<rang>/<chemin> », voir : atelier.py galerie --type jeu)")
+        return sortir(appel("GET", "/api/galerie/modele_jeu?cle=" + quote(pos[0])), lisible)
     if cmd == "projets":
-        return sortir(appel("GET", "/api/projets"), lisible)
+        return sortir(appel("GET", "/api/projets" + ("?archives=1" if o.get("archives") else "")), lisible)
+    if cmd == "projet-archiver":
+        pos = pos + [v for v in (o.get("remettre"),) if isinstance(v, str)]
+        if not pos:
+            sys.exit("usage : atelier.py projet-archiver <id> [--remettre]   (identifiants : atelier.py projets --archives)")
+        return sortir(appel("POST", f"/api/projets/{pos[0]}/archiver", {"remettre": bool(o.get("remettre"))}), lisible)
     if cmd == "projet-nouveau":
         return sortir(appel("POST", "/api/projets", {"nom": " ".join(pos), "description": o.get("description", "")}), lisible)
     if cmd == "modeles":

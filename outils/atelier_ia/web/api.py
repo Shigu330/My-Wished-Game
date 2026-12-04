@@ -83,6 +83,21 @@ def _toucher():
 CATEGORIES = ("creature", "humain", "volant", "nageur", "rampant", "elementaire", "plante", "eveil", "legendaire", "decor", "objet", "portrait", "concept", "icone")
 
 
+def categorie_de(d, params):
+    """La catégorie de prompt d'une image ou d'un modèle 3D : celle qui est envoyée, sinon celle que disent les
+    critères (nature, déplacement), sinon celle que dit la description (tout_en_un.deviner_categorie). Sans aucun
+    indice : « concept » pour une image (aucune pose de corps imposée), « creature » pour un modèle 3D. Rend "" pour
+    une image demandée sans catégorie ni critères (prompt libre : la description seule)."""
+    cat = d.get("categorie") or params.get("categorie") or ""
+    crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
+    if cat or (d.get("type") == "image" and not crit):
+        return cat
+    desc = str(crit.get("description") or params.get("description") or "")
+    if crit.get("nature") or crit.get("mouvement"):
+        return tout_en_un.categorie_prompt(dict(crit, description=desc))
+    return tout_en_un.deviner_categorie(desc) or ("concept" if d.get("type") == "image" else "creature")
+
+
 def prompt_final(d, params, p, traduire=False):
     """Prompt complet assemblé par l'Atelier à partir du sujet, de la catégorie et des critères (mêmes blocs que le
     site). Rend (prompt, negatif) ; prompt vide = le travail l'assemble lui-même (sols, sons)."""
@@ -94,7 +109,8 @@ def prompt_final(d, params, p, traduire=False):
         raise ValueError(f"catégorie inconnue : {cat} (catégories : {', '.join(CATEGORIES)})")
     pr = projets.prompts(p)
     if type_ in ("image", "modele3d"):
-        if not cat and not d.get("criteres") and type_ == "image":
+        cat = categorie_de(d, params)
+        if not cat:
             from travaux import image as t_image
             return (t_image.prompt_image(p, crit["description"], params.get("format", "carre"), traduire),
                     pr.get("negatif_image", ""))
@@ -214,8 +230,9 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
                 crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
                 cat = d.get("categorie") or params.get("categorie")
                 params["sujet_fr"] = str(crit.get("description") or params.get("description") or "").strip()
-                params["categorie_sujet"] = "" if type_ == "image" and not cat and not crit else (
-                    cat or tout_en_un.categorie_prompt(dict(crit, description=params["sujet_fr"])))
+                params["categorie_sujet"] = categorie_de(d, params)
+                if type_ == "modele3d" and not cat:  # la finition suit la catégorie trouvée (décor, objet…)
+                    params["categorie"] = params["categorie_sujet"]
     _refus_du_prompt(d, type_, params)
     params.setdefault("graine", random.randint(0, 2**31 - 1))
     # Les nombres peuvent arriver en texte (ligne de commande, formulaires) : on les convertit ici, une fois.
@@ -467,10 +484,32 @@ def api_materiel():
 
 
 @routeur.get("/projets")
-def liste_projets():
+def liste_projets(archives: int = 0):
+    """Les projets ; `?archives=1` ajoute ceux qui sont archivés (clé « archive » : la date)."""
     _toucher()
-    return [{"id": p["id"], "nom": p["nom"], "description": p.get("description", ""), "resultats": p["resultats"]}
-            for p in projets.lister()]
+    return [{"id": p["id"], "nom": p["nom"], "description": p.get("description", ""), "resultats": p["resultats"],
+             **({"archive": p["archive"]} if p.get("archive") else {})}
+            for p in projets.lister(archives=bool(archives))]
+
+
+@routeur.post("/projets/{ident}/archiver")
+def archiver_projet(ident: str, req: Request, corps=Depends(corps_json)):
+    """Retire un projet des listes sans rien supprimer ; {"remettre": true} l'y remet. Refusé tant que la file a une
+    demande en attente ou en cours pour ce projet."""
+    _toucher()
+    d = _objet(corps)
+    try:
+        if not d.get("remettre"):
+            with file.verrou:
+                occupe = [t for t in file.travaux if t.get("projet") == ident and t.get("etat") in ("en attente", "en cours")]
+            if occupe:
+                raise ValueError(f"{len(occupe)} demande(s) de ce projet sont encore dans la file : attends leur fin "
+                                 "ou annule-les, puis archive")
+        p = projets.archiver(ident, bool(d.get("remettre")))
+    except ValueError as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    return {"id": p["id"], "nom": p["nom"], "archive": p.get("archive", "")}
 
 
 @routeur.post("/projets")
@@ -534,6 +573,7 @@ def apercu(req: Request, corps=Depends(corps_json)):
         cat = d.get("categorie") or params.get("categorie") or ""
         # « avis » : ce qui manque ou gêne dans ce prompt (fiche incomplète, arme, planche, longueur). Rien n'est bloqué.
         return {"prompt": pr, "negatif": neg, "mots": len(pr.split()),
+                "categorie": categorie_de(d, params) if d.get("type") in ("image", "modele3d") else cat,
                 "avis": tout_en_un.avis_prompt(crit, cat, pr) if d.get("type") in ("image", "modele3d", "tout_en_un") else []}
     except (ValueError, KeyError) as e:
         _erreur(e)
@@ -916,6 +956,20 @@ def lire_dossiers_jeu():
     """Les dossiers du jeu dont la Galerie montre les modèles 3D (lecture seule, rien n'est copié)."""
     from noyau import dossiers_jeu
     return dossiers_jeu.etat()
+
+
+@routeur.get("/galerie/modele_jeu")
+def fiche_modele_jeu(cle: str = ""):
+    """La fiche d'un modèle du jeu montré par la Galerie (clé « jeu:<rang>/<chemin> ») : triangles, textures,
+    matériaux, os, animations, poids et ligne d'origine du SOURCES.txt. Rien n'est écrit ni copié."""
+    from noyau import dossiers_jeu
+    try:
+        if not cle.startswith("jeu:") or "/" not in cle:
+            raise ValueError("il faut la clé d'un modèle du jeu : jeu:<rang>/<chemin> (voir GET /api/galerie?type=jeu)")
+        rang, rel = cle[4:].split("/", 1)
+        return dossiers_jeu.fiche(rang, rel)
+    except (ValueError, OSError) as e:
+        _erreur(e)
 
 
 @routeur.put("/galerie/dossiers")

@@ -63,3 +63,54 @@ def test_rien_de_prepare_ni_d_ecarte_n_est_installe():
             assert m["venv"].lower() not in tout, f"{k} est seulement préparé : l'installeur ne doit pas le connaître"
     for mot in ("hunyuan", "musicgen", "rmbg-2.0"):
         assert mot not in tout, mot
+
+
+def test_l_installeur_reutilise_ce_qui_est_deja_installe(tmp_path, monkeypatch):
+    """Essai du PC du 04/12 : « -Essai » annonçait 60 Go de modèles et 40 Go d'environnements sur un PC où tout était
+    déjà là. Ce qui est installé est gardé ; un modèle d'IA déjà téléchargé n'est jamais retéléchargé ni copié."""
+    import json
+    import os
+    import sys
+    import types
+    complet = _lire("installer_complet.ps1").decode("utf-8-sig")
+    simple = _lire("installer.ps1").decode("utf-8-sig")
+    # L'annonce (avant l'accord, donc aussi en mode essai) compte ce qui est là et ce qui manque.
+    for promis in ("function Poids-Present", "function Venv-Present", "déjà téléchargés", "déjà installés",
+                   "aucune deuxième copie", "[switch]$Reparer"):
+        assert promis in complet, promis
+    assert complet.index("function Poids-Present") < complet.index("Fin du mode essai")
+    assert complet.index("$poidsManquants.Count -eq $poidsTous.Count") < complet.index("environ 60 Go, plusieurs heures")
+    # installer.ps1 : un environnement déjà là est gardé, sauf demande de réparation.
+    assert "[switch]$Reparer" in simple and "-not $Reparer) {" in simple and "atelier_installation_en_cours.txt" in simple
+    # Le script de téléchargement (dans installer.ps1) saute vraiment un modèle déjà là : on le fait tourner ici avec
+    # un faux huggingface_hub qui note ce qu'on lui demande.
+    script = simple[simple.index("$script = @'") + len("$script = @'"):simple.index("\n'@")].replace("\r\n", "\n")
+    local = tmp_path / "local"
+    poids = {"poids": [
+        {"depot": "a/local-la", "revision": "r1", "dossier": "local", "vers": "${local}\\la".replace("\\", os.sep)},
+        {"depot": "a/local-vide", "revision": "r1", "dossier": "local", "vers": "${local}\\vide".replace("\\", os.sep)},
+        {"depot": "b/cache-la", "revision": "r2", "dossier": "cache", "motifs": ["x.gguf"]},
+        {"depot": "b/cache-autre-fichier", "revision": "r2", "dossier": "cache", "motifs": ["y.gguf"]},
+        {"depot": "c/cache-absent", "revision": "r3", "dossier": "cache"}]}
+    (local / "la").mkdir(parents=True)
+    (local / "la" / "modele.safetensors").write_bytes(b"\0" * (2 << 20))
+    (local / "vide").mkdir()
+    (local / "vide" / "LISEZMOI.txt").write_text("rien", encoding="utf-8")
+    for depot, fichier in (("b--cache-la", "x.gguf"), ("b--cache-autre-fichier", "x.gguf")):
+        d = local / "modeles_hf" / f"models--{depot}" / "snapshots" / "ancienne_revision"
+        d.mkdir(parents=True)
+        (d / fichier).write_bytes(b"1")
+    f = tmp_path / "poids.json"
+    f.write_text(json.dumps(poids), encoding="utf-8")
+
+    def lancer(*plus):
+        demandes = []
+        faux = types.ModuleType("huggingface_hub")
+        faux.snapshot_download = lambda **kw: demandes.append(kw["repo_id"])
+        monkeypatch.setitem(sys.modules, "huggingface_hub", faux)
+        monkeypatch.setattr(sys, "argv", ["atelier_poids.py", str(f), str(local), str(tmp_path / "pas_de_jeton"), *plus])
+        exec(compile(script, "atelier_poids.py", "exec"), {"__name__": "__main__"})
+        return demandes
+    assert lancer("garder") == ["a/local-vide", "b/cache-autre-fichier", "c/cache-absent"], \
+        "un modèle déjà là (même à une autre révision) n'est pas retéléchargé"
+    assert len(lancer("reparer")) == 5, "-Reparer refait tout"

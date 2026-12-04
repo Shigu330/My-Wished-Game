@@ -45,6 +45,7 @@ Un projet est choisi en haut de la page.
 - **Pacte de Cendre** est le projet par défaut. Ses fichiers restent dans `nuit_3d\`.
 - **Essais libres** est toujours présent. Il sert aux tests sans rapport avec le jeu, avec des styles neutres.
 - Les autres projets sont créés avec « Nouveau projet ».
+- Un projet qui ne sert plus s'archive : `atelier.py projet-archiver <id>` (ou le bouton « Archiver » des Réglages). Il quitte les listes, mais rien n'est supprimé, et `--remettre` le fait revenir. `atelier.py projets --archives` les montre tous.
 
 Chaque projet a ses propres résultats, prompts, galerie, validation et historique. La file reste commune, et chaque demande porte l'étiquette de son projet.
 
@@ -87,6 +88,8 @@ L'outil `.glb` n'utilise ni Blender ni la carte graphique, et n'écrit jamais su
 **Le plus simple : l'installeur complet.** Double-clic sur `AtelierIA_Installeur.exe` (fabriqué par `installation\fabriquer_installeur.ps1`, rangé à la racine du OneDrive), ou sur `installation\INSTALLER.cmd` si le dossier de l'Atelier est déjà là. Il choisit le dossier (`C:\AtelierIA` pour l'exe), regarde la carte et le disque, propose d'installer ce qui manque (Python 3.12, Git, Blender, outils de compilation, CUDA) par winget, demande l'accord une seule fois, demande le jeton Hugging Face sans l'afficher, puis lance `installer.ps1` étape par étape, démarre l'Atelier et ouvre le Studio. Une étape ratée n'arrête pas les autres ; relancer reprend ce qui manque. `-Essai` dit tout ce qu'il ferait sans rien toucher. Les moteurs préparés pour une carte plus grande ne sont jamais installés par lui.
 
 L'exe n'est pas signé : au premier lancement, Windows peut demander « Informations complémentaires » puis « Exécuter quand même ». L'archive `AtelierIA_Installeur.zip`, faite en même temps, sert de secours.
+
+**Ce qui est déjà là est réutilisé.** Avant de demander l'accord, l'installeur compte les environnements Python et les modèles d'IA déjà en place : il les garde tels quels et n'annonce que ce qui manque. Un modèle d'IA déjà téléchargé n'est jamais retéléchargé ni copié une deuxième fois. `-Reparer` refait tout, pour un environnement abîmé.
 
 À la main, étape par étape :
 
@@ -151,6 +154,8 @@ Toute génération passe par `atelier.py` ou l'API, avec **sujet + catégorie + 
 - Un prompt brut (`--prompt-brut`) est **refusé**.
 - Il ne passe qu'avec `--brut` : l'option est notée dans la demande et dans l'historique, et doit rester exceptionnelle.
 - `--apercu` montre le prompt final (et le négatif) sans rien lancer.
+- Sans catégorie ni nature, une image ou un modèle 3D « seul » prend la catégorie que dit sa description (`deviner_categorie` : « une auberge de pierre » est un décor, « un village sous terre » un concept). Sans aucun mot connu : « concept » pour une image, « creature » pour un modèle 3D. L'aperçu rend la catégorie trouvée.
+- Le prompt assemblé tient en 140 mots avec une description courte, pour toute nature, tout déplacement et toute catégorie (`test_noyau`).
 
 **Fiche du sujet** (surtout pour un humain) : au lieu d'une longue description, on remplit une section par option, et l'Atelier les écrit à leur place dans le prompt (« face: … », « hair: … », « outfit: … »).
 
@@ -205,9 +210,9 @@ Toutes les pages portent le même menu à gauche et le même habillage (`statiqu
 |---|---|---|
 | Accueil | `/accueil` | Choisir ce qu'on crée (neuf grandes cases), reprendre un sujet pas fini, voir les dernières créations et l'état de la carte. |
 | Créer | `/studio` | Le pas à pas. `?quoi=creature` ouvre une création neuve de ce type, `?voir=<clé>` montre une création faite. |
-| Galerie | `/galerie` | Tout ce qui a été produit, plus les modèles 3D du jeu (lecture seule : ni contrôle, ni Tout-en-un, ni relance). |
+| Galerie | `/galerie` | Tout ce qui a été produit, plus les modèles 3D du jeu (lecture seule : ni contrôle, ni Tout-en-un, ni relance). Leur fiche donne origine, triangles, textures, squelette et animations (`atelier.py modele-jeu <clé>`) ; l'avis qu'on leur donne est noté dans l'Atelier seulement. |
 | File d'attente | `/file` | Ce qui tourne, ce qui attend, ce qui est fini ; pause, vider, annuler, relancer, journal, fermer l'Atelier. |
-| Réglages | `/reglages` | Aides automatiques (trouvailles), carte et moteurs, dossiers du jeu ; le contrôle et les crédits sont repliés. |
+| Réglages | `/reglages` | Aides automatiques (trouvailles), carte et moteurs, dossiers du jeu, projets (archiver, remettre) ; le contrôle et les crédits sont repliés. |
 | Aide | `/aide` | Le mode d'emploi en cinq gestes, les questions courantes, l'installeur. |
 
 « Outils avancés » (replié dans le menu) : Sujets, Tableau de bord, Journal, et l'ancienne interface à onglets, qui reste entière à l'adresse `/ancien`.

@@ -221,3 +221,79 @@ def chemin(rang, rel):
     if any(m.startswith(".") for m in os.path.relpath(c, racine).replace("\\", "/").split("/")):
         return ""
     return c
+
+
+def _origine(fichier, racine):
+    """La ligne du SOURCES.txt (dossier du modèle, puis ses parents jusqu'au dossier réglé) qui nomme ce fichier."""
+    nom = os.path.basename(fichier).lower()
+    d = os.path.dirname(fichier)
+    while dans(d, racine) or os.path.abspath(d) == os.path.abspath(racine):
+        source = os.path.join(d, "SOURCES.txt")
+        if os.path.isfile(source):
+            try:
+                with open(source, encoding="utf-8", errors="replace") as f:
+                    for ligne in f:
+                        if nom in ligne.lower() or os.path.splitext(nom)[0] in ligne.lower().split():
+                            return {"fichier": source, "ligne": ligne.strip()[:400]}
+            except OSError:
+                pass
+        if os.path.abspath(d) == os.path.abspath(racine) or os.path.dirname(d) == d:
+            break
+        d = os.path.dirname(d)
+    return None
+
+
+def fiche(rang, rel):
+    """Ce qu'on peut dire d'un modèle du jeu SANS l'ouvrir dans Blender ni rien écrire : triangles, textures (nom et
+    taille), matériaux, os, animations, poids, date, et sa ligne d'origine dans le SOURCES.txt de son dossier.
+    Gardé en mémoire tant que le fichier ne change pas."""
+    import io
+    import json
+    from PIL import Image
+    from noyau import glb_outils
+    c = chemin(rang, rel)
+    if not c or not c.lower().endswith(EXTENSIONS):
+        raise ValueError("modèle du jeu introuvable (il doit être dans un dossier réglé, voir « dossiers-jeu »)")
+    date_s = os.path.getmtime(c)
+    vu = _cache.get(("fiche", c))
+    if vu and vu[0] == date_s:
+        return vu[1]
+    if c.lower().endswith(".glb"):
+        g, binaire = glb_outils.lire(c)
+    else:
+        with open(c, encoding="utf-8") as f:
+            g, binaire = json.load(f), b""
+    acc = g.get("accessors") or []
+    triangles = 0
+    for m in g.get("meshes") or []:
+        for pr in m.get("primitives") or []:
+            if pr.get("mode", 4) != 4:
+                continue
+            i = pr.get("indices", (pr.get("attributes") or {}).get("POSITION"))
+            if isinstance(i, int) and i < len(acc):
+                triangles += int(acc[i].get("count") or 0) // 3
+    vues, textures = g.get("bufferViews") or [], []
+    for n, im in enumerate(g.get("images") or []):
+        t = {"nom": im.get("name") or os.path.basename(str(im.get("uri") or "")) or f"image {n + 1}"}
+        try:
+            if isinstance(im.get("bufferView"), int) and binaire:
+                v = vues[im["bufferView"]]
+                d = v.get("byteOffset", 0)
+                with Image.open(io.BytesIO(bytes(binaire[d:d + v["byteLength"]]))) as i:
+                    t["largeur"], t["hauteur"] = i.size
+            elif im.get("uri") and not str(im["uri"]).startswith("data:"):
+                t["nom"] = os.path.basename(str(im["uri"]))
+                with Image.open(os.path.join(os.path.dirname(c), str(im["uri"]).replace("/", os.sep))) as i:
+                    t["largeur"], t["hauteur"] = i.size
+        except Exception:  # image illisible ou manquante : on donne son nom, sans taille
+            pass
+        textures.append(t)
+    racine = dossiers()[int(rang)]
+    r = {"chemin": c, "octets": os.path.getsize(c), "date_s": date_s, "triangles": triangles, "textures": textures,
+         "materiaux": len(g.get("materials") or []),
+         "os": max((len(s.get("joints") or []) for s in g.get("skins") or []), default=0),
+         "animations": [a.get("name") or f"animation {n + 1}" for n, a in enumerate(g.get("animations") or [])],
+         "origine": _origine(c, racine), "lecture_seule": True}
+    _cache[("fiche", c)] = (date_s, r)
+    return r
+

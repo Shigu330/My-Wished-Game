@@ -107,3 +107,30 @@ def test_une_demande_finie_donne_ses_fichiers_a_montrer(atelier):
     with open(os.path.join(ATELIER, "statique", "studio.html"), encoding="utf-8") as f:
         studio = f.read()
     assert "d.projet !== E.projet" in studio and "d?.fichiers" in studio and "resultat-brut" in studio
+
+
+def test_un_projet_s_archive_sans_rien_supprimer_et_se_remet(atelier_neuf):
+    """Essai du PC du 04/12 : un projet créé pour rien restait dans toutes les listes. Archiver le retire des listes,
+    garde ses fichiers, et se défait ; le projet du jeu et les essais libres ne s'archivent pas."""
+    a = atelier_neuf()
+    a.demarrer()
+    p = a.appel("POST", "/api/projets", {"nom": "Modèles du jeu"})
+    fichier = os.path.join(p["resultats"], "images", "garde.txt")
+    with open(fichier, "w", encoding="utf-8") as f:
+        f.write("à garder")
+    code, r, err = a.cli("projet-archiver", p["id"])
+    assert code == 0 and r["archive"], err
+    assert p["id"] not in [x["id"] for x in a.appel("GET", "/api/projets")]
+    tous = {x["id"]: x for x in a.appel("GET", "/api/projets?archives=1")}
+    assert tous[p["id"]]["archive"] == r["archive"] and os.path.exists(fichier), "rien n'est supprimé"
+    assert a.appel("GET", f"/api/galerie?projet={p['id']}") == [], "il se rouvre encore par son identifiant"
+    code, liste, _ = a.cli("projets", "--archives")
+    assert code == 0 and p["id"] in [x["id"] for x in liste]
+    r = a.appel("POST", f"/api/projets/{p['id']}/archiver", {"remettre": True})
+    assert r["archive"] == "" and p["id"] in [x["id"] for x in a.appel("GET", "/api/projets")]
+    for protege in ("pacte_de_cendre", "essais_libres"):
+        with pytest.raises(Refus) as x:
+            a.appel("POST", f"/api/projets/{protege}/archiver", {})
+        assert x.value.code == 400 and "ne s'archive pas" in x.value.detail
+    with pytest.raises(Refus):
+        a.appel("POST", "/api/projets/inconnu/archiver", {})
