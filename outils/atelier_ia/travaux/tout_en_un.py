@@ -9,6 +9,7 @@
 import os
 import re
 import shutil
+import time
 
 from noyau import file, projets, registre, vision
 from noyau.config import C
@@ -589,13 +590,78 @@ def etat_etapes(p, ident):
          "etapes": out, "suivante": suivante, "reste": reste, "cle": "3d:" + ident,
          "image": galerie.url(ref) if os.path.exists(ref) else "",
          "glb": galerie.url(glb) if glb and os.path.exists(glb) else "",
-         "page": f"/tout_en_un/{ident}?projet={p['id']}"}
+         "page": f"/tout_en_un/{ident}?projet={p['id']}", "essais_image": essais_image(d, faites.get("image"))}
     if suivante:
         r["demande"] = {"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": [suivante],
                         "suite": False}
         r["commande"] = (f"python atelier.py demande tout-en-un --reprendre {ident} --etapes {suivante} "
                          f"--projet {p['id']}")
     return r
+
+
+def essais_image(d, brique):
+    """Tous les essais d'image de référence d'un sujet, gardés ou refusés par le contrôle (jonathan, 04/12 : « il
+    faudrait que je puisse voir les images échouées au contrôle : si elle était bonne, je reprends celle-là ») :
+    [{essai, image, ok, note, defauts, gardee}]. Un essai dont le fichier est là mais pas encore jugé (la boucle
+    tourne) est donné aussi, avec `en_cours`."""
+    from web import galerie
+    brique = brique if isinstance(brique, dict) else {}
+    connus = {int(e.get("essai") or 0): e for e in brique.get("essais") or [] if isinstance(e, dict)}
+    out = []
+    dossier = os.path.join(d, "essais_image")
+    numeros = sorted({n for n in connus if n} | {int(m.group(1)) for f in (os.listdir(dossier) if os.path.isdir(dossier) else [])
+                                                 for m in [re.fullmatch(r"essai_(\d+)\.png", f)] if m})
+    for n in numeros:
+        fichier = os.path.join(dossier, f"essai_{n}.png")
+        if not os.path.isfile(fichier):
+            continue
+        e = connus.get(n)
+        graves = [x for x in (e or {}).get("defauts") or [] if x not in ((e or {}).get("mineurs") or ())]
+        out.append({"essai": n, "image": galerie.url(fichier) + f"?v={int(os.path.getmtime(fichier))}",
+                    **({"ok": bool(e.get("ok")), "note": e.get("note"), "defauts": list(e.get("defauts") or []),
+                        "raison": "" if e.get("ok") else (" ; ".join(graves or e.get("defauts") or [])
+                                                          or (f"note {e.get('note')}/10" if e.get("note") is not None
+                                                              else "refusé par le contrôle")),
+                        "gardee": brique.get("garde") == n} if e else {"en_cours": True, "gardee": False})})
+    return out
+
+
+def choisir_image(p, ident, essai, auteur="jonathan"):
+    """jonathan reprend un essai d'image, même refusé par le contrôle : il devient l'image de référence du sujet.
+    Le refus du contrôle est gardé pour mémoire (`refus_du_controle`) mais ne bloque plus la 3D ; ce qui était bâti
+    sur l'ancienne image est marqué « à refaire ». Rien n'est lancé. Rend l'état des étapes du sujet."""
+    d = os.path.join(p["resultats"], "tout_en_un", ident)
+    fichier = os.path.join(d, "resultat.json")
+    if not isinstance(lire_json(fichier, None), dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+    try:
+        essai = int(essai)
+    except (TypeError, ValueError):
+        raise ValueError("il faut le numéro de l'essai (essai), tel que le donne GET /api/tout_en_un/etapes")
+    source = os.path.join(d, "essais_image", f"essai_{essai}.png")
+    if not os.path.isfile(source):
+        raise ValueError(f"l'essai d'image n° {essai} n'existe pas pour ce sujet")
+
+    def maj(r):
+        etapes = r.setdefault("etapes", {})
+        b = etapes.get("image") if isinstance(etapes.get("image"), dict) else {}
+        fiche = next((e for e in b.get("essais") or [] if isinstance(e, dict) and e.get("essai") == essai), None)
+        if fiche is None:
+            raise ValueError(f"l'essai n° {essai} n'est pas encore jugé : attends la fin de l'étape en cours")
+        meme = b.get("garde") == essai
+        if b.get("refusee"):
+            b["refus_du_controle"] = b.pop("refusee")
+        b.update(garde=essai, graine=fiche.get("graine", b.get("graine")), reference=os.path.join(d, "reference.png"),
+                 choisie={"par": auteur, "essai": essai, "date": time.strftime("%Y-%m-%d %H:%M"),
+                          "acceptee_par_le_controle": bool(fiche.get("ok"))})
+        etapes["image"] = b
+        if not meme:
+            marquer_perimes(r, ["image"])
+        r.pop("attente", None)  # la 3D n'attend plus l'avis de jonathan : il vient de le donner
+        return r
+    modifier_json(fichier, {}, maj)
+    shutil.copy(source, os.path.join(d, "reference.png"))
+    return etat_etapes(p, ident)
 
 
 def marquer_perimes(r, refaites):

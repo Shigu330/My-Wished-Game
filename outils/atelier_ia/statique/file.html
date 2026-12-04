@@ -65,9 +65,12 @@ const dire = t => { $('msg').textContent = t; };
 const TYPE = {tout_en_un: 'Sujet complet', image: 'Image', modele3d: 'Modèle 3D', sol: 'Texture', musique: 'Musique', bruitage: 'Bruitage', icone: 'Icône', controle: 'Contrôle'};
 const QUI = {page: 'toi', Atelier: 'l\'Atelier'};
 let E = {file: [], pause: false, version: -1, arret: null, carte: ''};
+// Un travail en cours dit depuis quand il tourne ; le temps restant n'est donné que tant qu'il tient dans la durée
+// prévue (essais refusés et refaits compris). Au-delà, on le dit au lieu d'afficher un chiffre faux.
+const tempsEnCours = t => [t.ecoule_s >= 5 ? 'depuis ' + duree(t.ecoule_s) : '', t.depasse ? 'plus long que prévu' : t.reste_s ? 'encore ' + duree(t.reste_s) + ' environ' : '', t.essais_refuses ? `${t.essais_refuses} essai${t.essais_refuses > 1 ? 's' : ''} refusé${t.essais_refuses > 1 ? 's' : ''} par le contrôle` : ''].filter(Boolean).join(' · ');
 function ligne(t) {
   const cours = t.etat === 'en cours', attente = t.etat === 'en attente', fini = !cours && !attente;
-  const quand = cours ? (t.reste_s ? 'encore ' + duree(t.reste_s) + ' environ' : '') : attente ? `n° ${t.position} · démarre dans ${duree(t.fin_estimee_s)} environ` : (t.fin && t.debut ? 'a pris ' + duree(t.fin - t.debut) : '');
+  const quand = cours ? tempsEnCours(t) : attente ? `n° ${t.position} · démarre dans ${duree(t.fin_estimee_s)} environ` : (t.fin && t.debut ? 'a pris ' + duree(t.fin - t.debut) : '');
   const etat = {fini: ['v', 'fini'], 'échec': ['r', 'échec'], 'annulé': ['', 'annulé'], 'en cours': ['a', 'en cours'], 'en attente': ['b', 'en attente']}[t.etat] || ['', t.etat];
   return `<div class="travail${cours ? ' cours' : ''}" data-id="${echap(t.id)}"><div class="t" title="${echap(t.titre)}">${echap(t.titre)}</div>
    <div class="s"><span class="etat ${etat[0]}">${etat[1]}</span><span>${echap(TYPE[t.type] || t.type)}</span><span>demandé par ${echap(QUI[t.origine] || t.origine || '?')}</span><span>${quand}</span>${cours && t.etape ? `<span>${echap(t.etape)}</span>` : ''}</div>
