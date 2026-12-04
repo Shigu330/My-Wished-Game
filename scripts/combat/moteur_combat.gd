@@ -8,6 +8,8 @@ extends RefCounted
 ## Lot 2b : les actions sans jet de dés : soin, relever, passer, effet (bonus, malus, jauge, Moral, purge…).
 ## Lot 2c : ce qui suit un coup qui porte (Épines, Drain, Soif, Communion, Riposte, Dissipation, réveil, effets
 ## posés) et les réactions entre éléments (trace, Brasier, Orage, Vapeur, Floraison, Électrocution, Incendie).
+## Lot 2d : le coup lui-même (confusion, dégâts portés, survies à 1 PV, furie, suites, vaincu) et l'apprivoisement.
+## Les jets que la Fortune peut relancer restent tirés par l'arène, qui demande le choix au joueur.
 ## Un événement : {"quoi": "journal" | "bulle" | "bulle_effet" | "tombe" | "cache" | "secouer" | "son" | "info",
 ## "c": combattant, "texte": …, "teinte": …}. « tombe » : vaincu (son, journal, disparition) ; « cache » : disparaît
 ## sans rien dire ; « son » : {"nom"} ; « info » : une ligne pour le fichier journal du jeu.
@@ -894,3 +896,137 @@ func floraison_alliee(acteur, cible, comp: Dictionary) -> Array:
 	cible.ajouter_effet({"id": "floraison", "stat": "regen", "valeur": float(reac.get("regen", 0.06)), "tours": int(reac.get("tours", 3))}, cible == acteur)
 	return [{"quoi": "bulle", "c": cible, "texte": "Floraison !", "teinte": "buff", "hauteur": 1.4},
 		{"quoi": "journal", "c": cible, "teinte": "buff", "texte": "Floraison : %s se couvre de fleurs, %d %% des PV par tour pendant %d tours." % [cible.nom, int(round(float(reac.get("regen", 0.06)) * 100.0)), int(reac.get("tours", 3))]}]
+
+
+# --- Le coup et l'apprivoisement (lot 2d) ---
+
+## Confusion : une vraie chance (affichée) de frapper n'importe qui, alliés compris. Renvoie {cible, evenements}.
+func confusion(acteur, comp: Dictionary, cible) -> Dictionary:
+	if comp.get("type", "") != "degats" or acteur.modificateur("confusion") <= 0.0:
+		return {"cible": cible, "evenements": []}
+	var chance := float(regles_statuts().get("confusion_chance", 40))
+	if rng.randf() * 100.0 >= chance:
+		return {"cible": cible, "evenements": []}
+	var autres := combattants.filter(func(x): return x != acteur and x.vivant() and not x.enfui)
+	if autres.is_empty():
+		return {"cible": cible, "evenements": []}
+	var nouvelle = autres[rng.randi_range(0, autres.size() - 1)]
+	return {"cible": nouvelle, "evenements": [{"quoi": "bulle", "c": acteur, "texte": "Confus", "teinte": "debuff", "hauteur": 0.8},
+		{"quoi": "journal", "c": acteur, "teinte": "debuff", "texte": "%s est confus (%d %%) et frappe %s." % [acteur.nom, int(chance), nouvelle.nom]}]}
+
+
+## Un coup qui touche (jet déjà tiré, Fortune comprise) : mode dieu, élément qui nourrit, Citadelle,
+## dégâts pris par un allié, bouclier, PV, survies à 1 PV (Égide, Serment, Renaissance, Tenir bon), furie.
+## Renvoie {cas : "dieu" | "nourrit" | "intouchable" | "coup", montant, evenements}.
+func porter_coup(acteur, cible, r: Dictionary, res: Dictionary) -> Dictionary:
+	var montant := int(res.montant)
+	var ev: Array = []
+	if Partie.dieu and cible.camp == "heros" and not r.nourrit:
+		return {"cas": "dieu", "montant": 0, "evenements": [{"quoi": "bulle", "c": cible, "texte": "0", "teinte": "gris"}]}
+	if r.nourrit:
+		cible.pv = mini(cible.pv_max, cible.pv + montant)
+		# Nourri : sa prochaine action est renforcée.
+		cible.ajouter_effet({"id": "nourri", "stat": "nourri", "valeur": float(Donnees.valeur("elements", "nourri_elan", {}).get("bonus", 0.15)), "tours": 1}, false)
+		return {"cas": "nourrit", "montant": montant, "evenements": [{"quoi": "son", "nom": "soin"},
+			{"quoi": "bulle", "c": cible, "texte": "+%d" % montant, "teinte": "buff"}]}
+	if cible.modificateur("invulnerable") > 0.0:
+		return {"cas": "intouchable", "montant": 0, "evenements": [{"quoi": "bulle", "c": cible, "texte": "Intouchable", "teinte": "allie", "hauteur": 1.0}]}
+	# Citadelle (fusion) : un allié fusionné prend une part du coup à la place de la cible.
+	var en := encaisser(cible, montant)
+	ev.append_array(en.evenements)
+	montant = int(en.reste)
+	# Bouclier (Soin béni) : absorbe d'abord.
+	var absorbe := absorber(cible, montant)
+	montant -= absorbe
+	if absorbe > 0:
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Bouclier −%d" % absorbe, "teinte": "allie", "hauteur": 1.2})
+	cible.pv = maxi(0, cible.pv - montant)
+	# Tenir bon (passif du Rempart) : une fois par combat, il reste à 1 PV.
+	if cible.pv <= 0 and cible.modificateur("egide") > 0.0:
+		cible.pv = 1
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Égide", "teinte": "or", "hauteur": 1.3})
+	elif cible.pv <= 0 and serment_tenu(cible):
+		cible.pv = 1
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Serment tenu", "teinte": "or", "hauteur": 1.3})
+		ev.append({"quoi": "journal", "c": cible, "teinte": "or", "texte": "Le serment tient %s debout, à 1 PV." % cible.nom})
+	elif cible.pv <= 0 and float(cible.speciaux.get("renaissance", 0.0)) > 0.0 and not cible.has_meta("renaissance_prise"):
+		# Forme légendaire (Tanngrisnir, Bennu) : une fois par combat, revient avec une part de ses PV.
+		cible.set_meta("renaissance_prise", true)
+		cible.pv = maxi(1, int(round(cible.pv_max * float(cible.speciaux.renaissance))))
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Renaît", "teinte": "or", "hauteur": 1.3})
+		ev.append({"quoi": "journal", "c": cible, "teinte": "or", "texte": "%s renaît avec %d PV !" % [cible.nom, cible.pv]})
+	elif cible.pv <= 0 and float(cible.speciaux.get("tenir_bon", 0.0)) > 0.0 and not cible.has_meta("tenir_bon_pris"):
+		cible.pv = 1
+		cible.set_meta("tenir_bon_pris", true)
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Tient bon", "teinte": "or", "hauteur": 1.3})
+		ev.append({"quoi": "journal", "c": cible, "teinte": "or", "texte": "%s tient bon, à 1 PV !" % cible.nom})
+	# Bjarki (ours) : la première fois sous 50 % de ses PV, il entre en furie.
+	if cible.vivant() and float(cible.speciaux.get("furie", 0.0)) > 0.0 and not cible.has_meta("furie_prise") and cible.pv < cible.pv_max * 0.5:
+		cible.set_meta("furie_prise", true)
+		cible.ajouter_effet({"id": "furie", "stat": "attaque", "valeur": 0.3, "tours": 3}, false)
+		cible.ajouter_effet({"id": "furie_egide", "stat": "egide", "valeur": 1, "tours": 2}, false)
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Furie", "teinte": "debuff", "hauteur": 1.3})
+		ev.append({"quoi": "journal", "c": cible, "teinte": "or", "texte": "%s entre en furie : ATQ +30 %%, et il ne peut plus tomber pendant 2 tours !" % cible.nom})
+	return {"cas": "coup", "montant": montant, "evenements": ev}
+
+
+## Après l'après-coup : jauges de fusion (infligé, subi), Moral perdu sur un critique, effets sur soi.
+func suites_coup(acteur, cible, comp: Dictionary, montant: int, critique: bool) -> Array:
+	var ev: Array = gagner_fusion(acteur, float(montant) / maxf(1.0, cible.pv_max), "inflige")
+	ev.append_array(gagner_fusion(cible, float(montant) / maxf(1.0, cible.pv_max), "subi"))
+	if critique:
+		cible.perdre_moral(5.0)
+	for e in comp.get("effets_soi", []):
+		acteur.ajouter_effet(e, true)
+	return ev
+
+
+## Blessure grave possible : un critique ennemi qui enlève plus que le seuil (blessures.json) à une cible encore debout.
+## Le tirage reste à l'arène, la Fortune pouvant le relancer.
+func blessure_possible(acteur, cible, montant: int, critique: bool) -> bool:
+	return critique and cible.vivant() and acteur.camp != cible.camp \
+		and float(montant) > cible.pv_max * float(Donnees.valeur("blessures", "seuil_pct", 25)) / 100.0
+
+
+## Une cible vaincue par un coup : Moral, Faim et Second souffle de l'acteur. L'arène joue la chute.
+func vaincu(acteur, cible) -> Array:
+	var ev: Array = []
+	moral_chute(cible)
+	var faim := float(acteur.speciaux.get("faim", 0.0))
+	if faim > 0.0 and acteur.camp != cible.camp and acteur.vivant():
+		var gf := int(round(acteur.pv_max * faim))
+		acteur.pv = mini(acteur.pv_max, acteur.pv + gf)
+		ev.append({"quoi": "bulle", "c": acteur, "texte": "Faim +%d" % gf, "teinte": "debuff", "hauteur": 1.2})
+	var souffle := float(acteur.speciaux.get("second_souffle", 0.0))
+	if souffle > 0.0 and acteur.camp != cible.camp:
+		acteur.jauge += souffle
+		ev.append({"quoi": "bulle", "c": acteur, "texte": "Second souffle", "teinte": "buff", "hauteur": 1.2})
+	return ev
+
+
+## Jet d'apprivoisement (vraie chance affichée, r.touche en %).
+func jet_capture(r: Dictionary) -> bool:
+	return rng.randf() * 100.0 < float(r.touche)
+
+
+## Apprivoisement réussi : la bête quitte le combat et rejoint les créatures (portées ou réserve).
+## Elle connaît toute sa liste jusqu'à son niveau (P-79). Légendaire unique : liée pour toute la partie.
+## Renvoie {ou : "portees" | "reserve", evenements}.
+func apprivoiser(acteur, cible, touche: float) -> Dictionary:
+	cible.enfui = true
+	var etat := Creature.nouvelle(cible.animal, int(cible.niveau))
+	etat.eveil = cible.eveil
+	etat.traits = cible.traits.duplicate()
+	if cible.variante != "":
+		etat.variante = cible.variante
+	var ou := str(Partie.capturer(etat))
+	if Creature.est_unique(etat):
+		Partie.drapeaux["legendaire_" + str(cible.animal)] = "liee"
+		# Elle reprend sa pierre d'épreuve.
+		var obj_ep := str(Creature.animal(cible.animal).get("epreuve", {}).get("objet", ""))
+		if obj_ep != "" and not Partie.simulation:
+			Partie.ajouter_objet(obj_ep, -int(Partie.inventaire.get(obj_ep, 0)))
+	return {"ou": ou, "evenements": [{"quoi": "bulle", "c": cible, "texte": "Apprivoisé !", "teinte": "or"},
+		{"quoi": "journal", "c": acteur, "teinte": "or", "texte": "%s apprivoise %s (%d %%). %s" % [acteur.nom, cible.nom, int(round(touche)),
+			"Il rejoint les créatures portées." if ou == "portees" else "Les créatures portées sont au complet : il part dans la réserve."]},
+		{"quoi": "info", "texte": "Capture : %s niv. %d." % [cible.animal, cible.niveau]}]}

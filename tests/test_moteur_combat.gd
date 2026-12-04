@@ -1,7 +1,8 @@
 ## Moteur de combat sans écran (audit du 03/12, C-1 ; plan studio é13 ; SUIVI P-204) : les règles du combat
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
 ## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
-## les actions sans jet : soin, relever, passer, effet (lot 2b), et ce qui suit un coup avec les réactions d'éléments (lot 2c).
+## les actions sans jet : soin, relever, passer, effet (lot 2b), ce qui suit un coup avec les réactions d'éléments (lot 2c),
+## et le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -287,6 +288,83 @@ func _initialize() -> void:
 	ev = m.apres_coup_b(pyro, dormeur, {"effets_cible": [{"id": "lent", "stat": "vitesse", "valeur": -0.2, "tours": 2}]}, 10)
 	verifier("Un coup réveille la cible et pose ses effets (Lenteur)", dormeur.modificateur("sommeil") <= 0.0
 		and dormeur.effets.any(func(e): return e.id == "lent") and ev.any(func(e): return e.quoi == "bulle_effet"))
+
+	# Lot 2d : le coup lui-même et l'apprivoisement.
+	var P = load("res://scripts/systeme/partie.gd")
+	var attaque_c: Dictionary = Donnees.entree("competences", "competences", "attaque")
+	var confus := bete("confus", "heros", 10)
+	confus.ajouter_effet({"id": "confusion", "stat": "confusion", "valeur": 1.0, "tours": 99}, false)
+	var visee := bete("visee", "ennemis", 10)
+	var autre_c := bete("autre_c", "heros", 10)
+	m = moteur([confus, visee, autre_c], 7)
+	var detournes := 0
+	for i in 400:
+		if not m.confusion(confus, attaque_c, visee).evenements.is_empty():
+			detournes += 1
+	var chance_c := float(m.regles_statuts().get("confusion_chance", 40))
+	verifier("Confusion : la vraie chance affichée (%d %%) est tenue sur 400 coups" % int(chance_c),
+		absf(detournes / 4.0 - chance_c) < 8.0, str(detournes))
+	var m_a = moteur([confus, visee, autre_c], 99)
+	var m_b = moteur([confus, visee, autre_c], 99)
+	var suite_a: PackedStringArray = []
+	var suite_b: PackedStringArray = []
+	for i in 20:
+		suite_a.append(str(m_a.confusion(confus, attaque_c, visee).cible.id))
+		suite_b.append(str(m_b.confusion(confus, attaque_c, visee).cible.id))
+	verifier("Confusion : même graine, mêmes cibles", suite_a == suite_b)
+	var frappe := bete("frappe", "heros", 10)
+	var cible_d := bete("cible_d", "ennemis", 10)
+	m = moteur([frappe, cible_d])
+	var coup: Dictionary = m.porter_coup(frappe, cible_d, {"nourrit": false}, {"montant": 30, "critique": false})
+	verifier("Un coup qui porte : 30 dégâts, cas « coup »", coup.cas == "coup" and int(coup.montant) == 30 and cible_d.pv == 70)
+	var heros_d := bete("heros_d", "heros", 10)
+	P.dieu = true
+	coup = m.porter_coup(cible_d, heros_d, {"nourrit": false}, {"montant": 30, "critique": false})
+	P.dieu = false
+	verifier("Mode dieu : aucun dégât pour un héros", coup.cas == "dieu" and heros_d.pv == 100)
+	heros_d.pv = 80
+	coup = m.porter_coup(cible_d, heros_d, {"nourrit": true}, {"montant": 30, "critique": false})
+	verifier("L'élément nourrit : +PV (plafonnés) et action suivante renforcée", coup.cas == "nourrit" and heros_d.pv == 100
+		and heros_d.effets.any(func(e): return e.stat == "nourri"))
+	heros_d.ajouter_effet({"id": "citadelle", "stat": "invulnerable", "valeur": 1, "tours": 2}, false)
+	coup = m.porter_coup(cible_d, heros_d, {"nourrit": false}, {"montant": 500, "critique": false})
+	verifier("Citadelle : intouchable", coup.cas == "intouchable" and heros_d.pv == 100)
+	var tenace := bete("tenace", "ennemis", 10)
+	tenace.speciaux = {"tenir_bon": 1.0}
+	m = moteur([frappe, tenace])
+	m.porter_coup(frappe, tenace, {"nourrit": false}, {"montant": 500, "critique": false})
+	var une_fois: bool = tenace.pv == 1
+	m.porter_coup(frappe, tenace, {"nourrit": false}, {"montant": 500, "critique": false})
+	verifier("Tenir bon : 1 PV une seule fois par combat", une_fois and not tenace.vivant(), str(tenace.pv))
+	var ours := bete("ours", "ennemis", 10)
+	ours.speciaux = {"furie": 1.0}
+	m = moteur([frappe, ours])
+	coup = m.porter_coup(frappe, ours, {"nourrit": false}, {"montant": 60, "critique": false})
+	m.porter_coup(frappe, ours, {"nourrit": false}, {"montant": 500, "critique": false})
+	verifier("Furie (Bjarki) sous 50 % : ATQ +30 %, et l'Égide le garde à 1 PV", ours.pv == 1
+		and ours.effets.any(func(e): return e.id == "furie") and coup.evenements.any(func(e): return str(e.get("texte", "")) == "Furie"), str(ours.pv))
+	var cible_s := bete("cible_s", "ennemis", 10)
+	var lanceur_s := bete("lanceur_s", "heros", 10)
+	m = moteur([lanceur_s, cible_s])
+	m.suites_coup(lanceur_s, cible_s, {"effets_soi": [{"id": "elan", "stat": "attaque", "valeur": 0.1, "tours": 2}]}, 40, true)
+	verifier("Suites d'un critique : la cible perd 5 de Moral, le lanceur_s prend ses effets sur soi",
+		cible_s.moral == 95.0 and lanceur_s.effets.any(func(e): return e.id == "elan"), str(cible_s.moral))
+	var seuil_b := float(Donnees.valeur("blessures", "seuil_pct", 25))
+	verifier("Blessure grave possible : seulement sur un critique ennemi au-delà du seuil (%d %%)" % int(seuil_b),
+		m.blessure_possible(lanceur_s, cible_s, int(seuil_b) + 1, true) and not m.blessure_possible(lanceur_s, cible_s, int(seuil_b) + 1, false)
+		and not m.blessure_possible(lanceur_s, cible_s, int(seuil_b) - 1, true) and not m.blessure_possible(lanceur_s, lanceur_s, 90, true))
+	var affame := bete("affame", "heros", 10)
+	affame.speciaux = {"faim": 0.2, "second_souffle": 300.0}
+	affame.pv = 50
+	var proie := bete("proie", "ennemis", 10)
+	var compagne := bete("compagne", "ennemis", 10)
+	m = moteur([affame, proie, compagne])
+	proie.pv = 0
+	ev = m.vaincu(affame, proie)
+	verifier("Vaincu : Faim (+20 % des PV), Second souffle (+300 de jauge), Moral des alliés de la proie en baisse",
+		affame.pv == 70 and affame.jauge == 300.0 and compagne.moral < 100.0 and ev.size() == 2, "%d / %.0f" % [affame.pv, affame.jauge])
+	m = moteur([affame, proie], 5)
+	verifier("Apprivoiser : 100 % réussit toujours, 0 % jamais", m.jet_capture({"touche": 100.0}) and not m.jet_capture({"touche": 0.0}))
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
