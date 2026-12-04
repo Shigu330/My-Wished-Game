@@ -357,20 +357,20 @@ func _reveil() -> void:
 
 ## Copies de secours de la sauvegarde, sur un fichier de test à part (jamais la vraie sauvegarde).
 func _copies() -> void:
-	var P = load("res://scripts/systeme/partie.gd")
+	var S = load("res://scripts/systeme/sauvegarde.gd")
 	var t := "user://test_copies_sauvegarde.json"
 	for i in 5:
 		var f := FileAccess.open(t, FileAccess.WRITE)
 		f.store_string(JSON.stringify({"n": i}))
 		f.close()
 		if i < 4:
-			P._tourner_copies(t)
+			S._tourner_copies(t)
 	verifier("Copies de secours : trois, de la plus récente à la plus ancienne",
 		int(JSON.parse_string(FileAccess.get_file_as_string(t + ".1")).n) == 3 and int(JSON.parse_string(FileAccess.get_file_as_string(t + ".3")).n) == 1 and not FileAccess.file_exists(t + ".4"))
 	var f2 := FileAccess.open(t, FileAccess.WRITE)
 	f2.store_string("{abîmé")
 	f2.close()
-	var d = P._lire_sauvegarde(t)
+	var d = S.lire(t)
 	verifier("Sauvegarde abîmée : reprise depuis la copie la plus récente", d is Dictionary and int(d.n) == 3)
 	for c in [t, t + ".1", t + ".2", t + ".3"]:
 		if FileAccess.file_exists(c):
