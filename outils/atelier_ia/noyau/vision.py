@@ -316,6 +316,15 @@ def regle_pose(description="", criteres=None):
     types = controle.types_de_corps(description, criteres)
     regles = types or [(nom, regle) for nom, _, regle in controle.TYPES_DE_CORPS]
     debut = ("Pose (si c'est une créature ou un personnage) : " if not types else "Pose : ")
+    if types and all(nom in controle.ACCROUPIS for nom, _ in types):
+        # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose neutre légèrement accroupie est la bonne.
+        return (debut + f"{types[0][0][0].upper()}{types[0][0][1:]} : {types[0][1]}. Un seul animal, aucun socle ni "
+                "support. Des pattes arrière pliées à côté du corps sont normales et ne sont PAS un défaut. Si "
+                "l'animal est en plein saut, aplati au sol, ou si une patte est cachée sous le ventre, collée au "
+                "corps ou croisée avec une autre, écris un défaut qui commence par « [BLOQUANT] pose : » et dis "
+                "quelle patte, même si tout le reste est parfait. Dans ton résumé, dis la pose avec des mots "
+                "simples (accroupie ou en plein saut ; pattes visibles ou cachées). Une tête un peu tournée ou une "
+                "vue un peu de biais n'est pas un défaut de pose.")
     return (debut + controle.POSE_COMMUNE + ". "
             + " ".join(f"{nom[0].upper()}{nom[1:]} : {regle}." for nom, regle in regles)
             + " Si la pose n'est pas celle-là (corps enroulé, lové ou en boule, assis, accroupi ou couché, ailes "

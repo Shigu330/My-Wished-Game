@@ -25,8 +25,9 @@ CAS = {
     "anguille": ("une anguille électrique", "[BLOQUANT] pose : corps enroulé sur lui-même", "jamais enroulé"),
     "poisson": ("un brochet des lacs gelés", "[BLOQUANT] pose : corps courbé en U, queue contre la tête",
                 "presque droit, vu de profil"),
-    "grenouille": ("une rainette verte", "[BLOQUANT] pose : rainette assise, pattes repliées sous le corps",
-                   "en plein saut"),
+    # Règle changée par jonathan le 04/12 (« oui change ») : plus de saut, pose neutre légèrement accroupie.
+    "grenouille": ("une rainette verte", "[BLOQUANT] pose : rainette en plein saut, une patte cachée sous le ventre",
+                   "légèrement accroupie"),
     "oiseau": ("une hulotte", "[BLOQUANT] pose : ailes repliées contre le corps", "ailes grandes ouvertes"),
     # Marqué « mineur » par le contrôleur : une pose repliée refuse quand même.
     "quadrupède": ("un loup gris", "[MINEUR] pose : couché, pattes repliées sous le corps",
@@ -70,7 +71,12 @@ def test_un_accepte_un_refuse_par_type_de_corps(corps, controle_simule, tmp_path
         boucle.consignes(r["defauts"])
     # La consigne du contrôle porte la règle commune et celle de ce type de corps.
     contexte = controle_simule["contextes"][-1]
-    assert controle.POSE_COMMUNE in contexte and regle in contexte and "« [BLOQUANT] pose : »" in contexte, corps
+    assert regle in contexte and "« [BLOQUANT] pose : »" in contexte, corps
+    if corps == "grenouille":  # l'exception à la pose allongée : la règle commune n'est pas dite
+        assert controle.POSE_COMMUNE not in contexte and "jamais en plein saut" in contexte
+        assert "ne sont PAS un défaut" in contexte, "des pattes arrière pliées à côté du corps sont normales"
+    else:
+        assert controle.POSE_COMMUNE in contexte, corps
     assert "si c'est une créature" not in contexte.lower(), "le type de corps est reconnu"
     # Accepté : allongé, avec un petit défaut mineur.
     controle_simule["verdicts"] = [ACCEPTE]
@@ -121,7 +127,14 @@ VU_LOUP = ("Vu : un loup gris, avec une fourrure grise et crème, une queue long
 def test_le_resume_du_controle_suffit_a_refuser_une_pose_repliee(controle_simule, tmp_path):
     p = controle.pose_repliee_dans
     assert p(VU_ANGUILLE, "une anguille électrique").startswith("pose : enroulé (le contrôle a vu « corps allongé et")
-    assert p(VU_RAINETTE, "une rainette verte") =="pose : assise (le contrôle a vu « assise sur un fond blanc uni »)"
+    # Règle changée par jonathan le 04/12 : une rainette posée, accroupie, est la bonne pose ; le saut est refusé.
+    assert p(VU_RAINETTE, "une rainette verte") == "", "une rainette assise ou accroupie n'est plus refusée"
+    assert p("Vu : une rainette verte accroupie, pattes arrière repliées de chaque côté du corps, doigts visibles.",
+             "une rainette verte") == ""
+    assert p("Vu : une rainette verte en plein saut, pattes tendues.", "une rainette verte").startswith(
+        "pose : en plein saut")
+    assert p("Vu : un crapaud brun, pattes avant repliées sous le ventre.", "un crapaud brun").startswith("pose : ")
+    assert p("Vu : une grenouille, une patte cachée par le corps.", "une grenouille").startswith("pose : patte cach")
     assert p(VU_LOUP, "un loup gris") == "", "un corps allongé n'est pas couché"
     assert p("Vu : un serpent au corps droit, pas enroulé, sans membre croisé.", "un serpent") == ""
     assert p("Vu : un tonneau couché sur le flanc.", "un tonneau") == "", "un objet n'a pas de pose de créature"
@@ -135,7 +148,9 @@ def test_le_resume_du_controle_suffit_a_refuser_une_pose_repliee(controle_simule
     image = str(tmp_path / "essai.png")
     Image.new("RGB", (64, 64), "white").save(image)
     for description, resume, bon in (("une anguille électrique", VU_ANGUILLE, False),
-                                     ("une rainette verte", VU_RAINETTE, False), ("un loup gris", VU_LOUP, True)):
+                                     ("une rainette verte", VU_RAINETTE, True),
+                                     ("une rainette verte", "Vu : une rainette verte en plein saut.", False),
+                                     ("un loup gris", VU_LOUP, True)):
         controle_simule["verdicts"] = [{"fait": True, "ok": True, "note": 8, "defauts": [], "resume": resume}]
         r = boucle.juger_image(None, "3d:x#image", image, description, 1)
         assert r["ok"] is bon and (bon or r["defauts"][0].startswith("pose : ")), (description, r)
@@ -178,7 +193,10 @@ def test_les_prompts_demandent_la_pose_allongee():
                 "volant": ("one pair of wings spread wide open horizontally", "legs apart", "both wing tips"),
                 "nageur": ("strict side view", "long and almost straight"),
                 "rampant": ("stretched out to its full length", "almost straight", "limbs held apart"),
-                "amphibien": ("mid-jump", "hind legs stretched straight back", "front legs reaching forward")}
+                # Règle changée par jonathan le 04/12 : pose neutre, légèrement accroupie, articulations visibles.
+                "amphibien": ("slightly crouched", "all four legs clearly separate", "elbows, knees and ankles",
+                              "every toe spread and visible", "three-quarter side view")}
+    assert "jump" not in resoudre_blocs(d["amphibien"], blocs)
     for cle, mots in attendus.items():
         texte = resoudre_blocs(d[cle], blocs)
         assert all(m in texte for m in mots), cle
@@ -192,3 +210,23 @@ def test_les_prompts_demandent_la_pose_allongee():
     for mot in ("coiled body", "curled up body", "sitting pose", "crouching", "folded wings", "tucked legs",
                 "crossed limbs", "limbs touching the body", "curled tail", "pedestal"):
         assert mot in blocs["negatif"], mot
+
+
+def test_le_negatif_d_une_grenouille_ecarte_le_saut_pas_la_pose_accroupie():
+    """jonathan, 04/12 : la grenouille est demandée légèrement accroupie ; le négatif commun interdisait « crouching »."""
+    from travaux import tout_en_un
+    p = {"id": "x", "prompts": PROMPTS}
+    blocs = json.load(open(PROMPTS, encoding="utf-8"))
+    commun = blocs["negatif_3d"].replace("{negatif}", blocs["blocs"]["negatif"]) if "blocs" in blocs else ""
+    import noyau.projets as projets_
+    vrai = projets_.prompts
+    try:
+        projets_.prompts = lambda _p: {"negatif_3d": commun}
+        grenouille = tout_en_un.negatif_de(p, {"nature": "animal", "mouvement": "quadrupede",
+                                               "description": "une rainette verte"})
+        loup = tout_en_un.negatif_de(p, {"nature": "animal", "mouvement": "quadrupede", "description": "un loup gris"})
+    finally:
+        projets_.prompts = vrai
+    assert "crouching" in loup and "sitting pose" in loup and "jumping" not in loup
+    assert "crouching" not in grenouille and "sitting pose" not in grenouille and "tucked legs" not in grenouille
+    assert "jumping" in grenouille and "mid-air" in grenouille and "coiled body" in grenouille

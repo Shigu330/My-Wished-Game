@@ -248,10 +248,19 @@ def sans_negations(description):
     return ", ".join(gardes), retires
 
 
+NEGATIF_PAS_ACCROUPI = ("sitting pose", "crouching", "tucked legs")
+NEGATIF_AMPHIBIEN = ("jumping", "leaping", "mid-air", "legs hidden under the belly", "flattened on the ground")
+
+
 def negatif_de(p, c, cle="negatif_3d"):
     """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif."""
     from noyau.config import C
     negatif = projets.prompts(p).get(cle, "")
+    if c and categorie_prompt(c) == "amphibien":
+        # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose demandée est légèrement accroupie, donc le
+        # négatif commun ne doit plus l'interdire ; c'est le saut qu'on écarte.
+        mots = [m.strip() for m in negatif.split(",")]
+        negatif = ", ".join([m for m in mots if m and m not in NEGATIF_PAS_ACCROUPI] + list(NEGATIF_AMPHIBIEN))
     if C.get("prompt_negations") == "garder":
         return negatif
     return ", ".join(x for x in [negatif] + sans_negations((c or {}).get("description", ""))[1] if x)
