@@ -1,7 +1,8 @@
 extends SceneTree
 ## Captures de la planche de style de l'étage 1 (lumière validée le 04/12, plan studio é17 à é3 ter), dans le vrai jeu :
 ## la place du hameau avec la forge, un coin du Bois, le bord de l'étang, la clairière sous son puits de jour,
-## puis une rangée de modèles de l'étage à côté du héros, sous la même lumière. Même cadrage avant et après :
+## une rangée de modèles de l'étage à côté du héros, sous la même lumière, puis de près le pied du tronc central et
+## le pied de la paroi (textures, é18). Même cadrage avant et après :
 ## on lance le même script sur le code de main (« avant ») et sur la branche d'un lot (« après »).
 ## Partie de l'EMPLACEMENT 9 d'un dossier utilisateur à part (jamais celui du joueur), comme capture_modeles_partout.gd.
 ## Lancer (fenêtre, modèles Meshy présents), APPDATA pointé sur un dossier dont le nom contient <bac> :
@@ -23,6 +24,7 @@ const HAMEAU := "res://scenes/zones/souchebrune.tscn"
 const BOIS := "res://scenes/test/scene_test.tscn"
 const ETANG := "res://scenes/zones/etang.tscn"
 const CLAIRIERE := "res://scenes/zones/clairiere.tscn"
+const POSTE := "res://scenes/zones/poste.tscn"
 ## [nom, zone, distance, angle caméra, objet visé (« modele:<clé> », un nom de lieu ou "" pour le centre),
 ##  inclinaison, décalage de la visée (x, y, z depuis l'objet)]
 const VUES := [
@@ -31,6 +33,10 @@ const VUES := [
 	["etang_rive", ETANG, 16.0, 0.4, "", 18.0, Vector3(0, 0.5, 0)],
 	["clairiere_puits", CLAIRIERE, 22.0, 0.3, "", 14.0, Vector3(0, 3.0, 2.0)],
 	["rangee_modeles", CLAIRIERE, 7.0, 0.0, "rangee", 8.0, Vector3(0, 0.9, 0)],
+	# Vues de près du tronc central (écorce, sol à son pied) et du pied de la paroi (é18) : « coeur » et « paroi »
+	# visent un point calculé depuis l'étage (etages.json › coeur, paroi), pas un objet de la zone.
+	["tronc_pied", POSTE, 24.0, 2.356, "coeur", 12.0, Vector3(0, 5.0, 0)],
+	["paroi_pied", CLAIRIERE, 20.0, 2.896, "paroi", 14.0, Vector3(0, 3.0, 0)],
 ]
 ## La rangée : des modèles de l'étage 1 (décor, bêtes, une habitante), et le héros au milieu (« heros »).
 ## [clé, écart avant elle (m)]
@@ -177,6 +183,17 @@ func _process(_d: float) -> bool:
 					sc.heros.rotation = Vector3.ZERO
 					sc.heros.regarder_vers(Vector3(0, 0, 1))  # face à la caméra (+Z)
 					cible = zone.global_position + Vector3(0.4, 0.0, 9.5)  # caméra posée à un endroit sans arbre (essais du 04/12)
+				elif quoi == "coeur" or quoi == "paroi":
+					# Le pied du tronc, côté Poste ; ou le pied de la paroi, au bout de la clairière (8 m devant elle).
+					var E = load("res://scripts/monde/etages.gd")
+					var c: Dictionary = E.coeur("etage_1")
+					var centre: Vector3 = c.pos if not c.is_empty() else Vector3.ZERO
+					var dir := Vector3(sin(ang), 0.0, cos(ang))
+					if quoi == "coeur":
+						cible = sc.to_global(centre) + dir * float(c.get("rayon", 14.0))
+					else:
+						var vers: Vector3 = (zone.global_position - sc.to_global(centre)) * Vector3(1, 0, 1)
+						cible = sc.to_global(centre) + vers.normalized() * (float(E.etage("etage_1").get("paroi", 140.0)) - 8.0)
 				elif quoi != "":
 					var o := _objet(zone, quoi)
 					if o == null:

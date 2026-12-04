@@ -91,8 +91,22 @@ vec3 nuances(sampler2D t, vec2 uv) {
 }
 
 // Bord des chemins peints (relief) : bruit de valeur procédural, indépendant des textures de l'étage.
+// Hachage entier (mélange de Thomas Wang, domaine public) : avant, fract(sin(…)) perdait sa précision sur les
+// cartes graphiques pour les grands nombres (un point à 100 m, la trame à 9 cases par mètre) ; des cases voisines
+// prenaient la même valeur et le bruit se lisait en plaques à bords droits (é18 a, vu sur le PC dans la clairière).
+uint melange(uint s) {
+	s = (s ^ 61u) ^ (s >> 16u);
+	s *= 9u;
+	s = s ^ (s >> 4u);
+	s *= 668265261u;
+	s = s ^ (s >> 15u);
+	return s;
+}
+
 float hache(vec2 q) {
-	return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+	ivec2 i = ivec2(floor(q));
+	uint h = melange(uint(i.x) * 1597334677u ^ melange(uint(i.y) + 3812015801u));
+	return float(h >> 8u) / 16777215.0;
 }
 
 float bruit_valeur(vec2 q) {
@@ -152,9 +166,14 @@ void fragment() {
 		// Deux bruits larges (≈ echelle_varie et un tiers) pour la forme des taches, un grain fin pour leur bord.
 		// Ramenés de 0,5 ± 0,16 à 0,5 ± 0,29 (écart type mesuré) : « part_terre » 0,06 couvre alors ≈ 7 % du sol, et
 		// « part_mousse » 0,3 ≈ 25 %.
-		float v = bruit_valeur(p / echelle_varie) * 0.65 + bruit_valeur(p / (echelle_varie * 0.37) + vec2(7.3, 2.9)) * 0.35;
+		// Les deux bruits sont tournés (≈ 33° et 79°) : leurs cases ne suivent pas les axes du monde.
+		// Le point est aussi déformé par un bruit moyen (± 4 m) : les taches ont des contours souples, jamais carrés.
+		vec2 pw = p + (vec2(bruit_valeur(p / 9.0 + vec2(5.2, 1.3)), bruit_valeur(p / 9.0 + vec2(8.7, 4.1))) - 0.5) * 8.0;
+		vec2 r1 = mat2(vec2(0.839, 0.545), vec2(-0.545, 0.839)) * pw;
+		vec2 r2 = mat2(vec2(0.191, 0.982), vec2(-0.982, 0.191)) * pw;
+		float v = bruit_valeur(r1 / echelle_varie) * 0.65 + bruit_valeur(r2 / (echelle_varie * 0.37) + vec2(7.3, 2.9)) * 0.35;
 		v = clamp((v - 0.5) * 1.8 + 0.5, 0.0, 1.0);
-		float bord_t = (bruit_valeur(p / 1.3 + vec2(11.0, 5.0)) - 0.5) * 0.12;
+		float bord_t = (bruit_valeur(r2 / 1.3 + vec2(11.0, 5.0)) - 0.5) * 0.12;
 		float seuil_terre = part_terre + tapis * terre_sous_bois;
 		float t_terre = smoothstep(seuil_terre + 0.03, seuil_terre - 0.05, v + bord_t);
 		float t_mousse = smoothstep(1.0 - part_mousse - 0.12, 1.0 - part_mousse + 0.08, v + bord_t);
@@ -166,7 +185,7 @@ void fragment() {
 		sol = mix(sol, mousse_sol, t_mousse * 0.7);
 		sol = mix(sol, terre_sol, t_terre);
 		// Le sol fonce et verdit au pied de la paroi et du cœur, et fonce sous les bois.
-		float frange = (bruit_valeur(p / 4.0 + vec2(3.0, 9.0)) - 0.5) * 6.0;
+		float frange = (bruit_valeur(r1 / 4.0 + vec2(3.0, 9.0)) - 0.5) * 6.0;
 		float pied = 0.0;
 		if (rayon_paroi > 0.0) {
 			pied = (1.0 - smoothstep(0.0, largeur_pied, rayon_paroi - length(p - centre_etage) + frange)) * pied_paroi;
