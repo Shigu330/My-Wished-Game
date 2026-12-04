@@ -186,6 +186,21 @@ static var combat_groupe := ""
 static var combat_graine := 0
 
 static var _charge := false
+## S-6 : la partie de l'emplacement vient d'une version plus récente du jeu. Elle n'est ni ouverte ni réécrite.
+static var trop_recente := false
+## S-7 : résumés des emplacements déjà lus par le menu, gardés tant que leurs fichiers ne changent pas.
+static var _resumes := {}
+## S-5 : type attendu de chaque champ d'une sauvegarde. Un champ d'un autre type (fichier retouché à la main ou
+## par un mod) reprend cette valeur par défaut au lieu d'arrêter le chargement en erreur. Les nombres entiers et
+## à virgule se valent (le JSON ne les distingue pas).
+const TYPES_SAUVEGARDE := {
+	"version_format": 1, "numero_ecriture": 0, "date": "", "version_jeu": "", "zone": "", "lieu": "",
+	"position": [], "ennemis_vaincus": [], "retours": {}, "argent": 0, "inventaire": {}, "equipe": [],
+	"nb_joueurs": 1, "mode_solo": "recrutement", "modifs_combattants": {}, "drapeaux": {},
+	"joueurs": {"local": {"nom": "Joueur"}}, "reserve": [], "portees": [], "artisanat": {}, "exigeant": false,
+	"contraintes": [], "destin": 0, "pacte_rompu": false, "bestiaire": {}, "heros": {}, "temps_jeu": 0.0,
+	"temps_sections": {}, "pv_manquants": {}, "triche_active": false,
+}
 
 
 static func fichier(n := 0) -> String:
@@ -195,10 +210,77 @@ static func fichier(n := 0) -> String:
 ## Résumé d'un emplacement pour le menu : {} s'il est vide.
 static func resume(n: int) -> Dictionary:
 	_reprendre_ancien_fichier()
-	if not existe(n):
+	return resume_fichier(fichier(n))
+
+
+## Résumé d'un fichier d'emplacement : {} s'il n'y a rien, {"illisible": true} si rien ne se lit,
+## {"plus_recente": true, "date", "version_jeu"} si la partie vient d'une version plus récente du jeu (S-6),
+## sinon la partie convertie au format actuel, chaque champ au bon type (S-5). S-7 : le résumé est gardé tant
+## que les fichiers de l'emplacement ne changent pas (le menu ne relit plus 5 fichiers à chaque affichage), et
+## la lecture pour le menu n'écrit rien au journal : c'est le chargement qui note une reprise de copie.
+static func resume_fichier(chemin: String) -> Dictionary:
+	var signature := _signature(chemin)
+	if signature == "":
+		_resumes.erase(chemin)
 		return {}
-	var d = _lire_sauvegarde(fichier(n))
-	return d if d is Dictionary else {"illisible": true}
+	var garde: Dictionary = _resumes.get(chemin, {})
+	if str(garde.get("signature", "")) == signature:
+		return garde.resume
+	var d = _lire_sauvegarde(chemin, false)
+	var r: Dictionary
+	if not d is Dictionary:
+		r = {"illisible": true}
+	elif est_trop_recente(d):
+		r = {"plus_recente": true, "date": str(d.get("date", "")), "version_jeu": str(d.get("version_jeu", "?"))}
+	else:
+		r = _migrer(normaliser(d))
+	_resumes[chemin] = {"signature": signature, "resume": r}
+	return r
+
+
+## Empreinte des fichiers d'un emplacement (nom, date de modification, taille) : "" s'il n'y en a aucun.
+static func _signature(chemin: String) -> String:
+	var t := ""
+	for c in fichiers_emplacement(chemin):
+		var f := FileAccess.open(c, FileAccess.READ) if FileAccess.file_exists(c) else null
+		if f:
+			t += "%s:%d:%d;" % [c.get_file(), FileAccess.get_modified_time(c), f.get_length()]
+	return t
+
+
+## S-6 : la sauvegarde a-t-elle un format plus récent que celui que ce jeu sait lire ?
+static func est_trop_recente(d: Dictionary) -> bool:
+	return int(_nombre(d.get("version_format", 1), 1)) > VERSION_FORMAT
+
+
+static func _nombre(v, defaut: float) -> float:
+	return float(v) if v is int or v is float else defaut
+
+
+## S-5 : remet au type attendu chaque champ connu de la sauvegarde (TYPES_SAUVEGARDE). Un champ absent le reste
+## (le chargement prend alors sa valeur par défaut) ; un héros qui n'est pas une fiche est écarté ; une position
+## qui n'est pas trois nombres est oubliée. Rend la même sauvegarde, corrigée sur place.
+static func normaliser(d: Dictionary) -> Dictionary:
+	for cle in TYPES_SAUVEGARDE:
+		if not d.has(cle):
+			continue
+		var defaut = TYPES_SAUVEGARDE[cle]
+		var v = d[cle]
+		var bon: bool
+		if defaut is int or defaut is float:
+			bon = v is int or v is float
+		else:
+			bon = typeof(v) == typeof(defaut)
+		if not bon:
+			d[cle] = defaut.duplicate(true) if defaut is Array or defaut is Dictionary else defaut
+	var p: Array = d.get("position", [])
+	if not (p.size() == 3 and p.all(func(x): return x is int or x is float)):
+		d.erase("position")
+	var hs: Dictionary = d.get("heros", {})
+	for id in hs.keys():
+		if not hs[id] is Dictionary:
+			hs.erase(id)
+	return d
 
 
 ## L'emplacement a-t-il une partie : son principal, un .tmp resté là ou une copie de secours.
@@ -212,7 +294,7 @@ static func dernier_emplacement() -> int:
 	var date := ""
 	for n in range(1, NB_EMPLACEMENTS + 1):
 		var r := resume(n)
-		if not r.is_empty() and not r.has("illisible") and str(r.get("date", "")) > date:
+		if not r.is_empty() and not r.has("illisible") and not r.has("plus_recente") and str(r.get("date", "")) > date:
 			date = str(r.get("date", ""))
 			meilleur = n
 	return meilleur
@@ -220,6 +302,7 @@ static func dernier_emplacement() -> int:
 
 static func effacer_emplacement(n: int) -> void:
 	_numeros.erase(fichier(n))
+	_resumes.erase(fichier(n))
 	for c in fichiers_emplacement(fichier(n)):
 		if FileAccess.file_exists(c):
 			DirAccess.remove_absolute(c)
@@ -267,6 +350,7 @@ static func nouvelle_partie(arbre: SceneTree, n: int, mode: String, id_heros := 
 	_oublier_monde()  # S-4 : jamais le monde gardé d'une autre partie (coffres, PNJ, ennemis).
 	reinitialiser()
 	emplacement = n
+	trop_recente = false  # S-6 : le joueur a choisi d'écraser l'emplacement (le menu demande de confirmer).
 	mode_solo = mode
 	exigeant = mode_exigeant
 	contraintes = liste_contraintes.duplicate()
@@ -283,6 +367,8 @@ static func continuer(arbre: SceneTree, n: int) -> void:
 	_oublier_monde()  # S-4 : le monde gardé appartient à la partie quittée, pas à celle qu'on reprend.
 	emplacement = n
 	charger(true)
+	if trop_recente:
+		return  # S-6 : partie d'une version plus récente du jeu, ni ouverte ni réécrite (le menu le dit).
 	if drapeaux.get("pacte_rompu", false):
 		return  # Exigeant : cette partie est finie (le menu le dit).
 	var cible := zone if zone != "" and ResourceLoader.exists(zone) else REFUGE
@@ -298,6 +384,7 @@ static func charger(forcer := false) -> void:
 	if _charge and not forcer:
 		return
 	_charge = true
+	trop_recente = false
 	# Tests et outils de mesure (SUIVI P-120) : ils ne lisent jamais la sauvegarde du joueur. Avant, une
 	# zone créée par un test suivait sa sauvegarde (sur le PC, la partie de jonathan) et changeait de scène.
 	if sans_sauvegarde:
@@ -310,7 +397,20 @@ static func charger(forcer := false) -> void:
 	if not d is Dictionary:
 		Journal.erreur("Sauvegarde illisible : " + fichier())
 		return
-	d = _migrer(d)
+	if est_trop_recente(d):
+		# S-6 : avant, elle était chargée puis réécrite dans l'ancien format, et perdait ce qu'il ne connaît pas.
+		trop_recente = true
+		Journal.erreur("Sauvegarde %s faite avec une version plus récente du jeu (format %d, ce jeu lit jusqu'au %d) : ni ouverte ni réécrite." % [
+			fichier().get_file(), int(_nombre(d.get("version_format"), 0)), VERSION_FORMAT])
+		return
+	appliquer(d)
+	Journal.info("Sauvegarde chargée (format %d, zone %s)." % [int(_nombre(d.get("version_format", 1), 1)), zone])
+
+
+## Range le contenu d'une sauvegarde dans l'état de la partie, après l'avoir remis aux bons types (S-5) et
+## converti au format actuel.
+static func appliquer(d: Dictionary) -> void:
+	d = _migrer(normaliser(d))
 	zone = str(d.get("zone", ""))
 	var p = d.get("position", [])
 	a_une_position = p is Array and p.size() == 3
@@ -344,15 +444,14 @@ static func charger(forcer := false) -> void:
 	_migrer_recompenses()
 	if d.has("triche_active"):
 		triche_active = bool(d.triche_active)
-	Journal.info("Sauvegarde chargée (format %d, zone %s)." % [int(d.get("version_format", 1)), zone])
 
 
 static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 	zone = zone_actuelle
 	position = pos
 	a_une_position = true
-	if sans_sauvegarde:
-		return
+	if sans_sauvegarde or trop_recente:
+		return  # S-6 : jamais réécrire dans l'ancien format une partie d'une version plus récente du jeu.
 	var cible := fichier()
 	var texte := JSON.stringify({
 		"version_format": VERSION_FORMAT,
@@ -442,6 +541,7 @@ const ESSAIS_REMPLACEMENT := 3
 ## remplace pas (fichier tenu ouvert…), on réessaie, puis on l'écrit directement ; si même cela échoue,
 ## la partie reste dans le .tmp, que le chargement sait reprendre. Rend « ok… » ou « échec… ».
 static func ecrire_sauvegarde(cible: String, texte: String) -> String:
+	_resumes.erase(cible)
 	var tmp := cible + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -511,7 +611,7 @@ static func fichiers_emplacement(chemin: String) -> Array:
 ## principal, un .tmp resté là (remplacement du principal raté) et les copies de secours. D'habitude c'est le
 ## principal (les copies sont plus anciennes : on ne revient jamais en arrière, le mode Exigeant reste sans
 ## retour). Si c'est un autre fichier, le journal le dit. null si rien ne se lit.
-static func _lire_sauvegarde(chemin: String):
+static func _lire_sauvegarde(chemin: String, noter := true):
 	var meilleur = null
 	var source := ""
 	for c in fichiers_emplacement(chemin):
@@ -523,7 +623,7 @@ static func _lire_sauvegarde(chemin: String):
 		if meilleur == null or _plus_recente(d, meilleur):
 			meilleur = d
 			source = c
-	if meilleur != null and source != chemin:
+	if noter and meilleur != null and source != chemin:
 		var pourquoi := "principal illisible ou absent" if not _lisible(chemin) else "plus récente que le principal"
 		Journal.erreur("Sauvegarde : reprise depuis %s (%s)." % [source.get_file(), pourquoi])
 	return meilleur
@@ -540,6 +640,8 @@ static func _lisible(c: String) -> bool:
 static func _plus_recente(a: Dictionary, b: Dictionary) -> bool:
 	var na = a.get("numero_ecriture")
 	var nb = b.get("numero_ecriture")
+	na = na if na is int or na is float else null  # S-5 : un numéro abîmé compte comme absent.
+	nb = nb if nb is int or nb is float else null
 	if na != null and nb != null and int(na) != int(nb):
 		return int(na) > int(nb)
 	if (na == null) != (nb == null):
@@ -553,7 +655,7 @@ static func _plus_recente(a: Dictionary, b: Dictionary) -> bool:
 
 ## Convertit une ancienne sauvegarde vers le format actuel.
 static func _migrer(d: Dictionary) -> Dictionary:
-	var v := int(d.get("version_format", 1))
+	var v := int(_nombre(d.get("version_format", 1), 1))
 	if v < 2:
 		# Format 1 : seulement zone, position, date.
 		d.version_format = 2
