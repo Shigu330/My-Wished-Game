@@ -104,7 +104,10 @@ uint melange(uint s) {
 }
 
 float hache(vec2 q) {
-	ivec2 i = ivec2(floor(q));
+	// Décalés de 65 536 avant le passage en entier non signé : la conversion d'un entier NÉGATIF en non signé n'est
+	// pas la même sur toutes les cartes graphiques (essai sur le PC du 04/12 : à x < 0, la clairière et le Bois, le
+	// bruit restait à 0 et tout le sol passait en terre sombre ; le rendu logiciel du cloud ne le montrait pas).
+	ivec2 i = ivec2(floor(q)) + ivec2(65536);
 	uint h = melange(uint(i.x) * 1597334677u ^ melange(uint(i.y) + 3812015801u));
 	return float(h >> 8u) / 16777215.0;
 }
