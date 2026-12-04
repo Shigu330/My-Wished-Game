@@ -1,0 +1,189 @@
+## Moteur de combat sans écran (audit du 03/12, C-1 ; plan studio é13 ; SUIVI P-204) : les règles du combat
+## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
+## sans aucune scène ni nœud. Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
+## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
+## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Ne lit que des données : ni sauvegarde ni options (Partie.sans_sauvegarde posé par principe).
+extends SceneTree
+
+const Moteur := preload("res://scripts/combat/moteur_combat.gd")
+const Combattant := preload("res://scripts/combat/combattant.gd")
+const Regles := preload("res://scripts/combat/regles.gd")
+const Donnees := preload("res://scripts/systeme/donnees.gd")
+
+var ok := 0
+var echecs: PackedStringArray = []
+
+
+func verifier(nom: String, condition: bool, detail := "") -> void:
+	if condition:
+		ok += 1
+		print("OK     ", nom)
+	else:
+		echecs.append(nom)
+		print("ÉCHEC  ", nom, "  (", detail, ")")
+
+
+func bete(id: String, camp: String, vit: int, autres := {}) -> RefCounted:
+	var d := {"id": id, "nom": id, "camp": camp, "vitesse": vit, "pv_max": 100, "attaque": 20, "defense": 10, "volonte": 0}
+	d.merge(autres, true)
+	return Combattant.creer(d)
+
+
+func moteur(liste: Array, graine := 1) -> RefCounted:
+	var m = Moteur.new()
+	m.combattants = liste
+	m.rng.seed = graine
+	return m
+
+
+## Un combat complet avec le moteur seul : chacun frappe d'une Attaque le premier ennemi valide.
+func combat_seul(graine: int) -> Dictionary:
+	var a := bete("a", "heros", 12)
+	var b := bete("b", "heros", 9, {"rangee": "arriere"})
+	var x := bete("x", "ennemis", 11)
+	var y := bete("y", "ennemis", 8, {"attaque": 25})
+	var m = moteur([a, b, x, y], graine)
+	m.preparer()
+	var attaque: Dictionary = Donnees.entree("competences", "competences", "attaque")
+	var tours := 0
+	var trace: PackedStringArray = []
+	while m.issue() == "" and tours < 500:
+		var c = m.prochain()
+		c.debut_tour()
+		m.effets_debut(c)
+		if c.vivant() and not m.sonne(c) and m.statut_bloque(c) == "":
+			m.sous_nombre(c)
+			var cibles: Array = m.cibles_valides(c, attaque, "ennemis" if c.camp == "heros" else "heros")
+			if not cibles.is_empty():
+				var cible = cibles[0]
+				var res := Regles.resoudre(Regles.prevoir(c, cible, attaque), m.rng)
+				var montant: int = int(res.montant) - m.absorber(cible, int(res.montant))
+				cible.pv = maxi(0, cible.pv - montant)
+				trace.append("%s>%s:%d" % [c.id, cible.id, montant])
+				if not cible.vivant():
+					m.moral_chute(cible)
+		c.fin_tour()
+		tours += 1
+	return {"issue": m.issue(), "tours": tours, "trace": ",".join(trace)}
+
+
+func _initialize() -> void:
+	load("res://scripts/systeme/partie.gd").sans_sauvegarde = true
+	var nb_noeuds := root.get_child_count()
+
+	# Règle du fichier : le moteur ne touche ni aux nœuds, ni à l'écran, ni au son, et n'attend rien.
+	var code := FileAccess.get_file_as_string("res://scripts/combat/moteur_combat.gd")
+	var interdits := ["extends Node", "Node3D", "Label", "await ", "_ecrire(", "_bulle(", "Sons.", "get_tree", "create_tween", "noeud"]
+	var trouves := interdits.filter(func(t): return code.contains(t))
+	verifier("Le moteur n'a ni nœud, ni écran, ni son, ni attente", code.begins_with("extends RefCounted") and trouves.is_empty(), str(trouves))
+	var arene := FileAccess.get_file_as_string("res://scripts/combat/arene_base.gd")
+	verifier("L'arène garde ses combattants et son hasard dans le moteur", arene.contains("return moteur.combattants")
+		and arene.contains("return moteur.rng"))
+
+	# Ordre des tours : le plus rapide ouvre ; la prévision de la barre du haut est le vrai ordre.
+	var r := bete("rapide", "heros", 20)
+	var l := bete("lent", "ennemis", 10)
+	var m = moteur([r, l])
+	m.preparer()
+	verifier("Jauge de départ = VIT × 10", is_equal_approx(r.jauge, 200.0) and is_equal_approx(l.jauge, 100.0), "%s / %s" % [r.jauge, l.jauge])
+	var prevu: Array = m.prevision_tours(6).map(func(x): return x.id)
+	var joue: Array = []
+	for i in 6:
+		joue.append(m.prochain().id)
+	verifier("La prévision des 6 prochains tours est le vrai ordre", prevu == joue, "%s / %s" % [prevu, joue])
+	verifier("Deux fois plus rapide = deux fois plus de tours", joue.count("rapide") == 4 and joue.count("lent") == 2, str(joue))
+
+	# Attaque surprise : tout le groupe joue avant l'ennemi.
+	var h1 := bete("h1", "heros", 5)
+	var h2 := bete("h2", "heros", 7)
+	var e1 := bete("e1", "ennemis", 30)
+	m = moteur([h1, h2, e1])
+	var ev: Array = m.preparer(true)
+	var ordre: Array = [m.prochain().id, m.prochain().id, m.prochain().id]
+	verifier("Attaque surprise : les héros jouent d'abord, même plus lents", ordre[2] == "e1" and ev.any(func(e): return str(e.get("texte", "")).begins_with("Attaque surprise")), str(ordre))
+
+	# Passifs posés au début : Veille (régénération) et Présence (Moral protégé pour l'équipe).
+	var g := bete("g", "heros", 10, {"speciaux": {"regen_permanent": 0.05, "presence": 0.2}})
+	var g2 := bete("g2", "heros", 10)
+	m = moteur([g, g2, bete("e", "ennemis", 10)])
+	m.preparer()
+	verifier("Veille et Présence posées au début du combat", g.effets.any(func(e): return e.id == "veille")
+		and is_equal_approx(g2.reduction_moral, 0.2))
+
+	# Moral : sous-nombre et chute d'un allié.
+	var seul := bete("seul", "heros", 10)
+	var en1 := bete("en1", "ennemis", 10)
+	var en2 := bete("en2", "ennemis", 10)
+	m = moteur([seul, en1, en2])
+	var perd: bool = m.sous_nombre(seul)
+	var garde: bool = m.sous_nombre(en1)
+	verifier("Sous-nombre : seul contre deux, −5 de Moral ; le camp nombreux ne perd rien", perd and not garde
+		and is_equal_approx(seul.moral, 95.0) and is_equal_approx(en1.moral, 100.0), "%s / %s" % [seul.moral, en1.moral])
+	en2.pv = 0
+	m.moral_chute(en2)
+	verifier("Un combattant tombe : −15 pour ses alliés, +10 pour ses ennemis (100 au plus)", is_equal_approx(en1.moral, 85.0)
+		and is_equal_approx(seul.moral, 100.0), "%s / %s" % [en1.moral, seul.moral])
+
+	# Cibles : corps à corps sur la rangée avant, allonge, provocation.
+	var av := bete("av", "ennemis", 10)
+	var ar := bete("ar", "ennemis", 10, {"rangee": "arriere"})
+	var lancier := bete("lancier", "heros", 10, {"speciaux": {"allonge": 1.0}})
+	var epee := bete("epee", "heros", 10)
+	m = moteur([av, ar, lancier, epee])
+	var melee := {"type": "degats", "portee": "melee"}
+	verifier("Corps à corps : seule la rangée avant ; l'allonge atteint l'arrière", m.cibles_valides(epee, melee, "ennemis") == [av]
+		and m.cibles_valides(lancier, melee, "ennemis").size() == 2 and ar.couvert)
+	epee.ajouter_effet({"id": "provoc", "stat": "provoque", "valeur": 1.0, "tours": 2}, false)
+	verifier("Provocation : l'ennemi ne peut viser que le provocateur", m.cibles_valides(av, {"type": "degats"}, "heros") == [epee])
+
+	# Bouclier et protection.
+	epee.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": 30.0, "tours": 3}, false)
+	var a1: int = m.absorber(epee, 20)
+	var a2: int = m.absorber(epee, 20)
+	verifier("Le bouclier absorbe 20 puis les 10 qui restent, puis disparaît", a1 == 20 and a2 == 10
+		and not epee.effets.any(func(e): return e.stat == "bouclier"), "%d %d" % [a1, a2])
+	lancier.ajouter_effet({"id": "protege", "stat": "protege", "valeur": 1.0, "tours": 2, "par": "epee"}, false)
+	verifier("Protection : le protecteur debout est trouvé", m.protecteur(lancier) == epee)
+
+	# Effets du début de tour : brûlure jusqu'à la chute (événements rendus à l'arène).
+	var brule := bete("brule", "heros", 10)
+	brule.pv = 5
+	brule.ajouter_effet({"id": "brulure", "stat": "brulure", "valeur": 0.1, "tours": 3}, false)
+	var allie := bete("allie", "heros", 10)
+	m = moteur([brule, allie, bete("e", "ennemis", 10)])
+	ev = m.effets_debut(brule)
+	verifier("Brûlure : 10 % des PV max perdus, bulle et chute rendues, Moral des alliés touché", brule.pv == 0
+		and ev.any(func(e): return e.quoi == "bulle" and e.texte == "−10") and ev.any(func(e): return e.quoi == "tombe")
+		and is_equal_approx(allie.moral, 85.0), str(ev.map(func(e): return e.quoi)))
+
+	# Statuts qui font perdre le tour.
+	var dort := bete("dort", "heros", 10)
+	dort.ajouter_effet({"id": "sommeil", "stat": "sommeil", "valeur": 1.0, "tours": 2}, false)
+	var assomme := bete("assomme", "heros", 10)
+	assomme.ajouter_effet({"id": "sonne", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
+	m = moteur([dort, assomme])
+	verifier("Sommeil : tour perdu ; Sonné : tour perdu une fois, puis l'effet part", m.statut_bloque(dort) == "sommeil"
+		and m.sonne(assomme) and not m.sonne(assomme))
+
+	# Fin du combat.
+	var hx := bete("hx", "heros", 10)
+	var ex := bete("ex", "ennemis", 10)
+	m = moteur([hx, ex])
+	var i1: String = m.issue()
+	ex.pv = 0
+	var i2: String = m.issue()
+	ex.pv = 10
+	hx.enfui = true
+	var i3: String = m.issue()
+	verifier("Fin : en cours, victoire, défaite", i1 == "" and i2 == "victoire" and i3 == "defaite", "%s/%s/%s" % [i1, i2, i3])
+
+	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
+	var c1 := combat_seul(42)
+	var c2 := combat_seul(42)
+	verifier("Un combat complet tourne avec le moteur seul et se termine", c1.issue != "" and c1.tours < 500, str(c1))
+	verifier("Même graine, même combat (rejouable pour le jeu en ligne)", c1.trace == c2.trace and c1.issue == c2.issue)
+	verifier("Aucun nœud créé pendant tout le test", root.get_child_count() == nb_noeuds)
+
+	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
+	quit(1 if echecs.size() > 0 else 0)

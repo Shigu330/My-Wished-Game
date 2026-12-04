@@ -57,41 +57,10 @@ func _boucle_combat() -> void:
 		_ecrire("[color=#%s]Combat automatique interdit ici : gardien, boss ou combat spécial, à toi de jouer.[/color]" % C_GRIS.to_html(false))
 		_maj_aide()
 	_debut_gardiens()
-	# Jauge de départ = VIT × 10 : les plus rapides ouvrent.
-	for c in combattants:
-		c.jauge = c.stat("vitesse") * 10.0 + float(c.get_meta("jauge_panoplie", 0.0)) + float(c.speciaux.get("jauge_depart", 0.0))
-		_pouvoir_legendaire(c)
-		# Veille (passif du Guérisseur) : régénération pour tout le combat.
-		if float(c.speciaux.get("regen_permanent", 0.0)) > 0.0:
-			c.ajouter_effet({"id": "veille", "stat": "regen", "valeur": float(c.speciaux.regen_permanent), "tours": 999}, false)
-		# Alignement : Serment « Jamais en arrière », Équilibre, Serment « Cœur ferme ».
-		if float(c.speciaux.get("defense_avant", 0.0)) > 0.0 and c.rangee == "avant":
-			c.ajouter_effet({"id": "serment_avant", "stat": "defense", "valeur": float(c.speciaux.defense_avant), "tours": 999}, false)
-		# Affixe « Pertes de Moral réduites » : s'ajoute aux autres réductions.
-		if float(c.speciaux.get("moral_affixe", 0.0)) > 0.0:
-			c.reduction_moral = minf(0.9, c.reduction_moral + float(c.speciaux.moral_affixe))
-		if float(c.speciaux.get("equilibre_moral", 0.0)) > 0.0:
-			c.reduction_moral = maxf(c.reduction_moral, float(c.speciaux.equilibre_moral))
-		var cf := float(c.speciaux.get("moral_voisins", 0.0))
-		if cf > 0.0:
-			for x in combattants:
-				if x.camp == c.camp and x.rangee == c.rangee:
-					x.reduction_moral = maxf(x.reduction_moral, cf)
-		# Présence (passif du Héraut) : toute l'équipe perd moins de Moral.
-		var pr := float(c.speciaux.get("presence", 0.0))
-		if pr > 0.0:
-			for x in combattants:
-				if x.camp == c.camp:
-					x.reduction_moral = maxf(x.reduction_moral, pr)
-	if Partie.combat_surprise:
-		# Infiltration réussie : tout le groupe agit avant l'ennemi.
-		Partie.combat_surprise = false
-		for c in combattants:
-			if c.camp == "heros":
-				c.jauge = JAUGE_TOUR - 1.0 - (100.0 - c.stat("vitesse"))
-			else:
-				c.jauge = 0.0
-		_ecrire("[color=#%s]Attaque surprise ! Le groupe frappe le premier.[/color]" % C_OR.to_html(false))
+	# Jauges de départ, pouvoirs légendaires, passifs et attaque surprise : règles dans le moteur.
+	var surprise: bool = Partie.combat_surprise
+	Partie.combat_surprise = false
+	_jouer_evenements(moteur.preparer(surprise))
 	for c in combattants:
 		if c.camp == "heros" and not c.creature:
 			# Contrainte du Pacte « Fortune éteinte » : aucun point de Fortune.
@@ -103,7 +72,7 @@ func _boucle_combat() -> void:
 				vus.append(base)
 				Partie.drapeaux["codex_ennemis"] = vus
 	while not _fini:
-		var c = _prochain()
+		var c = moteur.prochain()
 		if c == null:
 			break
 		c.debut_tour()
@@ -142,31 +111,10 @@ func _boucle_combat() -> void:
 		await _attendre(0.35)
 
 
-## Avance le temps jusqu'au prochain combattant prêt et le renvoie (sa jauge repart à 0).
-func _prochain():
-	var vivants := combattants.filter(func(x): return x.vivant())
-	if vivants.is_empty():
-		return null
-	var choisi = null
-	var t_min := INF
-	for x in vivants:
-		var t: float = maxf(0.0, JAUGE_TOUR - x.jauge) / maxf(1.0, x.stat("vitesse"))
-		if t < t_min - 0.000001:
-			t_min = t
-			choisi = x
-	for x in vivants:
-		x.jauge += x.stat("vitesse") * t_min
-	choisi.jauge = 0.0
-	return choisi
-
-
 ## Moral au début du tour : sous-nombre, puis Panique (vraie chance, affichée en %).
 ## Renvoie false si le combattant ne joue pas ce tour.
 func _moral_debut_tour(c) -> bool:
-	var miens := combattants.filter(func(x): return x.camp == c.camp and x.vivant()).size()
-	var autres := combattants.filter(func(x): return x.camp != c.camp and x.vivant()).size()
-	if miens < autres:
-		c.perdre_moral(5.0)
+	moteur.sous_nombre(c)
 	if c.etat_moral() != "panique":
 		return true
 	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
