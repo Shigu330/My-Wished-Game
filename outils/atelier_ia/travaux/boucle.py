@@ -52,8 +52,9 @@ GRAVITE = (
     "[BLOQUANT] : ce qui empêche de fabriquer un bon modèle 3D depuis cette image (cadre, décor ou paysage derrière "
     "le sujet ; sujet coupé ou pas entier ; plusieurs sujets ; texte ; membre en trop, en moins ou fondu dans un "
     "autre ; mauvaise espèce ou mauvais sujet). Un membre caché par le corps dans une vue de trois quarts n'est pas "
-    "un membre en moins. [MINEUR] : tout le reste (ombre portée sous le sujet, même marquée ; fond un peu gris ; "
-    "pose différente de la demande, ailes ouvertes au lieu de repliées, détail de forme ou de couleur, style).")
+    "un membre en moins. Une pose repliée (voir la règle de pose plus bas) est [BLOQUANT] elle aussi. [MINEUR] : "
+    "tout le reste (ombre portée sous le sujet, même marquée ; fond un peu gris ; pose un peu différente de la "
+    "demande mais allongée, détail de forme ou de couleur, style).")
 MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol ", "coupé", "tronqu", "hors cadre",
                   "pas entier", "incomplet", "plusieurs", "en double", "deux sujets", "second sujet", "texte",
                   "filigrane", "logo", "en trop", "en moins", "manquant", "fondu", "mauvaise espèce", "mauvais sujet",
@@ -98,6 +99,8 @@ def gravite(defaut, mots=MOTS_BLOQUANTS, forme=False):
         if texte.upper().startswith(m):
             marque, texte = nom, texte[len(m):].lstrip(" :-·")
             break
+    if not forme and controle.est_defaut_de_pose(texte):
+        return "bloquant", texte  # règle de pose de jonathan (03/12) : même marqué mineur, un corps replié refuse
     if marque == "mineur":
         return marque, texte
     bas = texte.lower() + " "
@@ -154,6 +157,9 @@ CORRECTIONS = (
     (("texte", "lettre", "filigrane", "signature", "logo", "écrit"), "clean blank picture, plain unmarked surfaces"),
     (("plusieurs", "en double", "deux sujets", "second sujet", "autre animal", "autre personnage"),
      "one single subject alone"),
+    ((controle.DEFAUT_POSE, "enroul", "lové", "en boule", "spirale", "replié", "repliée", "assis", "accroupi",
+      "couché", "croisé"),
+     "body stretched out to its full length, every limb held well apart from the body"),
 )
 
 
@@ -182,7 +188,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
     contexte = ("Résultat de l'Atelier IA : image de référence d'un sujet, qui servira à fabriquer son modèle 3D "
                 f"(essai {essai} sur {ESSAIS_MAX}). Le sujet doit être seul, entier et bien détaché sur un fond blanc "
                 "uni, sans sol dessiné, sans décor et sans cadre. " + GRAVITE + " "
-                + vision.regles_du_projet(p, "image", [image])).strip()
+                + vision.regles_du_projet(p, "image", [image], description=description)).strip()
     reglage = vision.reglages()["controle"]
     if reglage == "desactive":
         v = {"fait": False, "raison": "contrôle par vision désactivé dans les réglages"}
@@ -191,6 +197,11 @@ def juger_image(p, cle, image, description, essai, demande=""):
                              direct=_local_direct)
     vu = bool(v.get("fait"))
     bon, note, bloquants, inconnus, mineurs, _ = _verdict(v)
+    # Règle de pose (jonathan, 03/12) : une pose repliée que le contrôleur décrit dans son résumé, même s'il l'a
+    # trouvée « acceptable » (essai du PC du 04/12), refuse l'image.
+    repliee = controle.pose_repliee_dans(v.get("resume"), description) if vu else ""
+    if repliee and not any(controle.est_defaut_de_pose(d) for d in bloquants):
+        bon, bloquants = False, bloquants + [repliee]
     return {"ok": bool(b["ok"] and bon), "bords_ok": bool(b["ok"]), "bords": b["mesures"], "note": note,
             "defauts": list(b["alertes"]) + bloquants + inconnus + mineurs, "mineurs": mineurs,
             "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
