@@ -329,6 +329,7 @@ func _actualiser_suivi() -> void:
 
 func _creer_action() -> void:
 	_action = PanelContainer.new()
+	_action.add_to_group("invite_action")  # les noms flottants du monde ne la couvrent pas (P-171)
 	_action.add_theme_stylebox_override("panel", Charte.cadre(Color(0, 0, 0, 0), Color(Charte.couleur("nuit"), 0.72), 0, 8))
 	_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_action)

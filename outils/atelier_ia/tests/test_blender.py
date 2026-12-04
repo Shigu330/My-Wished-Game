@@ -810,7 +810,9 @@ def test_une_vue_de_dos_sans_angle_est_calee_derriere_le_modele(chaine, delave, 
     assert vue["silhouette"] > 0.85 and abs(vue["lacet"] - attendu) < 12, vue
     assert abs(vue["ecart_au_dos"] - abs(180 - attendu)) < 12, vue
     # De trois quarts arrière, la vue montre moins du côté caché (et ne peint que ce qui regarde vers l'arrière).
-    assert r["parts"]["vues"] > (0.2 if attendu == 180 else 0.12), r["parts"]
+    # Depuis le 02/12, le flanc vu en miroir peint AVANT les autres vues (une vue redessinée recouvrait l'œil peint
+    # en miroir) : la part de la vue de dos baisse (0,16 au lieu de 0,2), la croupe se juge plus bas, par les écarts.
+    assert r["parts"]["vues"] > (0.14 if attendu == 180 else 0.12), r["parts"]
     apres = ecarts(chaine, vrai, modele)
     assert apres["croupe"] < 0.10 and apres["dos"] < 0.08 and apres["avant"] < 0.02, apres
     resume = m3.resume_dos(r)
@@ -865,7 +867,9 @@ def test_une_vue_de_l_avant_donnee_pour_une_vue_de_dos_est_ecartee(chaine):
     m3 = chaine["modele3d"]
     r = m3.peindre_dos(modele, image, vues_dos=[photo(chaine, vrai, "de_face.png", -25)])
     vue = r["vues"][0]
-    assert r["fait"] and not r["symetrie"]["utilisee"], r.get("symetrie")
+    # Le miroir peut servir (dès 0,75 depuis le 02/12), mais le modèle reste loin d'avoir la même silhouette de face
+    # et de dos (moins de 0,90) : la vue est comparée devant et derrière.
+    assert r["fait"] and r["symetrie"]["part"] < 0.90, r.get("symetrie")
     assert m3.avant_du_dos(modele) is not None, "le sens du modèle est sûr : la vue est cherchée derrière"
     assert "devant le modèle" in vue["ecartee"] and vue["silhouette_devant"] > vue["silhouette"], vue
     assert r["parts"]["vues"] == 0, "la vue de l'avant n'a rien peint"

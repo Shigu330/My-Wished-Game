@@ -74,7 +74,14 @@ func _ready() -> void:
 	etapes = routine(nom)
 	_ready_anim()
 
-	if hauteur_nom > 0.0:
+	if hauteur_nom > 0.0 and not se_tourne:
+		# Un lieu ou un objet (coffre, enclume, feu de camp, panneau…) : le nom flottant commun des objets du
+		# monde (SUIVI P-171) : affiché jusqu'à la portée des données, caché derrière un mur.
+		var etat := Callable()
+		if has_meta("etat_etiquette"):
+			etat = get_meta("etat_etiquette")
+		load("res://scripts/monde/etiquettes_monstres.gd").poser_objet(_zone_de(self), self, nom, hauteur_nom, etat)
+	elif hauteur_nom > 0.0:
 		var etiquette := Label3D.new()
 		etiquette.text = nom
 		etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -95,6 +102,7 @@ func _ready() -> void:
 		etiquette.no_depth_test = true
 		etiquette.render_priority = 10
 		etiquette.outline_render_priority = 9
+		etiquette.add_to_group("etiquettes_pnj")  # les noms des ennemis ne le couvrent pas (P-171)
 		add_child(etiquette)
 
 	_invite = Label3D.new()
@@ -131,6 +139,16 @@ func _ready() -> void:
 		_marque.visible = false
 		add_child(_marque)
 		actualiser_marque()
+
+
+## La zone qui contient ce nœud (le premier parent qui tient une carte), ou son parent.
+static func _zone_de(n: Node) -> Node:
+	var p := n.get_parent()
+	while p != null:
+		if p.get("carte") != null:
+			return p
+		p = p.get_parent()
+	return n.get_parent()
 
 
 ## Les étapes de la routine d'un habitant, ou [] s'il n'en a pas (ou si sa condition manque).

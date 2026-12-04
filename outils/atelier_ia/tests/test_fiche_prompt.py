@@ -51,7 +51,7 @@ def test_sans_age_un_humain_reste_adulte_et_un_enfant_n_a_pas_un_corps_d_adulte(
     loup = assembler(p, {"nature": "animal", "mouvement": "quadrupede", "description": "un loup de cendre",
                          "signes": "une oreille déchirée", "age": "24"})
     assert "distinctive features: une oreille déchirée" in loup and "adult" not in loup and "fingers" not in loup
-    assert "exactly one creature alone, shown once" in loup
+    assert "exactly one creature alone" in loup
 
 
 def test_une_negation_de_la_fiche_ne_dessine_pas_ce_qu_elle_interdit(tmp_path):

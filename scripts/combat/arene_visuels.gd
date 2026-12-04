@@ -234,22 +234,11 @@ func _creer_equipes() -> void:
 
 ## Niveau de l'équipe : moyenne des niveaux des créatures du Pacte (1 sans créature).
 func _niveau_equipe() -> int:
-	var niveaux: Array = []
-	for id in Partie.equipe_active():
-		if Partie.a_une_creature(id):
-			niveaux.append(int(Partie.creature(id).get("niveau", 1)))
-	if niveaux.is_empty():
-		return 1
-	return maxi(1, int(round(niveaux.reduce(func(a, x): return a + x, 0) / float(niveaux.size()))))
+	return Rencontres.niveau_equipe()
 
 
 func _niveau_entree(e) -> int:
-	if e is Dictionary and e.has("animal"):
-		return int(e.get("niveau", 1))
-	if e is Dictionary and e.has("niveau"):
-		return int(e.niveau)
-	var id = e.id if e is Dictionary else e
-	return int(Donnees.entree("combattants", "combattants", str(id)).get("niveau", 1))
+	return Rencontres.niveau_entree(e)
 
 
 ## Ennemis du groupe pour nb_heros héros : on remplit le budget de menace, en affaiblissant

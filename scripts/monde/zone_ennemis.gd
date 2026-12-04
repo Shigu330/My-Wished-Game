@@ -106,6 +106,14 @@ func _ajouter_ennemi(id: String, pos: Vector3, groupe: String, visuel: Node3D = 
 	zone_contact.add_child(forme)
 	ennemi.add_child(zone_contact)
 	add_child(ennemi)
+	# Nom et niveau, toujours affichés au-dessus de lui (SUIVI P-171).
+	var tete := 1.6
+	var modele_vu: Node3D = perso if perso else visuel
+	if modele_vu:
+		var boite := Modeles.englobant(modele_vu)
+		if boite.size != Vector3.ZERO:
+			tete = boite.end.y
+	load("res://scripts/monde/etiquettes_monstres.gd").poser(self, ennemi, groupe, tete)
 	carte.append({"type": "ennemi", "noeud": ennemi, "texte": nom, "sauvage": bool(infos.get("sauvage", false))})
 	if immobile:
 		# Un gardien ne fait pas de ronde : il respire, lentement.
@@ -304,7 +312,9 @@ func _chasses_zone() -> void:
 		for n in get_children():
 			if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "chasse_" + id:
 				for m in n.get_children():
-					if m is Node3D and not m is Area3D:
+					if m is Label3D:
+						(m as Label3D).position.y *= 1.45  # le nom et le niveau restent au-dessus de la tête
+					elif m is Node3D and not m is Area3D:
 						(m as Node3D).scale *= 1.45
 				EvolutionVisuel._particules(n, Vector3(0.0, 0.9, 0.0), 14, 1.4, [Color(coul, 0.9), Color(1.0, 0.85, 0.45, 0.6)], 0.09, 0.9, Vector2(0.2, 0.5))
 		_piste(p, coul)
@@ -511,7 +521,9 @@ func _rodeur_zone() -> void:
 		for n in get_children():
 			if n.has_meta("id_ennemi") and str(n.get_meta("id_ennemi")) == "rodeur_" + str(id):
 				for m in n.get_children():
-					if m is Node3D and not m is Area3D:
+					if m is Label3D:
+						(m as Label3D).position.y *= 1.4  # le nom et le niveau restent au-dessus de la tête
+					elif m is Node3D and not m is Area3D:
 						(m as Node3D).scale *= 1.4
 				_marque_rodeur(n, str(Donnees.entree("groupes", "groupes", str(r.get("groupe", ""))).get("nom", "Rôdeur")))
 
@@ -541,15 +553,4 @@ func _marque_rodeur(n: Node, nom: String) -> void:
 	lueur.omni_range = 4.5
 	lueur.position.y = 1.2
 	n.add_child(lueur)
-	var etiquette := Label3D.new()
-	etiquette.text = nom
-	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiquette.position.y = 3.2
-	etiquette.font = load("res://scripts/systeme/charte.gd").police("titre_sc")
-	etiquette.font_size = 44
-	etiquette.outline_size = 12
-	etiquette.pixel_size = 0.006
-	etiquette.modulate = Color(1.0, 0.62, 0.45)
-	etiquette.outline_modulate = Color(0.08, 0.05, 0.05, 0.9)
-	etiquette.visibility_range_end = 30.0
-	n.add_child(etiquette)
+	# Son nom et son niveau : l'étiquette commune des ennemis (SUIVI P-171), posée par _ajouter_ennemi.

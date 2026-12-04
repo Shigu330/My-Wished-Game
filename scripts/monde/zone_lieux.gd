@@ -1,6 +1,9 @@
 extends "res://scripts/monde/zone_decor.gd"
 ## Zone, couche 3 : les lieux (PNJ, passages, coffres, gravures, cristaux de palier, scènes à écouter, rumeurs, voyages). Voir zone_socle.gd.
 
+## Noms flottants du monde (monstres, objets, récoltables), SUIVI P-171.
+const Etiquettes := preload("res://scripts/monde/etiquettes_monstres.gd")
+
 
 ## Lieu ou objet avec lequel on interagit (même fonctionnement qu'un PNJ, sans corps).
 ## hauteur_nom : où son nom flotte (0 : pas de nom, quand un PNJ au même endroit l'affiche déjà).
@@ -113,6 +116,21 @@ func _gravure(id: String, pos: Vector3, tourne := 0.0) -> void:
 				Journal.info("Gravure trouvée : %s." % g.get("nom", id)), 2.3)
 
 
+## Le nom flottant d'un récoltable (P-171) : le nom de l'objet qu'il donne (objets.json), puis « (pris) »
+## une fois ramassé (drapeau ramasse_<id_lieu>). Posé à part du lieu, il reste quand le lieu disparaît.
+## Le lieu du récoltable se crée alors avec hauteur_nom 0 (pas de second nom).
+func _nom_recoltable(id_lieu: String, objet: String, pos: Vector3, hauteur := 1.3) -> Node3D:
+	var point := Node3D.new()
+	point.name = "Recoltable_" + id_lieu
+	point.position = pos
+	point.set_meta("recoltable", objet)
+	add_child(point)
+	var Q = load("res://scripts/systeme/quetes.gd")
+	Etiquettes.poser_objet(self, point, Q.nom_objet(objet), hauteur,
+		func() -> String: return "pris" if Q.ramasse(id_lieu) else "")
+	return point
+
+
 ## Un coffre : s'ouvre une fois (drapeau coffre_<id>). contenu : {objet: quantité, "eclats": n}.
 ## « enferme » : le coffre est derrière un obstacle (niche des pouvoirs de terrain) ; on ne peut
 ## l'ouvrir qu'une fois l'obstacle levé (appeler alors corps.get_meta("liberer")). SUIVI P-59.
@@ -139,6 +157,10 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0, enferm
 	col.position.y = 0.4
 	corps.add_child(col)
 	add_child(corps)
+	# Son nom flottant (P-171), « Coffre (vide) » une fois ouvert : le mot vient de donnees/etiquettes.json.
+	var drapeau := "coffre_" + id
+	Etiquettes.poser_objet(self, corps, Etiquettes.nom_objet("coffre"), 1.25,
+		func() -> String: return "vide" if Partie.drapeaux.get(drapeau, false) else "")
 	if ouvert:
 		return corps
 	var ref := {}
@@ -154,7 +176,8 @@ func _coffre(id: String, pos: Vector3, contenu: Dictionary, angle := 0.0, enferm
 
 
 func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: Node3D, ref: Dictionary, corps_coffre: Node3D) -> Node:
-	return _ajouter_lieu("Coffre", PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
+	# Sans nom au-dessus (hauteur 0) : le coffre porte déjà le sien, qui reste après l'ouverture.
+	return _ajouter_lieu(Etiquettes.nom_objet("coffre"), PackedStringArray(), pos + Vector3(0.0, 0.0, 0.0), "E : ouvrir", func():
 		Partie.drapeaux["coffre_" + id] = true
 		Sons.jouer("coffre")
 		# Coffre vidé : il quitte la carte et la boussole (repère de la carte du sergent compris), SUIVI P-63.
@@ -184,7 +207,7 @@ func _lieu_du_coffre(id: String, pos: Vector3, contenu: Dictionary, charniere: N
 			if boite:
 				boite.ouvrir("Coffre", PackedStringArray(["Le couvercle grince.", "Reçu : %s." % ", ".join(gains)]))
 				await boite.termine
-		ref.lieu.queue_free(), 1.2)
+		ref.lieu.queue_free(), 0.0)
 
 
 ## Caisse faite de boîtes. Rend la charnière du couvercle.
