@@ -80,7 +80,12 @@ var combattants: Array:
 	set(v):
 		moteur.combattants = v
 var _fini := false
-var _actif = null
+## Combattant dont c'est le tour : tenu dans le moteur (une règle en a besoin, la Vapeur).
+var _actif:
+	get:
+		return moteur.actif
+	set(v):
+		moteur.actif = v
 var _ordre_box: HBoxContainer
 var _menu: VBoxContainer
 var _titre_menu: Label
