@@ -1,7 +1,7 @@
 extends SceneTree
 ## Outil M-2 (plan studio é5 ; audit du 03/12, M-2 ; SUIVI P-224) : relève, étage par étage, les modèles du
 ## catalogue que le décor demande (la tour de l'étage puis chacun de ses tronçons, bâtis d'un coup), et les
-## écrit dans donnees/modeles_etages.json. L'étage ne préchauffe ensuite que son décor, plus les modèles qui
+## écrit dans donnees/modeles_etages.json (hors bêtes et modèles de combat, gardés partout). L'étage ne préchauffe ensuite que son décor, plus les modèles qui
 ## ne sont le décor d'aucun étage (bêtes, monstres, objets : un combat peut en montrer n'importe lequel).
 ## Lancer : godot --headless --path . -s tests/outil_modeles_etages.gd             (affiche les listes)
 ##          godot --headless --path . -s tests/outil_modeles_etages.gd -- --ecrire  (réécrit le fichier)
@@ -28,7 +28,12 @@ static func relever(arbre: SceneTree, ids: Array) -> Dictionary:
 		for t in et._troncons:
 			et._charger_maintenant(str(t.id))
 			await arbre.process_frame
-		var noms: Array = Modeles._demandes.keys().map(func(n): return str(n))
+		# Seuls comptent les noms du catalogue (modeles.json) qui ne peuvent pas paraître en combat : les autres sont
+		# préchauffés et gardés partout de toute façon. Sur le PC, les soldats Meshy demandent leur propre nom
+		# (eclaireur_imperial…), qui n'est pas un modèle du catalogue : le relevé est ainsi le même partout.
+		var catalogue: Dictionary = load("res://scripts/systeme/donnees.gd").table("modeles", "modeles")
+		var combat: Dictionary = Modeles.noms_combat()
+		var noms: Array = Modeles._demandes.keys().map(func(n): return str(n)).filter(func(n): return catalogue.has(n) and not combat.has(n))
 		noms.sort()
 		r[str(id)] = noms
 		et.queue_free()
