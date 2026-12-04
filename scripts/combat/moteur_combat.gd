@@ -4,12 +4,16 @@ extends RefCounted
 ## événements que le moteur lui rend. C'est le socle des formations, de l'IA et de la coop.
 ## Lot 1 : ordre des tours, mise en place, Moral, statuts qui font perdre le tour, effets du début
 ## de tour, cibles valides, protection, bouclier, soins reçus, fin du combat.
+## Lot 2a : la fusion héros + créature (jauge, fusion, fin de fusion) et les dégâts pris à la place d'un allié.
 ## Un événement : {"quoi": "journal" | "bulle" | "tombe", "c": combattant, "texte": …, "teinte": …}
-## (teintes : "or", "buff", "debuff", "gris", "texte" ; l'arène choisit la couleur).
+## (teintes : "or", "buff", "debuff", "gris", "texte", "allie", "fusion" ; l'arène choisit la couleur).
 ## Règle de ce fichier, vérifiée par tests/test_moteur_combat.gd : ni nœud, ni attente, ni son, ni écran.
 
 const Combattant := preload("res://scripts/combat/combattant.gd")
 const Donnees := preload("res://scripts/systeme/donnees.gd")
+const Partie := preload("res://scripts/systeme/partie.gd")
+const Creature := preload("res://scripts/creatures/creature.gd")
+const Voies := preload("res://scripts/systeme/voies.gd")
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := 1000.0
@@ -17,6 +21,9 @@ const JAUGE_TOUR := 1000.0
 const MORAL_SOUS_NOMBRE := 5.0
 
 var combattants: Array = []
+## Fusion héros + créature : jauge par héros (0 à max) et fusions en cours {creature, cle, nom}.
+var jauge_fusion := {}
+var fusions := {}
 ## Hasard du combat à graine connue : même graine + mêmes actions = même combat.
 var rng := RandomNumberGenerator.new()
 
@@ -275,3 +282,203 @@ func issue() -> String:
 	if not combattants.any(func(c): return c.camp == "heros" and c.vivant()):
 		return "defaite"
 	return ""
+
+
+# --- Fusion héros + créature (donnees/fusion.json) ---
+# La jauge se remplit quand le héros ou sa créature frappe, est frappé ou soigne. Pleine, le héros
+# fusionne au début de son tour (sans perdre le tour) : la créature se fond en lui pendant 3 actions.
+# Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
+
+func cfg_fusion() -> Dictionary:
+	return Donnees.table("fusion", "jauge")
+
+
+func creature_de(h):
+	for x in combattants:
+		if x.creature and str(x.maitre) == str(h.id) and x.camp == h.camp and not x.allie:
+			return x
+	return null
+
+
+func heros_de(id_heros: String):
+	for x in combattants:
+		if str(x.id) == id_heros and not x.creature and x.camp == "heros":
+			return x
+	return null
+
+
+static func role_norme(r: String) -> String:
+	r = r.to_lower().replace("é", "e").replace("â", "a").trim_prefix("creature · ").trim_prefix("créature · ")
+	if r.begins_with("deg"):
+		return "degats"
+	if r.begins_with("soi") or r.begins_with("gue"):
+		return "soin"
+	if r.begins_with("tan"):
+		return "tank"
+	if r.begins_with("sou"):
+		return "soutien"
+	return "degats"
+
+
+static func role_fusion(c) -> String:
+	if c.creature:
+		return role_norme(str(Creature.animal(c.animal).get("role", c.role)))
+	return role_norme(str(Voies.voie(c.voie).get("role", c.role)) if c.voie != "" else str(c.role))
+
+
+## Héros dont la jauge de fusion compte ce combattant (lui, ou le maître d'une créature) ; "" sinon.
+static func proprio_fusion(c) -> String:
+	if c == null or c.camp != "heros" or c.allie or c.invocation:
+		return ""
+	return str(c.maitre) if c.creature else str(c.id)
+
+
+static func cle_fusion(h, cr) -> String:
+	return "%s+%s" % [role_fusion(h), role_fusion(cr)]
+
+
+## Gain de jauge : part (0 à 1) × points de la règle (inflige, subi, soin, par_tour). Rôles différents : +15 %.
+func gagner_fusion(c, part: float, regle: String) -> Array:
+	var id := proprio_fusion(c)
+	if id == "" or fusions.has(id) or part <= 0.0:
+		return []
+	var h = heros_de(id)
+	if h == null or not h.vivant():
+		return []
+	var cr = creature_de(h)
+	if cr == null:
+		return []
+	var cfg := cfg_fusion()
+	var mx := float(cfg.get("max", 100))
+	var mult := 1.0 + float(h.speciaux.get("jauge_fusion", 0.0))
+	# Charme du lien (porté par la créature) : la jauge de fusion monte plus vite.
+	if not Partie.creature(str(h.id)).is_empty():
+		mult += Creature.bonus_charme(Partie.creature(str(h.id)), "jauge_fusion")
+	if role_fusion(h) != role_fusion(cr):
+		mult += float(Donnees.valeur("fusion", "roles_differents", 0.15))
+	var avant := float(jauge_fusion.get(id, 0.0))
+	var apres := minf(mx, avant + part * float(cfg.get(regle, 0.0)) * mult)
+	jauge_fusion[id] = apres
+	if avant < mx and apres >= mx:
+		return [{"quoi": "bulle", "c": h, "texte": "Fusion prête", "teinte": "fusion", "hauteur": 1.3},
+			{"quoi": "journal", "c": h, "texte": "La jauge de fusion de %s et %s est pleine." % [h.nom, cr.nom], "teinte": "fusion"}]
+	return []
+
+
+func fusion_possible(c) -> bool:
+	if c.creature or c.camp != "heros" or c.allie or c.invocation or fusions.has(str(c.id)):
+		return false
+	var cr = creature_de(c)
+	return cr != null and cr.vivant() and float(jauge_fusion.get(str(c.id), 0.0)) >= float(cfg_fusion().get("max", 100))
+
+
+## Ce que donnerait la fusion de ce héros, pour la fiche : {cle, nom, desc, meme}.
+func apercu_fusion(h) -> Dictionary:
+	var cr = creature_de(h)
+	if cr == null:
+		return {}
+	var cle := cle_fusion(h, cr)
+	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
+	return {"cle": cle, "nom": f.get("nom", cle), "desc": f.get("desc", ""), "meme": role_fusion(h) == role_fusion(cr), "creature": cr.nom}
+
+
+## Fusion du héros et de sa créature : pose les effets (héros et équipe) et retire la créature du terrain.
+## Renvoie {} si rien ne se passe, sinon {creature, nom, desc, k (bonus de même rôle), evenements}.
+func fusionner(h) -> Dictionary:
+	var cr = creature_de(h)
+	if cr == null:
+		return {}
+	var cle := cle_fusion(h, cr)
+	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
+	if f.is_empty():
+		return {}
+	var ev: Array = []
+	var k := 1.0 + (float(Donnees.valeur("fusion", "meme_role", 0.2)) if role_fusion(h) == role_fusion(cr) else 0.0)
+	var duree := int(Donnees.valeur("fusion", "duree", 3))
+	var nom := str(f.get("nom", cle))
+	jauge_fusion[str(h.id)] = 0.0
+	fusions[str(h.id)] = {"creature": cr, "cle": cle, "nom": nom}
+	var echelle := func(e: Dictionary) -> float:
+		return float(e.valeur) if e.stat in ["provoque", "invulnerable"] else float(e.valeur) * k
+	# Le héros : effets de la fusion pendant ses « duree » actions (celle-ci comprise).
+	h.ajouter_effet({"id": "fusion", "stat": "fusion", "valeur": 1.0, "tours": duree, "nom": nom}, false)
+	for e0 in f.get("effets", []):
+		var e: Dictionary = e0
+		h.ajouter_effet({"id": "fusion_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, false)
+	# Toute l'équipe.
+	var allies := combattants.filter(func(x): return x.camp == h.camp and x.vivant() and x != cr)
+	for x in allies:
+		for e0 in f.get("allies", []):
+			var e: Dictionary = e0
+			x.ajouter_effet({"id": "fusion_al_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, x == h)
+		if f.has("bouclier_allies_pct"):
+			var pts: float = round(x.pv_max * float(f.bouclier_allies_pct) * k / 100.0)
+			x.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": pts, "tours": duree}, x == h)
+			ev.append({"quoi": "bulle", "c": x, "texte": "Bouclier %d" % int(pts), "teinte": "allie", "hauteur": 1.0})
+		if f.has("moral_allies"):
+			x.gagner_moral(float(f.moral_allies) * k)
+		if f.get("purge_allies", false):
+			x.effets = x.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
+		if f.get("doubler_buffs", false):
+			for e in x.effets:
+				if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not str(e.get("id", "")).begins_with("fusion"):
+					e.tours = int(e.tours) * 2
+		if f.has("jauge_allies") and x != h:
+			x.jauge += float(f.jauge_allies) * k
+	# La créature se fond dans le héros : elle quitte le terrain le temps de la fusion.
+	cr.enfui = true
+	return {"creature": cr, "nom": nom, "desc": str(f.get("desc", "")), "k": k, "evenements": ev}
+
+
+## Fin d'une fusion (durée écoulée, héros vaincu, fin du combat) : la créature revient sur le terrain.
+## Renvoie {} s'il n'y avait pas de fusion, sinon {creature, nom, heros (ou null)}.
+func fin_fusion(id_heros: String) -> Dictionary:
+	var fu: Dictionary = fusions.get(id_heros, {})
+	if fu.is_empty():
+		return {}
+	fusions.erase(id_heros)
+	var cr = fu.creature
+	cr.enfui = false
+	cr.jauge = 0.0
+	var h = heros_de(id_heros)
+	if h:
+		h.effets = h.effets.filter(func(e): return not str(e.get("id", "")).begins_with("fusion_") and e.stat != "fusion")
+	return {"creature": cr, "nom": str(fu.nom), "heros": h}
+
+
+## Fusions à défaire après un tour : celles dont l'effet « fusion » est fini ou dont le héros est tombé.
+func fusions_finies() -> Array:
+	var l: Array = []
+	for id in fusions.keys():
+		var h = heros_de(str(id))
+		if h == null or not h.vivant() or h.modificateur("fusion") <= 0.0:
+			l.append(str(id))
+	return l
+
+
+## Lien vital (Sentinelle) et Citadelle ou Couverture (Rempart) : un allié prend une part des dégâts
+## visant la cible. Renvoie {reste : ce que prend encore la cible, evenements}.
+func encaisser(cible, montant: int) -> Dictionary:
+	# Lien vital (Sentinelle) : le lanceur prend une part des dégâts de l'allié lié.
+	for e in cible.effets:
+		if e.stat == "lien":
+			for x in combattants:
+				if str(x.id) == str(e.get("par", "")) and x != cible and x.vivant():
+					var pris_l := int(round(montant * clampf(float(e.valeur), 0.0, 1.0)))
+					x.pv = maxi(1, x.pv - pris_l)
+					return {"reste": montant - pris_l, "evenements": [{"quoi": "bulle", "c": x, "texte": "Lien −%d" % pris_l, "teinte": "allie", "hauteur": 1.1},
+						{"quoi": "journal", "c": x, "texte": "%s prend %d dégâts à la place de %s (Lien vital)." % [x.nom, pris_l, cible.nom]}]}
+	for x in combattants:
+		if x == cible or x.camp != cible.camp or not x.vivant():
+			continue
+		var part: float = x.modificateur("encaisse")
+		# Couverture (passif du Rempart) : seulement pour un allié sous 30 % de ses PV.
+		if part <= 0.0 and float(cible.pv) < cible.pv_max * 0.3:
+			part = float(x.speciaux.get("couverture", 0.0))
+		if part > 0.0:
+			var pris := int(round(montant * clampf(part, 0.0, 1.0)))
+			if pris > 0:
+				x.pv = maxi(1, x.pv - pris)
+				return {"reste": montant - pris, "evenements": [{"quoi": "bulle", "c": x, "texte": "Citadelle −%d" % pris, "teinte": "fusion", "hauteur": 1.1},
+					{"quoi": "journal", "c": x, "texte": "%s encaisse %d dégâts à la place de %s." % [x.nom, pris, cible.nom]}]}
+	return {"reste": montant, "evenements": []}

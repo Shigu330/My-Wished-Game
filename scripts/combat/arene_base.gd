@@ -137,8 +137,17 @@ signal _choix_fin(valeur: String)
 # fusionne au début de son tour (sans perdre le tour) : la créature se fond en lui pendant 3 actions.
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
-var _jauge_fusion := {}  # id du héros -> points (0 à max)
-var _fusions := {}  # id du héros -> {creature, cle, nom}
+## Fusion : état tenu par le moteur (id du héros -> points ; id du héros -> {creature, cle, nom}).
+var _jauge_fusion: Dictionary:
+	get:
+		return moteur.jauge_fusion
+	set(v):
+		moteur.jauge_fusion = v
+var _fusions: Dictionary:
+	get:
+		return moteur.fusions
+	set(v):
+		moteur.fusions = v
 
 
 # --- Menus ---
