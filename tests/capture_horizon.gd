@@ -8,6 +8,7 @@ var P
 var Cam
 var sortie := "user://"
 var etage := "etage_1"
+const Aide := preload("res://tests/aide_capture.gd")
 const POINTS := [Vector3(30, 0, 18), Vector3(-30, 0, 70), Vector3(12, 0, -48)]  # Poste impérial, hors de la cage du milan
 
 
@@ -47,11 +48,16 @@ func _process(_d):
 	var p: Vector3 = POINTS[etape / 2]
 	var vers_coeur := etape % 2 == 0
 	if t == 0:
-		h.global_position = p + Vector3(0, 0.3, 0)
+		# Sur le vrai sol et hors des solides (P-212 : à 0,3 m, le héros du Poste était sous le relief).
+		var pose: Vector3 = Aide.poser_heros(h, p)
+		print("HORIZON : point %s posé en %s" % [str(p), str(pose.snapped(Vector3(0.1, 0.1, 0.1)))])
 		Cam.inclinaison = 20.0
 		# La caméra se place à l'opposé de ce qu'on veut voir.
 		var dir := p.normalized() if vers_coeur else -p.normalized()
 		Cam.angle = atan2(dir.x, dir.z)
+	if t == 40:
+		# Le tronçon d'arrivée bâtit son relief en marchant : on repose le héros une fois tout chargé.
+		Aide.poser_heros(h, p)
 	if t == 80:
 		var tex := root.get_viewport().get_texture()
 		if tex and tex.get_image():
