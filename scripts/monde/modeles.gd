@@ -38,6 +38,11 @@ static var _en_attente := {}
 ## Lit tous les modèles du catalogue en arrière-plan (au menu, au début d'un étage),
 ## pour que les tronçons se construisent ensuite sans aller chercher sur le disque.
 static func prechauffer() -> void:
+	# Sans affichage (--headless : tests, outils), le rendu factice n'accepte pas qu'un autre fil crée des maillages
+	# (P-221 : « Attempting to initialize the wrong RID », parfois un plantage, seulement avec les vrais modèles,
+	# donc sur le PC). On n'y précharge pas : les modèles se lisent alors à la demande, comme avant le préchargement.
+	if DisplayServer.get_name() == "headless":
+		return
 	for nom in Donnees.table("modeles", "modeles"):
 		for f in _fichiers(entree(str(nom))):
 			var chemin := str(f)

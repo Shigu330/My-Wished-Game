@@ -152,7 +152,6 @@ func _process(_delta: float) -> bool:
 	_fait = true
 	# Répit à la sortie d'un combat (P-38) : aucune rencontre ne se lance pendant REPIT_MS.
 	var Partie = load("res://scripts/systeme/partie.gd")
-	Partie.repit_jusqu = Time.get_ticks_msec() + Partie.REPIT_MS
 	var zone_test = load("res://scripts/monde/zones/sauvage.gd").new()
 	var faux_heros := GDScript.new()
 	faux_heros.source_code = "extends CharacterBody3D\nvar bloque := false\n"
@@ -160,6 +159,11 @@ func _process(_delta: float) -> bool:
 	var heros_test = faux_heros.new()
 	zone_test.heros = heros_test
 	root.add_child(zone_test)
+	# Le répit s'arme une fois la zone en place, comme dans le jeu (etage.gd › reprendre_apres_combat : l'étage
+	# est déjà bâti). P-221 : armé avant, il s'usait pendant le chargement du script de zone, qui dure plus de
+	# 3 s sur le PC avec les vrais modèles (2,7 s de chargement + 0,5 s de construction mesurées) : le test
+	# n'échouait que là, jamais sur GitHub.
+	Partie.repit_jusqu = Time.get_ticks_msec() + Partie.REPIT_MS
 	verifier("Répit : pas de rencontre juste après un combat", Partie.en_repit() and not zone_test.lancer_rencontre("x", "flore_cerfs"))
 	Partie.repit_jusqu = 0
 	verifier("Répit : fini, il ne bloque plus rien", not Partie.en_repit())
