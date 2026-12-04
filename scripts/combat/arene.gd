@@ -18,10 +18,6 @@ func _ready() -> void:
 	Partie.combat_graine = 0
 	rng.seed = graine
 	Outils.installer(get_tree())
-	# L'interface est dessinée pour 1280×720 et s'agrandit avec la fenêtre.
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	_creer_decor()
 	_creer_equipes()
 	_creer_interface()

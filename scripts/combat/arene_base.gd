@@ -25,7 +25,8 @@ const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 ## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
 var COMPETENCES := {}
 
-# Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json).
+# Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json), lue au début du combat
+# (audit I-2) : elle suit donc le mode contraste élevé et les mods qui changent la charte.
 const Charte := preload("res://scripts/systeme/charte.gd")
 const Icones := preload("res://scripts/interface/icones.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
@@ -39,20 +40,20 @@ const Modeles := preload("res://scripts/monde/modeles.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 const EvolutionVisuel := preload("res://scripts/combat/evolution_visuel.gd")
 const Artisanat := preload("res://scripts/systeme/artisanat.gd")
-const C_FOND := Color("161f29eb")       # pierre
-const C_FOND_CLAIR := Color("1d2834f2") # pierre claire
-const C_BRONZE := Color("8a7444")       # or éteint (filets au repos)
-const C_OR := Color("c9a961")
-const C_OR_PALE := Color("e6d3a0")
-const C_TEXTE := Color("ece6d6")        # ivoire
-const C_GRIS := Color("93a0ab")         # brume
-const C_ALLIE := Color("9fe3e0")        # cristal
-const C_ENNEMI := Color("d9505e")       # sang impérial
-const C_MORAL := Color("e2b85a")
+var C_FOND := Color(Charte.couleur("pierre"), 0.92)
+var C_FOND_CLAIR := Color(Charte.couleur("pierre_claire"), 0.95)
+var C_BRONZE := Charte.couleur("or").darkened(0.31)  # or éteint (filets au repos)
+var C_OR := Charte.couleur("or")
+var C_OR_PALE := Charte.couleur("or_pale")
+var C_TEXTE := Charte.couleur("ivoire")
+var C_GRIS := Charte.couleur("brume")
+var C_ALLIE := Charte.couleur("cristal")
+var C_ENNEMI := Charte.couleur("empire")  # sang impérial
+var C_MORAL := Charte.couleur("moral")
 const EffetsSorts := preload("res://scripts/combat/effets_sorts.gd")
-const C_BUFF := Color("9ee6b0")
-const C_DEBUFF := Color("f29a8f")
-const C_FUSION := Color("54d8f2")      # cristal vif : jauge et fusion
+var C_BUFF := Charte.couleur("bonus")
+var C_DEBUFF := Charte.couleur("malus")
+var C_FUSION := Charte.couleur("fusion")  # cristal vif : jauge et fusion
 
 ## Une action validée : {acteur, competence, cible} (acteur et cible = index dans combattants).
 ## Toutes les actions passent par soumettre_action(), qu'elles viennent de l'écran,
@@ -137,8 +138,17 @@ signal _choix_fin(valeur: String)
 # fusionne au début de son tour (sans perdre le tour) : la créature se fond en lui pendant 3 actions.
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
-var _jauge_fusion := {}  # id du héros -> points (0 à max)
-var _fusions := {}  # id du héros -> {creature, cle, nom}
+## Fusion : état tenu par le moteur (id du héros -> points ; id du héros -> {creature, cle, nom}).
+var _jauge_fusion: Dictionary:
+	get:
+		return moteur.jauge_fusion
+	set(v):
+		moteur.jauge_fusion = v
+var _fusions: Dictionary:
+	get:
+		return moteur.fusions
+	set(v):
+		moteur.fusions = v
 
 
 # --- Menus ---

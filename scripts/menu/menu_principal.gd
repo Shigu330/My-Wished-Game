@@ -48,9 +48,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	get_tree().paused = false
 	# Les modèles 3D se lisent en arrière-plan pendant qu'on est au menu.
 	load("res://scripts/monde/modeles.gd").prechauffer()

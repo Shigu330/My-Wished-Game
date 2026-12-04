@@ -11,7 +11,7 @@ extends "res://scripts/combat/arene_gardiens.gd"
 
 ## Joue à l'écran les événements rendus par le moteur de combat (journal, bulles, chute).
 func _jouer_evenements(ev: Array) -> void:
-	var teintes := {"or": C_OR, "buff": C_BUFF, "debuff": C_DEBUFF, "gris": C_GRIS, "texte": C_TEXTE}
+	var teintes := {"or": C_OR, "buff": C_BUFF, "debuff": C_DEBUFF, "gris": C_GRIS, "texte": C_TEXTE, "allie": C_ALLIE, "fusion": C_FUSION, "moral": C_MORAL}
 	for e in ev:
 		var c = e.get("c")
 		match str(e.quoi):
@@ -20,6 +20,8 @@ func _jouer_evenements(ev: Array) -> void:
 				_ecrire(t if not e.has("teinte") else "[color=#%s]%s[/color]" % [(teintes.get(e.teinte, C_TEXTE) as Color).to_html(false), t])
 			"bulle":
 				_bulle(c, str(e.texte), teintes.get(e.get("teinte", "texte"), C_TEXTE), float(e.get("hauteur", 0.0)))
+			"bulle_effet":
+				_bulle(c, _tag_effet(e.effet), teintes.get(e.get("teinte", "texte"), C_TEXTE), float(e.get("hauteur", 0.0)))
 			"tombe":
 				Sons.jouer("ko")
 				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
@@ -234,51 +236,18 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			EffetsSorts.soutien(self, acteur, cible, comp)
 			if acteur.camp == "heros":
 				_echo_soins += 1
-			var soigne := _soin_recu(cible, float(r.min))
-			_suivi_de(acteur).soins += mini(soigne, cible.pv_max - cible.pv)
-			_gagner_fusion(acteur, float(mini(soigne, cible.pv_max - cible.pv)) / maxf(1.0, cible.pv_max), "soin")
-			cible.pv = mini(cible.pv_max, cible.pv + soigne)
-			_bulle(cible, "+%d" % soigne, C_BUFF)
+			# Règles du soin dans le moteur ; la Floraison (réaction d'éléments) reste ici jusqu'au lot 2c.
+			var so: Dictionary = moteur.soigner(acteur, cible, r)
+			_suivi_de(acteur).soins += int(so.utile)
+			_jouer_evenements(so.evenements)
 			_floraison_alliee(acteur, cible, comp)
-			# Sève-Mère : chaque soin fait repousser la cible.
-			var srp := float(acteur.speciaux.get("soin_repousse", 0.0))
-			if srp > 0.0:
-				cible.ajouter_effet({"id": "seve_mere", "stat": "regen", "valeur": srp, "tours": 2}, false)
-			if comp.get("purge_soin", false):
-				cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
-			if comp.has("moral_soin"):
-				cible.gagner_moral(float(comp.moral_soin))
-			if comp.has("jauge_lanceur"):
-				acteur.jauge += float(comp.jauge_lanceur)
-			if comp.get("soin_creature", false):
-				var crs = _creature_de(acteur)
-				if crs and crs.vivant():
-					var gs := _soin_recu(crs, float(r.min))
-					crs.pv = mini(crs.pv_max, crs.pv + gs)
-					_bulle(crs, "+%d" % gs, C_BUFF)
-			var sm := float(acteur.speciaux.get("soin_moral", 0.0))
-			if sm > 0.0:
-				cible.gagner_moral(sm)
-			for e in comp.get("effets_soin", []):
-				cible.ajouter_effet(e, cible == acteur)
-				_bulle(cible, _tag_effet(e), C_BUFF, 1.1)
-			if comp.has("bouclier_pct"):
-				var pts := int(round(cible.pv_max * float(comp.bouclier_pct) / 100.0))
-				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": float(pts), "tours": 2}, cible == acteur)
-				_bulle(cible, "Bouclier %d" % pts, C_ALLIE, 0.9)
+			_jouer_evenements(moteur.soin_suite(acteur, cible, comp, r))
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]+%d PV[/color]." % [
 				acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), r.min])
 		"relever":
 			Sons.jouer("soin")
 			EffetsSorts.soutien(self, acteur, cible, comp)
-			cible.pv = maxi(1, int(round(cible.pv_max * float(comp.get("pv_pct", 30)) / 100.0)))
-			cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
-			cible.moral = maxf(cible.moral, 50.0)
-			cible.jauge = 0.0
-			for e in comp.get("effets", []):
-				cible.ajouter_effet(e, false)
-			if comp.has("bouclier_pct"):
-				cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(cible.pv_max * float(comp.bouclier_pct) / 100.0), "tours": 2}, false)
+			moteur.relever(cible, comp)
 			if cible.noeud:
 				cible.noeud.visible = true
 				cible.noeud.scale = Vector3.ONE
@@ -287,85 +256,16 @@ func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "éc
 			_ecrire("%s · [color=#%s]%s[/color] → %s : [color=#%s]se relève avec %d PV.[/color]" % [acteur.nom, coul, comp.nom, cible.nom, C_BUFF.to_html(false), cible.pv])
 		"passer":
 			_rompre_serment(acteur, "coeur_ferme")
-			acteur.jauge = JAUGE_TOUR * float(comp.get("garde_jauge", 0.5))
+			var garde: float = moteur.passer(acteur, comp)
 			_bulle(acteur, "Passe", C_GRIS)
-			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(float(comp.get("garde_jauge", 0.5)) * 100))])
+			_ecrire("%s passe son tour (garde %d %% de sa jauge)." % [acteur.nom, int(round(garde * 100))])
 		"effet":
 			_animer(acteur, "Sort")
 			Sons.jouer("effet")
 			EffetsSorts.soutien(self, acteur, cible, comp)
-			var textes: PackedStringArray = []
-			if comp.has("absorption"):
-				# Rune d'absorption : l'équipe boit l'élément de cette cible.
-				var el_abs: String = cible.element_principal()
-				for x in combattants:
-					if x.camp == acteur.camp and x.vivant():
-						x.ajouter_effet({"id": "absorbe", "stat": "absorbe", "valeur": 1.0, "tours": int(comp.absorption), "element": el_abs, "nom_element": Elements.nom(el_abs)}, x == acteur)
-				textes.append("l'équipe absorbe l'élément %s" % Elements.nom(el_abs))
-			if comp.get("inversion", false):
-				var allies := combattants.filter(func(x): return x.camp == acteur.camp and x.vivant() and x != acteur)
-				if not allies.is_empty():
-					allies.sort_custom(func(a, b): return a.jauge < b.jauge)
-					var lent = allies[0]
-					var j: float = lent.jauge
-					lent.jauge = cible.jauge
-					cible.jauge = j
-					textes.append("jauge échangée avec %s" % lent.nom)
-			if comp.has("ordre_creature"):
-				var cro = _creature_de(acteur)
-				if cro and cro.vivant():
-					cro.jauge = JAUGE_TOUR
-					cro.ajouter_effet({"id": "ordre_atq", "stat": "attaque", "valeur": float(comp.ordre_creature), "tours": 1}, false)
-					cro.ajouter_effet({"id": "ordre_mag", "stat": "magie", "valeur": float(comp.ordre_creature), "tours": 1}, false)
-					textes.append("%s joue tout de suite" % cro.nom)
-			if comp.get("avec_creature", false):
-				var crw = _creature_de(acteur)
-				if crw and crw.vivant():
-					for e in comp.effets:
-						crw.ajouter_effet(e, false)
-			if comp.get("remplit_fusion", false) and _creature_de(acteur) != null:
-				_jauge_fusion[str(acteur.id)] = float(_cfg_fusion().get("max", 100))
-				textes.append("jauge de fusion pleine")
-			if comp.has("amplifie"):
-				# Ultime refrain : les bonus en cours valent double (ils gardent leur durée).
-				var n_amp := 0
-				for e in cible.effets:
-					if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not e.get("amplifie", false) \
-							and not e.stat in ["fusion", "provoque", "protege", "invulnerable", "immunite", "trace"]:
-						e.valeur = float(e.valeur) * float(comp.amplifie)
-						e.amplifie = true
-						n_amp += 1
-				textes.append("%d bonus doublé(s)" % n_amp)
-			for e0 in comp.effets:
-				var e: Dictionary = e0
-				var bp := int(acteur.speciaux.get("buffs_plus", 0))
-				if bp > 0 and cible.camp == acteur.camp and not Combattant.negatif(e) and not e.get("jusqu_au_tour", false):
-					e = e.duplicate()
-					e.tours = int(e.tours) + bp
-				if e.stat in ["protege", "lien"]:
-					e = e.duplicate()
-					e.par = acteur.id
-				cible.ajouter_effet(e, cible == acteur)
-				var positif: bool = not Combattant.negatif(e)
-				textes.append(Combattant.texte_effet(e))
-				_bulle(cible, _tag_effet(e), C_BUFF if positif else C_DEBUFF, 0.6 + textes.size() * 0.35)
-			if comp.has("moral"):
-				var m := float(comp.moral)
-				if m >= 0.0:
-					cible.gagner_moral(m)
-				else:
-					cible.perdre_moral(-m)
-				textes.append("Moral %+d" % int(m))
-				_bulle(cible, "Moral %+d" % int(m), C_MORAL if m > 0 else C_DEBUFF, 0.6 + textes.size() * 0.35)
-			if comp.has("jauge"):
-				cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
-				textes.append("jauge %+d" % int(comp.jauge))
-			if comp.get("purge", false):
-				var n_avant: int = cible.effets.size()
-				cible.effets = cible.effets.filter(func(x): return not Combattant.negatif(x) or x.has("blessure"))
-				textes.append("%d effet(s) négatif(s) retiré(s)" % (n_avant - cible.effets.size()))
-				_bulle(cible, "Purifié", C_BUFF, 0.9)
-			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(textes)])
+			var ef: Dictionary = moteur.appliquer_effet(acteur, cible, comp)
+			_jouer_evenements(ef.evenements)
+			_ecrire("%s · [color=#%s]%s[/color] → %s : %s." % [acteur.nom, coul, comp.nom, cible.nom, ", ".join(ef.textes)])
 	_maj_interface()
 	await _attendre(0.45)
 
@@ -749,134 +649,56 @@ func _effets_debut(c) -> void:
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
 func _role_norme(r: String) -> String:
-	r = r.to_lower().replace("é", "e").replace("â", "a").trim_prefix("creature · ").trim_prefix("créature · ")
-	if r.begins_with("deg"):
-		return "degats"
-	if r.begins_with("soi") or r.begins_with("gue"):
-		return "soin"
-	if r.begins_with("tan"):
-		return "tank"
-	if r.begins_with("sou"):
-		return "soutien"
-	return "degats"
+	return MoteurCombat.role_norme(r)
 
 
 func _role_fusion(c) -> String:
-	if c.creature:
-		return _role_norme(str(Creature.animal(c.animal).get("role", c.role)))
-	return _role_norme(str(Voies.voie(c.voie).get("role", c.role)) if c.voie != "" else str(c.role))
+	return MoteurCombat.role_fusion(c)
 
 
 func _heros_de(id_heros: String):
-	for x in combattants:
-		if str(x.id) == id_heros and not x.creature and x.camp == "heros":
-			return x
-	return null
+	return moteur.heros_de(id_heros)
 
 
-## Héros dont la jauge de fusion compte ce combattant (lui, ou le maître d'une créature) ; "" sinon.
+## Héros dont la jauge de fusion compte ce combattant (règle dans le moteur).
 func _proprio_fusion(c) -> String:
-	if c == null or c.camp != "heros" or c.allie or c.invocation:
-		return ""
-	return str(c.maitre) if c.creature else str(c.id)
+	return MoteurCombat.proprio_fusion(c)
 
 
 func _cle_fusion(h, cr) -> String:
-	return "%s+%s" % [_role_fusion(h), _role_fusion(cr)]
+	return MoteurCombat.cle_fusion(h, cr)
 
 
-## Gain de jauge : part (0 à 1) × points de la règle (inflige, subi, soin, par_tour). Rôles différents : +15 %.
+## Gain de jauge de fusion (règle dans le moteur).
 func _gagner_fusion(c, part: float, regle: String) -> void:
-	var id := _proprio_fusion(c)
-	if id == "" or _fusions.has(id) or part <= 0.0:
-		return
-	var h = _heros_de(id)
-	if h == null or not h.vivant():
-		return
-	var cr = _creature_de(h)
-	if cr == null:
-		return
-	var cfg := _cfg_fusion()
-	var mx := float(cfg.get("max", 100))
-	var mult := 1.0 + float(h.speciaux.get("jauge_fusion", 0.0))
-	# Charme du lien (porté par la créature) : la jauge de fusion monte plus vite.
-	if not Partie.creature(str(h.id)).is_empty():
-		mult += Creature.bonus_charme(Partie.creature(str(h.id)), "jauge_fusion")
-	if _role_fusion(h) != _role_fusion(cr):
-		mult += float(Donnees.valeur("fusion", "roles_differents", 0.15))
-	var avant := float(_jauge_fusion.get(id, 0.0))
-	var apres := minf(mx, avant + part * float(cfg.get(regle, 0.0)) * mult)
-	_jauge_fusion[id] = apres
-	if avant < mx and apres >= mx:
-		_bulle(h, "Fusion prête", C_FUSION, 1.3)
-		_ecrire("[color=#%s]La jauge de fusion de %s et %s est pleine.[/color]" % [C_FUSION.to_html(false), h.nom, cr.nom])
+	_jouer_evenements(moteur.gagner_fusion(c, part, regle))
 
 
 func _fusion_possible(c) -> bool:
-	if c.creature or c.camp != "heros" or c.allie or c.invocation or _fusions.has(str(c.id)):
-		return false
-	var cr = _creature_de(c)
-	return cr != null and cr.vivant() and float(_jauge_fusion.get(str(c.id), 0.0)) >= float(_cfg_fusion().get("max", 100))
+	return moteur.fusion_possible(c)
 
 
 ## Ce que donnerait la fusion de ce héros, pour la fiche : {cle, nom, desc, meme}.
 func _apercu_fusion(h) -> Dictionary:
-	var cr = _creature_de(h)
-	if cr == null:
-		return {}
-	var cle := _cle_fusion(h, cr)
-	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
-	return {"cle": cle, "nom": f.get("nom", cle), "desc": f.get("desc", ""), "meme": _role_fusion(h) == _role_fusion(cr), "creature": cr.nom}
+	return moteur.apercu_fusion(h)
 
 
+## Fusion : la règle (effets, créature retirée) est dans le moteur ; ici, le son, le texte et l'animation.
 func _fusionner(h) -> void:
-	var cr = _creature_de(h)
-	if cr == null:
+	if _creature_de(h) == null:
 		return
 	if not Partie.simulation:
 		Partie.Plateforme.debloquer_succes("premiere_fusion")
-	var cle := _cle_fusion(h, cr)
-	var f: Dictionary = Donnees.table("fusion", "fusions").get(cle, {})
-	if f.is_empty():
+	var fu: Dictionary = moteur.fusionner(h)
+	if fu.is_empty():
 		return
 	Sons.jouer_parmi(["fusion", "effet"], 0.0)
-	var k := 1.0 + (float(Donnees.valeur("fusion", "meme_role", 0.2)) if _role_fusion(h) == _role_fusion(cr) else 0.0)
-	var duree := int(Donnees.valeur("fusion", "duree", 3))
-	var nom := str(f.get("nom", cle))
-	_jauge_fusion[str(h.id)] = 0.0
-	_fusions[str(h.id)] = {"creature": cr, "cle": cle, "nom": nom}
-	var echelle := func(e: Dictionary) -> float:
-		return float(e.valeur) if e.stat in ["provoque", "invulnerable"] else float(e.valeur) * k
-	# Le héros : effets de la fusion pendant ses « duree » actions (celle-ci comprise).
-	h.ajouter_effet({"id": "fusion", "stat": "fusion", "valeur": 1.0, "tours": duree, "nom": nom}, false)
-	for e0 in f.get("effets", []):
-		var e: Dictionary = e0
-		h.ajouter_effet({"id": "fusion_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, false)
-	# Toute l'équipe.
-	var allies := combattants.filter(func(x): return x.camp == h.camp and x.vivant() and x != cr)
-	for x in allies:
-		for e0 in f.get("allies", []):
-			var e: Dictionary = e0
-			x.ajouter_effet({"id": "fusion_al_" + str(e.stat), "stat": e.stat, "valeur": echelle.call(e), "tours": int(e.get("tours", duree))}, x == h)
-		if f.has("bouclier_allies_pct"):
-			var pts: float = round(x.pv_max * float(f.bouclier_allies_pct) * k / 100.0)
-			x.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": pts, "tours": duree}, x == h)
-			_bulle(x, "Bouclier %d" % int(pts), C_ALLIE, 1.0)
-		if f.has("moral_allies"):
-			x.gagner_moral(float(f.moral_allies) * k)
-		if f.get("purge_allies", false):
-			x.effets = x.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
-		if f.get("doubler_buffs", false):
-			for e in x.effets:
-				if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not str(e.get("id", "")).begins_with("fusion"):
-					e.tours = int(e.tours) * 2
-		if f.has("jauge_allies") and x != h:
-			x.jauge += float(f.jauge_allies) * k
-	# La créature se fond dans le héros : elle quitte le terrain le temps de la fusion.
-	cr.enfui = true
+	_jouer_evenements(fu.evenements)
+	var cr = fu.creature
+	var k: float = fu.k
 	Sons.jouer("fortune")
-	_bulle(h, "Fusion : %s" % nom, C_FUSION, 1.6)
-	_ecrire("[color=#%s][b]%s et %s fusionnent : %s ![/b][/color] %s%s" % [C_FUSION.to_html(false), h.nom, cr.nom, nom, f.get("desc", ""),
+	_bulle(h, "Fusion : %s" % fu.nom, C_FUSION, 1.6)
+	_ecrire("[color=#%s][b]%s et %s fusionnent : %s ![/b][/color] %s%s" % [C_FUSION.to_html(false), h.nom, cr.nom, fu.nom, fu.desc,
 		" (même rôle : +%d %%)" % int(round((k - 1.0) * 100)) if k > 1.0 else ""])
 	if cr.noeud and h.noeud:
 		var t := create_tween()
@@ -891,18 +713,13 @@ func _fusionner(h) -> void:
 
 ## Fin d'une fusion (durée écoulée, héros vaincu, fin du combat) : la créature revient à sa place.
 func _fin_fusion(id_heros: String) -> void:
-	var fu: Dictionary = _fusions.get(id_heros, {})
+	var fu: Dictionary = moteur.fin_fusion(id_heros)
 	if fu.is_empty():
 		return
-	_fusions.erase(id_heros)
 	var cr = fu.creature
-	cr.enfui = false
-	cr.jauge = 0.0
-	var h = _heros_de(id_heros)
-	if h:
-		h.effets = h.effets.filter(func(e): return not str(e.get("id", "")).begins_with("fusion_") and e.stat != "fusion")
-		if h.noeud and not Partie.simulation:
-			EvolutionVisuel.fin_fusion(h.noeud)
+	var h = fu.heros
+	if h and h.noeud and not Partie.simulation:
+		EvolutionVisuel.fin_fusion(h.noeud)
 	if cr.noeud:
 		cr.noeud.visible = true
 		var t := create_tween()
@@ -914,36 +731,13 @@ func _fin_fusion(id_heros: String) -> void:
 
 ## Après chaque tour : une fusion finie (plus d'effet « fusion ») ou dont le héros est tombé se défait.
 func _verifier_fusions() -> void:
-	for id in _fusions.keys():
-		var h = _heros_de(str(id))
-		if h == null or not h.vivant() or h.modificateur("fusion") <= 0.0:
-			_fin_fusion(str(id))
+	for id in moteur.fusions_finies():
+		_fin_fusion(str(id))
 
 
-## Citadelle : un allié fusionné encaisse une part des dégâts visant un autre allié. Renvoie ce qui reste à la cible.
+## Lien vital, Citadelle, Couverture : un allié prend une part des dégâts (règle dans le moteur).
+## Renvoie ce qui reste à la cible.
 func _encaisser(cible, montant: int) -> int:
-	# Lien vital (Sentinelle) : le lanceur prend une part des dégâts de l'allié lié.
-	for e in cible.effets:
-		if e.stat == "lien":
-			for x in combattants:
-				if str(x.id) == str(e.get("par", "")) and x != cible and x.vivant():
-					var pris_l := int(round(montant * clampf(float(e.valeur), 0.0, 1.0)))
-					x.pv = maxi(1, x.pv - pris_l)
-					_bulle(x, "Lien −%d" % pris_l, C_ALLIE, 1.1)
-					_ecrire("%s prend %d dégâts à la place de %s (Lien vital)." % [x.nom, pris_l, cible.nom])
-					return montant - pris_l
-	for x in combattants:
-		if x == cible or x.camp != cible.camp or not x.vivant():
-			continue
-		var part: float = x.modificateur("encaisse")
-		# Couverture (passif du Rempart) : seulement pour un allié sous 30 % de ses PV.
-		if part <= 0.0 and float(cible.pv) < cible.pv_max * 0.3:
-			part = float(x.speciaux.get("couverture", 0.0))
-		if part > 0.0:
-			var pris := int(round(montant * clampf(part, 0.0, 1.0)))
-			if pris > 0:
-				x.pv = maxi(1, x.pv - pris)
-				_bulle(x, "Citadelle −%d" % pris, C_FUSION, 1.1)
-				_ecrire("%s encaisse %d dégâts à la place de %s." % [x.nom, pris, cible.nom])
-				return montant - pris
-	return montant
+	var r: Dictionary = moteur.encaisser(cible, montant)
+	_jouer_evenements(r.evenements)
+	return int(r.reste)

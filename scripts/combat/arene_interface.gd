@@ -20,14 +20,11 @@ func _prevision_tours(n: int) -> Array:
 # Le couple de rôles (Voie principale du héros + rôle de la créature) choisit la fusion.
 
 func _cfg_fusion() -> Dictionary:
-	return Donnees.table("fusion", "jauge")
+	return moteur.cfg_fusion()
 
 
 func _creature_de(h):
-	for x in combattants:
-		if x.creature and str(x.maitre) == str(h.id) and x.camp == h.camp and not x.allie:
-			return x
-	return null
+	return moteur.creature_de(h)
 
 
 # --- Menus ---
