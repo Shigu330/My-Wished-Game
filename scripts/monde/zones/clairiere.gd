@@ -30,7 +30,8 @@ func _construire_decor() -> void:
 	var roche_mat := _materiau(Color(0.55, 0.55, 0.57))
 
 	# Un sentier à peine marqué descend du bois jusqu'au pré.
-	_ajouter_bande(Vector3(0.0, 0.0, -18.0), Vector2(3.0, 20.0), Color(0.55, 0.47, 0.33))
+	# Il part du bord nord (P-229 : il s'arrêtait 2 m avant, et la sente du bois ne le rejoignait pas).
+	_ajouter_bande(Vector3(0.0, 0.0, -19.0), Vector2(2.5, 22.0), Color(0.55, 0.47, 0.33))
 
 	# Une couronne d'arbres autour du pré, plus dense vers les bords.
 	var hasard := RandomNumberGenerator.new()

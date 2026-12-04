@@ -166,12 +166,12 @@ func _creer_tour() -> void:
 		disque.material = Sol.materiau_sol(zones, Color(0.30, 0.38, 0.25), Etages.etage(id_etage).get("grain", {}))
 		Sol.varier(disque.material, id_etage)
 		# Un tronçon sculpté (relief.gd) a son propre sol : le disque plat s'efface sous lui.
-		var trous: Array = []
+		var carres: Array = []
 		for t in Etages.troncons(id_etage):
 			if not Relief.donnees_de(str(t.scene).get_file().get_basename()).is_empty():
-				# 30 cm de moins : le sol plat passe sous le bord du relief, sans fente entre les deux.
-				trous.append(Vector4(t.origine.x, t.origine.z, t.taille / 2.0 - 0.3, 0.0))
-		Sol.trouer(disque.material, trous)
+				carres.append({"centre": Vector2(t.origine.x, t.origine.z), "demi": t.taille / 2.0})
+		# 30 cm de moins sur les côtés libres (le sol plat passe sous le bord du relief), rien entre deux reliefs.
+		Sol.trouer(disque.material, Sol.trous_reliefs(carres))
 		sol.mesh = disque
 		sol.position = centre + Vector3(0.0, -0.052, 0.0)
 		add_child(sol)
@@ -1216,6 +1216,11 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 uniform vec4 couleur : source_color = vec4(0.8, 0.94, 0.94, 1.0);
 uniform float force = 0.28;
+// Axe de la colonne (x, z du centre, y de son pied), rayons en bas et en haut, hauteur : pour savoir si la
+// caméra est dedans (P-231).
+uniform vec3 pied = vec3(0.0);
+uniform vec2 rayons = vec2(6.0, 7.5);
+uniform float haut = 88.0;
 varying vec3 pos_monde;
 void vertex() {
 	pos_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1223,9 +1228,18 @@ void vertex() {
 void fragment() {
 	// Plus dense en haut (la voûte), s'efface au sol ; bords doux ; lente poussière qui descend.
 	float h = UV.y;
-	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.6);
+	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.4);
 	float pous = 0.75 + 0.25 * sin(pos_monde.y * 0.35 + TIME * 0.8 + sin(pos_monde.x * 0.7) * 2.0);
-	float a = bord * smoothstep(1.0, 0.75, h) * mix(1.0, 0.35, h) * pous;
+	// Le haut se fond dans la voûte au lieu de s'arrêter net (P-231 : bout arrondi vu d'en dessous).
+	float a = bord * smoothstep(0.0, 0.1, h) * smoothstep(1.0, 0.75, h) * mix(1.0, 0.35, h) * pous;
+	// Caméra dans la colonne (P-231, grand lot v30 : voile vert laiteux sur tout l'écran près de la stèle de la
+	// Clairière) : on est dans la lumière, on ne voit plus la colonne, seulement un reste ; et rien ne s'allume à
+	// moins de quelques mètres de la caméra.
+	vec3 cam = CAMERA_POSITION_WORLD;
+	float r_cam = mix(rayons.x, rayons.y, clamp((cam.y - pied.y) / max(haut, 1.0), 0.0, 1.0));
+	float dedans = 1.0 - smoothstep(r_cam * 0.8, r_cam * 1.15, length(cam.xz - pied.xz));
+	a *= mix(1.0, 0.2, dedans);
+	a *= smoothstep(1.5, 8.0, distance(cam, pos_monde));
 	ALBEDO = couleur.rgb * force * a;
 }
 """
@@ -1240,11 +1254,15 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	mat.shader = _shader_puits
 	mat.set_shader_parameter("couleur", couleur)
 	mat.set_shader_parameter("force", force)
+	var r_haut := rayon_haut if rayon_haut > 0.0 else rayon * 1.25
+	mat.set_shader_parameter("pied", to_global(pos) if is_inside_tree() else pos)
+	mat.set_shader_parameter("rayons", Vector2(rayon, r_haut))
+	mat.set_shader_parameter("haut", haut)
 	var colonne := MeshInstance3D.new()
 	if nom != "":
 		colonne.name = nom
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = rayon_haut if rayon_haut > 0.0 else rayon * 1.25
+	cyl.top_radius = r_haut
 	cyl.bottom_radius = rayon
 	cyl.height = haut
 	cyl.radial_segments = 32
