@@ -19,6 +19,10 @@ _cache = {}
 
 
 def defaut():
+    """Les dossiers de départ : « dossiers_jeu » de config.json s'il y est (une liste de chemins), sinon le dossier
+    « assets » du dépôt du jeu."""
+    if isinstance(C.get("dossiers_jeu"), list):
+        return [str(x) for x in C["dossiers_jeu"]]
     d = os.path.join(C.get("depot_jeu") or "", "assets")
     return [d] if C.get("depot_jeu") and os.path.isdir(d) else []
 
