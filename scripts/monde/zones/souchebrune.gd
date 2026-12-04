@@ -53,7 +53,8 @@ func _construire_decor() -> void:
 	_poser("puits", Vector3(-3.0, 0.0, -2.6), 0.4, {}, true)
 	_poser("etal", Vector3(5.4, 0.0, -3.8), -PI / 2.0 - 0.6, {}, true)
 	_poser("sacs", Vector3(6.6, 0.0, -2.0), 0.4)
-	_poser("ballot", Vector3(3.2, 0.0, -4.6), 1.0)
+	# Solide (P-208, 04/12) : le héros entrait dans le ballot de tissu devant l'étal de Pernelle.
+	_poser("ballot", Vector3(3.2, 0.0, -4.6), 1.0, {}, true)
 	_poser("banc", Vector3(-4.0, 0.0, 3.2), PI / 2.0)
 	_poser("banc", Vector3(3.6, 0.0, 4.0), -PI / 2.0)
 	_poser("charrette", Vector3(-7.5, 0.0, -2.0), 1.2, {}, true)

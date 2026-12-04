@@ -125,12 +125,15 @@ static func _distances_paliers(niveaux: Array, paliers: Array, taille: float) ->
 	for i in niveaux.size():
 		var debut := 0.0 if i == 0 else float(paliers[i - 1][0]) * taille
 		var fin := float(paliers[i][0]) * taille if i < paliers.size() else 0.0
+		# Marges à 0 (P-209, 04/12) : avec le fondu coupé, une marge sert d'hystérésis, et un palier caché
+		# n'apparaît qu'une fois la marge franchie. Un modèle créé (ou une caméra posée) près d'une limite
+		# n'avait alors AUCUN palier visible (maison invisible entre 16,2 et 19,8 m).
 		for g in propres[i]:
 			var gg := g as GeometryInstance3D
 			gg.visibility_range_begin = debut
-			gg.visibility_range_begin_margin = debut * 0.1
+			gg.visibility_range_begin_margin = 0.0
 			gg.visibility_range_end = fin
-			gg.visibility_range_end_margin = fin * 0.1
+			gg.visibility_range_end_margin = 0.0
 			gg.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 

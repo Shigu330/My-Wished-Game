@@ -79,6 +79,28 @@ func _derouler() -> void:
 		var t1 := _texte(tip1)
 		verifier("Jeton suivant : sa place (« 2ᵉ ») et « Joue dans 1 tour »", t1.contains("2ᵉ") and t1.contains("Joue dans 1 tour"), t1.left(240))
 		tip1.free()
+	# P-207 : le visage d'une miniature se cadre sur l'os de la tête, pas sur la boîte du modèle
+	# (une arme pendue au repos l'étire vers le bas). Modèle de synthèse : pas besoin des fichiers Meshy.
+	var faux := Node3D.new()
+	root.add_child(faux)
+	var sq := Skeleton3D.new()
+	faux.add_child(sq)
+	sq.add_bone("Hips")
+	sq.add_bone("Head")
+	sq.set_bone_parent(1, 0)
+	sq.set_bone_rest(0, Transform3D(Basis(), Vector3(0, 0.95, 0)))
+	sq.set_bone_rest(1, Transform3D(Basis(), Vector3(0, 0.52, 0)))
+	sq.reset_bone_poses()
+	var boite := AABB(Vector3(-0.58, -0.46, -0.23), Vector3(1.15, 2.31, 0.38))  # celle d'Aren armé, mesurée
+	var v: Array = arene.cadrage_visage(faux, boite)
+	var p: Vector3 = v[0]
+	verifier("Miniature d'un héros armé : visée sur sa tête (os à 1,47 m), pas au-dessus (P-207)",
+		p.y > 1.45 and p.y < 1.62 and absf(p.x) < 0.05 and float(v[1]) > 0.4 and float(v[1]) < 0.9, "%s recul %.2f" % [p, float(v[1])])
+	var sans := Node3D.new()
+	var v2: Array = arene.cadrage_visage(sans, AABB(Vector3(-0.4, 0, -0.3), Vector3(0.8, 1.7, 0.6)))
+	verifier("Sans squelette : le haut de la boîte, comme avant", is_equal_approx((v2[0] as Vector3).y, 1.7 * 0.85), str(v2))
+	sans.free()
+	faux.queue_free()
 	arene.queue_free()
 	await process_frame
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
