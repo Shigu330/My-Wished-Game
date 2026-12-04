@@ -1,6 +1,7 @@
 ## Thème d'interface commun (plan studio é15 ; audit du 03/12, I-2 et I-3 ; SUIVI P-205) :
 ##   - les couleurs de l'arène viennent de la charte (donnees/charte.json) et suivent le contraste élevé ;
-##   - la taille de référence de l'interface (1280 × 720) est réglée à un seul endroit, une seule fois.
+##   - la taille de référence de l'interface (1280 × 720) est réglée à un seul endroit, une seule fois ;
+##   - (I-1) les styles de texte communs à plusieurs écrans sont des variantes du thème commun.
 ## Lancer : godot --headless --path . -s tests/test_theme_commun.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## N'écrit ni la sauvegarde ni options.json (Partie.sans_sauvegarde, Options.sans_ecriture).
@@ -91,6 +92,54 @@ func _initialize() -> void:
 		fenetre.content_scale_size == Vector2i(1280, 720) and fenetre.content_scale_mode == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 		and fenetre.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_EXPAND)
 	fenetre.free()
+
+	# I-1 (lot 2) : les styles de texte communs sont des variantes du thème, avec les valeurs de la charte.
+	var th := Charte.theme()
+	var attendu := {"TitreEcran": ["titre_sc", 28, "or"], "TitreFenetre": ["titre_sc", 26, "or"], "TitreSection": ["titre", 20, "or_pale"],
+		"Note": ["texte", 15, "brume"], "Aide": ["texte", 14, "brume"]}
+	var racine := Control.new()
+	racine.theme = th
+	root.add_child(racine)
+	var faux: PackedStringArray = []
+	var etiquettes := {}
+	for nom in attendu:
+		var l := Label.new()
+		l.theme_type_variation = nom
+		racine.add_child(l)
+		etiquettes[nom] = l
+	var lib := Charte.libelle("x", 17, Charte.couleur("cristal"), "chiffres")
+	racine.add_child(lib)
+	await process_frame  # l'arbre n'est prêt qu'après la première image : le thème se lit alors
+	for nom in attendu:
+		var l: Label = etiquettes[nom]
+		var a: Array = attendu[nom]
+		if th.get_type_variation_base(nom) != &"Label" or l.get_theme_font("font") != Charte.police(a[0]) \
+				or l.get_theme_font_size("font_size") != a[1] or l.get_theme_color("font_color") != Charte.couleur(a[2]):
+			faux.append(nom)
+	verifier("Les 5 variantes de texte du thème commun donnent la police, la taille et la couleur de la charte", faux.is_empty(), str(faux))
+	verifier("Charte.libelle pose la police, la taille et la couleur demandées",
+		lib.get_theme_font("font") == Charte.police("chiffres") and lib.get_theme_font_size("font_size") == 17 and lib.get_theme_color("font_color") == Charte.couleur("cristal"))
+	racine.free()
+	# Plus aucun écran ne réécrit à la main un titre commun ni l'étiquette commune.
+	var trio := RegEx.create_from_string("add_theme_font_override\\(\"font\", Charte\\.police\\(\"(titre_sc|titre)\"\\)\\)\\n\\t+[\\w.]+\\.add_theme_font_size_override\\(\"font_size\", (28|26|20)\\)\\n\\t+[\\w.]+\\.add_theme_color_override\\(\"font_color\", Charte\\.couleur\\(\"(or|or_pale)\"\\)\\)")
+	var etiquette := "\tl.add_theme_font_override(\"font\", Charte.police(police))\n\tl.add_theme_font_size_override(\"font_size\", taille)\n\tl.add_theme_color_override(\"font_color\", couleur)"
+	var recopies: PackedStringArray = []
+	for f in scripts("res://scripts"):
+		if f.get_file() == "charte.gd":
+			continue
+		var src := FileAccess.get_file_as_string(f)
+		for m in trio.search_all(src):
+			var cle := "%s/%s/%s" % [m.get_string(1), m.get_string(2), m.get_string(3)]
+			if cle in ["titre_sc/28/or", "titre_sc/26/or", "titre/20/or_pale"]:
+				recopies.append(f.get_file())
+		if src.contains(etiquette):
+			recopies.append(f.get_file() + " (étiquette)")
+	verifier("Aucun écran ne réécrit un titre commun ou l'étiquette commune à la main", recopies.is_empty(), str(recopies))
+	var notes := 0
+	for f in ["res://scripts/menu/menu_pause.gd", "res://scripts/menu/ecran_retours.gd", "res://scripts/menu/menu_principal.gd", "res://scripts/systeme/boutique.gd", "res://scripts/systeme/forge.gd"]:
+		var src := FileAccess.get_file_as_string(f)
+		notes += src.count('theme_type_variation = &"Note"') + src.count('theme_type_variation = &"Aide"')
+	verifier("Les notes et l'aide des touches (pause, avis, menu principal, boutique, forge) prennent leur variante", notes == 5, str(notes))
 
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
