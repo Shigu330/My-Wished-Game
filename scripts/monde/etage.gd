@@ -847,6 +847,7 @@ func _instancier(id: String, scene: PackedScene, etale := false) -> Node3D:
 		return n
 	add_child(n)
 	_charges[id] = n
+	Rendu.styliser_lumieres(n, Rendu.style_etage(id_etage))
 	Journal.info("Tronçon chargé : %s (%.1f ms)." % [id, (Time.get_ticks_usec() - t0) / 1000.0])
 	return n
 
@@ -860,6 +861,7 @@ func troncon_construit(n: Node) -> void:
 	n.visible = true
 	n.process_mode = Node.PROCESS_MODE_INHERIT
 	_charges[id] = n
+	Rendu.styliser_lumieres(n, Rendu.style_etage(id_etage))
 	troncon_pret.emit(n)
 	Journal.info("Tronçon chargé : %s (en %.1f ms sur %d images)." % [id, (Time.get_ticks_usec() - int(n.get_meta("debut_construction", 0))) / 1000.0, n._souffle_images + 1])
 
@@ -1173,6 +1175,8 @@ func _reperes(c: Dictionary) -> void:
 	if liste.is_empty() and not c.is_empty():
 		# Autour de la racine maîtresse (plus large qu'elle) : la lumière baigne son pied, où est la porte de la Montée.
 		liste = [{"type": "puits", "pos": [c.pos.x, 0.0, c.pos.z], "rayon": c.rayon * 1.6}]
+	# Style de l'étage (etages.json › style › puits) : des puits de jour en plus, au-dessus des lieux qui en demandent un.
+	liste = liste + Array(Rendu.style_etage(id_etage).get("puits", []))
 	for r in liste:
 		var d: Dictionary = r
 		if d.has("drapeau") and not Partie.drapeaux.get(str(d.drapeau), false):
@@ -1251,6 +1255,7 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	tache.omni_range = rayon * 2.2
 	tache.position = pos + Vector3(0.0, 3.0, 0.0)
 	tache.shadow_enabled = false
+	Rendu.styliser_puits(tache, Rendu.style_etage(id_etage))
 	add_child(tache)
 
 

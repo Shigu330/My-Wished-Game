@@ -8,6 +8,26 @@
 			"scene": "res://scenes/etages/etage_1.tscn",
 			"musique": "racines",
 			"voute": {"suspendus": "racines", "nb_suspendus": 55},
+			"style": {
+				"_doc": "Prototype de la planche de style (jalon J0, bible de style sections 2 à 4), pas encore validé par jonathan. Lu par scripts/monde/rendu.gd (regler_style, styliser_lumieres, styliser_puits). Lumière générale basse et teintée vert-doré, ambiante sombre, brume teintée, étalonnage vers la palette (ombre, milieu, lumière haute ; « etalonnage » dose de 0 à 1), saturation ramenée, grain commun ; taches sous les puits plus fortes ; lumières chaudes plus fortes et teintées de l'accent, lueurs posées aux modèles de « lueurs » (place : [x, hauteur, z] en mètres).",
+				"lumiere": "#c8d49a", "lumiere_energie": 0.62,
+				"ambiante": "#4a5a48", "ambiante_energie": 0.32, "ciel_dans_ambiante": 0.25,
+				"exposition": 0.95, "saturation": 0.86, "contraste": 1.12,
+				"brume": "#4a5a48", "brume_energie": 0.55, "brume_densite": 0.0045, "brume_ciel": 0.45,
+				"etalonnage": 0.55, "ombre": "#1f2e22", "milieu": "#7a8466", "lumiere_haute": "#f4ecc4",
+				"grain": 0.035,
+				"puits_force": 2.2, "puits_portee": 1.3, "puits_couleur": "#e8eebc",
+				"puits": [{"type": "puits", "pos": [-30, 0, 92], "rayon": 7, "couleur": "#e8eebc"}],
+				"accent": "#f2b35e", "lumieres_chaudes": 1.8, "portee_chaudes": 1.4,
+				"lueurs": {
+					"torche": {"energie": 1.8, "portee": 7.0, "place": [0.0, 1.9, 0.0]},
+					"torche_murale": {"energie": 1.5, "portee": 6.0, "place": [0.0, 0.6, 0.0]},
+					"lanterne_murale": {"energie": 1.5, "portee": 6.0, "place": [0.0, 0.4, 0.0]},
+					"foyer": {"energie": 2.4, "portee": 9.0, "place": [0.0, 0.9, 0.0]},
+					"forge": {"energie": 2.0, "portee": 7.0, "place": [0.0, 1.2, 0.0]},
+					"chandelier": {"energie": 1.2, "portee": 5.0, "place": [0.0, 1.2, 0.0]}
+				}
+			},
 			"troncons": {
 				"hameau": {
 					"nom": "Hameau de Souchebrune",
