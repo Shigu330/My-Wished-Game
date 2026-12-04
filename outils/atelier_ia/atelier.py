@@ -12,8 +12,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
   atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
       est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
-  atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre]
-      (les dossiers du jeu dont la Galerie montre les modèles 3D, là où ils sont : lecture seule, rien n'est copié ;
+  atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre] [--miniatures DOSSIER]
+      (les dossiers du jeu dont la Galerie montre les modèles 3D, .glb et .gltf, là où ils sont : lecture seule,
+       rien n'est copié ; --miniatures : le dossier des vignettes déjà faites, retrouvées par le nom du modèle ;
        ensuite : atelier.py galerie --type jeu)
   atelier.py trouvailles [--regler cle.actif=oui,cle.parametre=valeur] [--remettre cle]
       (solutions utiles à la génération : chacune s'allume, s'éteint et se règle ; --remettre : comme au départ)
@@ -346,6 +347,9 @@ def cli(argv):
             if isinstance(o.get("ajouter"), str):
                 liste.append(os.path.abspath(o["ajouter"]))
             return sortir(appel("PUT", "/api/galerie/dossiers", {"dossiers": liste}), lisible)
+        if "miniatures" in o:  # --miniatures DOSSIER (plusieurs : séparés par « ; ») ; --miniatures seul : plus aucun
+            voulu = [os.path.abspath(x) for x in str(o["miniatures"]).split(";") if x.strip()] if isinstance(o["miniatures"], str) else []
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"miniatures": voulu}), lisible)
         return sortir(appel("GET", "/api/galerie/dossiers"), lisible)
     if cmd == "trouvailles":  # --regler cle.actif=oui|non, --regler cle.parametre=valeur (répétable par des virgules)
         if o.get("regler"):

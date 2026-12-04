@@ -103,3 +103,58 @@ def test_les_dossiers_se_reglent_par_l_api_et_par_la_commande(atelier_neuf, tmp_
     assert [d["chemin"] for d in a.appel("GET", "/api/galerie/dossiers")["dossiers"]] == [str(autre)], "rien n'est écrit sur un refus"
     code, r, err = a.cli("dossiers-jeu", "--remettre")
     assert code == 0 and not r["regle_ici"], err
+
+
+def test_les_gltf_et_leurs_fichiers_lies_se_montrent_et_les_vignettes_se_retrouvent(atelier_neuf, tmp_path):
+    """Retour du PC (04/12) : une bonne part des modèles du jeu sont des .gltf avec leur .bin, et sans vignette une
+    Galerie de mille modèles ne sert à rien. Les vignettes déjà faites ailleurs sont retrouvées par le nom."""
+    import json
+    from PIL import Image
+    jeu = _jeu(tmp_path)
+    decor = os.path.join(jeu, "decors", "kit")
+    os.makedirs(decor)
+    with open(os.path.join(decor, "mur.bin"), "wb") as f:
+        f.write(b"\0" * 36)
+    with open(os.path.join(decor, "mur.gltf"), "w", encoding="utf-8") as f:
+        json.dump({"asset": {"version": "2.0"}, "buffers": [{"uri": "mur.bin", "byteLength": 36}],
+                   "images": [{"uri": "mur.png"}], "padding": "x" * 1200}, f)
+    Image.new("RGB", (8, 8), (120, 90, 60)).save(os.path.join(decor, "mur.png"))
+    minis = tmp_path / "miniatures"
+    (minis / "monstres").mkdir(parents=True)
+    Image.new("RGB", (256, 256), (200, 40, 40)).save(minis / "monstres" / "loup.png")   # rangée comme le modèle
+    Image.new("RGB", (256, 256), (40, 200, 40)).save(minis / "decors_kit_mur.png")       # chemin écrit avec des « _ »
+    Image.new("RGB", (256, 256), (40, 40, 200)).save(minis / "souche.png")               # nom seul
+    avant = _empreintes(jeu)
+    a = atelier_neuf()
+    a.demarrer()
+    e = a.appel("PUT", "/api/galerie/dossiers", {"dossiers": [jeu]})
+    assert e["modeles"] == 3 and e["avec_vignette"] == 0 and e["miniatures"] == []
+    vus = {x["cle"]: x for x in a.appel("GET", f"/api/galerie?projet={PROJET}&type=jeu")}
+    mur = vus["jeu:0/decors/kit/mur.gltf"]
+    assert mur["glb"] == "/externe/0/decors/kit/mur.gltf" and mur["vignette"] == "" and mur["lecture_seule"]
+    # Le .gltf et ce qu'il va chercher à côté de lui sont servis ; rien d'autre ne sort pour autant.
+    assert json.loads(a.appel("GET", mur["glb"], brut=True))["buffers"][0]["uri"] == "mur.bin"
+    assert len(a.appel("GET", "/externe/0/decors/kit/mur.bin", brut=True)) == 36
+    assert a.appel("GET", "/externe/0/decors/kit/mur.png", brut=True)[:4] == b"\x89PNG"
+    for adresse in ("/externe/0/monstres/notes.txt", "/externe/0/.git/cache.glb", "/externe/0/../../config.json"):
+        with pytest.raises(Refus) as x:
+            a.appel("GET", adresse, brut=True)
+        assert x.value.code == 404, adresse
+
+    # Les vignettes : un dossier réglé à part, sans toucher aux dossiers du jeu déjà en place.
+    e = a.appel("PUT", "/api/galerie/dossiers", {"miniatures": [str(minis)]})
+    assert [d["chemin"] for d in e["dossiers"]] == [jeu] and e["avec_vignette"] == 3
+    vus = {x["cle"]: x for x in a.appel("GET", f"/api/galerie?projet={PROJET}&type=jeu")}
+    for cle in ("jeu:0/monstres/loup.glb", "jeu:0/decors/kit/mur.gltf", "jeu:0/decors/nature/souche.glb"):
+        assert vus[cle]["vignette"].startswith("/galerie/vignette?f="), cle
+        assert a.appel("GET", vus[cle]["vignette"], brut=True)[:3] == b"\xff\xd8\xff", f"{cle} : la vignette est servie"
+    # La vignette ne sert que des images de ces dossiers.
+    from urllib.parse import quote
+    with pytest.raises(Refus):
+        a.appel("GET", "/galerie/vignette?f=" + quote(os.path.join(jeu, "monstres", "notes.txt")), brut=True)
+    code, r, err = a.cli("dossiers-jeu", "--miniatures", str(minis))
+    assert code == 0 and r["avec_vignette"] == 3, err
+    with pytest.raises(Refus) as x:
+        a.appel("PUT", "/api/galerie/dossiers", {"miniatures": [str(tmp_path / "absent")]})
+    assert x.value.code == 400 and "introuvable" in x.value.detail
+    assert _empreintes(jeu) == avant and _empreintes(str(minis)), "rien n'est écrit dans les dossiers du jeu"

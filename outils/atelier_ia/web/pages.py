@@ -393,7 +393,7 @@ def fichier_externe(rang: str, chemin: str):
     c = dossiers_jeu.chemin(rang, chemin)
     if not c:
         raise HTTPException(status_code=404, detail="modèle introuvable dans les dossiers du jeu")
-    return FileResponse(c, media_type="model/gltf-binary")
+    return FileResponse(c, media_type=dossiers_jeu.TYPES_MIME.get(os.path.splitext(c)[1].lower(), "application/octet-stream"))
 
 
 @routeur.get("/depot/{chemin:path}")

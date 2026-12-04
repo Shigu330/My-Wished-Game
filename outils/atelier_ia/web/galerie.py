@@ -526,7 +526,7 @@ def _elements(p):
         for m in dossiers_jeu.modeles():
             partie = m["rel"].rsplit("/", 1)[0] if "/" in m["rel"] else ""
             ajouter(f"jeu:{m['rang']}/{m['rel']}", "jeu", os.path.splitext(os.path.basename(m["rel"]))[0], "",
-                    "jeu : " + (partie or "racine"), "", glb=f"/externe/{m['rang']}/" + quote(m["rel"]),
+                    "jeu : " + (partie or "racine"), dossiers_jeu.miniature(m["rel"]), glb=f"/externe/{m['rang']}/" + quote(m["rel"]),
                     date_s=m["date_s"])
             out[-1].update(lecture_seule=True, chemin=m["chemin"], octets=m["octets"], dossier_jeu=partie)
     par_base = {}
@@ -570,7 +570,8 @@ def vignette(f):
 
 def vignette_ou_raison(f):
     """(chemin de la miniature, None) ou (None, pourquoi il n'y en a pas)."""
-    if not f or not dans(f, NUIT, PROJETS):  # confiné AVANT de toucher au disque
+    # confiné AVANT de toucher au disque : les dossiers de l'Atelier, et ceux des miniatures des modèles du jeu
+    if not f or not dans(f, NUIT, PROJETS, *dossiers_jeu.miniatures()) or not f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
         return None, "fichier hors des dossiers de l'Atelier"
     if not os.path.exists(f):
         return None, "fichier absent : " + os.path.basename(f)

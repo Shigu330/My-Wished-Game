@@ -12,7 +12,12 @@ from .outils import dans
 from .stockage import lire_json, modifier_json
 
 FICHIER = os.path.join(C["projets"], "dossiers_jeu.json")
-EXTENSIONS = (".glb",)   # ce que la visionneuse de la Galerie sait montrer
+EXTENSIONS = (".glb", ".gltf")   # ce que la visionneuse de la Galerie sait montrer
+# Ce qu'un .gltf va chercher à côté de lui (tampons et textures) : servi aussi, dans les mêmes dossiers seulement.
+LIES = (".bin", ".png", ".jpg", ".jpeg", ".webp", ".ktx2")
+TYPES_MIME = {".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".bin": "application/octet-stream",
+              ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".ktx2": "image/ktx2"}
+IMAGES = (".png", ".jpg", ".jpeg", ".webp")
 MAXI = 5000              # garde-fou : un dossier réglé par erreur sur tout un disque ne bloque pas la Galerie
 DUREE_CACHE = 30
 _cache = {}
@@ -33,6 +38,66 @@ def dossiers():
     if isinstance(r, dict) and isinstance(r.get("dossiers"), list):
         return [str(x) for x in r["dossiers"]]
     return defaut()
+
+
+def miniatures():
+    """Les dossiers où chercher la vignette d'un modèle du jeu (réglage « miniatures », vide au départ). Les modèles
+    du jeu ne passent pas par Blender ici : leurs vignettes sont faites ailleurs, une fois, et la Galerie les
+    retrouve par le nom du modèle."""
+    r = lire_json(FICHIER, None)
+    if isinstance(r, dict) and isinstance(r.get("miniatures"), list):
+        return [str(x) for x in r["miniatures"]]
+    return [str(x) for x in C.get("miniatures_jeu", [])] if isinstance(C.get("miniatures_jeu"), list) else []
+
+
+def _cles_de_nom(rel):
+    """Les noms sous lesquels la miniature d'un modèle peut être rangée, du plus précis au plus vague : son chemin
+    (« monstres/loup.glb » -> « monstres/loup », « monstres_loup », « monstres__loup », « monstres-loup »), puis
+    son nom seul (« loup »)."""
+    sans = os.path.splitext(rel.replace("\\", "/"))[0].lower()
+    return [sans, sans.replace("/", "_"), sans.replace("/", "__"), sans.replace("/", "-"), sans.rsplit("/", 1)[-1]]
+
+
+def _index_miniatures():
+    """{nom en minuscules sans extension: fichier} pour chaque image des dossiers de miniatures (gardé 30 s). Une
+    image est inscrite sous son chemin relatif et sous son nom seul ; un nom seul porté par deux images ne sert pas
+    (on ne montre pas la vignette d'un autre modèle)."""
+    liste = miniatures()
+    cle = "|".join(liste)
+    vu = _cache.get("miniatures")
+    if vu and vu[0] == cle and time.time() - vu[1] < DUREE_CACHE:
+        return vu[2]
+    index, seuls = {}, {}
+    for racine in liste:
+        if not os.path.isdir(racine):
+            continue
+        for d, sous, fichiers in os.walk(racine):
+            sous[:] = sorted(x for x in sous if not x.startswith("."))
+            for f in sorted(fichiers):
+                if not f.lower().endswith(IMAGES):
+                    continue
+                c = os.path.join(d, f)
+                rel = os.path.splitext(os.path.relpath(c, racine).replace("\\", "/"))[0].lower()
+                index.setdefault(rel, c)
+                seuls.setdefault(rel.rsplit("/", 1)[-1], []).append(c)
+            if len(index) >= 4 * MAXI:
+                break
+    for nom, fichiers in seuls.items():
+        if len(fichiers) == 1:
+            index.setdefault(nom, fichiers[0])
+    _cache["miniatures"] = (cle, time.time(), index)
+    return index
+
+
+def miniature(rel):
+    """La vignette du modèle `rel` (chemin relatif dans son dossier du jeu), ou ''."""
+    index = _index_miniatures()
+    if not index:
+        return ""
+    for nom in _cles_de_nom(rel):
+        if nom in index:
+            return index[nom]
+    return ""
 
 
 def _pointeur_lfs(f):
@@ -84,20 +149,14 @@ def etat():
     return {"dossiers": [{"chemin": d, "existe": os.path.isdir(d), "modeles": sum(1 for m in tous if m["rang"] == i)}
                          for i, d in enumerate(liste)],
             "defaut": defaut(), "regle_ici": lire_json(FICHIER, None) is not None, "modeles": len(tous),
+            "miniatures": [{"chemin": d, "existe": os.path.isdir(d)} for d in miniatures()],
+            "avec_vignette": sum(1 for m in tous if miniature(m["rel"])),
             "lecture_seule": True, "maximum": MAXI}
 
 
-def regler(liste):
-    """Remplace la liste des dossiers. Chacun doit être un chemin complet d'un dossier qui existe ; `None` remet le
-    réglage de départ. Rien n'est créé ni modifié dans ces dossiers."""
-    if liste is None:
-        try:
-            os.remove(FICHIER)
-        except OSError:
-            pass
-        return etat()
+def _dossiers_propres(liste, quoi):
     if not isinstance(liste, list):
-        raise ValueError("dossiers : il faut une liste de chemins de dossiers")
+        raise ValueError(f"{quoi} : il faut une liste de chemins de dossiers")
     propres = []
     for d in liste:
         d = os.path.abspath(str(d or "").strip().strip('"'))
@@ -107,7 +166,34 @@ def regler(liste):
             raise ValueError(f"un disque entier ne se règle pas ici : choisis un dossier ({d})")
         if not any(os.path.normcase(d) == os.path.normcase(x) for x in propres):
             propres.append(d)
-    modifier_json(FICHIER, {}, lambda _: {"dossiers": propres})
+    return propres
+
+
+PAREIL = object()
+
+
+def regler(liste=PAREIL, miniatures_=PAREIL):
+    """Remplace la liste des dossiers du jeu, celle des dossiers de miniatures, ou les deux (ce qui n'est pas donné
+    ne change pas). Chacun doit être un chemin complet d'un dossier qui existe ; `regler(None)` remet le réglage
+    de départ. Rien n'est créé ni modifié dans ces dossiers."""
+    if liste is None:
+        try:
+            os.remove(FICHIER)
+        except OSError:
+            pass
+        return etat()
+    nouveau = {}
+    if liste is not PAREIL:
+        nouveau["dossiers"] = _dossiers_propres(liste, "dossiers")
+    if miniatures_ is not PAREIL:
+        nouveau["miniatures"] = _dossiers_propres(miniatures_ or [], "miniatures")
+
+    def ecrire(d):
+        d = d if isinstance(d, dict) else {}
+        d.setdefault("dossiers", dossiers())  # régler seulement les miniatures ne perd pas les dossiers en place
+        d.update(nouveau)
+        return d
+    modifier_json(FICHIER, {}, ecrire)
     return etat()
 
 
@@ -122,14 +208,15 @@ def url(chemin):
 
 
 def chemin(rang, rel):
-    """Adresse -> fichier, seulement à l'intérieur du dossier réglé et d'un type montrable ('' sinon)."""
+    """Adresse -> fichier, seulement à l'intérieur du dossier réglé et d'un type montrable ('' sinon) : un modèle,
+    ou ce qu'un .gltf va chercher à côté de lui (tampon .bin, textures)."""
     liste = dossiers()
     try:
         racine = os.path.abspath(liste[int(rang)])
     except (ValueError, IndexError):
         return ""
     c = os.path.abspath(os.path.join(racine, str(rel or "").replace("/", os.sep)))
-    if not dans(c, racine) or not c.lower().endswith(EXTENSIONS) or not os.path.isfile(c):
+    if not dans(c, racine) or not c.lower().endswith(EXTENSIONS + LIES) or not os.path.isfile(c):
         return ""
     if any(m.startswith(".") for m in os.path.relpath(c, racine).replace("\\", "/").split("/")):
         return ""

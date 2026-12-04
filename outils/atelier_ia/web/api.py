@@ -920,14 +920,20 @@ def lire_dossiers_jeu():
 
 @routeur.put("/galerie/dossiers")
 def regler_dossiers_jeu(req: Request, corps=Depends(corps_json)):
-    """{"dossiers": ["C:\\…\\assets", …]} remplace la liste ; {"dossiers": null} remet le réglage de départ."""
+    """{"dossiers": ["C:\\…\\assets", …]} remplace la liste ; {"dossiers": null} remet le réglage de départ.
+    {"miniatures": ["C:\\…\\miniatures", …]} : les dossiers où la Galerie cherche la vignette de chaque modèle,
+    par son nom (les deux clés peuvent venir ensemble ; celle qui manque ne change pas)."""
     from noyau import dossiers_jeu
     _toucher()
     d = _objet(corps)
-    if "dossiers" not in d:
-        _erreur("il faut « dossiers » : une liste de dossiers, ou null pour le réglage de départ")
+    if "dossiers" not in d and "miniatures" not in d:
+        _erreur("il faut « dossiers » (une liste de dossiers, ou null pour le réglage de départ) ou « miniatures »")
     try:
-        r = dossiers_jeu.regler(d["dossiers"])
+        if "dossiers" in d and d["dossiers"] is None:
+            r = dossiers_jeu.regler(None)
+        else:
+            r = dossiers_jeu.regler(d["dossiers"] if "dossiers" in d else dossiers_jeu.PAREIL,
+                                    d["miniatures"] if "miniatures" in d else dossiers_jeu.PAREIL)
     except ValueError as e:
         _erreur(e)
     galerie.oublier_cache()
