@@ -1,7 +1,7 @@
 ## Moteur de combat sans écran (audit du 03/12, C-1 ; plan studio é13 ; SUIVI P-204) : les règles du combat
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
 ## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
-## et les actions sans jet : soin, relever, passer, effet (lot 2b).
+## les actions sans jet : soin, relever, passer, effet (lot 2b), et ce qui suit un coup avec les réactions d'éléments (lot 2c).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -249,6 +249,44 @@ func _initialize() -> void:
 	verifier("Effet : protection posée par le lanceur, durée +1 (passif), Moral −20, bulles rendues", pose.size() == 1
 		and str(pose[0].par) == "lanceur" and int(pose[0].tours) == 3 and is_equal_approx(ami.moral, 80.0)
 		and ef.textes.size() == 2 and ef.evenements.any(func(e): return e.quoi == "bulle_effet"), str(ef.textes))
+
+	# Après un coup et réactions d'éléments (lot 2c).
+	var pyro := bete("pyro", "heros", 10, {"magie": 30})
+	var cible_r := bete("cible_r", "ennemis", 10, {"pv_max": 300, "resistance": 5})
+	var voisin := bete("voisin", "ennemis", 10, {"pv_max": 300})
+	m = moteur([pyro, cible_r, voisin])
+	m.apres_coup_b(pyro, cible_r, {"element": "feu"}, 20)
+	verifier("Un coup de Feu laisse sa trace sur la cible", m.trace_de(cible_r) == "feu")
+	ev = m.apres_coup_b(pyro, cible_r, {"element": "vent"}, 40)
+	verifier("Vent sur une cible marquée Feu : Brasier, la trace s'efface, la rangée brûle (moitié des dégâts)",
+		m.trace_de(cible_r) == "" and voisin.pv == 300 - 20 and ev.any(func(e): return str(e.get("texte", "")) == "Brasier !")
+		and ev.any(func(e): return e.quoi == "son"), str(voisin.pv))
+	var epineux := bete("epineux", "ennemis", 10)
+	epineux.ajouter_effet({"id": "epines", "stat": "renvoi", "valeur": 0.5, "tours": 3}, false)
+	var brute := bete("brute", "heros", 10)
+	brute.pv = 10
+	var soutien := bete("soutien", "heros", 10)
+	soutien.pv = 50
+	m = moteur([brute, soutien, epineux])
+	m.apres_coup_a(brute, epineux, {"portee": "melee", "drain": 0.5, "drain_vers": "allie"}, 40)
+	# 10 PV − 20 d'épines = 1 PV (les épines ne tuent pas) ; puis le Drain (20) va au plus blessé : lui-même (1 %).
+	verifier("Épines : 20 renvoyés sans tuer (1 PV) ; Drain vers l'allié le plus blessé", brute.pv == 21 and soutien.pv == 50,
+		"%d / %d" % [brute.pv, soutien.pv])
+	var riposteur := bete("riposteur", "ennemis", 10, {"attaque": 200})
+	riposteur.ajouter_effet({"id": "rip", "stat": "riposte", "valeur": 1.0, "tours": 3}, false)
+	var fragile := bete("fragile", "heros", 10)
+	fragile.pv = 5
+	var allie_f := bete("allie_f", "heros", 10)
+	m = moteur([fragile, allie_f, riposteur])
+	ev = m.apres_coup_a(fragile, riposteur, {"portee": "melee"}, 10)
+	verifier("Riposte : l'attaquant tombe, son équipe perd du Moral, il disparaît", not fragile.vivant()
+		and ev.any(func(e): return e.quoi == "cache") and allie_f.moral < 100.0)
+	var dormeur := bete("dormeur", "ennemis", 10)
+	dormeur.ajouter_effet({"id": "sommeil", "stat": "sommeil", "valeur": 1.0, "tours": 3}, false)
+	m = moteur([pyro, dormeur])
+	ev = m.apres_coup_b(pyro, dormeur, {"effets_cible": [{"id": "lent", "stat": "vitesse", "valeur": -0.2, "tours": 2}]}, 10)
+	verifier("Un coup réveille la cible et pose ses effets (Lenteur)", dormeur.modificateur("sommeil") <= 0.0
+		and dormeur.effets.any(func(e): return e.id == "lent") and ev.any(func(e): return e.quoi == "bulle_effet"))
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
