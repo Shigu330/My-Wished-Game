@@ -65,6 +65,7 @@ _A = [
     ("glb", "outils", "Mesurer un .glb, en garder le maillage seul (sans squelette), retirer un socle, fixer sa hauteur", "POST", "/api/outils/glb",
      "glb modele.glb --maillage-seul --hauteur 1.7", {"glb": "C:\\…\\modele.glb", "maillage_seul": True, "hauteur_m": 1.7}),
     ("prompts_lire", "régler", "Modèles de prompt du projet", "GET", "/api/prompts", "prompts", None),
+    ("prompts_retard", "régler", "Prompts du projet en retard sur l'exemple livré avec l'Atelier (à regarder après une mise à jour)", "GET", "/api/prompts/retard", "prompts --retard", None),
     ("prompts_ecrire", "régler", "Changer des modèles ou des blocs de prompt", "PUT", "/api/prompts", "prompts --mettre nouveaux_prompts.json", {"bloc:style": "…"}),
 ]
 

@@ -39,6 +39,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
   POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
   GET    /api/prompts?projet=…   PUT /api/prompts?projet=…  {cle: texte, …}
+  GET    /api/prompts/retard?projet=…       prompts du projet en retard sur l'exemple livré : {exemple, differents}
   POST   /api/arret                         {mode: "apres" | "maintenant" | "annuler", redemarrer: false}
 
 Demande : {"type": "image|sol|modele3d|squelette|musique|bruitage|tout_en_un", "projet": "pacte_de_cendre",
@@ -450,6 +451,9 @@ def sante():
             "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"], "pause": r["pause"],
             "projets": [p["id"] for p in projets.lister() if not projets.est_prive(p)],  # jamais un projet privé
             "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
+            # prompts d'un projet en retard sur l'exemple livré (nombre de clés) : à regarder après une mise à jour
+            "prompts_en_retard": {p["id"]: n for p in projets.lister() if not projets.est_prive(p)
+                                  for n in [len(projets.prompts_en_retard(p)["differents"])] if n},
             **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
 
 
@@ -991,6 +995,13 @@ def controler_element(corps=Depends(corps_json)):
 def lire_prompts(projet: str = ""):
     _toucher()
     return projets.prompts(projets.charger(projet or None))
+
+
+@routeur.get("/prompts/retard")
+def prompts_en_retard(projet: str = ""):
+    """Les prompts du projet qui ne sont plus ceux de l'exemple livré avec l'Atelier : {exemple, differents}. Pour
+    les remettre à jour : PUT /api/prompts avec le contenu de l'exemple (`atelier.py prompts --mettre <exemple>`)."""
+    return projets.prompts_en_retard(projets.charger(projet or None))
 
 
 @routeur.put("/prompts")

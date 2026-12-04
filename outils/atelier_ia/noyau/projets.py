@@ -222,6 +222,29 @@ def prompts_origine(p):
     return prompts_bruts(p)
 
 
+# Le projet du jeu travaille sur SA copie des prompts (prompts.json de son dossier). Vu sur le PC le 04/12 : après
+# une mise à jour de l'Atelier, cette copie gardait les anciens textes (la grenouille « en plein saut », les prompts
+# trop longs) sans que rien ne le dise. L'exemple livré avec l'Atelier est la référence de ce projet.
+EXEMPLES_PROMPTS = {"pacte_de_cendre": "prompts_pacte_de_cendre.json"}
+
+
+def prompts_en_retard(p):
+    """Ce qui sépare les prompts du projet de l'exemple livré avec l'Atelier : {exemple, differents: [clés]}
+    (« bloc:nom » pour un bloc). Sans exemple pour ce projet : exemple vide, rien de différent. Une clé que le
+    projet a en plus n'est pas un retard."""
+    nom = EXEMPLES_PROMPTS.get(p.get("id"))
+    exemple = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exemples", nom) if nom else ""
+    reference = lire_json(exemple, None) if exemple else None
+    if not isinstance(reference, dict):
+        return {"exemple": "", "differents": []}
+    actuel = prompts_bruts(p)
+    blocs_ref = reference.get("blocs") if isinstance(reference.get("blocs"), dict) else {}
+    blocs = actuel.get("blocs") if isinstance(actuel.get("blocs"), dict) else {}
+    differents = ["bloc:" + k for k, v in blocs_ref.items() if blocs.get(k) != v]
+    differents += [k for k, v in reference.items() if k != "blocs" and not k.startswith("_") and actuel.get(k) != v]
+    return {"exemple": exemple, "differents": sorted(differents)}
+
+
 def validation(p):
     v = lire_json(p["validation"], {})
     return v if isinstance(v, dict) else {}
