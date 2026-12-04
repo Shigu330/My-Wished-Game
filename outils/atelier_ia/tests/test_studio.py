@@ -192,3 +192,17 @@ def test_le_studio_propose_le_mode_etape_par_etape_sans_case_a_cocher():
                    'id="avances"', "Nouvelle création", '<i class="num">3</i>'):
         assert repere in page, repere
     assert page.index('id="bloc-etapes"') < page.index('id="avances"'), "les étapes passent avant les réglages avancés"
+
+
+def test_la_vue_3d_garde_une_vraie_hauteur():
+    """jonathan, 04/12 : « le modèle 3D est minuscule » : le panneau des essais d'image écrasait la vue 3D en un
+    bandeau. La vue garde une hauteur plancher et c'est la colonne qui défile."""
+    import os
+    import re
+    ici = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(ici, "statique", "studio.html"), encoding="utf-8") as f:
+        page = f.read()
+    m = re.search(r"#scene\{flex:1 0 clamp\((\d+)px,(\d+)vh,", page)
+    assert m and int(m.group(1)) >= 320 and int(m.group(2)) >= 50, "la vue 3D doit garder une grande hauteur plancher"
+    assert re.search(r"#centre\{[^}]*overflow-y:auto", page), "la colonne du milieu défile au lieu d'écraser la vue"
+    assert "mv.cameraTarget = 'auto auto auto'" in page, "« Recentrer » recadre aussi la cible"
