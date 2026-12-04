@@ -11,24 +11,7 @@ extends "res://scripts/combat/arene_base.gd"
 
 ## Les n prochains tours, simulés sans rien changer (pour la barre du haut).
 func _prevision_tours(n: int) -> Array:
-	var vivants := combattants.filter(func(x): return x.vivant())
-	var jauges := {}
-	for x in vivants:
-		jauges[x] = x.jauge
-	var liste: Array = []
-	while liste.size() < n and not vivants.is_empty():
-		var choisi = null
-		var t_min := INF
-		for x in vivants:
-			var t: float = maxf(0.0, JAUGE_TOUR - jauges[x]) / maxf(1.0, x.stat("vitesse"))
-			if t < t_min - 0.000001:
-				t_min = t
-				choisi = x
-		for x in vivants:
-			jauges[x] += x.stat("vitesse") * t_min
-		jauges[choisi] = 0.0
-		liste.append(choisi)
-	return liste
+	return moteur.prevision_tours(n)
 
 
 # --- Fusion héros + créature (donnees/fusion.json) ---

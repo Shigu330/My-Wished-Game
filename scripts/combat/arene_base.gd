@@ -59,13 +59,25 @@ const C_FUSION := Color("54d8f2")      # cristal vif : jauge et fusion
 ## d'un autre joueur (plus tard, en ligne) ou de l'IA : c'est ce qui permettra la coop et le PvP.
 signal _action_validee(action: Dictionary)
 
-## Hasard du combat à graine connue : même graine + mêmes actions = même combat.
-var rng := RandomNumberGenerator.new()
+## Moteur de combat (C-1) : l'état et les règles, sans nœud ni écran. L'arène l'affiche.
+const MoteurCombat := preload("res://scripts/combat/moteur_combat.gd")
+var moteur = MoteurCombat.new()
+## Hasard du combat à graine connue : même graine + mêmes actions = même combat. Il vit dans le moteur.
+var rng: RandomNumberGenerator:
+	get:
+		return moteur.rng
+	set(v):
+		moteur.rng = v
 var graine := 0
 ## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
 var historique: Array = []
 
-var combattants: Array = []
+## Les combattants vivent dans le moteur ; l'arène les lit et les affiche.
+var combattants: Array:
+	get:
+		return moteur.combattants
+	set(v):
+		moteur.combattants = v
 var _fini := false
 var _actif = null
 var _ordre_box: HBoxContainer
@@ -90,7 +102,7 @@ signal _fortune_choisie(oui: bool)
 # --- Déroulement ---
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
-const JAUGE_TOUR := 1000.0
+const JAUGE_TOUR := MoteurCombat.JAUGE_TOUR
 ## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
 const ACTIONS_COMMUNES := ["defendre", "passer"]
 

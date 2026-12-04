@@ -9,62 +9,34 @@ extends "res://scripts/combat/arene_gardiens.gd"
 
 # --- Déroulement ---
 
-## Moral quand un combattant tombe : −15 pour ses alliés (−30 de plus pour sa créature), +10 pour ses ennemis.
+## Joue à l'écran les événements rendus par le moteur de combat (journal, bulles, chute).
+func _jouer_evenements(ev: Array) -> void:
+	var teintes := {"or": C_OR, "buff": C_BUFF, "debuff": C_DEBUFF, "gris": C_GRIS, "texte": C_TEXTE}
+	for e in ev:
+		var c = e.get("c")
+		match str(e.quoi):
+			"journal":
+				var t := str(e.texte)
+				_ecrire(t if not e.has("teinte") else "[color=#%s]%s[/color]" % [(teintes.get(e.teinte, C_TEXTE) as Color).to_html(false), t])
+			"bulle":
+				_bulle(c, str(e.texte), teintes.get(e.get("teinte", "texte"), C_TEXTE), float(e.get("hauteur", 0.0)))
+			"tombe":
+				Sons.jouer("ko")
+				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
+				if c.noeud:
+					c.noeud.visible = false
+
+
+## Moral quand un combattant tombe : règle dans le moteur (moteur_combat.gd).
 func _moral_chute(tombe) -> void:
-	for x in combattants:
-		if x == tombe or not x.vivant():
-			continue
-		if x.camp == tombe.camp:
-			x.perdre_moral(15.0)
-			if x.creature and x.maitre == tombe.id:
-				x.perdre_moral(30.0)
-		else:
-			x.gagner_moral(10.0)
+	moteur.moral_chute(tombe)
 
 
 # --- Règles ---
 
+## Cibles valides (provocation, rangées, allonge, relever) : règle dans le moteur.
 func _cibles_valides(acteur, comp: Dictionary, camp_cible: String) -> Array:
-	if comp.get("cible", "") == "allie_ko":
-		# Relever : un allié à terre (pas une créature fondue dans une fusion, pas un renfort).
-		return combattants.filter(func(c): return c.camp == acteur.camp and c.pv <= 0 and not c.enfui and not c.invocation)
-	var cibles := combattants.filter(func(c): return c.camp == camp_cible and c.vivant())
-	if comp.type == "capture":
-		return cibles.filter(func(c): return c.sauvage)
-	if comp.get("exclut_soi", false):
-		cibles.erase(acteur)
-	if camp_cible != acteur.camp:
-		var provocateurs := cibles.filter(func(c): return c.provoque())
-		if not provocateurs.is_empty() and acteur.camp == "ennemis":
-			return provocateurs
-		if comp.get("portee", "") == "melee":
-			var avant := cibles.filter(func(c): return c.rangee == "avant")
-			for c in cibles:
-				c.couvert = c.rangee == "arriere" and not avant.is_empty()
-			# Allonge (lance, arc) : le coup atteint aussi la rangée arrière.
-			if not avant.is_empty() and float(acteur.speciaux.get("allonge", 0.0)) <= 0.0:
-				return avant
-	return cibles
-
-
-## Forme légendaire : effets de son pouvoir posés au début du combat (lui, l'équipe, sa rangée, la rangée avant).
-func _pouvoir_legendaire(c) -> void:
-	var pw: Dictionary = c.pouvoir
-	if pw.is_empty():
-		return
-	var allies := combattants.filter(func(x): return x.camp == c.camp and x.vivant())
-	var groupes := {"effets_soi": [c], "effets_equipe": allies, "effets_rangee": allies.filter(func(x): return x.rangee == c.rangee),
-		"effets_avant": allies.filter(func(x): return x.rangee == "avant")}
-	for cle in groupes:
-		var k := 0
-		for e in pw.get(cle, []):
-			for x in groupes[cle]:
-				x.ajouter_effet({"id": "legendaire_%s_%s_%d" % [c.id, cle, k], "stat": str(e[0]), "valeur": float(e[1]), "tours": 999}, false)
-			k += 1
-	if float(pw.get("bouclier_equipe_pct", 0.0)) > 0.0:
-		for x in allies:
-			x.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(x.pv_max * float(pw.bouclier_equipe_pct) / 100.0), "tours": 999}, false)
-	_ecrire("[color=#%s]%s : %s[/color]" % [C_OR.to_html(false), c.nom, str(pw.get("texte", ""))])
+	return moteur.cibles_valides(acteur, comp, camp_cible)
 
 
 func _executer(acteur, id: String, cible, puissance_mult := 1.0, suffixe := "écho") -> void:
@@ -439,26 +411,14 @@ func _proposer_fortune(c, texte: String) -> bool:
 	return choix
 
 
-## Qui protège ce combattant (effet « protege » posé par un allié encore debout), sinon null.
+## Qui protège ce combattant, sinon null (règle dans le moteur).
 func _protecteur(cible):
-	for e in cible.effets:
-		if e.stat == "protege":
-			for x in combattants:
-				if x.id == e.get("par", "") and x != cible and x.vivant() and x.camp == cible.camp:
-					return x
-	return null
+	return moteur.protecteur(cible)
 
 
-## Le bouclier absorbe une partie des dégâts. Renvoie ce qui a été absorbé.
+## Le bouclier absorbe une partie des dégâts. Renvoie ce qui a été absorbé (règle dans le moteur).
 func _absorber(cible, montant: int) -> int:
-	for e in cible.effets:
-		if e.stat == "bouclier" and e.valeur > 0.0:
-			var a := mini(montant, int(e.valeur))
-			e.valeur -= a
-			if e.valeur <= 0.0:
-				cible.effets.erase(e)
-			return a
-	return 0
+	return moteur.absorber(cible, montant)
 
 
 ## Après un coup qui porte : Épines (renvoi), Drain, recul de jauge.
@@ -703,19 +663,13 @@ func _floraison_alliee(acteur, cible, comp: Dictionary) -> void:
 	_ecrire("[color=#%s]Floraison : %s se couvre de fleurs, %d %% des PV par tour pendant %d tours.[/color]" % [C_BUFF.to_html(false), cible.nom, int(round(float(reac.get("regen", 0.06)) * 100.0)), int(reac.get("tours", 3))])
 
 
-## Brûlure, poison et régénération : au début du tour du porteur.
-## Soin reçu, après les Côtes fêlées et autres « soins reçus » (au moins 1).
 func _soin_recu(c, montant: float) -> int:
-	return maxi(1, int(round(montant * maxf(0.0, 1.0 + c.modificateur("soins_recus") + float(c.speciaux.get("soins_recus", 0.0))))))
+	return moteur.soin_recu(c, montant)
 
 
 ## Serment tenu (Porte-Serment) : une fois par combat, un allié qui devrait tomber reste à 1 PV.
 func _serment_tenu(cible) -> bool:
-	for x in combattants:
-		if x.camp == cible.camp and x.vivant() and float(x.speciaux.get("serment_tenu", 0.0)) > 0.0 and not x.has_meta("serment_pris"):
-			x.set_meta("serment_pris", true)
-			return true
-	return false
+	return moteur.serment_tenu(cible)
 
 
 ## Blessure grave (Règles du Pacte) : tirée dans donnees/blessures.json, chacune avec la même chance.
@@ -748,26 +702,23 @@ func _blessure_grave(cible) -> void:
 # --- Statuts (Règles du Pacte) : sommeil, paralysie, confusion, silence, aveuglé ---
 
 func _regles_statuts() -> Dictionary:
-	return Donnees.valeur("blessures", "statuts", {})
+	return moteur.regles_statuts()
 
 
-## Sommeil (perd ses tours jusqu'au réveil) ou paralysie (vraie chance de perdre le tour).
+## Sommeil (perd ses tours jusqu'au réveil) ou paralysie (vraie chance de perdre le tour) : tirage dans le moteur.
 func _statut_bloque(c) -> bool:
-	if c.modificateur("sommeil") > 0.0:
-		_bulle(c, "Endormi", C_DEBUFF, 0.8)
-		_ecrire("%s dort et ne joue pas (un coup le réveille)." % c.nom)
-		_maj_interface()
-		await _attendre(0.6)
-		return true
-	if c.modificateur("paralysie") > 0.0:
-		var chance := float(_regles_statuts().get("paralysie_chance", 50))
-		if rng.randf() * 100.0 < chance:
+	match moteur.statut_bloque(c):
+		"sommeil":
+			_bulle(c, "Endormi", C_DEBUFF, 0.8)
+			_ecrire("%s dort et ne joue pas (un coup le réveille)." % c.nom)
+		"paralysie":
 			_bulle(c, "Paralysé", C_DEBUFF, 0.8)
-			_ecrire("%s est paralysé et perd son tour (%d %%)." % [c.nom, int(chance)])
-			_maj_interface()
-			await _attendre(0.6)
-			return true
-	return false
+			_ecrire("%s est paralysé et perd son tour (%d %%)." % [c.nom, int(moteur.chance_paralysie())])
+		_:
+			return false
+	_maj_interface()
+	await _attendre(0.6)
+	return true
 
 
 func _reveiller(c) -> void:
@@ -776,11 +727,10 @@ func _reveiller(c) -> void:
 		_bulle(c, "Réveillé", C_TEXTE, 1.2)
 
 
-## Sonné : le combattant perd ce tour, puis se reprend.
+## Sonné : le combattant perd ce tour, puis se reprend (règle dans le moteur).
 func _sonne(c) -> bool:
-	if c.modificateur("sonne") >= 0.0:
+	if not moteur.sonne(c):
 		return false
-	c.effets = c.effets.filter(func(e): return e.stat != "sonne")
 	_bulle(c, "Sonné", C_DEBUFF, 0.8)
 	_ecrire("%s est sonné et perd son tour." % c.nom)
 	_maj_interface()
@@ -788,31 +738,9 @@ func _sonne(c) -> bool:
 	return true
 
 
+## Effets du début de tour (brûlure, poison, Bannière, régénération) : règle dans le moteur.
 func _effets_debut(c) -> void:
-	if int(c.get_meta("reaction_recharge", 0)) > 0:
-		c.set_meta("reaction_recharge", int(c.get_meta("reaction_recharge", 0)) - 1)
-	for e in c.effets.duplicate():
-		if not c.vivant():
-			return
-		if e.stat == "brulure":
-			var d := maxi(1, int(round(c.pv_max * float(e.valeur))))
-			if e.has("croissance"):
-				e.valeur = float(e.valeur) + float(e.croissance)  # Incendie : le feu grossit
-			c.pv = maxi(0, c.pv - d)
-			_bulle(c, "−%d" % d, C_DEBUFF, 0.8)
-			_ecrire("%s souffre (%s) : %d dégâts." % [c.nom, "saignement" if e.get("saignement", false) else ("poison" if e.id == "poison" else "brûlure"), d])
-			if not c.vivant():
-				Sons.jouer("ko")
-				_moral_chute(c)
-				_ecrire("[color=#%s]%s est vaincu.[/color]" % [C_GRIS.to_html(false), c.nom])
-				if c.noeud:
-					c.noeud.visible = false
-		elif e.stat == "banniere":
-			c.gagner_moral(float(e.valeur))
-		elif e.stat == "regen":
-			var g := maxi(1, _soin_recu(c, c.pv_max * float(e.valeur)))
-			c.pv = mini(c.pv_max, c.pv + g)
-			_bulle(c, "+%d" % g, C_BUFF, 0.8)
+	_jouer_evenements(moteur.effets_debut(c))
 
 
 # --- Fusion héros + créature (donnees/fusion.json) ---

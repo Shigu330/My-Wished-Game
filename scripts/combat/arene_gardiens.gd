@@ -120,12 +120,11 @@ func _suivre_charge(cible, comp: Dictionary, montant: int) -> void:
 func _verifier_fin() -> void:
 	if _fini:
 		return
-	var heros_debout := combattants.any(func(c): return c.camp == "heros" and c.vivant())
-	var ennemis_debout := combattants.any(func(c): return c.camp == "ennemis" and c.vivant())
-	if not ennemis_debout:
-		_fin_combat(true)
-	elif not heros_debout:
-		_fin_combat(false)
+	match moteur.issue():
+		"victoire":
+			_fin_combat(true)
+		"defaite":
+			_fin_combat(false)
 
 
 func _fin_combat(victoire: bool) -> void:
