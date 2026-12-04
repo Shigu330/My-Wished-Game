@@ -78,5 +78,5 @@ func _initialize() -> void:
 	verifier("un effet « jusqu'au prochain tour » ne reçoit pas de durée",
 		not c.effets.filter(func(x): return x.id == "defendre")[0].has("tours"))
 
-	print("\n%d OK, %d ÉCHEC" % [ok, echecs.size()])
+	print("\n%d tests OK, %d échecs" % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
