@@ -539,25 +539,12 @@ static func _faune(zone: Node3D, r: Dictionary, h: RandomNumberGenerator, volant
 	b.set("espece", animal)
 	b.set("vole", volant)
 	b.set("vitesse", 1.8 if volant else (1.4 if temperament != "predateur" else 1.7))
-	# Nom et niveau, lisibles de près seulement.
-	var etiquette := Label3D.new()
-	etiquette.text = "%s · niv. %d" % [nom, niveau]
-	etiquette.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# Nom et niveau, toujours affichés (SUIVI P-171 ; avant : à moins de 8 m seulement).
 	var haut := float(Modeles.entree(animal).get("hauteur", 1.0))
-	etiquette.position.y = (1.15 if volant else 0.0) + haut + 0.45
-	etiquette.font_size = 30
-	etiquette.outline_size = 10
-	etiquette.pixel_size = 0.006
-	etiquette.modulate = Color(0.95, 0.62, 0.52) if temperament == "predateur" else Color(0.95, 0.90, 0.78)
+	load("res://scripts/monde/etiquettes_monstres.gd").poser(zone, b, groupe, (1.15 if volant else 0.0) + haut + 0.1, nom)
 	if eveille:
-		# Forme Flore : nom vert, et des feuilles qui tournent autour de la bête.
-		etiquette.modulate = Color(0.62, 0.92, 0.55)
+		# Forme Flore : des feuilles qui tournent autour de la bête.
 		_aura_flore(b, h, haut + (1.15 if volant else 0.0))
-	etiquette.outline_modulate = Color(0.08, 0.09, 0.12, 0.9)
-	etiquette.visibility_range_end = 8.0
-	etiquette.visibility_range_end_margin = 2.0
-	etiquette.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	b.add_child(etiquette)
 	zone.add_child(b)
 	if "carte" in zone:
 		zone.carte.append({"type": "ennemi", "noeud": b, "texte": "%s (niv. %d)" % [nom, niveau], "sauvage": true})

@@ -79,13 +79,15 @@ func _construire_decor() -> void:
 	]), EAU + Vector3(-RAYON_EAU.x - 1.2, 0.0, -1.0), "E : regarder", Callable(), 1.6)
 
 	# Le nénuphar d'aube, au bord nord de l'étang : il luit faiblement (Maëlle le cherche).
+	# Son nom flottant reste après la cueillette : « Nénuphar d'aube (pris) » (P-171).
+	_nom_recoltable("etang_nenuphar", "nenuphar_aube", EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5), 1.0)
 	if not Quetes.ramasse("etang_nenuphar"):
 		var fleur := _nenuphar(EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5))
 		var ref := {}
 		ref.lieu = _ajouter_lieu("Nénuphar d'aube", PackedStringArray(), EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5), "E : cueillir", func():
 			await Quetes.ramasser(self, "etang_nenuphar", "nenuphar_aube", 1, "Une fleur d'eau pâle, à portée de main. Elle luit doucement entre tes doigts.")
 			fleur.queue_free()
-			ref.lieu.queue_free(), 1.2)
+			ref.lieu.queue_free(), 0.0)
 
 	_gue()
 
@@ -355,11 +357,12 @@ func _gue() -> void:
 		return
 	# Sur l'îlot : la reine des rainettes, et l'écorce du vieux saule.
 	_elite("etang_eveille", EAU + Vector3(-1.0, 0.0, 0.6), "eveille_etang", {"perle_pluie": 1, "remede": 2, "eclats": 70})
+	_nom_recoltable("etang_ecorce", "ecorce_saule", EAU + Vector3(0.9, 0.0, 0.0), 2.0)
 	if not Quetes.ramasse("etang_ecorce"):
 		var ref2 := {}
 		ref2.lieu = _ajouter_lieu("Vieux saule", PackedStringArray(), EAU + Vector3(0.9, 0.0, 0.0), "E : prélever l'écorce", func():
 			await Quetes.ramasser(self, "etang_ecorce", "ecorce_saule", 1, "Tu détaches une lanière d'écorce, sans blesser l'arbre. Elle sent l'eau et la terre.")
-			ref2.lieu.queue_free(), 2.0)
+			ref2.lieu.queue_free(), 0.0)
 
 
 ## Pierres ramassées sur les rives mais pas encore remises dans le gué.

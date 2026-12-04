@@ -545,7 +545,7 @@ func _maj_cible(c) -> void:
 	_cible_actuelle = c
 	for x in combattants:
 		if x.etiquette:
-			x.etiquette.visible = x.vivant() and (x == _actif or x == c)
+			_maj_etiquette_3d(x)
 	_cible_panneau.visible = c != null
 	if c == null:
 		return
@@ -747,14 +747,37 @@ func _maj_alterations_3d(c) -> void:
 	vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+## Étiquette 3D d'un combattant. Un ennemi montre toujours son nom et son niveau (SUIVI P-171) : en grand
+## quand il agit ou qu'il est visé, plus petit sinon. Un allié : seulement quand il agit ou qu'il est visé
+## (à huit, les noms se chevauchaient).
+func _maj_etiquette_3d(c) -> void:
+	var focal: bool = c == _actif or c == _cible_actuelle
+	if c.camp == "ennemis":
+		# Même couleur et même marque d'écart de niveau que dans le monde (P-171, règle au Codex).
+		var Etiq = load("res://scripts/monde/etiquettes_monstres.gd")
+		var palier: String = load("res://scripts/combat/rencontres.gd").palier_ecart(int(c.niveau)) if int(c.niveau) > 0 else "egal"
+		c.etiquette.text = (Etiq.MARQUES[palier] + "%s · Niv %d" % [c.nom, int(c.niveau)]) if int(c.niveau) > 0 else c.nom
+		c.etiquette.visible = c.vivant()
+		# Taille fixe à l'écran (P-171, vu le 03/12 : au fond de l'arène, « Sanglier · Niv 23 » faisait 9 px) :
+		# au moins la taille des noms des alliés, quel que soit l'éloignement, contour sombre épais sur le sable clair.
+		c.etiquette.fixed_size = true
+		c.etiquette.pixel_size = Etiq.PIXEL_COMBAT
+		c.etiquette.font_size = 36 if focal else 30
+		c.etiquette.outline_size = 14
+		c.etiquette.outline_modulate = Color(0.05, 0.05, 0.07, 0.95)
+		c.etiquette.modulate = Etiq.COULEURS[palier]
+	else:
+		c.etiquette.text = c.nom
+		c.etiquette.visible = c.vivant() and focal
+		c.etiquette.font_size = 36
+
+
 func _maj_interface() -> void:
 	for c in combattants:
 		# Étiquette 3D : nom, PV, effets.
 		if c.etiquette:
-			c.etiquette.text = c.nom
+			_maj_etiquette_3d(c)
 			_maj_alterations_3d(c)
-			# Seulement le combattant qui agit et la cible visée : à huit, les noms se chevauchaient.
-			c.etiquette.visible = c.vivant() and (c == _actif or c == _cible_actuelle)
 		var carte: Dictionary = _cartes.get(c, {})
 		if carte.is_empty():
 			continue

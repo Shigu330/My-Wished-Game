@@ -123,3 +123,89 @@ static func facteur_xp(niveau: int, niveau_ennemis: float) -> float:
 ## Tour réveillée : la tour a été terminée (une fin vue), ses ennemis ordinaires montent de deux rangs.
 static func reveil_actif() -> bool:
 	return load("res://scripts/systeme/partie.gd").drapeaux.has("fin_tour")
+
+
+# --- Niveaux affichés au-dessus des ennemis (SUIVI P-171) ---
+
+## Niveau de l'équipe : moyenne des niveaux des créatures du Pacte (1 sans créature).
+static func niveau_equipe() -> int:
+	var P = load("res://scripts/systeme/partie.gd")
+	var niveaux: Array = []
+	for id in P.equipe_active():
+		if P.a_une_creature(id):
+			niveaux.append(int(P.creature(id).get("niveau", 1)))
+	if niveaux.is_empty():
+		return 1
+	return maxi(1, int(round(niveaux.reduce(func(a, x): return a + x, 0) / float(niveaux.size()))))
+
+
+## Nombre de héros pour le budget de menace : une paire héros + créature compte 1, un héros seul 1/2
+## (même compte que l'arène ; les alliés invités ne comptent pas).
+static func nb_heros_equipe() -> float:
+	var P = load("res://scripts/systeme/partie.gd")
+	var n := 0
+	for id in P.equipe_active():
+		n += 2 if P.a_une_creature(id) else 1
+	return n / 2.0
+
+
+## Niveau d'une entrée de groupe (bête de la carte, combattant avec niveau imposé, ou combattant des données).
+static func niveau_entree(e) -> int:
+	if e is Dictionary and e.has("animal"):
+		return int(e.get("niveau", 1))
+	if e is Dictionary and e.has("niveau"):
+		return int(e.niveau)
+	var id = e.id if e is Dictionary else e
+	return int(Donnees.entree("combattants", "combattants", str(id)).get("niveau", 1))
+
+
+## Niveaux qu'auront les ennemis du groupe en combat, dans l'ordre, avec l'équipe d'aujourd'hui : même
+## composition et mêmes règles que l'arène (budget de menace, bête affaiblie ou élite, tour réveillée,
+## Écho, Fosse sans fond). Un test compare ce calcul à l'arène pour chaque groupe.
+static func niveaux_prevus(groupe: Dictionary, nb_heros := -1.0, niv_eq := -1) -> Array:
+	var P = load("res://scripts/systeme/partie.gd")
+	if niv_eq < 0:
+		niv_eq = niveau_equipe()
+	if nb_heros < 0.0:
+		nb_heros = nb_heros_equipe()
+	var entrees: Array = groupe.get("ennemis", []).map(func(e): return {"entree": e, "niveau": niveau_entree(e)})
+	var par_rang := maxi(1, int(regles().get("niveaux_par_rang", 3)))
+	var menace := str(groupe.get("menace", "moderee"))
+	var manche := int(P.drapeaux.get("fosse_sf_manche", 0)) + 1
+	if groupe.get("fosse_sans_fond", false):
+		menace = "severe" if manche <= 3 else "extreme"
+		entrees = entrees.map(func(x): return {"entree": x.entree, "niveau": maxi(int(x.niveau), niv_eq) + (manche - 1)})
+	var compo := composer(entrees, menace, nb_heros, niv_eq, int(groupe.get("max", 0)))
+	var reveil: bool = reveil_actif() and not groupe.get("boss", false)
+	var rangs_reveil := int(regles().get("reveil", {}).get("rangs", 2))
+	var niveaux: Array = []
+	for ch in compo.ennemis:
+		var e = ch.entree
+		var aj: int = ch.ajustement
+		if groupe.get("niveau_fixe", false):
+			aj = 0
+		if reveil:
+			niveaux.append(maxi(int(ch.niveau), niv_eq) + rangs_reveil * par_rang)
+		elif groupe.has("echo") or groupe.get("fosse_sans_fond", false):
+			niveaux.append(maxi(int(ch.niveau), niv_eq + (par_rang if groupe.has("echo") else 0)))
+		elif e is Dictionary and e.has("animal"):
+			niveaux.append(maxi(1, int(ch.niveau) + aj * par_rang))
+		else:
+			niveaux.append(int(ch.niveau))
+	return niveaux
+
+
+## Écart de niveau avec l'équipe, en quatre paliers (donnees/groupes.json › rencontres › ecart_etiquette) :
+## « bien_plus_fort », « plus_fort », « egal », « plus_faible ».
+static func palier_ecart(niveau: int, niv_eq := -1) -> String:
+	if niv_eq < 0:
+		niv_eq = niveau_equipe()
+	var t: Dictionary = regles().get("ecart_etiquette", {})
+	var d := niveau - niv_eq
+	if d >= int(t.get("bien_plus_fort", 6)):
+		return "bien_plus_fort"
+	if d >= int(t.get("plus_fort", 3)):
+		return "plus_fort"
+	if d <= int(t.get("plus_faible", -3)):
+		return "plus_faible"
+	return "egal"

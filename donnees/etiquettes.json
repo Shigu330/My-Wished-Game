@@ -1,0 +1,11 @@
+{
+	"_info": "Noms flottants au-dessus des objets du monde et des récoltables (SUIVI P-171). portee_objets : distance (m) au-delà de laquelle le nom d'un objet s'efface (les noms des monstres, eux, restent affichés à toute distance). noms : noms des objets posés par le code (un coffre). etats : ce qui s'ajoute entre parenthèses quand l'objet est vidé ou le récoltable pris. Les récoltables prennent le nom de l'objet qu'ils donnent (objets.json).",
+	"portee_objets": 20,
+	"noms": {
+		"coffre": "Coffre"
+	},
+	"etats": {
+		"vide": "vide",
+		"pris": "pris"
+	}
+}
