@@ -56,6 +56,7 @@ func _boucle_combat() -> void:
 	# Jauges de départ, pouvoirs légendaires, passifs et attaque surprise : règles dans le moteur.
 	var surprise: bool = Partie.combat_surprise
 	Partie.combat_surprise = false
+	moteur.groupe_boss = bool(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false))
 	_jouer_evenements(moteur.preparer(surprise))
 	for c in combattants:
 		if c.camp == "heros" and not c.creature:
@@ -109,6 +110,8 @@ func _boucle_combat() -> void:
 
 ## Moral au début du tour : sous-nombre, puis Panique (vraie chance, affichée en %).
 ## Renvoie false si le combattant ne joue pas ce tour.
+## Sous-nombre (groupes.json › rencontres › moral_sous_nombre, C-6) : « perte » points de Moral à chaque tour ;
+## un gardien ou le chef d'un groupe « boss », faits pour tenir seuls contre l'équipe, en sont épargnés.
 func _moral_debut_tour(c) -> bool:
 	moteur.sous_nombre(c)
 	if c.etat_moral() != "panique":
@@ -132,6 +135,13 @@ func _moral_debut_tour(c) -> bool:
 		_ecrire("%s panique (%d %%) et perd son tour." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
 	await _attendre(0.6)
 	return false
+
+
+## Vrai pour un gardien du camp ennemi, ou pour le chef (premier ennemi) d'un groupe « boss ».
+## Jamais pour un allié, même un gardien Libéré qui se bat avec l'équipe.
+func chef_ennemi(c) -> bool:
+	moteur.groupe_boss = bool(Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false))
+	return moteur.chef_ennemi(c)
 
 
 func _tour_joueur(c) -> void:
