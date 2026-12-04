@@ -111,11 +111,14 @@ def test_tout_en_un_depuis_un_element_sans_modele_3d(atelier_neuf):
 
 
 def test_nouveaux_dans_un_autre_projet_et_tous_les_projets(atelier_neuf):
-    """Vu le 02/12 : un modèle fini dans Essais libres restait invisible pour qui regardait Pacte de Cendre. La
-    Galerie et le tableau de bord signalent ce qui est neuf ailleurs, et « Tous les projets » montre tout."""
+    """Vu le 02/12 : un modèle fini dans un autre projet restait invisible pour qui regardait Pacte de Cendre. La
+    Galerie et le tableau de bord signalent ce qui est neuf ailleurs, et « Tous les projets » montre tout.
+    (04/12 : l'essai se fait dans un projet ordinaire, plus dans Essais libres : ce projet est privé et ne doit
+    justement plus être cité ailleurs, voir test_interface.)"""
     s = atelier_neuf().demarrer()
     assert s.appel("GET", "/galerie/ailleurs") == []
-    t = s.reussir("image", **PAGE, projet="essais_libres", params={"description": "une image d'essai", "nombre": 1})
+    autre = s.appel("POST", "/api/projets", {"nom": "Autre projet"})["id"]
+    t = s.reussir("image", **PAGE, projet=autre, params={"description": "une image d'essai", "nombre": 1})
     cle = "image:" + os.path.basename(t["resultat"]["images"][0])
     limite = time.time() + 15
     while True:  # liste gardée 4 s (galerie.DUREE_CACHE)
@@ -123,8 +126,8 @@ def test_nouveaux_dans_un_autre_projet_et_tous_les_projets(atelier_neuf):
         if ail or time.time() > limite:
             break
         time.sleep(0.5)
-    assert ail == [{"projet": "essais_libres", "nom": ail[0]["nom"], "nouveaux": 1}], ail
-    assert s.appel("GET", "/galerie/ailleurs?projet=essais_libres") == [], "pas de bandeau pour son propre projet"
+    assert ail == [{"projet": autre, "nom": ail[0]["nom"], "nouveaux": 1}], ail
+    assert s.appel("GET", "/galerie/ailleurs?projet=" + autre) == [], "pas de bandeau pour son propre projet"
     tous = {e["cle"]: e for e in s.appel("GET", "/galerie/donnees?projet=*")}
-    assert cle in tous and tous[cle]["projet"] == "essais_libres" and tous[cle]["projet_nom"]
+    assert cle in tous and tous[cle]["projet"] == autre and tous[cle]["projet_nom"]
     assert cle not in [e["cle"] for e in s.appel("GET", "/galerie/donnees")], "le projet par défaut reste à part"

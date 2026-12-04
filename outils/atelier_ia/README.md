@@ -47,6 +47,8 @@ Un projet est choisi en haut de la page.
 - Les autres projets sont créés avec « Nouveau projet ».
 - Un projet qui ne sert plus s'archive : `atelier.py projet-archiver <id>` (ou le bouton « Archiver » des Réglages). Il quitte les listes, mais rien n'est supprimé, et `--remettre` le fait revenir. `atelier.py projets --archives` les montre tous.
 
+- **Projet privé.** Un projet privé n'est nommé et montré que dans sa propre vue : jamais dans le bandeau « N nouveaux dans… », ni dans « Tous les projets », ni dans le journal ou la santé. Dans la file vue d'un autre projet, ses demandes gardent leur place sous le titre « Demande d'un projet privé », sans rien d'autre. « Essais libres » est privé d'office ; `atelier.py projet-prive <id> [--non]` (ou la case « Privé » des Réglages) le règle pour chaque projet. Pour lire la file d'un projet privé : `atelier.py file --projet <id>` (API : `?projet=<id>` ou `?vue=<id>`).
+
 Chaque projet a ses propres résultats, prompts, galerie, validation et historique. La file reste commune, et chaque demande porte l'étiquette de son projet.
 
 ### Modèles

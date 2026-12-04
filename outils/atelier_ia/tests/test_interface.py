@@ -134,3 +134,50 @@ def test_un_projet_s_archive_sans_rien_supprimer_et_se_remet(atelier_neuf):
         assert x.value.code == 400 and "ne s'archive pas" in x.value.detail
     with pytest.raises(Refus):
         a.appel("POST", "/api/projets/inconnu/archiver", {})
+
+
+def test_un_projet_prive_n_est_jamais_nomme_hors_de_sa_propre_vue(atelier_neuf):
+    """Essai du PC du 04/12 : le bandeau « N nouveaux dans <projet> » de la Galerie nommait le projet des essais
+    personnels de jonathan. Un projet privé (« Essais libres » d'office) ne paraît que dans sa propre vue : ni
+    bandeau, ni « Tous les projets », ni titre de ses demandes dans la file, la santé ou le journal."""
+    import json
+    a = atelier_neuf()
+    a.demarrer()
+    prives = {p["id"]: p["prive"] for p in a.appel("GET", "/api/projets")}
+    assert prives == {"pacte_de_cendre": False, "essais_libres": True}
+    secret = "un sujet très personnel"
+    ident = a.appel("POST", "/api/demandes", {"type": "image", "projet": "essais_libres", "categorie": "concept",
+                                              "params": {"description": secret}})["id"]
+    rate = a.appel("POST", "/api/demandes", {"type": "image", "projet": "essais_libres", "categorie": "concept",
+                                             "params": {"description": secret + ", panne simulée"}})["id"]
+    assert a.attendre(ident)["etat"] == "fini" and a.attendre(rate)["etat"] == "échec"
+
+    def nulle_part(reponse, quoi):
+        texte = json.dumps(reponse, ensure_ascii=False)
+        assert secret not in texte and "essais_libres" not in texte and "Essais libres" not in texte, quoi
+    # Vu d'ailleurs : la demande garde sa place dans la file, sans titre, sans projet, sans paramètres.
+    for adresse in ("/api/file", "/api/file?vue=pacte_de_cendre", "/api/suivi?depuis=-1&vue=pacte_de_cendre"):
+        r = a.appel("GET", adresse)
+        lignes = r["file"] if isinstance(r, dict) else r
+        voilee = next(t for t in lignes if t["id"] == ident)
+        assert voilee["prive"] and voilee["titre"] == "Demande d'un projet privé" and "params" not in voilee, adresse
+        nulle_part(lignes, adresse)
+    nulle_part(a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre"), "bandeau des nouveautés")
+    nulle_part(a.appel("GET", "/galerie/donnees?projet=*"), "« Tous les projets »")
+    nulle_part(a.appel("GET", "/api/journal")["echecs"], "journal")
+    nulle_part(a.appel("GET", "/api/sante")["dernier_echec"], "santé")
+    # Dans sa propre vue, tout est là.
+    for adresse in ("/api/file?projet=essais_libres", "/api/file?vue=essais_libres"):
+        chez_lui = next(t for t in a.appel("GET", adresse) if t["id"] == ident)
+        assert secret in chez_lui["titre"] + json.dumps(chez_lui["params"], ensure_ascii=False) and not chez_lui.get("prive")
+    assert len(a.appel("GET", "/galerie/donnees?projet=essais_libres")) >= 1
+    # Le réglage : un autre projet devient privé, et le redevient public, par l'API et par la commande.
+    p = a.appel("POST", "/api/projets", {"nom": "Brouillons"})
+    a.attendre(a.appel("POST", "/api/demandes", {"type": "image", "projet": p["id"], "categorie": "concept",
+                                                 "params": {"description": "un phare"}})["id"])
+    assert [x["projet"] for x in a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre")] == [p["id"]]
+    code, r, err = a.cli("projet-prive", p["id"])
+    assert code == 0 and r["prive"], err
+    assert a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre") == []
+    assert a.appel("POST", f"/api/projets/{p['id']}/prive", {"prive": False})["prive"] is False
+    assert [x["projet"] for x in a.appel("GET", "/galerie/ailleurs?projet=pacte_de_cendre")] == [p["id"]]

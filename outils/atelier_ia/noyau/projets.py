@@ -136,6 +136,27 @@ def creer(nom, description="", ident=None):
     return p
 
 
+def est_prive(p):
+    """Un projet privé n'est nommé et montré que dans sa propre vue : ni bandeau « nouveaux dans… », ni « Tous les
+    projets », ni titres de ses demandes dans la file vue d'un autre projet. « Essais libres » (les essais personnels
+    de jonathan) est privé d'office ; la clé « prive » de projet.json le règle pour chaque projet."""
+    v = p.get("prive")
+    return bool(v) if v is not None else p.get("id") == "essais_libres"
+
+
+def prives():
+    """Les identifiants des projets privés (archivés compris)."""
+    return {p["id"] for p in lister(archives=True) if est_prive(p)}
+
+
+def rendre_prive(ident, prive=True):
+    """Règle la clé « prive » d'un projet et rend le projet."""
+    p = charger(ident)
+    with _verrou:
+        modifier_json(os.path.join(_dossier(p["id"]), "projet.json"), {}, lambda v: dict(v, prive=bool(prive)))
+    return charger(p["id"])
+
+
 def archiver(ident, remettre=False):
     """Retire un projet des listes (ou l'y remet) SANS rien supprimer : son dossier, ses résultats et sa Galerie
     restent en place, et il se rouvre par son identifiant. Le projet par défaut et « Essais libres » ne s'archivent

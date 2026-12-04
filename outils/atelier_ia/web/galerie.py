@@ -320,9 +320,12 @@ TOUS = "*"  # « Tous les projets » dans la Galerie
 
 
 def elements_de_tous():
-    """Les éléments de tous les projets, chacun marqué de son projet (projet, projet_nom)."""
+    """Les éléments de tous les projets, chacun marqué de son projet (projet, projet_nom). Un projet privé n'en fait
+    pas partie : il ne se regarde que dans sa propre vue (projets.est_prive)."""
     out = []
     for p in projets.lister():
+        if projets.est_prive(p):
+            continue
         for e in elements(p["id"]):
             e["projet"], e["projet_nom"] = p["id"], p.get("nom", p["id"])
             out.append(e)
@@ -331,11 +334,12 @@ def elements_de_tous():
 
 def nouveaux_ailleurs(projet=None):
     """Pour chaque AUTRE projet : le nombre d'éléments « à juger » visibles (pas rangés aux archives). C'est ce que
-    la Galerie et le tableau de bord signalent en bandeau. Rend [{projet, nom, nouveaux}] (projets à 0 retirés)."""
+    la Galerie et le tableau de bord signalent en bandeau. Rend [{projet, nom, nouveaux}] (projets à 0 retirés ;
+    projets privés jamais cités)."""
     ici = projets.charger(projet)["id"]
     out = []
     for p in projets.lister():
-        if p["id"] == ici:
+        if p["id"] == ici or projets.est_prive(p):  # un projet privé n'est jamais nommé ailleurs que chez lui
             continue
         n = sum(1 for e in elements(p["id"]) if not e.get("rangee") and e.get("statut") == "à juger"
                 and not e.get("lecture_seule"))  # un modèle du jeu n'est pas une nouveauté à juger

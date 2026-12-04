@@ -455,7 +455,7 @@ function dessinerFile() {
       <div class="s"><span class="${classe}">${echap(t.etat)}</span><span>${echap(t.type.replace(/_/g, '-'))}</span><span class="origine ${echap(t.origine)}">${echap(t.origine)}</span><span>${quand}</span></div>
       ${t.etat === 'en cours' && t.etape ? `<div class="s">${echap(t.etape)}</div><div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div>` : ''}
       ${t.etat === 'échec' && t.message ? `<div class="s e-échec">${echap(t.message.slice(0, 140))}</div>` : ''}
-      <div class="mini">${['en cours', 'en attente'].includes(t.etat) ? `<button data-a="annuler">Annuler</button>` : ''}${['échec', 'annulé'].includes(t.etat) ? `<button data-a="relancer">Relancer</button>` : ''}<button data-a="journal">Journal</button></div></div>`; }).join('')
+      <div class="mini">${['en cours', 'en attente'].includes(t.etat) ? `<button data-a="annuler">Annuler</button>` : ''}${['échec', 'annulé'].includes(t.etat) ? `<button data-a="relancer">Relancer</button>` : ''}<button data-a="journal">Journal</button></div></div>`.replace(t.prive ? /<button data-a="(relancer|journal)">[^<]*<\/button>/g : /$^/, ''); }).join('')
     || '<div class="rien">La file est vide.<br>Ce que tu lances, et ce que Claude lance, apparaît ici.</div>';
   $('liste-file').querySelectorAll('.travail').forEach(el => {
     const id = el.dataset.id; el.onclick = e => { if (e.target.dataset.a) return actionTravail(id, e.target.dataset.a); choisirTravail(id); };
@@ -482,7 +482,9 @@ async function suivre(tout) {
   if (enSuivi) return; enSuivi = true;
   for (;;) {
     try {
-      const r = await api('GET', `/api/suivi?depuis=${E.version}&attente=25&limite=30`);
+      // « vue » : le projet où l'on est. Les demandes d'un projet privé ne montrent leur titre que vues de ce projet.
+      const vue = E.projet, r = await api('GET', `/api/suivi?depuis=${E.version}&attente=25&limite=30&vue=${encodeURIComponent(vue)}`);
+      if (vue !== E.projet) { E.version = -1; continue; }
       const avant = new Map(E.file.map(t => [t.id, t.etat]));
       E.version = r.version; E.file = r.file; E.pause = !!r.resume.pause;
       dessinerFile(); dessinerGpu(); majEstime();
@@ -552,6 +554,7 @@ async function choisirTravail(id) { E.choisi = {genre: 'travail', id}; dessinerF
 async function montrerTravail(id) {
   let t = E.file.find(x => x.id === id);
   if (!t) return;
+  if (t.prive) return dire('Cette demande vient d\'un projet privé : elle ne se regarde que dans son projet.');
   $('suite').hidden = true; suiteVue = '';
   if (t.etat === 'fini') {
     const d = await api('GET', '/api/demandes/' + id).catch(() => null);
@@ -661,7 +664,8 @@ async function avis(e, statut) {
     const voulu = new URLSearchParams(location.search).get('projet') || memoire.lire('projet', '');
     E.projet = projets.some(p => p.id === voulu) ? voulu : projets[0].id;
     $('projet').innerHTML = projets.map(p => `<option value="${echap(p.id)}"${p.id === E.projet ? ' selected' : ''}>${echap(p.nom)}</option>`).join('');
-    $('projet').onchange = () => { E.projet = $('projet').value; memoire.ecrire('projet', E.projet); E.choisi = null; chargerGalerie(); changer(); };
+    $('projet').onchange = () => { E.projet = $('projet').value; memoire.ecrire('projet', E.projet); E.choisi = null; chargerGalerie(); changer();
+      api('GET', `/api/suivi?depuis=-1&limite=30&vue=${encodeURIComponent(E.projet)}`).then(r => { E.file = r.file; dessinerFile(); }).catch(() => {}); };
     E.mode = memoire.lire('mode', 'pas') === 'tout' ? 'tout' : 'pas';
     const f = memoire.lire('formulaire', {});
     $('description').value = f.description || ''; E.triangles = f.triangles || 0; E.texture = f.texture || 0;

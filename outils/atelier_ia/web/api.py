@@ -442,7 +442,7 @@ def sante():
     """L'Atelier répond. Ne compte PAS comme une activité : un script qui surveille l'Atelier ne l'empêche pas de
     se mettre en veille."""
     r = file.resume()
-    dernier = (file.echecs(1) or [None])[0]
+    dernier = (file.echecs(1, sauf=projets.prives()) or [None])[0]  # jamais le titre d'une demande privée
     return {"ok": True, "simulation": simulation.active(), "en_attente": r["en_attente"],
             "en_cours": (r["en_cours"] or [None])[0], "travaux_en_cours": r["en_cours"],
             "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"], "pause": r["pause"],
@@ -468,7 +468,7 @@ def api_options():
 @routeur.get("/journal")
 def api_journal(lignes: int = 300, echecs: int = 20):
     """Journal du serveur (dernières lignes) et derniers travaux en échec : ce qu'affichait la fenêtre console."""
-    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes), "echecs": file.echecs(echecs)}
+    return {"fichier": journal.SERVEUR, "texte": journal.lire_serveur(lignes), "echecs": file.echecs(echecs, sauf=projets.prives())}
 
 
 @routeur.get("/materiel")
@@ -488,8 +488,22 @@ def liste_projets(archives: int = 0):
     """Les projets ; `?archives=1` ajoute ceux qui sont archivés (clé « archive » : la date)."""
     _toucher()
     return [{"id": p["id"], "nom": p["nom"], "description": p.get("description", ""), "resultats": p["resultats"],
-             **({"archive": p["archive"]} if p.get("archive") else {})}
+             "prive": projets.est_prive(p), **({"archive": p["archive"]} if p.get("archive") else {})}
             for p in projets.lister(archives=bool(archives))]
+
+
+@routeur.post("/projets/{ident}/prive")
+def projet_prive(ident: str, req: Request, corps=Depends(corps_json)):
+    """{"prive": true} : le projet n'est plus nommé ni montré hors de sa propre vue (bandeau des nouveautés, « Tous
+    les projets », titres de ses demandes dans la file) ; {"prive": false} le rend visible partout."""
+    _toucher()
+    d = _objet(corps)
+    try:
+        p = projets.rendre_prive(ident, bool(d.get("prive", True)))
+    except ValueError as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    return {"id": p["id"], "nom": p["nom"], "prive": projets.est_prive(p)}
 
 
 @routeur.post("/projets/{ident}/archiver")
@@ -688,20 +702,26 @@ def post_depuis(req: Request, corps=Depends(corps_json)):
     return lancer_depuis(d.get("projet"), str(d["cle"]), d.get("etapes") or [], d.get("criteres"), d.get("origine", "Claude"))
 
 
+voiler = file.voiler
+
+
 @routeur.get("/file")
-def etat_file(projet: str = "", limite: int = 40):
-    """En cours, en attente, puis les `limite` dernières terminées (40 par défaut, 500 au plus)."""
+def etat_file(projet: str = "", limite: int = 40, vue: str = ""):
+    """En cours, en attente, puis les `limite` dernières terminées (40 par défaut, 500 au plus). Les demandes d'un
+    projet privé sont voilées (titre « Demande d'un projet privé », sans paramètres ni résultat), sauf si on demande
+    ce projet (`projet`) ou si on y est déjà (`vue`)."""
     _toucher()
-    return file.etat_file(projet or None, max(1, min(int(limite), 500)))
+    return voiler(file.etat_file(projet or None, max(1, min(int(limite), 500))), vue or projet)
 
 
 @routeur.get("/suivi")
-def suivi(depuis: int = -1, projet: str = "", attente: float = 25.0, limite: int = 40):
+def suivi(depuis: int = -1, projet: str = "", attente: float = 25.0, limite: int = 40, vue: str = ""):
     """Suivi en direct sans interroger en boucle : la réponse arrive dès que la file a changé depuis la version
     `depuis` (ou après `attente` secondes, 60 au plus). Rend la nouvelle version, à renvoyer à l'appel suivant."""
     _toucher()
     v = file.attendre_changement(depuis, min(max(float(attente), 0.0), 60.0)) if depuis >= 0 else file.version()
-    return {"version": v, "file": file.etat_file(projet or None, max(1, min(int(limite), 500))), "resume": file.resume()}
+    return {"version": v, "file": voiler(file.etat_file(projet or None, max(1, min(int(limite), 500))), vue or projet),
+            "resume": file.resume()}
 
 
 @routeur.get("/demandes/{ident}/journal")
