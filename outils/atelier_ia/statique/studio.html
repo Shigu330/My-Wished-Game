@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Studio — Atelier IA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/statique/favicon.ico">
+<script type="module" src="/statique/model-viewer.min.js"></script>
+<style>
+:root{--fond:#15181d;--panneau:#1d2228;--carte:#252b33;--creux:#12151a;--trait:#333b46;--texte:#ece9e2;--doux:#98a2ad;
+ --or:#e0b060;--or2:#f1c77c;--v:#5bb37a;--r:#d9655c;--a:#e0a940;--b:#6aa5e8;--rayon:10px}
+*{box-sizing:border-box}html,body{height:100%}html{overflow:hidden}
+body{margin:0;background:var(--fond);color:var(--texte);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;
+ grid-template-rows:52px 1fr;grid-template-columns:392px minmax(420px,1fr) 348px;grid-template-areas:"haut haut haut" "gauche centre droite";overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:#2c333d;border:1px solid var(--trait);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--or)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+select,input[type=text],input[type=number],input[type=search],textarea{width:100%;background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:6px 9px}
+textarea{resize:vertical;min-height:60px}
+a{color:var(--or)}
+/* ---------- barre du haut */
+header{grid-area:haut;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--panneau);border-bottom:1px solid var(--trait)}
+.marque{font-weight:700;font-size:19px;color:var(--texte);white-space:nowrap}.h-projet{color:var(--doux);font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap}.carte-gpu{margin-left:auto}
+header select{width:auto;min-width:170px}
+.carte-gpu{display:flex;align-items:center;gap:8px;background:var(--creux);border:1px solid var(--trait);border-radius:20px;padding:4px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.voyant{width:9px;height:9px;border-radius:50%;background:var(--v);flex:none}.voyant.occupe{background:var(--or);animation:battre 1.4s infinite}.voyant.pause{background:var(--r)}
+@keyframes battre{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.voyant.occupe{animation:none}.barre i{transition:none}}
+/* ---------- panneaux */
+.panneau{overflow-y:auto;background:var(--panneau);min-height:0}
+#gauche{grid-area:gauche;border-right:1px solid var(--trait);display:flex;flex-direction:column;overflow:hidden}
+#formulaire{overflow-y:auto;padding:14px 16px 8px;flex:1;min-height:0}
+#centre{grid-area:centre;display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto}
+#droite{grid-area:droite;border-left:1px solid var(--trait);display:flex;flex-direction:column;overflow:hidden}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--doux);margin:16px 0 7px;font-weight:600}
+h2:first-child{margin-top:0}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.types button{padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;background:var(--carte)}
+.types button b{line-height:0;color:var(--or)}.types button b svg{width:26px;height:26px}
+.types button[aria-pressed=true],.puces button[aria-pressed=true]{border-color:var(--or);background:#3a3222;color:var(--or2)}
+.ligne{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ligne.trois{grid-template-columns:1fr 1fr 1fr}
+label{display:block;font-size:12.5px;color:var(--doux)}label>span{display:block;margin-bottom:3px}
+.puces{display:flex;flex-wrap:wrap;gap:6px}.puces button{padding:4px 10px;border-radius:16px;font-size:13px;background:var(--carte)}
+details{background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);margin-top:10px}
+details>summary{cursor:pointer;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details>summary::before{content:"▸";color:var(--or)}details[open]>summary::before{content:"▾"}
+details>summary small{color:var(--doux);font-weight:400;margin-left:auto}
+details>div{padding:2px 12px 12px}details label{margin-top:7px}
+.moteurs{display:flex;flex-direction:column;gap:6px}
+.moteur{display:block;position:relative;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:8px 11px;cursor:pointer;color:var(--texte)}
+.moteur:has(input:checked){border-color:var(--or);background:#2f2a20}.moteur.non{opacity:.5;cursor:not-allowed}
+.moteur input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}.moteur b{font-weight:600}.moteur .rec{font-size:11px;background:var(--or);color:#1b1408;border-radius:8px;padding:0 7px;margin-left:6px;font-weight:600}
+.moteur small{display:block;color:var(--doux);margin-top:2px}.moteur .chiffres{display:flex;gap:10px;font-size:12px;color:var(--doux);margin-top:3px}
+[hidden]{display:none!important}
+.num{display:inline-block;width:19px;height:19px;border-radius:50%;background:var(--or);color:#1b1408;font-style:normal;text-align:center;line-height:19px;font-size:12px;margin-right:7px;letter-spacing:0}
+.coup{color:var(--doux);font-size:12.5px;margin-top:5px}.coup a{color:var(--or2);cursor:pointer;text-decoration:underline}
+#guide{flex:none;margin:12px 18px 0;background:#2f2a20;border:1px solid var(--or);border-radius:var(--rayon);padding:9px 14px;display:flex;gap:12px;align-items:baseline}
+#guide b{flex:none;color:var(--or2);font-size:12px;text-transform:uppercase;letter-spacing:.06em}#guide span{font-size:14.5px}
+#guide.attendre{border-color:var(--b);background:#1f2a36}#guide.attendre b{color:var(--b)}#guide.rate{border-color:var(--r);background:#3a2220}#guide.rate b{color:var(--r)}
+#guide.bien{border-color:var(--v);background:#1f3327}#guide.bien b{color:var(--v)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{padding:9px 10px;text-align:left;background:var(--carte);display:block}.modes button b{display:block;font-size:14px}
+.modes button small{display:block;color:var(--doux);font-size:12px;margin-top:2px;font-weight:400}
+.modes button[aria-pressed=true]{border-color:var(--or);background:#3a3222}.modes button[aria-pressed=true] b{color:var(--or2)}
+.parcours{list-style:none;margin:4px 0 0;padding:0;counter-reset:pas}
+.parcours li{counter-increment:pas;display:flex;gap:9px;align-items:baseline;font-size:13px;color:var(--doux);padding:3px 0}
+.parcours li::before{content:counter(pas);flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--trait);text-align:center;font-size:11.5px;line-height:18px}
+.parcours li.ici{color:var(--texte);font-weight:600}.parcours li.ici::before{border-color:var(--or);background:var(--or);color:#1b1408}
+.parcours li.non{opacity:.55;text-decoration:line-through}
+#suite{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--or);border-radius:var(--rayon);padding:10px 14px;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+#suite .quoi{flex:1;min-width:220px}#suite .quoi b{display:block;font-size:15px}#suite .quoi span{color:var(--doux);font-size:12.5px}
+#suite .boutons{display:flex;gap:6px;flex-wrap:wrap}#suite .principal{width:auto;padding:8px 16px;font-size:14px}
+#suite.finie{border-color:var(--v)}
+#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;max-width:250px;padding:3px 6px;font-size:12.5px}#suite .taille i{font-style:normal}
+#essais{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px}
+#essais h3{margin:0 0 2px;font-size:14px}#essais p{margin:0 0 8px;color:var(--doux);font-size:12.5px}
+#essais .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}#essais figure button{flex:none;align-self:stretch}
+#essais figure{margin:0;width:176px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+#essais img{width:176px;height:176px;object-fit:contain;background:#fff;border-radius:8px;border:2px solid var(--trait);cursor:zoom-in}
+#essais figure.gardee img{border-color:var(--or)}
+#essais figcaption b{display:block}#essais figcaption span{color:var(--doux);display:block;overflow-wrap:anywhere}
+#essais .refus{color:var(--r)}#essais .bon{color:var(--v)}
+.etape.clic{cursor:pointer}.etape.clic:hover{color:var(--or2)}.etape.vise{font-weight:700;text-decoration:underline}
+.etape.non{opacity:.45}
+.resultat-brut{width:100%;height:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px;overflow:auto}.resultat-brut img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;flex:1 1 40%;min-width:0}.resultat-brut model-viewer{width:100%;height:100%}.resultat-brut audio{width:min(520px,90%)}
+#prompt-boite{background:var(--creux);border:1px solid var(--trait);border-radius:var(--rayon);padding:9px 11px;font-size:12.5px;max-height:150px;overflow-y:auto;white-space:pre-wrap;color:#cfd3d8}
+#prompt-boite mark{background:none;color:var(--or2)}
+.avis{margin-top:6px;font-size:12.5px;border-radius:8px;padding:5px 9px;background:#3a3216;color:#f0d27a}.avis.grave{background:#43201d;color:#f3aaa3}
+#pied{padding:10px 16px 14px;border-top:1px solid var(--trait);background:var(--panneau)}
+#pied .estime{display:flex;justify-content:space-between;color:var(--doux);font-size:12.5px;margin-bottom:7px}
+.principal{width:100%;background:var(--or);color:#1b1408;border-color:var(--or);font-weight:700;font-size:15px;padding:10px}
+.principal:hover:not(:disabled){background:var(--or2)}
+.rang{display:flex;gap:6px;margin-top:6px}.rang button{flex:1;font-size:13px}
+#message{min-height:1.4em;font-size:12.5px;margin-top:6px;color:var(--doux)}#message.erreur{color:var(--r)}#message.ok{color:var(--v)}
+/* ---------- centre */
+#etapes{display:flex;gap:0;padding:12px 18px 0;overflow-x:auto;flex:none}
+.etape{flex:1;min-width:92px;text-align:center;font-size:12px;color:var(--doux);position:relative;padding-top:22px}
+.etape::before{content:"";position:absolute;top:8px;left:0;right:0;height:2px;background:var(--trait)}
+.etape:first-child::before{left:50%}.etape:last-child::before{right:50%}
+.etape::after{content:"";position:absolute;top:2px;left:50%;margin-left:-7px;width:14px;height:14px;border-radius:50%;background:var(--panneau);border:2px solid var(--trait)}
+.etape.faite{color:var(--texte)}.etape.faite::after{background:var(--v);border-color:var(--v)}.etape.faite::before{background:var(--v)}
+.etape.cours{color:var(--or2);font-weight:600}.etape.cours::after{background:var(--or);border-color:var(--or);animation:battre 1.4s infinite}
+.etape.rate{color:var(--r)}.etape.rate::after{background:var(--r);border-color:var(--r)}
+#scene{flex:1 0 clamp(340px,60vh,760px);margin:12px 18px;border-radius:14px;background:radial-gradient(ellipse at 50% 35%,#dfe4dc,#b9c1b6);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#scene.sombre{background:var(--creux);border:1px dashed var(--trait)}
+#scene model-viewer{width:100%;height:100%}#scene img.vue{max-width:100%;max-height:100%;object-fit:contain}
+#vide{color:var(--doux);text-align:center;max-width:440px;padding:20px}#vide b{display:block;color:var(--texte);font-size:17px;margin-bottom:6px}
+.outils-scene{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:3}.outils-scene button{background:#000a;color:#fff;border-color:#fff3;font-size:12.5px;padding:4px 9px}
+.ref{position:absolute;left:10px;bottom:10px;width:120px;height:120px;border-radius:10px;border:2px solid #fff;background:#fff;object-fit:contain;z-index:3;box-shadow:0 2px 10px #0006;cursor:zoom-in}
+.avance{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;padding:10px 14px;z-index:4;font-size:13px}
+.barre{height:6px;border-radius:3px;background:#fff3;margin-top:6px;overflow:hidden}.barre i{display:block;height:100%;background:var(--or);transition:width .4s}
+#fiche{flex:none;padding:0 18px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px 16px;align-items:start}
+#fiche h1{font-size:18px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fiche .sous{color:var(--doux);font-size:12.5px}
+.mesures{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mesures span{background:var(--carte);border:1px solid var(--trait);border-radius:8px;padding:2px 9px;font-size:12.5px}
+.mesures b{font-weight:600}.badge-vert{color:var(--v)}.badge-orange{color:var(--a)}.badge-rouge{color:var(--r)}
+.jugement{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start}
+.bv{background:#2c5a3c;border-color:#3d7d52}.br{background:#6b2f2b;border-color:#8f3c37}.ba{background:#6e531a;border-color:#9a7422}
+.pastille{font-size:12px;padding:2px 9px;border-radius:10px;background:#3a424b;white-space:nowrap}
+.pastille.validé{background:#2c5a3c}.pastille.rejeté{background:#6b2f2b}.pastille.refaire{background:#6e531a}
+#note{grid-column:1/-1}
+/* ---------- droite */
+.onglets{display:flex;border-bottom:1px solid var(--trait);flex:none}
+.onglets button{flex:1;border:0;border-radius:0;background:none;padding:11px 6px;color:var(--doux);border-bottom:2px solid transparent}
+.onglets button[aria-selected=true]{color:var(--or2);border-bottom-color:var(--or)}
+.onglets .compte{background:var(--or);color:#1b1408;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:4px}
+.volet{overflow-y:auto;flex:1;min-height:0;padding:10px 12px}
+.actions-file{display:flex;gap:6px;margin-bottom:8px}.actions-file button{flex:1;font-size:12.5px;padding:5px}
+.travail{background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.travail.choisi,.vignette.choisi{border-color:var(--or)}
+.travail .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.travail .s{font-size:12px;color:var(--doux);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.travail .e-fini{color:var(--v)}.travail .e-échec{color:var(--r)}.travail .e-en{color:var(--or2)}.travail .e-annulé{color:var(--doux)}
+.travail .mini{display:flex;gap:5px;margin-top:5px}.travail .mini button{font-size:12px;padding:2px 8px}
+.origine{font-size:11px;padding:0 6px;border-radius:8px;background:#38424e}.origine.Claude{background:#5a4a8a}
+.filtres{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.filtres input{grid-column:1/-1}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.vignette{background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);overflow:hidden;cursor:pointer;padding:0;text-align:left;position:relative}
+.vignette img,.vignette .sans{width:100%;aspect-ratio:1;object-fit:cover;background:#e6e9e3;display:block}
+.vignette .sans{display:flex;align-items:center;justify-content:center;color:#555;font-size:26px;background:#2f3640;color:var(--doux)}
+.vignette div{padding:5px 7px;font-size:12px}.vignette div b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vignette small{color:var(--doux)}.vignette .pastille{position:absolute;top:5px;left:5px;font-size:10.5px}
+.rien{color:var(--doux);text-align:center;padding:26px 10px}
+/* ---------- fenêtre « commande » */
+dialog{background:var(--panneau);color:var(--texte);border:1px solid var(--trait);border-radius:14px;padding:18px;width:min(760px,92vw)}
+dialog::backdrop{background:#000a}dialog h3{margin:0 0 4px;color:var(--or)}dialog p{color:var(--doux);margin:0 0 10px;font-size:13px}
+pre{background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;font:12.5px/1.45 Consolas,monospace;margin:4px 0 10px;max-height:220px;overflow:auto}
+@media (max-width:1180px){body{grid-template-columns:340px 1fr;grid-template-areas:"haut haut" "gauche centre" "gauche droite";grid-template-rows:52px 1fr 300px}#droite{border-left:0;border-top:1px solid var(--trait)}}
+</style></head>
+<body>
+<header>
+  <div class="marque">Créer</div>
+  <label class="h-projet">Projet <select id="projet" aria-label="Projet"></select></label>
+  <div class="carte-gpu" id="gpu" title="Carte graphique"><span class="voyant" id="voyant"></span><span id="gpu-texte">…</span></div>
+</header>
+
+<section id="gauche">
+ <div id="formulaire">
+  <h2><i class="num">1</i>Que veux-tu créer ?</h2>
+  <div class="types" id="types"></div>
+  <div class="coup" id="aide-quoi"></div>
+
+  <h2><i class="num">2</i>Décris-le en une phrase</h2>
+  <textarea id="description" rows="3" placeholder="Décris le sujet en une phrase : qui c'est, à quoi il ressemble."></textarea>
+  <div class="coup" id="exemple"></div>
+  <div id="champs"></div>
+
+  <div id="bloc-etapes" style="margin-top:16px"><h2><i class="num">3</i>Les étapes</h2><div class="modes" id="modes"></div>
+    <div id="parcours-titre" style="color:var(--doux);font-size:12.5px;margin-top:9px"></div>
+    <ol class="parcours" id="parcours"></ol>
+    <div id="bloc-choix" hidden><div style="color:var(--doux);font-size:12.5px;margin:8px 0 5px">Étapes enchaînées sans arrêt (clique pour en retirer une) : <span id="etapes-resume"></span></div><div class="puces" id="etapes-choix"></div></div>
+    <div class="sous" id="raison-squelette" style="color:var(--doux);font-size:12.5px;margin-top:6px"></div></div>
+  <details id="bloc-fiche"><summary>Détails du sujet <small id="fiche-compte"></small></summary><div id="fiche-champs"></div></details>
+  <details id="avances"><summary>Réglages avancés <small>facultatif</small></summary><div>
+  <div id="bloc-moteurs"></div>
+  <details id="bloc-finition"><summary>Polygones et texture <small id="finition-resume"></small></summary><div>
+    <label><span>Polygones visés (triangles)</span><div class="puces" id="triangles"></div></label>
+    <label><span>Taille de la texture</span><div class="puces" id="texture"></div></label>
+  </div></details>
+  <h2 id="titre-prompt">Prompt envoyé au moteur <span id="mots" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h2>
+  <div id="prompt-boite">Écris une description : le prompt complet s'affiche ici.</div>
+  </div></details>
+  <div id="avis"></div>
+ </div>
+ <div id="pied">
+  <div class="estime"><span id="estime"></span><span id="file-avant"></span></div>
+  <button class="principal" id="generer">Générer</button>
+  <div class="rang"><button id="voir-commande" title="La commande et l'appel d'API qui font la même chose">Commande équivalente</button><button id="vider-form">Nouvelle création</button></div>
+  <div id="message" role="status"></div>
+ </div>
+</section>
+
+<main id="centre">
+  <div id="guide" role="status"><b>À faire maintenant</b><span id="guide-texte"></span></div>
+  <div id="etapes"></div>
+  <div id="scene" class="sombre"><div id="vide"><b>Ton résultat s'affichera ici</b>Suis les numéros 1, 2 et 3 à gauche, puis clique sur le bouton doré. Pour revoir une ancienne création, ouvre « Historique » à droite.</div></div>
+  <div id="suite" hidden></div>
+  <div id="essais" hidden></div>
+  <div id="fiche" hidden>
+    <div><h1 id="f-titre"></h1><div class="sous" id="f-sous"></div><div class="mesures" id="f-mesures"></div></div>
+    <div class="jugement" id="f-jugement"></div>
+    <input type="text" id="note" placeholder="Note (dite avec l'avis : ce qui va, ce qui est à reprendre)" hidden>
+  </div>
+</main>
+
+<aside id="droite">
+  <div class="onglets" role="tablist">
+    <button role="tab" id="o-file" aria-selected="true">File <span class="compte" id="n-file" hidden></span></button>
+    <button role="tab" id="o-histo" aria-selected="false">Historique</button>
+  </div>
+  <div class="volet" id="v-file">
+    <div class="actions-file"><button id="b-pause">Pause</button><button id="b-vider">Vider la file</button></div>
+    <div id="liste-file"></div>
+  </div>
+  <div class="volet" id="v-histo" hidden>
+    <div class="filtres"><input type="search" id="h-texte" placeholder="Chercher…" aria-label="Chercher dans l'historique">
+      <select id="h-type" aria-label="Type"><option value="">Tous les types</option></select>
+      <select id="h-statut" aria-label="Avis"><option value="">Tous les avis</option><option>à juger</option><option>validé</option><option>à refaire</option><option>rejeté</option></select></div>
+    <div class="grille" id="grille"></div>
+  </div>
+</aside>
+
+<dialog id="fenetre"><h3 id="d-titre">Commande équivalente</h3><p id="d-texte">Ce que le bouton fait, en ligne de commande et par l'API. Une session Claude ou un script obtient exactement le même résultat.</p>
+  <b>Ligne de commande</b><pre id="d-cli"></pre><b>API</b><pre id="d-api"></pre>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="d-copier">Copier la commande</button><button id="d-fermer">Fermer</button></div></dialog>
+
+<script>
+// Le Studio ne parle QU'À l'API (/api/…, catalogue : GET /api/actions) : tout ce qu'un bouton fait ici, la ligne de
+// commande et les sessions Claude le font par la même route. tests/test_studio.py le vérifie.
+const $ = id => document.getElementById(id);
+const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tempsEnCours = t => [t.ecoule_s >= 5 ? 'depuis ' + duree(t.ecoule_s) : '', t.depasse ? 'plus long que prévu' : t.reste_s ? 'encore ' + duree(t.reste_s) + ' environ' : '', t.essais_refuses ? `${t.essais_refuses} essai${t.essais_refuses > 1 ? 's' : ''} refusé${t.essais_refuses > 1 ? 's' : ''} par le contrôle` : ''].filter(Boolean).join(' · ');
+const duree = s => s == null ? '' : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`;
+const milliers = n => Number(n).toLocaleString('fr-FR');
+async function api(methode, chemin, corps) {
+  const r = await fetch(chemin, {method: methode, headers: corps === undefined ? {} : {'Content-Type': 'application/json'},
+                                body: corps === undefined ? undefined : JSON.stringify(corps)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || `erreur ${r.status}`);
+  return d;
+}
+const COURT = {prompt: 'Prompt', image: 'Image', '3d': 'Modèle 3D', parties: 'Parties', squelette: 'Squelette', finition: 'Finition', sons: 'Sons', icone: 'Icône', carte: 'Carte'};
+// Ce qu'on veut créer (jonathan, 04/12 : « le sélecteur c'est par exemple icônes, personnage, créature, textures,
+// son ») : [clé, signe, nom, type de demande, réglages posés d'office, étapes d'un type à une seule étape].
+// D'après ce choix, l'Atelier choisit les étapes ; on les fait ensuite une à une.
+const TYPES = [['personnage', '☺', 'Personnage', 'tout_en_un', {nature: 'humain', mouvement: 'bipede'}],
+               ['creature', '✦', 'Créature', 'tout_en_un', {}],
+               ['objet', '⬟', 'Objet ou décor', 'tout_en_un', {nature: 'objet', mouvement: 'immobile'}],
+               ['icone', '▣', 'Icône', 'image', {categorie: 'icone'}, ['Icône']],
+               ['sol', '▦', 'Texture', 'sol', {}, ['Texture répétable']],
+               ['musique', '♪', 'Musique', 'musique', {}, ['Musique']],
+               ['bruitage', '◉', 'Bruitage', 'bruitage', {}, ['Bruitage']],
+               ['image', '▤', 'Image seule', 'image', {}, ['Image']],
+               ['modele3d', '◆', 'Modèle 3D seul', 'modele3d', {}, ['Image de départ (si tu n\'en donnes pas)', 'Modèle 3D', 'Finition']]];
+const AIDE_QUOI = {personnage: 'Un humain ou humanoïde complet, de l\'image jusqu\'à sa carte.',
+  creature: 'Une bête ou une créature complète, de l\'image jusqu\'à sa carte.',
+  objet: 'Un objet, une arme ou un décor, de l\'image jusqu\'à sa carte.',
+  icone: 'Une icône d\'interface, seule.'};
+const AIDE = {tout_en_un: 'Image, modèle 3D, squelette, finition, sons, icône et carte : tout le sujet, étape par étape.',
+  image: 'Une image seule (portrait, concept, icône ou image de départ pour la 3D).', modele3d: 'Un modèle 3D à partir d\'une description, ou d\'une image déjà faite.',
+  sol: 'Une texture de sol répétable.', musique: 'Une musique d\'ambiance.', bruitage: 'Un bruitage court.'};
+const E = {type: 'tout_en_un', projet: '', options: null, moteurs: {}, moteurSuite: {}, choix: {}, triangles: 0, texture: 0, etapes: null, plan: null, mode: 'pas',
+           quoi: 'creature', file: [], version: -1, pause: false, galerie: [], choisi: null, apercu: null};
+const memoire = { lire(k, d) { try { return JSON.parse(localStorage.getItem('studio.' + k)) ?? d; } catch { return d; } },
+                  ecrire(k, v) { try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch {} } };
+function dire(texte, genre = '') { $('message').textContent = texte; $('message').className = genre; }
+
+// ------------------------------------------------------------------ formulaire
+function option(valeurs, choisi) { return Object.entries(valeurs).map(([k, v]) => `<option value="${echap(k)}"${k === choisi ? ' selected' : ''}>${echap(typeof v === 'string' ? v : v.nom)}</option>`).join(''); }
+function champ(id, nom, html) { return `<label><span>${nom}</span>${html.replace('<select', `<select id="${id}"`).replace('<input', `<input id="${id}"`)}</label>`; }
+function dessinerChamps() {
+  const o = E.options, t = E.type, v = id => $(id)?.value;
+  const garde = {nature: v('nature') || 'animal', mouvement: v('mouvement') || 'quadrupede', taille: v('taille') || 'moyen', element: v('element') || '',
+                 etage: v('etage') || '', categorie: v('categorie') ?? '', format: v('format') || 'carre', nombre: v('nombre') || 1,
+                 image: v('image') || '', squelette: v('squelette') || '', hauteur: v('hauteur') || 1, palette: v('palette') || '',
+                 ambiance: v('ambiance') || '', duree: v('duree') || (t === 'musique' ? 60 : 2)};
+  let h = '';
+  if (t === 'tout_en_un') h = `<div class="ligne">${champ('nature', 'Nature', `<select>${option(o.natures, garde.nature)}</select>`)}${champ('mouvement', 'Déplacement', `<select>${option(o.mouvements, garde.mouvement)}</select>`)}</div>
+    <div class="ligne trois">${champ('taille', 'Taille', `<select>${option(o.tailles, garde.taille)}</select>`)}${champ('element', 'Élément', `<select>${option(o.elements, garde.element)}</select>`)}${champ('etage', 'Étage', `<select>${option({'': '—', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7'}, garde.etage)}</select>`)}</div>`;
+  if (t === 'image') h = `<div class="ligne trois">${champ('categorie', 'Catégorie', `<select>${option({'': 'Automatique', ...Object.fromEntries(o.categories.map(c => [c, c]))}, garde.categorie)}</select>`)}${champ('format', 'Format', `<select>${option(o.formats, garde.format)}</select>`)}${champ('nombre', 'Nombre', `<input type="number" min="1" max="4" value="${echap(garde.nombre)}">`)}</div>`;
+  if (t === 'modele3d') h = `<div class="ligne">${champ('categorie', 'Catégorie', `<select>${option({'': 'Automatique', ...Object.fromEntries(o.categories.map(c => [c, c]))}, garde.categorie)}</select>`)}${champ('squelette', 'Squelette', `<select>${option(o.squelettes, garde.squelette)}</select>`)}</div>
+    <div class="ligne">${champ('hauteur', 'Hauteur en jeu (m)', `<input type="number" min="0.05" max="50" step="0.05" value="${echap(garde.hauteur)}">`)}${champ('image', 'Image de départ (chemin sur le PC, facultatif)', `<input type="text" value="${echap(garde.image)}" placeholder="C:\\…\\image.png">`)}</div>`;
+  if (t === 'sol') h = `<div class="ligne">${champ('palette', 'Palette (facultatif)', `<input type="text" value="${echap(garde.palette)}" placeholder="warm greens and ochre">`)}<label><span>&nbsp;</span></label></div>`;
+  if (t === 'musique') h = `<div class="ligne">${champ('ambiance', 'Ambiance', `<input type="text" value="${echap(garde.ambiance)}" placeholder="calme, exploration">`)}${champ('duree', 'Durée (s)', `<input type="number" min="5" max="240" value="${echap(garde.duree)}">`)}</div>`;
+  if (t === 'bruitage') h = `<div class="ligne">${champ('duree', 'Durée (s)', `<input type="number" min="0.5" max="30" step="0.5" value="${echap(garde.duree)}">`)}<label><span>&nbsp;</span></label></div>`;
+  $('champs').innerHTML = h; $('aide-quoi').textContent = AIDE_QUOI[E.quoi] || AIDE[t];
+  $('champs').querySelectorAll('select,input').forEach(x => x.addEventListener('input', changer));
+  const visuel = ['tout_en_un', 'image', 'modele3d'].includes(t);
+  $('bloc-fiche').hidden = !visuel;
+  $('bloc-finition').hidden = !['tout_en_un', 'modele3d'].includes(t);
+  $('bloc-etapes').hidden = false;
+  $('titre-prompt').hidden = $('prompt-boite').hidden = $('avis').hidden = !(visuel || t === 'sol');
+}
+function estHumain() { return E.type === 'tout_en_un' ? $('nature')?.value === 'humain' : $('categorie')?.value === 'humain'; }
+function dessinerFiche() {
+  $('fiche-champs').innerHTML = E.options.fiche.map(f => `<label><span>${echap(f.nom)} <small style="color:var(--doux)">→ « ${echap(f.dans_le_prompt)}: »</small></span>
+    <input type="text" id="fiche-${f.cle}" data-fiche="${f.cle}" placeholder="${echap({age: '24', carrure: 'athletic and agile build', visage: 'bright blue eyes, determined expression', cheveux: 'long dark brown twin tails, red ribbons', tenue: 'fitted black leather armor, knee-high boots', matieres: 'black leather, dark steel, bronze', couleurs: 'black, navy blue, crimson', signes: 'a small scar on the left cheek'}[f.cle] || '')}"></label>`).join('');
+  $('fiche-champs').querySelectorAll('input').forEach(x => x.addEventListener('input', changer));
+}
+function fiche() { const out = {}; document.querySelectorAll('[data-fiche]').forEach(x => { if (x.value.trim()) out[x.dataset.fiche] = x.value.trim(); }); return out; }
+async function dessinerMoteurs() {
+  const besoin = {tout_en_un: [['image', 'Moteur d\'image'], ['modele3d', 'Moteur 3D']], image: [['image', 'Moteur']], modele3d: [['modele3d', 'Moteur 3D']],
+                  musique: [['musique', 'Moteur']], bruitage: [['bruitage', 'Moteur']], sol: []}[E.type];
+  let h = '';
+  for (const [genre, titre] of besoin) {
+    if (!E.moteurs[genre]) E.moteurs[genre] = await api('GET', '/api/modeles?type=' + genre);
+    const m = E.moteurs[genre], cles = Object.keys(m);
+    if (!E.choix[genre] || m[E.choix[genre]]?.etat !== 'utilisable') E.choix[genre] = cles.find(k => m[k].recommande && m[k].etat === 'utilisable') || cles.find(k => m[k].etat === 'utilisable') || cles[0];
+    h += `<h2>${titre}</h2><div class="moteurs" role="radiogroup" aria-label="${titre}">` + cles.map(k => { const x = m[k], non = x.etat !== 'utilisable';
+      return `<label class="moteur${non ? ' non' : ''}" title="${echap([x.licence ? 'Licence : ' + x.licence : '', x.raison].filter(Boolean).join(' · '))}"><input type="radio" name="moteur-${genre}" value="${echap(k)}"${E.choix[genre] === k ? ' checked' : ''}${non ? ' disabled' : ''}>
+        <b>${echap(x.nom)}</b>${x.recommande ? '<span class="rec">recommandé</span>' : ''}${non ? ` <small style="display:inline">· ${echap(x.etat === 'carte trop petite' ? 'pour une carte de ' + x.carte_demandee_go + ' Go' : x.etat)}</small>` : ''}
+        <small>${echap(x.forces || '')}</small><div class="chiffres"><span>${x.temps_moyen_s ? '≈ ' + duree(x.temps_moyen_s) : 'temps pas encore mesuré'}</span><span>${x.vram_go === 0 ? 'processeur seul' : x.vram_go != null ? x.vram_go + ' Go de mémoire vidéo' : 'mémoire pas mesurée'}</span></div></label>`; }).join('') + '</div>';
+  }
+  $('bloc-moteurs').innerHTML = h;
+  $('bloc-moteurs').querySelectorAll('input').forEach(x => x.addEventListener('change', () => { E.choix[x.name.slice(7)] = x.value; changer(); }));
+}
+function puces(id, valeurs, cle, nom) {
+  $(id).innerHTML = valeurs.map(v => `<button type="button" aria-pressed="${E[cle] === v}" data-v="${v}">${nom(v)}</button>`).join('');
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => { E[cle] = Number(b.dataset.v); puces(id, valeurs, cle, nom); changer(); });
+  $('finition-resume').textContent = (E.triangles ? milliers(E.triangles) + ' triangles' : 'budget de la catégorie') + ' · ' + (E.texture ? E.texture + ' px' : 'texture de la catégorie');
+}
+// Deux façons de faire un sujet complet (jonathan, 04/12 : « il faut un mode étape par étape ») :
+//  « pas »  : une étape à la fois. « Générer » ne fait que l'image ; on la regarde, puis le centre propose l'étape suivante.
+//  « tout » : toutes les étapes s'enchaînent sans arrêt (on peut en retirer).
+const DEPART = ['prompt', 'image'];
+function dessinerEtapes() {
+  if (!E.plan) return;
+  const noms = E.options.etapes, proposees = E.plan.etapes;
+  if (!E.etapes) E.etapes = [...proposees];
+  $('modes').innerHTML = [['pas', 'Étape par étape', 'Tu vois chaque résultat avant de continuer'], ['tout', "Tout d'un coup", "Tout s'enchaîne sans arrêt"]]
+    .map(([k, n, a]) => `<button type="button" data-m="${k}" aria-pressed="${E.mode === k}"><b>${n}</b><small>${a}</small></button>`).join('');
+  $('modes').querySelectorAll('button').forEach(b => b.onclick = () => { E.mode = b.dataset.m; memoire.ecrire('mode', E.mode); dessinerEtapes(); majEstime(); });
+  const pas = E.mode === 'pas';
+  $('parcours').hidden = !pas; $('bloc-choix').hidden = pas;
+  // Le parcours : ce qui va se passer, dans l'ordre. L'étape 1 part avec le bouton ; les autres se proposent au centre.
+  // Seules les étapes que l'Atelier a choisies pour CE sujet (d'après sa nature et son déplacement) sont listées.
+  const suite = Object.keys(noms).filter(e => e !== 'prompt' && proposees.includes(e));
+  $('parcours-titre').textContent = `${suite.length} étapes choisies pour ce sujet, à faire une à une.`;
+  $('parcours-titre').hidden = !pas;
+  $('parcours').innerHTML = suite.map((e, i) => `<li class="${i === 0 ? 'ici' : ''}" title="${echap(noms[e])}">${echap(COURT[e] || noms[e])}${i === 0 ? ' : le bouton ci-dessous la lance' : ''}</li>`).join('');
+  $('etapes-choix').innerHTML = Object.keys(noms).filter(e => e !== 'prompt').map(e => { const possible = proposees.includes(e) || e === 'parties';
+    return `<button type="button" data-v="${e}" title="${echap(noms[e])}" aria-pressed="${E.etapes.includes(e)}"${possible ? '' : ' disabled'}>${echap(COURT[e] || noms[e])}</button>`; }).join('');
+  $('etapes-choix').querySelectorAll('button').forEach(x => x.onclick = () => { E.etapes = E.etapes.includes(x.dataset.v) ? E.etapes.filter(e => e !== x.dataset.v) : [...E.etapes, x.dataset.v]; dessinerEtapes(); majEstime(); });
+  $('raison-squelette').textContent = proposees.includes('squelette') ? '' : (E.plan.raison_squelette || '');
+  $('etapes-resume').textContent = E.etapes.filter(e => e !== 'prompt').length + ' sur ' + (Object.keys(noms).length - 1);
+}
+function etapesVoulues() { return E.mode === 'pas' ? DEPART : Object.keys(E.options.etapes).filter(e => e === 'prompt' || E.etapes.includes(e)); }
+// La demande telle qu'elle part à POST /api/demandes (et à POST /api/apercu) : la même pour le bouton, la commande et l'API.
+function demande() {
+  const t = E.type, v = id => $(id)?.value ?? '', desc = $('description').value.trim();
+  const d = {type: t, projet: E.projet, origine: 'page'};
+  if (t === 'tout_en_un') {
+    d.criteres = {nature: v('nature'), mouvement: v('mouvement'), taille: v('taille'), element: v('element'), etage: v('etage'), description: desc, ...fiche()};
+    d.plan_modifie = {modele_image: E.choix.image, modele_3d: E.choix.modele3d, ...(E.etapes ? {etapes: etapesVoulues()} : {})};
+    if (E.triangles) d.triangles = E.triangles;
+    if (E.texture) d.texture = E.texture;
+    d.premier_jet = false;
+  } else if (t === 'image') {
+    d.categorie = v('categorie'); d.modele = E.choix.image;
+    d.criteres = {description: desc, ...(d.categorie === 'humain' ? {nature: 'humain'} : {}), ...fiche()};
+    d.params = {description: desc, format: v('format'), nombre: Number(v('nombre')) || 1};
+  } else if (t === 'modele3d') {
+    d.categorie = v('categorie'); d.modele = E.choix.modele3d;
+    d.criteres = {description: desc, ...(d.categorie === 'humain' ? {nature: 'humain'} : {}), ...fiche()};
+    d.params = {description: desc, categorie: d.categorie, squelette: v('squelette'), hauteur: Number(v('hauteur')) || 1,
+                ...(v('image').trim() ? {image: v('image').trim()} : {}), ...(E.triangles ? {triangles: E.triangles} : {}), ...(E.texture ? {texture: E.texture} : {})};
+  } else if (t === 'sol') d.params = {description: desc, palette: v('palette')};
+  else if (t === 'musique') { d.modele = E.choix.musique; d.params = {description: desc, ambiance: v('ambiance'), duree: Number(v('duree')) || 60, bouclable: true}; }
+  else { d.modele = E.choix.bruitage; d.params = {description: desc, duree: Number(v('duree')) || 2}; }
+  return d;
+}
+// La même demande, écrite pour la ligne de commande (atelier.py) : c'est ce qu'une session Claude taperait.
+function commande(d) {
+  const g = s => '"' + String(s).replace(/"/g, '\\"') + '"', m = ['python atelier.py demande ' + d.type.replace(/_/g, '-')];
+  const c = d.criteres || {}, p = d.params || {};
+  m.push('--description ' + g(c.description ?? p.description ?? ''));
+  if (d.projet) m.push('--projet ' + d.projet);
+  if (d.categorie) m.push('--categorie ' + d.categorie);
+  for (const k of ['nature', 'mouvement', 'taille', 'element', 'etage', ...E.options.fiche.map(f => f.cle)]) if (c[k]) m.push(`--${k} ${/^[\w.-]+$/.test(c[k]) ? c[k] : g(c[k])}`);
+  if (d.modele) m.push('--modele ' + d.modele);
+  for (const k of ['format', 'nombre', 'squelette', 'image', 'duree']) if (p[k] !== undefined && p[k] !== '') m.push(`--${k} ${/^[\w.-]+$/.test(String(p[k])) ? p[k] : g(p[k])}`);
+  for (const k of ['hauteur', 'palette', 'ambiance']) if (p[k] !== undefined && p[k] !== '') m.push(`--param ${k}=${/^[\w.-]+$/.test(String(p[k])) ? p[k] : g(p[k])}`);
+  const tri = d.triangles || p.triangles, tex = d.texture || p.texture;
+  if (tri) m.push('--triangles ' + tri);
+  if (tex) m.push('--texture ' + tex);
+  if (d.plan_modifie) { for (const k of ['modele_image', 'modele_3d']) if (d.plan_modifie[k]) m.push(`--${k.replace('_', '-')} ${d.plan_modifie[k]}`);
+    if (d.plan_modifie.etapes) m.push('--etapes ' + d.plan_modifie.etapes.join(',')); }
+  return m.join(' ^\n  ');
+}
+let minuteur = 0;
+function changer() { clearTimeout(minuteur); minuteur = setTimeout(apercu, 350); memoire.ecrire('formulaire', {type: E.quoi, description: $('description').value, fiche: fiche(), triangles: E.triangles, texture: E.texture}); const n = Object.keys(fiche()).length; $('fiche-compte').textContent = n ? n + ' section' + (n > 1 ? 's' : '') + ' remplie' + (n > 1 ? 's' : '') : estHumain() ? 'à remplir pour un humain' : 'facultative'; if (estHumain() && !n) $('bloc-fiche').open = true; }
+async function apercu() {
+  const d = demande(), desc = $('description').value.trim();
+  if (E.type === 'tout_en_un') { try { E.plan = await api('POST', '/api/tout_en_un/plan', {criteres: d.criteres}); const cle = E.plan.etapes.join(); if (E.cleEtapes !== cle) { E.cleEtapes = cle; E.etapes = null; } dessinerEtapes(); } catch (e) { dire(e.message, 'erreur'); } }
+  majEstime();
+  if (!['tout_en_un', 'image', 'modele3d', 'sol'].includes(E.type)) return;
+  if (!desc) { $('prompt-boite').textContent = 'Écris une description : le prompt complet s\'affiche ici.'; $('avis').innerHTML = ''; $('mots').textContent = ''; return; }
+  try {
+    const r = E.apercu = await api('POST', '/api/apercu', d);
+    const debut = r.prompt.indexOf(desc) === 0 ? desc.length : 0;
+    $('prompt-boite').innerHTML = (debut ? `<mark>${echap(r.prompt.slice(0, debut))}</mark>` : '') + echap(r.prompt.slice(debut)) + (r.negatif ? `\n\n<span style="color:var(--doux)">À éviter (lu par Qwen normal seulement) : ${echap(r.negatif)}</span>` : '');
+    $('mots').textContent = `· ${r.mots} mots`;
+    // « Automatique » dit la catégorie que l'Atelier a trouvée dans la description.
+    const auto = $('categorie')?.querySelector('option[value=""]'); if (auto) auto.textContent = r.categorie ? `Automatique : ${r.categorie}` : 'Automatique';
+    $('avis').innerHTML = (r.avis || []).map(a => `<div class="avis ${a.niveau === 'grave' ? 'grave' : ''}">${a.niveau === 'grave' ? '⚠ ' : ''}${echap(a.texte)}</div>`).join('');
+  } catch (e) { $('prompt-boite').textContent = e.message; }
+}
+function majEstime() {
+  let s = null;
+  const pas = E.type === 'tout_en_un' && E.mode === 'pas';
+  $('generer').textContent = pas ? 'Étape 1 : faire l\'image' : 'Générer';
+  if (pas) s = E.moteurs.image?.[E.choix.image]?.temps_moyen_s ?? null;
+  else if (E.type === 'tout_en_un' && E.plan) s = E.plan.estimation_s; else { const g = {image: 'image', modele3d: 'modele3d', musique: 'musique', bruitage: 'bruitage'}[E.type], m = g && E.moteurs[g]?.[E.choix[g]]; s = m?.temps_moyen_s ?? null; }
+  $('estime').textContent = s ? 'Durée estimée : ' + duree(s) : 'Durée pas encore mesurée';
+  const attente = E.file.filter(t => t.etat === 'en attente' || t.etat === 'en cours'), fin = Math.max(0, ...attente.map(t => t.fin_estimee_s || 0));
+  guiderDepart();
+  $('file-avant').textContent = attente.length ? `${attente.length} avant toi (${duree(fin)})` : 'La carte est libre';
+}
+async function choisirType(t) {
+  const [quoi, , , type, pose, seules] = TYPES.find(x => x[0] === t) || TYPES[1];
+  const avant = E.quoi;
+  E.quoi = quoi; E.type = type; E.plan = null; E.etapes = null; E.cleEtapes = '';
+  $('types').innerHTML = TYPES.map(([k, g, n]) => `<button type="button" aria-pressed="${k === quoi}" data-t="${k}"><b aria-hidden="true">${ICONES[k] || g}</b>${n}</button>`).join('');
+  $('types').querySelectorAll('button').forEach(b => b.onclick = () => choisirType(b.dataset.t));
+  dessinerChamps();
+  // Réglages posés par le choix : ils ne se redemandent pas (un personnage est un humain bipède, une icône une icône).
+  for (const [k, v] of Object.entries(pose)) if ($(k)) { $(k).value = v; $(k).closest('label').hidden = true; }
+  if (quoi === 'creature') { [...$('nature').options].forEach(o => { if (['humain', 'objet'].includes(o.value)) o.remove(); });
+    if (avant !== 'creature') { $('nature').value = 'animal'; if ($('mouvement').value === 'immobile') $('mouvement').value = 'quadrupede'; } }
+  if (quoi === 'image') [...$('categorie').options].forEach(o => { if (o.value === 'icone') o.remove(); });
+  $('description').placeholder = 'Exemple : ' + EXEMPLES[quoi];
+  $('exemple').innerHTML = `En français, avec tes mots. <a id="mettre-exemple">Mettre un exemple</a>`;
+  $('mettre-exemple').onclick = () => { $('description').value = EXEMPLES[quoi]; changer(); };
+  // Un type à une seule demande montre quand même ses étapes : on sait toujours ce qui va se passer.
+  if (type !== 'tout_en_un') { $('modes').hidden = true; $('bloc-choix').hidden = true; $('raison-squelette').textContent = ''; $('parcours').hidden = false; $('parcours-titre').hidden = false;
+    $('parcours-titre').textContent = seules.length > 1 ? `${seules.length} étapes, faites d'une traite :` : 'Une seule étape :';
+    $('parcours').innerHTML = seules.map((n, i) => `<li class="${i === 0 ? 'ici' : ''}">${echap(n)}</li>`).join(''); }
+  else $('modes').hidden = false;
+  await dessinerMoteurs(); changer();
+}
+$('generer').onclick = async () => {
+  const d = demande();
+  if (!$('description').value.trim() && !(d.params || {}).image) { dire('Il manque la description.', 'erreur'); $('description').focus(); return; }
+  $('generer').disabled = true;
+  try {
+    const r = await api('POST', '/api/demandes', d), id = r.id || (r.ids || [])[0];
+    dire(`Demande ${id} ajoutée à la file.`, 'ok'); onglet('file'); E.choisi = {genre: 'travail', id}; suivre(true);
+  } catch (e) { dire(e.message, 'erreur'); }
+  $('generer').disabled = false;
+};
+$('vider-form').onclick = () => { $('description').value = ''; document.querySelectorAll('[data-fiche]').forEach(x => x.value = ''); E.triangles = E.texture = 0; dessinerPuces(); E.choisi = null; $('suite').hidden = true; $('fiche').hidden = true; $('etapes').innerHTML = ''; dessinerFile(); dessinerGalerie();
+  scene(`<div id="vide"><b>Ton résultat s'affichera ici</b>Suis les numéros 1, 2 et 3 à gauche, puis clique sur le bouton doré.</div>`, true); changer(); majEstime(); dire(''); $('description').focus(); };
+function montrerCommande(titre, cli, methode, chemin, corps) { $('d-titre').textContent = titre; $('d-cli').textContent = cli; $('d-api').textContent = `${methode} ${chemin}` + (corps ? '\n' + JSON.stringify(corps, null, 1) : ''); $('fenetre').showModal(); }
+$('voir-commande').onclick = () => { const d = demande(); d.origine = 'Claude'; montrerCommande('Générer : commande équivalente', commande(d) + ' ^\n  --attendre', 'POST', '/api/demandes', d); };
+$('d-fermer').onclick = () => $('fenetre').close();
+$('d-copier').onclick = async () => { try { await navigator.clipboard.writeText($('d-cli').textContent.replace(/ \^\n  /g, ' ')); $('d-copier').textContent = 'Copié'; setTimeout(() => $('d-copier').textContent = 'Copier la commande', 1500); } catch {} };
+function dessinerPuces() { puces('triangles', E.options.triangles.choix, 'triangles', v => v ? milliers(v) : 'Auto'); puces('texture', E.options.textures_px, 'texture', v => v ? v + ' px' : 'Auto'); }
+
+// ------------------------------------------------------------------ file (suivi en direct)
+function onglet(nom) { for (const n of ['file', 'histo']) { $('o-' + n).setAttribute('aria-selected', n === nom); $('v-' + n).hidden = n !== nom; } memoire.ecrire('onglet', nom); }
+$('o-file').onclick = () => onglet('file'); $('o-histo').onclick = () => onglet('histo');
+function dessinerFile() {
+  const actifs = E.file.filter(t => t.etat === 'en cours' || t.etat === 'en attente');
+  $('n-file').hidden = !actifs.length; $('n-file').textContent = actifs.length;
+  $('b-pause').textContent = E.pause ? 'Reprendre la file' : 'Pause';
+  $('liste-file').innerHTML = E.file.map(t => { const classe = 'e-' + t.etat.split(' ')[0], choisi = E.choisi?.genre === 'travail' && E.choisi.id === t.id;
+    const quand = t.etat === 'en cours' ? tempsEnCours(t) : t.etat === 'en attente' ? `n° ${t.position} · dans ${duree(t.fin_estimee_s)}` : (t.fin && t.debut ? duree(t.fin - t.debut) : '');
+    return `<div class="travail${choisi ? ' choisi' : ''}" data-id="${echap(t.id)}" tabindex="0" role="button"><div class="t">${echap(t.titre)}</div>
+      <div class="s"><span class="${classe}">${echap(t.etat)}</span><span>${echap(t.type.replace(/_/g, '-'))}</span><span class="origine ${echap(t.origine)}">${echap(t.origine)}</span><span>${quand}</span></div>
+      ${t.etat === 'en cours' && t.etape ? `<div class="s">${echap(t.etape)}</div><div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div>` : ''}
+      ${t.etat === 'échec' && t.message ? `<div class="s e-échec">${echap(t.message.slice(0, 140))}</div>` : ''}
+      <div class="mini">${['en cours', 'en attente'].includes(t.etat) ? `<button data-a="annuler">Annuler</button>` : ''}${['échec', 'annulé'].includes(t.etat) ? `<button data-a="relancer">Relancer</button>` : ''}<button data-a="journal">Journal</button></div></div>`.replace(t.prive ? /<button data-a="(relancer|journal)">[^<]*<\/button>/g : /$^/, ''); }).join('')
+    || '<div class="rien">La file est vide.<br>Ce que tu lances, et ce que Claude lance, apparaît ici.</div>';
+  $('liste-file').querySelectorAll('.travail').forEach(el => {
+    const id = el.dataset.id; el.onclick = e => { if (e.target.dataset.a) return actionTravail(id, e.target.dataset.a); choisirTravail(id); };
+    el.onkeydown = e => { if (e.key === 'Enter' && e.target === el) choisirTravail(id); }; });
+}
+async function actionTravail(id, a) {
+  try {
+    if (a === 'annuler') { await api('DELETE', '/api/demandes/' + id); dire(`Demande ${id} annulée.`); }
+    if (a === 'relancer') { await api('POST', `/api/demandes/${id}/relancer`); dire(`Demande ${id} relancée.`, 'ok'); }
+    if (a === 'journal') { const j = await api('GET', `/api/demandes/${id}/journal?depuis=0`); $('d-titre').textContent = 'Journal de la demande ' + id; $('d-cli').textContent = 'python atelier.py journal ' + id; $('d-api').textContent = j.texte.slice(-6000) || '(vide)'; $('fenetre').showModal(); }
+  } catch (e) { dire(e.message, 'erreur'); }
+}
+$('b-pause').onclick = async () => { try { const r = await api('POST', '/api/pause', {pause: !E.pause}); E.pause = r.pause; dessinerFile(); dessinerGpu(); } catch (e) { dire(e.message, 'erreur'); } };
+$('b-vider').onclick = async () => { try { const r = await api('POST', '/api/file/vider', {}); dire(`${r.annulees.length} demande(s) en attente annulée(s).`); } catch (e) { dire(e.message, 'erreur'); } };
+let resume = {};
+function dessinerGpu() {
+  const sur = E.file.find(t => t.sur_la_carte), attente = E.file.filter(t => t.etat === 'en attente').length;
+  $('voyant').className = 'voyant' + (E.pause ? ' pause' : sur ? ' occupe' : '');
+  $('gpu-texte').textContent = (E.carte ? E.carte + ' · ' : '') + (E.pause ? 'file en pause' : sur ? `occupée : ${sur.titre.slice(0, 34)}` : 'libre') + (attente ? ` · ${attente} en attente` : '');
+}
+let enSuivi = false;
+async function suivre(tout) {
+  if (tout) E.version = -1;
+  if (enSuivi) return; enSuivi = true;
+  for (;;) {
+    try {
+      // « vue » : le projet où l'on est. Les demandes d'un projet privé ne montrent leur titre que vues de ce projet.
+      const vue = E.projet, r = await api('GET', `/api/suivi?depuis=${E.version}&attente=25&limite=30&vue=${encodeURIComponent(vue)}`);
+      if (vue !== E.projet) { E.version = -1; continue; }
+      const avant = new Map(E.file.map(t => [t.id, t.etat]));
+      E.version = r.version; E.file = r.file; E.pause = !!r.resume.pause;
+      dessinerFile(); dessinerGpu(); majEstime();
+      const finis = r.file.filter(t => ['fini', 'échec'].includes(t.etat) && avant.has(t.id) && avant.get(t.id) !== t.etat);
+      if (finis.length) await chargerGalerie();
+      if (E.choisi?.genre === 'travail') await montrerTravail(E.choisi.id);
+    } catch (e) { $('gpu-texte').textContent = 'L\'Atelier ne répond pas, nouvel essai…'; await new Promise(f => setTimeout(f, 3000)); }
+  }
+}
+
+// ------------------------------------------------------------------ centre : étapes, aperçu, avis
+function dessinerEtapesCentre(liste) { $('etapes').innerHTML = liste.map(([nom, etat]) => `<div class="etape ${etat}">${echap(nom)}</div>`).join(''); }
+// Étape par étape : sous l'aperçu d'un sujet, l'étape suivante se propose (un bouton), ou l'étape cliquée dans la
+// frise se refait. GET /api/tout_en_un/etapes dit où en est le sujet ; POST /api/demandes {reprendre, etapes} la lance.
+let suiteVue = '';
+// « À faire maintenant » : une seule phrase, toujours visible, qui dit le prochain geste (jonathan, 04/12 : l'interface
+// doit tenir la main). genre : '' = à toi de jouer, 'attendre' = rien à faire, 'rate' = ça a raté, 'bien' = fini.
+function guider(texte, genre = '') { $('guide').className = genre; $('guide').firstElementChild.textContent = genre === 'attendre' ? 'Rien à faire, patiente' : genre === 'rate' ? 'Ça a raté' : genre === 'bien' ? 'C\'est fait' : 'À faire maintenant'; $('guide-texte').textContent = texte; }
+const EXEMPLES = {personnage: 'une jeune guerrière aux cheveux bruns, en armure de cuir noir', creature: 'un renard roux à la queue touffue', objet: 'un coffre en bois cerclé de fer',
+  icone: 'une potion rouge dans une fiole ronde', sol: 'mousse verte et petites pierres', musique: 'musique calme d\'exploration, harpe et flûte', bruitage: 'une porte en bois qui grince',
+  image: 'un village sous terre éclairé par des lanternes', modele3d: 'un tonneau en bois'};
+function guiderDepart() {
+  if (E.choisi) return;
+  const nom = (TYPES.find(x => x[0] === E.quoi) || [])[2] || '';
+  if (!$('description').value.trim()) guider(`Tu as choisi « ${nom} ». Décris-le en une phrase, dans la case n° 2 à gauche.`);
+  else guider(`Clique sur le bouton doré « ${$('generer').textContent} », en bas à gauche.`);
+}
+// Les essais d'image de référence, gardés ou refusés par le contrôle, avec la raison du refus. « Utiliser cette
+// image » reprend un essai refusé comme image de référence (POST /api/tout_en_un/image) : la 3D peut alors partir.
+function dessinerEssais(sujet, d) {
+  const es = d.essais_image || [], z = $('essais');
+  z.hidden = !(es.length > 1 || es.some(x => x.ok === false));
+  if (z.hidden) return;
+  const occupe = E.file.some(t => ['en cours', 'en attente'].includes(t.etat) && t.params?.reprendre === sujet);
+  z.innerHTML = `<h3>Les essais d'image</h3><p>Le contrôle automatique a jugé chaque essai. Si une image refusée te paraît bonne, clique sur « Utiliser cette image » : elle devient l'image du sujet et tu peux continuer.</p>
+    <div class="rang">${es.map(x => `<figure class="${x.gardee ? 'gardee' : ''}"><img src="${echap(x.image)}" alt="Essai ${x.essai}" loading="lazy" data-n="${x.essai}">
+      <figcaption><b>Essai ${x.essai}${x.gardee ? ' · image du sujet' : ''}</b>${x.en_cours ? '<span>pas encore jugé</span>' : x.ok ? `<span class="bon">accepté par le contrôle${x.note != null ? ' (' + x.note + '/10)' : ''}</span>` : `<span class="refus">refusé${x.note != null ? ' (' + x.note + '/10)' : ''}</span><span>${echap(x.raison)}</span>`}</figcaption>
+      ${x.gardee || x.en_cours || occupe ? '' : `<button data-n="${x.essai}">Utiliser cette image</button>`}</figure>`).join('')}</div>`;
+  z.querySelectorAll('img').forEach(i => i.onclick = () => window.open(i.src, '_blank'));
+  z.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    try { await api('POST', '/api/tout_en_un/image', {projet: E.projet, sujet, essai: Number(b.dataset.n)});
+      dire(`L'essai ${b.dataset.n} est maintenant l'image du sujet. Clique sur « Continuer » pour faire la suite.`, 'ok');
+      await chargerGalerie(); if (E.galerie.some(x => x.cle === '3d:' + sujet)) choisirElement('3d:' + sujet); else dessinerSuite(sujet);
+    } catch (x) { dire(x.message, 'erreur'); } });
+}
+async function dessinerSuite(sujet, vise) {
+  suiteVue = sujet;
+  let d;
+  try { d = await api('GET', `/api/tout_en_un/etapes?projet=${encodeURIComponent(E.projet)}&sujet=${encodeURIComponent(sujet)}`); } catch (e) { $('suite').hidden = true; return; }
+  if (suiteVue !== sujet) return;
+  dessinerEssais(sujet, d);
+  const occupe = E.file.find(t => ['en cours', 'en attente'].includes(t.etat) && t.params?.reprendre === sujet);
+  const classe = {'faite': 'faite', 'à refaire': 'rate', 'impossible': 'non', 'facultative': 'non'};
+  $('etapes').innerHTML = d.etapes.filter(x => x.etape !== 'prompt' && (x.etape !== 'parties' || x.etat === 'faite')).map(x => `<div class="etape clic ${classe[x.etat] || ''}${x.etape === (vise || d.suivante) ? ' vise' : ''}${x.etape === d.suivante && !vise ? ' cours' : ''}" data-e="${x.etape}" title="${echap(x.etat + (x.raison ? ' : ' + x.raison : ''))}">${echap(COURT[x.etape] || x.nom)}</div>`).join('');
+  $('etapes').querySelectorAll('.etape').forEach(x => x.onclick = () => dessinerSuite(sujet, x.dataset.e === d.suivante ? '' : x.dataset.e));
+  const e0 = vise || d.suivante, e = d.etapes.find(x => x.etape === e0), comptees = d.etapes.filter(x => x.etape !== 'prompt' && (x.etat !== 'impossible' && x.etat !== 'facultative' || x.etape === e0)), n = comptees.findIndex(x => x.etape === e?.etape) + 1;
+  $('suite').hidden = false; $('suite').className = !e ? 'finie' : '';
+  if (occupe) { $('suite').innerHTML = `<div class="quoi"><b>Une étape de ce sujet est dans la file</b><span>${echap(occupe.titre)} · ${echap(occupe.etat)}</span></div><div class="boutons"><button data-a="voir">La suivre</button></div>`;
+    $('suite').querySelector('[data-a=voir]').onclick = () => choisirTravail(occupe.id); guider('Une étape de ce sujet est en train de se faire. Attends qu\'elle finisse.', 'attendre'); return; }
+  if (!e) { $('suite').innerHTML = `<div class="quoi"><b>Toutes les étapes sont faites</b><span>Clique sur une étape de la frise pour la refaire, ou donne ton avis ci-dessous.</span></div>`;
+    guider('Toutes les étapes sont faites. Donne ton avis en dessous : « Valider », « À refaire » ou « Rejeter ».', 'bien'); return; }
+  const refaire = e.etat === 'faite', non = e.etat === 'impossible';
+  const reste = d.reste.filter(x => x !== 'parties');
+  $('suite').innerHTML = `<div class="quoi"><b>${refaire ? `Étape ${n} déjà faite` : non ? 'Étape pas possible pour ce sujet' :  `Étape ${n} sur ${comptees.length}`} : ${echap(COURT[e.etape] || e.nom)}</b>
+      <span>${echap(e.raison || (refaire ? 'La refaire ne touche pas aux autres étapes.' : ''))}${non ? '' : (e.raison || refaire ? ' · ' : '') + 'Durée : environ ' + duree(e.duree_s)}</span></div>
+    <div class="boutons">${non ? '' : `<button class="principal" data-a="lancer">${refaire ? 'Refaire' : 'Continuer'} : ${echap(COURT[e.etape] || e.nom)}</button>`}
+      ${!vise && d.etapes.some(x => x.etape === 'image' && x.etat === 'faite') && e.etape === '3d' ? `<button data-a="image">Refaire l'image</button>` : ''}
+      ${!vise && reste.length > 1 ? `<button data-a="reste" title="${echap(reste.map(x => COURT[x]).join(', '))}">Tout le reste d'un coup</button>` : ''}
+      ${vise ? `<button data-a="retour">Revenir à la suite</button>` : ''}<button data-a="commande">Commande</button></div>`;
+  const NOMS_SQ = {fox: 'renard (petit quadrupède)', wolf: 'loup (quadrupède moyen)', stag: 'cerf (grand quadrupède)', bull: 'taureau (très grand quadrupède)', existant: 'celui du modèle'};
+  $('suite').querySelector('.quoi').insertAdjacentHTML('beforeend', `<label class="taille" title="La taille règle la hauteur du modèle dans le jeu et le squelette qui sera posé.">Taille du sujet <select>${Object.entries(E.options.tailles || {}).map(([k, x]) => `<option value="${k}"${k === d.taille ? ' selected' : ''}>${echap(x.nom)} (${String(x.hauteur_m).replace('.', ',')} m)</option>`).join('')}</select>${d.squelette ? `<i>squelette : ${echap(NOMS_SQ[d.squelette] || d.squelette)}</i>` : ''}</label>`);
+  $('suite').querySelector('.taille select').onchange = async ev => {
+    try { await api('POST', '/api/tout_en_un/taille', {projet: E.projet, sujet, taille: ev.target.value}); dire('Taille changée : la hauteur et le squelette suivent.', 'ok'); } catch (x) { dire(x.message, 'erreur'); }
+    dessinerSuite(sujet, vise); };
+  // Le moteur se choisit à chaque étape (jonathan, 04/12) : tous ceux du genre, les indisponibles grisés.
+  const CLE_MOTEUR = {image: 'modele_image', '3d': 'modele_3d', squelette: 'modele_squelette', sons: 'modele_son', icone: 'modele_icone'};
+  let moteur = '';
+  if (e.genre && !non) {
+    try { if (!E.moteurs[e.genre]) E.moteurs[e.genre] = await api('GET', '/api/modeles?type=' + e.genre); } catch (x) {}
+    if (suiteVue !== sujet || !$('suite').querySelector('.quoi')) return;
+    const m = E.moteurs[e.genre] || {}, cles = Object.keys(m);
+    moteur = E.moteurSuite[sujet + ':' + e.etape] || e.moteur || '';
+    if (!m[moteur] || m[moteur].etat !== 'utilisable') moteur = m[e.moteur]?.etat === 'utilisable' ? e.moteur : (cles.find(k => m[k].recommande && m[k].etat === 'utilisable') || '');
+    if (cles.length) {
+      $('suite').querySelector('.quoi').insertAdjacentHTML('beforeend', `<label class="taille moteur-etape" title="Le moteur qui fera cette étape. Les moteurs grisés ne sont pas installés ou sont trop gros pour cette carte.">Moteur de l'étape <select>${cles.map(k => `<option value="${echap(k)}"${k === moteur ? ' selected' : ''}${m[k].etat !== 'utilisable' ? ' disabled' : ''}>${echap(m[k].nom)}${m[k].recommande ? ' (recommandé)' : ''}${m[k].etat !== 'utilisable' ? ' (' + echap(m[k].etat) + ')' : ''}</option>`).join('')}</select></label>`);
+      $('suite').querySelector('.moteur-etape select').onchange = ev => { E.moteurSuite[sujet + ':' + e.etape] = ev.target.value; dessinerSuite(sujet, vise); };
+    }
+  }
+  const planModifie = moteur && moteur !== e.moteur ? {[CLE_MOTEUR[e.etape]]: moteur} : null;
+  const court = COURT[e.etape] || e.nom;
+  guider(non ? `Cette étape n'est pas possible pour ce sujet (${e.raison}). Clique sur « Revenir à la suite ».`
+    : refaire ? `Cette étape est déjà faite. Clique sur « Refaire : ${court} » seulement si le résultat ne te plaît pas.`
+    : `Le résultat te plaît ? Clique sur « Continuer : ${court} ». ${e.etape === '3d' ? 'Sinon, clique sur « Refaire l\'image ».' : 'Sinon, clique dans la frise sur l\'étape à refaire.'}`);
+  const lancer = async etapes => { try { const r = await api('POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes, suite: false, origine: 'page', ...(planModifie && etapes.length === 1 && etapes[0] === e.etape ? {plan_modifie: planModifie} : {}), titre: `${d.titre.slice(0, 40)} : ${etapes.map(x => COURT[x] || x).join(', ')}`});
+      dire(`Étape lancée (demande ${r.id}).`, 'ok'); onglet('file'); E.choisi = {genre: 'travail', id: r.id}; suivre(true); } catch (x) { dire(x.message, 'erreur'); } };
+  const b = a => $('suite').querySelector(`[data-a=${a}]`);
+  if (b('lancer')) b('lancer').onclick = () => lancer([e.etape]);
+  if (b('image')) b('image').onclick = () => lancer(['image']);
+  if (b('reste')) b('reste').onclick = () => lancer(reste);
+  if (b('retour')) b('retour').onclick = () => dessinerSuite(sujet);
+  b('commande').onclick = () => montrerCommande('Cette étape : commande équivalente', `python atelier.py demande tout-en-un --reprendre ${sujet} --etapes ${e.etape}${planModifie ? ` --${CLE_MOTEUR[e.etape].replace('_', '-')} ${moteur}` : ''} --projet ${E.projet}\n\n(voir où en est le sujet : python atelier.py etapes ${sujet} --projet ${E.projet} ; lancer la suivante : ajouter --suivante)`,
+    'POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes: [e.etape], suite: false, ...(planModifie ? {plan_modifie: planModifie} : {})});
+}
+function scene(html, sombre) { $('scene').className = sombre ? 'sombre' : ''; $('scene').innerHTML = html; }
+async function choisirTravail(id) { E.choisi = {genre: 'travail', id}; dessinerFile(); await montrerTravail(id); }
+async function montrerTravail(id) {
+  let t = E.file.find(x => x.id === id);
+  if (!t) return;
+  if (t.prive) return dire('Cette demande vient d\'un projet privé : elle ne se regarde que dans son projet.');
+  $('suite').hidden = true; $('essais').hidden = true; suiteVue = '';
+  if (t.etat === 'fini') {
+    const d = await api('GET', '/api/demandes/' + id).catch(() => null);
+    // Une demande finie montre TOUJOURS son résultat (jonathan, 04/12). D'abord sa fiche de Galerie, cherchée aussi
+    // dans son propre projet et dans une Galerie relue ; à défaut, ses fichiers eux-mêmes (image, modèle 3D, son).
+    if (d?.cle_galerie) {
+      if (d.projet && d.projet !== E.projet && [...$('projet').options].some(o => o.value === d.projet)) { E.projet = d.projet; $('projet').value = d.projet; memoire.ecrire('projet', E.projet); await chargerGalerie(); }
+      if (!E.galerie.some(e => e.cle === d.cle_galerie)) await chargerGalerie();
+      if (E.galerie.some(e => e.cle === d.cle_galerie)) return choisirElement(d.cle_galerie);
+    }
+    const f = d?.fichiers || {}, vues = [...(f.modeles || []).slice(0, 1).map(u => `<model-viewer src="${echap(u)}" camera-controls auto-rotate shadow-intensity="0.6" camera-orbit="25deg 72deg auto"></model-viewer>`),
+      ...(f.modeles?.length ? [] : (f.images || []).slice(0, 4).map(u => `<img src="${echap(u)}" alt="">`)),
+      ...(f.sons || []).slice(0, 6).map(u => `<audio controls src="${echap(u)}"></audio>`)];
+    if (vues.length) {
+      dessinerEtapesCentre([['En attente', 'faite'], ['Génération', 'faite'], ['Résultat', 'faite']]);
+      scene(`<div class="resultat-brut">${vues.join('')}</div>`, !f.modeles?.length && !f.images?.length);
+      guider('Voici le résultat de cette demande. Pour donner ton avis, ouvre-le dans la Galerie.');
+      $('fiche').hidden = false; $('f-titre').textContent = t.titre; $('note').hidden = true; $('f-mesures').innerHTML = '';
+      $('f-sous').textContent = `Demande ${t.id} · ${t.type.replace(/_/g, '-')} · lancée par ${t.origine}`;
+      $('f-jugement').innerHTML = `<a href="/galerie?projet=${encodeURIComponent(d.projet || E.projet)}"><button type="button">Ouvrir la Galerie</button></a><button data-a="journal">Journal</button>`;
+      $('f-jugement').querySelector('[data-a=journal]').onclick = () => actionTravail(id, 'journal');
+      return;
+    }
+  }
+  const noms = E.options.etapes, plan = t.params?.plan?.etapes || t.params?.etapes;
+  let liste;
+  if (t.type === 'tout_en_un' && plan) { const m = /^(\d+)\/(\d+)/.exec(t.etape || ''), k = m ? Number(m[1]) - 1 : t.etat === 'fini' ? plan.length : 0;
+    liste = plan.map((e, i) => [COURT[e] || noms[e] || e, t.etat === 'fini' || i < k ? 'faite' : i === k && t.etat === 'en cours' ? 'cours' : i === k && t.etat === 'échec' ? 'rate' : '']);
+  } else liste = [['En attente', t.etat === 'en attente' ? 'cours' : 'faite'], ['Génération', t.etat === 'en cours' ? 'cours' : t.etat === 'fini' ? 'faite' : t.etat === 'échec' ? 'rate' : ''], ['Résultat', t.etat === 'fini' ? 'faite' : '']];
+  dessinerEtapesCentre(liste);
+  const texte = t.etat === 'en attente' ? `En attente, n° ${t.position} dans la file. Départ dans ${duree(t.fin_estimee_s)} environ.` : t.etat === 'en cours' ? (t.etape || 'En cours…') : t.etat === 'échec' ? 'Échec : ' + (t.message || 'voir le journal') : t.etat;
+  scene(`<div id="vide"><b>${echap(t.titre)}</b>${echap(texte)}</div>${t.etat === 'en cours' ? `<div class="avance">${echap(t.etape || 'En cours…')}${t.reste_s ? ' · encore ' + duree(t.reste_s) : ''}<div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div></div>` : ''}`, true);
+  if (t.etat === 'en attente') guider(`Ta demande attend son tour (n° ${t.position}). Le résultat s'affichera ici tout seul.`, 'attendre');
+  else if (t.etat === 'en cours') guider(`L'Atelier travaille${tempsEnCours(t) ? ' : ' + tempsEnCours(t) : ''}. Le résultat s'affichera ici tout seul.`, 'attendre');
+  else if (t.etat === 'échec') guider('Clique sur « Relancer » sous l\'aperçu. Si ça rate encore, montre le « Journal » à Claude.', 'rate');
+  else if (t.etat === 'annulé') guider('Cette demande a été annulée. Clique sur « Relancer » pour la refaire, ou recommence à gauche.');
+  $('fiche').hidden = false; $('f-titre').textContent = t.titre; $('note').hidden = true;
+  $('f-sous').textContent = `Demande ${t.id} · ${t.type.replace(/_/g, '-')} · lancée par ${t.origine}`; $('f-mesures').innerHTML = '';
+  $('f-jugement').innerHTML = (['en cours', 'en attente'].includes(t.etat) ? `<button data-a="annuler">Annuler</button>` : '') + (['échec', 'annulé'].includes(t.etat) ? `<button data-a="relancer">Relancer</button>` : '') + `<button data-a="journal">Journal</button>`;
+  $('f-jugement').querySelectorAll('button').forEach(b => b.onclick = () => actionTravail(id, b.dataset.a));
+}
+async function chargerGalerie() {
+  try { E.galerie = await api('GET', '/api/galerie?projet=' + encodeURIComponent(E.projet)); } catch (e) { E.galerie = []; }
+  const types = [...new Set(E.galerie.map(e => e.type))].sort(), garde = $('h-type').value;
+  $('h-type').innerHTML = '<option value="">Tous les types</option>' + types.map(t => `<option${t === garde ? ' selected' : ''}>${echap(t)}</option>`).join('');
+  dessinerGalerie();
+}
+function dessinerGalerie() {
+  const q = $('h-texte').value.trim().toLowerCase(), ty = $('h-type').value, st = $('h-statut').value;
+  const vus = E.galerie.filter(e => (!ty || e.type === ty) && (!st || e.statut === st) && (!q || (e.titre + ' ' + e.cle).toLowerCase().includes(q))).slice(0, 120);
+  $('grille').innerHTML = vus.map(e => `<button class="vignette${E.choisi?.genre === 'element' && E.choisi.cle === e.cle ? ' choisi' : ''}" data-cle="${echap(e.cle)}" title="${echap(e.titre)}">
+     ${e.vignette ? `<img loading="lazy" src="${e.vignette}" alt="">` : `<span class="sans" aria-hidden="true">${e.audio ? '♪' : '◆'}</span>`}
+     ${e.statut !== 'à juger' ? `<span class="pastille ${e.statut === 'à refaire' ? 'refaire' : e.statut}">${echap(e.statut)}</span>` : ''}
+     <div><b>${echap(e.titre)}</b><small>${echap(e.type)}${e.date ? ' · ' + echap(e.date.slice(0, 5) + e.date.slice(10)) : ''}</small></div></button>`).join('')
+    || '<div class="rien" style="grid-column:1/-1">Rien pour l\'instant dans ce projet.</div>';
+  $('grille').querySelectorAll('.vignette').forEach(b => b.onclick = () => choisirElement(b.dataset.cle));
+}
+['h-texte', 'h-type', 'h-statut'].forEach(id => $(id).addEventListener('input', dessinerGalerie));
+function choisirElement(cle) {
+  const e = E.galerie.find(x => x.cle === cle); if (!e) return;
+  E.choisi = {genre: 'element', cle}; dessinerGalerie(); dessinerFile();
+  const sujet = e.type === 'tout-en-un';
+  // Un sujet complet dit lui-même ses étapes faites (`faites`) ; celles qui ne l'ont pas été restent grises.
+  const faites = e.faites || [];
+  dessinerEtapesCentre(sujet ? Object.keys(COURT).filter(k => faites.includes(k) || ['prompt', 'image', '3d', 'finition'].includes(k)).map(k => [COURT[k], faites.includes(k) ? 'faite' : k === '3d' && e.sans_modele ? 'rate' : ''])
+    : [['Génération', 'faite'], ['Contrôle', e.vision ? 'faite' : ''], ['Avis', e.statut !== 'à juger' ? 'faite' : '']]);
+  const image = e.glb ? '' : (typeof e.extra === 'string' && e.extra.startsWith('/') ? e.extra : e.reference);
+  scene(e.glb ? `<model-viewer src="${echap(e.glb)}" camera-controls auto-rotate auto-rotate-delay="800" rotation-per-second="18deg" shadow-intensity="0.7" exposure="1" camera-orbit="25deg 72deg auto" alt="${echap(e.titre)}"${e.anime ? ' autoplay' : ''}></model-viewer>
+      <div class="outils-scene"><button id="s-tourner" aria-pressed="true">Rotation</button><button id="s-vue">Recentrer</button></div>${e.reference ? `<img class="ref" id="s-ref" src="${echap(e.reference)}" alt="Image de départ" title="Image de départ (clic : la voir en grand)">` : ''}`
+    : image ? `<img class="vue" src="${echap(image)}" alt="${echap(e.titre)}">` + (e.audio ? `<audio controls src="${echap(e.audio)}" style="position:absolute;bottom:12px;left:12px;right:12px;width:calc(100% - 24px)"></audio>` : '')
+    : e.audio ? `<div id="vide"><b>${echap(e.titre)}</b><audio controls src="${echap(e.audio)}" style="width:100%;margin-top:10px"></audio></div>`
+    : `<div id="vide"><b>${echap(e.titre)}</b>${echap(e.sans_modele || 'Pas d\'aperçu pour cet élément.')}</div>`, !e.glb && !image);
+  const mv = $('scene').querySelector('model-viewer');
+  if (mv) { $('s-tourner').onclick = () => { const on = mv.toggleAttribute('auto-rotate'); $('s-tourner').setAttribute('aria-pressed', on); };
+    $('s-vue').onclick = () => { mv.cameraTarget = 'auto auto auto'; mv.cameraOrbit = '25deg 72deg auto'; mv.fieldOfView = 'auto'; mv.updateFraming?.(); mv.jumpCameraToGoal?.(); };
+    if ($('s-ref')) $('s-ref').onclick = () => window.open(e.reference, '_blank'); }
+  $('fiche').hidden = false; $('f-titre').textContent = e.titre;
+  $('f-sous').textContent = e.lecture_seule ? `Modèle du jeu, lecture seule · ${e.chemin}` : [e.type, e.modele || e.outil, e.date ? 'fait le ' + e.date : '', e.graine ? 'graine ' + e.graine : ''].filter(Boolean).join(' · ');
+  const p = e.perf?.apres || e.perf || null, b = p?.badge;
+  $('f-mesures').innerHTML = [p?.triangles != null ? `<span><b class="${b ? 'badge-' + b : ''}">${milliers(p.triangles)}</b> triangles${p.budget_triangles ? ' (visé ' + milliers(p.budget_triangles[0]) + ')' : ''}</span>` : '',
+    p?.textures?.length ? `<span>texture <b>${echap(Math.max(...p.textures.map(x => x.largeur || x.taille || 0)) || '?')}</b> px</span>` : '', p?.os ? `<span><b>${p.os}</b> os</span>` : '',
+    p?.memoire_mo != null ? `<span><b>${String(p.memoire_mo).replace('.', ',')}</b> Mo en jeu</span>` : '', e.hauteur ? `<span>hauteur <b>${String(e.hauteur).replace('.', ',')}</b> m</span>` : '',
+    e.vision_resume ? `<span title="Contrôle automatique">${echap(e.vision_resume)}</span>` : '', `<span class="pastille ${e.statut === 'à refaire' ? 'refaire' : e.statut}">${echap(e.statut)}</span>`].join('');
+  $('note').hidden = false; $('note').value = e.note || '';
+  $('f-jugement').innerHTML = `<button class="bv" data-s="validé">Valider</button><button class="ba" data-s="à refaire">À refaire</button><button class="br" data-s="rejeté">Rejeter</button>
+    ${e.page ? `<a href="${echap(e.page)}" target="sujet"><button type="button">Travailler le sujet</button></a>` : ''}${e.prompt ? `<button data-a="reprendre" title="Remet sa description dans le panneau de gauche">Repartir de lui</button>` : ''}<button data-a="commande">Commande</button>`;
+  $('f-jugement').querySelectorAll('[data-s]').forEach(x => x.onclick = () => avis(e, x.dataset.s));
+  $('f-jugement').querySelector('[data-a=commande]').onclick = () => montrerCommande('Donner un avis : commande équivalente', `python atelier.py avis ${e.cle} --statut a_refaire --note "…"` + (E.projet ? ' --projet ' + E.projet : ''), 'POST', '/api/validation', {projet: E.projet, cle: e.cle, statut: 'à refaire', note: '…'});
+  const rep = $('f-jugement').querySelector('[data-a=reprendre]');
+  if (sujet) dessinerSuite(e.cle.slice(3)); else { $('suite').hidden = true; $('essais').hidden = true; suiteVue = '';
+    guider(e.statut === 'à juger' ? 'Donne ton avis en dessous : « Valider », « À refaire » ou « Rejeter ».' : `Tu as déjà donné ton avis (${e.statut}). Pour créer autre chose, clique sur « Nouvelle création » à gauche.`, e.statut === 'à juger' ? '' : 'bien'); }
+  if (rep) rep.onclick = () => { $('description').value = e.titre; changer(); $('description').focus(); dire('Description reprise : complète-la puis « Générer ».'); };
+}
+async function avis(e, statut) {
+  try { await api('POST', '/api/validation', {projet: E.projet, cle: e.cle, statut, note: $('note').value.trim()}); dire(`« ${e.titre} » : ${statut}.`, 'ok'); await chargerGalerie(); choisirElement(e.cle); }
+  catch (x) { dire(x.message, 'erreur'); }
+}
+
+// ------------------------------------------------------------------ démarrage
+(async function () {
+  // Le bandeau « MODE SIMULATION » (essais) est posé en bas de page : la page se raccourcit pour ne rien cacher.
+  addEventListener('load', () => { const bandeau = [...document.body.children].find(x => x.tagName === 'DIV' && getComputedStyle(x).position === 'fixed');
+    if (bandeau) document.body.style.height = `calc(100% - ${bandeau.offsetHeight}px)`; });
+  try {
+    const [projets, options, materiel] = await Promise.all([api('GET', '/api/projets'), api('GET', '/api/options'), api('GET', '/api/materiel').catch(() => ({}))]);
+    E.options = options; E.carte = materiel.carte ? `${materiel.carte}${materiel.vram_go ? ' ' + Math.round(materiel.vram_go) + ' Go' : ''}` : '';
+    const voulu = new URLSearchParams(location.search).get('projet') || memoire.lire('projet', '');
+    E.projet = projets.some(p => p.id === voulu) ? voulu : projets[0].id;
+    $('projet').innerHTML = projets.map(p => `<option value="${echap(p.id)}"${p.id === E.projet ? ' selected' : ''}>${echap(p.nom)}</option>`).join('');
+    $('projet').onchange = () => { E.projet = $('projet').value; memoire.ecrire('projet', E.projet); E.choisi = null; chargerGalerie(); changer();
+      api('GET', `/api/suivi?depuis=-1&limite=30&vue=${encodeURIComponent(E.projet)}`).then(r => { E.file = r.file; dessinerFile(); }).catch(() => {}); };
+    E.mode = memoire.lire('mode', 'pas') === 'tout' ? 'tout' : 'pas';
+    const f = memoire.lire('formulaire', {});
+    $('description').value = f.description || ''; E.triangles = f.triangles || 0; E.texture = f.texture || 0;
+    dessinerFiche(); for (const [k, v] of Object.entries(f.fiche || {})) if ($('fiche-' + k)) $('fiche-' + k).value = v;
+    dessinerPuces(); $('description').addEventListener('input', changer);
+    onglet(memoire.lire('onglet', 'file'));
+    // Arrivée depuis l'accueil : ?quoi=… ouvre une création neuve de ce type, ?voir=… montre une création faite.
+    const q = new URLSearchParams(location.search), quoi = q.get('quoi'), voir = q.get('voir');
+    if (quoi && TYPES.some(t => t[0] === quoi)) { $('description').value = ''; document.querySelectorAll('[data-fiche]').forEach(i => i.value = ''); }
+    await choisirType(quoi && TYPES.some(t => t[0] === quoi) ? quoi : TYPES.some(t => t[0] === f.type) ? f.type : 'creature');
+    await chargerGalerie();
+    if (voir && E.galerie.some(e => e.cle === voir)) { onglet('histo'); choisirElement(voir); }
+    if (quoi || voir) history.replaceState(null, '', '/studio?projet=' + encodeURIComponent(E.projet));
+    if (quoi) $('description').focus();
+    suivre();
+  } catch (e) { dire('Le Studio n\'a pas pu démarrer : ' + e.message, 'erreur'); }
+})();
+</script>
+</body></html>

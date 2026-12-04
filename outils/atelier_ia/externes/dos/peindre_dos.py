@@ -23,7 +23,8 @@ P-125) entrent par --vue-dos : une seule suffit, celle qui regarde le sujet de d
 
 Usage : blender -b --factory-startup --python-exit-code 1 -P peindre_dos.py -- modele.glb image.png sortie.glb
             rapport.json [--mode auto|toujours|mesure] [--vue image.png:lacet:tangage ...] [--vue-dos image.png ...]
-            [--couleurs image|moteur]
+            [--couleurs image|moteur] [--symetrie-min 0.90] [--masque masque.png]
+            [--vue-ajoutee image:lacet:tangage ...]
   --mode auto     : repeint seulement si la mesure dit « incohérent » (par défaut)
   --mode toujours : repeint dans tous les cas ; --mode mesure : mesure seulement, n'écrit pas de modèle
   --vue f:l:t     : une autre vue du même sujet, prise en tournant de l degrés autour de lui depuis la caméra de
@@ -50,6 +51,11 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 ENTREE, IMAGE, SORTIE, RAPPORT = argv[0], argv[1], argv[2], argv[3]
 MODE = argv[argv.index("--mode") + 1] if "--mode" in argv else "auto"
 VUES_EN_PLUS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue"]
+# --vue-ajoutee image:lacet:tangage : une vue REDESSINÉE (rendu du modèle repassé en image-à-image, 02/12). Elle ne
+# remplace que ce qu'aucune vraie vue ne montre (ni l'image, ni le miroir, ni --vue / --vue-dos), et seulement là où
+# elle voit la surface franchement (Le Mur v3 : une vue du dessus redessinée avait sali le haut des bras).
+VUES_AJOUTEES = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-ajoutee"]
+AJOUTEE_FACE = (0.62, 0.78)  # cosinus : rien sous 0,62 (plus de ~52° de biais), en plein au-dessus de 0,78 (~39°)
 VUES_DE_DOS = [argv[i + 1] for i, a in enumerate(argv) if a == "--vue-dos"]
 COULEURS = argv[argv.index("--couleurs") + 1] if "--couleurs" in argv else "image"
 
@@ -81,7 +87,25 @@ ARRIERE_MIN = 75.0       # --vue-dos : la caméra est à plus de cet angle de l'
 SOUS_HORIZON = 0.08      # une caméra placée sous l'horizon doit faire mieux que les autres d'au moins cela pour être crue
 CANDIDATS = 12           # vues essayées pour retrouver la caméra (les meilleures par la silhouette)
 POIDS_COULEUR = 3.0      # choix de la caméra : silhouette moins tant de fois l'écart de couleur avec l'image
-SYMETRIE_MIN = 0.90      # part de la surface qui retombe sur le modèle une fois passée dans le miroir
+SYMETRIE_MIN = 0.75      # (0,90 avant le 02/12 : le loup, 0,85, perdait son miroir) part de la surface qui retombe sur le modèle une fois passée dans le miroir
+# Le miroir sert dès 0,75, mais un modèle n'a la même silhouette de face et de dos qu'au-dessus de 0,90 : en dessous,
+# une vue donnée pour le dos qui se cale aussi bien devant reste écartée (« vue de l'avant », chouette du PC).
+SYMETRIE_SILHOUETTE = 0.90
+MOITIE_LOIN_ANGLE = 20.0  # image à au moins tant de degrés de l'avant : un point éloigné peut prendre son jumeau
+JUMEAU_ECART = 0.08       # … s'il en diffère de plus que cela (couleurs de 0 à 1), pleinement au double
+# --symetrie-min : seuil choisi à l'appel (essai « miroir recalé » du 02/12 : le loup, 0,85, était juste sous le
+# seuil ; chaque point lu en miroir est de toute façon vérifié un à un : tolérance, voisin proche, même face).
+MASQUE_IMAGE = argv[argv.index("--masque") + 1] if "--masque" in argv else ""
+APLATS = "--aplats" in argv
+APLATS_K = int(argv[argv.index("--aplats-k") + 1]) if "--aplats-k" in argv else 5
+APLATS_PETITE = 0.04
+APLATS_VOISINS = 60
+# --carte fichier.npz : part de chaque texel peinte par une VRAIE vue (image, miroir, --vue, --vue-dos), de 0 à 1, par
+# texture et dans l'ordre des pixels de Blender. Sert à garder, au pixel près, ce qu'une version de référence tient
+# de vraies vues (outils de fusion et de contrôle des versions, 02/12).
+CARTE = argv[argv.index("--carte") + 1] if "--carte" in argv else ""
+if "--symetrie-min" in argv:
+    SYMETRIE_MIN = float(argv[argv.index("--symetrie-min") + 1])
 GARDE_FACE = 0.10        # ce qui est tourné vers la caméra de plus que cela (0 : de profil, 1 : de face) est gardé tel quel
 GRILLE = 32              # couleur de fond : cases par côté de la grille autour du modèle…
 GRILLE_PASSES = 4        # … et passes d'adoucissement (le fond ne garde pas les détails)
@@ -823,6 +847,7 @@ try:
         for dl in np.radians([-6.0, -3.0, 3.0, 6.0] if dt == 0 else [-4.0, 0.0, 4.0]):
             essais.append(essayer_vue(meilleur[3] + dl, meilleur[4] + dt))
     _, ecart_cam, iou, lacet, tangage, vue0 = choisir(essais)
+    masque = charger_image(MASQUE_IMAGE)[..., :3] if MASQUE_IMAGE else None
     rapport["camera"] = {"lacet": round(math.degrees(lacet) % 360, 1), "tangage": round(math.degrees(tangage), 1),
                          "silhouette": round(float(iou), 3), "ecart_couleur": round(ecart_cam, 3),
                          "vues_essayees": len(essais)}
@@ -852,7 +877,7 @@ try:
 
     # Les autres vues (--vue image:lacet:tangage), calées autour de l'angle annoncé.
     vues = []
-    for texte in VUES_EN_PLUS:
+    for texte in VUES_EN_PLUS + VUES_AJOUTEES:
         morceaux = texte.rsplit(":", 2)
         if len(morceaux) != 3:
             finir(f"--vue attend image:lacet:tangage (reçu : {texte})")
@@ -860,6 +885,7 @@ try:
         vise = (lacet + math.radians(float(morceaux[1])), math.radians(float(morceaux[2])))
         v_iou, v_lc, v_tg = caler_camera(pts - centre, masque_du_sujet(px)[0], autour=vise)[0]
         vues.append(Vue(px, rotation(v_lc, v_tg), denses, centre))
+        vues[-1].ajoutee = texte in VUES_AJOUTEES
         rapport.setdefault("vues", []).append({"image": morceaux[0], "silhouette": round(float(v_iou), 3),
                                                "lacet": round(math.degrees(v_lc - lacet) % 360, 1),
                                                "tangage": round(math.degrees(v_tg), 1)})
@@ -918,7 +944,7 @@ try:
         fiche.update(silhouette=round(float(v_iou), 3), lacet=round(math.degrees(v_lc - lacet) % 360, 1),
                      tangage=round(math.degrees(v_tg), 1), part_connue=round(part_connue, 3),
                      ecart_connu=round(e_connu, 3))
-        if derriere and not symetrique and iou_devant > v_iou - MARGE_DEVANT:
+        if derriere and part_sym < SYMETRIE_SILHOUETTE and iou_devant > v_iou - MARGE_DEVANT:
             fiche["ecartee"] = ("elle se cale aussi bien devant le modèle que derrière "
                                 f"({iou_devant:.2f} devant, {v_iou:.2f} derrière) : rien ne dit que c'est une vue de dos")
         elif v_iou < IOU_VUE_DOS:
@@ -960,6 +986,16 @@ try:
             c["wm"], c["image_m"] = wm, lire(vue0.rgb, xm, ym)
         else:
             c["wm"], c["image_m"] = np.zeros(len(t)), np.zeros((len(t), 3))
+        c["masque0"] = np.zeros(len(t))
+        if masque is not None:
+            # --masque : ce que l'image montre là ne se pose jamais sur le modèle (l'œil éloigné d'une vue de trois
+            # quarts), ni tel quel, ni en miroir : le point prend le miroir de l'autre côté, ou le fond.
+            def dans_masque(x, y):
+                h_i, w_i = vue0.rgb.shape[:2]
+                return lire(masque, x * masque.shape[1] / w_i, y * masque.shape[0] / h_i)[:, 0]
+            c["masque0"] = np.clip(dans_masque(xs, ys) * 2.0, 0.0, 1.0)
+            if symetrique:
+                c["wm"] = c["wm"] * (1.0 - np.clip(dans_masque(xm, ym) * 2.0, 0.0, 1.0))
         cartes.append(c)
 
     def tout(cle):
@@ -1039,21 +1075,68 @@ try:
         # resterait un point de l'ancienne couleur : il ne garde que ce que son voisinage garde. Le bord d'une
         # vraie plage vue, lui, n'est pas rogné : ce que l'image montre ne change pas.
         autour = lisser(garde, c["dans"])
-        c["garde"] = np.where(autour < 0.3, np.minimum(garde, autour), garde)
+        c["garde"] = np.where(autour < 0.3, np.minimum(garde, autour), garde) * (1.0 - c["masque0"])
+        if symetrique and rapport["avant"]["angle_camera"] >= MOITIE_LOIN_ANGLE:
+            # Image de trois quarts d'un sujet symétrique (02/12, « 3e œil » du loup sur le chanfrein) : l'œil du côté
+            # éloigné, que l'image montre au bord du museau, tombait sur le haut du museau du modèle (sa forme n'est
+            # pas exactement celle de l'image). Un point vu dont le jumeau en miroir est PLUS PRÈS de la caméra, et
+            # dont la couleur lue dans l'image ne ressemble pas à celle de ce jumeau, prend la couleur du jumeau : la
+            # vue de près l'emporte. Là où les deux se ressemblent (le pelage du chanfrein), rien ne change.
+            pm = c["pos"] - 2 * ((c["pos"] @ n_sym) - d_sym)[:, None] * n_sym
+            loin = ((pm - c["pos"]) @ vers_camera > 0).astype(float)
+            ecart = np.abs(c["image0"] - c["image_m"]).mean(1)
+            different = np.clip((ecart - JUMEAU_ECART) / JUMEAU_ECART, 0.0, 1.0)
+            c["garde"] = c["garde"] * (1.0 - loin * different * c["wm"])
         somme, poids_vues, plus_fort = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"])), np.zeros(len(c["t"]))
-        for v in vues:
+        poids, couleurs, faces = [], [], []
+        somme_aj, poids_aj = np.zeros((len(c["t"]), 3)), np.zeros(len(c["t"]))
+        for v in [v for v in vues if getattr(v, "ajoutee", False)]:
+            wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
+            franc = np.clip((c["nor"] @ v.R[2] - AJOUTEE_FACE[0]) / (AJOUTEE_FACE[1] - AJOUTEE_FACE[0]), 0.0, 1.0)
+            wv = wv * franc * (1.0 - poids_aj)
+            somme_aj += accorde(lire(v.rgb, xv, yv)) * wv[:, None]
+            poids_aj += wv
+        c["aj_couleur"], c["aj_poids"] = somme_aj / np.maximum(poids_aj, 1e-9)[:, None], poids_aj
+        vraies = [v for v in vues if not getattr(v, "ajoutee", False)]
+        for v in vraies:
             wv, xv, yv, _ = v.voir(c["pos"], c["nor"])
             if getattr(v, "de_dos", False) and rapport["avant"]["sur"]:
                 # Une vue de dos ne peint que ce qui regarde vers l'arrière du sujet : sa tête n'a pas la même pose
                 # que celle du modèle, et son œil, posé sur la joue cachée, ferait un deuxième œil à côté du vrai.
                 wv = wv * np.clip((ARRIERE_FACE - c["nor"] @ devant) / (2 * ARRIERE_FACE), 0.0, 1.0)
-            # Deux vues d'un sujet fabriquées à part n'ont pas tout à fait la même pose : leur moyenne dédoublerait
-            # les détails (vu sur l'écureuil : une guirlande devenait trois guirlandes). Les vues sont donc posées
-            # l'une après l'autre, la mieux placée d'abord : une vue ne peint que ce que les précédentes ont laissé.
-            reste_a_peindre = 1.0 - poids_vues
-            somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
-            poids_vues += wv * reste_a_peindre
-            plus_fort = np.maximum(plus_fort, wv)
+            poids.append(wv)
+            couleurs.append(accorde(lire(v.rgb, xv, yv)))
+            faces.append(np.where(wv > 0, c["nor"] @ v.R[2], -2.0))
+        # Deux vues d'un sujet fabriquées à part n'ont pas tout à fait la même pose : leur moyenne dédoublerait les
+        # détails (vu sur l'écureuil : une guirlande devenait trois guirlandes). Les vues sont donc posées l'une après
+        # l'autre : en chaque point, celle qui le voit le plus de face d'abord (02/12, Le Mur v3 : une vue du dessus,
+        # donnée avant la vue de dos, peignait le haut du dos qu'elle voyait de biais), et une vue ne peint que ce que
+        # les précédentes ont laissé.
+        if vraies:
+            ordre = np.argsort(-np.stack(faces), axis=0)
+            W, Cs = np.stack(poids), np.stack(couleurs)
+            idx = np.arange(len(c["t"]))
+            for rang in range(len(vraies)):
+                k = ordre[rang]
+                wv = W[k, idx]
+                reste_a_peindre = 1.0 - poids_vues
+                somme += Cs[k, idx] * (wv * reste_a_peindre)[:, None]
+                poids_vues += wv * reste_a_peindre
+                plus_fort = np.maximum(plus_fort, wv)
+        if symetrique:
+            # Puis chaque vue lue en miroir (02/12, Le Mur peint depuis sa planche : la planche ne montre qu'un
+            # profil, et l'autre flanc restait en bandes baveuses). Elle ne peint que ce que les vues directes ont
+            # laissé, avec les mêmes garde-fous que le miroir de l'image de référence.
+            pm = c["pos"] - 2 * ((c["pos"] @ n_sym) - d_sym)[:, None] * n_sym
+            nm = c["nor"] - 2 * (c["nor"] @ n_sym)[:, None] * n_sym
+            for v in vraies:
+                if getattr(v, "de_dos", False):
+                    continue
+                wv, xv, yv, _ = v.voir(pm, nm, tolerance=0.03, pres=0.03, fidele=True)
+                reste_a_peindre = 1.0 - poids_vues
+                somme += accorde(lire(v.rgb, xv, yv)) * (wv * reste_a_peindre)[:, None]
+                poids_vues += wv * reste_a_peindre
+                plus_fort = np.maximum(plus_fort, wv)
         c["somme_vues"], c["poids_vues"], c["plus_fort"] = somme, poids_vues, plus_fort
 
     # a) Le fond attendu : en chaque point, la couleur connue la plus proche dans l'espace, sans ses détails. Est
@@ -1122,28 +1205,101 @@ try:
     # d) Pixel par pixel. Ce que l'image montre : le moteur, tel quel. Le reste, dans l'ordre : une autre vue ; le
     #    flanc vu en miroir ; sinon la texture du moteur, dont le fond est remplacé par le fond attendu là où ils
     #    diffèrent.
-    parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0}
-    nouvelles = []
-    for k, c in enumerate(cartes):
-        garde, ch = c["garde"], c["change"][:, None]
-        detail = c["coul"] - c["fond_moteur"]
-        base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
-        wm = c["wm"] * (1 - c["plus_fort"])
-        wb = np.maximum(1 - np.maximum(c["plus_fort"], c["wm"]), 0.02)
-        total = c["poids_vues"] + wm + wb
-        cache = (c["somme_vues"] + accorde(c["image_m"]) * wm[:, None] + base * wb[:, None]) / total[:, None]
-        nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
-        reste = c["aire"] * (1 - garde)
-        parts["vue"] += float((c["aire"] * garde).sum())
-        parts["vues"] += float((reste * c["poids_vues"] / total).sum())
-        parts["miroir"] += float((reste * wm / total).sum())
-        parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
-        parts["recolore"] += float((reste * wb / total * c["change"]).sum())
+    def peindre(aplats=None):
+        parts = {"vue": 0.0, "vues": 0.0, "miroir": 0.0, "moteur": 0.0, "recolore": 0.0, "redessine": 0.0}
+        nouvelles = []
+        for k, c in enumerate(cartes):
+            garde, ch = c["garde"], c["change"][:, None]
+            detail = c["coul"] - c["fond_moteur"]
+            base = np.clip(c["coul"] + ch * (c["fond"] - c["fond_moteur"]) + ch * (contraste - 1) * detail, 0.0, 1.0)
+            if aplats:
+                base = c["aplat"]
+            # Ce qui reste du moteur (ni l'image, ni une vraie vue, ni le miroir) prend la vue redessinée, s'il y en a.
+            aj = c.get("aj_poids", np.zeros(len(base)))[:, None]
+            base = base * (1 - aj) + c.get("aj_couleur", base) * aj
+            # Le flanc vu en miroir passe AVANT les autres vues (02/12, loup v3 : une vue du dessus redessinée, qui voyait
+            # la joue de biais, recouvrait l'œil peint en miroir) : il vient de l'image de référence, au pixel.
+            wm = c["wm"]
+            pv = c["poids_vues"] * (1 - wm)
+            wb = np.maximum(1 - np.maximum(c["plus_fort"] * (1 - wm), wm), 0.02)
+            total = pv + wm + wb
+            cache = (c["somme_vues"] * (1 - wm)[:, None] + accorde(c["image_m"]) * wm[:, None]
+                     + base * wb[:, None]) / total[:, None]
+            nouvelles.append(c["coul"] * garde[:, None] + cache * (1 - garde)[:, None])
+            c["couverture"] = garde + (1 - garde) * (pv + wm) / total
+            reste = c["aire"] * (1 - garde)
+            parts["vue"] += float((c["aire"] * garde).sum())
+            parts["vues"] += float((reste * pv / total).sum())
+            parts["miroir"] += float((reste * wm / total).sum())
+            parts["moteur"] += float((reste * wb / total * (1 - c["change"])).sum())
+            parts["recolore"] += float((reste * wb / total * c["change"]).sum())
+            parts["redessine"] += float((reste * wb / total * aj[:, 0]).sum())
+
+        return parts, nouvelles
+    parts, nouvelles = peindre()
+    if APLATS:
+        # --aplats (02/12, d'après la comparaison de jonathan) : ce qu'aucune vraie vue ne couvre n'est plus la texture
+        # du moteur recolorée (taches, griffes étalées), mais la couleur DOMINANTE de la zone voisine, en aplat. Les
+        # zones viennent d'une palette de l'image (k-moyennes) ; les petites zones (griffes, marques, yeux : moins de
+        # APLATS_PETITE de ce qui est couvert) ne s'étendent jamais.
+        import mathutils
+        couv = tout("couverture")
+        coul_finale = np.concatenate(nouvelles)
+        sur = couv >= 0.5
+        px = vue0.rgb[vue0.masque][:, :3]
+        rng = np.random.default_rng(0)
+        px = accorde(px[rng.choice(len(px), min(20000, len(px)), replace=False)])
+        centres = px[rng.choice(len(px), APLATS_K, replace=False)]
+        for _ in range(30):
+            lab = ((px[:, None] - centres[None]) ** 2).sum(-1).argmin(1)
+            centres = np.array([px[lab == q].mean(0) if (lab == q).any() else centres[q] for q in range(APLATS_K)])
+        etiq = ((coul_finale[:, None] - centres[None]) ** 2).sum(-1).argmin(1)
+        aire = tout("aire")
+        part = np.array([aire[sur & (etiq == q)].sum() for q in range(APLATS_K)]) / max(aire[sur].sum(), 1e-9)
+        grandes = part >= APLATS_PETITE
+        dominante = np.array([np.median(coul_finale[sur & (etiq == q)], 0) if (sur & (etiq == q)).any() else centres[q]
+                              for q in range(APLATS_K)])
+        sources = np.nonzero(sur & grandes[etiq])[0]
+        pos = tout("pos")
+        arbre = mathutils.kdtree.KDTree(len(sources))
+        for n_, q in enumerate(sources):
+            arbre.insert(pos[q], n_)
+        arbre.balance()
+        cibles = np.nonzero(~sur)[0]
+        # Une requête par case d'une grille fine (les points voisins d'une même case ont la même zone voisine).
+        cle_case = np.floor((pos[cibles] - pos.min(0)) / (np.ptp(pos, 0).max() / 512 + 1e-9)).astype(np.int64)
+        cases, inverse = np.unique(cle_case, axis=0, return_inverse=True)
+        reponse = np.empty(len(cases), np.int64)
+        premiers = np.zeros(len(cases), np.int64)
+        premiers[inverse] = cibles
+        etiq_sources = etiq[sources]
+        for n_ in range(len(cases)):
+            # La zone la plus présente parmi les APLATS_VOISINS points couverts les plus proches (pas le seul plus
+            # proche : une mosaïque de petites plages, vu sur le dos du héron au premier essai).
+            voisins = [v[1] for v in arbre.find_n(pos[premiers[n_]], APLATS_VOISINS)]
+            reponse[n_] = np.bincount(etiq_sources[voisins], minlength=APLATS_K).argmax()
+        aplat = coul_finale.copy()
+        aplat[cibles] = dominante[reponse[inverse.ravel()]]
+        debut = 0
+        for c in cartes:
+            c["aplat"] = aplat[debut:debut + len(c["t"])]
+            debut += len(c["t"])
+        rapport["aplats"] = {"couleurs": [[round(float(x), 3) for x in col] for col in dominante],
+                             "parts": [round(float(x), 3) for x in part], "points_peints": int(len(cibles))}
+        parts, nouvelles = peindre(aplats=True)
     somme_parts = sum(parts.values()) or 1.0
     rapport["parts"] = {cle: round(v / somme_parts, 3) for cle, v in parts.items()}
     rapport["dos_apres"] = mesure_de(nouvelles)
 
     ecrire(nouvelles)
+    if CARTE:
+        cartes_np = {}
+        for k, (c, tex) in enumerate(zip(cartes, textures)):
+            m = np.full(tex.shape[:2], -1.0, np.float32)  # -1 : hors des îlots (marge de filtrage)
+            m[c["dans"]] = c["couverture"]
+            cartes_np[f"t{k}"] = m
+        np.savez_compressed(CARTE, **cartes_np)
+        rapport["carte"] = CARTE
     rapport["repeint"] = True
     finir()
 except SystemExit:

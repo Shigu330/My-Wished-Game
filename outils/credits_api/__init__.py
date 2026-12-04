@@ -23,11 +23,11 @@ from .noyau import (ApiAbsente, ErreurCredits, PlafondAtteint, annuler, charger_
                     disponible, enregistrer, reserver, rapport, rapport_texte, simulation_active)
 from .modes import (definir_fournisseur_local, lister_manuel, repondre_manuel,
                     reponse_manuelle)
-from .usages import controle_visuel, traduire_prompt
+from .usages import controle_visuel, reperer_yeux, traduire_prompt
 
 __all__ = [
     "ApiAbsente", "ErreurCredits", "PlafondAtteint", "Reponse", "annuler", "appeler", "reserver", "charger_bareme",
-    "controle_visuel", "definir_fournisseur_local", "disponible", "lister_manuel",
+    "controle_visuel", "reperer_yeux", "definir_fournisseur_local", "disponible", "lister_manuel",
     "repondre_manuel", "reponse_manuelle", "enregistrer", "rapport", "rapport_texte",
     "simulation_active", "traduire_prompt",
 ]

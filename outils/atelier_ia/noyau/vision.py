@@ -36,8 +36,8 @@ DEFAUT = {"controle": "api", "prompts": "desactive"}
 # Pas de traducteur local : sans crédit, la description part telle quelle (le modèle d'image lit le français).
 CHOIX_DE = {"controle": ("api", "local", "desactive"), "prompts": ("api", "desactive")}
 MODE_CREDITS = {"api": "auto", "local": "local", "desactive": "desactive"}
-MAX_IMAGES = 5  # image de référence + 4 vues
-VUES = ("face", "dos", "profil", "dessus")
+MAX_IMAGES = 6  # image de référence + 4 vues + les gros plans de la tête
+VUES = ("face", "dos", "profil", "dessus", "tete")
 _local = threading.local()  # ce que le contrôle en cours concerne (lu par le fournisseur local)
 _attente = queue.Queue()
 _fil = {"lance": False}
@@ -307,9 +307,39 @@ def _sujet(t):
 PROJET_DU_JEU = "pacte_de_cendre"  # la grille du contrôle (credits_api) est écrite pour ce projet
 
 
-def regles_du_projet(p, type_="", images=()):
+def regle_pose(description="", criteres=None):
+    """La règle « pose la plus allongée » (jonathan, 03/12/2026), dite au contrôle par vision d'une image de
+    référence : la règle commune, puis celle de chaque type de corps reconnu dans la description (toutes, si aucun ne
+    l'est). Une pose repliée est un défaut BLOQUANT qui commence par « pose : » : l'image est refusée et la raison se
+    lit dans la Galerie (« image de référence refusée après 3 essais (pose : corps enroulé) »)."""
+    from . import controle
+    types = controle.types_de_corps(description, criteres)
+    regles = types or [(nom, regle) for nom, _, regle in controle.TYPES_DE_CORPS]
+    debut = ("Pose (si c'est une créature ou un personnage) : " if not types else "Pose : ")
+    if types and all(nom in controle.ACCROUPIS for nom, _ in types):
+        # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose neutre légèrement accroupie est la bonne.
+        return (debut + f"{types[0][0][0].upper()}{types[0][0][1:]} : {types[0][1]}. Un seul animal, aucun socle ni "
+                "support. Des pattes arrière pliées à côté du corps sont normales et ne sont PAS un défaut. Si "
+                "l'animal est en plein saut, aplati au sol, ou si une patte est cachée sous le ventre, collée au "
+                "corps ou croisée avec une autre, écris un défaut qui commence par « [BLOQUANT] pose : » et dis "
+                "quelle patte, même si tout le reste est parfait. Dans ton résumé, dis la pose avec des mots "
+                "simples (accroupie ou en plein saut ; pattes visibles ou cachées). Une tête un peu tournée ou une "
+                "vue un peu de biais n'est pas un défaut de pose.")
+    return (debut + controle.POSE_COMMUNE + ". "
+            + " ".join(f"{nom[0].upper()}{nom[1:]} : {regle}." for nom, regle in regles)
+            + " Si la pose n'est pas celle-là (corps enroulé, lové ou en boule, assis, accroupi ou couché, ailes "
+              "repliées, pattes repliées sous le corps, membres croisés ou qui touchent le corps, queue enroulée), "
+              "écris un défaut qui commence par « [BLOQUANT] pose : » et dis ce qui est replié, même si tout le "
+              "reste est parfait : une pose repliée n'est jamais acceptable, même « légèrement ». Dans ton résumé, "
+              "dis la pose avec des mots simples (corps droit ou enroulé ; debout, couché, assis ou en plein saut ; "
+              "ailes ouvertes ou repliées). Une tête un peu tournée ou une vue un peu de biais n'est pas un défaut "
+              "de pose.")
+
+
+def regles_du_projet(p, type_="", images=(), description=None, criteres=None):
     """Ce que le contrôleur doit savoir du projet et de l'Atelier pour ne pas inventer de défauts : le style du
-    PROJET (la grille commune parle du jeu, elle ne vaut pas pour « Essais libres »), et ce qui est voulu."""
+    PROJET (la grille commune parle du jeu, elle ne vaut pas pour « Essais libres »), et ce qui est voulu.
+    `description` (image de référence d'un sujet à modéliser en 3D seulement) : ajoute la règle de pose."""
     r = []
     if p and p.get("id") != PROJET_DU_JEU:
         blocs = projets.prompts_bruts(p).get("blocs")
@@ -323,6 +353,8 @@ def regles_du_projet(p, type_="", images=()):
     if any(os.path.splitext(os.path.basename(str(f)))[0] == "reference" for f in images) and len(images) > 1:
         r.append("L'image de référence doit montrer le sujet seul et entier, sans sol, sans décor et sans ombre "
                  "portée : un sol ou un décor dans la référence est un défaut à signaler.")
+    if type_ == "image" and description is not None:
+        r.append(regle_pose(description, criteres))
     return " ".join(r)
 
 
@@ -499,6 +531,9 @@ def _controler_travail(t):
     file.noter_vision(t["id"], [v["cle"] for v in verdicts])  # sans verdict : retire seulement la marque d'attente
     for v in verdicts:
         if v.get("fait") and not v.get("ok") and v.get("demande") == t["id"]:
+            if projets.est_prive(p):  # le journal du serveur se lit hors du projet : ni titre ni défauts
+                print(f"CONTRÔLE · demande {t['id']} · projet privé : défauts vus (détail dans son projet)", flush=True)
+                continue
             print(f"CONTRÔLE · demande {t['id']} · {t.get('titre')} : {resume(v)} · "
                   + " ; ".join(v.get("defauts") or [])[:300], flush=True)
 

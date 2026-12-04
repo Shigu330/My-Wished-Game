@@ -28,7 +28,9 @@ Usage : blender -b --factory-startup --python-exit-code 1 -P finition_jeu.py -- 
             categorie [options]
   categorie : creature, boss, legendaire, decor, objet
   options   : --sans-reduction --sans-cuisson --sans-lod --sans-delighting --sans-harmonisation --sans-protection
-              --etage N --force 0.25 --lacet deg --rapport-seul"""
+              --etage N --force 0.25 --lacet deg --rapport-seul
+              --triangles N (nombre de triangles visé, à la place du budget de la catégorie ; maximum : N + 25 %)
+              --texture N (côté des textures en pixels, à la place de la taille de la catégorie)"""
 import bpy
 import bmesh
 import json
@@ -60,6 +62,10 @@ PALETTES = {1: (0.20, 0.45), 2: (0.48, 0.40), 3: (0.55, 0.30), 4: (0.03, 0.50), 
 OS_TETE = re.compile(r"(?:Head|Ear|Jaw|Eye|Nose|Snout|Muzzle|Horn|Antler|Beak)"
                      r"|(?<![A-Za-z])(?:head|ear|jaw|eye|nose|snout|muzzle|horn|antler|beak)")
 cible, maxi = BUDGETS.get(CAT, BUDGETS["creature"])
+if "--triangles" in argv:  # réglage du Studio (« polygones visés ») : il passe avant le budget de la catégorie
+    cible = max(200, opt_val("--triangles", cible))
+    maxi = int(cible * 1.25)
+TAILLE_TEXTURE = opt_val("--texture", TEXTURES.get(CAT, 1024))
 t0 = time.time()
 
 
@@ -486,7 +492,7 @@ if haute and "--sans-cuisson" not in OPT:
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = 1
-    taille = TEXTURES.get(CAT, 1024)
+    taille = TAILLE_TEXTURE
     img = bpy.data.images.new("normales", taille, taille, alpha=False, float_buffer=False)
     img.colorspace_settings.name = "Non-Color"
     img.generated_color = (0.5, 0.5, 1.0, 1.0)  # normale « à plat » là où rien n'est cuit
@@ -552,7 +558,7 @@ if haute:
         bpy.data.objects.remove(h, do_unlink=True)
 
 # ---- 4-6. textures : délighting et harmonisation (couleur seulement), taille (toutes)
-taille = TEXTURES.get(CAT, 1024)
+taille = TAILLE_TEXTURE
 etage = opt_val("--etage", 0)
 force = opt_val("--force", 0.25)
 usages = usages_images()

@@ -7,8 +7,26 @@ Ligne de commande (pour jonathan et les sessions Claude ; démarre le serveur en
 n'utilise que la bibliothèque standard de Python, donc n'importe quel python fait l'affaire) :
 
   atelier.py sante | materiel
+  atelier.py actions                                         (chaque action du site, avec sa route d'API et sa commande)
+  atelier.py options                                         (les listes de choix : catégories, natures, étapes, fiche…)
+  atelier.py appel METHODE /chemin [--json "{…}"]            (n'importe quelle route de l'API, telle quelle)
+  atelier.py etapes SUJET [--projet p] [--suivante]          (étape par étape : où en est un sujet complet et quelle
+      est l'étape suivante ; --suivante la lance. Pour commencer : demande tout-en-un … --etapes prompt,image)
+  atelier.py dossiers-jeu [--ajouter DOSSIER] [--retirer DOSSIER] [--remettre] [--miniatures DOSSIER]
+  atelier.py modele-jeu <cle>                      fiche d'un modèle du jeu (triangles, textures, os, origine)
+      (les dossiers du jeu dont la Galerie montre les modèles 3D, .glb et .gltf, là où ils sont : lecture seule,
+       rien n'est copié ; --miniatures : le dossier des vignettes déjà faites, retrouvées par le nom du modèle ;
+       ensuite : atelier.py galerie --type jeu)
+  atelier.py trouvailles [--regler cle.actif=oui,cle.parametre=valeur] [--remettre cle]
+      (solutions utiles à la génération : chacune s'allume, s'éteint et se règle ; --remettre : comme au départ)
+  atelier.py glb modele.glb [--maillage-seul] [--sans-socle] [--hauteur 1.7] [--sortie autre.glb]
+      (sans option : les mesures ; --maillage-seul retire squelette, animations et poids, pour refaire le squelette
+       ailleurs à la vraie taille ; --sans-socle retire un socle plat sous les pieds ; l'original n'est jamais modifié)
+  atelier.py garder <groupe> <id>                            (comparaison : garder ce résultat, les autres sont rejetés)
   atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
-  atelier.py projets | atelier.py projet-nouveau "Mon projet"
+  atelier.py projets [--archives] | atelier.py projet-nouveau "Mon projet"
+  atelier.py projet-archiver <id> [--remettre]     retire un projet des listes sans rien supprimer (ou l'y remet)
+  atelier.py projet-prive <id> [--non]             projet privé : jamais nommé ni montré hors de sa propre vue
   atelier.py modeles [--type modele3d]
   atelier.py demande <type> --description "..." [--projet ID] [--modele ID] [--comparer a,b] [--param cle=valeur]…
                            [--origine Claude] [--attendre]
@@ -16,6 +34,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
       squelette : --glb modele.glb --squelette quadrupede [--lacet 90] [--retourner] (sens du modèle en degrés, et
                   demi-tour si l'animal marchait à reculons)
       tout-en-un : --nature animal --mouvement quadrupede --taille moyen --element feu --etage 4
+                   [--modele-image qwen_normal] [--modele-3d triposg] [--etapes prompt,image,3d] (moteurs et étapes)
+                   [--triangles 40000] [--texture 2048] (finition : polygones visés et côté des textures en pixels ;
+                   sans eux, le budget de la catégorie ; pour un modele3d : les mêmes options)
                    [--forcer-3d] (la 3D part même si l'image de référence est refusée par le contrôle)
                    [--dos auto|toujours|jamais] (dos du modèle 3D : repeint s'il jure avec l'avant, toujours, jamais)
                    --reprendre SUJET --etapes 3d --dos-seul --dos toujours|jamais [--sans-suite] (repeindre le dos,
@@ -27,6 +48,9 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   Règle : on envoie le sujet, --categorie (creature, humain, volant, nageur, rampant, decor, objet, portrait, concept,
   icone…) et les critères (--nature, --element, --alignement, --taille, --details "yeux ambre, museau noir") ;
   l'Atelier assemble le prompt avec ses blocs. --prompt-brut est refusé, sauf avec --brut (noté dans l'historique).
+  Fiche du sujet (surtout pour un humain), une section du prompt par option : --age 24 --carrure "athletic"
+  --visage "…" --cheveux "…" --tenue "…" --matieres "…" --couleurs "…" --signes "…". --apercu rend aussi « avis » :
+  ce qui manque ou gêne (fiche incomplète, arme ou cape, planche à plusieurs vues, prompt trop long).
   atelier.py file [--projet ID] [--limite N | --tout]         (en cours, en attente, puis les 40 dernières terminées)
   atelier.py etat <id> [--attendre]
   atelier.py journal <id> [--suivre]                         (tout ce que la demande a fait : programmes, erreurs)
@@ -252,7 +276,9 @@ def _code(resultats):
     return 0 if all(t.get("etat") == "fini" for t in resultats) else 1
 
 
-CRITERES = ("nature", "mouvement", "taille", "element", "alignement", "etage", "description", "details", "comparer_jeu")
+CRITERES = ("nature", "mouvement", "taille", "element", "alignement", "etage", "description", "details", "comparer_jeu",
+            # la fiche du sujet (travaux/tout_en_un.py, FICHE) : une section du prompt par option
+            "age", "carrure", "visage", "cheveux", "tenue", "matieres", "couleurs", "signes")
 
 
 def _lire_json(chemin):
@@ -271,7 +297,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("dossiers-jeu", "modele-jeu", "projet-archiver", "projet-prive", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -302,10 +328,91 @@ def cli(argv):
     q_projet = "?" + urlencode({"projet": projet}) if projet else ""
     if cmd in ("sante", "demarrer"):  # « demarrer » : lance l'Atelier en arrière-plan s'il ne tourne pas (fait ci-dessus)
         return sortir(appel("GET", "/api/sante"), lisible)
+    if cmd in ("actions", "options"):  # le catalogue des actions, les listes de choix
+        return sortir(appel("GET", "/api/" + cmd), lisible)
+    if cmd == "etapes":  # étape par étape : l'état du sujet ; --suivante lance la prochaine étape
+        sujet = _un(pos, "le nom du sujet")
+        etat = appel("GET", "/api/tout_en_un/etapes?" + urlencode(
+            {"sujet": sujet, "projet": o["projet"] if isinstance(o.get("projet"), str) else ""}))
+        if o.get("image"):  # reprendre un essai d'image (même refusé par le contrôle) comme image de référence
+            etat = appel("POST", "/api/tout_en_un/image", {"sujet": sujet, "essai": o["image"],
+                                                           "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
+        if isinstance(o.get("taille"), str):  # changer la taille d'un sujet commencé (hauteur et squelette suivent)
+            etat = appel("POST", "/api/tout_en_un/taille", {"sujet": sujet, "taille": o["taille"],
+                                                            "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
+        if not o.get("suivante"):
+            return sortir(etat, lisible)
+        if not etat.get("suivante"):
+            raise Erreur(f"{sujet} : toutes les étapes sont faites", 1)
+        return sortir(dict(appel("POST", "/api/demandes", etat["demande"]), etape=etat["suivante"]), lisible)
+    if cmd == "dossiers-jeu":
+        if o.get("remettre"):
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"dossiers": None}), lisible)
+        if isinstance(o.get("ajouter"), str) or isinstance(o.get("retirer"), str):
+            liste = [d["chemin"] for d in appel("GET", "/api/galerie/dossiers")["dossiers"]]
+            if isinstance(o.get("retirer"), str):
+                voulu = os.path.normcase(os.path.abspath(o["retirer"]))
+                liste = [d for d in liste if os.path.normcase(os.path.abspath(d)) != voulu]
+            if isinstance(o.get("ajouter"), str):
+                liste.append(os.path.abspath(o["ajouter"]))
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"dossiers": liste}), lisible)
+        if "miniatures" in o:  # --miniatures DOSSIER (plusieurs : séparés par « ; ») ; --miniatures seul : plus aucun
+            voulu = [os.path.abspath(x) for x in str(o["miniatures"]).split(";") if x.strip()] if isinstance(o["miniatures"], str) else []
+            return sortir(appel("PUT", "/api/galerie/dossiers", {"miniatures": voulu}), lisible)
+        return sortir(appel("GET", "/api/galerie/dossiers"), lisible)
+    if cmd == "trouvailles":  # --regler cle.actif=oui|non, --regler cle.parametre=valeur (répétable par des virgules)
+        if o.get("regler"):
+            voulu = {}
+            for morceau in str(o["regler"]).split(","):
+                chemin, _, v = morceau.partition("=")
+                cle, _, champ = chemin.strip().partition(".")
+                if not cle or not champ or not _:
+                    raise Erreur("trouvailles --regler : cle.actif=oui ou cle.parametre=valeur", 2)
+                if champ == "actif":
+                    voulu.setdefault(cle, {})["actif"] = v.strip()
+                else:
+                    voulu.setdefault(cle, {}).setdefault("parametres", {})[champ] = v.strip()
+            return sortir(appel("PUT", "/api/trouvailles", voulu), lisible)
+        if o.get("remettre"):
+            return sortir(appel("PUT", "/api/trouvailles", {str(o["remettre"]): None}), lisible)
+        return sortir(appel("GET", "/api/trouvailles"), lisible)
+    if cmd == "glb":  # mesures seules, ou --maillage-seul, --sans-socle, --hauteur 1.7 [--sortie fichier.glb]
+        fichier = os.path.abspath(_un(pos, "le fichier .glb"))
+        return sortir(appel("POST", "/api/outils/glb", {
+            "glb": fichier, "sortie": os.path.abspath(o["sortie"]) if isinstance(o.get("sortie"), str) else "",
+            "maillage_seul": bool(o.get("maillage_seul")), "sans_socle": bool(o.get("sans_socle")),
+            "hauteur_m": o.get("hauteur") if isinstance(o.get("hauteur"), str) else 0}, delai=300), lisible)
+    if cmd == "appel":  # n'importe quelle route : atelier.py appel POST /api/pause --json "{\"pause\": true}"
+        if len(pos) < 2 or pos[0].upper() not in ("GET", "POST", "PUT", "DELETE"):
+            raise Erreur("appel : il manque la méthode (GET, POST, PUT, DELETE) et le chemin (/api/…)", 2)
+        try:
+            corps = json.loads(o["json"]) if isinstance(o.get("json"), str) else None
+        except ValueError:
+            raise Erreur("appel : --json doit être du JSON", 2)
+        return sortir(appel(pos[0].upper(), pos[1], corps if corps is not None or pos[0].upper() == "GET" else {}), lisible)
+    if cmd == "garder":  # comparaison : garder ce résultat (validé au nom de jonathan s'il l'a écrit : --auteur jonathan)
+        if len(pos) < 2:
+            raise Erreur("garder : il manque le groupe de la comparaison et le numéro de la demande à garder", 2)
+        return sortir(appel("POST", f"/api/comparaisons/{pos[0]}/garder", {"id": pos[1], "auteur": o.get("auteur")}), lisible)
     if cmd == "materiel":
         return sortir(appel("GET", "/api/materiel"), lisible)
+    if cmd == "modele-jeu":
+        from urllib.parse import quote
+        if not pos:
+            sys.exit("usage : atelier.py modele-jeu <cle>   (clé « jeu:<rang>/<chemin> », voir : atelier.py galerie --type jeu)")
+        return sortir(appel("GET", "/api/galerie/modele_jeu?cle=" + quote(pos[0])), lisible)
     if cmd == "projets":
-        return sortir(appel("GET", "/api/projets"), lisible)
+        return sortir(appel("GET", "/api/projets" + ("?archives=1" if o.get("archives") else "")), lisible)
+    if cmd == "projet-prive":
+        pos = pos + [v for v in (o.get("non"),) if isinstance(v, str)]
+        if not pos:
+            sys.exit("usage : atelier.py projet-prive <id> [--non]   (privé : jamais nommé hors de sa propre vue)")
+        return sortir(appel("POST", f"/api/projets/{pos[0]}/prive", {"prive": not o.get("non")}), lisible)
+    if cmd == "projet-archiver":
+        pos = pos + [v for v in (o.get("remettre"),) if isinstance(v, str)]
+        if not pos:
+            sys.exit("usage : atelier.py projet-archiver <id> [--remettre]   (identifiants : atelier.py projets --archives)")
+        return sortir(appel("POST", f"/api/projets/{pos[0]}/archiver", {"remettre": bool(o.get("remettre"))}), lisible)
     if cmd == "projet-nouveau":
         return sortir(appel("POST", "/api/projets", {"nom": " ".join(pos), "description": o.get("description", "")}), lisible)
     if cmd == "modeles":
@@ -322,6 +429,16 @@ def cli(argv):
                 d["params"] = params
             if o.get("reprendre"):
                 d.update(reprendre=o["reprendre"], etapes=[e for e in str(o.get("etapes", "")).split(",") if e])
+            # Moteurs et étapes d'un sujet neuf (ce que le Studio règle) : ils vont dans plan_modifie.
+            pm = {k: o[k] for k in ("modele_image", "modele_3d", "modele_squelette", "modele_son", "modele_icone")
+                  if o.get(k)}  # avec --reprendre aussi : le moteur se choisit à chaque étape
+            if o.get("etapes") and not o.get("reprendre"):
+                pm["etapes"] = [e for e in str(o["etapes"]).split(",") if e]
+            if pm:
+                d["plan_modifie"] = pm
+            for k in ("triangles", "texture"):  # polygones visés et taille de texture de la finition
+                if k in o:
+                    d[k] = o[k]
             if o.get("forcer_3d"):  # la 3D part même sur une image de référence refusée par le contrôle
                 d["forcer_3d"] = True
             if o.get("dos"):  # dos du modèle 3D : auto (repeint s'il jure avec l'avant), toujours, jamais
@@ -334,7 +451,7 @@ def cli(argv):
                 d["suite"] = True
         else:
             for k in ("description", "duree", "format", "nombre", "image", "glb", "squelette", "prompt_brut", "graine",
-                      "categorie", "dos", "lacet"):
+                      "categorie", "dos", "lacet", "triangles", "texture"):
                 if k in o:
                     params[k] = o[k]
             if o.get("retourner"):  # squelette : demi-tour (l'animal marchait à reculons)
@@ -345,6 +462,8 @@ def cli(argv):
                 d["criteres"] = dict(crit, description=o.get("description", ""))
             if o.get("brut"):
                 d["brut"] = True  # prompt brut voulu : noté dans l'historique
+        if o.get("forcer_prompt"):  # passer outre un refus des trouvailles (planche, arme ou cape d'un humain)
+            d["forcer_prompt"] = True
         if o.get("comparer"):
             d["comparer"] = str(o["comparer"]).split(",")
         if o.get("apercu"):  # rien n'est lancé : on montre le prompt final assemblé par l'Atelier
@@ -441,6 +560,8 @@ def cli(argv):
     if cmd == "prompts":
         if o.get("mettre"):
             return sortir(appel("PUT", "/api/prompts" + q_projet, _lire_json(o["mettre"])), lisible)
+        if o.get("retard"):  # ce qui sépare les prompts du projet de l'exemple livré avec l'Atelier
+            return sortir(appel("GET", "/api/prompts/retard" + q_projet), lisible)
         return sortir(appel("GET", "/api/prompts" + q_projet), lisible)
     if cmd == "reglages":
         voulu = {k: o[k] for k in ("controle", "prompts") if k in o}
@@ -501,7 +622,7 @@ def convertir_file_nuit(lot, tout=False):
         cat = s.get("categorie")
         # Les sujets de la file de nuit portent leur prompt complet, écrit et validé à l'époque : prompt brut voulu.
         if cat == "texture":
-            out.append({"type": "sol", "origine": "nuit", "titre": s["id"], "modele": "zimage", "brut": True,
+            out.append({"type": "sol", "origine": "nuit", "titre": s["id"], "modele": "qwen_precis", "brut": True,
                         "params": {"description": s.get("description", s["id"]), "prompt_brut": s.get("prompt", ""),
                                    "graine": 7}})
         elif cat in ("concept", "portrait"):
@@ -534,7 +655,8 @@ def creer_application(avec_interface=True):
     from noyau.config import C
 
     app = FastAPI(title="Atelier IA")
-    web.monter(app, accueil=None if avec_interface else "/tableau")
+    # « / » mène à l'accueil de la nouvelle interface ; l'ancienne (Gradio, avec ses onglets) reste entière sous /ancien.
+    web.monter(app, accueil="/accueil", ancienne=avec_interface)
     if avec_interface:
         import gradio as gr
         from web import interface
@@ -544,7 +666,7 @@ def creer_application(avec_interface=True):
             return ("L'Atelier se ferme : les travaux en cours sont rendus à la file (ils reprendront au prochain "
                     "démarrage) et la carte graphique est libérée. Tu peux fermer cet onglet.")
         page = interface.construire(quitter_depuis_la_page)
-        app = gr.mount_gradio_app(app, page.queue(), path="/", allowed_paths=[C["nuit"], C["projets"], C["mes_images"]],
+        app = gr.mount_gradio_app(app, page.queue(), path="/ancien", allowed_paths=[C["nuit"], C["projets"], C["mes_images"]],
                                   favicon_path=os.path.join(C["statique"], "favicon.ico"))
     return app
 
@@ -647,7 +769,7 @@ def serveur(navigateur=False, avec_interface=True):
     file.definir_quitter(quitter)
     file.demarrer()
     if navigateur:
-        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/")).start()
+        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/accueil")).start()
     threading.Thread(target=veille, daemon=True).start()
     try:
         uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[prise])

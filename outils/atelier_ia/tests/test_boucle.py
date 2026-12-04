@@ -12,6 +12,8 @@ import os
 import pytest
 from PIL import Image, ImageDraw
 
+from conftest import Refus
+
 from noyau import controle
 from travaux import boucle
 
@@ -636,19 +638,159 @@ def test_une_ombre_ne_refuse_plus_une_image_et_la_peinture_ne_refuse_plus_une_fo
 
 def test_premier_jet_des_series(atelier_neuf):
     """jonathan, 02/12 : « il faut rapidement un premier jet de modèles ». Une demande d'un lot (série) fait par défaut
-    un premier jet : image puis UNE 3D, un seul essai de chaque, le contrôle note sans rien bloquer, et rien d'autre
-    (squelette, finition, sons… se font plus tard sur le sujet). « premier_jet »: false rend la chaîne complète."""
+    un premier jet : image puis UNE 3D (un seul moteur), et rien d'autre (squelette, finition, sons… se font plus tard
+    sur le sujet). L'image garde ses 3 essais et une image refusée ne part pas en 3D (jonathan, 02/12 : une image
+    refusée est refaite avec une image neuve, jamais passée à la 3D). « premier_jet »: false rend la chaîne complète."""
     s = atelier_neuf(simulation_vision_locale=True).demarrer()
     s.appel("PUT", "/api/reglages", {"controle": "local", "auteur": "jonathan"})
     t = s.demander("tout_en_un", origine="lot",
                    criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse, forme simulée ratée"))
     assert t["etat"] == "fini", t.get("message")
     sj = sujet_de(t)
+    assert set(sj["etapes"]) == {"prompt", "image"}, list(sj["etapes"])
+    assert len(sj["etapes"]["image"]["essais"]) == 3 and sj["etapes"]["image"].get("refusee"), "3 images, refusée"
+    assert sj["attente"]["briques"] == ["3d"], "la 3D attend une image acceptée"
+    # Une image acceptée : une seule 3D, faite, sans rien d'autre.
+    t = s.demander("tout_en_un", origine="lot", criteres=dict(NAIN, description="un martinet noir, forme simulée ratée"))
+    assert t["etat"] == "fini", t.get("message")
+    sj = sujet_de(t)
     assert set(sj["etapes"]) == {"prompt", "image", "3d"}, list(sj["etapes"])
-    assert len(sj["etapes"]["image"]["essais"]) == 1 and sj["etapes"]["image"].get("refusee"), "noté, une seule image"
+    assert len(sj["etapes"]["image"]["essais"]) == 1 and not sj["etapes"]["image"].get("refusee")
     assert os.path.isfile(sj["etapes"]["3d"]["glb"]) and len(sj["etapes"]["3d"]["essais"]) == 1, "une seule 3D, faite"
     # La même demande avec premier_jet: false : la chaîne complète, la boucle refait l'image et retient la 3D.
     t = s.demander("tout_en_un", origine="lot", premier_jet=False, plan={"etapes": ["prompt", "image", "3d", "carte"]},
                    criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse"))
     sj = sujet_de(t)
     assert len(sj["etapes"]["image"]["essais"]) == 3 and "3d" not in sj["etapes"]
+
+
+def test_jonathan_reprend_une_image_refusee_par_le_controle(atelier_neuf):
+    """jonathan, 04/12 : « il faudrait que je puisse voir les images échouées au contrôle : si elle était bonne, je
+    reprends celle-là ». Chaque essai reste visible avec la raison de son refus ; celui qu'on choisit devient l'image
+    du sujet, et la 3D part de lui sans « quand même »."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un nain têtu, cadre simulé tenace"))
+    s = sujet_de(t)
+    ident = s["ident"]
+    etat = a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")
+    essais = etat["essais_image"]
+    assert [e["essai"] for e in essais] == [1, 2, 3] and not any(e["ok"] for e in essais)
+    assert all("cadre ou décor" in e["raison"] for e in essais), "la raison du refus est donnée pour chaque essai"
+    assert [e["gardee"] for e in essais] == [True, False, False]
+    for e in essais:
+        assert a.appel("GET", e["image"], brut=True)[:4] == b"\x89PNG", "chaque essai refusé se regarde"
+    # Seul jonathan choisit (la page, ou un script qui transmet son oui) ; un essai inconnu est refusé.
+    with pytest.raises(Refus) as x:
+        a.appel("POST", "/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 3})
+    assert "seul jonathan" in x.value.detail
+    with pytest.raises(Refus) as x:
+        a.clic("/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 7})
+    assert "n'existe pas" in x.value.detail
+    apres = a.clic("/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 3})
+    assert [e["gardee"] for e in apres["essais_image"]] == [False, False, True] and apres["suivante"] == "3d"
+    assert next(e for e in apres["etapes"] if e["etape"] == "image")["raison"] == "", "l'image n'est plus dite refusée"
+    img = sujet_de(t)["etapes"]["image"]
+    assert img["garde"] == 3 and "refusee" not in img and img["refus_du_controle"].startswith("image de référence refusée")
+    assert img["choisie"]["par"] == "jonathan" and img["choisie"]["acceptee_par_le_controle"] is False
+    assert octets(img["reference"]) == octets(img["essais"][2]["fichier"]) != octets(img["essais"][0]["fichier"])
+    assert "attente" not in sujet_de(t)
+    # La suite part de cette image, comme d'une image acceptée.
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False)
+    assert t2["etat"] == "fini" and os.path.isfile(sujet_de(t2)["etapes"]["3d"]["glb"]), t2.get("message")
+    code, cli, err = a.cli("etapes", ident, "--image", "1", "--projet", "pacte_de_cendre")
+    assert code != 0 and "seul jonathan" in (err + str(cli)), "la commande ne choisit pas à la place de jonathan"
+
+
+def test_le_temps_restant_compte_les_essais_refuses_et_dit_quand_il_est_depasse(monkeypatch):
+    """jonathan, 04/12 : la file disait « encore 81 s » depuis plus de dix minutes pendant le troisième essai d'une
+    image. Chaque essai refait allonge la durée prévue du temps de l'essai refusé ; au-delà, le travail est dit
+    « dépassé » (les pages n'affichent alors plus de chiffre) et le temps écoulé est toujours donné."""
+    from noyau import file
+    monkeypatch.setattr(file, "_signaler", lambda: None)
+    monkeypatch.setattr(file, "sauver", lambda: None)
+    monkeypatch.setattr(file.journal, "ecrire", lambda *a, **k: None)
+    monkeypatch.setattr(file.outils, "point_de_controle", lambda: None)
+    monkeypatch.setattr(file, "durees", lambda: {})
+    horloge = [1000.0]
+    monkeypatch.setattr(file.time, "time", lambda: horloge[0])
+    t = {"id": "essai001", "type": "tout_en_un", "modele": None, "params": {"estimation_s": 540}, "debut": 1000.0}
+    reste, ecoule, depasse = file.avancement(t)
+    assert (round(reste), round(ecoule), depasse) == (540, 0, False)
+    file.progresser(t, "2/8 · Image de référence : essai 1 sur 3", 0.125)
+    horloge[0] += 200
+    file.progresser(t, "2/8 · Image de référence : essai 2 sur 3 (essai 1 refusé : pose repliée)", 0.125)
+    assert t["rallonge_s"] == 200 and t["essais_refuses"] == 1
+    file.progresser(t, "2/8 · Image de référence : essai 2 sur 3 (essai 1 refusé : pose repliée)", 0.125)
+    assert t["rallonge_s"] == 200, "la même annonce ne compte pas deux fois"
+    horloge[0] += 250
+    file.progresser(t, "2/8 · Image de référence : essai 3 sur 3 (essai 2 refusé : deux sujets)", 0.125)
+    assert t["rallonge_s"] == 450 and t["essais_refuses"] == 2
+    reste, ecoule, depasse = file.avancement(t)
+    assert (round(reste), round(ecoule), depasse) == (540, 450, False), "les deux essais refaits ne mangent pas la suite"
+    file.progresser(t, "3/8 · Modèle 3D texturé : essai 1 sur 2 (SPAR3D)", 0.25)
+    assert t["rallonge_s"] == 450, "le premier essai d'une autre étape n'allonge rien"
+    horloge[0] += 2000
+    reste, ecoule, depasse = file.avancement(t)
+    assert depasse and round(ecoule) == 2450 and reste > 0
+
+
+def test_la_taille_d_un_sujet_commence_se_change_et_le_squelette_suit(atelier_neuf):
+    """04/12 : la rainette de jonathan, restée en « moyen », allait recevoir le squelette du loup et une hauteur
+    de 1 m. La taille se change sur un sujet commencé : la hauteur et le squelette suivent, et le squelette reste
+    un quadrupède (choix ferme de jonathan pour la rainette)."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image", "3d", "squelette"]},
+                   criteres=dict(NAIN, description="une rainette verte en plein saut"))
+    assert t["etat"] == "fini", t.get("message")
+    ident = sujet_de(t)["ident"]
+    avant = a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")
+    assert (avant["taille"], avant["squelette"], avant["hauteur"]) == ("moyen", "wolf", 1.0)
+    with pytest.raises(Refus) as x:
+        a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "minuscule"})
+    assert "taille inconnue" in x.value.detail
+    apres = a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "petit"})
+    assert (apres["taille"], apres["squelette"], apres["hauteur"]) == ("petit", "fox", 0.4)
+    plan = sujet_de(t)["plan"]
+    assert plan["criteres"]["taille"] == "petit" and plan["hauteur"] == 0.4 and plan["squelette"] == "fox"
+    assert plan["criteres"]["mouvement"] == "quadrupede", "la famille du squelette ne change pas"
+    sq = next(e for e in apres["etapes"] if e["etape"] == "squelette")
+    assert sq["etat"] == "à refaire" and "changement de taille" in sq["raison"], "le squelette du loup est à refaire"
+    # La même taille une seconde fois ne marque rien de plus ; la commande fait la même chose que le bouton.
+    encore = a.appel("POST", "/api/tout_en_un/taille", {"projet": "pacte_de_cendre", "sujet": ident, "taille": "petit"})
+    assert encore["squelette"] == "fox"
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["squelette"], suite=False)
+    assert t2["etat"] == "fini", t2.get("message")
+    fait = next(e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]
+                if e["etape"] == "squelette")
+    assert fait["etat"] == "faite"
+
+
+def test_le_moteur_se_choisit_a_chaque_etape_et_z_image_fait_aussi_les_sujets(atelier_neuf):
+    """jonathan, 04/12 : « on doit pouvoir changer de modèle à toutes les étapes et il faut qu'on puisse générer même
+    sur Z-Image ». Chaque étape dit son moteur ; une reprise le change ; un moteur inconnu ou d'un autre genre est
+    refusé avant la file."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image"]}, plan_modifie={"modele_image": "zimage"},
+                   criteres=dict(NAIN, description="un loup gris des cendres"))
+    assert t["etat"] == "fini", t.get("message")
+    ident = sujet_de(t)["ident"]
+    assert sujet_de(t)["plan"]["modele_image"] == "zimage", "Z-Image n'est plus réservé aux icônes"
+    etapes = {e["etape"]: e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]}
+    assert etapes["image"]["moteur"] == "zimage" and etapes["image"]["genre"] == "image"
+    assert etapes["3d"]["genre"] == "modele3d" and etapes["3d"]["moteur"], "l'étape 3D dit son moteur"
+    assert {e for e, x in etapes.items() if x.get("genre")} == {"image", "3d", "squelette", "sons", "icone"}
+    assert "genre" not in etapes["finition"] and "genre" not in etapes["carte"]
+    for mauvais, mot in (("inconnu_xyz", ""), ("zimage", "sert aux travaux")):
+        with pytest.raises(Refus) as x:
+            a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False,
+                       plan_modifie={"modele_3d": mauvais})
+        assert mot in x.value.detail
+    autre = next(k for k, m in a.appel("GET", "/api/modeles?type=modele3d").items()
+                 if m["etat"] == "utilisable" and k != etapes["3d"]["moteur"])
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False, plan_modifie={"modele_3d": autre})
+    assert t2["etat"] == "fini", t2.get("message")
+    apres = {e["etape"]: e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]}
+    assert apres["3d"]["moteur"] == autre and apres["3d"]["etat"] == "faite"

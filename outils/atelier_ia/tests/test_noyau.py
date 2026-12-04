@@ -170,6 +170,16 @@ def test_les_blocs_du_projet_n_ajoutent_rien_au_sujet(tmp_path):
         "un bloc ne nomme pas la queue : la rainette en recevait une"
     for cle, texte in projets.prompts(p).items():  # guides des modèles : moins de 200 mots, description comprise
         assert not isinstance(texte, str) or cle.startswith("_") or len(texte.split()) <= 140, f"{cle} : modèle trop long"
+    # La même limite sur le prompt ASSEMBLÉ, description courte comprise (essai du PC du 04/12 : « eveil » ajoute
+    # son début au modèle du mouvement et passait à 148 mots ; un être de matière qui nage à 142).
+    for nature in ("animal", "humain", "elementaire", "plante", "objet"):
+        for mouvement in ("quadrupede", "bipede", "volant", "nageur", "rampant", "immobile"):
+            for categorie in (None, "eveil", "legendaire"):
+                if nature == "humain" and categorie == "eveil":
+                    continue  # l'éveil est une évolution de créature
+                c = {"description": "une bête", "nature": nature, "mouvement": mouvement}
+                mots = len(assembler(p, c, categorie).split())
+                assert mots <= 140, f"{nature} {mouvement} {categorie or ''} : prompt de {mots} mots"
     # Les mots qui donnaient un sol ou un fond (flaques, braises, feuilles, poussière) ne sont plus dans les éléments.
     bruts = projets.prompts_bruts(p)
     for element, texte in bruts["elements"].items():

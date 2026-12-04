@@ -1,5 +1,5 @@
 """Partie web de l'Atelier : monte l'API JSON, les pages (Galerie, Tout-en-un, comparaison, tableau de bord) et
-les dossiers servis sur l'application FastAPI, avant l'interface Gradio (montée sur « / »).
+les dossiers servis sur l'application FastAPI, avant l'ancienne interface Gradio (montée sur « /ancien »).
 
 Sécurité (l'Atelier n'écoute que sur ce PC, mais un site web ouvert dans le navigateur peut essayer de lui parler) :
 - une requête dont l'en-tête Host n'est pas l'adresse de l'Atelier est refusée (attaque par « DNS rebinding ») ;
@@ -80,9 +80,9 @@ class Garde:
         return await self.app(scope, receive, send)
 
 
-def monter(app, accueil=None):
-    """Monte tout sur `app`. `accueil` : adresse vers laquelle « / » renvoie quand l'interface Gradio n'est pas
-    montée (tests, serveur sans interface)."""
+def monter(app, accueil=None, ancienne=True):
+    """Monte tout sur `app`. `accueil` : adresse vers laquelle « / » renvoie (l'accueil de l'interface).
+    `ancienne` faux : l'ancienne interface n'est pas montée (tests, --sans-interface), /ancien l'explique."""
     from . import api, pages, tableau
     for cle in ("nuit", "jeu_galerie", "projets"):
         os.makedirs(C[cle], exist_ok=True)
@@ -109,4 +109,9 @@ def monter(app, accueil=None):
         @app.get("/", include_in_schema=False)
         def _accueil():
             return RedirectResponse(accueil)
+
+    if not ancienne:
+        @app.get("/ancien", include_in_schema=False)
+        def _ancien():  # serveur lancé sans l'ancienne interface (--sans-interface) : on le dit, au lieu d'une erreur
+            return RedirectResponse("/aide#ancienne")
     return api.ACTIVITE

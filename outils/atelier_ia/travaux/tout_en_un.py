@@ -9,6 +9,7 @@
 import os
 import re
 import shutil
+import time
 
 from noyau import file, projets, registre, vision
 from noyau.config import C
@@ -106,8 +107,12 @@ def choisir(criteres):
     sq, raison = _squelette(nature, mouvement, taille)
     etapes = ["prompt", "image", "3d"] + (["squelette"] if sq else []) + ["finition", "sons", "icone", "carte"]
     categorie = "decor" if nature in ("objet", "plante") else "creature"
+    # La fiche du sujet (visage, cheveux, tenue…), les détails des parties et l'alignement suivent le plan : sans
+    # eux, un Tout-en-un perdait tout ce que la demande précisait en dehors de la description.
+    plus = {k: str(criteres[k]).strip() for k in FICHE_CLES + ("details", "alignement")
+            if str(criteres.get(k) or "").strip()}
     return {"criteres": {"nature": nature, "mouvement": mouvement, "taille": taille, "element": element,
-                         "etage": criteres.get("etage", ""), "description": desc},
+                         "etage": criteres.get("etage", ""), "description": desc, **plus},
             "etapes": etapes, "squelette": sq, "raison_squelette": raison, "animations": bool(sq),
             "sons": _sons(nature, mouvement, element, desc, taille), "categorie": categorie,
             "hauteur": TAILLES.get(taille, ("", 1.0))[1],
@@ -139,7 +144,65 @@ def categorie_prompt(c):
         return "decor"
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
         return c["mouvement"]
+    # Amphibien (jonathan, 02/12 : une rainette recevait « queue, fourrure, griffes ou sabots » du modèle des animaux).
+    if c.get("nature") in ("animal", "", None):
+        description = (c.get("description") or "").lower()
+        # Amphibien à longue queue (salamandre, triton, axolotl) : corps et queue étirés, donc la pose « rampant »
+        # (peau nue aussi, sans fourrure), jamais la pose de la grenouille (règle des poses, 03/12).
+        if re.search(AMPHIBIENS_A_QUEUE, description):
+            return "rampant"
+        if re.search(AMPHIBIENS, description):
+            return "amphibien"
     return "creature"
+
+
+AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?)\b"
+AMPHIBIENS_A_QUEUE = r"\b(salamandres?|tritons?|axolotls?|salamanders?|newts?)\b"
+
+
+# Mots qui disent ce qu'est le sujet d'une « Image seule » ou d'un « Modèle 3D seul » quand personne n'a choisi de
+# catégorie (essai du PC du 04/12 : « une auberge de pierre » recevait la pose d'un quadrupède). Sans accents.
+MOTS_CATEGORIE = (
+    ("portrait", r"portraits?|bustes?"),
+    ("concept", r"villages?|villes?|paysages?|forets?|cavernes?|grottes?|salles?|panoramas?|interieurs?|scenes?|"
+                r"rues?|vallees?|landscapes?|sceneries|scenery|towns?|caves?"),
+    ("decor", r"auberges?|maisons?|tours?|murs?|ponts?|portes?|portails?|batiments?|temples?|ruines?|forges?|moulins?|"
+              r"puits|fontaines?|statues?|steles?|arbres?|rochers?|cabanes?|tentes?|escaliers?|colonnes?|piliers?|"
+              r"palissades?|autels?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
+              r"houses?|inns?|towers?|walls?|bridges?|gates?|buildings?|trees?|rocks?|pillars?"),
+    ("objet", r"epees?|armes?|boucliers?|coffres?|potions?|cles?|clefs?|lanternes?|tonneaux?|caisses?|livres?|anneaux?|"
+              r"casques?|haches?|arcs?|batons?|sacs?|gemmes?|cristaux|cristal|outils?|marteaux?|enclumes?|"
+              r"soufflets?|torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
+              r"swords?|shields?|chests?|barrels?|crates?|keys?|lanterns?|books?|rings?|helmets?|axes?"),
+    ("humain", r"hommes?|femmes?|guerriers?|guerrieres?|mages?|gardes?|soldats?|marchands?|marchandes?|heros|heroines?|"
+               r"filles?|garcons?|villageois|villageoises?|forgerons?|chevaliers?|pretres?|pretresses?|archers?|"
+               r"archeres?|voleurs?|voleuses?|sergents?|personnages?|humains?|humaines?|aubergistes?|paysans?|"
+               r"paysannes?|man|woman|warriors?|knights?|merchants?|soldiers?"),
+    ("volant", r"oiseaux?|aigles?|milans?|chouettes?|hiboux?|corbeaux?|chauves?-souris|herons?|martinets?|faucons?|"
+               r"birds?|eagles?|owls?|bats?"),
+    ("nageur", r"poissons?|anguilles?|requins?|carpes?|truites?|silures?|brochets?|fish|eels?|sharks?"),
+    ("rampant", r"serpents?|limaces?|lezards?|mille-pattes|chenilles?|viperes?|couleuvres?|snakes?|worms?|"
+                r"lizards?|" + AMPHIBIENS_A_QUEUE[3:-3]),
+    ("amphibien", AMPHIBIENS[3:-3]),
+    ("creature", r"loups?|ours|renards?|chiens?|chats?|cerfs?|sangliers?|loutres?|rats?|souris|betes?|monstres?|"
+                 r"creatures?|dragons?|lions?|tigres?|chevaux|cheval|vaches?|moutons?|chevres?|lapins?|blaireaux?|"
+                 r"belettes?|taupes?|animal|animaux|wolf|wolves|bears?|fox|foxes|dogs?|cats?|beasts?|monsters?"),
+)
+
+
+def deviner_categorie(description):
+    """La catégorie de prompt que dit la description, ou "" si aucun mot connu n'y est. Le premier mot reconnu
+    l'emporte : « un garde devant une auberge » est un humain, « une auberge gardée par un loup » un décor."""
+    import unicodedata
+    texte = unicodedata.normalize("NFD", str(description or "").lower())
+    texte = "".join(c for c in texte if unicodedata.category(c) != "Mn")
+    trouve = ""
+    debut = len(texte) + 1
+    for categorie, mots in MOTS_CATEGORIE:
+        m = re.search(rf"\b(?:{mots})\b", texte)
+        if m and m.start() < debut:
+            trouve, debut = categorie, m.start()
+    return trouve
 
 
 def prompt_de(plan, p, traduire=False):
@@ -185,10 +248,19 @@ def sans_negations(description):
     return ", ".join(gardes), retires
 
 
+NEGATIF_PAS_ACCROUPI = ("sitting pose", "crouching", "tucked legs")
+NEGATIF_AMPHIBIEN = ("jumping", "leaping", "mid-air", "legs hidden under the belly", "flattened on the ground")
+
+
 def negatif_de(p, c, cle="negatif_3d"):
     """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif."""
     from noyau.config import C
     negatif = projets.prompts(p).get(cle, "")
+    if c and categorie_prompt(c) == "amphibien":
+        # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose demandée est légèrement accroupie, donc le
+        # négatif commun ne doit plus l'interdire ; c'est le saut qu'on écarte.
+        mots = [m.strip() for m in negatif.split(",")]
+        negatif = ", ".join([m for m in mots if m and m not in NEGATIF_PAS_ACCROUPI] + list(NEGATIF_AMPHIBIEN))
     if C.get("prompt_negations") == "garder":
         return negatif
     return ", ".join(x for x in [negatif] + sans_negations((c or {}).get("description", ""))[1] if x)
@@ -213,6 +285,82 @@ def _modele_de(pr, c, cat, choisie=False):
     return modele.replace("{pose}", bloc(POSES.get(mouvement, "")) or bloc("pose_quadrupede"))
 
 
+# La FICHE d'un sujet (jonathan, 03/12 : des prompts complets et précis, sur le modèle de celui de Kael) : chaque
+# section est un critère à part, que le site, l'API et la ligne de commande acceptent. Dans le prompt, une section
+# s'écrit « face: … », « hair: … », « outfit: … » : le modèle d'image garde ainsi chaque détail à sa place.
+FICHE = (("age", "age"), ("carrure", "build"), ("visage", "face"), ("cheveux", "hair"), ("tenue", "outfit"),
+         ("matieres", "materials"), ("couleurs", "colors"), ("signes", "distinctive features"))
+FICHE_CLES = tuple(k for k, _ in FICHE)
+FICHE_NOMS = {"age": "Âge", "carrure": "Carrure", "visage": "Visage", "cheveux": "Cheveux", "tenue": "Tenue",
+              "matieres": "Matières", "couleurs": "Couleurs", "signes": "Signes distinctifs"}
+AGE_ADULTE = 18
+
+
+def age_de(c):
+    """L'âge donné dans la fiche, en années (None s'il n'y en a pas ou s'il n'est pas un nombre : « la trentaine »)."""
+    m = re.search(r"\d{1,3}", str((c or {}).get("age") or ""))
+    return int(m.group()) if m else None
+
+
+def fiche_de(c, negations=True):
+    """Les sections de la fiche prêtes pour le prompt : ["face: …", "hair: …"]. L'âge n'y est pas : il est dit avec
+    le bloc « adulte » (voir assembler). Les négations sont retirées comme dans la description."""
+    out = []
+    for cle, nom in FICHE:
+        v = str((c or {}).get(cle) or "").strip().rstrip(".")
+        if not v or cle == "age":
+            continue
+        if negations:
+            v = sans_negations(v)[0]
+        if v:
+            out.append(f"{nom}: {v}")
+    return out
+
+
+# Ce qu'un humain ne porte pas à la génération (règles de jonathan : arme sur un os, cape à part, jamais de planche).
+_ACCESSOIRES = re.compile(r"\b(épées?|epees?|sabres?|lances?|arcs?|haches?|dagues?|boucliers?|capes?|bâtons?|batons?"
+                          r"|swords?|spears?|bows?|axes?|daggers?|shields?|capes?|cloaks?|staffs?|weapons?)\b", re.I)
+_PLANCHE = re.compile(r"(planche|plusieurs vues|face,? (profil|côté|cote) et dos|turnaround|character sheet"
+                      r"|model sheet|multiple views|front,? side and back)", re.I)
+# Longueur au-delà de laquelle on prévient (réglage `prompt_mots_max`). Le sujet et la fiche sont écrits en premier :
+# si un moteur coupe la fin, il perd du style, pas le personnage. FLUX.1-schnell lit 256 jetons (environ 190 mots) ;
+# Qwen-Image lit plus long (sa réécriture officielle conseille moins de 200 mots pour la seule description).
+MOTS_MAX = 300
+
+
+def avis_prompt(c, categorie="", prompt=""):
+    """Ce qu'il faut savoir d'un prompt AVANT de le lancer (rien n'est bloqué) : fiche incomplète pour un humain,
+    arme ou cape dans la description, planche à plusieurs vues, âge d'enfant, prompt trop long. Rend une liste de
+    {niveau: "grave" | "conseil", texte}."""
+    c = c or {}
+    avis = []
+    humain = c.get("nature") == "humain" or categorie == "humain"
+    texte = " ".join(str(c.get(k) or "") for k in ("description", "details") + FICHE_CLES)
+    positif = " ".join(sans_negations(str(c.get(k) or ""))[0] for k in ("description", "details") + FICHE_CLES)
+    if _PLANCHE.search(texte):
+        avis.append({"niveau": "grave", "texte": "planche à plusieurs vues demandée : une image = UN seul personnage, "
+                                                 "vu une seule fois (la 3D prendrait chaque vue pour un corps)"})
+    if humain:
+        manque = [FICHE_NOMS[k] for k in ("visage", "cheveux", "tenue") if not str(c.get(k) or "").strip()]
+        if manque:
+            avis.append({"niveau": "conseil", "texte": "fiche incomplète : " + ", ".join(manque).lower()
+                         + " (sans eux, le modèle d'image invente)"})
+        m = _ACCESSOIRES.search(positif)
+        if m:
+            avis.append({"niveau": "grave", "texte": f"« {m.group(0)} » : un humain se génère sans arme, sans cape "
+                                                     "et sans bouclier (ils sont faits à part et accrochés en jeu)"})
+        age = age_de(c)
+        if age is not None and age < AGE_ADULTE:
+            avis.append({"niveau": "conseil", "texte": f"âge de {age} ans : les héros ont 20 à 30 ans et doivent "
+                                                       "paraître adultes"})
+    from noyau.config import C
+    mots, maxi = len((prompt or "").split()), int(C.get("prompt_mots_max") or MOTS_MAX)
+    if mots > maxi:
+        avis.append({"niveau": "conseil", "texte": f"prompt de {mots} mots : au-delà de {maxi}, la fin est mal "
+                                                   "lue (raccourcir la description ou la fiche)"})
+    return avis
+
+
 def assembler(p, c, categorie=None, traduire=False):
     """LE prompt assemblé (site, API, CLI, Claude) : description (+ précision anglaise), détails des parties, taille,
     élément, alignement, puis le modèle de la catégorie (pose, détails, style, fond et lumière, tous en blocs).
@@ -229,19 +377,33 @@ def assembler(p, c, categorie=None, traduire=False):
     taille = {"petit": "small", "moyen": "", "grand": "large", "gigantesque": "huge towering"}.get(c.get("taille"), "")
     # Les effets d'élément d'un être de pierre ou de bois ne parlent ni de fourrure ni de plumes.
     matiere = pr.get("elements_matiere") if c.get("nature") in NON_ANIMAL + ("objet",) else None
+    if c.get("nature") == "humain":  # un humain porte son élément sur sa tenue, jamais en fourrure ni en marques
+        matiere = pr.get("elements_humain") or matiere
     el = ((matiere if isinstance(matiere, dict) else {}).get(c.get("element", ""))
           or (pr.get("elements") or {}).get(c.get("element", ""))
           or ((ELEMENTS_EN.get(c.get("element", "")) or "") and
-              ELEMENTS_EN[c["element"]] + " elemental markings on the body only"))
+              ELEMENTS_EN[c["element"]] + (" colored accents on the outfit only" if c.get("nature") == "humain"
+                                          else " elemental markings on the body only")))
     ali = (pr.get("alignements") or {}).get(c.get("alignement", ""), "")
     parties = (c.get("details") or "").strip()  # détails des parties : « yeux ambre, museau noir, … »
     # Réglage « prompts » (P-108) : le sujet en anglais. `traduire` = on lance vraiment (appel permis) ; sinon aperçu :
     # seule une traduction déjà faite est reprise. Réglage éteint (défaut) : la description telle quelle.
     sujet = vision.sujet_anglais(desc, categorie or categorie_prompt(c), appeler=traduire)
-    corps = ", ".join(x for x in [sujet] + indices + [parties, taille, el, ali] if x)
+    fiche = fiche_de(c, C.get("prompt_negations") != "garder")
+    corps = ", ".join(x for x in [sujet] + indices + fiche + [parties, taille, el, ali] if x)
     modele = _modele_de(pr, c, categorie or categorie_prompt(c), choisie=bool(categorie))
     if "{base}" in modele:  # « eveil » : la forme éveillée garde la pose du mouvement du sujet
         modele = modele.replace("{base}", _modele_de(pr, c, categorie_prompt(c)))
+    # L'âge de la fiche remplace le bloc « adulte » du modèle (« adult in their twenties ») : « 24-year-old adult ».
+    # Un âge d'enfant retire le bloc (un enfant du hameau ne doit pas recevoir un corps d'adulte).
+    age, adulte = age_de(c), (pr.get("blocs") or {}).get("adulte", "") if isinstance(pr.get("blocs"), dict) else ""
+    if age is not None and (c.get("nature") == "humain" or categorie == "humain"):
+        dit = f"{age}-year-old adult" if age >= AGE_ADULTE else f"{age} years old"
+        if adulte and adulte in modele:
+            suite = adulte.split(",", 1)[1].strip() if "," in adulte and age >= AGE_ADULTE else ""
+            modele = modele.replace(adulte, ", ".join(x for x in (dit, suite) if x))
+        else:
+            corps += ", " + dit
     return corps + ", " + modele
 
 
@@ -359,11 +521,26 @@ def etapes_de_reprise(res, plan, q, modif):
     voulues = set(q.get("etapes") or [])
     if "prompt" in voulues and (modif.get("prompt") or "").strip():
         voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
+    # Les briques d'avant qui MANQUENT sont ajoutées (jonathan, 02/12 : « il faut surtout permettre de travailler le
+    # sujet même si on n'a fait que l'image et le modèle 3D, ou même juste l'image »). Un sujet du premier jet (image
+    # + 3D) lance sa finition seule ; un sujet qui n'a que l'image lance sa 3D d'abord. Rien de ce qui existe n'est
+    # refait : une image ou une 3D déjà là est reprise telle quelle. Une 3D ajoutée ainsi (absente ou rangée aux
+    # archives) entraîne sa suite comme si on l'avait demandée : ses parties, son squelette et sa finition sont refaits.
+    faites = res.get("etapes", {})
+    a_3d = bool((faites.get("3d") or {}).get("glb")) and not (faites.get("3d") or {}).get("archivee")
+    a_image = bool((faites.get("image") or {}).get("reference"))
+    # Sauf sur une image refusée : elle ne part jamais seule en 3D (la reprise est refusée avec la raison, voir faire ;
+    # « Lancer la 3D quand même » nomme la brique « 3d »).
+    image_refusee = bool((faites.get("image") or {}).get("refusee"))
+    if voulues & {"parties", "squelette", "finition"} and not a_3d and not image_refusee:
+        voulues.add("3d")
     if q.get("suite", True):
         permises = set(modif["etapes"]) if isinstance(modif.get("etapes"), list) else \
             set(res.get("etapes", {})) | set(plan.get("etapes") or [])
         for e in list(voulues):
             voulues |= set(suite.get(e, [])) & permises
+    if "3d" in voulues and not a_image:
+        voulues |= {"prompt", "image"}
     forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
     if forme_refaite and "retourner" not in modif:
         plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
@@ -381,6 +558,160 @@ def etapes_de_reprise(res, plan, q, modif):
             and "finition" not in etapes:
         etapes = [e for e in ETAPES if e in etapes or e == "finition"]  # la finition repart du modèle sans os
     return etapes, retirer_squelette
+
+
+def etat_etapes(p, ident):
+    """Où en est un sujet, brique par brique (mode « étape par étape » du Studio, jonathan 04/12) : pour chaque
+    étape son état (« faite », « à faire », « à refaire », « facultative », « impossible »), la raison, sa durée
+    estimée ; `suivante` est la prochaine à lancer, avec la commande et la demande d'API qui la lancent."""
+    from web import galerie
+    d = os.path.join(p["resultats"], "tout_en_un", ident)
+    res = lire_json(os.path.join(d, "resultat.json"), None)
+    if not isinstance(res, dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+    plan, faites = res.get("plan") or {}, res.get("etapes") or {}
+    out = []
+    for e in ETAPES:
+        b = faites.get(e)
+        b = b if isinstance(b, dict) else ({} if not b else {"fait": True})
+        etat, raison = "à faire", ""
+        if b.get("saute"):
+            etat, raison = "impossible", str(b["saute"])
+        elif b.get("perime"):
+            etat, raison = "à refaire", str(b["perime"])
+        elif e == "3d" and b and (b.get("archivee") or not b.get("glb")):
+            etat, raison = "à faire", "modèle rangé ou pas encore fait"
+        elif b:
+            etat = "faite"
+            if e == "image" and b.get("refusee"):
+                raison = "image refusée par le contrôle : " + str(b["refusee"])
+        elif e == "squelette" and not plan.get("squelette"):
+            etat, raison = "impossible", str(plan.get("raison_squelette") or "pas de squelette pour ce sujet")
+        elif e == "parties":
+            etat, raison = "facultative", "découpe en parties : seulement si tu la demandes"
+        out.append({"etape": e, "nom": NOMS_ETAPES[e], "etat": etat, "raison": raison,
+                    **({"genre": MOTEURS_DU_PLAN[e][1],
+                        "moteur": plan.get(MOTEURS_DU_PLAN[e][0]) or registre.recommande(MOTEURS_DU_PLAN[e][1])}
+                       if e in MOTEURS_DU_PLAN else {}),
+                    "duree_s": max(1, estimer([e], len(plan.get("sons") or []) or 1) - 90)})
+    suivante = next((x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")), None)
+    reste = [x["etape"] for x in out if x["etat"] in ("à faire", "à refaire")]
+    ref = os.path.join(d, "reference.png")
+    glb = glb_final(faites) if faites else ""
+    r = {"sujet": ident, "projet": p["id"], "titre": (plan.get("criteres") or {}).get("description", ident),
+         "etapes": out, "suivante": suivante, "reste": reste, "cle": "3d:" + ident,
+         "image": galerie.url(ref) if os.path.exists(ref) else "",
+         "glb": galerie.url(glb) if glb and os.path.exists(glb) else "",
+         "page": f"/tout_en_un/{ident}?projet={p['id']}", "essais_image": essais_image(d, faites.get("image")),
+         "taille": (plan.get("criteres") or {}).get("taille", "moyen"), "hauteur": plan.get("hauteur", 1.0),
+         "squelette": plan.get("squelette") or ""}
+    if suivante:
+        r["demande"] = {"type": "tout_en_un", "projet": p["id"], "reprendre": ident, "etapes": [suivante],
+                        "suite": False}
+        r["commande"] = (f"python atelier.py demande tout-en-un --reprendre {ident} --etapes {suivante} "
+                         f"--projet {p['id']}")
+    return r
+
+
+def essais_image(d, brique):
+    """Tous les essais d'image de référence d'un sujet, gardés ou refusés par le contrôle (jonathan, 04/12 : « il
+    faudrait que je puisse voir les images échouées au contrôle : si elle était bonne, je reprends celle-là ») :
+    [{essai, image, ok, note, defauts, gardee}]. Un essai dont le fichier est là mais pas encore jugé (la boucle
+    tourne) est donné aussi, avec `en_cours`."""
+    from web import galerie
+    brique = brique if isinstance(brique, dict) else {}
+    connus = {int(e.get("essai") or 0): e for e in brique.get("essais") or [] if isinstance(e, dict)}
+    out = []
+    dossier = os.path.join(d, "essais_image")
+    numeros = sorted({n for n in connus if n} | {int(m.group(1)) for f in (os.listdir(dossier) if os.path.isdir(dossier) else [])
+                                                 for m in [re.fullmatch(r"essai_(\d+)\.png", f)] if m})
+    for n in numeros:
+        fichier = os.path.join(dossier, f"essai_{n}.png")
+        if not os.path.isfile(fichier):
+            continue
+        e = connus.get(n)
+        graves = [x for x in (e or {}).get("defauts") or [] if x not in ((e or {}).get("mineurs") or ())]
+        out.append({"essai": n, "image": galerie.url(fichier) + f"?v={int(os.path.getmtime(fichier))}",
+                    **({"ok": bool(e.get("ok")), "note": e.get("note"), "defauts": list(e.get("defauts") or []),
+                        "raison": "" if e.get("ok") else (" ; ".join(graves or e.get("defauts") or [])
+                                                          or (f"note {e.get('note')}/10" if e.get("note") is not None
+                                                              else "refusé par le contrôle")),
+                        "gardee": brique.get("garde") == n} if e else {"en_cours": True, "gardee": False})})
+    return out
+
+
+def choisir_image(p, ident, essai, auteur="jonathan"):
+    """jonathan reprend un essai d'image, même refusé par le contrôle : il devient l'image de référence du sujet.
+    Le refus du contrôle est gardé pour mémoire (`refus_du_controle`) mais ne bloque plus la 3D ; ce qui était bâti
+    sur l'ancienne image est marqué « à refaire ». Rien n'est lancé. Rend l'état des étapes du sujet."""
+    d = os.path.join(p["resultats"], "tout_en_un", ident)
+    fichier = os.path.join(d, "resultat.json")
+    if not isinstance(lire_json(fichier, None), dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+    try:
+        essai = int(essai)
+    except (TypeError, ValueError):
+        raise ValueError("il faut le numéro de l'essai (essai), tel que le donne GET /api/tout_en_un/etapes")
+    source = os.path.join(d, "essais_image", f"essai_{essai}.png")
+    if not os.path.isfile(source):
+        raise ValueError(f"l'essai d'image n° {essai} n'existe pas pour ce sujet")
+
+    def maj(r):
+        etapes = r.setdefault("etapes", {})
+        b = etapes.get("image") if isinstance(etapes.get("image"), dict) else {}
+        fiche = next((e for e in b.get("essais") or [] if isinstance(e, dict) and e.get("essai") == essai), None)
+        if fiche is None:
+            raise ValueError(f"l'essai n° {essai} n'est pas encore jugé : attends la fin de l'étape en cours")
+        meme = b.get("garde") == essai
+        if b.get("refusee"):
+            b["refus_du_controle"] = b.pop("refusee")
+        b.update(garde=essai, graine=fiche.get("graine", b.get("graine")), reference=os.path.join(d, "reference.png"),
+                 choisie={"par": auteur, "essai": essai, "date": time.strftime("%Y-%m-%d %H:%M"),
+                          "acceptee_par_le_controle": bool(fiche.get("ok"))})
+        etapes["image"] = b
+        if not meme:
+            marquer_perimes(r, ["image"])
+        r.pop("attente", None)  # la 3D n'attend plus l'avis de jonathan : il vient de le donner
+        return r
+    modifier_json(fichier, {}, maj)
+    shutil.copy(source, os.path.join(d, "reference.png"))
+    return etat_etapes(p, ident)
+
+
+# Le moteur de chaque étape qui en a un : étape -> (clé du plan, genre de moteur du registre). jonathan, 04/12 :
+# « on doit pouvoir changer de modèle à toutes les étapes ».
+MOTEURS_DU_PLAN = {"image": ("modele_image", "image"), "3d": ("modele_3d", "modele3d"),
+                   "squelette": ("modele_squelette", "squelette"), "sons": ("modele_son", "bruitage"),
+                   "icone": ("modele_icone", "image")}
+
+
+def changer_taille(p, ident, taille):
+    """Change la taille d'un sujet déjà commencé (jonathan, 04/12 : une rainette restée en « moyen » allait recevoir
+    le squelette du loup). Le plan suit : hauteur, squelette de cette taille (toujours de la même famille : un
+    quadrupède reste un quadrupède), sons. Un squelette déjà posé avec un autre animal est marqué « à refaire ».
+    Rien n'est lancé. Rend l'état des étapes du sujet."""
+    if taille not in TAILLES:
+        raise ValueError(f"taille inconnue : {taille} (tailles : {', '.join(TAILLES)})")
+    fichier = os.path.join(p["resultats"], "tout_en_un", ident, "resultat.json")
+    if not isinstance(lire_json(fichier, None), dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+
+    def maj(r):
+        plan = r.setdefault("plan", {})
+        crit = plan.setdefault("criteres", {})
+        crit["taille"] = taille
+        nouveau = choisir(crit)
+        ancien = plan.get("squelette")
+        for k in ("sons", "squelette", "raison_squelette", "hauteur"):
+            if not (k == "squelette" and ancien == "existant"):
+                plan[k] = nouveau[k]
+        pose = (r.get("etapes") or {}).get("squelette")
+        if isinstance(pose, dict) and not pose.get("saute") and ancien != "existant" and ancien != plan.get("squelette"):
+            pose["perime"] = "posé avant le changement de taille, avec un autre squelette : à refaire"
+            marquer_perimes(r, ["squelette"])
+        return r
+    modifier_json(fichier, {}, maj)
+    return etat_etapes(p, ident)
 
 
 def marquer_perimes(r, refaites):
@@ -454,6 +785,12 @@ def remettre_version(d, r, e, n):
 # demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
 PREMIER_JET = ("prompt", "image", "3d")
 
+# Réessais d'image après un refus (voir fabriquer) : modèle lent, angle changé, prompt négatif contre les défauts vus.
+REESSAI_IMAGE = "qwen_normal"
+ANGLES_REESSAI = ("side view, full profile", "front view, facing the viewer")
+NEGATIF_REESSAI = ("extra limbs, extra wings, four wings, duplicated wings, extra legs, extra heads, two heads, "
+                   "extra tails, ground, shadow, rocks, sand")
+
 
 def premier_jet(t, q, plan):
     """Vrai si cette demande est un premier jet (voir PREMIER_JET)."""
@@ -511,7 +848,10 @@ def faire(t, p):
     premier = premier_jet(t, q, plan)
     if premier and not reprise:
         etapes = [e for e in etapes if e in PREMIER_JET]
-    sans_boucle = premier or plan.get("boucle") is False  # un seul essai d'image, un seul moteur 3D
+    # Premier jet : un seul moteur 3D, mais l'image garde ses 3 essais (règle de jonathan, 02/12 : une image refusée
+    # est refaite avec une image neuve, jamais passée à la 3D).
+    sans_boucle = premier or plan.get("boucle") is False  # un seul moteur 3D
+    une_image = plan.get("boucle") is False  # un seul essai d'image (boucle coupée à la main)
     n = len(etapes)
     fichier = os.path.join(d, "resultat.json")
     ref = os.path.join(d, "reference.png")
@@ -557,7 +897,7 @@ def faire(t, p):
     # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
     # `forcer_3d`, sans que personne l'ait demandé).
     nommees = q.get("etapes") or []
-    expres = bool(q.get("forcer_3d") or premier or (reprise and "3d" in nommees and "image" not in nommees))
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
@@ -605,11 +945,25 @@ def faire(t, p):
             def fabriquer(essai, ajout):
                 # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
                 g = graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
-                return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                if essai == 1:
+                    return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                # Réessai après un refus (choix de jonathan, 02/12 : « moteur lent + prompt reformulé ») : Qwen-Image
+                # Lightning redonnait presque la même image quelle que soit la graine. Le réessai passe au modèle lent
+                # (30 pas, prompt négatif utilisé), les consignes tirées du défaut viennent EN TÊTE, et l'angle de vue
+                # change d'un essai à l'autre.
+                lent = REESSAI_IMAGE if registre.entree(REESSAI_IMAGE).get("disponible") else modele
+                vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
+                # Le réessai repart de la description TRADUITE (nom anglais exact de l'espèce et ses traits) quand le
+                # sujet n'a pas de prompt imposé : les sujets lancés avant la traduction (02/12, lot de la phase 1)
+                # gardaient leur prompt en français et rataient l'espèce (rainette dessinée en félin).
+                base = pr if plan.get("prompt") else (prompt_de(plan, p, traduire=True) or pr)
+                texte = ", ".join(list(ajout) + [base.replace("three-quarter front view from slightly above", vue)])
+                neg = ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
+                return travail_image.generer(lent, texte, neg, 1024, 1024, g), g
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if sans_boucle else None,
+                essais_max=1 if une_image else None,
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
             fait(e, dict(fiche, reference=ref, modele=modele))
             if not fiche.get("refusee"):
@@ -646,7 +1000,8 @@ def faire(t, p):
 
                 def vues(glb, dossier):
                     modele3d.miniature(glb, dossier, modele3d.avant_du_dos(glb))
-                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
+                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES
+                                    if os.path.isfile(os.path.join(dossier, v + ".png"))]
                 rang = etapes.index(e)
                 fait(e, boucle.forme_3d(
                     boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), not sans_boucle),
@@ -688,7 +1043,8 @@ def faire(t, p):
                 lacet = modele3d.lacet_connu(res["etapes"]["3d"]["glb"], ref)[0]
             cat = "decor" if plan.get("categorie") == "decor" else ("boss" if plan["criteres"].get("taille") == "gigantesque"
                                                                     else "creature")
-            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet)
+            glb_jeu, rapport = modele3d.finir(src, cat, plan["criteres"].get("etage", ""), lacet=lacet,
+                                              **modele3d.reglages_finition(plan))
             fait(e, {"glb": glb_jeu, "hd": src, "source": brique, "rapport": rapport.get("apres", {}),
                      "avant": rapport.get("avant", {}).get("triangles"), "lacet": lacet})
         elif e == "sons":
@@ -712,7 +1068,7 @@ def faire(t, p):
             pr = plan.get("prompt_icone") or (
                 f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
                 + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
-            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone")), pr, "", 1024, 1024, graine)
+            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone"), pour_icone=True), pr, "", 1024, 1024, graine)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))
             fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})

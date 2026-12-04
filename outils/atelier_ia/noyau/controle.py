@@ -39,6 +39,36 @@ def image(fichier, largeur=None, hauteur=None):
     return _rapport(m, alertes)
 
 
+# Textures de sol (02/12). Mesures sur 47 textures du PC, image réduite à 512 px : les Z-Image jugées floues et ternes
+# par jonathan ont un détail fin (écart moyen à l'image floutée, × 100) de 0,1 à 0,5 et un contraste (écart type de la
+# luminosité) de 0,01 à 0,08 ; les Qwen nettes, de 1,1 à 2,3 et de 0,11 à 0,19. Avec ces deux seuils, 25 Z-Image sur
+# 25 sont signalées et 12 Qwen sur 12 passent.
+TEXTURE_NETTETE_MIN = 0.6
+TEXTURE_CONTRASTE_MIN = 0.09
+
+
+def texture(fichier):
+    """Netteté et contraste d'une texture de sol (sans IA). La perspective, les objets posés et les coutures sont
+    laissés au contrôle par vision : aucune mesure simple ne les séparait sur les essais du 02/12."""
+    try:
+        from PIL import Image, ImageFilter
+        import numpy as np
+        with Image.open(fichier) as im:
+            g = im.convert("L").resize((512, 512), Image.LANCZOS)
+        a = np.asarray(g, np.float32) / 255
+        flou = np.asarray(g.filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+        m = {"nettete": round(float(np.abs(a - flou).mean() * 100), 2), "contraste": round(float(a.std()), 3)}
+    except Exception as e:
+        return _rapport({}, [f"texture illisible : {type(e).__name__}"])
+    alertes = []
+    if m["nettete"] < TEXTURE_NETTETE_MIN:
+        alertes.append(f"texture floue (netteté {m['nettete']} ; il faut au moins {TEXTURE_NETTETE_MIN})")
+    if m["contraste"] < TEXTURE_CONTRASTE_MIN:
+        alertes.append(f"texture terne ou presque unie (contraste {m['contraste']} ; il faut au moins "
+                       f"{TEXTURE_CONTRASTE_MIN})")
+    return _rapport(m, alertes)
+
+
 # Bords d'une image de référence (SUIVI P-128). La 3D se fait depuis UNE image : un cadre, un décor ou un sol autour
 # du sujet finissent dans le modèle (cas du nain de jonathan, 01/12 : cadre de pierre sombre au lieu du fond blanc).
 BORD_LARGEUR = 0.03      # bande regardée sur chaque côté : 3 % du petit côté de l'image
@@ -513,6 +543,9 @@ def resultat(type_, r, params=None):
             details[f"image_{k + 1}"] = image(f)
         if r.get("texture"):
             details["texture"] = image(r["texture"], 1024, 1024)
+            t = texture(r["texture"])
+            details["texture"]["alertes"] += t["alertes"]
+            details["texture"]["mesures"].update(t["mesures"])
         if r.get("reference") and os.path.exists(str(r["reference"])):
             details["reference"] = image(r["reference"])
         if r.get("glb"):
@@ -528,3 +561,120 @@ def resultat(type_, r, params=None):
     except Exception as e:  # le contrôle ne doit jamais faire échouer un travail réussi
         alertes.append(f"contrôle impossible : {type(e).__name__} {e}")
     return {"ok": not alertes, "alertes": alertes, "details": details, "refus": refus}
+
+
+
+# ------------------------------------------------------------------ la pose la plus allongée
+# Règle de jonathan (03/12/2026) : « Serpent doit être en position allongée… la grenouille doit sauter… fais-en une
+# règle pour la génération », « il faut aussi pour l'Atelier ». Un corps enroulé ou replié donne un modèle 3D où les
+# parties se touchent et se fondent, que le squelette ne peut plus déplier. Aucune mesure ici (une silhouette ne dit
+# pas si une anguille est enroulée ou juste courbée) : c'est le contrôle par VISION qui regarde la pose, avec cette
+# règle dans sa consigne (noyau/vision.regle_pose), et un défaut « pose : … » refuse l'image (travaux/boucle.gravite).
+POSE_COMMUNE = ("chaque créature est dessinée dans la pose où son corps est le plus allongé et ses membres le plus "
+                "écartés ; aucune partie du corps ne touche ni ne croise une autre ; un seul personnage ; aucun "
+                "socle ni support")
+# (type de corps, mots de la description (français ou anglais, sans accent ni majuscule), règle de pose)
+TYPES_DE_CORPS = (
+    ("serpent, anguille ou poisson",
+     r"serpents?|snakes?|vipere|couleuvre|cobra|python|boa|anguilles?|eels?|murene|lamproie|poissons?|fish|requin|"
+     r"shark|carpe|truite|saumon|brochet|silure|perche|sardine|thon|raie|hippocampe|worm",
+     "corps long, presque droit, vu de profil, jamais enroulé, lové ni en spirale"),
+    ("grenouille ou crapaud",
+     r"grenouilles?|rainettes?|crapauds?|frogs?|toads?",
+     # jonathan, 04/12 (« oui change ») : plus de saut. Pour poser le squelette, il faut voir les articulations.
+     "exception à la pose allongée : pose neutre, légèrement accroupie, ventre décollé du sol, les quatre pattes "
+     "bien distinctes et écartées du corps, coudes, genoux et chevilles visibles, doigts visibles, vue de trois "
+     "quarts ou de profil ; jamais en plein saut, jamais une patte cachée sous le ventre ni collée au corps"),
+    ("oiseau ou créature ailée",
+     r"oiseaux?|birds?|aigles?|eagle|faucon|falcon|hiboux?|owl|chouette|hulotte|corbeau|crow|raven|milan|buse|"
+     r"moineau|pie|heron|cygne|swan|canard|duck|oie|goose|chauve-souris|bat|ailes?|aile|winged|wings?|volant",
+     "ailes grandes ouvertes et à l'horizontale, une seule paire, pattes écartées ; jamais ailes repliées"),
+    ("quadrupède",
+     r"quadrupedes?|loups?|wolf|wolves|renards?|fox|chats?|cat|chiens?|dog|cerfs?|deer|biche|chevreuil|ours|bear|"
+     r"chevaux|cheval|horse|sangliers?|boar|lapins?|rabbit|lievres?|hare|loutres?|otter|blaireau|badger|lynx|"
+     r"tigres?|tiger|lions?|bouquetin|chevre|goat|mouton|sheep|vache|cow|taureau|bull|ecureuils?|squirrel|souris|"
+     r"mouse|rats?|fouine|belette|weasel|herisson|hedgehog|felin|canide",
+     "debout, les quatre pattes écartées et toutes visibles, tête droite, une longue queue étirée ; jamais couché, "
+     "assis ni pattes repliées"),
+    ("créature à longue queue",
+     r"queue|tail|lezards?|lizard|salamandres?|salamander|tritons?|newt|axolotls?|geckos?|iguanes?|crocodiles?|"
+     r"caimans?|dragons?|ecureuils?|squirrel|renards?|fox|singes?|monkey",
+     "corps et queue étirés de tout leur long ; jamais queue enroulée autour du corps ou d'une patte"),
+    ("humain",
+     r"humains?|human|hommes?|man|femmes?|woman|garcon|boy|fille|girl|chevaliers?|knight|guerriers?|warrior|mages?|"
+     r"villageois|villageoise|personnage|character|soldats?|soldier|pretre|pretresse|marchand|marchande|forgeron|"
+     r"heros|heroine|enfant|vieillard",
+     "pose A, bras écartés du corps, jambes un peu écartées, doigts séparés"),
+)
+# Ce qu'un défaut de pose dit, pour le reconnaître même quand le contrôleur l'a mal marqué.
+DEFAUT_POSE = "pose :"
+
+
+def _sans_accent(texte):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(texte or "").lower())
+                   if unicodedata.category(c) != "Mn")
+
+
+def types_de_corps(description, criteres=None):
+    """Les types de corps (nom, règle) reconnus dans la description d'un sujet, dans l'ordre de TYPES_DE_CORPS.
+    `criteres` (nature, mouvement du Tout-en-un) complète la description : un « nageur » est un poisson, etc."""
+    import re
+    bas = _sans_accent(description)
+    crit = criteres if isinstance(criteres, dict) else {}
+    par_mouvement = {"nageur": "serpent, anguille ou poisson", "rampant": "créature à longue queue",
+                     "volant": "oiseau ou créature ailée", "quadrupede": "quadrupède"}
+    vus = {par_mouvement.get(crit.get("mouvement"))} | ({"humain"} if crit.get("nature") == "humain" else set())
+    return [(nom, regle) for nom, mots, regle in TYPES_DE_CORPS
+            if nom in vus or re.search(r"\b(?:" + mots + r")\b", bas)]
+
+
+# Essai du PC du 04/12 (modèle local Qwen3-VL 8B) : le contrôleur VOIT la pose repliée et l'écrit dans son résumé
+# (« corps allongé et enroulé en forme de C », « assise sur un fond blanc ») puis la dit « acceptable ». Ce qu'il a
+# écrit lui-même tranche donc aussi : un mot de pose repliée dans son résumé est un refus. Ce n'est pas une mesure :
+# c'est la lecture de la vision, avec les mots de chaque type de corps.
+POSE_REPLIEE_COMMUNE = (r"en boule|recroquevill\w*|(?:pattes?|ailes?|jambes?|bras|membres?|corps|queue) "
+                        r"(?:repli\w*|crois\w*)|repli\w* sous")  # pas « les replis du manteau »
+# Grenouille, rainette, crapaud (jonathan, 04/12) : légèrement accroupie est la bonne pose, donc des pattes arrière
+# pliées à côté du corps ne sont pas un défaut ; ce qui est replié SOUS le corps ou croisé le reste.
+POSE_REPLIEE_ACCROUPIE = (r"en boule|recroquevill\w*|(?:pattes?|jambes?|bras|membres?) crois\w*|repli\w* sous")
+ACCROUPIS = ("grenouille ou crapaud",)
+POSE_REPLIEE = {
+    "serpent, anguille ou poisson": r"enroul\w*|lov[ée]\w*|spirale|en forme de [cus]|en [us]\b|courb\w* en [cus]\b|"
+                                    r"revient sur lui",
+    "grenouille ou crapaud": r"en plein saut|saut\w*|bondi\w*|tapi\w*|aplati\w*|"
+                             r"(?:pattes?|membres?|doigts?) (?:cach\w*|invisibles?|coll\w*)|cach\w* sous",
+    "oiseau ou créature ailée": r"ailes? ferm\w*|ailes? pli\w*|ailes? le long|ailes? contre",
+    "quadrupède": r"couch\w*|assis\w*|accroupi\w*|tapi\w*",
+    "créature à longue queue": r"queue enroul\w*|queue autour",
+    "humain": r"assis\w*|accroupi\w*|agenouill\w*|bras crois\w*|mains jointes",
+}
+NEGATIONS = ("pas ", "non ", "sans ", "ni ", "aucun", "jamais ")
+
+
+def pose_repliee_dans(resume, description, criteres=None):
+    """Le défaut « pose : … » que le résumé du contrôle par vision décrit lui-même (« assise », « enroulé en forme
+    de C »), pour le type de corps du sujet ; "" s'il n'en décrit pas. Une négation juste avant (« pas enroulé »,
+    « sans membre croisé ») n'en est pas une. Rien pour un sujet sans type de corps reconnu (objet, décor)."""
+    import re
+    types = [nom for nom, _ in types_de_corps(description, criteres)]
+    if not types or not resume:
+        return ""
+    commune = POSE_REPLIEE_ACCROUPIE if all(t in ACCROUPIS for t in types) else POSE_REPLIEE_COMMUNE
+    motif = re.compile(r"\b(?:" + "|".join([commune] + [POSE_REPLIEE[t] for t in types]) + r")",
+                       re.I)
+    for morceau in re.split(r"[,.;:()\n]", str(resume)):
+        for m in motif.finditer(morceau):
+            avant = _sans_accent(morceau[max(0, m.start() - 14):m.start()])
+            if any(n in avant for n in NEGATIONS):
+                continue
+            return f"{DEFAUT_POSE} {m.group(0).lower()} (le contrôle a vu « {morceau.strip()[:120]} »)"
+    return ""
+
+
+def est_defaut_de_pose(defaut):
+    """Vrai si ce défaut du contrôle par vision est un refus de pose (« [BLOQUANT] pose : corps enroulé »)."""
+    texte = str(defaut or "").strip()
+    if texte.startswith("["):
+        texte = texte.split("]", 1)[-1]
+    return texte.strip(" :-·").lower().startswith(DEFAUT_POSE)

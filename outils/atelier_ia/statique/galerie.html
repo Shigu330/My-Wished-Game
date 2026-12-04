@@ -8,14 +8,14 @@
   :root { --fond:#1b1f24; --carte:#262c33; --texte:#e9e6df; --doux:#9aa3ad; --or:#c9a961; --vert:#5fae6e; --rouge:#c4554d; --jaune:#d6a640; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", sans-serif; background:var(--fond); color:var(--texte); }
-  header { position:sticky; top:0; z-index:5; background:#151a1f; padding:10px 14px; border-bottom:1px solid #333; }
-  h1 { margin:0 0 6px; font-size:18px; color:var(--or); }
+  header { position:sticky; top:0; z-index:5; background:#1d2228; padding:16px 20px 12px; border-bottom:1px solid #333b46; }
+  h1 { margin:0 0 8px; font-size:24px; color:var(--texte); }
   .filtres { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  select, input[type=search] { background:#232a31; color:var(--texte); border:1px solid #3a434d; border-radius:6px; padding:5px 8px; }
+  select, input[type=search] { background:#12151a; color:var(--texte); border:1px solid #333b46; border-radius:8px; padding:6px 9px; font:inherit; font-size:14px; }
   .compteur span { margin-right:12px; font-size:14px; }
   .compteur .v { color:var(--vert); } .compteur .r { color:var(--rouge); } .compteur .a { color:var(--jaune); }
-  #grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; padding:12px; }
-  .el { background:var(--carte); border-radius:8px; overflow:hidden; cursor:pointer; border:2px solid transparent; }
+  #grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; padding:16px 20px; }
+  .el { background:var(--carte); border-radius:10px; overflow:hidden; cursor:pointer; border:1px solid #333b46; }
   .el:hover { border-color:var(--or); }
   .el img { width:100%; aspect-ratio:1; object-fit:contain; background:#fff; display:block; }
   .el .son { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:56px; background:#2f3640; }
@@ -46,7 +46,8 @@
 </head>
 <body>
 <header>
-  <h1>Galerie — tout ce qui a été produit</h1>
+  <h1>Galerie</h1>
+  <div style="color:var(--doux);margin:-4px 0 8px">Tout ce qui a été produit, plus les modèles 3D du jeu. Clique sur une case pour la regarder et donner ton avis.</div>
   <div id="ailleurs" class="ailleurs" hidden></div>
   <div class="filtres">
     <select id="f-projet" title="Projet montré"><option value="">Ce projet</option><option value="*">Tous les projets</option></select>
@@ -56,7 +57,7 @@
     <select id="f-statut"><option value="">Tous les statuts</option><option>à juger</option><option>validé</option><option>rejeté</option><option>à refaire</option></select>
     <select id="f-quand" title="Date de la dernière brique faite (image, 3D, son…)"><option value="">Toutes les dates</option><option value="nuit">Cette nuit (depuis hier 18 h)</option><option value="jour">Aujourd'hui</option><option value="semaine">7 derniers jours</option></select>
     <select id="f-tri"><option value="">Les plus récents d'abord</option><option value="nom">Par nom</option></select>
-    <input type="search" id="f-texte" placeholder="Chercher un nom…">
+    <input type="search" id="f-texte" placeholder="Chercher un nom ou un dossier…">
     <label style="font-size:13px" title="Modèles 3D au-dessus du budget de leur catégorie (triangles ou mémoire)"><input type="checkbox" id="f-lourd"> trop lourd</label>
     <label style="font-size:13px" title="Éléments où le contrôle automatique par vision a trouvé des défauts"><input type="checkbox" id="f-defauts"> défauts vus</label>
     <label style="font-size:13px" title="Ce qui a été rangé parce que fait avec les anciens outils (rien n'est supprimé). Un élément refait revient tout seul dans la Galerie."><input type="checkbox" id="f-archives"> archives</label>
@@ -75,6 +76,7 @@
       <div class="rangee" id="boutons-vue">
         <button data-orbite="30deg 70deg auto">3/4 avant</button><button data-orbite="0deg 75deg auto">Face</button><button data-orbite="180deg 75deg auto">Dos</button>
         <button data-orbite="90deg 75deg auto">Profil</button><button data-orbite="0deg 5deg auto">Dessus</button><button id="recadrer">Recadrer</button>
+        <button id="rendu-jeu" style="display:none" title="Rendu proche du jeu (ombrage à deux paliers et contour, comme le toon des héros) ou rendu normal du modèle">Rendu : jeu</button>
         <label style="font-size:13px"><input type="checkbox" id="sync" checked> synchroniser les deux vues</label>
       </div>
       <div class="rangee" id="boutons-orient" style="font-size:13px">Avant du nouveau :
@@ -95,7 +97,7 @@
         <div id="teu-msg" style="font-size:13px;color:var(--doux)"></div>
       </details>
       <img id="reference" alt="">
-      <div><b>Ton avis</b></div>
+      <div><b>Ton avis</b> <span id="avis-jeu" class="note" style="display:none">(noté dans l'Atelier seulement : le fichier du jeu n'est pas touché)</span></div>
       <div class="rangee"><button class="bv" data-s="validé">Valider</button><button class="br" data-s="rejeté">Rejeter</button>
         <button class="ba" data-s="à refaire">À refaire</button><button data-s="à juger">Effacer</button></div>
       <textarea id="note" placeholder="Note (facultatif) : ce qui ne va pas, ce qu'il faudrait changer…"></textarea>
@@ -197,10 +199,11 @@ function debutPeriode() {
 function dateCourte(d) { return d.slice(0, 5) + d.slice(10); }  // « 02/12/2026 05:28 » -> « 02/12 05:28 »
 
 function compter() {
-  const ici = duBonCote();
-  const n = s => ici.filter(e => e.statut === s).length;
+  // Tout suit le filtre : le nombre d'éléments et les pastilles comptent ce qui est affiché.
+  const ici = duBonCote(), filtre = visibles.length !== ici.length;
+  const n = s => visibles.filter(e => e.statut === s).length;
   const ranges = tous.filter(e => e.rangee).length;
-  $('compteur').innerHTML = `<span>${ici.length} éléments${$('f-archives').checked ? ' aux archives' : (ranges ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
+  $('compteur').innerHTML = `<span>${visibles.length} élément${visibles.length > 1 ? 's' : ''}${filtre ? ` affiché${visibles.length > 1 ? 's' : ''} (sur ${ici.length} en tout)` : ''}${$('f-archives').checked ? ' aux archives' : (ranges && !filtre ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
 }
 
 function filtrer() {
@@ -208,14 +211,14 @@ function filtrer() {
   const lourd = $('f-lourd').checked;
   const defauts = $('f-defauts').checked;
   const debut = debutPeriode();
-  visibles = duBonCote().filter(x => (!debut || (x.date_s || 0) >= debut) && (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  visibles = duBonCote().filter(x => (!debut || (x.date_s || 0) >= debut) && (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || [x.titre, x.outil, x.dossier_jeu, x.cle].some(v => String(v || '').toLowerCase().includes(q))));
   if ($('f-tri').value === 'nom') visibles.sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));  // sinon : l'ordre du serveur, les plus récents d'abord
   const g = $('grille'); g.innerHTML = '';
   const frag = document.createDocumentFragment();
   visibles.forEach((x, i) => {
     const d = document.createElement('div'); d.className = 'el';
-    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : '?'}</div>`) +
-      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.sans_modele ? '<span class="perf rouge" style="white-space:nowrap" title="Pas de modèle 3D : son image de référence est refusée">image refusée</span>' : ''}${x.archive ? '<span class="perf orange" style="white-space:nowrap" title="Modèle rangé dans les archives : à refaire avec la nouvelle chaîne 3D">3D archivée</span>' : ''}${x.titre}<small>${x.projet_nom ? echap(x.projet_nom) + ' · ' : ''}${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small>${x.date ? `<small title="Date de la dernière brique faite">${x.refait ? 'refait' : 'fait'} le ${dateCourte(x.date)}</small>` : ''}</div>`;
+    d.innerHTML = (x.vignette ? `<img loading="lazy" src="${x.vignette}" alt="" onerror="vignetteRatee(this)">` : `<div class="son">${x.type === 'audio' ? '♪' : x.glb ? '◆' : '?'}</div>`) +
+      `<div class="t"><span class="pastille ${x.statut}">${x.statut}</span>${x.perf ? `<span class="perf ${x.perf.badge}" title="${x.perf.triangles} triangles · ${x.perf.memoire_mo} Mo">${Math.round(x.perf.triangles / 1000)}k</span>` : ""}${pastilleVision(x)}${x.sans_modele ? (/refus/i.test(x.sans_modele) ? '<span class="perf rouge" style="white-space:nowrap" title="Pas de modèle 3D : son image de référence est refusée (3 images neuves), à refaire">image refusée</span>' : `<span class="perf orange" style="white-space:nowrap" title="${echap(x.sans_modele)}">sans 3D</span>`) : ''}${x.archive ? '<span class="perf orange" style="white-space:nowrap" title="Modèle rangé dans les archives : à refaire avec la nouvelle chaîne 3D">3D archivée</span>' : ''}${x.titre}<small>${x.projet_nom ? echap(x.projet_nom) + ' · ' : ''}${x.type}${x.etage !== '' ? ' · étage ' + x.etage : ''} · ${x.outil}</small>${x.date ? `<small title="Date de la dernière brique faite">${x.refait ? 'refait' : 'fait'} le ${dateCourte(x.date)}</small>` : ''}</div>`;
     d.onclick = () => ouvrir(i);
     frag.appendChild(d);
   });
@@ -261,7 +264,7 @@ function vueModele(src, anime, serre, boite, orient) {
   mv.setAttribute('min-camera-orbit', 'auto auto 2%');
   mv.boiteBrute = boite || null; mv.boite = null;
   orienter(mv, orient);
-  mv.addEventListener('load', () => { appliquerAnimation(mv); recadrer(mv); listerParties(mv); listerAnimations(); });
+  mv.addEventListener('load', () => { appliquerAnimation(mv); preparerMeshy(mv); recadrer(mv); listerParties(mv); listerAnimations(); });
   // L'animation est choisie au chargement (Repos par défaut, jamais la mort) : voir choisirAnimation().
   return mv;
 }
@@ -272,7 +275,9 @@ async function recadrer(mv) {
   appliquerAnimation(mv);
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   await new Promise(r => setTimeout(r, 150));
-  if (mv.boite) {
+  // Modèle Meshy à squelette : la boîte Blender (boites.json) y compte l'armature et ses repères et place le centre
+  // trop bas (tête coupée) ; on prend la boîte du modèle chargé (branche du dessous).
+  if (mv.boite && !mv.dataset.meshy) {
     const [cx, cy, cz] = mv.boite.c, r = Math.max(...mv.boite.t) / 2;
     const d = r / Math.tan(15 * Math.PI / 180) * 1.25;
     mv.fieldOfView = '30deg';
@@ -281,13 +286,91 @@ async function recadrer(mv) {
     mv.minCameraOrbit = `auto auto ${d * 0.02}m`;
     mv.dataset.distance = d + 'm';
   } else {
-    await mv.updateFraming();
-    mv.cameraTarget = 'auto auto auto';
-    mv.cameraOrbit = '30deg 70deg 105%';
-    mv.dataset.distance = '105%';
+    // Sans boîte Blender : boîte englobante du modèle chargé (model-viewer la donne juste, même pour un modèle
+    // à squelette dont le maillage est en centimètres sous une armature à l'échelle 0,01 ; son cadrage automatique,
+    // lui, se trompait et coupait la tête). Sphère qui contient toute la boîte, + 15 % de marge, + 15 % pour que
+    // les animations (bras levés, roulade, chute) restent dans le cadre.
+    const t = mv.getDimensions(), c = mv.getBoundingBoxCenter();
+    const r = Math.max(t.x, t.y, t.z) / 2 * 1.15 * 1.15;
+    const d = r / Math.sin(15 * Math.PI / 180);
+    mv.fieldOfView = '30deg';
+    mv.cameraTarget = `${c.x}m ${c.y}m ${c.z}m`;
+    mv.cameraOrbit = `30deg 70deg ${d}m`;
+    mv.minCameraOrbit = `auto auto ${d * 0.02}m`;
+    mv.maxCameraOrbit = `auto auto ${d * 4}m`;
+    mv.dataset.distance = d + 'm';
   }
   mv.jumpCameraToGoal();
-}// Modèles par parties : une case par matériau (chaque partie a le sien) pour la cacher ou la montrer.
+}
+
+// ---- Modèles Meshy : rendu mat (Meshy donne une rugosité ~0,55 : pantalon et bottes brillaient comme du plastique)
+// et « rendu jeu » par défaut : ombrage à deux paliers + contour sombre, proche du toon (MToon) des héros en jeu.
+let renduJeu = true;
+function sceneDe(mv) {
+  const s = Object.getOwnPropertySymbols(mv).find(k => k.description === 'scene');
+  return s ? mv[s] : null;
+}
+function redessiner(mv) { const sc = sceneDe(mv); if (sc && sc.queueRender) sc.queueRender(); }
+function preparerMeshy(mv) {
+  if (!mv.dataset.meshy) return;
+  for (const m of (mv.model && mv.model.materials) || []) {
+    const p = m.pbrMetallicRoughness;
+    p.setMetallicFactor(0);  // aucune texture de métal voulue sur ces héros (tissu, cuir, peau)
+    p.setRoughnessFactor(0.9);
+  }
+  mv.toonPret = false;
+  appliquerRendu(mv);
+}
+function preparerToon(mv) {
+  const sc = sceneDe(mv); if (!sc || mv.toonPret) return;
+  const maillages = [];
+  sc.traverse(o => { if ((o.isSkinnedMesh || o.isMesh) && o.material && o.material.isMeshStandardMaterial) maillages.push(o); });
+  for (const o of maillages) {
+    o.userData.matNormal = o.material;
+    const toon = o.material.clone();
+    toon.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+        float lumC = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.001);
+        float lumL = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+        float palier = mix(0.68, 1.0, smoothstep(0.74, 0.80, lumL / lumC));
+        outgoingLight = diffuseColor.rgb * palier;
+        #include <opaque_fragment>`);
+    };
+    toon.customProgramCacheKey = () => 'toon_atelier';
+    o.userData.matToon = toon;
+    // Contour : coque inversée (faces arrière poussées le long des normales), suit le squelette.
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox, h = Math.max(b.max.y - b.min.y, b.max.x - b.min.x, b.max.z - b.min.z);
+    const contour = o.clone();
+    const mc = o.material.clone();
+    mc.side = 1;  // BackSide
+    mc.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>',
+        `transformed += normalize(objectNormal) * ${(h * 0.006).toFixed(5)};\n#include <project_vertex>`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+        '#include <dithering_fragment>\ngl_FragColor = vec4(0.10, 0.07, 0.07, 1.0);');
+    };
+    mc.customProgramCacheKey = () => 'contour_atelier';
+    contour.material = mc;
+    contour.userData.contourAtelier = true;
+    o.parent.add(contour);
+    o.userData.contour = contour;
+  }
+  mv.toonPret = true;
+}
+function appliquerRendu(mv) {
+  if (!mv || !mv.dataset.meshy) return;
+  if (renduJeu) preparerToon(mv);
+  const sc = sceneDe(mv); if (!sc) return;
+  sc.traverse(o => {
+    if (o.userData && o.userData.matNormal) {
+      o.material = renduJeu ? o.userData.matToon : o.userData.matNormal;
+      if (o.userData.contour) o.userData.contour.visible = renduJeu;
+    }
+  });
+  redessiner(mv);
+}
+function majBoutonRendu() { const b = $('rendu-jeu'); if (b) b.textContent = renduJeu ? 'Rendu : jeu (toon)' : 'Rendu : normal'; }// Modèles par parties : une case par matériau (chaque partie a le sien) pour la cacher ou la montrer.
 function listerParties(mv) {
   if (mv.parentElement.id !== 'zone-nouveau') return;
   const mats = (mv.model && mv.model.materials) || [];
@@ -399,10 +482,12 @@ function ouvrir(i) {
   $('bloc-teu').open = false; $('bloc-teu').style.display = x.type !== 'audio' ? 'block' : 'none'; $('teu-msg').textContent = '';
   $('teu-jeu-l').style.display = x.actuel_nom ? 'inline' : 'none'; document.querySelector('input[name=teu-src][value=nouveau]').checked = true;
   let mvn = null, mva = null;
-  if (x.glb) { mvn = vueModele(x.glb, x.anime, x.anime, x.boite, x.orient); zn.appendChild(mvn); }
+  if (x.glb) { mvn = vueModele(x.glb, x.anime, x.anime, x.boite, x.orient); mvn.dataset.meshy = /meshy/i.test(x.outil || '') ? '1' : ''; zn.appendChild(mvn); }
   else if ((x.archive || x.sans_modele) && x.extra) { zn.innerHTML = `<img class="plein" src="${x.extra}">`; }
   else if (x.audio) { zn.innerHTML = `<div style="margin:auto;text-align:center;color:#222"><div style="font-size:80px">♪</div><audio controls autoplay ${x.extra.startsWith('musique') ? 'loop' : ''} src="${x.audio}"></audio></div>`; }
   else if (x.extra) { zn.innerHTML = `<img class="plein" src="${x.extra}">`; }
+  $('rendu-jeu').style.display = x.glb && /meshy/i.test(x.outil || '') ? 'inline-block' : 'none';
+  majBoutonRendu();
   $('etiq-nouveau').textContent = 'Nouveau — ' + x.outil;
   if (x.actuel) { mva = vueModele(x.actuel, false, false, x.boite_actuel, x.orient_actuel); za.appendChild(mva); $('vue-actuel').style.display = 'flex'; }
   else { $('vue-actuel').style.display = 'none'; }
@@ -413,6 +498,20 @@ function ouvrir(i) {
   $('orient-info').textContent = x.glb ? `(nouveau : ${so(x.orient)}${x.actuel ? ' · actuel : ' + so(x.orient_actuel) : ''})` : '';
   $('infos').innerHTML = `${x.date ? `<span class="note">${x.refait ? 'Refait' : 'Fait'} le ${x.date}${x.rangee ? ' · rangé aux archives de la Galerie' : ''}.</span> ` : ''}${x.archive ? `<b style="color:#e0a940">3D archivée, à refaire.</b> Le modèle a été rangé le ${x.archive.jour || x.archive.date} (rien n'est perdu : image, prompt, sons et avis sont gardés). ${x.page ? 'Ouvre le sujet ci-dessous et refais la brique « Modèle 3D ».' : 'Relance-le plus bas avec son prompt.'}<br>` : ''}${x.sans_modele ? `<b style="color:#e06a5a">Pas de modèle 3D.</b> ${x.sans_modele.charAt(0).toUpperCase() + x.sans_modele.slice(1)}. Ouvre le sujet ci-dessous : « Refaire l'image », ou « Lancer la 3D quand même ».<br>` : ''}${x.essais ? `<b>Reprises automatiques :</b> ${x.essais}<br>` : ''}<b>Outil :</b> ${x.outil}<br>${x.perf ? `<b>Performance</b> <span class="perf ${x.perf.badge}">${x.perf.badge}</span> ${x.perf.triangles} triangles (budget ${x.perf.budget_triangles[0]}-${x.perf.budget_triangles[1]}, ${x.perf.categorie}) · ${x.perf.materiaux} matériau(x) · textures ${x.perf.textures.map(t => t[0]).join(', ') || 'aucune'} · ~${x.perf.memoire_mo} Mo · ${x.perf.os} os<br>` : ''}${x.page ? `<a href="${x.page}" target="_blank" style="color:var(--or)">Travailler le sujet brique par brique (image, 3D, parties, squelette, sons, icône, fiche)</a><br>` : ''}${x.anime ? '<b>Animé</b> (squelette Quaternius)<br>' : ''}${x.extra && x.type === 'audio' ? x.extra : ''}`;
   montrerVision(x);
+  // Un modèle du jeu est montré là où il est, en lecture seule : ni contrôle payant, ni Tout-en-un, ni relance,
+  // ni orientation enregistrée (le serveur refuse aussi ces demandes).
+  $('avis-jeu').style.display = x.lecture_seule ? '' : 'none';
+  if (x.lecture_seule) { for (const id of ['bloc-teu', 'boutons-orient', 'bloc-prompt']) $(id).style.display = 'none';
+    const net = t => String(t ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const tete = `<span class="note" style="overflow-wrap:anywhere">Modèle du jeu, montré là où il est : <b>${net(x.chemin)}</b>. Lecture seule : rien n'est copié ni modifié.</span>`;
+    $('vision').textContent = ''; $('infos').innerHTML = tete + '<br><span class="note">Lecture de la fiche…</span>';
+    // La fiche (triangles, textures, os, origine) est lue à l'ouverture : GET /api/galerie/modele_jeu.
+    fetch('/api/galerie/modele_jeu?cle=' + encodeURIComponent(x.cle)).then(r => r.ok ? r.json() : Promise.reject()).then(m => {
+      if (visibles[courant] !== x) return;
+      const tex = m.textures.length ? m.textures.map(t => net(t.nom) + (t.largeur ? ` (${t.largeur} × ${t.hauteur})` : '')).join(', ') : 'aucune';
+      $('infos').innerHTML = tete + `<br><b>Origine :</b> ${m.origine ? net(m.origine.ligne) + (m.origine.deduite ? ' <span class="note">(d\'après son dossier)</span>' : '') : 'pas de ligne à son nom dans un SOURCES.txt de son dossier'}<br><b>Triangles :</b> ${m.triangles.toLocaleString('fr-FR')} · <b>Poids :</b> ${m.octets < 1048576 ? Math.max(1, Math.round(m.octets / 1024)) + ' Ko' : (m.octets / 1048576).toFixed(1) + ' Mo'} · <b>Matériaux :</b> ${m.materiaux}<br><b>Textures :</b> ${tex}<br><b>Squelette :</b> ${m.os ? m.os + ' os' : 'aucun'} · <b>Animations :</b> ${m.animations.length ? m.animations.length + ' (' + m.animations.slice(0, 8).map(net).join(', ') + (m.animations.length > 8 ? '…' : '') + ')' : 'aucune'}`;
+    }).catch(() => { if (visibles[courant] === x) $('infos').innerHTML = tete + '<br><span class="note">Fiche illisible pour ce fichier.</span>'; }); }
+  else $('bloc-prompt').style.display = '';
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;
   $('note').value = x.note || ''; $('enregistre').textContent = `Statut actuel : ${x.statut}`;
   $('bloc-prompt').style.display = x.prompt ? 'block' : 'none';
@@ -441,6 +540,7 @@ document.querySelectorAll('#boutons-orient button').forEach(b => b.onclick = asy
   $('orient-info').textContent = `(nouveau : manuel, lacet ${Math.round(lacet)}° — enregistré)`;
 });
 $('recadrer').onclick = () => document.querySelectorAll('#boite model-viewer').forEach(recadrer);
+$('rendu-jeu').onclick = () => { renduJeu = !renduJeu; majBoutonRendu(); document.querySelectorAll('#boite model-viewer').forEach(appliquerRendu); };
 let enCours = false;  // un avis à la fois : les touches tapées pendant l'enregistrement sont ignorées
 async function donnerAvis(statut) {
   if (enCours) return;

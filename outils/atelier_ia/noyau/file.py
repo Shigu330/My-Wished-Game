@@ -28,6 +28,7 @@ Ce que la file garantit :
 - JOURNAL : chaque demande a son journal complet (noyau/journal.py)."""
 import contextlib
 import os
+import re
 import subprocess
 import threading
 import time
@@ -123,7 +124,7 @@ def reprendre():
             t.setdefault("controle", None)
             if t["etat"] in ("en attente", "en cours") and t["type"] in TYPE_MODELE and not t["modele"]:
                 try:  # demande d'avant le choix du modèle : le modèle recommandé
-                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "zimage" if t["type"] == "sol" else None)
+                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "qwen_precis" if t["type"] == "sol" else None)
                 except ValueError:
                     pass
             if t["etat"] == "en cours":
@@ -145,7 +146,7 @@ def ajouter(type_, titre, params, projet=None, origine="page", modele=None, comp
         raise ValueError(f"type inconnu : {type_} (types : {', '.join(_executeurs)})")
     p = projets.charger(projet)
     if type_ in TYPE_MODELE:
-        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "zimage"))
+        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "qwen_precis"))
     origine = origine if origine in ORIGINES else "Claude"
     with verrou:
         t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": str(titre or type_)[:90], "projet": p["id"],
@@ -296,9 +297,31 @@ def du_lot(lot):
         return [dict(t) for t in travaux if t.get("lot") == lot]
 
 
+_ESSAI = re.compile(r"^(.*?)\bessai (\d+) sur (\d+)")
+
+
+def _compter_essai(t, etape):
+    """Une étape qui recommence (« essai 2 sur 3 » : le contrôle a refusé l'essai d'avant) allonge la durée prévue
+    du temps qu'a pris l'essai refusé (jonathan, 04/12 : la file disait « encore 81 s » depuis dix minutes, parce
+    que l'estimation ne comptait qu'un essai). À appeler sous `verrou`."""
+    m = _ESSAI.match(etape)
+    if not m:
+        return
+    cle, maintenant = f"{m.group(1)}{m.group(2)}", time.time()
+    avant = t.get("essai_en_cours") or {}
+    if avant.get("cle") == cle:
+        return
+    if int(m.group(2)) > 1 and avant.get("debut") and avant.get("cle", "").startswith(m.group(1)):
+        dure = max(0.0, maintenant - avant["debut"] - (_carte.attente_de(t["id"], maintenant) - avant.get("attente", 0.0)))
+        t["rallonge_s"] = round(float(t.get("rallonge_s") or 0.0) + dure, 1)
+        t["essais_refuses"] = int(t.get("essais_refuses") or 0) + 1
+    t["essai_en_cours"] = {"cle": cle, "debut": maintenant, "attente": _carte.attente_de(t["id"], maintenant)}
+
+
 def progresser(t, etape, progression):
     """Appelé par les travaux à plusieurs étapes : affiché dans la file et dans l'API."""
     with verrou:
+        _compter_essai(t, str(etape))
         t["etape"], t["progression"] = etape, round(float(progression), 3)
         _signaler()
         if time.time() - _etat["derniere_sauvegarde"] > 2.0:  # l'avancement n'a pas besoin d'une écriture à chaque pas
@@ -457,10 +480,17 @@ def reste_estime(t, maintenant=None):
     """Ce qu'il reste à un travail en cours : son estimation moins le travail déjà fait. Le temps passé à ATTENDRE
     la carte n'est pas du travail fait (P-119 : en série, un sujet qui attend son tour tombait à « 5 s » restantes
     sans avoir commencé). Un travail qui dépasse son estimation garde au moins 15 % de celle-ci."""
+    return avancement(t, maintenant)[0]
+
+
+def avancement(t, maintenant=None):
+    """(reste, écoulé, dépassé) d'un travail en cours, en secondes. La durée prévue compte les essais refusés et
+    refaits (`rallonge_s`, voir _compter_essai). « dépassé » : le travail a déjà duré plus que prévu ; le reste n'est
+    alors plus qu'un ordre de grandeur pour la suite de la file, et les pages ne l'affichent pas."""
     maintenant = maintenant or time.time()
-    e = estimation(t)
-    fait = (maintenant - (t.get("debut") or maintenant)) - _carte.attente_de(t["id"], maintenant)
-    return max(e - max(fait, 0.0), 0.15 * e, 5.0)
+    e = estimation(t) + float(t.get("rallonge_s") or 0.0)
+    fait = max((maintenant - (t.get("debut") or maintenant)) - _carte.attente_de(t["id"], maintenant), 0.0)
+    return max(e - fait, 0.15 * e, 5.0), fait, fait > e
 
 
 def etat_file(projet=None, limite=40):
@@ -475,7 +505,8 @@ def etat_file(projet=None, limite=40):
         for t in actifs:
             en_cours.append((t, reste_estime(t, maintenant)))
         for (t, reste), fin in zip(en_cours, _fins_en_cours(en_cours)):
-            out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(fin),
+            _, ecoule, depasse = avancement(t, maintenant)
+            out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(fin), ecoule_s=round(ecoule), depasse=depasse,
                             sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
         attente = sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang)
         for pos, (t, fin) in enumerate(zip(attente, _fins(en_cours, attente)), 1):
@@ -588,10 +619,25 @@ def cles_vision(ident):
         return list(((t or {}).get("controle") or {}).get("vision_cles") or [])
 
 
-def echecs(nombre=20):
-    """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge)."""
+PRIVE = "Demande d'un projet privé"
+_VISIBLE_EN_PRIVE = ("id", "type", "etat", "origine", "position", "reste_s", "ecoule_s", "depasse", "fin_estimee_s", "sur_la_carte",
+                     "attend_la_carte", "progression", "cree", "debut", "fin")
+
+
+def voiler(taches, vue=""):
+    """Les demandes d'un projet privé, vues d'ailleurs que de ce projet (`vue`) : on garde leur place dans la file
+    (type, état, durées) pour que la file reste juste, mais ni titre, ni projet, ni paramètres, ni résultat."""
+    caches = projets.prives() - {vue}
+    return [t if t.get("projet") not in caches else
+            dict({k: t[k] for k in _VISIBLE_EN_PRIVE if k in t}, prive=True, projet="", titre=PRIVE, message="")
+            for t in taches]
+
+
+def echecs(nombre=20, sauf=()):
+    """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge), sans ceux
+    des projets `sauf` (les projets privés ne sont pas cités dans un résumé commun)."""
     with verrou:
-        ts = sorted((t for t in travaux if t["etat"] == "échec"), key=lambda t: t.get("fin") or 0, reverse=True)
+        ts = sorted((t for t in travaux if t["etat"] == "échec" and t.get("projet") not in sauf), key=lambda t: t.get("fin") or 0, reverse=True)
         return [{k: t.get(k) for k in ("id", "type", "titre", "projet", "modele", "origine", "fin", "message")}
                 for t in ts[:max(0, int(nombre))]]
 
@@ -648,8 +694,11 @@ def carte_occupee():
 class _Carte:
     """Le jeton de la carte graphique. Servi par priorité puis ancienneté ; à priorité égale, on préfère le travail
     qui veut le modèle déjà chargé (moins de rechargements), sans jamais faire passer un travail plus de
-    `PATIENCE` fois devant un plus ancien."""
-    PATIENCE = 8
+    `PATIENCE` fois devant un plus ancien (réglage `carte_patience`). Avec beaucoup de travaux en cours à la fois
+    (`travaux_simultanes`) et une grande patience, un lot d'images fait d'abord tous ses premiers essais avec le
+    moteur rapide, puis ses essais refaits ensemble avec le moteur lent (02/12 : trois sujets menés de front faisaient
+    recharger le modèle, 65 s, à chaque passage de l'un à l'autre)."""
+    PATIENCE = max(1, int(C.get("carte_patience", 8)))
 
     def __init__(self):
         self.cond = threading.Condition()
@@ -924,7 +973,9 @@ def _executer(t):
             if isinstance(getattr(e, "resultat", None), dict):  # ce qui a été fait avant la panne reste trouvable
                 final["resultat"] = e.resultat
             # Une ligne dans le journal du serveur (page « Journal ») ; la trace complète est dans celui de la demande.
-            print(f"ÉCHEC · demande {ident} · {t['type']} · {t['titre']} : {final['message']}", flush=True)
+            # D'un projet privé, ni titre ni message : le journal du serveur se lit hors du projet.
+            print(f"ÉCHEC · demande {ident} · {t['type']} · " + ("projet privé (détail dans son journal)"
+                  if t.get("projet") in projets.prives() else f"{t['titre']} : {final['message']}"), flush=True)
         finally:
             _carte.rendre(ident)
             _carte.temps_de(ident)  # oublié, mesuré ou non

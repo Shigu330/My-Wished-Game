@@ -58,11 +58,11 @@ def envoyer(d):
 def tableau_file():
     noms = {p["id"]: p["nom"] for p in projets.lister()}
     lignes = []
-    for t in file.etat_file(limite=25)[:30]:
+    for t in file.voiler(file.etat_file(limite=25))[:30]:  # un projet privé n'est pas nommé dans la file commune
         if t["etat"] == "en cours":
             ou = " (sur la carte)" if t.get("sur_la_carte") else " (attend la carte)" if t.get("attend_la_carte") else ""
             et = f"▶ en cours{ou}{(' · ' + t['etape']) if t.get('etape') else ''}"
-            temps = f"encore ~{t.get('reste_s', 0)} s"
+            temps = "plus long que prévu" if t.get("depasse") else f"encore ~{t.get('reste_s', 0)} s"
         elif t["etat"] == "en attente":
             et, temps = f"en attente (n° {t['position']})", f"fini dans ~{t['fin_estimee_s']} s"
         else:
@@ -111,7 +111,7 @@ def construire(quitter):
     with gr.Blocks(title="Atelier IA") as page:
         projet = gr.State(defaut)
         with gr.Row():
-            gr.Markdown("## Atelier IA\nTout se fait sur ta carte graphique, sans connexion : **une seule génération à la "
+            gr.Markdown("## Atelier IA\n**[Revenir à la nouvelle interface](/accueil)** · Tout se fait sur ta carte graphique, sans connexion : **une seule génération à la "
                         "fois**, pour tous les projets (les demandes de Claude passent par la même file).")
             p_choix = gr.Dropdown([(p["nom"], p["id"]) for p in liste], value=defaut, label="Projet", scale=0, min_width=260)
             with gr.Column(scale=0, min_width=260):
@@ -311,7 +311,7 @@ def construire(quitter):
 
         # ---------------------------------------------------------- Texture de sol
         with gr.Tab("Texture de sol"):
-            s_modele = gr.Radio(choix_modeles("image"), value="zimage", label="Modèle")
+            s_modele = gr.Radio(choix_modeles("image"), value="qwen_precis", label="Modèle")
             s_desc = gr.Textbox(label="Décris le sol", lines=2, placeholder="Ex. : herbe claire de clairière avec quelques fleurs jaunes")
             s_palette = gr.Dropdown(list(t_image.PALETTES), value=list(t_image.PALETTES)[0], label="Palette (étage)")
             s_froid = gr.Checkbox(label="Version froide")

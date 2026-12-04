@@ -25,7 +25,9 @@ def _lire():
         except OSError:
             date = None
         if _cache["modeles"] is None or _cache["date"] != date:
-            _cache["modeles"] = (lire_json(FICHIER, {}) or {}).get("modeles", {})
+            contenu = lire_json(FICHIER, {}) or {}
+            _cache["modeles"] = contenu.get("modeles", {})
+            _cache["interdits"] = contenu.get("interdits", {}) if isinstance(contenu.get("interdits"), dict) else {}
             _cache["date"] = date
         modeles = {k: dict(v) for k, v in _cache["modeles"].items()}
         # Les mesures aussi ne sont relues que si leur fichier a changé : la file et la Galerie appellent tous()
@@ -69,17 +71,67 @@ def entree(ident):
     return m
 
 
-def verifier(type_, ident):
+def interdits():
+    """{id: raison} des modèles écartés (modeles.json, « interdits ») : jamais installés, jamais lancés."""
+    tous()
+    return dict(_cache.get("interdits") or {})
+
+
+def carte_demandee(m):
+    """Taille de carte (Go) qu'un modèle demande : la plus grande de sa fiche officielle (vram_min_go) et du pic
+    mesuré sur ce PC (vram_go)."""
+    tailles = [x for x in (m.get("vram_min_go"), m.get("vram_go")) if x]
+    return max(tailles) if tailles else None
+
+
+def etat(ident):
+    """Où en est un modèle sur CE PC : (état, raison). États : « utilisable », « interdit », « carte trop petite »
+    (il demande plus de mémoire que la carte), « préparé » (inscrit à l'avance, pas installé : il attend l'accord de
+    jonathan), « pas installé »."""
+    m = entree(ident)
+    if ident in interdits():
+        return "interdit", interdits()[ident]
+    besoin = carte_demandee(m)
+    if not materiel.tient(besoin):
+        return "carte trop petite", f"demande une carte de {besoin:g} Go, celle-ci en a {materiel.vram_go():g}"
+    if not m.get("disponible"):
+        if m.get("prepare"):
+            return "préparé", "prêt à être installé sur cette carte : il attend l'accord de jonathan (rien n'est téléchargé avant)"
+        return "pas installé", m.get("forces", "")
+    return "utilisable", ""
+
+
+def debloques_par(vram):
+    """Les modèles qu'une carte de `vram` Go permettrait et que la carte actuelle ne permet pas : [id]."""
+    actuelle = materiel.vram_go() or 0
+    return [k for k, m in tous().items() if k not in interdits() and carte_demandee(m)
+            and actuelle + 0.5 < carte_demandee(m) <= vram + 0.5]
+
+
+# Modèles permis seulement pour les icônes (plan « modele_icone »). Vide depuis le 04/12 : jonathan, 02/12, « Z-Image
+# Turbo, il faut le limiter aux icônes », puis 04/12, « il faut qu'on puisse générer même sur Z-Image, même si nous on
+# l'utilise que pour les icônes pour le moment ». Il reste proposé partout, jamais recommandé hors des icônes.
+ICONES_SEULEMENT = ()
+
+
+def verifier(type_, ident, pour_icone=False):
     """Modèle à utiliser pour un travail : celui demandé (s'il existe, est du bon type et disponible) ou le recommandé."""
     if not ident:
         return recommande(type_)
     m = entree(ident)
     if m["type"] != type_:
         raise ValueError(f"le modèle {ident} sert aux travaux « {m['type']} », pas « {type_} »")
+    if ident in interdits():
+        raise ValueError(f"le modèle {ident} est écarté : {interdits()[ident]}")
+    if m.get("prepare") and not materiel.tient(carte_demandee(m)):
+        raise ValueError(f"le modèle {ident} est préparé pour une carte de {carte_demandee(m):g} Go : "
+                         f"la carte de ce PC en a {materiel.vram_go():g}")
     if not m.get("disponible"):
         raise ValueError(f"le modèle {ident} n'est pas disponible : {m.get('forces', '')}")
-    if not materiel.tient(m.get("vram_go")):
-        raise ValueError(f"le modèle {ident} demande {m['vram_go']} Go de VRAM, la carte en a {materiel.vram_go()}")
+    if ident in ICONES_SEULEMENT and not pour_icone:
+        raise ValueError(f"le modèle {ident} est réservé aux icônes")
+    if not materiel.tient(carte_demandee(m)):
+        raise ValueError(f"le modèle {ident} demande {carte_demandee(m):g} Go de VRAM, la carte en a {materiel.vram_go()}")
     return ident
 
 
@@ -92,7 +144,7 @@ def etiquette(ident):
         v = "processeur seulement"
     rec = " — recommandé" if m.get("recommande") else ""
     dispo = "" if m.get("disponible") else " (indisponible)"
-    if m.get("disponible") and not materiel.tient(m.get("vram_go")):
+    if m.get("disponible") and not materiel.tient(carte_demandee(m)):
         dispo = " (trop gros pour cette carte)"
     return f"{m['nom']}{rec}{dispo} · {t} · {v} · {m.get('forces', '')}"
 

@@ -20,7 +20,7 @@ Le contrôle ne valide rien : seul jonathan valide, depuis la Galerie."""
 import os
 import shutil
 
-from noyau import controle, registre, vision
+from noyau import controle, registre, simulation, vision
 from noyau.config import C
 from noyau.outils import Annule, Interrompu
 
@@ -52,8 +52,9 @@ GRAVITE = (
     "[BLOQUANT] : ce qui empêche de fabriquer un bon modèle 3D depuis cette image (cadre, décor ou paysage derrière "
     "le sujet ; sujet coupé ou pas entier ; plusieurs sujets ; texte ; membre en trop, en moins ou fondu dans un "
     "autre ; mauvaise espèce ou mauvais sujet). Un membre caché par le corps dans une vue de trois quarts n'est pas "
-    "un membre en moins. [MINEUR] : tout le reste (ombre portée sous le sujet, même marquée ; fond un peu gris ; "
-    "pose différente de la demande, ailes ouvertes au lieu de repliées, détail de forme ou de couleur, style).")
+    "un membre en moins. Une pose repliée (voir la règle de pose plus bas) est [BLOQUANT] elle aussi. [MINEUR] : "
+    "tout le reste (ombre portée sous le sujet, même marquée ; fond un peu gris ; pose un peu différente de la "
+    "demande mais allongée, détail de forme ou de couleur, style).")
 MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol ", "coupé", "tronqu", "hors cadre",
                   "pas entier", "incomplet", "plusieurs", "en double", "deux sujets", "second sujet", "texte",
                   "filigrane", "logo", "en trop", "en moins", "manquant", "fondu", "mauvaise espèce", "mauvais sujet",
@@ -64,6 +65,12 @@ MOTS_BLOQUANTS = ("cadre", "décor", "decor", "paysage", "arrière-plan", "sol "
 # (V67, V68) : presque toutes les formes étaient refusées (notes de 2 à 4) pour leur peinture (« dos incohérent »,
 # « texture baveuse »), pour la vue de dessus (« corps écrasé » : vu de dessus, un animal est toujours un ovale) ou
 # pour l'image de référence elle-même. La peinture se refait sans refaire la forme : elle ne bloque plus la suite.
+# 02/12 : jonathan a vu un « troisième œil » sur le chanfrein du loup (l'œil éloigné de l'image de trois quarts,
+# posé sur le museau). Les vues entières de 320 px le cachaient : la vue « tete » montre trois gros plans de la tête.
+YEUX = ("La vue « tete » montre la tête en gros plan (trois quarts gauche, face, trois quarts droit) : compte les "
+        "yeux sur chacune. Une créature a deux yeux (sauf si la description en dit autrement), un de chaque côté de "
+        "la tête. Un œil de plus, même petit, flou ou à moitié (sur le museau, le chanfrein, le front, la joue) est un "
+        "défaut [BLOQUANT] : écris « œil en trop » et où il est.")
 GRAVITE_3D = (
     "Compare le modèle 3D à l'image de référence. Ne juge pas l'image de référence elle-même (son ombre, son décor, "
     "sa pose). La vue de dessus aplatit toujours le sujet : ne signale pas une forme écrasée ou illisible d'après "
@@ -72,7 +79,7 @@ GRAVITE_3D = (
     "fondu dans un autre ; forme écrasée, plate ou creuse vue de face ou de profil ; trou visible). [PEINTURE] : la "
     "forme est bonne mais pas ses couleurs (dos incohérent avec l'avant ; texture baveuse, étirée, floue ou délavée "
     "sur une grande partie du modèle ; couleurs loin de celles de la référence). [MINEUR] : tout le reste (petit "
-    "détail de forme ou de couleur, léger flou, pose).")
+    "détail de forme ou de couleur, léger flou, pose). " + YEUX)
 MOTS_BLOQUANTS_3D = MOTS_BLOQUANTS + ("trou", "écras", "ecras", "aplati", "creuse", "déform", "deform", "dédoubl",
                                       "dedoubl")
 MOTS_PEINTURE = ("texture", "baveu", "étiré", "etire", "incohérent", "incoherent", "couleur", "délav", "delav",
@@ -92,6 +99,8 @@ def gravite(defaut, mots=MOTS_BLOQUANTS, forme=False):
         if texte.upper().startswith(m):
             marque, texte = nom, texte[len(m):].lstrip(" :-·")
             break
+    if not forme and controle.est_defaut_de_pose(texte):
+        return "bloquant", texte  # règle de pose de jonathan (03/12) : même marqué mineur, un corps replié refuse
     if marque == "mineur":
         return marque, texte
     bas = texte.lower() + " "
@@ -148,6 +157,9 @@ CORRECTIONS = (
     (("texte", "lettre", "filigrane", "signature", "logo", "écrit"), "clean blank picture, plain unmarked surfaces"),
     (("plusieurs", "en double", "deux sujets", "second sujet", "autre animal", "autre personnage"),
      "one single subject alone"),
+    ((controle.DEFAUT_POSE, "enroul", "lové", "en boule", "spirale", "replié", "repliée", "assis", "accroupi",
+      "couché", "croisé"),
+     "body stretched out to its full length, every limb held well apart from the body"),
 )
 
 
@@ -176,7 +188,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
     contexte = ("Résultat de l'Atelier IA : image de référence d'un sujet, qui servira à fabriquer son modèle 3D "
                 f"(essai {essai} sur {ESSAIS_MAX}). Le sujet doit être seul, entier et bien détaché sur un fond blanc "
                 "uni, sans sol dessiné, sans décor et sans cadre. " + GRAVITE + " "
-                + vision.regles_du_projet(p, "image", [image])).strip()
+                + vision.regles_du_projet(p, "image", [image], description=description)).strip()
     reglage = vision.reglages()["controle"]
     if reglage == "desactive":
         v = {"fait": False, "raison": "contrôle par vision désactivé dans les réglages"}
@@ -185,10 +197,23 @@ def juger_image(p, cle, image, description, essai, demande=""):
                              direct=_local_direct)
     vu = bool(v.get("fait"))
     bon, note, bloquants, inconnus, mineurs, _ = _verdict(v)
+    # Règle de pose (jonathan, 03/12) : une pose repliée que le contrôleur décrit dans son résumé, même s'il l'a
+    # trouvée « acceptable » (essai du PC du 04/12), refuse l'image.
+    repliee = controle.pose_repliee_dans(v.get("resume"), description) if vu else ""
+    if repliee and not any(controle.est_defaut_de_pose(d) for d in bloquants):
+        bon, bloquants = False, bloquants + [repliee]
     return {"ok": bool(b["ok"] and bon), "bords_ok": bool(b["ok"]), "bords": b["mesures"], "note": note,
             "defauts": list(b["alertes"]) + bloquants + inconnus + mineurs, "mineurs": mineurs,
             "controle": (f"vision ({v.get('fournisseur') or reglage})" if vu
                          else "bords seulement : " + str(v.get("raison") or "vision indisponible"))}
+
+
+def pourquoi_refuse(essai):
+    """En quelques mots, ce qui a fait refuser un essai (affiché dans la file à côté de « essai 2 sur 3 »)."""
+    graves = [x for x in essai.get("defauts") or [] if x not in (essai.get("mineurs") or ())]
+    note = essai.get("note")
+    return (essai.get("erreur") or " ; ".join(graves or essai.get("defauts") or [])
+            or (f"note {note}/10" if note is not None else "refusé par le contrôle"))[:140]
 
 
 def _rang(essai):
@@ -208,7 +233,7 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
     essais, ajout = [], []
     for n in range(1, maxi + 1):
         if annoncer:
-            annoncer(f"essai {n} sur {maxi}" + (" (corrigé d'après le contrôle)" if ajout else ""))
+            annoncer(f"essai {n} sur {maxi}" + (f" (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
         img, graine = fabriquer(n, ajout)
         fichier = os.path.join(d, f"essai_{n}.png")
         img.save(fichier)
@@ -275,7 +300,9 @@ def juger_forme(p, cle, glb, images, dos, description, essai, maxi, demande=""):
     # elle fait essayer un autre moteur, comme un dos qui jure, mais ne refuse pas la forme, quelle que soit la note
     # (une note basse est alors celle de la peinture).
     mauvaise = bool(bloquants) or (not peintures and not bon)  # la forme elle-même, d'après le contrôle par vision
-    refuse = bool(m["alertes"]) or (mauvaise and FORME_BLOQUE == "vision")
+    # Un œil en trop refuse la forme quel que soit le réglage : il se verrait sur chaque portrait du jeu (02/12).
+    oeil = any(mot in str(d).lower() for d in bloquants + inconnus for mot in ("œil en trop", "oeil en trop"))
+    refuse = bool(m["alertes"]) or oeil or (mauvaise and FORME_BLOQUE == "vision")
     a_revoir = a_revoir + peintures
     return {"ok": not refuse and not mauvaise and not a_revoir, "refuse": refuse, "note": note,
             "defauts": list(m["alertes"]) + bloquants + inconnus + a_revoir + mineurs, "mineurs": mineurs,
@@ -329,7 +356,7 @@ def forme_3d(moteurs, fabriquer, vues, fichiers, dossier, p, cle, description, d
         ranger()
         if annoncer:
             annoncer(f"essai {n} sur {len(moteurs)} ({registre.entree(modele).get('nom') or modele})"
-                     + (", avec un autre moteur" if essais else ""))
+                     + (f", avec un autre moteur (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
         en_place_avant, en_place = en_place, None  # le moteur efface le modèle en place dès qu'il a la carte
         try:
             glb, chaine, dos = fabriquer(modele)
@@ -406,3 +433,101 @@ def resume_forme(brique):
 def resume_sujet(etapes):
     """La ligne de la Galerie pour un sujet : l'image, puis la forme 3D si elle a été reprise ou refusée."""
     return " · ".join(x for x in (resume(etapes.get("image")), resume_forme(etapes.get("3d"))) if x)
+
+
+# ------------------------------------------------------------------ les textures de sol (02/12)
+# Essais du PC du 02/12 : Z-Image donnait des textures floues et ternes ; Qwen des scènes en vue isométrique, avec des
+# dalles en losange, des arbres, des rochers posés et même des personnages. Chaque texture est donc regardée (mesures
+# sans IA, puis contrôle par vision sur la texture et sa répétition 3 × 3) et refaite avec une autre graine et des
+# consignes tirées de ses défauts, ESSAIS_MAX essais au plus. Le meilleur essai est gardé, tous restent visibles.
+GRAVITE_SOL = (
+    "C'est une TEXTURE de sol ou de mur, pas une créature : ignore les règles sur les membres, la pose et la tête. "
+    "Une bonne texture est vue strictement du dessus (de face pour un mur), sans perspective ; une seule matière "
+    "remplit toute l'image de façon régulière ; elle est nette, aux couleurs franches, dans un style peint à la main. "
+    "Commence chaque défaut par [BLOQUANT] ou par [MINEUR]. [BLOQUANT] : perspective, vue isométrique, en biais ou "
+    "en plongée, dalles en losange, horizon ; scène ou paysage ; objet posé (arbre, buisson, rocher isolé, "
+    "personnage, bâtiment) ; ombre portée ; plusieurs matières qui se partagent l'image ; mauvaise matière ; image "
+    "floue, délavée ou presque unie ; couture, bande floue ou dédoublement visible sur la répétition 3 × 3. "
+    "[MINEUR] : tout le reste (motif un peu répétitif, nuance de couleur, détail).")
+MOTS_BLOQUANTS_SOL = ("perspective", "isométri", "isometri", "en biais", "plongée", "losange", "horizon", "scène",
+                      "scene", "paysage", "objet", "arbre", "buisson", "rocher isolé", "personnage", "bâtiment",
+                      "ombre portée", "plusieurs matières", "mauvaise matière", "flou", "délav", "delav", "unie",
+                      "couture", "dédoubl", "dedoubl")
+CORRECTIONS_SOL = (
+    # Sans « square grid layout » (02/12 : il changeait une herbe en dallage).
+    (("perspective", "isométri", "isometri", "biais", "plongée", "losange", "horizon"),
+     "strictly top-down orthographic view, flat surface parallel to the picture plane"),
+    (("scène", "scene", "paysage", "objet", "arbre", "buisson", "rocher", "personnage", "bâtiment"),
+     "only the surface material itself, uniform coverage edge to edge"),
+    (("ombre",), "flat even lighting"),
+    (("flou", "délav", "delav", "unie", "terne", "pâle"), "crisp sharp details, clear saturated colors, strong contrast"),
+    (("plusieurs matières", "mauvaise matière"), "one single material over the whole picture"),
+)
+
+
+def juger_texture(p, cle, texture, apercu, description, essai, maxi, demande=""):
+    """Un essai de texture : netteté et contraste mesurés (sans IA), puis contrôle par vision de la texture et de sa
+    répétition 3 × 3. Rend {ok, note, defauts, mineurs, mesures, controle}."""
+    m = controle.texture(texture)
+    if simulation.active():
+        # L'image simulée est un dégradé lisse avec un disque : toujours « floue ». En simulation, les mesures sont
+        # notées sans refuser (tests/test_textures.py les vérifie sur de vraies images de test).
+        m = dict(m, ok=True, alertes=[])
+    contexte = (f"Résultat de l'Atelier IA : texture de sol répétable (essai {essai} sur {maxi}). Images montrées : "
+                "la texture, puis la même répétée 3 × 3 pour chercher les coutures. " + GRAVITE_SOL + " "
+                + vision.regles_du_projet(p, "sol", [texture])).strip()
+    reglage = vision.reglages()["controle"]
+    if reglage == "desactive":
+        v = {"fait": False, "raison": "contrôle par vision désactivé dans les réglages"}
+    else:
+        v = vision.controler(p, cle, [texture, apercu], description, contexte, demande, reglage, force=True,
+                             direct=_local_direct)
+    bon, note, bloquants, inconnus, mineurs, _ = _verdict(v, MOTS_BLOQUANTS_SOL)
+    return {"ok": bool(m["ok"] and bon), "note": note, "mesures": m["mesures"],
+            "defauts": list(m["alertes"]) + bloquants + inconnus + mineurs, "mineurs": mineurs,
+            "controle": (f"vision ({v.get('fournisseur') or reglage})" if v.get("fait")
+                         else "mesures seulement : " + str(v.get("raison") or "vision indisponible"))}
+
+
+def consignes_sol(defauts):
+    texte = " ".join(str(d) for d in defauts).lower()
+    return [bloc for mots, bloc in CORRECTIONS_SOL if any(m in texte for m in mots)]
+
+
+def texture_de_sol(fabriquer, base, p, cle, description, demande="", essais_max=None, annoncer=None):
+    """Fabrique une texture avec la boucle. `fabriquer(essai, consignes, base_essai)` pose `base_essai`.png (et sa
+    normale, son aperçu 3 × 3, son image brute) et rend la graine. Le meilleur essai est copié sous `base` ; tous
+    restent dans le sous-dossier « essais » (la Galerie ne liste que le dossier des textures : un essai n'y apparaît
+    pas comme une texture de plus). Rend {graine, essais, garde, refusee (si aucun essai n'est accepté)}."""
+    maxi = max(1, int(essais_max or ESSAIS_MAX))
+    d = os.path.join(os.path.dirname(base), "essais")
+    os.makedirs(d, exist_ok=True)
+    essais, ajout = [], []
+    for n in range(1, maxi + 1):
+        if annoncer:
+            annoncer(f"essai {n} sur {maxi}" + (f" (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
+        b = os.path.join(d, f"{os.path.basename(base)}_essai{n}")
+        graine = fabriquer(n, list(ajout), b)
+        essai = dict(juger_texture(p, cle, b + ".png", b + "_3x3.png", description, n, maxi, demande), essai=n,
+                     graine=graine, fichier=b + ".png", consignes=list(ajout))
+        essais.append(essai)
+        if essai["ok"]:
+            break
+        graves = [x for x in essai["defauts"] if x not in essai.get("mineurs", ())]
+        ajout = ajout + [c for c in consignes_sol(graves) if c not in ajout]
+    garde = max(essais, key=_rang_texture)
+    for suffixe in (".png", "_normale.png", "_3x3.png", "_brut.png"):
+        src = os.path.splitext(garde["fichier"])[0] + suffixe
+        if os.path.isfile(src):
+            shutil.copy(src, base + suffixe)
+    fiche = {"graine": garde["graine"], "essais": essais, "garde": garde["essai"]}
+    if not garde["ok"]:
+        graves = [x for x in garde["defauts"] if x not in garde.get("mineurs", ())]
+        fiche["refusee"] = (f"texture refusée après {len(essais)} essai{'s' if len(essais) > 1 else ''} ("
+                            + ((" ; ".join(graves or garde["defauts"]) or f"note {garde['note']}/10")[:300]) + ")")
+    return fiche
+
+
+def _rang_texture(essai):
+    return (essai["ok"], essai["note"] if essai["note"] is not None else NOTE_MIN,
+            (essai.get("mesures") or {}).get("nettete", 0), -essai["essai"])

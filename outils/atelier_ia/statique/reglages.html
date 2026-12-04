@@ -1,26 +1,117 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Réglages — Atelier IA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/statique/favicon.ico">
 <style>
-:root{--fond:#1b1f24;--carte:#252b33;--trait:#343c46;--texte:#e9e6df;--doux:#9aa3ad;--or:#e0b060;--v:#5bb37a;--r:#d05a52}
-*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.5 "Segoe UI",sans-serif}
-main{max-width:860px;margin:auto;padding:14px 18px 40px}
-h1{font-size:22px;margin:4px 0 2px;color:var(--or)}h2{font-size:16px;margin:0 0 6px;color:var(--or)}
-.sous{color:var(--doux);margin-bottom:14px}a{color:var(--or)}
-section{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin-bottom:14px}
-select{background:#323a45;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:6px 10px;font:inherit;min-width:340px}
-.note{color:var(--doux);font-size:13.5px;margin:6px 0 0}.ok{color:var(--v)}.alerte{color:var(--r)}
+:root{--v:#5bb37a;--r:#d9655c;--a:#e0a940;--b:#6aa5e8}
+body{margin:0}
+.ok{color:var(--v)}.alerte{color:var(--r)}
+.trouvaille{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:start}
+.trouvaille h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inter{width:52px;height:28px;border-radius:14px!important;padding:0!important;position:relative;background:#3a424b!important;border-color:var(--trait)}
+.inter::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#c9ced4;transition:left .12s}
+.inter[aria-checked=true]{background:var(--v)!important;border-color:var(--v)!important}.inter[aria-checked=true]::after{left:27px;background:#fff}
+@media (prefers-reduced-motion:reduce){.inter::after{transition:none}}
+.inter-rang{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;color:var(--doux)}
+.params{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--trait)}
+.params label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--doux);max-width:260px}
+.params input{width:120px}
+#materiel{display:flex;gap:26px;flex-wrap:wrap}#materiel div b{display:block;font-size:19px}#materiel div span{color:var(--doux);font-size:13px}
+table.moteurs{width:100%;border-collapse:collapse;font-size:14px}
+table.moteurs th{text-align:left;color:var(--doux);font-weight:400;font-size:12.5px;padding:4px 8px}
+table.moteurs td{padding:7px 8px;border-top:1px solid var(--trait);vertical-align:top}
+table.moteurs tr.gris td{color:var(--doux)}
+table.moteurs small{display:block;color:var(--doux)}
+.zone{margin-top:14px}.zone:first-child{margin-top:0}.zone h3{margin:0 0 6px;font-size:15px}.zone select{min-width:340px;max-width:100%}
 </style></head>
-<body><main>
-<h1>Réglages de l'Atelier</h1>
-<div class="sous">Ce qui se fait avec les crédits API, avec le modèle local de la carte graphique, ou pas du tout.
- <a href="/tableau">Tableau de bord</a> · <a href="/galerie">Galerie</a> · <a href="/journal">Journal</a></div>
-<div id="zones"></div>
-<section><h2>Modèle local</h2><div id="local" class="note">…</div></section>
-<div id="msg" class="note"></div>
+<body><main class="ap">
+<h1>Réglages</h1>
+<p class="chapeau">Tout marche sans rien toucher ici. Chaque réglage s'enregistre dès que tu le changes.</p>
+
+<h2>Aides automatiques <small>les « trouvailles » : ce qui améliore le résultat sans rien te demander</small></h2>
+<div id="trouvailles"><div class="bloc note">Chargement…</div></div>
+
+<h2>Carte graphique et moteurs</h2>
+<div class="bloc"><div id="materiel" class="note">Chargement…</div></div>
+<details class="repli"><summary>Moteurs de cette carte <small id="moteurs-compte"></small></summary><div><table class="moteurs" id="moteurs"></table></div></details>
+<details class="repli"><summary>Avec une carte plus puissante <small>rien n'est installé ni téléchargé sans ton accord</small></summary><div id="plus-puissante"></div></details>
+<details class="repli"><summary>Moteurs écartés <small>jamais proposés</small></summary><div id="interdits"></div></details>
+
+<h2>Modèles 3D du jeu dans la Galerie</h2>
+<section class="bloc">
+ <div class="note">La Galerie montre aussi les modèles 3D de ces dossiers, là où ils sont : rien n'est copié ni modifié. Dans la Galerie, choisis le type « jeu » pour ne voir qu'eux.</div>
+ <div id="dossiers"></div>
+ <div class="rang" style="margin-top:10px"><input type="text" id="dossier-nouveau" placeholder="Chemin complet d'un dossier, par exemple C:\MyGame\My-Wished-Game\assets" style="flex:1;min-width:260px">
+  <button id="dossier-ajouter">Ajouter</button><button id="dossier-defaut">Remettre comme au départ</button></div>
+ <div id="dossiers-msg" class="note" style="margin-top:6px"></div>
+ <h3 style="margin:16px 0 4px">Vignettes de ces modèles</h3>
+ <div class="note">Le dossier où sont rangées les petites images déjà faites de ces modèles. La Galerie retrouve celle de chaque modèle par son nom. <span id="mini-etat"></span></div>
+ <div class="rang" style="margin-top:8px"><input type="text" id="mini-dossier" placeholder="Chemin complet du dossier des vignettes" style="flex:1;min-width:260px"><button id="mini-regler">Enregistrer</button></div>
+</section>
+
+<h2>Projets</h2>
+<section class="bloc">
+ <div class="note">Archiver un projet le retire des listes de l'Atelier. Rien n'est supprimé : ses fichiers restent dans son dossier, et tu peux le remettre ici quand tu veux. Un projet privé n'est jamais nommé ni montré en dehors de sa propre page : ni dans le bandeau des nouveautés, ni dans « Tous les projets », ni dans la file d'attente vue d'un autre projet.</div>
+ <div id="projets"></div>
+ <div id="projets-msg" class="note" style="margin-top:6px" role="status"></div>
+</section>
+
+<h2>Réglages avancés</h2>
+<details class="repli"><summary>Contrôle automatique des résultats et crédits <small>API, modèle local ou désactivé</small></summary><div>
+ <div id="zones"></div>
+ <div class="zone"><h3>Modèle local</h3><div id="local" class="note">…</div></div>
+</div></details>
+<details class="repli"><summary>Pour Claude et les scripts <small>les mêmes réglages en ligne de commande</small></summary><div class="note">
+ <p><code>python atelier.py trouvailles</code> : lire ou régler les aides automatiques (API : <code>GET</code> et <code>PUT /api/trouvailles</code>).</p>
+ <p><code>python atelier.py reglages</code> : contrôle et prompts (API : <code>GET</code> et <code>PUT /api/reglages</code>).</p>
+ <p><code>python atelier.py dossiers-jeu</code> : dossiers du jeu montrés par la Galerie (API : <code>GET</code> et <code>PUT /api/galerie/dossiers</code>).</p>
+ <p><code>python atelier.py projets --archives</code> et <code>python atelier.py projet-archiver &lt;id&gt; [--remettre]</code> : les projets (API : <code>GET /api/projets?archives=1</code>, <code>POST /api/projets/{id}/archiver</code>). <code>python atelier.py projet-prive &lt;id&gt; [--non]</code> : projet privé (API : <code>POST /api/projets/{id}/prive</code>).</p>
+ <p><code>python atelier.py materiel</code> et <code>python atelier.py modeles</code> : la carte et les moteurs (API : <code>GET /api/materiel</code>, <code>GET /api/modeles</code>).</p>
+</div></details>
+<div id="msg" role="status"></div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- aides automatiques (GET / PUT /api/trouvailles)
+const PARAM = {hauteur_m: 'Hauteur imposée au modèle, en mètres (0 : garder la sienne)', hauteur_max: 'Épaisseur du socle au plus (part de la hauteur du modèle)',
+  largeur_min: 'Largeur du socle au moins (part de la largeur du modèle)', part_max: 'Part du modèle retirée au plus'};
+function dessinerTrouvailles(d) {
+  $('trouvailles').innerHTML = Object.entries(d).map(([k, x]) => `<div class="bloc trouvaille" data-k="${echap(k)}">
+   <div><h3>${echap(x.nom)} <span class="etat ${x.verifiee ? 'v' : 'a'}">${x.verifiee ? 'vérifiée' : 'pas encore vérifiée'}</span></h3><div class="note">${echap(x.effet)}</div></div>
+   <div class="inter-rang"><button class="inter" role="switch" aria-checked="${x.actif}" aria-label="${echap(x.nom)}"></button><span>${x.actif ? 'allumée' : 'éteinte'}</span></div>
+   ${Object.keys(x.parametres).length || x.modifiee ? `<div class="params">${Object.entries(x.parametres).map(([p, v]) => `<label>${echap(PARAM[p] || p)}<input type="number" step="any" data-p="${echap(p)}" value="${echap(v)}"></label>`).join('')}
+     ${x.modifiee ? '<button data-depart style="align-self:flex-end">Remettre comme au départ</button>' : ''}</div>` : ''}</div>`).join('');
+  $('trouvailles').querySelectorAll('.trouvaille').forEach(b => { const k = b.dataset.k;
+    b.querySelector('.inter').onclick = e => reglerTrouvaille({[k]: {actif: e.currentTarget.getAttribute('aria-checked') !== 'true'}});
+    b.querySelectorAll('input[data-p]').forEach(i => i.onchange = () => reglerTrouvaille({[k]: {parametres: {[i.dataset.p]: Number(i.value)}}}));
+    const r = b.querySelector('[data-depart]'); if (r) r.onclick = () => reglerTrouvaille({[k]: null}); });
+}
+async function reglerTrouvaille(valeurs) {
+  const r = await fetch('/api/trouvailles', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(valeurs)});
+  const j = await r.json().catch(() => ({}));
+  $('msg').textContent = r.ok ? 'Enregistré.' : 'Refusé : ' + (j.detail || r.status);
+  if (r.ok) dessinerTrouvailles(j);
+}
+fetch('/api/trouvailles').then(r => r.json()).then(dessinerTrouvailles);
+// ---- carte graphique et moteurs (GET /api/materiel, GET /api/modeles) : lecture seule
+const TYPES_MOTEUR = {image: 'Image', modele3d: 'Modèle 3D', parties: 'Parties', squelette: 'Squelette', musique: 'Musique', bruitage: 'Bruitage', vision: 'Contrôle', sol: 'Texture'};
+const ETAT = {utilisable: 'v', 'carte trop petite': '', 'préparé': 'b', 'pas installé': 'a', interdit: 'r'};
+Promise.all([fetch('/api/materiel').then(r => r.json()), fetch('/api/modeles').then(r => r.json())]).then(([m, mod]) => {
+  $('materiel').className = '';
+  $('materiel').innerHTML = `<div><b>${echap(m.carte || 'Carte inconnue')}</b><span>carte graphique</span></div><div><b>${m.vram_go ? Math.round(m.vram_go) + ' Go' : '?'}</b><span>mémoire de la carte</span></div>
+   <div><b>${m.memoire_vive_go ? Math.round(m.memoire_vive_go) + ' Go' : '?'}</b><span>mémoire vive du PC</span></div><div><b>${echap(m.profil)}</b><span>profil choisi tout seul : ${echap((m.profils[m.profil] || {}).carte || '')}</span></div>`;
+  const lignes = Object.entries(mod).filter(([k]) => !(k in m.interdits));
+  const ici = lignes.filter(([, x]) => x.etat !== 'carte trop petite'), ailleurs = lignes.filter(([, x]) => x.etat === 'carte trop petite');
+  const rang = ([k, x]) => `<tr class="${x.etat === 'utilisable' ? '' : 'gris'}"><td>${echap(TYPES_MOTEUR[x.type] || x.type)}</td><td><b>${echap(x.nom)}</b>${x.recommande ? ' <span class="etat">recommandé</span>' : ''}<small>${echap(x.forces || '')}</small></td>
+    <td><span class="etat ${ETAT[x.etat] ?? ''}">${echap(x.etat)}</span><small>${echap(x.etat === 'pas installé' ? '' : x.raison || '')}</small></td><td>${x.carte_demandee_go ? x.carte_demandee_go + ' Go' : ''}</td><td>${echap(x.licence || '')}</td></tr>`;
+  const tete = '<tr><th>Sert à</th><th>Moteur</th><th>État</th><th>Carte demandée</th><th>Licence</th></tr>';
+  $('moteurs').innerHTML = tete + ici.map(rang).join('');
+  $('moteurs-compte').textContent = `${ici.filter(([, x]) => x.etat === 'utilisable').length} utilisables`;
+  $('plus-puissante').innerHTML = ailleurs.length ? `<p class="note">Ces moteurs sont déjà inscrits. Le jour où la carte change, l'Atelier le voit tout seul et les propose ; il te demande avant d'installer quoi que ce soit.</p><table class="moteurs">${tete}${ailleurs.sort((a, b) => a[1].carte_demandee_go - b[1].carte_demandee_go).map(rang).join('')}</table>` : '<p class="note">Cette carte fait déjà tourner tous les moteurs inscrits.</p>';
+  $('interdits').innerHTML = Object.entries(m.interdits).map(([k, r]) => `<p><b>${echap((mod[k] || {}).nom || k)}</b><br><span class="note">${echap(r)}</span></p>`).join('') || '<p class="note">Aucun.</p>';
+});
+// ---- contrôle automatique et crédits (GET / PUT /api/reglages)
 const AIDE = {
   controle: "Après chaque génération, un modèle regarde le résultat (l'image, ou les vues du modèle 3D) et note ses défauts. Le verdict s'affiche dans la Galerie. Il ne remplace pas ton avis : toi seul valides.",
   prompts: "Ta description en français est traduite en anglais avant d'être envoyée au modèle d'image. Éteint au départ : à comparer d'abord sur quelques sujets. Sans crédit, la description part telle quelle, comme aujourd'hui. Les sols, l'icône et les détails des parties ne sont pas traduits."
@@ -28,8 +119,8 @@ const AIDE = {
 function dessiner(d) {
   const z = $('zones'); z.textContent = '';
   Object.keys(d.noms).forEach(k => {
-    const s = document.createElement('section'), h = document.createElement('h2'), sel = document.createElement('select');
-    h.textContent = d.noms[k]; s.appendChild(h);
+    const s = document.createElement('div'), h = document.createElement('h3'), sel = document.createElement('select');
+    s.className = 'zone'; h.textContent = d.noms[k]; s.appendChild(h);
     Object.entries(d.choix).filter(([v]) => (d.choix_de[k] || []).includes(v)).forEach(([v, texte]) => { const o = document.createElement('option'); o.value = v; o.textContent = texte; sel.appendChild(o); });
     sel.value = d.reglages[k];
     sel.onchange = () => enregistrer({[k]: sel.value});
@@ -54,4 +145,45 @@ async function enregistrer(valeurs) {
   if (r.ok) dessiner(j);
 }
 charger();
+// ---- dossiers du jeu montrés par la Galerie (GET / PUT /api/galerie/dossiers)
+function dessinerDossiers(d) {
+  const z = $('dossiers'); z.textContent = '';
+  d.dossiers.forEach(x => { const l = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span');
+    l.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px';
+    t.textContent = x.chemin + (x.existe ? ` : ${x.modeles} modèle${x.modeles > 1 ? 's' : ''}` : ' : dossier introuvable'); t.className = x.existe ? '' : 'alerte'; t.style.flex = '1';
+    b.textContent = 'Retirer'; b.onclick = () => reglerDossiers(d.dossiers.map(y => y.chemin).filter(c => c !== x.chemin));
+    l.append(t, b); z.appendChild(l); });
+  if (!d.dossiers.length) z.textContent = 'Aucun dossier pour l\'instant.';
+  $('mini-dossier').value = (d.miniatures || []).map(x => x.chemin).join(' ; ');
+  $('mini-etat').textContent = d.modeles ? `${d.avec_vignette} modèle${d.avec_vignette > 1 ? 's' : ''} sur ${d.modeles} ${d.avec_vignette > 1 ? 'ont' : 'a'} sa vignette.` : '';
+  $('mini-regler').onclick = async () => { const r = await fetch('/api/galerie/dossiers', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({miniatures: $('mini-dossier').value.split(';').map(x => x.trim()).filter(Boolean)})});
+    const j = await r.json().catch(() => ({})); $('dossiers-msg').textContent = r.ok ? `Enregistré : ${j.avec_vignette} vignette(s) retrouvée(s).` : 'Refusé : ' + (j.detail || r.status); if (r.ok) dessinerDossiers(j); };
+  $('dossier-ajouter').onclick = () => { const c = $('dossier-nouveau').value.trim(); if (c) reglerDossiers([...d.dossiers.map(y => y.chemin), c]); };
+}
+async function reglerDossiers(liste) {
+  const r = await fetch('/api/galerie/dossiers', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({dossiers: liste})});
+  const j = await r.json().catch(() => ({}));
+  $('dossiers-msg').textContent = r.ok ? `Enregistré : ${j.modeles} modèle(s) du jeu dans la Galerie.` : 'Refusé : ' + (j.detail || r.status);
+  if (r.ok) { $('dossier-nouveau').value = ''; dessinerDossiers(j); }
+}
+$('dossier-defaut').onclick = () => reglerDossiers(null);
+fetch('/api/galerie/dossiers').then(r => r.json()).then(dessinerDossiers);
+// ---- projets : archiver ou remettre (GET /api/projets?archives=1, POST /api/projets/{id}/archiver)
+async function dessinerProjets() {
+  const liste = await (await fetch('/api/projets?archives=1')).json(), z = $('projets'); z.textContent = '';
+  liste.forEach((p, i) => { const l = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+    l.style.cssText = 'display:flex;gap:10px;align-items:center;margin-top:6px'; t.style.flex = '1';
+    t.textContent = p.nom + (p.archive ? ` (archivé le ${p.archive})` : ''); if (p.archive) t.className = 'note';
+    b.textContent = p.archive ? 'Remettre' : 'Archiver';
+    // Les deux premiers (le projet du jeu et les essais libres) servent toujours : pas de bouton.
+    b.hidden = !p.archive && i < 2;
+    b.onclick = async () => { const r = await fetch(`/api/projets/${encodeURIComponent(p.id)}/archiver`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({remettre: !!p.archive})});
+      const j = await r.json().catch(() => ({})); $('projets-msg').textContent = r.ok ? (p.archive ? `« ${p.nom} » est de retour dans les listes.` : `« ${p.nom} » est archivé. Rien n'a été supprimé.`) : 'Refusé : ' + (j.detail || r.status); if (r.ok) dessinerProjets(); };
+    const c = document.createElement('label'), k = document.createElement('input'); k.type = 'checkbox'; k.checked = !!p.prive;
+    c.style.cssText = 'display:flex;gap:6px;align-items:center;font-size:13.5px'; c.append(k, 'Privé');
+    k.onchange = async () => { const r = await fetch(`/api/projets/${encodeURIComponent(p.id)}/prive`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prive: k.checked})});
+      $('projets-msg').textContent = r.ok ? (k.checked ? `« ${p.nom} » est privé : il ne se voit que dans sa propre page.` : `« ${p.nom} » n'est plus privé.`) : 'Refusé.'; if (!r.ok) k.checked = !k.checked; };
+    l.append(t, c, b); z.appendChild(l); });
+}
+dessinerProjets();
 </script></body></html>
