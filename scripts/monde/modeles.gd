@@ -599,7 +599,9 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 				t.set_shader_parameter("grain_mur", grain_mur)
 				t.set_shader_parameter("grain_toit", grain_toit if grain_toit else grain_mur)
 				t.set_shader_parameter("force_grain", float(grain.get("force", 0.45)))
-				t.set_shader_parameter("taille_grain", float(grain.get("taille", 2.0)))
+				var chemin_mur := str(grain.get("mur", grain.get("toit", "")))
+				t.set_shader_parameter("taille_grain", repetition_grain(grain, chemin_mur))
+				t.set_shader_parameter("taille_grain_toit", repetition_grain(grain, str(grain.get("toit", chemin_mur))))
 			if contour and decoupe <= 0.0:
 				var c := ShaderMaterial.new()
 				c.shader = ligne
@@ -611,6 +613,20 @@ static func styliser(n: Node, estompable := false, contour := true, gris := 0.0,
 
 static var _variantes := {}
 static var _grains := {}
+
+
+## Côté d'une répétition du grain d'une image, en mètres (bible de style 5b, P-200) : « taille » si le modèle la
+## donne, sinon la classe de l'image dans donnees/echelle.json › textures (fines 2 m, moyennes 3 m), sinon 2 m.
+static func repetition_grain(grain: Dictionary, chemin: String) -> float:
+	if grain.has("taille"):
+		return float(grain.taille)
+	var tx = Donnees.valeur("echelle", "textures", {})
+	if tx is Dictionary:
+		var images: Dictionary = tx.get("images_modeles", {})
+		for c in images:
+			if chemin.get_file() in (images[c] as Array):
+				return float(tx.get("classes", {}).get(c, {}).get("repetition", 2.0))
+	return 2.0
 
 
 ## Variante du shader avec le grain de matière (murs, toits) : voir styliser().
@@ -648,6 +664,107 @@ static func _couleur(v) -> Color:
 	if v is Array and v.size() >= 3:
 		return Color(float(v[0]), float(v[1]), float(v[2]))
 	return Color.WHITE
+
+
+## Moitiés de maillage déjà coupées, par maillage et hauteur de coupe : [bas, haut] (ArrayMesh ou null).
+static var _coupes := {}
+
+
+## Coupe un modèle du catalogue (la racine rendue par instancier) en deux, à la hauteur relative « coupe »
+## (0 = sol, 1 = sommet) : les triangles dont le centre est au-dessus passent dans un pivot posé sur l'arête
+## arrière (−Z) à cette hauteur. Rend ce pivot, ou null s'il n'y a rien à couper. Sert aux coffres (SUIVI P-173) :
+## un modèle Meshy est d'un seul morceau, et le couvercle doit pouvoir s'ouvrir (rotation.x négative).
+static func separer_couvercle(racine: Node3D, coupe: float) -> Node3D:
+	var b := englobant(racine.get_child(0) as Node3D)
+	if b.size.y <= 0.001:
+		return null
+	var y_coupe := b.position.y + b.size.y * clampf(coupe, 0.05, 0.95)
+	var pivot := Node3D.new()
+	pivot.name = "Charniere"
+	pivot.position = Vector3(b.get_center().x, y_coupe, b.position.z)
+	var vers_pivot := pivot.transform.affine_inverse()
+	var a_couvercle := false
+	for n in racine.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := _transform_vers(mi, racine)
+		var moities := _couper(mi.mesh, t, y_coupe)
+		if moities[1] == null:
+			continue
+		var haut := MeshInstance3D.new()
+		haut.mesh = moities[1]
+		haut.transform = vers_pivot * t
+		haut.material_override = mi.material_override
+		haut.cast_shadow = mi.cast_shadow
+		haut.visibility_range_begin = mi.visibility_range_begin
+		haut.visibility_range_begin_margin = mi.visibility_range_begin_margin
+		haut.visibility_range_end = mi.visibility_range_end
+		haut.visibility_range_end_margin = mi.visibility_range_end_margin
+		haut.lod_bias = mi.lod_bias
+		for s in mini(mi.get_surface_override_material_count(), haut.get_surface_override_material_count()):
+			haut.set_surface_override_material(s, mi.get_surface_override_material(s))
+		pivot.add_child(haut)
+		a_couvercle = true
+		if moities[0] == null:
+			mi.visible = false
+		else:
+			var matieres: Array = []
+			for s in mi.get_surface_override_material_count():
+				matieres.append(mi.get_surface_override_material(s))
+			mi.mesh = moities[0]
+			for s in mini(matieres.size(), mi.get_surface_override_material_count()):
+				mi.set_surface_override_material(s, matieres[s])
+	if not a_couvercle:
+		pivot.free()
+		return null
+	racine.add_child(pivot)
+	return pivot
+
+
+## Les deux moitiés d'un maillage (repère « t » vers la racine), coupé à y_coupe ; mises en cache.
+## Les sommets restent partagés : seule la liste des triangles change.
+static func _couper(mesh: Mesh, t: Transform3D, y_coupe: float) -> Array:
+	var cle := "%d|%.3f|%s" % [mesh.get_instance_id(), y_coupe, str(t)]
+	if _coupes.has(cle):
+		return _coupes[cle]
+	var bas := ArrayMesh.new()
+	var haut := ArrayMesh.new()
+	var n_bas := 0
+	var n_haut := 0
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var tableaux := mesh.surface_get_arrays(s)
+		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = tableaux[Mesh.ARRAY_INDEX] if tableaux[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if indices.is_empty():
+			indices.resize(sommets.size())
+			for i in sommets.size():
+				indices[i] = i
+		var i_bas := PackedInt32Array()
+		var i_haut := PackedInt32Array()
+		for k in range(0, indices.size() - 2, 3):
+			var y := ((t * sommets[indices[k]]).y + (t * sommets[indices[k + 1]]).y + (t * sommets[indices[k + 2]]).y) / 3.0
+			var cible := i_haut if y > y_coupe else i_bas
+			cible.append(indices[k])
+			cible.append(indices[k + 1])
+			cible.append(indices[k + 2])
+		n_bas += i_bas.size()
+		n_haut += i_haut.size()
+		var mat := mesh.surface_get_material(s)
+		# Une moitié sans triangle sur cette surface en garde un vide (0, 0, 0) : les numéros de surface
+		# restent alignés avec les matières posées par styliser (set_surface_override_material).
+		for paire in [[bas, i_bas], [haut, i_haut]]:
+			if (paire[1] as PackedInt32Array).is_empty():
+				paire[1] = PackedInt32Array([0, 0, 0])
+			var copie := tableaux.duplicate()
+			copie[Mesh.ARRAY_INDEX] = paire[1]
+			(paire[0] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, copie)
+			(paire[0] as ArrayMesh).surface_set_material((paire[0] as ArrayMesh).get_surface_count() - 1, mat)
+	var r := [bas if n_bas > 0 else null, haut if n_haut > 0 else null]
+	_coupes[cle] = r
+	return r
 
 
 ## Boîte englobante de tous les maillages, dans l'espace du parent de « n ».

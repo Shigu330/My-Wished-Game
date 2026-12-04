@@ -299,6 +299,34 @@ func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := f
 	return noeud
 
 
+## Une clôture du catalogue (« palissade », « barriere »…) de « a » à « b » : des tronçons du modèle posés bout à
+## bout, étirés en longueur pour tomber juste. Rend le nombre de tronçons posés (0 sans modèle :
+## l'appelant garde ses formes simples). Décor seul : l'appelant garde ses collisions (SUIVI P-173).
+func _cloture(nom: String, a: Vector3, b: Vector3, reglages := {}) -> int:
+	var longueur := Vector2(b.x - a.x, b.z - a.z).length()
+	if longueur < 0.2:
+		return 0
+	var essai := Modeles.instancier(nom, 0, reglages)
+	if essai == null:
+		return 0
+	var largeur: float = (essai.get_meta("taille") as Vector3).x
+	essai.free()
+	if largeur <= 0.01:
+		return 0
+	var n := maxi(1, roundi(longueur / largeur))
+	var etirement := longueur / (n * largeur)
+	var angle := atan2(b.x - a.x, b.z - a.z) - PI / 2.0
+	for k in n:
+		var m := Modeles.instancier(nom, k, reglages)
+		if m == null:
+			return k
+		m.position = a.lerp(b, (k + 0.5) / n)
+		m.rotation.y = angle
+		m.scale.x = etirement
+		add_child(m)
+	return n
+
+
 ## Un bâtiment du catalogue : solide, estompable, marqué sur la carte.
 func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages := {}) -> Node3D:
 	var n := _poser(nom, pos, angle, reglages.merged({"batiment": true}), true)

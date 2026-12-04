@@ -362,6 +362,11 @@ func _cmd_editeur(_a: Array) -> String:
 	return ""
 
 
+## En quittant le jeu (quelle que soit la manière), on attend que la dernière sauvegarde soit écrite (S-2).
+func _exit_tree() -> void:
+	Partie.attendre_ecritures()
+
+
 func _cmd_quitter(_a: Array) -> String:
 	get_tree().quit()
 	return ""

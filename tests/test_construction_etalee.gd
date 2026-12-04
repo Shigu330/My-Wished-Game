@@ -7,6 +7,7 @@ extends SceneTree
 ##   dans les tronçons chargés (minimap, retours de combat) ;
 ## - la construction prend plusieurs images, puis le tronçon apparaît et joue ;
 ## - fini, il est identique à un tronçon bâti d'un coup : mêmes nœuds (type, place, taille), même carte ;
+##   place, taille et angles comparés avec une tolérance motivée (P-172, voir TOLERANCES), bien sous ce qui se voit ;
 ## - pressé (le héros approche), il finit tout à l'image suivante, visible et jouable tout de suite.
 ## Lancer : godot --headless --path . -s tests/test_construction_etalee.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -52,20 +53,8 @@ func _initialize() -> void:
 ## d'une instance à l'autre : on ne les compare pas.
 static func empreinte(n: Node3D) -> Array:
 	var inv := n.global_transform.affine_inverse()
-	var lignes: Array = []
-	for x in n.find_children("*", "", true, false):
-		var l := x.get_class()
-		if x is Node3D:
-			var t: Transform3D = inv * (x as Node3D).global_transform
-			l += " %s %s %s" % [str(t.origin.snapped(Vector3.ONE * 0.001)), str(t.basis.get_scale().snapped(Vector3.ONE * 0.001)),
-				str(t.basis.get_euler().snapped(Vector3.ONE * 0.001))]
-			l += " vis" if (x as Node3D).visible else " cache"
-		if x is CollisionObject3D:
-			l += " couche %d" % (x as CollisionObject3D).collision_layer
-		if x is MeshInstance3D and (x as MeshInstance3D).mesh:
-			l += " maillage %d" % (x as MeshInstance3D).mesh.get_surface_count()
-		lignes.append(l)
-	lignes.sort()
+	var lignes: Array = noeuds(n)
+	lignes.sort_custom(func(a, b): return a[0] < b[0])
 	# Dans la carte et les emprises, un nœud se compare par son type et sa place, un nom automatique par « @ ».
 	var carte: Array = n.carte.map(func(e):
 		var d: Dictionary = e.duplicate()
@@ -80,7 +69,119 @@ static func empreinte(n: Node3D) -> Array:
 	return [lignes, carte, emp]
 
 
+## Chaque nœud du tronçon : [clé, nombres]. La clé dit ce qui doit être exactement pareil (type, visible ou non,
+## couche de collision, nombre de surfaces) ; les nombres (place, taille, angles par rapport au tronçon) se
+## comparent avec une tolérance (P-172, voir TOLERANCES).
+static func noeuds(n: Node3D) -> Array:
+	var inv := n.global_transform.affine_inverse()
+	var r: Array = []
+	for x in n.find_children("*", "", true, false):
+		var cle := x.get_class()
+		var nombres := PackedFloat64Array()
+		if x is Node3D:
+			var t: Transform3D = inv * (x as Node3D).global_transform
+			var e := t.basis.get_scale()
+			var a := t.basis.get_euler()
+			nombres = PackedFloat64Array([t.origin.x, t.origin.y, t.origin.z, e.x, e.y, e.z, a.x, a.y, a.z])
+			cle += " vis" if (x as Node3D).visible else " cache"
+		if x is CollisionObject3D:
+			cle += " couche %d" % (x as CollisionObject3D).collision_layer
+		if x is MeshInstance3D and (x as MeshInstance3D).mesh:
+			cle += " maillage %d" % (x as MeshInstance3D).mesh.get_surface_count()
+		r.append([cle, nombres])
+	return r
+
+
+## Tolérances de la comparaison (P-172, 04/12). Le même tronçon bâti deux fois donne parfois des nombres qui ne
+## diffèrent qu'au dernier chiffre d'un calcul en flottants simples (vu : une échelle de 94,08701 contre 94,08801,
+## écart relatif 1,1e-5, que l'arrondi au millième faisait tomber de part et d'autre). On tolère :
+## - place : 0,5 mm (un nœud déplacé de 1 mm ou plus est toujours une différence) ;
+## - taille : 2e-5 en relatif, soit 0,002 % (une taille changée de 0,01 % ou plus est toujours une différence) ;
+## - angles : 1e-4 rad (0,006°).
+const TOLERANCES := {"place": 0.0005, "taille_rel": 0.00002, "angle": 0.0001}
+
+
+static func memes_nombres(a: PackedFloat64Array, b: PackedFloat64Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		var ecart := absf(a[i] - b[i])
+		if i < 3 and ecart > TOLERANCES.place:
+			return false
+		if i >= 3 and i < 6 and ecart > TOLERANCES.taille_rel * maxf(absf(a[i]), absf(b[i])):
+			return false
+		if i >= 6:
+			# Angles : même angle à 2π près.
+			ecart = absf(angle_difference(a[i], b[i]))
+			if ecart > TOLERANCES.angle:
+				return false
+	return true
+
+
+## Les nœuds de « a » sans jumeau dans « b » (même clé, nombres dans la tolérance), puis ceux de « b » sans jumeau.
+static func differences(a: Array, b: Array) -> Array:
+	var restants := {}
+	for e in b:
+		if not restants.has(e[0]):
+			restants[e[0]] = []
+		restants[e[0]].append(e[1])
+	var seuls: Array = []
+	for e in a:
+		var liste: Array = restants.get(e[0], [])
+		var trouve := -1
+		for i in liste.size():
+			if memes_nombres(e[1], liste[i]):
+				trouve = i
+				break
+		if trouve == -1:
+			seuls.append("%s %s / —" % [e[0], str(e[1])])
+		else:
+			liste.remove_at(trouve)
+	for cle in restants:
+		for nb in restants[cle]:
+			seuls.append("— / %s %s" % [cle, str(nb)])
+	return seuls
+
+
+## Deux nœuds faits ici, pour juger la comparaison elle-même (P-172).
+func _paire(place_b: Vector3, taille_b: float, angle_b := 0.0) -> Array:
+	var r: Array = []
+	for i in 2:
+		var racine := Node3D.new()
+		var x := MeshInstance3D.new()
+		var y := Node3D.new()
+		racine.add_child(x)
+		racine.add_child(y)
+		x.position = Vector3(1, 2, 3) if i == 0 else place_b
+		x.scale = Vector3.ONE * (94.08701 if i == 0 else taille_b)
+		x.rotation.y = 0.5 if i == 0 else 0.5 + angle_b
+		y.position = Vector3(-4, 0, 7)
+		root.add_child(racine)
+		r.append(noeuds(racine))
+		racine.free()
+	return r
+
+
+func _tests_tolerance() -> void:
+	var p := _paire(Vector3(1, 2, 3), 94.08801)
+	verifier("Comparaison : 94,08701 contre 94,08801 (écart d'arrondi vu le 03/12) est la même taille",
+		differences(p[0], p[1]).is_empty(), str(differences(p[0], p[1])))
+	p = _paire(Vector3(1, 2, 3), 94.08701)
+	p[1].reverse()
+	verifier("Comparaison : l'ordre des nœuds ne compte pas", differences(p[0], p[1]).is_empty(), str(differences(p[0], p[1])))
+	p = _paire(Vector3(1.001, 2, 3), 94.08701)
+	verifier("Comparaison : un nœud déplacé de 1 mm est une différence", differences(p[0], p[1]).size() == 2,
+		str(differences(p[0], p[1])))
+	p = _paire(Vector3(1, 2, 3), 94.08701 * 1.0001)
+	verifier("Comparaison : une taille changée de 0,01 % est une différence", differences(p[0], p[1]).size() == 2,
+		str(differences(p[0], p[1])))
+	p = _paire(Vector3(1, 2, 3), 94.08701, 0.001)
+	verifier("Comparaison : un angle changé de 0,06° est une différence", differences(p[0], p[1]).size() == 2,
+		str(differences(p[0], p[1])))
+
+
 func _derouler() -> void:
+	_tests_tolerance()
 	# Un étage 1 sans son _ready (ni héros, ni préchauffage des modèles en arrière-plan) : seuls ses tronçons
 	# servent ici, bâtis à la main.
 	var source := GDScript.new()
@@ -144,8 +245,8 @@ func _ready() -> void:
 			"%d images, prêt %s" % [images, str(not _pret.is_empty())])
 		if not _pret.is_empty():
 			var emp_b: Array = _pret[0][1]
-			var diff: Array = []
-			for k in 3:
+			var diff: Array = differences(emp_a[0], emp_b[0]).slice(0, 3)
+			for k in [1, 2]:
 				if emp_a[k] != emp_b[k]:
 					for i in maxi(emp_a[k].size(), emp_b[k].size()):
 						var la: String = emp_a[k][i] if i < emp_a[k].size() else "—"

@@ -261,6 +261,13 @@ func _souche(pos: Vector3, rayon: float, nom: String, sorte_voulue := "") -> voi
 
 
 func _lanterne(pos: Vector3) -> void:
+	# La torche sur pied du catalogue (P-173) : pas de lanterne sur poteau chez Meshy, la torche tient le même rôle
+	# (une lumière qui borde la place). Le poteau et le globe ne restent qu'en repli.
+	if _poser("torche", pos, 0.0, {"hauteur": 2.0}):
+		return
+	var repere := Node3D.new()
+	repere.set_meta("repli", "torche")
+	add_child(repere)
 	var poteau := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.06
