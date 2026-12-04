@@ -21,6 +21,8 @@ var scene: Node3D
 var modele: Node3D
 var camera: Camera3D
 var hauteur := 1.8
+## Milieu du modèle au sol (grand lot v20 : la maison, décalée de son origine, sortait du cadre à droite).
+var milieu := Vector3.ZERO
 
 
 func _initialize():
@@ -87,6 +89,7 @@ func _suivant() -> void:
 	var M = load("res://scripts/monde/modeles.gd")
 	var boite: AABB = M.englobant(modele)
 	hauteur = max(boite.size.y, 0.5)
+	milieu = Vector3(boite.get_center().x, 0.0, boite.get_center().z)
 	var lecteur := _lecteur(modele)
 	if lecteur:
 		var nom := animation if lecteur.has_animation(animation) else ""
@@ -109,7 +112,7 @@ func _lecteur(n: Node) -> AnimationPlayer:
 func _placer_camera() -> void:
 	var angle := deg_to_rad(ANGLES.values()[i_angle])
 	var d := hauteur * 2.6 + 1.0
-	var cible := Vector3(0, hauteur * 0.5, 0)
+	var cible := milieu + Vector3(0, hauteur * 0.5, 0)
 	camera.look_at_from_position(cible + Vector3(sin(angle) * d, hauteur * 0.25, cos(angle) * d), cible)
 
 
