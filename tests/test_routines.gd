@@ -275,6 +275,34 @@ func _verifier_retours_pc() -> void:
 		verifier("Le ballot de l'étal de Pernelle est solide : le héros ne le traverse pas (P-208)",
 			ballot.get_parent() is StaticBody3D and Pas.dans_un_solide(z0.get_world_3d(), ballot.global_position, Pas.RAYON, ex_h),
 			str(ballot.get_parent()))
+	# P-220 : les objets posés sur la place sont solides (le héros les traversait). La caisse derrière l'étal, elle,
+	# tombe sur un sentier : la règle 9 la retire ; solide, elle resterait et barrerait le passage.
+	var places := {"banc": [Vector2(-4.0, 3.2), Vector2(3.6, 4.0)], "foin": [Vector2(-8.6, 0.2)], "sacs": [Vector2(6.6, -2.0)],
+		"cage": [Vector2(6.9, -4.6)], "seau": [Vector2(-1.9, -1.7)], "chaudron": [Vector2(-1.8, 11.0)],
+		"tabouret": [Vector2(-0.6, 11.8)], "hache": [Vector2(9.4, 2.6)], "barriere": [Vector2(-3.2, 13.0), Vector2(3.2, 13.0)]}
+	var ex_p: Array[RID] = [_heros.get_rid()]
+	var vus := 0
+	var traverses: PackedStringArray = []
+	var caisse_sur_le_sentier := false
+	for n in z0.find_children("*", "Node3D", true, false):
+		if not n.has_meta("modele"):
+			continue
+		var nom := str(n.get_meta("modele"))
+		var local: Vector3 = z0.to_local(n.global_position)
+		var ici := Vector2(local.x, local.z)
+		if nom == "caisse" and ici.distance_to(Vector2(4.2, -5.4)) < 0.3:
+			caisse_sur_le_sentier = true
+		if not places.has(nom) or not places[nom].any(func(q): return ici.distance_to(q) < 0.3):
+			continue
+		vus += 1
+		if not (n.get_parent() is StaticBody3D and Pas.dans_un_solide(z0.get_world_3d(), n.global_position + Vector3(0.0, 0.5, 0.0), 0.15, ex_p)):
+			traverses.append("%s en %s" % [nom, str(ici.snapped(Vector2(0.1, 0.1)))])
+	if vus == 0:
+		sauter("Les objets de la place sont solides : bancs, foin, sacs, cage, seau, chaudron, tabouret, hache, barrières (P-220)")
+	else:
+		verifier("Les objets de la place sont solides : bancs, foin, sacs, cage, seau, chaudron, tabouret, hache, barrières (P-220)",
+			traverses.is_empty() and vus == 11, "%d sur 11 ; %s" % [vus, ", ".join(traverses)])
+	verifier("La caisse derrière l'étal, sur un sentier, est retirée (règle 9) : rien ne barre le passage (P-220)", not caisse_sur_le_sentier)
 	if lit:
 		var avant: float = lit.rotation.y
 		_heros.global_position = lit.global_position + Vector3(1.5, 0.0, 0.5)
