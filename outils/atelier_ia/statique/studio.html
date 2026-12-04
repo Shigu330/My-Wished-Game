@@ -6,7 +6,7 @@
 <style>
 :root{--fond:#15181d;--panneau:#1d2228;--carte:#252b33;--creux:#12151a;--trait:#333b46;--texte:#ece9e2;--doux:#98a2ad;
  --or:#e0b060;--or2:#f1c77c;--v:#5bb37a;--r:#d9655c;--a:#e0a940;--b:#6aa5e8;--rayon:10px}
-*{box-sizing:border-box}html,body{height:100%}
+*{box-sizing:border-box}html,body{height:100%}html{overflow:hidden}
 body{margin:0;background:var(--fond);color:var(--texte);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;
  grid-template-rows:52px 1fr;grid-template-columns:392px minmax(420px,1fr) 348px;grid-template-areas:"haut haut haut" "gauche centre droite";overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -45,9 +45,9 @@ details>summary::before{content:"▸";color:var(--or)}details[open]>summary::bef
 details>summary small{color:var(--doux);font-weight:400;margin-left:auto}
 details>div{padding:2px 12px 12px}details label{margin-top:7px}
 .moteurs{display:flex;flex-direction:column;gap:6px}
-.moteur{display:block;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:8px 11px;cursor:pointer;color:var(--texte)}
+.moteur{display:block;position:relative;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:8px 11px;cursor:pointer;color:var(--texte)}
 .moteur:has(input:checked){border-color:var(--or);background:#2f2a20}.moteur.non{opacity:.5;cursor:not-allowed}
-.moteur input{position:absolute;opacity:0}.moteur b{font-weight:600}.moteur .rec{font-size:11px;background:var(--or);color:#1b1408;border-radius:8px;padding:0 7px;margin-left:6px;font-weight:600}
+.moteur input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}.moteur b{font-weight:600}.moteur .rec{font-size:11px;background:var(--or);color:#1b1408;border-radius:8px;padding:0 7px;margin-left:6px;font-weight:600}
 .moteur small{display:block;color:var(--doux);margin-top:2px}.moteur .chiffres{display:flex;gap:10px;font-size:12px;color:var(--doux);margin-top:3px}
 [hidden]{display:none!important}
 .num{display:inline-block;width:19px;height:19px;border-radius:50%;background:var(--or);color:#1b1408;font-style:normal;text-align:center;line-height:19px;font-size:12px;margin-right:7px;letter-spacing:0}
@@ -69,7 +69,7 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 #suite .quoi{flex:1;min-width:220px}#suite .quoi b{display:block;font-size:15px}#suite .quoi span{color:var(--doux);font-size:12.5px}
 #suite .boutons{display:flex;gap:6px;flex-wrap:wrap}#suite .principal{width:auto;padding:8px 16px;font-size:14px}
 #suite.finie{border-color:var(--v)}
-#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;padding:3px 6px;font-size:12.5px}#suite .taille i{font-style:normal}
+#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;max-width:250px;padding:3px 6px;font-size:12.5px}#suite .taille i{font-style:normal}
 #essais{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px}
 #essais h3{margin:0 0 2px;font-size:14px}#essais p{margin:0 0 8px;color:var(--doux);font-size:12.5px}
 #essais .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}#essais figure button{flex:none;align-self:stretch}
@@ -256,7 +256,7 @@ const AIDE_QUOI = {personnage: 'Un humain ou humanoïde complet, de l\'image jus
 const AIDE = {tout_en_un: 'Image, modèle 3D, squelette, finition, sons, icône et carte : tout le sujet, étape par étape.',
   image: 'Une image seule (portrait, concept, icône ou image de départ pour la 3D).', modele3d: 'Un modèle 3D à partir d\'une description, ou d\'une image déjà faite.',
   sol: 'Une texture de sol répétable.', musique: 'Une musique d\'ambiance.', bruitage: 'Un bruitage court.'};
-const E = {type: 'tout_en_un', projet: '', options: null, moteurs: {}, choix: {}, triangles: 0, texture: 0, etapes: null, plan: null, mode: 'pas',
+const E = {type: 'tout_en_un', projet: '', options: null, moteurs: {}, moteurSuite: {}, choix: {}, triangles: 0, texture: 0, etapes: null, plan: null, mode: 'pas',
            quoi: 'creature', file: [], version: -1, pause: false, galerie: [], choisi: null, apercu: null};
 const memoire = { lire(k, d) { try { return JSON.parse(localStorage.getItem('studio.' + k)) ?? d; } catch { return d; } },
                   ecrire(k, v) { try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch {} } };
@@ -570,19 +570,34 @@ async function dessinerSuite(sujet, vise) {
   $('suite').querySelector('.taille select').onchange = async ev => {
     try { await api('POST', '/api/tout_en_un/taille', {projet: E.projet, sujet, taille: ev.target.value}); dire('Taille changée : la hauteur et le squelette suivent.', 'ok'); } catch (x) { dire(x.message, 'erreur'); }
     dessinerSuite(sujet, vise); };
+  // Le moteur se choisit à chaque étape (jonathan, 04/12) : tous ceux du genre, les indisponibles grisés.
+  const CLE_MOTEUR = {image: 'modele_image', '3d': 'modele_3d', squelette: 'modele_squelette', sons: 'modele_son', icone: 'modele_icone'};
+  let moteur = '';
+  if (e.genre && !non) {
+    try { if (!E.moteurs[e.genre]) E.moteurs[e.genre] = await api('GET', '/api/modeles?type=' + e.genre); } catch (x) {}
+    if (suiteVue !== sujet || !$('suite').querySelector('.quoi')) return;
+    const m = E.moteurs[e.genre] || {}, cles = Object.keys(m);
+    moteur = E.moteurSuite[sujet + ':' + e.etape] || e.moteur || '';
+    if (!m[moteur] || m[moteur].etat !== 'utilisable') moteur = m[e.moteur]?.etat === 'utilisable' ? e.moteur : (cles.find(k => m[k].recommande && m[k].etat === 'utilisable') || '');
+    if (cles.length) {
+      $('suite').querySelector('.quoi').insertAdjacentHTML('beforeend', `<label class="taille moteur-etape" title="Le moteur qui fera cette étape. Les moteurs grisés ne sont pas installés ou sont trop gros pour cette carte.">Moteur de l'étape <select>${cles.map(k => `<option value="${echap(k)}"${k === moteur ? ' selected' : ''}${m[k].etat !== 'utilisable' ? ' disabled' : ''}>${echap(m[k].nom)}${m[k].recommande ? ' (recommandé)' : ''}${m[k].etat !== 'utilisable' ? ' (' + echap(m[k].etat) + ')' : ''}</option>`).join('')}</select></label>`);
+      $('suite').querySelector('.moteur-etape select').onchange = ev => { E.moteurSuite[sujet + ':' + e.etape] = ev.target.value; dessinerSuite(sujet, vise); };
+    }
+  }
+  const planModifie = moteur && moteur !== e.moteur ? {[CLE_MOTEUR[e.etape]]: moteur} : null;
   const court = COURT[e.etape] || e.nom;
   guider(non ? `Cette étape n'est pas possible pour ce sujet (${e.raison}). Clique sur « Revenir à la suite ».`
     : refaire ? `Cette étape est déjà faite. Clique sur « Refaire : ${court} » seulement si le résultat ne te plaît pas.`
     : `Le résultat te plaît ? Clique sur « Continuer : ${court} ». ${e.etape === '3d' ? 'Sinon, clique sur « Refaire l\'image ».' : 'Sinon, clique dans la frise sur l\'étape à refaire.'}`);
-  const lancer = async etapes => { try { const r = await api('POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes, suite: false, origine: 'page', titre: `${d.titre.slice(0, 40)} : ${etapes.map(x => COURT[x] || x).join(', ')}`});
+  const lancer = async etapes => { try { const r = await api('POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes, suite: false, origine: 'page', ...(planModifie && etapes.length === 1 && etapes[0] === e.etape ? {plan_modifie: planModifie} : {}), titre: `${d.titre.slice(0, 40)} : ${etapes.map(x => COURT[x] || x).join(', ')}`});
       dire(`Étape lancée (demande ${r.id}).`, 'ok'); onglet('file'); E.choisi = {genre: 'travail', id: r.id}; suivre(true); } catch (x) { dire(x.message, 'erreur'); } };
   const b = a => $('suite').querySelector(`[data-a=${a}]`);
   if (b('lancer')) b('lancer').onclick = () => lancer([e.etape]);
   if (b('image')) b('image').onclick = () => lancer(['image']);
   if (b('reste')) b('reste').onclick = () => lancer(reste);
   if (b('retour')) b('retour').onclick = () => dessinerSuite(sujet);
-  b('commande').onclick = () => montrerCommande('Cette étape : commande équivalente', `python atelier.py demande tout-en-un --reprendre ${sujet} --etapes ${e.etape} --projet ${E.projet}\n\n(voir où en est le sujet : python atelier.py etapes ${sujet} --projet ${E.projet} ; lancer la suivante : ajouter --suivante)`,
-    'POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes: [e.etape], suite: false});
+  b('commande').onclick = () => montrerCommande('Cette étape : commande équivalente', `python atelier.py demande tout-en-un --reprendre ${sujet} --etapes ${e.etape}${planModifie ? ` --${CLE_MOTEUR[e.etape].replace('_', '-')} ${moteur}` : ''} --projet ${E.projet}\n\n(voir où en est le sujet : python atelier.py etapes ${sujet} --projet ${E.projet} ; lancer la suivante : ajouter --suivante)`,
+    'POST', '/api/demandes', {type: 'tout_en_un', projet: E.projet, reprendre: sujet, etapes: [e.etape], suite: false, ...(planModifie ? {plan_modifie: planModifie} : {})});
 }
 function scene(html, sombre) { $('scene').className = sombre ? 'sombre' : ''; $('scene').innerHTML = html; }
 async function choisirTravail(id) { E.choisi = {genre: 'travail', id}; dessinerFile(); await montrerTravail(id); }

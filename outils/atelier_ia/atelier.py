@@ -430,7 +430,8 @@ def cli(argv):
             if o.get("reprendre"):
                 d.update(reprendre=o["reprendre"], etapes=[e for e in str(o.get("etapes", "")).split(",") if e])
             # Moteurs et étapes d'un sujet neuf (ce que le Studio règle) : ils vont dans plan_modifie.
-            pm = {k: o[k] for k in ("modele_image", "modele_3d") if o.get(k)}
+            pm = {k: o[k] for k in ("modele_image", "modele_3d", "modele_squelette", "modele_son", "modele_icone")
+                  if o.get(k)}  # avec --reprendre aussi : le moteur se choisit à chaque étape
             if o.get("etapes") and not o.get("reprendre"):
                 pm["etapes"] = [e for e in str(o["etapes"]).split(",") if e]
             if pm:

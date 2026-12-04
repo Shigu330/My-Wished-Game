@@ -108,7 +108,10 @@ def debloques_par(vram):
             and actuelle + 0.5 < carte_demandee(m) <= vram + 0.5]
 
 
-ICONES_SEULEMENT = ("zimage",)  # modèles permis seulement pour les icônes (plan « modele_icone »)
+# Modèles permis seulement pour les icônes (plan « modele_icone »). Vide depuis le 04/12 : jonathan, 02/12, « Z-Image
+# Turbo, il faut le limiter aux icônes », puis 04/12, « il faut qu'on puisse générer même sur Z-Image, même si nous on
+# l'utilise que pour les icônes pour le moment ». Il reste proposé partout, jamais recommandé hors des icônes.
+ICONES_SEULEMENT = ()
 
 
 def verifier(type_, ident, pour_icone=False):
@@ -126,8 +129,7 @@ def verifier(type_, ident, pour_icone=False):
     if not m.get("disponible"):
         raise ValueError(f"le modèle {ident} n'est pas disponible : {m.get('forces', '')}")
     if ident in ICONES_SEULEMENT and not pour_icone:
-        # jonathan, 02/12 : « Z-Image Turbo, il faut le limiter aux icônes » (ses textures de sol étaient ternes et floues).
-        raise ValueError(f"le modèle {ident} est réservé aux icônes (choix de jonathan, 02/12)")
+        raise ValueError(f"le modèle {ident} est réservé aux icônes")
     if not materiel.tient(carte_demandee(m)):
         raise ValueError(f"le modèle {ident} demande {carte_demandee(m):g} Go de VRAM, la carte en a {materiel.vram_go()}")
     return ident

@@ -765,3 +765,32 @@ def test_la_taille_d_un_sujet_commence_se_change_et_le_squelette_suit(atelier_ne
     fait = next(e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]
                 if e["etape"] == "squelette")
     assert fait["etat"] == "faite"
+
+
+def test_le_moteur_se_choisit_a_chaque_etape_et_z_image_fait_aussi_les_sujets(atelier_neuf):
+    """jonathan, 04/12 : « on doit pouvoir changer de modèle à toutes les étapes et il faut qu'on puisse générer même
+    sur Z-Image ». Chaque étape dit son moteur ; une reprise le change ; un moteur inconnu ou d'un autre genre est
+    refusé avant la file."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, plan={"etapes": ["prompt", "image"]}, plan_modifie={"modele_image": "zimage"},
+                   criteres=dict(NAIN, description="un loup gris des cendres"))
+    assert t["etat"] == "fini", t.get("message")
+    ident = sujet_de(t)["ident"]
+    assert sujet_de(t)["plan"]["modele_image"] == "zimage", "Z-Image n'est plus réservé aux icônes"
+    etapes = {e["etape"]: e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]}
+    assert etapes["image"]["moteur"] == "zimage" and etapes["image"]["genre"] == "image"
+    assert etapes["3d"]["genre"] == "modele3d" and etapes["3d"]["moteur"], "l'étape 3D dit son moteur"
+    assert {e for e, x in etapes.items() if x.get("genre")} == {"image", "3d", "squelette", "sons", "icone"}
+    assert "genre" not in etapes["finition"] and "genre" not in etapes["carte"]
+    for mauvais, mot in (("inconnu_xyz", ""), ("zimage", "sert aux travaux")):
+        with pytest.raises(Refus) as x:
+            a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False,
+                       plan_modifie={"modele_3d": mauvais})
+        assert mot in x.value.detail
+    autre = next(k for k, m in a.appel("GET", "/api/modeles?type=modele3d").items()
+                 if m["etat"] == "utilisable" and k != etapes["3d"]["moteur"])
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False, plan_modifie={"modele_3d": autre})
+    assert t2["etat"] == "fini", t2.get("message")
+    apres = {e["etape"]: e for e in a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")["etapes"]}
+    assert apres["3d"]["moteur"] == autre and apres["3d"]["etat"] == "faite"
