@@ -263,6 +263,18 @@ func _verifier_retours_pc() -> void:
 				if e is Label3D and e.text == n.nom and not e.fixed_size:
 					grands.append(n.nom)
 	verifier("Les noms des habitants et des lieux ont une taille fixe à l'écran", grands.is_empty(), ", ".join(grands))
+	# 3. P-208 : le ballot de tissu devant l'étal de Pernelle est solide (le héros y entrait jusqu'aux genoux).
+	var ballot: Node3D = null
+	for n in z0.find_children("*", "Node3D", true, false):
+		if n.has_meta("modele") and str(n.get_meta("modele")) == "ballot":
+			ballot = n
+	if ballot == null:
+		sauter("Le ballot de l'étal de Pernelle est solide : le héros ne le traverse pas (P-208)")
+	else:
+		var ex_h: Array[RID] = [_heros.get_rid()]
+		verifier("Le ballot de l'étal de Pernelle est solide : le héros ne le traverse pas (P-208)",
+			ballot.get_parent() is StaticBody3D and Pas.dans_un_solide(z0.get_world_3d(), ballot.global_position, Pas.RAYON, ex_h),
+			str(ballot.get_parent()))
 	if lit:
 		var avant: float = lit.rotation.y
 		_heros.global_position = lit.global_position + Vector3(1.5, 0.0, 0.5)

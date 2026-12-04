@@ -603,6 +603,15 @@ static func tirer_traits(c: Dictionary, rng: RandomNumberGenerator) -> void:
 			c.variante = str(vs[rng.randi() % vs.size()])
 
 
+## La part des traits dans une stat, pour la fiche : « +4 » (points) ou « +8 % » ; "" si aucun trait n'y touche.
+static func part_trait(c: Dictionary, stat: String) -> String:
+	var v := float(effets_traits(c).get(stat, 0.0))
+	if v == 0.0:
+		return ""
+	var txt := ("%+d" % int(v)) if stat in STATS_PLATES else ("%+d %%" % int(round(v * 100)))
+	return txt.replace("-", "−")
+
+
 ## Somme des effets des traits : {stat: valeur}.
 static func effets_traits(c: Dictionary) -> Dictionary:
 	var e := {}
@@ -630,7 +639,8 @@ static func description_traits(c: Dictionary) -> String:
 		morceaux.append("%s%s (%s)" % [t.get("nom", id), " ★" if bool(t.get("rare", false)) else "", ", ".join(eff)])
 	var v := str(c.get("variante", ""))
 	if v != "":
-		morceaux.append(str(Donnees.entree("traits", "variantes", v).get("nom", v)))
+		# Un pelage ne change que l'allure du modèle : on le dit (P-211, sinon on lui cherche un effet).
+		morceaux.append("%s (apparence seule)" % str(Donnees.entree("traits", "variantes", v).get("nom", v)))
 	return ("Traits : " + " · ".join(morceaux)) if not morceaux.is_empty() else ""
 
 

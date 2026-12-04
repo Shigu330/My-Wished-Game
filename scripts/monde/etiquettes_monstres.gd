@@ -306,6 +306,16 @@ func _garder_dans_ecran() -> void:
 		if r2.position != r.position and r.size.y > 0.0:
 			var px := r.size.y / float(e.font_size)
 			e.offset += Vector2((r2.position.x - r.position.x) / px, -(r2.position.y - r.position.y) / px)
+	# Les noms des habitants aussi (P-208, 04/12 : « …LE, MARCHANDE » coupé au bord gauche). Recalculé depuis
+	# leur place à chaque image : revenu dans l'écran, le nom reprend sa place au-dessus de la tête.
+	for x in get_tree().get_nodes_in_group("etiquettes_pnj"):
+		var e := x as Label3D
+		if e == null or e.get_viewport() != vue or not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
+			continue
+		var r := rect_ecran(cam, e, Vector2.ZERO)
+		var r2 := _dans_ecran(r, ecran)
+		var px := r.size.y / float(e.font_size)
+		e.offset = Vector2.ZERO if r.size.y <= 0.0 or r2.position == r.position 			else Vector2((r2.position.x - r.position.x) / px, -(r2.position.y - r.position.y) / px)
 
 
 ## Le rectangle ramené dans l'écran (2 px de marge) s'il en sort.
@@ -356,7 +366,7 @@ func _obstacles(cam: Camera3D) -> Array:
 		var l := n as Label3D
 		if l and l.is_visible_in_tree() and not cam.is_position_behind(l.global_position) \
 				and cam.global_position.distance_to(l.global_position) < l.visibility_range_end + l.visibility_range_end_margin:
-			r.append(rect_ecran(cam, l, Vector2.ZERO))
+			r.append(rect_ecran(cam, l, l.offset))  # à sa place réelle, ramené dans l'écran au besoin (P-208)
 	for h in get_tree().get_nodes_in_group("heros"):
 		var h3 := h as Node3D
 		if h3 and not cam.is_position_behind(h3.global_position):

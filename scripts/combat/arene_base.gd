@@ -22,8 +22,6 @@ const Voies := preload("res://scripts/systeme/voies.gd")
 const SHADER_TOON := preload("res://shaders/toon.gdshader")
 const SHADER_CONTOUR := preload("res://shaders/contour.gdshader")
 
-## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md).
-var COMPETENCES := {}
 
 # Palette de l'interface : celle de la Charte du Reliquaire (donnees/charte.json), lue au début du combat
 # (audit I-2) : elle suit donc le mode contraste élevé et les mods qui changent la charte.
@@ -63,6 +61,9 @@ signal _action_validee(action: Dictionary)
 ## Moteur de combat (C-1) : l'état et les règles, sans nœud ni écran. L'arène l'affiche.
 const MoteurCombat := preload("res://scripts/combat/moteur_combat.gd")
 var moteur = MoteurCombat.new()
+## Composition du combat (qui se bat, avec quelles fiches), sans nœud : partagée avec le simulateur (C-1 lot 3).
+const Composition := preload("res://scripts/combat/composition.gd")
+var composition = Composition.new(moteur)
 ## Hasard du combat à graine connue : même graine + mêmes actions = même combat. Il vit dans le moteur.
 var rng: RandomNumberGenerator:
 	get:
@@ -70,8 +71,18 @@ var rng: RandomNumberGenerator:
 	set(v):
 		moteur.rng = v
 var graine := 0
-## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat).
-var historique: Array = []
+## Compétences, héros et ennemis : lus dans donnees/*.json (voir docs/MODDING.md). Les compétences vivent dans le moteur.
+var COMPETENCES: Dictionary:
+	get:
+		return moteur.competences
+	set(v):
+		moteur.competences = v
+## Actions jouées dans l'ordre (pour rejouer ou synchroniser un combat) : tenues dans le moteur.
+var historique: Array:
+	get:
+		return moteur.historique
+	set(v):
+		moteur.historique = v
 
 ## Les combattants vivent dans le moteur ; l'arène les lit et les affiche.
 var combattants: Array:
@@ -101,7 +112,11 @@ var _liste_ennemis: VBoxContainer
 ## Hauteur du bandeau de l'équipe, en bas de l'écran.
 const HAUTEUR_BANDEAU := 132.0
 ## Fortune (Règles du Pacte) : points de relance restants par héros pour ce combat (sa créature y puise aussi).
-var fortune := {}
+var fortune: Dictionary:
+	get:
+		return moteur.fortune
+	set(v):
+		moteur.fortune = v
 signal _fortune_choisie(oui: bool)
 
 
@@ -110,7 +125,7 @@ signal _fortune_choisie(oui: bool)
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := MoteurCombat.JAUGE_TOUR
 ## Actions de base, pour tous (héros et créatures) : Se défendre et Passer.
-const ACTIONS_COMMUNES := ["defendre", "passer"]
+const ACTIONS_COMMUNES := MoteurCombat.ACTIONS_COMMUNES
 
 ## Objet du sac : un héros seulement (pas une créature), sur un allié debout, s'il en reste.
 var _gardiens_appeles: Array = []
@@ -129,8 +144,8 @@ var _gardiens_appeles: Array = []
 ## jamais plus facile. Le temps se compte en tours d'un combattant de Vitesse 10 (« apres_tours ») : un
 ## gardien rapide joue plus souvent, il lui faut donc plus de tours (Haute-Aile, Vitesse 20 : deux fois plus).
 ## Réglable par gardien : combattants.json › <gardien> › gardien › embrasement.
-const EMBRASEMENT := {"apres_tours": 90, "bonus_par_tour": 0.10}
-const VITESSE_REFERENCE := 10.0
+const EMBRASEMENT := MoteurCombat.EMBRASEMENT
+const VITESSE_REFERENCE := MoteurCombat.VITESSE_REFERENCE
 
 
 # --- Expérience et apprentissage (après une victoire) ---
@@ -235,7 +250,12 @@ var _echo := {}
 var _echo_objets := 0
 var _echo_soins := 0
 var _echo_ko := false
-var _echo_charges := 0
+## Charges de gardien brisées (condition d'Écho) : comptées par le moteur.
+var _echo_charges: int:
+	get:
+		return moteur.charges_brisees
+	set(v):
+		moteur.charges_brisees = v
 var _echo_tours := 0
 ## Défis de Maîtrise (donnees/defis.json) : ce que chaque combattant a fait, par id.
 var _suivi := {}

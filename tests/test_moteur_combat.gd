@@ -2,7 +2,10 @@
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
 ## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
 ## les actions sans jet : soin, relever, passer, effet (lot 2b), ce qui suit un coup avec les réactions d'éléments (lot 2c),
-## et le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d).
+## le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d),
+## les gardiens : charge, embrasement, repousse, phases, renforts, silence (lot 2e),
+## l'IA des combattants joués par le jeu : options, choix, hasard, possession (lot 2f),
+## et un combat entier joué par le moteur seul : boucle, Fortune, Blessure grave, objets (lot 3).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -69,6 +72,18 @@ func combat_seul(graine: int) -> Dictionary:
 		c.fin_tour()
 		tours += 1
 	return {"issue": m.issue(), "tours": tours, "trace": ",".join(trace)}
+
+
+## Un combat entier joué par la boucle du moteur (lot 3) : héros et ennemis choisis par l'IA du moteur.
+func combat_entier(graine: int) -> Dictionary:
+	var a := bete("a", "heros", 12)
+	var b := bete("b", "heros", 9, {"rangee": "arriere"})
+	var x := bete("x", "ennemis", 11)
+	var y := bete("y", "ennemis", 8, {"attaque": 25})
+	var m = moteur([a, b, x, y], graine)
+	m.competences = Donnees.table("competences", "competences")
+	var issue: String = m.jouer(func(_c): return {}, false, 400)
+	return {"issue": issue, "actions": m.historique.size(), "trace": str(m.historique.map(func(h): return "%d%s%d" % [h.acteur, h.competence, h.cible]))}
 
 
 func _initialize() -> void:
@@ -365,6 +380,131 @@ func _initialize() -> void:
 		affame.pv == 70 and affame.jauge == 300.0 and compagne.moral < 100.0 and ev.size() == 2, "%d / %.0f" % [affame.pv, affame.jauge])
 	m = moteur([affame, proie], 5)
 	verifier("Apprivoiser : 100 % réussit toujours, 0 % jamais", m.jet_capture({"touche": 100.0}) and not m.jet_capture({"touche": 0.0}))
+
+	# Lot 2e : les gardiens.
+	var comps_toutes: Dictionary = Donnees.table("competences", "competences")
+	var gard := bete("gard", "ennemis", 10, {"pv_max": 1000, "competences": ["attaque", "coup_lourd"],
+		"gardien": {"charge": {"premier": 2, "tous_les": 3, "element": "feu", "mult": 2.0, "part": 0.1}, "embrasement": {"apres_tours": 2, "bonus_par_tour": 0.1},
+			"phases": [{"nom": "Une", "repousse": 0.05}, {"nom": "Deux", "seuil": 0.5, "competences": ["attaque"], "regles": {"cible_rangee": "avant"}}]}})
+	var heros_g := bete("heros_g", "heros", 10)
+	var arriere_g := bete("arriere_g", "heros", 10, {"rangee": "arriere"})
+	m = moteur([heros_g, arriere_g, gard])
+	m.competences = comps_toutes
+	var prem: Dictionary = m.charge_gardien(gard)
+	var deux: Dictionary = m.charge_gardien(gard)
+	var trois: Dictionary = m.charge_gardien(gard)
+	verifier("Charge du gardien : rien au 1er tour, il charge au 2e (seuil = 10 % des PV, élément affiché), et la charge part au 3e",
+		prem.is_empty() and deux.has("charge") and int(deux.charge.seuil) == 100 and str(deux.charge.element) == "feu"
+		and trois.has("dechaine") and not gard.has_meta("charge"), str([prem, deux.keys(), trois.keys()]))
+	m.charge_gardien(gard)
+	m.charge_gardien(gard)
+	var recharge: Dictionary = m.charge_gardien(gard)
+	var brisee_eau: bool = m.suivre_charge(gard, {"element": "eau"}, 500)
+	var brisee_peu: bool = m.suivre_charge(gard, {"element": "feu"}, 60)
+	var brisee: bool = m.suivre_charge(gard, {"element": "feu"}, 60)
+	verifier("Charge brisée : seuls les dégâts de l'élément affiché comptent, cumulés ; le gardien est sonné, compté pour l'Écho",
+		recharge.has("charge") and not brisee_eau and not brisee_peu and brisee and gard.modificateur("sonne") != 0.0 and m.charges_brisees == 1)
+	verifier("Embrasement : seuil selon la Vitesse (2 tours à VIT 10), puis +10 % d'ATQ et de Magie par tour",
+		m.seuil_embrasement(gard) == 2 and m.embraser(gard).is_empty() and m.embraser(gard).is_empty() and not m.embraser(gard).is_empty()
+		and gard.effets.any(func(e): return str(e.get("id", "")) == "embrasement_attaque") and m.embrase(gard))
+	var gard2 := bete("gard2", "ennemis", 10, {"pv_max": 1000, "gardien": {"phases": [{"nom": "Une", "repousse": 0.05, "regles": {"coupe_repousse": {"alterations": true}}}]}})
+	m = moteur([heros_g, gard2])
+	m.competences = comps_toutes
+	gard2.pv = 500
+	var rep: Dictionary = m.repousse(gard2)
+	gard2.ajouter_effet({"id": "saigne", "stat": "pv_tour", "valeur": -0.02, "tours": 3, "saignement": true}, false)
+	var rep_coupee: Dictionary = m.repousse(gard2)
+	verifier("Repousse : +5 % des PV max (solo), coupée par un saignement", int(rep.gain) == 50 and gard2.pv == 550
+		and str(rep_coupee.coupee) == "il saigne", str([rep, rep_coupee]))
+	m = moteur([heros_g, arriere_g, gard])
+	m.competences = comps_toutes
+	gard.phase = 0
+	gard.pv = 400
+	var franchies: Array = m.phases_franchies()
+	var opts: Array = m.filtrer_cibles_regles(gard, [{"id": "attaque", "cible": heros_g}, {"id": "attaque", "cible": arriere_g}])
+	verifier("Phase franchie sous son seuil : nouvelles compétences, règle « rangée avant seule »", franchies.size() == 1 and gard.phase == 1
+		and gard.competences == ["attaque"] and opts.size() == 1 and opts[0].cible == heros_g)
+	var renforts: Array = m.ajouter_renforts(gard, [{"id": "r1", "nom": "Racine", "pv_max": 30}, {"id": "r2", "nom": "Racine", "pv_max": 30}])
+	verifier("Renforts : ajoutés au combat dans le camp du gardien, rangée avant, nommés A et B", renforts.size() == 2
+		and m.combattants.has(renforts[1]) and renforts[0].camp == "ennemis" and renforts[0].invocation and renforts[1].nom == "Racine B")
+	var muet := bete("muet", "heros", 10)
+	muet.ajouter_effet({"id": "silence", "stat": "silence", "valeur": 1.0, "tours": 2}, false)
+	var sort_magique := ""
+	for id in comps_toutes:
+		if comps_toutes[id].get("type", "") == "degats" and comps_toutes[id].get("nature", "") == "magique":
+			sort_magique = str(id)
+			break
+	verifier("Silence : bloque un sort magique, jamais l'Attaque ni Défendre", m.silence_bloque(muet, sort_magique)
+		and not m.silence_bloque(muet, "attaque") and not m.silence_bloque(muet, "defendre"), sort_magique)
+
+	# Lot 2f : l'IA des combattants joués par le jeu.
+	var loup_ia := bete("loup_ia", "ennemis", 10, {"competences": ["attaque", "defendre", "passer"]})
+	var h1_ia := bete("h1_ia", "heros", 10)
+	var h2_ia := bete("h2_ia", "heros", 10)
+	m = moteur([h1_ia, h2_ia, loup_ia], 3)
+	m.competences = comps_toutes
+	var opts_ia: Array = m.options_ia(loup_ia)
+	verifier("Options de l'IA : chaque compétence sur chaque cible valide, jamais « passer »",
+		opts_ia.filter(func(o): return o.id == "attaque").size() == 2 and not opts_ia.any(func(o): return o.id == "passer")
+		and opts_ia.any(func(o): return o.id == "defendre" and o.cible == loup_ia), str(opts_ia.map(func(o): return "%s>%s" % [o.id, o.cible.id])))
+	var choix_ia: Dictionary = m.choisir_ia(loup_ia)
+	verifier("L'IA choisit une action parmi ses options", not choix_ia.is_empty() and opts_ia.any(func(o): return o.id == choix_ia.id and o.cible == choix_ia.cible))
+	var g_ia := bete("g_ia", "ennemis", 10, {"competences": ["attaque", "defendre"], "gardien": {"phases": [{"nom": "Une"}]}})
+	g_ia.set_meta("action_entree", "defendre")
+	m = moteur([h1_ia, g_ia], 3)
+	m.competences = comps_toutes
+	var entree: Dictionary = m.choisir_ia(g_ia)
+	verifier("Première action d'une phase : jouée une fois, puis l'IA choisit seule", str(entree.get("id", "")) == "defendre" and not g_ia.has_meta("action_entree"))
+	var ma = moteur([h1_ia, h2_ia, loup_ia], 11)
+	var mb = moteur([h1_ia, h2_ia, loup_ia], 11)
+	ma.competences = comps_toutes
+	mb.competences = comps_toutes
+	var hasard_a: PackedStringArray = []
+	var hasard_b: PackedStringArray = []
+	for i in 15:
+		var xa: Dictionary = ma.choix_aleatoire(loup_ia)
+		var xb: Dictionary = mb.choix_aleatoire(loup_ia)
+		hasard_a.append("%s>%s" % [xa.id, xa.cible.id])
+		hasard_b.append("%s>%s" % [xb.id, xb.cible.id])
+	verifier("Choix au hasard (possession, confusion) : tiré avec la graine du combat, rejouable", hasard_a == hasard_b)
+	var possede := bete("possede", "heros", 10)
+	possede.speciaux = {"possede": 30.0}
+	m = moteur([possede, loup_ia], 4)
+	var nb_poss := 0
+	for i in 400:
+		if m.possession(possede).possede:
+			nb_poss += 1
+	verifier("Possession : la vraie chance affichée (30 %) est tenue sur 400 tours", absf(nb_poss / 4.0 - 30.0) < 7.0, str(nb_poss))
+
+	# Lot 3 : un combat entier joué par le moteur (boucle, IA, Fortune, Blessure grave, objets).
+	var h_fo := bete("h_fo", "heros", 10)
+	var cr_fo := bete("cr_fo", "heros", 10, {"creature": true, "maitre": "h_fo"})
+	var en_fo := bete("en_fo", "ennemis", 10)
+	m = moteur([h_fo, cr_fo, en_fo])
+	m.preparer_fortune()
+	verifier("Fortune : 1 point par héros, partagé avec sa créature, dépensé une fois", m.fortune.get("h_fo", 0) == 1
+		and m.proprio_fortune(cr_fo) == "h_fo" and m.fortune_auto(cr_fo) and not m.fortune_auto(h_fo) and m.proprio_fortune(en_fo) == "")
+	var bless_g := bete("bless_g", "heros", 10)
+	m = moteur([bless_g], 6)
+	var id_bl: String = m.tirer_blessure()
+	var bl: Dictionary = m.appliquer_blessure(bless_g, id_bl)
+	verifier("Blessure grave : tirée dans blessures.json, ses effets restent (marqués), −10 de Moral", id_bl != ""
+		and bless_g.blessures().has(id_bl) and bless_g.moral == 90.0 and float(bl.pct) > 0.0, id_bl)
+	var soigne := bete("soigne", "heros", 10)
+	soigne.pv = 20
+	m = moteur([soigne])
+	var eo: Dictionary = m.effet_objet(soigne, {"soin_pct": 30}, soigne)
+	verifier("Objet : un Baume (30 % des PV max) soigne sans écran", soigne.pv == 50 and not (eo.textes as PackedStringArray).is_empty(), str(soigne.pv))
+	var bombe_c := bete("bombe_c", "ennemis", 10, {"elements": ["flore"]})
+	bombe_c.pv = 5
+	var voisin_b := bete("voisin_b", "ennemis", 10)
+	m = moteur([soigne, bombe_c, voisin_b])
+	m.effet_objet(soigne, {"bombe": {"element": "feu", "degats": 10}}, bombe_c)
+	verifier("Objet : la bombe frappe la rangée de la cible (Feu ×2 sur la Flore), et la cible tombe", not bombe_c.vivant() and voisin_b.pv == 90, str(voisin_b.pv))
+	var fin_a := combat_entier(77)
+	var fin_b := combat_entier(77)
+	verifier("Combat entier joué par le moteur (boucle, IA des deux camps) : il se termine", fin_a.issue != "" and fin_a.actions > 0, str(fin_a))
+	verifier("Combat entier : même graine, même combat, action pour action", fin_a.trace == fin_b.trace and fin_a.issue == fin_b.issue)
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
