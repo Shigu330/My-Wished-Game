@@ -11,8 +11,33 @@ const MOUSSE := Color(0.50, 0.72, 0.40)
 const TERRE := Color(0.34, 0.27, 0.20)
 
 
-## Texture d'écorce : bruit étiré (sillons verticaux), sans jointure, du brun sombre au brun clair.
-static func texture_ecorce() -> NoiseTexture2D:
+## Vraie écorce (plan studio é18, T-4) : bark_brown_02 de Poly Haven (CC0, assets/textures/decor/ecorce.jpg, en
+## niveaux de gris, moyenne 0,5), ramenée sur la plage de l'ancienne texture (sillons sombres à 0,25, crêtes à 1, moyenne 0,8)
+## pour garder la teinte moyenne de l'écorce. Avant, un bruit cellulaire : de loin, il se lisait comme des galets
+## ou une peau de girafe. Sans le fichier, l'ancien bruit.
+const ECORCE_PHOTO := "res://assets/textures/decor/ecorce.jpg"
+static var _ecorce: Texture2D = null
+
+
+static func texture_ecorce() -> Texture2D:
+	if _ecorce == null and ResourceLoader.exists(ECORCE_PHOTO):
+		var source := load(ECORCE_PHOTO) as Texture2D
+		var img: Image = source.get_image() if source else null
+		if img:
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGB8)
+			# 0,25 + gris : clarté × 2 puis contraste 0,5 autour du gris moyen (0 donne 0,25 ; 0,5 donne 0,75).
+			img.adjust_bcs(2.0, 0.5, 1.0)
+			img.generate_mipmaps()
+			_ecorce = ImageTexture.create_from_image(img)
+	if _ecorce != null:
+		return _ecorce
+	return _texture_bruit()
+
+
+## L'ancienne écorce : bruit étiré (sillons verticaux), sans jointure, du brun sombre au brun clair.
+static func _texture_bruit() -> NoiseTexture2D:
 	var bruit := FastNoiseLite.new()
 	bruit.noise_type = FastNoiseLite.TYPE_CELLULAR
 	bruit.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN

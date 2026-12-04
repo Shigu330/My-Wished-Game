@@ -151,10 +151,14 @@ func _process(_d: float) -> bool:
 				etape = "vues"
 				t0 = n
 		"vues":
+			# Le compte des images ne part qu'une fois le lieu chargé : sur une machine lente (rendu logiciel
+			# du cloud), le lieu arrivait après l'image 90 et la vue ne se prenait jamais.
 			if sc == null or sc.get("heros") == null:
+				t0 = n
 				return false
 			var zone := _zone(sc, VUES[i][1])
 			if zone == null:
+				t0 = n
 				return false
 			var t := n - t0
 			if t == 90:

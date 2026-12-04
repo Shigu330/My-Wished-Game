@@ -41,6 +41,33 @@ uniform sampler2D terre : filter_linear_mipmap, repeat_enable;
 uniform int nb_trous = 0;
 uniform vec4 trous[16];
 
+// Variation du sol à grande échelle (plan studio é18, T-1 ; etages.json › sol_varie, Sol.varier) : chez les
+// références, le sol change tous les quelques mètres. Un bruit large fait passer l'herbe à des taches de terre et
+// de feuilles mortes, ou à une herbe moussue plus sombre ; le sol fonce au pied de la paroi, autour du cœur de
+// l'étage et sous le tapis de feuilles des bois. Éteint par défaut : les étages sans « sol_varie » ne changent pas.
+uniform bool varie = false;
+// Boue et feuilles mortes (brown_mud_leaves_01, en niveaux de gris, moyenne 0,5) : le grain des taches de terre.
+uniform sampler2D boue : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float echelle_varie = 22.0;
+// En linéaire (comme les couleurs des zones), passées par Sol.varier : même rendu sur tous les moteurs de rendu.
+uniform vec4 terre_couleur = vec4(0.13, 0.08, 0.04, 1.0);
+uniform vec4 mousse_couleur = vec4(0.04, 0.08, 0.025, 1.0);
+// Part du sol (0..1) en taches de terre et en herbe moussue ; le tapis de feuilles d'une zone ajoute de la terre.
+uniform float part_terre = 0.22;
+uniform float part_mousse = 0.25;
+uniform float terre_sous_bois = 0.25;
+// Pied de la paroi : centre de l'étage (x, z), rayon de la paroi, largeur de la bande sombre et force (0..1).
+uniform vec2 centre_etage = vec2(0.0);
+uniform float rayon_paroi = 0.0;
+uniform float largeur_pied = 14.0;
+uniform float pied_paroi = 0.0;
+// Pied du cœur de l'étage (racine maîtresse) : centre (x, z) et rayon, largeur et force.
+uniform vec3 coeur = vec3(0.0);
+uniform float largeur_coeur = 10.0;
+uniform float pied_coeur = 0.0;
+// Sous les bois : le sol fonce avec le tapis de feuilles de la zone (0..1).
+uniform float sous_bois = 0.0;
+
 varying vec3 monde;
 varying vec4 peinture;
 varying vec3 normale_monde;
@@ -121,6 +148,35 @@ void fragment() {
 	// Grandes taches (dizaines de mètres) : un peu plus clair et jaune, ou plus sombre et frais.
 	float grande = smoothstep(0.2, 0.6, tache);
 	sol *= mix(vec3(0.84, 0.88, 0.9), vec3(1.12, 1.1, 0.96), grande);
+	if (varie) {
+		// Deux bruits larges (≈ echelle_varie et un tiers) pour la forme des taches, un grain fin pour leur bord.
+		// Ramenés de 0,5 ± 0,16 à 0,5 ± 0,29 (écart type mesuré) : « part_terre » 0,06 couvre alors ≈ 7 % du sol, et
+		// « part_mousse » 0,3 ≈ 25 %.
+		float v = bruit_valeur(p / echelle_varie) * 0.65 + bruit_valeur(p / (echelle_varie * 0.37) + vec2(7.3, 2.9)) * 0.35;
+		v = clamp((v - 0.5) * 1.8 + 0.5, 0.0, 1.0);
+		float bord_t = (bruit_valeur(p / 1.3 + vec2(11.0, 5.0)) - 0.5) * 0.12;
+		float seuil_terre = part_terre + tapis * terre_sous_bois;
+		float t_terre = smoothstep(seuil_terre + 0.03, seuil_terre - 0.05, v + bord_t);
+		float t_mousse = smoothstep(1.0 - part_mousse - 0.12, 1.0 - part_mousse + 0.08, v + bord_t);
+		// Terre et feuilles : la couleur de terre et le grain de la boue aux feuilles mortes (moyenne 0,5).
+		float g_b = texture(boue, p / echelle_grain).r * 2.0;
+		vec3 terre_sol = terre_couleur.rgb * mix(1.0, g_b, 0.5);
+		// Herbe moussue : la même herbe (mêmes brins), plus sombre et plus froide.
+		vec3 mousse_sol = mousse_couleur.rgb * n_h;
+		sol = mix(sol, mousse_sol, t_mousse * 0.7);
+		sol = mix(sol, terre_sol, t_terre);
+		// Le sol fonce et verdit au pied de la paroi et du cœur, et fonce sous les bois.
+		float frange = (bruit_valeur(p / 4.0 + vec2(3.0, 9.0)) - 0.5) * 6.0;
+		float pied = 0.0;
+		if (rayon_paroi > 0.0) {
+			pied = (1.0 - smoothstep(0.0, largeur_pied, rayon_paroi - length(p - centre_etage) + frange)) * pied_paroi;
+		}
+		if (coeur.z > 0.0) {
+			pied = max(pied, (1.0 - smoothstep(0.0, largeur_coeur, length(p - coeur.xy) - coeur.z + frange)) * pied_coeur);
+		}
+		sol = mix(sol, mousse_couleur.rgb * n_h * 0.7, pied * 0.6);
+		sol *= 1.0 - pied * 0.25 - tapis * sous_bois * 0.3;
+	}
 	vec3 relief_normale = vec3(0.5, 0.5, 1.0);
 	if (avec_normales) {
 		relief_normale = mix(texture(herbe_normale, p / echelle_grain).rgb, texture(feuilles_normale, p / (echelle_grain * 0.8)).rgb, zone_feuilles);
