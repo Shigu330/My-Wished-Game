@@ -162,11 +162,14 @@ func _prochain():
 
 ## Moral au début du tour : sous-nombre, puis Panique (vraie chance, affichée en %).
 ## Renvoie false si le combattant ne joue pas ce tour.
+## Sous-nombre (groupes.json › rencontres › moral_sous_nombre, C-6) : « perte » points de Moral à chaque tour ;
+## un gardien ou le chef d'un groupe « boss », faits pour tenir seuls contre l'équipe, en sont épargnés.
 func _moral_debut_tour(c) -> bool:
 	var miens := combattants.filter(func(x): return x.camp == c.camp and x.vivant()).size()
 	var autres := combattants.filter(func(x): return x.camp != c.camp and x.vivant()).size()
-	if miens < autres:
-		c.perdre_moral(5.0)
+	var regle: Dictionary = Rencontres.regles().get("moral_sous_nombre", {})
+	if miens < autres and not (bool(regle.get("epargne_chefs", true)) and chef_ennemi(c)):
+		c.perdre_moral(float(regle.get("perte", 5.0)))
 	if c.etat_moral() != "panique":
 		return true
 	if rng.randf() * 100.0 >= Combattant.CHANCE_PANIQUE:
@@ -188,6 +191,19 @@ func _moral_debut_tour(c) -> bool:
 		_ecrire("%s panique (%d %%) et perd son tour." % [c.nom, int(Combattant.CHANCE_PANIQUE)])
 	await _attendre(0.6)
 	return false
+
+
+## Vrai pour un gardien du camp ennemi, ou pour le chef (premier ennemi) d'un groupe « boss ».
+## Jamais pour un allié, même un gardien Libéré qui se bat avec l'équipe.
+func chef_ennemi(c) -> bool:
+	if c.camp != "ennemis":
+		return false
+	if not c.gardien.is_empty():
+		return true
+	if not Donnees.entree("groupes", "groupes", Partie.combat_groupe).get("boss", false):
+		return false
+	var ennemis := combattants.filter(func(x): return x.camp == "ennemis")
+	return not ennemis.is_empty() and ennemis[0] == c
 
 
 func _tour_joueur(c) -> void:
