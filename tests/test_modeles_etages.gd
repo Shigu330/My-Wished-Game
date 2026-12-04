@@ -7,12 +7,15 @@ extends SceneTree
 ##   - un étage sans liste (mod) préchauffe tout et ne retire rien, comme avant.
 ## Lancer : godot --headless --path . -s tests/test_modeles_etages.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
+## Sans les modèles Git LFS (vérification GitHub, copie sans LFS), aucun modèle ne se charge : le relevé du décor et
+## le cache ne veulent rien dire, ces vérifications sont SAUTÉES (comptées à part), le reste est joué.
 ## N'écrit ni la sauvegarde ni options.json (Partie.sans_sauvegarde, Options.sans_ecriture).
 
 const Outil := preload("res://tests/outil_modeles_etages.gd")
 
 var ok := 0
 var echecs: PackedStringArray = []
+var sautes := 0
 var Modeles
 var Donnees
 
@@ -24,6 +27,11 @@ func verifier(nom: String, condition: bool, detail := "") -> void:
 	else:
 		echecs.append(nom)
 		print("ÉCHEC  ", nom, "  (", detail, ")")
+
+
+func sauter(nom: String, pourquoi := "modèles Git LFS absents") -> void:
+	sautes += 1
+	print("SAUTÉ  " + nom + "  (" + pourquoi + ")")
 
 
 func _initialize() -> void:
@@ -60,7 +68,8 @@ func _derouler() -> void:
 	verifier("Les listes ne citent que des modèles du catalogue", inconnus.is_empty(), str(inconnus))
 
 	# 2. À jour : le décor rebâti ne demande rien hors de la liste de son étage.
-	var releve: Dictionary = await Outil.relever(self, etages)
+	var modeles_la: bool = ResourceLoader.exists("res://assets/creatures/fox.glb") and load("res://assets/creatures/fox.glb") != null
+	var releve: Dictionary = await Outil.relever(self, etages) if modeles_la else {}
 	var oublis: PackedStringArray = []
 	var en_trop: PackedStringArray = []
 	for e in releve:
@@ -70,9 +79,13 @@ func _derouler() -> void:
 		for n in listes.get(e, []):
 			if not str(n) in releve[e]:
 				en_trop.append("%s:%s" % [e, n])
-	verifier("Liste à jour : le décor de chaque étage ne demande aucun modèle hors de sa liste (sinon : outil -- --ecrire)",
-		oublis.is_empty() and releve.size() == etages.size(), str(oublis))
-	verifier("Liste à jour : aucun modèle de la liste n'est plus demandé par le décor", en_trop.is_empty(), str(en_trop))
+	if modeles_la:
+		verifier("Liste à jour : le décor de chaque étage ne demande aucun modèle hors de sa liste (sinon : outil -- --ecrire)",
+			oublis.is_empty() and releve.size() == etages.size(), str(oublis))
+		verifier("Liste à jour : aucun modèle de la liste n'est plus demandé par le décor", en_trop.is_empty(), str(en_trop))
+	else:
+		sauter("Liste à jour : le décor de chaque étage ne demande aucun modèle hors de sa liste")
+		sauter("Liste à jour : aucun modèle de la liste n'est plus demandé par le décor")
 
 	# 3. Ce qu'un étage préchauffe.
 	var combat: Dictionary = Modeles.noms_combat()
@@ -91,6 +104,11 @@ func _derouler() -> void:
 		and Modeles.vider_hors_etage("etage_mod_inconnu") == 0)
 
 	# 4. Le cache en arrivant dans l'étage 2.
+	if not modeles_la:
+		sauter("En arrivant à l'étage 2 : le décor propre à l'étage 1 quitte le cache, le commun et les bêtes restent")
+		sauter("Un modèle retiré se recharge à la demande s'il sert quand même")
+		_finir()
+		return
 	var decor_1 := ""
 	for n in seul_1:
 		if Modeles.instancier(n) != null:
@@ -114,5 +132,12 @@ func _derouler() -> void:
 	if bete:
 		bete.free()
 
-	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
+	_finir()
+
+
+func _finir() -> void:
+	if sautes > 0:
+		print("\n%d tests OK, %d échec(s), %d sauté(s)." % [ok, echecs.size(), sautes])
+	else:
+		print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
