@@ -624,7 +624,8 @@ def creer_application(avec_interface=True):
     from noyau.config import C
 
     app = FastAPI(title="Atelier IA")
-    web.monter(app, accueil=None if avec_interface else "/tableau")
+    # « / » mène à l'accueil de la nouvelle interface ; l'ancienne (Gradio, avec ses onglets) reste entière sous /ancien.
+    web.monter(app, accueil="/accueil", ancienne=avec_interface)
     if avec_interface:
         import gradio as gr
         from web import interface
@@ -634,7 +635,7 @@ def creer_application(avec_interface=True):
             return ("L'Atelier se ferme : les travaux en cours sont rendus à la file (ils reprendront au prochain "
                     "démarrage) et la carte graphique est libérée. Tu peux fermer cet onglet.")
         page = interface.construire(quitter_depuis_la_page)
-        app = gr.mount_gradio_app(app, page.queue(), path="/", allowed_paths=[C["nuit"], C["projets"], C["mes_images"]],
+        app = gr.mount_gradio_app(app, page.queue(), path="/ancien", allowed_paths=[C["nuit"], C["projets"], C["mes_images"]],
                                   favicon_path=os.path.join(C["statique"], "favicon.ico"))
     return app
 
@@ -737,7 +738,7 @@ def serveur(navigateur=False, avec_interface=True):
     file.definir_quitter(quitter)
     file.demarrer()
     if navigateur:
-        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/studio")).start()
+        threading.Timer(3.0, lambda: webbrowser.open(f"http://{C['hote']}:{C['port']}/accueil")).start()
     threading.Thread(target=veille, daemon=True).start()
     try:
         uvicorn.Server(uvicorn.Config(app, log_level="warning")).run(sockets=[prise])

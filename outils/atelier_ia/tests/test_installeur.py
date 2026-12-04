@@ -32,7 +32,7 @@ def test_l_installeur_demande_l_accord_une_fois_et_sait_ne_rien_faire():
     fin_essai = t.index("Fin du mode essai")
     assert fin_essai < t.index("& winget @arguments") and fin_essai < t.index("& $installer @p")
     for promis in ("winget", "Python.Python.3.12", "Git.Git", "BlenderFoundation.Blender", "nvidia-smi",
-                   "journal_installation.txt", "api/sante", "/studio", "Les autres étapes continuent"):
+                   "journal_installation.txt", "api/sante", "/accueil", "Les autres étapes continuent"):
         assert promis in t, promis
     # Les étapes d'installer.ps1 sont lancées une par une, avec des options qui existent.
     options = set(re.findall(r"\[switch\]\$(Sans\w+)", _lire("installer.ps1").decode("utf-8-sig")))

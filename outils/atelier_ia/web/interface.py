@@ -111,7 +111,7 @@ def construire(quitter):
     with gr.Blocks(title="Atelier IA") as page:
         projet = gr.State(defaut)
         with gr.Row():
-            gr.Markdown("## Atelier IA\n**[Ouvrir le Studio (nouvelle interface)](/studio)** · Tout se fait sur ta carte graphique, sans connexion : **une seule génération à la "
+            gr.Markdown("## Atelier IA\n**[Revenir à la nouvelle interface](/accueil)** · Tout se fait sur ta carte graphique, sans connexion : **une seule génération à la "
                         "fois**, pour tous les projets (les demandes de Claude passent par la même file).")
             p_choix = gr.Dropdown([(p["nom"], p["id"]) for p in liste], value=defaut, label="Projet", scale=0, min_width=260)
             with gr.Column(scale=0, min_width=260):

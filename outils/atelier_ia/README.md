@@ -197,9 +197,24 @@ python atelier.py demande modele3d --categorie humain --nature humain --descript
 python atelier.py demande image --categorie icone --description "une potion de soin rouge dans une fiole ronde" --element feu
 ```
 
-### Studio et catalogue des actions
+### L'interface : un menu, six pages
 
-La page d'accueil est le **Studio** (`/studio`) : réglages à gauche (type, description, fiche, moteur, polygones visés, taille de texture, étapes), aperçu au centre (étapes, modèle 3D, mesures, avis), file et historique à droite. L'ancienne interface à onglets reste à l'adresse `/`.
+Toutes les pages portent le même menu à gauche et le même habillage (`statique/menu.html`, `commun.css`, `commun.js`, posés par `web/pages.py::_page`). L'adresse `/` mène à l'accueil.
+
+| Page | Adresse | Ce qu'on y fait |
+|---|---|---|
+| Accueil | `/accueil` | Choisir ce qu'on crée (neuf grandes cases), reprendre un sujet pas fini, voir les dernières créations et l'état de la carte. |
+| Créer | `/studio` | Le pas à pas. `?quoi=creature` ouvre une création neuve de ce type, `?voir=<clé>` montre une création faite. |
+| Galerie | `/galerie` | Tout ce qui a été produit, plus les modèles 3D du jeu (lecture seule : ni contrôle, ni Tout-en-un, ni relance). |
+| File d'attente | `/file` | Ce qui tourne, ce qui attend, ce qui est fini ; pause, vider, annuler, relancer, journal, fermer l'Atelier. |
+| Réglages | `/reglages` | Aides automatiques (trouvailles), carte et moteurs, dossiers du jeu ; le contrôle et les crédits sont repliés. |
+| Aide | `/aide` | Le mode d'emploi en cinq gestes, les questions courantes, l'installeur. |
+
+« Outils avancés » (replié dans le menu) : Sujets, Tableau de bord, Journal, et l'ancienne interface à onglets, qui reste entière à l'adresse `/ancien`.
+
+### Créer (Studio) et catalogue des actions
+
+La page **Créer** (`/studio`) : réglages à gauche (type, description, fiche, moteur, polygones visés, taille de texture, étapes), aperçu au centre (étapes, modèle 3D, mesures, avis), file et historique à droite.
 
 **Étape par étape** (façon de faire de départ). On choisit ce qu'on veut créer (personnage, créature, objet ou décor, icône, texture, musique, bruitage, image seule, modèle 3D seul) : l'Atelier en déduit les étapes. Pour un sujet complet, le bouton ne lance que l'image ; sous chaque résultat, un bouton propose l'étape suivante. La phrase « À faire maintenant », en haut de l'aperçu, dit toujours le prochain geste. « Tout d'un coup » enchaîne les étapes sans arrêt. En ligne de commande, le même parcours :
 

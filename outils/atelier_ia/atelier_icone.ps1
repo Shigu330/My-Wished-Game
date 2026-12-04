@@ -115,8 +115,8 @@ function OuvrirSite([string]$page) {
     Ouvrir $page
 }
 
-$mOuvrir.add_Click({ OuvrirSite 'studio' })
-$icone.add_DoubleClick({ OuvrirSite 'studio' })
+$mOuvrir.add_Click({ OuvrirSite 'accueil' })
+$icone.add_DoubleClick({ OuvrirSite 'accueil' })
 $icone.add_BalloonTipClicked({ OuvrirSite 'journal' })
 $mJournal.add_Click({ OuvrirSite 'journal' })
 $mRedemarrer.add_Click({ Demander '{"mode": "apres", "redemarrer": true}'; Rafraichir })

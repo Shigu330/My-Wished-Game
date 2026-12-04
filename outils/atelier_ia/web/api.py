@@ -391,6 +391,31 @@ def cle_resultat(t):
     return ""
 
 
+def fichiers_resultat(t):
+    """Ce qu'une demande finie a produit, en adresses que la page peut montrer tout de suite : {images, modeles, sons}.
+    (jonathan, 04/12 : cliquer une demande finie doit montrer l'image, le modèle 3D ou le son, même quand la Galerie
+    ne la connaît pas encore ou la range dans un autre projet.) Seuls les fichiers présents et servis sont rendus."""
+    genres = {".png": "images", ".jpg": "images", ".jpeg": "images", ".webp": "images", ".glb": "modeles",
+              ".wav": "sons", ".mp3": "sons", ".ogg": "sons", ".flac": "sons"}
+    out = {"images": [], "modeles": [], "sons": []}
+
+    def voir(x, niveau=0):
+        if isinstance(x, dict) and niveau < 6:
+            for v in x.values():
+                voir(v, niveau + 1)
+        elif isinstance(x, (list, tuple)) and niveau < 6:
+            for v in x[:40]:
+                voir(v, niveau + 1)
+        elif isinstance(x, str) and 4 < len(x) < 600:
+            genre = genres.get(os.path.splitext(x)[1].lower())
+            if genre and os.path.isfile(x):
+                u = galerie.url(x)
+                if u and u not in out[genre]:
+                    out[genre].append(u)
+    voir(t.get("resultat"))
+    return out
+
+
 def _erreur(e):
     raise HTTPException(status_code=400, detail=str(e))
 
@@ -403,7 +428,7 @@ def sante():
     dernier = (file.echecs(1) or [None])[0]
     return {"ok": True, "simulation": simulation.active(), "en_attente": r["en_attente"],
             "en_cours": (r["en_cours"] or [None])[0], "travaux_en_cours": r["en_cours"],
-            "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"],
+            "sur_la_carte": r["sur_la_carte"], "version": r["version"], "arret": r["arret"], "pause": r["pause"],
             "projets": [p["id"] for p in projets.lister()],
             "dernier_echec": ({k: dernier[k] for k in ("id", "titre", "fin")} if dernier else None),
             **({"simulation_carte": simulation.sonde()} if simulation.active() else {})}
@@ -523,6 +548,9 @@ def plan(req: Request, corps=Depends(corps_json)):
 
 def _element(projet, cle):
     """Élément de la Galerie (ou « jeu:<nom> » = modèle actuel du jeu, lu en lecture seule)."""
+    if (galerie.element(projet, cle) or {}).get("lecture_seule"):
+        raise ValueError("modèle du jeu en lecture seule : il est montré là où il est, l'Atelier ne le complète pas. "
+                         "Pour en faire une nouvelle version, crée un sujet depuis l'accueil.")
     if cle.startswith("jeu:"):
         u = galerie.actuels().get(cle[4:])
         if not u:
@@ -657,6 +685,8 @@ def une_demande(ident: str):
             if k in vu:
                 t[k] = vu[k]
     t["cle_galerie"] = cle_resultat(t)
+    if t["etat"] == "fini":
+        t["fichiers"] = fichiers_resultat(t)
     if t["etat"] == "échec":
         t["fin_du_journal"] = journal.fin(ident)
     return t
@@ -817,6 +847,8 @@ def controler_element(corps=Depends(corps_json)):
     e = galerie.element(p["id"], str(d.get("cle") or ""))
     if e is None:
         raise HTTPException(status_code=404, detail=f"élément introuvable dans la Galerie du projet {p['id']} : {d.get('cle')}")
+    if e.get("lecture_seule"):
+        _erreur("modèle du jeu en lecture seule : le contrôle par vision (qui coûte des crédits) ne se lance pas dessus")
     if e["type"] == "audio":
         _erreur("un son n'a rien à montrer : le contrôle par vision ne regarde que les images et les modèles")
     images = images_de_element(e)

@@ -203,9 +203,9 @@ if (Test-Path $python) {
             try { $ok = (Invoke-RestMethod "$adresse/api/sante" -TimeoutSec 3).ok } catch { Start-Sleep -Seconds 2 }
         }
         if ($ok) {
-            Bien "L'Atelier répond : $adresse/studio"
-            Noter "Démarrage de l'Atelier" 'ok' "$adresse/studio"
-            if (-not $SansOuvrir) { Start-Process "$adresse/studio" }
+            Bien "L'Atelier répond : $adresse/accueil"
+            Noter "Démarrage de l'Atelier" 'ok' "$adresse/accueil"
+            if (-not $SansOuvrir) { Start-Process "$adresse/accueil" }
         } else { Attention "L'Atelier n'a pas répondu. Lance lancer_atelier.bat pour voir l'erreur."; Noter "Démarrage de l'Atelier" 'raté' 'pas de réponse' }
     } catch { Attention "Démarrage raté : $($_.Exception.Message)"; Noter "Démarrage de l'Atelier" 'raté' $_.Exception.Message }
 } else { Attention "Python du serveur introuvable ($python) : l'étape 6a n'a pas abouti."; Noter "Démarrage de l'Atelier" 'raté' 'environnement Python absent' }

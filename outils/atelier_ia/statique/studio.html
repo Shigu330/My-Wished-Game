@@ -18,13 +18,12 @@ textarea{resize:vertical;min-height:60px}
 a{color:var(--or)}
 /* ---------- barre du haut */
 header{grid-area:haut;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--panneau);border-bottom:1px solid var(--trait)}
-.marque{font-weight:700;font-size:17px;color:var(--or);white-space:nowrap}.marque small{color:var(--doux);font-weight:400;font-size:13px;margin-left:6px}
+.marque{font-weight:700;font-size:19px;color:var(--texte);white-space:nowrap}.h-projet{color:var(--doux);font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap}.carte-gpu{margin-left:auto}
 header select{width:auto;min-width:170px}
 .carte-gpu{display:flex;align-items:center;gap:8px;background:var(--creux);border:1px solid var(--trait);border-radius:20px;padding:4px 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .voyant{width:9px;height:9px;border-radius:50%;background:var(--v);flex:none}.voyant.occupe{background:var(--or);animation:battre 1.4s infinite}.voyant.pause{background:var(--r)}
 @keyframes battre{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.voyant.occupe{animation:none}.barre i{transition:none}}
-nav{margin-left:auto;display:flex;gap:4px;white-space:nowrap}nav a{color:var(--doux);text-decoration:none;padding:6px 9px;border-radius:8px;font-size:13px}nav a:hover{color:var(--texte);background:var(--carte)}
 /* ---------- panneaux */
 .panneau{overflow-y:auto;background:var(--panneau);min-height:0}
 #gauche{grid-area:gauche;border-right:1px solid var(--trait);display:flex;flex-direction:column;overflow:hidden}
@@ -35,7 +34,7 @@ h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--doux
 h2:first-child{margin-top:0}
 .types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .types button{padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;background:var(--carte)}
-.types button b{font-size:18px;line-height:1;font-weight:400}
+.types button b{line-height:0;color:var(--or)}.types button b svg{width:26px;height:26px}
 .types button[aria-pressed=true],.puces button[aria-pressed=true]{border-color:var(--or);background:#3a3222;color:var(--or2)}
 .ligne{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ligne.trois{grid-template-columns:1fr 1fr 1fr}
 label{display:block;font-size:12.5px;color:var(--doux)}label>span{display:block;margin-bottom:3px}
@@ -72,6 +71,7 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 #suite.finie{border-color:var(--v)}
 .etape.clic{cursor:pointer}.etape.clic:hover{color:var(--or2)}.etape.vise{font-weight:700;text-decoration:underline}
 .etape.non{opacity:.45}
+.resultat-brut{width:100%;height:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px;overflow:auto}.resultat-brut img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;flex:1 1 40%;min-width:0}.resultat-brut model-viewer{width:100%;height:100%}.resultat-brut audio{width:min(520px,90%)}
 #prompt-boite{background:var(--creux);border:1px solid var(--trait);border-radius:var(--rayon);padding:9px 11px;font-size:12.5px;max-height:150px;overflow-y:auto;white-space:pre-wrap;color:#cfd3d8}
 #prompt-boite mark{background:none;color:var(--or2)}
 .avis{margin-top:6px;font-size:12.5px;border-radius:8px;padding:5px 9px;background:#3a3216;color:#f0d27a}.avis.grave{background:#43201d;color:#f3aaa3}
@@ -98,12 +98,12 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 .ref{position:absolute;left:10px;bottom:10px;width:120px;height:120px;border-radius:10px;border:2px solid #fff;background:#fff;object-fit:contain;z-index:3;box-shadow:0 2px 10px #0006;cursor:zoom-in}
 .avance{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;padding:10px 14px;z-index:4;font-size:13px}
 .barre{height:6px;border-radius:3px;background:#fff3;margin-top:6px;overflow:hidden}.barre i{display:block;height:100%;background:var(--or);transition:width .4s}
-#fiche{flex:none;padding:0 18px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:start}
+#fiche{flex:none;padding:0 18px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px 16px;align-items:start}
 #fiche h1{font-size:18px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fiche .sous{color:var(--doux);font-size:12.5px}
 .mesures{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mesures span{background:var(--carte);border:1px solid var(--trait);border-radius:8px;padding:2px 9px;font-size:12.5px}
 .mesures b{font-weight:600}.badge-vert{color:var(--v)}.badge-orange{color:var(--a)}.badge-rouge{color:var(--r)}
-.jugement{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.jugement{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start}
 .bv{background:#2c5a3c;border-color:#3d7d52}.br{background:#6b2f2b;border-color:#8f3c37}.ba{background:#6e531a;border-color:#9a7422}
 .pastille{font-size:12px;padding:2px 9px;border-radius:10px;background:#3a424b;white-space:nowrap}
 .pastille.validé{background:#2c5a3c}.pastille.rejeté{background:#6b2f2b}.pastille.refaire{background:#6e531a}
@@ -133,17 +133,13 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 dialog{background:var(--panneau);color:var(--texte);border:1px solid var(--trait);border-radius:14px;padding:18px;width:min(760px,92vw)}
 dialog::backdrop{background:#000a}dialog h3{margin:0 0 4px;color:var(--or)}dialog p{color:var(--doux);margin:0 0 10px;font-size:13px}
 pre{background:var(--creux);border:1px solid var(--trait);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;font:12.5px/1.45 Consolas,monospace;margin:4px 0 10px;max-height:220px;overflow:auto}
-@media (max-width:1180px){body{grid-template-columns:340px 1fr;grid-template-areas:"haut haut" "gauche centre" "gauche droite";grid-template-rows:52px 1fr 300px}#droite{border-left:0;border-top:1px solid var(--trait)}nav a.second{display:none}}
+@media (max-width:1180px){body{grid-template-columns:340px 1fr;grid-template-areas:"haut haut" "gauche centre" "gauche droite";grid-template-rows:52px 1fr 300px}#droite{border-left:0;border-top:1px solid var(--trait)}}
 </style></head>
 <body>
 <header>
-  <div class="marque">Atelier IA<small>Studio</small></div>
-  <select id="projet" aria-label="Projet"></select>
+  <div class="marque">Créer</div>
+  <label class="h-projet">Projet <select id="projet" aria-label="Projet"></select></label>
   <div class="carte-gpu" id="gpu" title="Carte graphique"><span class="voyant" id="voyant"></span><span id="gpu-texte">…</span></div>
-  <nav>
-    <a href="/galerie" target="galerie">Galerie</a><a href="/sujets" target="sujets">Sujets</a><a href="/tableau" target="tableau">Tableau de bord</a>
-    <a class="second" href="/journal" target="journal">Journal</a><a class="second" href="/reglages" target="reglages">Réglages</a><a class="second" href="/" title="L'interface d'avant, avec ses onglets">Ancienne interface</a>
-  </nav>
 </header>
 
 <section id="gauche">
@@ -408,7 +404,7 @@ async function choisirType(t) {
   const [quoi, , , type, pose, seules] = TYPES.find(x => x[0] === t) || TYPES[1];
   const avant = E.quoi;
   E.quoi = quoi; E.type = type; E.plan = null; E.etapes = null; E.cleEtapes = '';
-  $('types').innerHTML = TYPES.map(([k, g, n]) => `<button type="button" aria-pressed="${k === quoi}" data-t="${k}"><b aria-hidden="true">${g}</b>${n}</button>`).join('');
+  $('types').innerHTML = TYPES.map(([k, g, n]) => `<button type="button" aria-pressed="${k === quoi}" data-t="${k}"><b aria-hidden="true">${ICONES[k] || g}</b>${n}</button>`).join('');
   $('types').querySelectorAll('button').forEach(b => b.onclick = () => choisirType(b.dataset.t));
   dessinerChamps();
   // Réglages posés par le choix : ils ne se redemandent pas (un personnage est un humain bipède, une icône une icône).
@@ -557,8 +553,26 @@ async function montrerTravail(id) {
   $('suite').hidden = true; suiteVue = '';
   if (t.etat === 'fini') {
     const d = await api('GET', '/api/demandes/' + id).catch(() => null);
-    const el = d?.cle_galerie && E.galerie.find(e => e.cle === d.cle_galerie);
-    if (el) return choisirElement(el.cle);
+    // Une demande finie montre TOUJOURS son résultat (jonathan, 04/12). D'abord sa fiche de Galerie, cherchée aussi
+    // dans son propre projet et dans une Galerie relue ; à défaut, ses fichiers eux-mêmes (image, modèle 3D, son).
+    if (d?.cle_galerie) {
+      if (d.projet && d.projet !== E.projet && [...$('projet').options].some(o => o.value === d.projet)) { E.projet = d.projet; $('projet').value = d.projet; memoire.ecrire('projet', E.projet); await chargerGalerie(); }
+      if (!E.galerie.some(e => e.cle === d.cle_galerie)) await chargerGalerie();
+      if (E.galerie.some(e => e.cle === d.cle_galerie)) return choisirElement(d.cle_galerie);
+    }
+    const f = d?.fichiers || {}, vues = [...(f.modeles || []).slice(0, 1).map(u => `<model-viewer src="${echap(u)}" camera-controls auto-rotate shadow-intensity="0.6" camera-orbit="25deg 72deg auto"></model-viewer>`),
+      ...(f.modeles?.length ? [] : (f.images || []).slice(0, 4).map(u => `<img src="${echap(u)}" alt="">`)),
+      ...(f.sons || []).slice(0, 6).map(u => `<audio controls src="${echap(u)}"></audio>`)];
+    if (vues.length) {
+      dessinerEtapesCentre([['En attente', 'faite'], ['Génération', 'faite'], ['Résultat', 'faite']]);
+      scene(`<div class="resultat-brut">${vues.join('')}</div>`, !f.modeles?.length && !f.images?.length);
+      guider('Voici le résultat de cette demande. Pour donner ton avis, ouvre-le dans la Galerie.');
+      $('fiche').hidden = false; $('f-titre').textContent = t.titre; $('note').hidden = true; $('f-mesures').innerHTML = '';
+      $('f-sous').textContent = `Demande ${t.id} · ${t.type.replace(/_/g, '-')} · lancée par ${t.origine}`;
+      $('f-jugement').innerHTML = `<a href="/galerie?projet=${encodeURIComponent(d.projet || E.projet)}"><button type="button">Ouvrir la Galerie</button></a><button data-a="journal">Journal</button>`;
+      $('f-jugement').querySelector('[data-a=journal]').onclick = () => actionTravail(id, 'journal');
+      return;
+    }
   }
   const noms = E.options.etapes, plan = t.params?.plan?.etapes || t.params?.etapes;
   let liste;
@@ -652,8 +666,15 @@ async function avis(e, statut) {
     dessinerFiche(); for (const [k, v] of Object.entries(f.fiche || {})) if ($('fiche-' + k)) $('fiche-' + k).value = v;
     dessinerPuces(); $('description').addEventListener('input', changer);
     onglet(memoire.lire('onglet', 'file'));
-    await choisirType(TYPES.some(t => t[0] === f.type) ? f.type : 'creature');
-    await chargerGalerie(); suivre();
+    // Arrivée depuis l'accueil : ?quoi=… ouvre une création neuve de ce type, ?voir=… montre une création faite.
+    const q = new URLSearchParams(location.search), quoi = q.get('quoi'), voir = q.get('voir');
+    if (quoi && TYPES.some(t => t[0] === quoi)) { $('description').value = ''; document.querySelectorAll('[data-fiche]').forEach(i => i.value = ''); }
+    await choisirType(quoi && TYPES.some(t => t[0] === quoi) ? quoi : TYPES.some(t => t[0] === f.type) ? f.type : 'creature');
+    await chargerGalerie();
+    if (voir && E.galerie.some(e => e.cle === voir)) { onglet('histo'); choisirElement(voir); }
+    if (quoi || voir) history.replaceState(null, '', '/studio?projet=' + encodeURIComponent(E.projet));
+    if (quoi) $('description').focus();
+    suivre();
   } catch (e) { dire('Le Studio n\'a pas pu démarrer : ' + e.message, 'erreur'); }
 })();
 </script>
