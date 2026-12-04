@@ -493,6 +493,15 @@ static func pv_actuels(id: String, pv_max: int) -> int:
 	return clampi(pv_max - int(pv_manquants.get(id, 0)), 0, pv_max)
 
 
+## Clés admises dans l'état d'un héros (audit du 03/12, P-1 ; SUIVI P-223, lot P-1). L'état reste un
+## dictionnaire (il va tel quel dans la sauvegarde), mais toute nouvelle clé s'ajoute ici :
+## tests/test_etat_cles.gd refuse une clé lue ou écrite dans le code qui n'est pas dans cette liste
+## (une faute de frappe prendrait sinon la valeur par défaut en silence).
+const CLES_HEROS := ["joueur", "nom", "apparence", "choix", "alignement", "creature", "rangee", "rangees",
+	"voie", "voie_pacte", "secondaires", "passifs", "maitrise", "niveau", "xp", "ameliorations", "equipement",
+	"besace", "bonus_stats", "competences_apprises", "titres", "emprise", "marques", "serments", "serments_rompus"]
+
+
 static func etat_heros(id: String) -> Dictionary:
 	if not heros.has(id):
 		heros[id] = {"joueur": "local", "choix": {}, "alignement": 0, "creature": {}}
