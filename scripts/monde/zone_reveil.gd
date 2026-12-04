@@ -205,11 +205,17 @@ func _foyer_reliques(pos: Vector3) -> void:
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	add_child(corps)
-	var bois := _materiau(Color(0.36, 0.25, 0.16))
-	for y in [0.5, 1.1, 1.7]:
-		_piece(corps, BoxMesh, Vector3(2.0, 0.08, 0.5), Vector3(0.0, y, 0.0), bois)
-	for x in [-0.95, 0.95]:
-		_piece(corps, BoxMesh, Vector3(0.1, 1.9, 0.5), Vector3(x, 0.95, 0.0), bois)
+	# L'étagère du catalogue (P-173), à la taille de l'ancienne (2 m de large) ; les planches de boîtes en repli.
+	var modele := Modeles.instancier("etagere", 0, {"hauteur": 1.9, "centrer": true})
+	if modele:
+		corps.add_child(modele)
+	else:
+		corps.set_meta("repli", "etagere")
+		var bois := _materiau(Color(0.36, 0.25, 0.16))
+		for y in [0.5, 1.1, 1.7]:
+			_piece(corps, BoxMesh, Vector3(2.0, 0.08, 0.5), Vector3(0.0, y, 0.0), bois)
+		for x in [-0.95, 0.95]:
+			_piece(corps, BoxMesh, Vector3(0.1, 1.9, 0.5), Vector3(x, 0.95, 0.0), bois)
 	var col := CollisionShape3D.new()
 	var bf := BoxShape3D.new()
 	bf.size = Vector3(2.0, 1.9, 0.5)
@@ -274,8 +280,14 @@ func _foyer_coffre(pos: Vector3) -> void:
 	var corps := StaticBody3D.new()
 	corps.position = pos
 	add_child(corps)
-	_piece(corps, BoxMesh, Vector3(1.2, 0.7, 0.75), Vector3(0.0, 0.35, 0.0), _materiau(Color(0.34, 0.24, 0.15)))
-	_piece(corps, BoxMesh, Vector3(1.24, 0.08, 0.79), Vector3(0.0, 0.66, 0.0), _materiau(Color(0.30, 0.30, 0.32)))
+	# Le coffre ferré du catalogue (P-173) ; les boîtes ne restent qu'en repli sans modèle.
+	var modele := Modeles.instancier("coffre_fer", 0, {"hauteur": 0.8, "centrer": true})
+	if modele:
+		corps.add_child(modele)
+	else:
+		corps.set_meta("repli", "coffre_fer")
+		_piece(corps, BoxMesh, Vector3(1.2, 0.7, 0.75), Vector3(0.0, 0.35, 0.0), _materiau(Color(0.34, 0.24, 0.15)))
+		_piece(corps, BoxMesh, Vector3(1.24, 0.08, 0.79), Vector3(0.0, 0.66, 0.0), _materiau(Color(0.30, 0.30, 0.32)))
 	var col := CollisionShape3D.new()
 	var bf := BoxShape3D.new()
 	bf.size = Vector3(1.2, 0.8, 0.75)

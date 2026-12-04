@@ -117,11 +117,13 @@ func _initialize() -> void:
 	_ecrire(s + ".1", {"version_format": 5, "date": "2026-12-04T12:00:20", "zone": "copie", "numero_ecriture": 9})
 	verifier("S-7 : une copie de secours ajoutée est vue", str(P.resume_fichier(s).get("zone", "")) == "copie")
 	P.ecrire_sauvegarde(s, JSON.stringify({"version_format": 5, "date": "2026-12-04T12:01:00", "zone": "ecrite", "numero_ecriture": 20}))
-	verifier("S-7 : une sauvegarde du jeu efface le résumé gardé", str(P.resume_fichier(s).get("zone", "")) == "ecrite")
+	verifier("S-7 : un fichier réécrit par le jeu est relu", str(P.resume_fichier(s).get("zone", "")) == "ecrite")
 	_vider()
 	verifier("S-7 : emplacement vidé : résumé vide", P.resume_fichier(s).is_empty())
 	verifier("S-7 : la lecture pour le menu n'écrit pas la reprise au journal (seul le chargement le fait)",
 		src.contains("var d = _lire_sauvegarde(chemin, false)") and src.contains("if noter and meilleur != null and source != chemin:"))
+	verifier("S-7 : chaque sauvegarde lancée oublie le résumé gardé, et le menu attend la fin d'une écriture en cours",
+		src.contains("_resumes.erase(cible)  # S-7") and src.contains("static func resume_fichier(chemin: String) -> Dictionary:\n\tattendre_ecritures()"))
 
 	# --- S-8 : texte du menu Charger ---
 	verifier("S-8 : le menu ne promet plus « combat et dialogue important »",

@@ -48,6 +48,11 @@ static func _ouvrir() -> void:
 
 
 static func _ecrire(niveau: String, texte: String) -> void:
+	# Une ligne venue d'un autre fil (l'écriture des sauvegardes, S-2) passe par le fil principal : le fichier
+	# et les écouteurs (console, interface) ne se touchent que de là.
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		(func(): _ecrire(niveau, texte)).call_deferred()
+		return
 	if not _ouvert:
 		_ouvrir()
 	var ligne := "[%s] %s : %s" % [Time.get_time_string_from_system(), niveau, texte]

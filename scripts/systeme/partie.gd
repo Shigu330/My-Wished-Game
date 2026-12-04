@@ -219,6 +219,7 @@ static func resume(n: int) -> Dictionary:
 ## que les fichiers de l'emplacement ne changent pas (le menu ne relit plus 5 fichiers à chaque affichage), et
 ## la lecture pour le menu n'écrit rien au journal : c'est le chargement qui note une reprise de copie.
 static func resume_fichier(chemin: String) -> Dictionary:
+	attendre_ecritures()  # S-2 : une écriture en cours finit avant qu'on prenne l'empreinte des fichiers.
 	var signature := _signature(chemin)
 	if signature == "":
 		_resumes.erase(chemin)
@@ -485,9 +486,72 @@ static func sauver(zone_actuelle: String, pos: Vector3) -> void:
 		"pv_manquants": pv_manquants,
 		"triche_active": triche_active,
 	}, "\t")
-	var resultat := ecrire_sauvegarde(cible, texte)
-	noter_sauvegarde(emplacement, zone, temps_jeu, resultat)
-	Plateforme.sauvegarde_ecrite(cible)
+	lancer_ecriture(cible, texte, emplacement, zone, temps_jeu)
+
+
+## Écriture hors du fil principal (S-2, 04/12) : le texte est figé ici, au moment de sauver ; les fichiers
+## (.tmp, copies, remplacement, journal) s'écrivent sur un fil à part, pour ne pas figer l'image. Une seule
+## écriture à la fois ; si l'on sauve encore pendant qu'elle tourne, seule la plus récente attend son tour.
+## « asynchrone » = false : tout se fait tout de suite (outils, tests qui relisent aussitôt).
+static var asynchrone := true
+static var _verrou := Mutex.new()
+static var _attente: Array = []
+static var _actif := false
+static var _tache := -1
+
+
+static func lancer_ecriture(cible: String, texte: String, n: int, z: String, t: float) -> void:
+	var travail := [cible, texte, n, z, t]
+	_resumes.erase(cible)  # S-7 : le résumé gardé pour le menu est périmé (fil principal : pas de partage).
+	if not asynchrone:
+		_ecrire_et_noter(travail)
+		return
+	_verrou.lock()
+	_attente = travail
+	var demarrer := not _actif
+	_actif = true
+	_verrou.unlock()
+	if demarrer:
+		if _tache != -1:
+			WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = WorkerThreadPool.add_task(_boucle_ecriture, false, "Sauvegarde")
+
+
+static func _boucle_ecriture() -> void:
+	while true:
+		_verrou.lock()
+		var travail := _attente
+		_attente = []
+		if travail.is_empty():
+			_actif = false
+			_verrou.unlock()
+			return
+		_verrou.unlock()
+		_ecrire_et_noter(travail)
+
+
+static func _ecrire_et_noter(travail: Array) -> void:
+	var resultat := ecrire_sauvegarde(travail[0], travail[1])
+	noter_sauvegarde(travail[2], travail[3], travail[4], resultat)
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		Plateforme.sauvegarde_ecrite(travail[0])
+	else:
+		Plateforme.sauvegarde_ecrite.call_deferred(travail[0])
+
+
+## Attend la fin de l'écriture en cours (avant de relire un emplacement, et en quittant le jeu).
+static func attendre_ecritures() -> void:
+	if _tache != -1:
+		WorkerThreadPool.wait_for_task_completion(_tache)
+		_tache = -1
+	# Une sauvegarde arrivée juste après la fin de la boucle : écrite ici.
+	_verrou.lock()
+	var reste := _attente
+	_attente = []
+	_actif = false
+	_verrou.unlock()
+	if not reste.is_empty():
+		_ecrire_et_noter(reste)
 
 
 ## Numéro d'écriture (S-3) : +1 à chaque sauvegarde d'un emplacement, toujours au-dessus de tous ses fichiers
@@ -511,23 +575,42 @@ static func _numero_suivant(chemin: String) -> int:
 
 ## Journal des sauvegardes (03/12, après des copies de secours de l'emplacement 2 inexpliquées faute de
 ## journal) : une ligne par écriture (heure, emplacement, zone, temps de jeu, résultat), à part des journaux
-## du moteur que Godot fait tourner vite. On garde les 2 000 dernières lignes.
+## du moteur que Godot fait tourner vite. On garde les 2 000 dernières lignes (le fichier peut monter au double
+## avant d'être coupé, S-2).
 static var journal_sauvegardes := "user://journal_sauvegardes.txt"
 static var lignes_journal := 2000
 
 
 static func noter_sauvegarde(n: int, z: String, t: float, resultat: String) -> void:
 	var ligne := "%s | emplacement %d | %s | %.1f s | %s" % [Time.get_datetime_string_from_system(), n, z, t, resultat]
-	var lignes: PackedStringArray = []
-	if FileAccess.file_exists(journal_sauvegardes):
-		lignes = FileAccess.get_file_as_string(journal_sauvegardes).split("\n", false)
-	lignes.append(ligne)
-	if lignes.size() > lignes_journal:
-		lignes = lignes.slice(lignes.size() - lignes_journal)
-	var f := FileAccess.open(journal_sauvegardes, FileAccess.WRITE)
-	if f:
-		f.store_string("\n".join(lignes) + "\n")
-		f.close()
+	# S-2 (04/12) : la ligne s'ajoute au bout du fichier ; il n'est réécrit (les « lignes_journal » dernières
+	# gardées) que lorsqu'il dépasse le double de la limite, pas à chaque sauvegarde.
+	var existe := FileAccess.file_exists(journal_sauvegardes)
+	if not _compte_journal.has(journal_sauvegardes):
+		var nb_lu := 0
+		if existe:
+			nb_lu = FileAccess.get_file_as_string(journal_sauvegardes).split("\n", false).size()
+		_compte_journal[journal_sauvegardes] = nb_lu
+	var f := FileAccess.open(journal_sauvegardes, FileAccess.READ_WRITE if existe else FileAccess.WRITE)
+	if f == null:
+		return
+	f.seek_end()
+	f.store_string(ligne + "\n")
+	f.close()
+	var nb := int(_compte_journal[journal_sauvegardes]) + 1
+	if nb > 2 * lignes_journal:
+		var lignes: PackedStringArray = FileAccess.get_file_as_string(journal_sauvegardes).split("\n", false)
+		lignes = lignes.slice(maxi(0, lignes.size() - lignes_journal))
+		var g := FileAccess.open(journal_sauvegardes, FileAccess.WRITE)
+		if g:
+			g.store_string("\n".join(lignes) + "\n")
+			g.close()
+		nb = lignes.size()
+	_compte_journal[journal_sauvegardes] = nb
+
+
+## Lignes du journal des sauvegardes, comptées une fois par session (par chemin) puis tenues à jour.
+static var _compte_journal := {}
 
 
 ## Nombre d'essais pour remplacer le principal par le .tmp (un antivirus ou un indexeur peut le tenir ouvert
@@ -541,7 +624,6 @@ const ESSAIS_REMPLACEMENT := 3
 ## remplace pas (fichier tenu ouvert…), on réessaie, puis on l'écrit directement ; si même cela échoue,
 ## la partie reste dans le .tmp, que le chargement sait reprendre. Rend « ok… » ou « échec… ».
 static func ecrire_sauvegarde(cible: String, texte: String) -> String:
-	_resumes.erase(cible)
 	var tmp := cible + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -574,7 +656,8 @@ static func ecrire_sauvegarde(cible: String, texte: String) -> String:
 	return "échec : partie gardée dans %s (%s)" % [tmp.get_file(), error_string(err)]
 
 
-## Trois copies de secours (.1 la plus récente, .3 la plus ancienne). Elles ne servent qu'à relire
+## Trois copies de secours (.1 la plus récente, .3 la plus ancienne), espacées d'au moins 5 minutes de jeu
+## (S-1). Elles ne servent qu'à relire
 ## une sauvegarde abîmée : on ne choisit pas d'y revenir (le mode Exigeant reste sans retour).
 const NB_COPIES := 3
 
@@ -585,6 +668,14 @@ static func _tourner_copies(chemin: String) -> PackedStringArray:
 	var notes: PackedStringArray = []
 	if not FileAccess.file_exists(chemin):
 		return notes
+	# S-1 (04/12) : les copies sont espacées d'au moins « ecart_copies » secondes de jeu. Si le principal qu'on
+	# va remplacer n'a pas ce temps de plus que la copie .1, les copies restent telles quelles : trois
+	# sauvegardes rapprochées (porte, combat, porte) ne chassent plus les copies d'il y a une heure.
+	if FileAccess.file_exists(chemin + ".1"):
+		var t_principal = _temps_de(chemin)
+		var t_copie = _temps_de(chemin + ".1")
+		if t_principal != null and t_copie != null and t_principal >= t_copie and t_principal - t_copie < ecart_copies:
+			return notes
 	for i in range(NB_COPIES, 1, -1):
 		var avant := "%s.%d" % [chemin, i - 1]
 		var apres := "%s.%d" % [chemin, i]
@@ -602,6 +693,18 @@ static func _tourner_copies(chemin: String) -> PackedStringArray:
 	return notes
 
 
+## Écart minimal entre deux copies de secours, en secondes de temps de jeu (S-1 : 5 minutes).
+static var ecart_copies := 300.0
+
+
+## Temps de jeu d'un fichier de sauvegarde, null s'il ne se lit pas.
+static func _temps_de(c: String):
+	var d = JSON.parse_string(FileAccess.get_file_as_string(c))
+	if d is Dictionary and d.has("temps_jeu"):
+		return float(d.temps_jeu)
+	return null
+
+
 ## Les fichiers d'un emplacement : le principal, le .tmp d'une écriture inachevée, puis les copies de secours.
 static func fichiers_emplacement(chemin: String) -> Array:
 	return [chemin, chemin + ".tmp"] + range(1, NB_COPIES + 1).map(func(i): return "%s.%d" % [chemin, i])
@@ -612,6 +715,7 @@ static func fichiers_emplacement(chemin: String) -> Array:
 ## principal (les copies sont plus anciennes : on ne revient jamais en arrière, le mode Exigeant reste sans
 ## retour). Si c'est un autre fichier, le journal le dit. null si rien ne se lit.
 static func _lire_sauvegarde(chemin: String, noter := true):
+	attendre_ecritures()
 	var meilleur = null
 	var source := ""
 	for c in fichiers_emplacement(chemin):
