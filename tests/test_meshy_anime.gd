@@ -656,6 +656,31 @@ func _paliers_detail(D, Mo) -> void:
 	verifier("Paliers : biais des LOD par dossier (décor et nature plus tôt, créatures et héros à 1)",
 		is_equal_approx(Meshy.biais_lod("res://assets/meshy/nature/x.glb"), float(bn.get("nature", 1.0)))
 		and is_equal_approx(Meshy.biais_lod("res://assets/meshy/heros/x.glb"), float(bn.get("heros", bn.get("defaut", 1.0)))), str(bn))
+	# P-209 : à toute distance, au moins un palier peut apparaître depuis l'état caché (modèle juste créé,
+	# caméra posée d'un coup). Avec le fondu coupé, une marge est une hystérésis : il faut être dans la
+	# tranche, marge comprise. Sans fichier Meshy : de simples nœuds suffisent.
+	var niv: Array = []
+	for i in 4:
+		var nn := Node3D.new()
+		nn.add_child(MeshInstance3D.new())
+		if i > 0:
+			niv[0].add_child(nn)
+		niv.append(nn)
+	Mo._distances_paliers(niv, [[3.0, ""], [5.0, ""], [7.0, ""]], 6.0)
+	var trous: Array = []
+	for k in 280:
+		var dist := 0.25 + k * 0.25
+		var un := false
+		for nn in niv:
+			var g := (nn as Node).get_child(-1) as GeometryInstance3D if nn != niv[0] else (nn as Node).get_child(0) as GeometryInstance3D
+			var apres_debut: bool = g.visibility_range_begin <= 0.0 or dist >= g.visibility_range_begin + g.visibility_range_begin_margin
+			var avant_fin: bool = g.visibility_range_end <= 0.0 or dist <= g.visibility_range_end - g.visibility_range_end_margin
+			un = un or (apres_debut and avant_fin)
+		if not un:
+			trous.append(dist)
+	verifier("Paliers : à toute distance un palier s'affiche, même juste créé (P-209, maison invisible vers 17 m)",
+		trous.is_empty(), "sans palier à %s m" % str(trous.slice(0, 6)))
+	niv[0].free()
 	if not ResourceLoader.exists(str(D.entree("meshy", "modeles", "buisson").get("paliers", {}).get("3000", ""))):
 		sauter("Paliers : le buisson a son palier réduit, visible seulement au-delà du modèle détaillé")
 	else:

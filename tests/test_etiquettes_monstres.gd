@@ -215,6 +215,25 @@ func _lancer() -> void:
 	var r_bord: Rect2 = E.rect_ecran(cam, eb, eb.offset)
 	var ecran := Rect2(Vector2.ZERO, Vector2(vue.size))
 	verifier("Un nom au bord de l'écran reste entier dans l'écran", ecran.encloses(r_bord) and absf(eb.offset.x) > 0.0, "%s, décalage %s" % [str(r_bord), str(eb.offset)])
+	# P-208 : le nom d'un habitant au bord gauche (« …LE, MARCHANDE ») est ramené dedans lui aussi,
+	# puis reprend sa place quand il revient au milieu.
+	var nb := Label3D.new()
+	nb.fixed_size = true
+	nb.pixel_size = 0.0011
+	nb.font_size = 34
+	nb.text = "Pernelle, marchande"
+	nb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	nb.add_to_group("etiquettes_pnj")
+	bord.add_child(nb)
+	nb.position.y = 2.0
+	g._garder_dans_ecran()
+	var r_nb: Rect2 = E.rect_ecran(cam, nb, nb.offset)
+	var coupe_avant: bool = not ecran.encloses(E.rect_ecran(cam, nb, Vector2.ZERO))
+	verifier("Le nom d'un habitant au bord de l'écran reste entier dans l'écran (P-208)",
+		coupe_avant and ecran.encloses(r_nb) and nb.offset.x > 0.0, "%s, décalage %s" % [str(r_nb), str(nb.offset)])
+	bord.position = Vector3(0.0, 0.0, 0.0)
+	g._garder_dans_ecran()
+	verifier("… et reprend sa place au-dessus de la tête une fois revenu au milieu", nb.offset == Vector2.ZERO, str(nb.offset))
 
 	vue.queue_free()
 	await process_frame

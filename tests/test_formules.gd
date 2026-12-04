@@ -306,6 +306,14 @@ func _traits() -> void:
 	Cr.tirer_traits(deja, de)
 	verifier("Une bête garde ses traits", deja.traits == ["vif"])
 	verifier("Description des traits lisible", Cr.description_traits(robuste).begins_with("Traits : Robuste"), Cr.description_traits(robuste))
+	# P-211 : la fiche dit où comptent les traits (leur part à côté de la stat) et qu'un pelage n'est qu'une allure.
+	var fiche_t := {"traits": ["precis", "placide"], "variante": "sombre"}
+	verifier("Part d'un trait dans une stat : « +4 » en points, « +8 % » et « −4 % » en %, rien ailleurs",
+		Cr.part_trait(fiche_t, "precision") == "+4" and Cr.part_trait(fiche_t, "pv_max") == "+8 %"
+		and Cr.part_trait(fiche_t, "vitesse") == "−4 %" and Cr.part_trait(fiche_t, "attaque") == "",
+		"%s / %s / %s" % [Cr.part_trait(fiche_t, "precision"), Cr.part_trait(fiche_t, "pv_max"), Cr.part_trait(fiche_t, "vitesse")])
+	verifier("Un pelage est écrit « apparence seule » (aucun effet caché)",
+		Cr.description_traits(fiche_t).ends_with("Pelage sombre (apparence seule)"), Cr.description_traits(fiche_t))
 
 
 func _reveil() -> void:
