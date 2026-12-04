@@ -25,10 +25,13 @@ const Regles := preload("res://scripts/combat/regles.gd")
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := 1000.0
-## Sous-nombre : un combattant dont le camp est moins nombreux perd 5 de Moral au début de son tour.
+## Sous-nombre : un combattant dont le camp est moins nombreux perd 5 de Moral au début de son tour (par défaut ;
+## voir sous_nombre).
 const MORAL_SOUS_NOMBRE := 5.0
 
 var combattants: Array = []
+## Le groupe ennemi est un groupe « boss » (groupes.json) : son premier ennemi est le chef (C-6). L'arène le règle.
+var groupe_boss := false
 ## Fusion héros + créature : jauge par héros (0 à max) et fusions en cours {creature, cle, nom}.
 var jauge_fusion := {}
 var fusions := {}
@@ -144,13 +147,32 @@ func prevision_tours(n: int) -> Array:
 # --- Moral ---
 
 ## Sous-nombre : renvoie true si le camp du combattant est moins nombreux (il perd alors du Moral).
+## Règle dans groupes.json › rencontres › moral_sous_nombre (C-6) : « perte » (MORAL_SOUS_NOMBRE par défaut) ;
+## « epargne_chefs » : un gardien ou le chef d'un groupe « boss », faits pour tenir seuls contre l'équipe,
+## n'en perdent pas (le reste, Cri d'effroi, Brame, coups, les touche toujours). Un allié n'est jamais épargné.
+## Renvoie true si le combattant a perdu du Moral.
 func sous_nombre(c) -> bool:
 	var miens := combattants.filter(func(x): return x.camp == c.camp and x.vivant()).size()
 	var autres := combattants.filter(func(x): return x.camp != c.camp and x.vivant()).size()
-	if miens < autres:
-		c.perdre_moral(MORAL_SOUS_NOMBRE)
+	if miens >= autres:
+		return false
+	var regle: Dictionary = Donnees.valeur("groupes", "rencontres", {}).get("moral_sous_nombre", {})
+	if bool(regle.get("epargne_chefs", true)) and chef_ennemi(c):
+		return false
+	c.perdre_moral(float(regle.get("perte", MORAL_SOUS_NOMBRE)))
+	return true
+
+
+## Chef ennemi (C-6) : un gardien ennemi, ou le premier ennemi d'un groupe « boss » (groupe_boss).
+func chef_ennemi(c) -> bool:
+	if c.camp != "ennemis":
+		return false
+	if not c.gardien.is_empty():
 		return true
-	return false
+	if not groupe_boss:
+		return false
+	var ennemis := combattants.filter(func(x): return x.camp == "ennemis")
+	return not ennemis.is_empty() and ennemis[0] == c
 
 
 ## Moral quand un combattant tombe : −15 pour ses alliés (−30 de plus pour sa créature), +10 pour ses ennemis.
