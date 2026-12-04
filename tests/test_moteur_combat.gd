@@ -3,7 +3,8 @@
 ## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
 ## les actions sans jet : soin, relever, passer, effet (lot 2b), ce qui suit un coup avec les réactions d'éléments (lot 2c),
 ## le coup lui-même : confusion, dégâts portés, survies, furie, suites, vaincu, jet d'apprivoisement (lot 2d),
-## et les gardiens : charge, embrasement, repousse, phases, renforts, silence (lot 2e).
+## les gardiens : charge, embrasement, repousse, phases, renforts, silence (lot 2e),
+## et l'IA des combattants joués par le jeu : options, choix, hasard, possession (lot 2f).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -422,6 +423,45 @@ func _initialize() -> void:
 			break
 	verifier("Silence : bloque un sort magique, jamais l'Attaque ni Défendre", m.silence_bloque(muet, sort_magique)
 		and not m.silence_bloque(muet, "attaque") and not m.silence_bloque(muet, "defendre"), sort_magique)
+
+	# Lot 2f : l'IA des combattants joués par le jeu.
+	var loup_ia := bete("loup_ia", "ennemis", 10, {"competences": ["attaque", "defendre", "passer"]})
+	var h1_ia := bete("h1_ia", "heros", 10)
+	var h2_ia := bete("h2_ia", "heros", 10)
+	m = moteur([h1_ia, h2_ia, loup_ia], 3)
+	m.competences = comps_toutes
+	var opts_ia: Array = m.options_ia(loup_ia)
+	verifier("Options de l'IA : chaque compétence sur chaque cible valide, jamais « passer »",
+		opts_ia.filter(func(o): return o.id == "attaque").size() == 2 and not opts_ia.any(func(o): return o.id == "passer")
+		and opts_ia.any(func(o): return o.id == "defendre" and o.cible == loup_ia), str(opts_ia.map(func(o): return "%s>%s" % [o.id, o.cible.id])))
+	var choix_ia: Dictionary = m.choisir_ia(loup_ia)
+	verifier("L'IA choisit une action parmi ses options", not choix_ia.is_empty() and opts_ia.any(func(o): return o.id == choix_ia.id and o.cible == choix_ia.cible))
+	var g_ia := bete("g_ia", "ennemis", 10, {"competences": ["attaque", "defendre"], "gardien": {"phases": [{"nom": "Une"}]}})
+	g_ia.set_meta("action_entree", "defendre")
+	m = moteur([h1_ia, g_ia], 3)
+	m.competences = comps_toutes
+	var entree: Dictionary = m.choisir_ia(g_ia)
+	verifier("Première action d'une phase : jouée une fois, puis l'IA choisit seule", str(entree.get("id", "")) == "defendre" and not g_ia.has_meta("action_entree"))
+	var ma = moteur([h1_ia, h2_ia, loup_ia], 11)
+	var mb = moteur([h1_ia, h2_ia, loup_ia], 11)
+	ma.competences = comps_toutes
+	mb.competences = comps_toutes
+	var hasard_a: PackedStringArray = []
+	var hasard_b: PackedStringArray = []
+	for i in 15:
+		var xa: Dictionary = ma.choix_aleatoire(loup_ia)
+		var xb: Dictionary = mb.choix_aleatoire(loup_ia)
+		hasard_a.append("%s>%s" % [xa.id, xa.cible.id])
+		hasard_b.append("%s>%s" % [xb.id, xb.cible.id])
+	verifier("Choix au hasard (possession, confusion) : tiré avec la graine du combat, rejouable", hasard_a == hasard_b)
+	var possede := bete("possede", "heros", 10)
+	possede.speciaux = {"possede": 30.0}
+	m = moteur([possede, loup_ia], 4)
+	var nb_poss := 0
+	for i in 400:
+		if m.possession(possede).possede:
+			nb_poss += 1
+	verifier("Possession : la vraie chance affichée (30 %) est tenue sur 400 tours", absf(nb_poss / 4.0 - 30.0) < 7.0, str(nb_poss))
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)

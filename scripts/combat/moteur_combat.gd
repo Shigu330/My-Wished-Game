@@ -11,6 +11,7 @@ extends RefCounted
 ## Lot 2d : le coup lui-même (confusion, dégâts portés, survies à 1 PV, furie, suites, vaincu) et l'apprivoisement.
 ## Les jets que la Fortune peut relancer restent tirés par l'arène, qui demande le choix au joueur.
 ## Lot 2e : les gardiens (charge annoncée, embrasement, règles et phases, repousse, renforts) et la repousse de la Flore.
+## Lot 2f : l'IA des combattants joués par le jeu (actions possibles, choix, hasard, possession).
 ## Un événement : {"quoi": "journal" | "bulle" | "bulle_effet" | "tombe" | "cache" | "secouer" | "son" | "info",
 ## "c": combattant, "texte": …, "teinte": …}. « tombe » : vaincu (son, journal, disparition) ; « cache » : disparaît
 ## sans rien dire ; « son » : {"nom"} ; « info » : une ligne pour le fichier journal du jeu.
@@ -1346,3 +1347,74 @@ func suivre_charge(cible, comp: Dictionary, montant: int) -> bool:
 	cible.ajouter_effet({"id": "charge_brisee", "stat": "sonne", "valeur": -1.0, "tours": 1}, false)
 	charges_brisees += 1
 	return true
+
+
+# --- IA des combattants joués par le jeu (lot 2f) ---
+
+## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}].
+func options_ia(c) -> Array:
+	var options: Array = []
+	for id in c.competences:
+		if not competences.has(id) or silence_bloque(c, id) or id in ["passer", "apprivoiser"]:
+			continue
+		var comp: Dictionary = comp_de(c, str(id))
+		if comp.get("type", "") == "capture":
+			continue
+		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+		var cibles := [c] if comp.cible == "soi" else cibles_valides(c, comp, camp)
+		for x in cibles:
+			var zone: Array = []
+			if comp.get("zone", false):
+				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
+				if comp.has("zone_rangee"):
+					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
+			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
+	return options
+
+
+## Choix de l'IA pour ce tour (profil de donnees/ia.json, règles de cibles du gardien, première action d'une phase).
+## Renvoie {id, cible, …} ou {} : l'arène joue alors au hasard (choix_aleatoire).
+func choisir_ia(c) -> Dictionary:
+	var options := options_ia(c)
+	if not c.gardien.is_empty():
+		options = filtrer_cibles_regles(c, options)
+	var choix := IA.choisir(c, options, rng)
+	# P-149 : « premiere_action » d'une phase (le brame de l'Aînée, annoncé par le texte de phase) : jouée à son
+	# premier tour de la phase, sur la meilleure cible ; ensuite l'IA choisit seule.
+	if not c.gardien.is_empty() and c.has_meta("action_entree"):
+		var id_e := str(c.get_meta("action_entree"))
+		c.remove_meta("action_entree")
+		var forcees := options.filter(func(o): return str(o.id) == id_e)
+		if not forcees.is_empty():
+			choix = forcees[0]
+	return choix
+
+
+## Compétence et cible au hasard (possession, confusion, secours) ; évite de nourrir une cible si une autre est possible.
+## Renvoie {id, cible} ou {} s'il n'y a aucune cible.
+func choix_aleatoire(c) -> Dictionary:
+	var possibles: Array = c.competences.filter(func(x): return not silence_bloque(c, x))
+	if possibles.is_empty():
+		possibles = ["attaque"] if competences.has("attaque") else c.competences
+	var id: String = possibles[rng.randi_range(0, possibles.size() - 1)]
+	var comp: Dictionary = competences[id]
+	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
+	var cibles := cibles_valides(c, comp, camp)
+	if comp.cible == "soi":
+		cibles = [c]
+	if cibles.is_empty():
+		return {}
+	if comp.type == "degats":
+		var utiles := cibles.filter(func(x): return not Regles.prevoir(c, x, comp).nourrit)
+		if not utiles.is_empty():
+			cibles = utiles
+	return {"id": id, "cible": cibles[rng.randi_range(0, cibles.size() - 1)]}
+
+
+## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour. Renvoie {possede, evenements}.
+func possession(c) -> Dictionary:
+	var chance := float(c.speciaux.get("possede", 0.0))
+	if chance <= 0.0 or rng.randf() * 100.0 >= chance:
+		return {"possede": false, "evenements": []}
+	return {"possede": true, "evenements": [{"quoi": "bulle", "c": c, "texte": "Possédé", "teinte": "debuff", "hauteur": 0.8},
+		{"quoi": "journal", "c": c, "teinte": "debuff", "texte": "%s est possédé (%d %%) et agit seul ce tour." % [c.nom, int(chance)]}]}

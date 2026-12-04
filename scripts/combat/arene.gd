@@ -525,64 +525,25 @@ func _tour_ennemi(c) -> void:
 		return
 	if not c.gardien.is_empty() and await _charge_gardien(c):
 		return
-	var options := _options_ia(c)
-	if not c.gardien.is_empty():
-		options = _filtrer_cibles_regles(c, options)
-	var choix := IA.choisir(c, options, rng)
-	# P-149 : « premiere_action » d'une phase (le brame de l'Aînée, annoncé par le texte de phase) : jouée à son
-	# premier tour de la phase, sur la meilleure cible ; ensuite l'IA choisit seule.
-	if not c.gardien.is_empty() and c.has_meta("action_entree"):
-		var id_e := str(c.get_meta("action_entree"))
-		c.remove_meta("action_entree")
-		var forcees := options.filter(func(o): return str(o.id) == id_e)
-		if not forcees.is_empty():
-			choix = forcees[0]
+	# Choix de l'IA (profil, règles de cibles du gardien, première action d'une phase) : dans le moteur.
+	var choix: Dictionary = moteur.choisir_ia(c)
 	if choix.is_empty():
 		await _tour_aleatoire(c)
 		return
 	await _executer_action(_action(c, str(choix.id), choix.cible))
 
 
-## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}].
+## Toutes les actions possibles d'un combattant joué par l'ordinateur : [{id, comp, cible, zone}] (moteur).
 func _options_ia(c) -> Array:
-	var options: Array = []
-	for id in c.competences:
-		if not COMPETENCES.has(id) or _silence_bloque(c, id) or id in ["passer", "apprivoiser"]:
-			continue
-		var comp: Dictionary = _comp_de(c, str(id))
-		if comp.get("type", "") == "capture":
-			continue
-		var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
-		var cibles := [c] if comp.cible == "soi" else _cibles_valides(c, comp, camp)
-		for x in cibles:
-			var zone: Array = []
-			if comp.get("zone", false):
-				zone = combattants.filter(func(y): return y != x and y.camp == x.camp and y.vivant())
-				if comp.has("zone_rangee"):
-					zone = zone.filter(func(y): return y.rangee == str(comp.zone_rangee))
-			options.append({"id": str(id), "comp": comp, "cible": x, "zone": zone})
-	return options
+	return moteur.options_ia(c)
 
 
-## Ancien comportement : compétence et cible au hasard (possession, confusion, secours).
+## Ancien comportement : compétence et cible au hasard (possession, confusion, secours), tirées par le moteur.
 func _tour_aleatoire(c) -> void:
-	var possibles: Array = c.competences.filter(func(x): return not _silence_bloque(c, x))
-	if possibles.is_empty():
-		possibles = ["attaque"] if COMPETENCES.has("attaque") else c.competences
-	var id: String = possibles[rng.randi_range(0, possibles.size() - 1)]
-	var comp: Dictionary = COMPETENCES[id]
-	var camp: String = c.camp if comp.cible in ["allie", "allie_ko"] else ("ennemis" if c.camp == "heros" else "heros")
-	var cibles := _cibles_valides(c, comp, camp)
-	if comp.cible == "soi":
-		cibles = [c]
-	if cibles.is_empty():
+	var choix: Dictionary = moteur.choix_aleatoire(c)
+	if choix.is_empty():
 		return
-	# Évite de nourrir une cible si une autre est possible.
-	if comp.type == "degats":
-		var utiles := cibles.filter(func(x): return not Regles.prevoir(c, x, comp).nourrit)
-		if not utiles.is_empty():
-			cibles = utiles
-	await _executer_action(_action(c, id, cibles[rng.randi_range(0, cibles.size() - 1)]))
+	await _executer_action(_action(c, str(choix.id), choix.cible))
 
 
 # --- Expérience et apprentissage (après une victoire) ---

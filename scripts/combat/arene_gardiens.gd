@@ -546,14 +546,11 @@ func _serment_rangee(c) -> void:
 		c.effets = c.effets.filter(func(e): return str(e.get("id", "")) != "serment_avant")
 
 
-## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour.
+## Possédé (Emprise 100) : une vraie chance, affichée, d'agir seul ce tour (tirée par le moteur).
 func _possession(c) -> bool:
-	var chance := float(c.speciaux.get("possede", 0.0))
-	if chance <= 0.0 or rng.randf() * 100.0 >= chance:
-		return false
-	_bulle(c, "Possédé", C_DEBUFF, 0.8)
-	_ecrire("[color=#%s]%s est possédé (%d %%) et agit seul ce tour.[/color]" % [C_DEBUFF.to_html(false), c.nom, int(chance)])
-	return true
+	var p: Dictionary = moteur.possession(c)
+	_jouer_evenements(p.evenements)
+	return bool(p.possede)
 
 
 ## Ce qu'une action change à l'alignement : Emprise (face Chaos), Serment « Pas de coup bas », Équilibre.
