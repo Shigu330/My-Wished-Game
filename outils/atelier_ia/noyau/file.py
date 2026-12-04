@@ -588,10 +588,25 @@ def cles_vision(ident):
         return list(((t or {}).get("controle") or {}).get("vision_cles") or [])
 
 
-def echecs(nombre=20):
-    """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge)."""
+PRIVE = "Demande d'un projet privé"
+_VISIBLE_EN_PRIVE = ("id", "type", "etat", "origine", "position", "reste_s", "fin_estimee_s", "sur_la_carte",
+                     "attend_la_carte", "progression", "cree", "debut", "fin")
+
+
+def voiler(taches, vue=""):
+    """Les demandes d'un projet privé, vues d'ailleurs que de ce projet (`vue`) : on garde leur place dans la file
+    (type, état, durées) pour que la file reste juste, mais ni titre, ni projet, ni paramètres, ni résultat."""
+    caches = projets.prives() - {vue}
+    return [t if t.get("projet") not in caches else
+            dict({k: t[k] for k in _VISIBLE_EN_PRIVE if k in t}, prive=True, projet="", titre=PRIVE, message="")
+            for t in taches]
+
+
+def echecs(nombre=20, sauf=()):
+    """Les derniers travaux en échec, le plus récent d'abord (page « Journal », icône près de l'horloge), sans ceux
+    des projets `sauf` (les projets privés ne sont pas cités dans un résumé commun)."""
     with verrou:
-        ts = sorted((t for t in travaux if t["etat"] == "échec"), key=lambda t: t.get("fin") or 0, reverse=True)
+        ts = sorted((t for t in travaux if t["etat"] == "échec" and t.get("projet") not in sauf), key=lambda t: t.get("fin") or 0, reverse=True)
         return [{k: t.get(k) for k in ("id", "type", "titre", "projet", "modele", "origine", "fin", "message")}
                 for t in ts[:max(0, int(nombre))]]
 

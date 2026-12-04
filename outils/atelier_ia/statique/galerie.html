@@ -57,7 +57,7 @@
     <select id="f-statut"><option value="">Tous les statuts</option><option>à juger</option><option>validé</option><option>rejeté</option><option>à refaire</option></select>
     <select id="f-quand" title="Date de la dernière brique faite (image, 3D, son…)"><option value="">Toutes les dates</option><option value="nuit">Cette nuit (depuis hier 18 h)</option><option value="jour">Aujourd'hui</option><option value="semaine">7 derniers jours</option></select>
     <select id="f-tri"><option value="">Les plus récents d'abord</option><option value="nom">Par nom</option></select>
-    <input type="search" id="f-texte" placeholder="Chercher un nom…">
+    <input type="search" id="f-texte" placeholder="Chercher un nom ou un dossier…">
     <label style="font-size:13px" title="Modèles 3D au-dessus du budget de leur catégorie (triangles ou mémoire)"><input type="checkbox" id="f-lourd"> trop lourd</label>
     <label style="font-size:13px" title="Éléments où le contrôle automatique par vision a trouvé des défauts"><input type="checkbox" id="f-defauts"> défauts vus</label>
     <label style="font-size:13px" title="Ce qui a été rangé parce que fait avec les anciens outils (rien n'est supprimé). Un élément refait revient tout seul dans la Galerie."><input type="checkbox" id="f-archives"> archives</label>
@@ -199,11 +199,11 @@ function debutPeriode() {
 function dateCourte(d) { return d.slice(0, 5) + d.slice(10); }  // « 02/12/2026 05:28 » -> « 02/12 05:28 »
 
 function compter() {
-  const ici = duBonCote();
-  const n = s => ici.filter(e => e.statut === s).length;
+  // Tout suit le filtre : le nombre d'éléments et les pastilles comptent ce qui est affiché.
+  const ici = duBonCote(), filtre = visibles.length !== ici.length;
+  const n = s => visibles.filter(e => e.statut === s).length;
   const ranges = tous.filter(e => e.rangee).length;
-  const filtre = visibles.length !== ici.length ? `${visibles.length} affichés sur ` : '';
-  $('compteur').innerHTML = `<span>${filtre}${ici.length} éléments${$('f-archives').checked ? ' aux archives' : (ranges ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
+  $('compteur').innerHTML = `<span>${visibles.length} élément${visibles.length > 1 ? 's' : ''}${filtre ? ` affiché${visibles.length > 1 ? 's' : ''} (sur ${ici.length} en tout)` : ''}${$('f-archives').checked ? ' aux archives' : (ranges && !filtre ? ` (+ ${ranges} aux archives)` : '')}</span><span class="v">✔ ${n('validé')} validés</span><span class="r">✘ ${n('rejeté')} rejetés</span><span class="a">↻ ${n('à refaire')} à refaire</span><span>${n('à juger')} à juger</span>`;
 }
 
 function filtrer() {
@@ -211,7 +211,7 @@ function filtrer() {
   const lourd = $('f-lourd').checked;
   const defauts = $('f-defauts').checked;
   const debut = debutPeriode();
-  visibles = duBonCote().filter(x => (!debut || (x.date_s || 0) >= debut) && (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || x.titre.toLowerCase().includes(q)));
+  visibles = duBonCote().filter(x => (!debut || (x.date_s || 0) >= debut) && (!lourd || (x.perf && x.perf.badge !== 'vert')) && (!defauts || (x.vision && x.vision.fait && !x.vision.ok)) && (!t || x.type === t) && (!e || ('Étage ' + x.etage) === e) && (!o || x.outil === o) && (!s || x.statut === s) && (!q || [x.titre, x.outil, x.dossier_jeu, x.cle].some(v => String(v || '').toLowerCase().includes(q))));
   if ($('f-tri').value === 'nom') visibles.sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));  // sinon : l'ordre du serveur, les plus récents d'abord
   const g = $('grille'); g.innerHTML = '';
   const frag = document.createDocumentFragment();
@@ -509,7 +509,7 @@ function ouvrir(i) {
     fetch('/api/galerie/modele_jeu?cle=' + encodeURIComponent(x.cle)).then(r => r.ok ? r.json() : Promise.reject()).then(m => {
       if (visibles[courant] !== x) return;
       const tex = m.textures.length ? m.textures.map(t => net(t.nom) + (t.largeur ? ` (${t.largeur} × ${t.hauteur})` : '')).join(', ') : 'aucune';
-      $('infos').innerHTML = tete + `<br><b>Origine :</b> ${m.origine ? net(m.origine.ligne) : 'pas de ligne à son nom dans un SOURCES.txt de son dossier'}<br><b>Triangles :</b> ${m.triangles.toLocaleString('fr-FR')} · <b>Poids :</b> ${m.octets < 1048576 ? Math.max(1, Math.round(m.octets / 1024)) + ' Ko' : (m.octets / 1048576).toFixed(1) + ' Mo'} · <b>Matériaux :</b> ${m.materiaux}<br><b>Textures :</b> ${tex}<br><b>Squelette :</b> ${m.os ? m.os + ' os' : 'aucun'} · <b>Animations :</b> ${m.animations.length ? m.animations.length + ' (' + m.animations.slice(0, 8).map(net).join(', ') + (m.animations.length > 8 ? '…' : '') + ')' : 'aucune'}`;
+      $('infos').innerHTML = tete + `<br><b>Origine :</b> ${m.origine ? net(m.origine.ligne) + (m.origine.deduite ? ' <span class="note">(d\'après son dossier)</span>' : '') : 'pas de ligne à son nom dans un SOURCES.txt de son dossier'}<br><b>Triangles :</b> ${m.triangles.toLocaleString('fr-FR')} · <b>Poids :</b> ${m.octets < 1048576 ? Math.max(1, Math.round(m.octets / 1024)) + ' Ko' : (m.octets / 1048576).toFixed(1) + ' Mo'} · <b>Matériaux :</b> ${m.materiaux}<br><b>Textures :</b> ${tex}<br><b>Squelette :</b> ${m.os ? m.os + ' os' : 'aucun'} · <b>Animations :</b> ${m.animations.length ? m.animations.length + ' (' + m.animations.slice(0, 8).map(net).join(', ') + (m.animations.length > 8 ? '…' : '') + ')' : 'aucune'}`;
     }).catch(() => { if (visibles[courant] === x) $('infos').innerHTML = tete + '<br><span class="note">Fiche illisible pour ce fichier.</span>'; }); }
   else $('bloc-prompt').style.display = '';
   $('reference').style.display = x.reference ? 'block' : 'none'; if (x.reference) $('reference').src = x.reference;

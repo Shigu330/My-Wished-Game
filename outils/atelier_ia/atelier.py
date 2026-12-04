@@ -26,6 +26,7 @@ n'utilise que la bibliothèque standard de Python, donc n'importe quel python fa
   atelier.py demarrer                                        (lance l'Atelier en arrière-plan, sans fenêtre, s'il ne tourne pas)
   atelier.py projets [--archives] | atelier.py projet-nouveau "Mon projet"
   atelier.py projet-archiver <id> [--remettre]     retire un projet des listes sans rien supprimer (ou l'y remet)
+  atelier.py projet-prive <id> [--non]             projet privé : jamais nommé ni montré hors de sa propre vue
   atelier.py modeles [--type modele3d]
   atelier.py demande <type> --description "..." [--projet ID] [--modele ID] [--comparer a,b] [--param cle=valeur]…
                            [--origine Claude] [--attendre]
@@ -296,7 +297,7 @@ def _un(pos, quoi):
     return pos[0]
 
 
-COMMANDES = ("dossiers-jeu", "modele-jeu", "projet-archiver", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
+COMMANDES = ("dossiers-jeu", "modele-jeu", "projet-archiver", "projet-prive", "etapes", "trouvailles", "glb", "actions", "options", "appel", "garder", "sante", "demarrer", "materiel", "projets", "projet-nouveau", "modeles", "plan", "demande", "lot",
              "lot-etat", "lot-annuler", "file", "etat", "journal", "annuler", "relancer", "galerie", "validation", "avis",
              "prompts", "reglages", "controles", "controle", "archiver-3d", "archiver-galerie", "pause", "reprendre", "vider",
              "arreter", "redemarrer")
@@ -396,6 +397,11 @@ def cli(argv):
         return sortir(appel("GET", "/api/galerie/modele_jeu?cle=" + quote(pos[0])), lisible)
     if cmd == "projets":
         return sortir(appel("GET", "/api/projets" + ("?archives=1" if o.get("archives") else "")), lisible)
+    if cmd == "projet-prive":
+        pos = pos + [v for v in (o.get("non"),) if isinstance(v, str)]
+        if not pos:
+            sys.exit("usage : atelier.py projet-prive <id> [--non]   (privé : jamais nommé hors de sa propre vue)")
+        return sortir(appel("POST", f"/api/projets/{pos[0]}/prive", {"prive": not o.get("non")}), lisible)
     if cmd == "projet-archiver":
         pos = pos + [v for v in (o.get("remettre"),) if isinstance(v, str)]
         if not pos:

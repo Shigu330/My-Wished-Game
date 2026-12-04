@@ -223,6 +223,11 @@ def chemin(rang, rel):
     return c
 
 
+# Origine dite par le dossier quand aucun SOURCES.txt ne nomme le fichier (les modèles Meshy du jeu sont rangés sous
+# « meshy » sans fichier de sources ; l'Atelier ne modifie jamais les dossiers du jeu).
+ORIGINES_DOSSIER = {"meshy": "Meshy (modèle généré par IA, licence privée de l'abonnement, usage commercial permis)"}
+
+
 def _origine(fichier, racine):
     """La ligne du SOURCES.txt (dossier du modèle, puis ses parents jusqu'au dossier réglé) qui nomme ce fichier."""
     nom = os.path.basename(fichier).lower()
@@ -240,6 +245,9 @@ def _origine(fichier, racine):
         if os.path.abspath(d) == os.path.abspath(racine) or os.path.dirname(d) == d:
             break
         d = os.path.dirname(d)
+    for morceau in os.path.relpath(fichier, os.path.dirname(os.path.abspath(racine))).replace("\\", "/").lower().split("/")[:-1]:
+        if morceau in ORIGINES_DOSSIER:
+            return {"fichier": "", "ligne": ORIGINES_DOSSIER[morceau], "deduite": True}
     return None
 
 
