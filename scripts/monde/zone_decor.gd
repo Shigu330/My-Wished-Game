@@ -348,7 +348,10 @@ func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	var bande := MeshInstance3D.new()
 	var plan := PlaneMesh.new()
 	plan.size = taille
-	plan.material = load("res://scripts/monde/sol.gd").materiau_chemin(couleur, taille)
+	# Couleur des chemins de l'étage (T-2) : tirée vers le brun du sous-bois et assombrie, si l'étage le demande.
+	var id_etage := str(etage_parent.get("id_etage")) if etage_parent != null and etage_parent.get("id_etage") != null else ""
+	var materiaux = load("res://scripts/monde/sol.gd")
+	plan.material = materiaux.materiau_chemin(materiaux.couleur_chemin(couleur, id_etage), taille)
 	bande.mesh = plan
 	bande.position = centre + Vector3(0.0, 0.01, 0.0)
 	# Sur un relief, le chemin est peint dans le sol à la place (relief.gd).

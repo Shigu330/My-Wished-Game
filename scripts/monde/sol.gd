@@ -12,6 +12,9 @@ const TERRE := "res://assets/textures/sol/terre.jpg"
 const HERBE_NORMALE := "res://assets/textures/sol/herbe_normale.jpg"
 const FEUILLES_NORMALE := "res://assets/textures/sol/feuilles_normale.jpg"
 const TERRE_NORMALE := "res://assets/textures/sol/terre_normale.jpg"
+## Grain des taches de terre du sol varié (T-1) : boue et feuilles mortes, en niveaux de gris.
+const BOUE := "res://assets/textures/decor/boue_feuilles.jpg"
+const Etages := preload("res://scripts/monde/etages.gd")
 ## Nombre de tronçons à relief qu'un étage peut avoir (trous du sol plat, shaders/sol.gdshader).
 const MAX_TROUS := 16
 
@@ -123,3 +126,51 @@ static func materiau_chemin(couleur: Color, taille: Vector2) -> ShaderMaterial:
 		m.set_shader_parameter("terre_normale", tn)
 		m.set_shader_parameter("avec_normales", true)
 	return m
+
+
+## Sol varié de l'étage (plan studio é18, T-1 ; etages.json › <étage> › sol_varie) : taches de terre et de feuilles,
+## herbe moussue, sol plus sombre au pied de la paroi, autour du cœur et sous les bois. Le sol plat de l'étage et
+## le sol des reliefs le reçoivent tous deux (même matériau, aucun raccord). Sans « sol_varie », rien ne change.
+## {"echelle": m, "terre": "#rrggbb", "mousse": "#rrggbb", "part_terre": 0..1, "part_mousse": 0..1,
+##  "terre_sous_bois": 0..1, "pied_paroi": 0..1, "largeur_pied": m, "pied_coeur": 0..1, "largeur_coeur": m, "sous_bois": 0..1}
+static func varier(m: ShaderMaterial, id_etage: String) -> void:
+	if id_etage == "":
+		return
+	var e: Dictionary = Etages.etage(id_etage)
+	var v: Dictionary = e.get("sol_varie", {})
+	if v.is_empty():
+		return
+	m.set_shader_parameter("varie", true)
+	var b := _texture(str(v.get("boue", BOUE)))
+	if b:
+		m.set_shader_parameter("boue", b)
+	m.set_shader_parameter("echelle_varie", maxf(float(v.get("echelle", 22.0)), 1.0))
+	# Couleurs en linéaire, comme celles des zones (voir materiau_sol).
+	m.set_shader_parameter("terre_couleur", Color.html(str(v.get("terre", "#665238"))).srgb_to_linear())
+	m.set_shader_parameter("mousse_couleur", Color.html(str(v.get("mousse", "#384f29"))).srgb_to_linear())
+	for cle in ["part_terre", "part_mousse", "terre_sous_bois", "pied_paroi", "pied_coeur", "sous_bois"]:
+		if v.has(cle):
+			m.set_shader_parameter(cle, clampf(float(v[cle]), 0.0, 1.0))
+	for cle in ["largeur_pied", "largeur_coeur"]:
+		if v.has(cle):
+			m.set_shader_parameter(cle, maxf(float(v[cle]), 0.5))
+	var c: Dictionary = Etages.coeur(id_etage)
+	var centre: Vector3 = c.pos if not c.is_empty() else Vector3.ZERO
+	m.set_shader_parameter("centre_etage", Vector2(centre.x, centre.z))
+	m.set_shader_parameter("rayon_paroi", float(e.get("paroi", 0.0)))
+	if not c.is_empty():
+		m.set_shader_parameter("coeur", Vector3(centre.x, centre.z, float(c.rayon)))
+
+
+## Couleur des chemins de l'étage (plan studio é18, T-2 ; etages.json › <étage> › sol_varie › chemin) : la couleur
+## donnée par le lieu, tirée vers le brun de la terre du sous-bois (« teinte », dosée par « melange ») et assombrie
+## (« clarte »). Sans réglage, la couleur du lieu reste telle quelle.
+static func couleur_chemin(couleur: Color, id_etage: String) -> Color:
+	if id_etage == "":
+		return couleur
+	var r: Dictionary = Etages.etage(id_etage).get("sol_varie", {}).get("chemin", {})
+	if r.is_empty():
+		return couleur
+	var c := couleur.lerp(Color.html(str(r.get("teinte", "#6e5638"))), clampf(float(r.get("melange", 0.5)), 0.0, 1.0))
+	var k := clampf(float(r.get("clarte", 1.0)), 0.3, 1.5)
+	return Color(c.r * k, c.g * k, c.b * k, couleur.a)
