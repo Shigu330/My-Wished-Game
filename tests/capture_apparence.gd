@@ -3,8 +3,8 @@ extends SceneTree
 ## puis personnalisés (cheveux, yeux, tenue, cape, casque caché), sous quatre angles, plus un gros plan
 ## du visage (yeux, sourcils) de face.
 ## Lancer : godot --path . -s res://tests/capture_apparence.gd -- <dossier de sortie>
-## Prend apparence_origine_<vue>.png, apparence_choix_<vue>.png, apparence_visage_origine.png,
-## apparence_visage_choix.png. Ne touche ni à la sauvegarde ni aux options.
+## Prend apparence_origine_<vue>.png, apparence_choix_<vue>.png, puis un gros plan par héros :
+## apparence_visage_<origine|choix>_<héros>.png. Ne touche ni à la sauvegarde ni aux options.
 var n := 0
 var sortie := "user://"
 var cam: Camera3D
@@ -63,6 +63,7 @@ func _placer() -> void:
 		if m == null:
 			continue
 		m.position = Vector3((i - 1.5) * 0.9, 0, 0)
+		m.set_meta("heros", HEROS[i])
 		groupe.add_child(m)
 		var lecteur = Personnages.animations_de(m)
 		if lecteur and lecteur.has_animation("Idle"):
@@ -80,13 +81,19 @@ func _process(_d):
 		if n == 45 + i * 25:
 			_photo("apparence_%s_%s" % [etape, VUES[i][0]])
 	var fin := 45 + (VUES.size() - 1) * 25
-	if n == fin + 10:
-		# Gros plan des visages, de face.
-		cam.fov = 22.0
-		cam.position = Vector3(0, 1.45, 3.2)
-		cam.look_at(Vector3(0, 1.4, 0))
-	if n == fin + 25:
-		_photo("apparence_visage_%s" % etape)
+	# Gros plan du visage de chaque héros, de face (P-212 : une seule vue à 1,4 m cadrait les bustes, et la
+	# tête de certains, tournée par le repos, montrait le dos ou la queue de cheval). On vise l'os « Head ».
+	var heros_vus := groupe.get_children()
+	for k in heros_vus.size():
+		if n == fin + 10 + k * 15:
+			_figer(heros_vus[k])
+			var tete := _tete(heros_vus[k])
+			cam.fov = 24.0
+			cam.position = tete + Vector3(0.0, -0.05, 1.1)
+			cam.look_at(tete)
+		if n == fin + 22 + k * 15:
+			_photo("apparence_visage_%s_%s" % [etape, heros_vus[k].get_meta("heros", str(k))])
+	if n == fin + 25 + heros_vus.size() * 15:
 		if etape == "origine":
 			etape = "choix"
 			for h in CHOIX:
@@ -99,6 +106,27 @@ func _process(_d):
 			print("CAPTURE OK : ", sortie)
 			quit()
 	return false
+
+
+## Le milieu du visage : un peu au-dessus de l'os « Head » (il part de la nuque) ; à défaut, 90 % de la boîte.
+func _tete(m: Node3D) -> Vector3:
+	for s in m.find_children("*", "Skeleton3D", true, false):
+		var sq := s as Skeleton3D
+		var i := sq.find_bone("Head")
+		if i >= 0:
+			return sq.global_transform * sq.get_bone_global_pose(i).origin + Vector3(0.0, 0.09, 0.0)
+	var b: AABB = load("res://scripts/monde/modeles.gd").englobant(m)
+	return Vector3(m.global_position.x, b.position.y + b.size.y * 0.9, m.global_position.z)
+
+
+## Pour le gros plan, le repos est ramené à son début, tête vers l'avant, puis mis en pause (plus loin dans
+## l'animation, Aren et Kael tournent et penchent la tête : on ne voyait que leur profil ou leur crâne).
+## On ne remet pas les os à leur pose de repos : chez les modèles Meshy, ce repos tourne la tête de profil.
+func _figer(m: Node3D) -> void:
+	var lecteur = Personnages.animations_de(m)
+	if lecteur:
+		lecteur.seek(0.0, true)
+		lecteur.pause()
 
 
 func _photo(nom: String) -> void:

@@ -15,6 +15,9 @@ const SCENES := {
 ## étage 3 : les cristaux des Galeries (mine.gd), n'importe quelle lumière ponctuelle proche.
 const LANTERNE_D_ETAGE := ["etage1", "etage6"]
 
+const Aide := preload("res://tests/aide_capture.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
+
 var P
 var sortie := "user://captures_lanternes/"
 var prefixe := ""
@@ -56,6 +59,25 @@ func _heros() -> CharacterBody3D:
 	return null
 
 
+## La première place libre (sol, hors des solides) en s'éloignant du pied de la lumière, dans huit
+## directions ; à défaut, le point le plus loin essayé.
+func _place_vers(h: Node3D, pied: Vector3, loin: float) -> Vector3:
+	var ex: Array[RID] = [(h as CollisionObject3D).get_rid()]
+	var monde := h.get_world_3d()
+	var d := 2.0
+	while d <= maxf(loin, 4.0):
+		for k in 8:
+			var a := PI * 0.25 + TAU * k / 8.0
+			var essai := Aide.sol(monde, pied + Vector3(cos(a), 0.0, sin(a)) * d, ex)
+			var libre: bool = not Pas.dans_un_solide(monde, essai, 0.45, ex) and not Aide.encombre(current_scene, essai)
+			libre = libre and Aide.a_ciel_ouvert(monde, essai, ex)
+			# À la hauteur de l'arrivée du héros (sol valide) : ni sur une racine, ni sous une passerelle.
+			if absf(essai.y - h.global_position.y) < 1.0 and libre:
+				return essai
+		d += 1.0
+	return pied + Vector3(1.0, 0.0, 1.0).normalized() * loin
+
+
 func _derouler() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for nom in SCENES:
@@ -78,8 +100,19 @@ func _derouler() -> void:
 			print("LANTERNE %s : aucune lumière ponctuelle" % nom)
 			continue
 		var pied := meilleure.global_position * Vector3(1, 0, 1)
-		h.global_position = pied + Vector3(2.0, 1.0, 2.0)
-		await _images(150)
+		# P-212 : le héros, posé à 2 m du pied, se tenait dans le tronc central (étages 1 et 6) ou dans un
+		# rocher (étage 3). On s'éloigne du pied jusqu'à la première place libre sur le sol, puis la caméra,
+		# derrière le héros, regarde vers la lumière.
+		var place := _place_vers(h, pied, meilleure.omni_range * 0.6)
+		Aide.poser_heros(h, place, 0.5)
+		print("LANTERNE %s : héros en %s (encombré : %s)" % [nom, str(h.global_position.snapped(Vector3(0.1, 0.1, 0.1))), Aide.encombre(current_scene, h.global_position)])
+		var Cam = load("res://scripts/joueur/camera_suivi.gd")
+		var dos := (place - pied) * Vector3(1, 0, 1)
+		Cam.angle = atan2(dos.x, dos.z)
+		Cam.inclinaison = 28.0
+		await _images(90)
+		Aide.poser_heros(h, place, 0.5)  # relief des tronçons bâti en marchant : on repose
+		await _images(60)
 		print("LANTERNE %s : %s, énergie %.1f, portée %.1f, à %s" % [nom, str(meilleure.get_path()).get_file(), meilleure.light_energy, meilleure.omni_range, str(pied.snapped(Vector3(0.1, 0.1, 0.1)))])
 		root.get_texture().get_image().save_png(sortie + prefixe + "lanterne_" + nom + ".png")
 	print("LANTERNES OK : " + sortie)

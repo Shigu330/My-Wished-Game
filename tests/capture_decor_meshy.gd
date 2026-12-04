@@ -72,6 +72,8 @@ const VUES := [
 	["charrette_caravane", "res://scenes/zones/route.tscn", Vector3(2.2, 0.0, 12.6), Vector3(4.0, 0.0, -4.0)],
 ]
 var vues: Array = VUES.duplicate()
+const Aide := preload("res://tests/aide_capture.gd")
+const Pas := preload("res://scripts/monde/pas.gd")
 
 
 func _initialize() -> void:
@@ -99,6 +101,35 @@ func _aller() -> void:
 	P.aller(self, vues[i][1], "")
 
 
+## P-212 : à l'écart prévu, la caméra (8,4 m derrière le héros, 3 m plus haut) était parfois dans un
+## feuillage ou derrière un arbre. On essaie l'écart prévu, tourné et rapproché, et on garde la vue la moins
+## gênée (solides et arbres sur la ligne de vue, héros sur une place libre) ; à égalité, la plus proche du plan.
+func _ecart_degage(sc: Node3D, zone: Node3D, vise: Vector3, ecart: Vector3) -> Vector3:
+	var monde: World3D = sc.get_world_3d()
+	var ex: Array[RID] = [(sc.heros as CollisionObject3D).get_rid()]
+	var cible: Vector3 = zone.global_transform * vise + Vector3(0.0, 1.5, 0.0)
+	var meilleur := ecart
+	var score_min := INF
+	for echelle in [1.0, 0.8]:
+		for tour in [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0]:
+			var e: Vector3 = ecart.rotated(Vector3.UP, deg_to_rad(tour)) * echelle
+			var pied: Vector3 = zone.global_transform * (vise + e)
+			var dos := e.normalized()
+			var oeil: Vector3 = pied + dos * 8.4 + Vector3(0.0, 3.0, 0.0)
+			var score := float(Aide.gene(monde, sc.get_tree(), oeil, cible, ex)) * 2.0
+			if Pas.dans_un_solide(monde, Aide.sol(monde, pied, ex), Pas.RAYON, ex):
+				score += 3.0
+			if not Aide.a_du_sol(monde, pied, ex):
+				score += 100.0  # hors de la tour (derrière la paroi) : jamais
+			score += absf(tour) / 100.0 + (0.0 if echelle == 1.0 else 0.2)
+			if score < score_min:
+				score_min = score
+				meilleur = e
+	if not meilleur.is_equal_approx(ecart):
+		print("DECOR %s : écart %s au lieu de %s (vue dégagée)" % [vues[i][0], str(meilleur.snapped(Vector3(0.1, 0.1, 0.1))), str(ecart)])
+	return meilleur
+
+
 func _process(_d: float) -> bool:
 	n += 1
 	if n > 6000:
@@ -119,8 +150,8 @@ func _process(_d: float) -> bool:
 		return false
 	var t := n - t0
 	if t == 60:
-		var ecart: Vector3 = vues[i][3]
-		sc.heros.global_position = zone.global_transform * (vues[i][2] + ecart + Vector3(0, 0.3, 0))
+		var ecart: Vector3 = _ecart_degage(sc, zone, vues[i][2], vues[i][3])
+		Aide.poser_heros(sc.heros, zone.global_transform * (vues[i][2] + ecart), 0.8)
 		Cam.inclinaison = 18.0
 		Cam.angle = atan2(ecart.x, ecart.z)
 	# 5e champ facultatif d'une vue : attente en images avant la capture (un habitant qui rejoint son poste).

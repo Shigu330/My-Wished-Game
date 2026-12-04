@@ -66,7 +66,8 @@ func _initialize() -> void:
 	verifier("Des panoplies qui changent l'élément ont été vues", vues >= 1, str(vues))
 	V.etat("aren").equipement = {}
 	# En combat, l'élément et les effets spéciaux ne sont pas posés une deuxième fois.
-	var src := FileAccess.get_file_as_string("res://scripts/combat/arene_visuels.gd")
+	# Depuis C-1 lot 3, les panoplies sont posées par composition.gd : les deux fichiers sont lus.
+	var src := FileAccess.get_file_as_string("res://scripts/combat/arene_visuels.gd") + FileAccess.get_file_as_string("res://scripts/combat/composition.gd")
 	verifier("En combat, la panoplie n'ajoute pas ses effets spéciaux une deuxième fois", not src.contains("c.speciaux[k] = float(c.speciaux.get(k, 0.0)) + float(pe.speciaux[k])"))
 	# --- Fiche complète (P-69) : chaque effet spécial des données a son nom et son sens à l'écran ---
 	var Es = load("res://scripts/systeme/effets_speciaux.gd")
