@@ -30,6 +30,16 @@ func _feu_de_camp(pos: Vector3) -> void:
 	forme.shape = cyl
 	forme.position.y = 0.25
 	feu.add_child(forme)
+	# Le feu du catalogue (modèle Meshy sur le PC, SUIVI P-173) : pierres, bûches et flammes ; la lumière qui vacille
+	# reste. Les sphères, cylindres et le prisme ne servent qu'en repli sans modèle.
+	var modele := Modeles.instancier("feu", 0, {"hauteur": 0.9, "centrer": true})
+	if modele:
+		feu.add_child(modele)
+		_lumiere_du_feu(feu)
+		add_child(feu)
+		_lieu_du_feu(pos)
+		return
+	feu.set_meta("repli", "feu")
 	var pierre := _materiau(Color(0.42, 0.41, 0.40))
 	var bois := _materiau(Color(0.30, 0.20, 0.13))
 	for i in 8:
@@ -69,13 +79,26 @@ func _feu_de_camp(pos: Vector3) -> void:
 	var t := flamme.create_tween().set_loops()
 	t.tween_property(flamme, "scale", Vector3(1.1, 1.25, 1.1), 0.35).set_trans(Tween.TRANS_SINE)
 	t.tween_property(flamme, "scale", Vector3(0.9, 0.85, 0.9), 0.4).set_trans(Tween.TRANS_SINE)
+	_lumiere_du_feu(feu)
+	add_child(feu)
+	_lieu_du_feu(pos)
+
+
+## La lumière d'un feu de camp, qui vacille doucement.
+func _lumiere_du_feu(feu: Node3D) -> void:
 	var lum := OmniLight3D.new()
 	lum.light_color = Color(1.0, 0.65, 0.35)
 	lum.light_energy = 1.6
 	lum.omni_range = 6.0
 	lum.position.y = 0.9
 	feu.add_child(lum)
-	add_child(feu)
+	var t := lum.create_tween().set_loops()
+	t.tween_property(lum, "light_energy", 1.9, 0.35).set_trans(Tween.TRANS_SINE)
+	t.tween_property(lum, "light_energy", 1.4, 0.4).set_trans(Tween.TRANS_SINE)
+
+
+## Le repos au feu de camp.
+func _lieu_du_feu(pos: Vector3) -> void:
 	_ajouter_lieu("Feu de camp", PackedStringArray([
 		"Des braises tenues vivantes par d'autres passants. Il reste du bois sec à côté.",
 		"Le groupe souffle un moment. Les blessures se referment. La partie est sauvegardée.",
