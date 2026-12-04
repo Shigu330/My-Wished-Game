@@ -9,7 +9,7 @@
 			"musique": "racines",
 			"voute": {"suspendus": "racines", "nb_suspendus": 55},
 			"style": {
-				"_doc": "Prototype de la planche de style (jalon J0, bible de style sections 2 à 4), pas encore validé par jonathan. Lu par scripts/monde/rendu.gd (regler_style, styliser_lumieres, styliser_puits). Lumière générale basse et teintée vert-doré, ambiante sombre, brume teintée, étalonnage vers la palette (ombre, milieu, lumière haute ; « etalonnage » dose de 0 à 1), saturation ramenée, grain commun ; taches sous les puits plus fortes ; lumières chaudes plus fortes et teintées de l'accent, lueurs posées aux modèles de « lueurs » (place : [x, hauteur, z] en mètres).",
+				"_doc": "Lumière figée de l'étage 1 (planche de style J0, bible de style sections 2 à 4), validée par jonathan le 04/12 (plan studio é17, SUIVI P-226). Lu par scripts/monde/rendu.gd (regler_style, styliser_lumieres, styliser_puits). Lumière générale basse et teintée vert-doré, ambiante sombre, brume teintée, étalonnage vers la palette (ombre, milieu, lumière haute ; « etalonnage » dose de 0 à 1), saturation ramenée, grain commun ; taches sous les puits plus fortes ; lumières chaudes plus fortes et teintées de l'accent, lueurs posées aux modèles de « lueurs » (place : [x, hauteur, z] en mètres).",
 				"lumiere": "#c8d49a", "lumiere_energie": 0.62,
 				"ambiante": "#4a5a48", "ambiante_energie": 0.32, "ciel_dans_ambiante": 0.25,
 				"exposition": 0.95, "saturation": 0.86, "contraste": 1.12,

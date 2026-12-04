@@ -1,8 +1,8 @@
 extends SceneTree
-## Captures de la planche de style de l'étage 1 (prototype, branche claude/prototype-style-etage1), dans le vrai jeu :
+## Captures de la planche de style de l'étage 1 (lumière validée le 04/12, plan studio é17 à é3 ter), dans le vrai jeu :
 ## la place du hameau avec la forge, un coin du Bois, le bord de l'étang, la clairière sous son puits de jour,
 ## puis une rangée de modèles de l'étage à côté du héros, sous la même lumière. Même cadrage avant et après :
-## on lance le même script sur le code de main (« avant ») et sur la branche du prototype (« après »).
+## on lance le même script sur le code de main (« avant ») et sur la branche d'un lot (« après »).
 ## Partie de l'EMPLACEMENT 9 d'un dossier utilisateur à part (jamais celui du joueur), comme capture_modeles_partout.gd.
 ## Lancer (fenêtre, modèles Meshy présents), APPDATA pointé sur un dossier dont le nom contient <bac> :
 ##   godot --path . -s res://tests/capture_style_etage1.gd -- --dossier=<sortie> --bac=<bac> [--depuis=<n° de vue>]
