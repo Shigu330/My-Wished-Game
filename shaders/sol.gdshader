@@ -144,19 +144,45 @@ float union_douce(float a, float b, float k) {
 	return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-// Part de chemin (0..1) au point q du tronçon : 1 dedans, 0 dehors, en fondu sur le bord (même fondu que la
-// peinture d'avant : 0,45 × le demi-côté court, entre 0,3 et 1,8 m ; le plus étroit des chemins proches, pour qu'un
-// sentier qui touche une place ne se fonde pas à leur jonction).
-float part_chemin(vec2 q) {
+// Chemins sinueux (plan studio é20, V-4 ; etages.json › sol_varie › chemin) : les chemins droits se courbent en
+// méandres doux (« sinueux » m d'écart au plus, une onde tous les « onde » m) et leur largeur varie
+// (« largeur_varie », part du demi-côté court). Le décalage suit les coordonnées du MONDE : deux tronçons voisins
+// courbent leur chemin de la même façon et se raccordent. Les sentiers courts (portes) ne bougent presque pas,
+// pour rester collés à leur porte. 0 = chemins droits (étages sans ce réglage).
+uniform float chemin_sinueux = 0.0;
+uniform float chemin_onde = 26.0;
+uniform float chemin_largeur_varie = 0.0;
+
+// Décalage (m) du point p du monde pour les méandres : deux bruits doux, centrés, entre -1 et 1 environ.
+vec2 meandre(vec2 p) {
+	vec2 a = vec2(bruit_valeur(p / chemin_onde + vec2(3.1, 7.7)), bruit_valeur(p / chemin_onde + vec2(9.4, 1.3)));
+	vec2 b = vec2(bruit_valeur(p / (chemin_onde * 0.43) + vec2(5.5, 2.2)), bruit_valeur(p / (chemin_onde * 0.43) + vec2(1.9, 6.6)));
+	return ((a - 0.5) * 2.6 + (b - 0.5) * 0.9) * chemin_sinueux;
+}
+
+// Part de chemin (0..1) au point q du tronçon (p : le même point dans le monde) : 1 dedans, 0 dehors, en fondu sur
+// le bord (même fondu que la peinture d'avant : 0,45 × le demi-côté court, entre 0,3 et 1,8 m ; le plus étroit des
+// chemins proches, pour qu'un sentier qui touche une place ne se fonde pas à leur jonction).
+float part_chemin(vec2 q, vec2 p) {
 	float d = 1e3;
 	float f = 1.8;
+	vec2 dec = chemin_sinueux > 0.0 ? meandre(p) : vec2(0.0);
+	float largeur = 1.0 + (bruit_valeur(p / 9.0 + vec2(4.4, 8.8)) - 0.5) * 2.0 * chemin_largeur_varie;
 	for (int i = 0; i < nb_bandes; i++) {
-		float court = min(bandes[i].z, bandes[i].w);
-		float di = distance_bande(q, bandes[i], min(court * 0.6, 1.2));
+		vec4 b = bandes[i];
+		float court = min(b.z, b.w);
+		float long_ = max(b.z, b.w);
+		// Un sentier court (moins de 6 m de long) ne bouge pas ; un chemin long suit tout le méandre.
+		vec2 qi = q + dec * smoothstep(3.0, 8.0, long_);
+		// La largeur varie sur le côté court seulement.
+		b.zw = b.z < b.w ? vec2(b.z * largeur, b.w) : vec2(b.z, b.w * largeur);
+		float di = distance_bande(qi, b, min(court * 0.6, 1.2));
 		if (di < 2.0) {
 			f = min(f, clamp(court * 0.45, 0.3, 1.8));
 		}
-		d = i == 0 ? di : union_douce(d, di, 2.0);
+		// Deux longs chemins qui se croisent se raccordent en grande courbe (le coin est coupé, comme un vrai
+		// sentier) ; un sentier court garde un petit congé, pour rester collé à sa porte.
+		d = i == 0 ? di : union_douce(d, di, mix(2.0, 5.0, smoothstep(8.0, 12.0, long_)));
 	}
 	return clamp(-d / f + 0.5, 0.0, 1.0);
 }
@@ -259,7 +285,7 @@ void fragment() {
 		// le font onduler (~5 m, 1,6 m et 0,6 m), puis une trame fine mêle terre et herbe sur la transition,
 		// comme le bord fondu des chemins posés (chemin.gdshader).
 		// P-229 : la part de chemin est calculée à chaque point quand le relief donne ses bandes (sinon, la peinture).
-		float b_ch = nb_bandes > 0 ? part_chemin(local_xz) : peinture.b;
+		float b_ch = nb_bandes > 0 ? part_chemin(local_xz, p) : peinture.b;
 		float onde = (bruit_valeur(p / 5.0) - 0.5) * 0.8 + (bruit_valeur(p / 1.6 + 17.0) - 0.5) * 0.4 + (bruit_valeur(p / 0.6 + 41.0) - 0.5) * 0.2;
 		float chemin = smoothstep(0.28, 0.72, b_ch + onde * smoothstep(0.0, 0.3, b_ch) * smoothstep(1.0, 0.7, b_ch));
 		// Mélange fin de terre et d'herbe sur la transition : un bruit doux (avant, des cases de 11 cm se voyaient en

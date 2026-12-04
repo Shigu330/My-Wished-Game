@@ -33,7 +33,7 @@
 				"echelle": 22.0, "terre": "#7a6b55", "mousse": "#48683a",
 				"part_terre": 0.0, "part_mousse": 0.3, "terre_sous_bois": 0.0,
 				"pied_paroi": 0.7, "largeur_pied": 16.0, "pied_coeur": 0.6, "largeur_coeur": 10.0, "sous_bois": 0.5,
-				"chemin": {"teinte": "#6e5638", "melange": 0.45, "clarte": 0.85}
+				"chemin": {"teinte": "#6e5638", "melange": 0.45, "clarte": 0.85, "sinueux": 1.6, "onde": 26.0, "largeur_varie": 0.18}
 			},
 			"troncons": {
 				"hameau": {
