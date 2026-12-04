@@ -5,7 +5,9 @@ extends RefCounted
 ## Lot 1 : ordre des tours, mise en place, Moral, statuts qui font perdre le tour, effets du début
 ## de tour, cibles valides, protection, bouclier, soins reçus, fin du combat.
 ## Lot 2a : la fusion héros + créature (jauge, fusion, fin de fusion) et les dégâts pris à la place d'un allié.
-## Un événement : {"quoi": "journal" | "bulle" | "tombe", "c": combattant, "texte": …, "teinte": …}
+## Lot 2b : les actions sans jet de dés : soin, relever, passer, effet (bonus, malus, jauge, Moral, purge…).
+## Un événement : {"quoi": "journal" | "bulle" | "bulle_effet" | "tombe", "c": combattant, "texte": …, "teinte": …}
+## (« bulle_effet » porte l'effet posé, dans "effet" : l'arène en tire l'étiquette affichée).
 ## (teintes : "or", "buff", "debuff", "gris", "texte", "allie", "fusion" ; l'arène choisit la couleur).
 ## Règle de ce fichier, vérifiée par tests/test_moteur_combat.gd : ni nœud, ni attente, ni son, ni écran.
 
@@ -14,6 +16,7 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 const Partie := preload("res://scripts/systeme/partie.gd")
 const Creature := preload("res://scripts/creatures/creature.gd")
 const Voies := preload("res://scripts/systeme/voies.gd")
+const Elements := preload("res://scripts/combat/elements.gd")
 
 ## Jauge de tour (Règles du Pacte) : chaque instant, jauge += VIT ; à 1000, on joue et on repart à 0.
 const JAUGE_TOUR := 1000.0
@@ -482,3 +485,145 @@ func encaisser(cible, montant: int) -> Dictionary:
 				return {"reste": montant - pris, "evenements": [{"quoi": "bulle", "c": x, "texte": "Citadelle −%d" % pris, "teinte": "fusion", "hauteur": 1.1},
 					{"quoi": "journal", "c": x, "texte": "%s encaisse %d dégâts à la place de %s." % [x.nom, pris, cible.nom]}]}
 	return {"reste": montant, "evenements": []}
+
+
+# --- Actions sans jet (lot 2b) : soin, relever, passer, effet ---
+
+## Soin, premier temps : PV rendus (Soins reçus compris) et jauge de fusion du soigneur.
+## Renvoie {soigne, utile (PV réellement manquants rendus), evenements}.
+func soigner(acteur, cible, r: Dictionary) -> Dictionary:
+	var soigne := soin_recu(cible, float(r.min))
+	var utile := mini(soigne, cible.pv_max - cible.pv)
+	var ev: Array = gagner_fusion(acteur, float(utile) / maxf(1.0, cible.pv_max), "soin")
+	cible.pv = mini(cible.pv_max, cible.pv + soigne)
+	ev.append({"quoi": "bulle", "c": cible, "texte": "+%d" % soigne, "teinte": "buff"})
+	return {"soigne": soigne, "utile": utile, "evenements": ev}
+
+
+## Soin, second temps : Sève-Mère, purge, Moral, jauge du lanceur, soin de sa créature, effets, bouclier.
+func soin_suite(acteur, cible, comp: Dictionary, r: Dictionary) -> Array:
+	var ev: Array = []
+	# Sève-Mère : chaque soin fait repousser la cible.
+	var srp := float(acteur.speciaux.get("soin_repousse", 0.0))
+	if srp > 0.0:
+		cible.ajouter_effet({"id": "seve_mere", "stat": "regen", "valeur": srp, "tours": 2}, false)
+	if comp.get("purge_soin", false):
+		cible.effets = cible.effets.filter(func(e): return not Combattant.negatif(e) or e.has("blessure"))
+	if comp.has("moral_soin"):
+		cible.gagner_moral(float(comp.moral_soin))
+	if comp.has("jauge_lanceur"):
+		acteur.jauge += float(comp.jauge_lanceur)
+	if comp.get("soin_creature", false):
+		var crs = creature_de(acteur)
+		if crs and crs.vivant():
+			var gs := soin_recu(crs, float(r.min))
+			crs.pv = mini(crs.pv_max, crs.pv + gs)
+			ev.append({"quoi": "bulle", "c": crs, "texte": "+%d" % gs, "teinte": "buff"})
+	var sm := float(acteur.speciaux.get("soin_moral", 0.0))
+	if sm > 0.0:
+		cible.gagner_moral(sm)
+	for e in comp.get("effets_soin", []):
+		cible.ajouter_effet(e, cible == acteur)
+		ev.append({"quoi": "bulle_effet", "c": cible, "effet": e, "teinte": "buff", "hauteur": 1.1})
+	if comp.has("bouclier_pct"):
+		var pts := int(round(cible.pv_max * float(comp.bouclier_pct) / 100.0))
+		cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": float(pts), "tours": 2}, cible == acteur)
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Bouclier %d" % pts, "teinte": "allie", "hauteur": 0.9})
+	return ev
+
+
+## Relever : un allié à terre revient avec une part de ses PV, sans ses effets (sauf ses blessures).
+func relever(cible, comp: Dictionary) -> void:
+	cible.pv = maxi(1, int(round(cible.pv_max * float(comp.get("pv_pct", 30)) / 100.0)))
+	cible.effets = cible.effets.filter(func(e): return e.has("blessure"))
+	cible.moral = maxf(cible.moral, 50.0)
+	cible.jauge = 0.0
+	for e in comp.get("effets", []):
+		cible.ajouter_effet(e, false)
+	if comp.has("bouclier_pct"):
+		cible.ajouter_effet({"id": "bouclier", "stat": "bouclier", "valeur": round(cible.pv_max * float(comp.bouclier_pct) / 100.0), "tours": 2}, false)
+
+
+## Passer : le combattant garde une part de sa jauge (la moitié par défaut). Renvoie cette part.
+func passer(acteur, comp: Dictionary) -> float:
+	var garde := float(comp.get("garde_jauge", 0.5))
+	acteur.jauge = JAUGE_TOUR * garde
+	return garde
+
+
+## Effet (bonus, malus, absorption, échange de jauge, ordre à la créature, Moral, purge…).
+## Renvoie {textes : ce qui s'est passé, pour le journal ; evenements}.
+func appliquer_effet(acteur, cible, comp: Dictionary) -> Dictionary:
+	var ev: Array = []
+	var textes: PackedStringArray = []
+	if comp.has("absorption"):
+		# Rune d'absorption : l'équipe boit l'élément de cette cible.
+		var el_abs: String = cible.element_principal()
+		for x in combattants:
+			if x.camp == acteur.camp and x.vivant():
+				x.ajouter_effet({"id": "absorbe", "stat": "absorbe", "valeur": 1.0, "tours": int(comp.absorption), "element": el_abs, "nom_element": Elements.nom(el_abs)}, x == acteur)
+		textes.append("l'équipe absorbe l'élément %s" % Elements.nom(el_abs))
+	if comp.get("inversion", false):
+		var allies := combattants.filter(func(x): return x.camp == acteur.camp and x.vivant() and x != acteur)
+		if not allies.is_empty():
+			allies.sort_custom(func(a, b): return a.jauge < b.jauge)
+			var lent = allies[0]
+			var j: float = lent.jauge
+			lent.jauge = cible.jauge
+			cible.jauge = j
+			textes.append("jauge échangée avec %s" % lent.nom)
+	if comp.has("ordre_creature"):
+		var cro = creature_de(acteur)
+		if cro and cro.vivant():
+			cro.jauge = JAUGE_TOUR
+			cro.ajouter_effet({"id": "ordre_atq", "stat": "attaque", "valeur": float(comp.ordre_creature), "tours": 1}, false)
+			cro.ajouter_effet({"id": "ordre_mag", "stat": "magie", "valeur": float(comp.ordre_creature), "tours": 1}, false)
+			textes.append("%s joue tout de suite" % cro.nom)
+	if comp.get("avec_creature", false):
+		var crw = creature_de(acteur)
+		if crw and crw.vivant():
+			for e in comp.effets:
+				crw.ajouter_effet(e, false)
+	if comp.get("remplit_fusion", false) and creature_de(acteur) != null:
+		jauge_fusion[str(acteur.id)] = float(cfg_fusion().get("max", 100))
+		textes.append("jauge de fusion pleine")
+	if comp.has("amplifie"):
+		# Ultime refrain : les bonus en cours valent double (ils gardent leur durée).
+		var n_amp := 0
+		for e in cible.effets:
+			if not Combattant.negatif(e) and int(e.get("tours", 0)) < 99 and not e.get("amplifie", false) \
+					and not e.stat in ["fusion", "provoque", "protege", "invulnerable", "immunite", "trace"]:
+				e.valeur = float(e.valeur) * float(comp.amplifie)
+				e.amplifie = true
+				n_amp += 1
+		textes.append("%d bonus doublé(s)" % n_amp)
+	for e0 in comp.effets:
+		var e: Dictionary = e0
+		var bp := int(acteur.speciaux.get("buffs_plus", 0))
+		if bp > 0 and cible.camp == acteur.camp and not Combattant.negatif(e) and not e.get("jusqu_au_tour", false):
+			e = e.duplicate()
+			e.tours = int(e.tours) + bp
+		if e.stat in ["protege", "lien"]:
+			e = e.duplicate()
+			e.par = acteur.id
+		cible.ajouter_effet(e, cible == acteur)
+		var positif: bool = not Combattant.negatif(e)
+		textes.append(Combattant.texte_effet(e))
+		ev.append({"quoi": "bulle_effet", "c": cible, "effet": e, "teinte": "buff" if positif else "debuff", "hauteur": 0.6 + textes.size() * 0.35})
+	if comp.has("moral"):
+		var m := float(comp.moral)
+		if m >= 0.0:
+			cible.gagner_moral(m)
+		else:
+			cible.perdre_moral(-m)
+		textes.append("Moral %+d" % int(m))
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Moral %+d" % int(m), "teinte": "moral" if m > 0 else "debuff", "hauteur": 0.6 + textes.size() * 0.35})
+	if comp.has("jauge"):
+		cible.jauge = maxf(0.0, cible.jauge + float(comp.jauge))
+		textes.append("jauge %+d" % int(comp.jauge))
+	if comp.get("purge", false):
+		var n_avant: int = cible.effets.size()
+		cible.effets = cible.effets.filter(func(x): return not Combattant.negatif(x) or x.has("blessure"))
+		textes.append("%d effet(s) négatif(s) retiré(s)" % (n_avant - cible.effets.size()))
+		ev.append({"quoi": "bulle", "c": cible, "texte": "Purifié", "teinte": "buff", "hauteur": 0.9})
+	return {"textes": textes, "evenements": ev}

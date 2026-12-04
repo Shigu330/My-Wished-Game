@@ -1,6 +1,7 @@
 ## Moteur de combat sans écran (audit du 03/12, C-1 ; plan studio é13 ; SUIVI P-204) : les règles du combat
 ## (ordre des tours, mise en place, Moral, statuts, effets du début de tour, cibles, bouclier, fin) tournent
-## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a).
+## sans aucune scène ni nœud, ainsi que la fusion héros + créature et les dégâts pris pour un allié (lot 2a),
+## et les actions sans jet : soin, relever, passer, effet (lot 2b).
 ## Ce test ne crée pas l'arène : il joue même un petit combat complet avec le moteur seul.
 ## Lancer : godot --headless --path . -s tests/test_moteur_combat.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
@@ -214,6 +215,40 @@ func _initialize() -> void:
 	heros.speciaux = {"couverture": 0.25}
 	var couv: Dictionary = m.encaisser(autre, 40)
 	verifier("Couverture : sous 30 % de ses PV, un allié prend une part du coup", couv.reste == 30, str(couv))
+
+	# Actions sans jet (lot 2b) : soin, relever, passer, effet.
+	var soigneur := bete("soigneur", "heros", 10)
+	var blesse := bete("blesse", "heros", 10)
+	blesse.pv = 40
+	blesse.ajouter_effet({"id": "poison", "stat": "brulure", "valeur": 0.05, "tours": 3}, false)
+	m = moteur([soigneur, blesse, bete("e", "ennemis", 10)])
+	var so: Dictionary = m.soigner(soigneur, blesse, {"min": 80})
+	ev = m.soin_suite(soigneur, blesse, {"purge_soin": true, "bouclier_pct": 10}, {"min": 80})
+	verifier("Soin : 80 PV rendus mais 60 utiles (PV max), purge du poison, bouclier de 10 %", so.soigne == 80 and so.utile == 60
+		and blesse.pv == 100 and not blesse.effets.any(func(e): return e.id == "poison")
+		and blesse.effets.any(func(e): return e.stat == "bouclier" and is_equal_approx(float(e.valeur), 10.0)), str(so))
+	blesse.ajouter_effet({"id": "soins_moins", "stat": "soins_recus", "valeur": -0.5, "tours": 2}, false)
+	blesse.pv = 10
+	verifier("Soins reçus −50 % : un soin de 40 rend 20", int(m.soigner(soigneur, blesse, {"min": 40}).soigne) == 20)
+	var tombe := bete("tombe", "heros", 10)
+	tombe.pv = 0
+	tombe.moral = 10.0
+	tombe.ajouter_effet({"id": "brule", "stat": "brulure", "valeur": 0.1, "tours": 3}, false)
+	tombe.ajouter_effet({"id": "blessure_x", "stat": "attaque", "valeur": -0.1, "tours": 99, "blessure": true}, false)
+	m.combattants.append(tombe)
+	verifier("Relever : l'allié à terre est une cible valide", m.cibles_valides(soigneur, {"cible": "allie_ko", "type": "relever"}, "heros") == [tombe])
+	m.relever(tombe, {"pv_pct": 30})
+	verifier("Relever : 30 % des PV, Moral 50 au moins, effets retirés sauf ses blessures", tombe.pv == 30 and is_equal_approx(tombe.moral, 50.0)
+		and tombe.effets.size() == 1 and tombe.effets[0].has("blessure"))
+	verifier("Passer : garde la moitié de sa jauge", is_equal_approx(m.passer(soigneur, {}), 0.5) and is_equal_approx(soigneur.jauge, 500.0))
+	var ami := bete("ami", "heros", 10)
+	var lanceur := bete("lanceur", "heros", 10, {"speciaux": {"buffs_plus": 1}})
+	m = moteur([lanceur, ami, bete("e", "ennemis", 10)])
+	var ef: Dictionary = m.appliquer_effet(lanceur, ami, {"effets": [{"id": "garde", "stat": "protege", "valeur": 1.0, "tours": 2}], "moral": -20.0})
+	var pose: Array = ami.effets.filter(func(e): return e.id == "garde")
+	verifier("Effet : protection posée par le lanceur, durée +1 (passif), Moral −20, bulles rendues", pose.size() == 1
+		and str(pose[0].par) == "lanceur" and int(pose[0].tours) == 3 and is_equal_approx(ami.moral, 80.0)
+		and ef.textes.size() == 2 and ef.evenements.any(func(e): return e.quoi == "bulle_effet"), str(ef.textes))
 
 	# Un combat complet, moteur seul, rejouable à l'identique avec la même graine.
 	var c1 := combat_seul(42)
