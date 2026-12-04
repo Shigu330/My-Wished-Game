@@ -6,6 +6,16 @@ const Donnees := preload("res://scripts/systeme/donnees.gd")
 
 static var _polices := {}
 
+## Taille de référence de l'interface (audit I-3) : tous les écrans sont dessinés pour 1280 × 720 et
+## s'agrandissent avec la fenêtre. Posée une seule fois au lancement, par Outils.installer.
+const TAILLE_ECRAN := Vector2i(1280, 720)
+
+
+static func regler_ecran(fenetre: Window) -> void:
+	fenetre.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	fenetre.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	fenetre.content_scale_size = TAILLE_ECRAN
+
 
 static func couleur(nom: String) -> Color:
 	var c := Donnees.couleur(Donnees.valeur("charte", "couleurs", {}).get(nom), Color.MAGENTA)

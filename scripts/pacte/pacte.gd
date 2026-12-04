@@ -36,9 +36,6 @@ var _pris: Array = []
 
 func _ready() -> void:
 	Sons.musique_parmi(["pacte"])
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
-	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	get_tree().root.content_scale_size = Vector2i(1280, 720)
 	Outils.installer(get_tree())
 	Partie.charger()
 	Elements.charger()

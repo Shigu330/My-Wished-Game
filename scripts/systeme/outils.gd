@@ -40,6 +40,8 @@ static func installer(arbre: SceneTree) -> void:
 	Controles.installer()
 	if instance != null and is_instance_valid(instance):
 		return
+	# Une seule fois au lancement : la taille de référence de l'interface (audit I-3).
+	load("res://scripts/systeme/charte.gd").regler_ecran(arbre.root)
 	var o = load("res://scripts/systeme/outils.gd").new()
 	o.name = "Outils"
 	instance = o
