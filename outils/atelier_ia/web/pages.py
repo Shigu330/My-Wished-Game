@@ -48,6 +48,12 @@ async def _corps(req: Request):
 
 
 # ------------------------------------------------------------------ Galerie
+@routeur.get("/sujets", response_class=HTMLResponse)
+def page_sujets():
+    """« Travailler le sujet » sans passer par la Galerie (jonathan, 02/12) : liste des sujets, recherche, projet."""
+    return _page("sujets.html")
+
+
 @routeur.get("/galerie", response_class=HTMLResponse)
 def page_galerie():
     return _page("galerie.html")

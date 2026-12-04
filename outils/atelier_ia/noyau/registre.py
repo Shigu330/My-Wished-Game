@@ -69,7 +69,10 @@ def entree(ident):
     return m
 
 
-def verifier(type_, ident):
+ICONES_SEULEMENT = ("zimage",)  # modèles permis seulement pour les icônes (plan « modele_icone »)
+
+
+def verifier(type_, ident, pour_icone=False):
     """Modèle à utiliser pour un travail : celui demandé (s'il existe, est du bon type et disponible) ou le recommandé."""
     if not ident:
         return recommande(type_)
@@ -78,6 +81,9 @@ def verifier(type_, ident):
         raise ValueError(f"le modèle {ident} sert aux travaux « {m['type']} », pas « {type_} »")
     if not m.get("disponible"):
         raise ValueError(f"le modèle {ident} n'est pas disponible : {m.get('forces', '')}")
+    if ident in ICONES_SEULEMENT and not pour_icone:
+        # jonathan, 02/12 : « Z-Image Turbo, il faut le limiter aux icônes » (ses textures de sol étaient ternes et floues).
+        raise ValueError(f"le modèle {ident} est réservé aux icônes (choix de jonathan, 02/12)")
     if not materiel.tient(m.get("vram_go")):
         raise ValueError(f"le modèle {ident} demande {m['vram_go']} Go de VRAM, la carte en a {materiel.vram_go()}")
     return ident

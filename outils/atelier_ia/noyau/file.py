@@ -123,7 +123,7 @@ def reprendre():
             t.setdefault("controle", None)
             if t["etat"] in ("en attente", "en cours") and t["type"] in TYPE_MODELE and not t["modele"]:
                 try:  # demande d'avant le choix du modèle : le modèle recommandé
-                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "zimage" if t["type"] == "sol" else None)
+                    t["modele"] = registre.verifier(TYPE_MODELE[t["type"]], "qwen_precis" if t["type"] == "sol" else None)
                 except ValueError:
                     pass
             if t["etat"] == "en cours":
@@ -145,7 +145,7 @@ def ajouter(type_, titre, params, projet=None, origine="page", modele=None, comp
         raise ValueError(f"type inconnu : {type_} (types : {', '.join(_executeurs)})")
     p = projets.charger(projet)
     if type_ in TYPE_MODELE:
-        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "zimage"))
+        modele = registre.verifier(TYPE_MODELE[type_], modele if type_ != "sol" else (modele or "qwen_precis"))
     origine = origine if origine in ORIGINES else "Claude"
     with verrou:
         t = {"id": uuid.uuid4().hex[:8], "type": type_, "titre": str(titre or type_)[:90], "projet": p["id"],
@@ -648,8 +648,11 @@ def carte_occupee():
 class _Carte:
     """Le jeton de la carte graphique. Servi par priorité puis ancienneté ; à priorité égale, on préfère le travail
     qui veut le modèle déjà chargé (moins de rechargements), sans jamais faire passer un travail plus de
-    `PATIENCE` fois devant un plus ancien."""
-    PATIENCE = 8
+    `PATIENCE` fois devant un plus ancien (réglage `carte_patience`). Avec beaucoup de travaux en cours à la fois
+    (`travaux_simultanes`) et une grande patience, un lot d'images fait d'abord tous ses premiers essais avec le
+    moteur rapide, puis ses essais refaits ensemble avec le moteur lent (02/12 : trois sujets menés de front faisaient
+    recharger le modèle, 65 s, à chaque passage de l'un à l'autre)."""
+    PATIENCE = max(1, int(C.get("carte_patience", 8)))
 
     def __init__(self):
         self.cond = threading.Condition()

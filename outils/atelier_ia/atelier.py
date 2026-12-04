@@ -501,7 +501,7 @@ def convertir_file_nuit(lot, tout=False):
         cat = s.get("categorie")
         # Les sujets de la file de nuit portent leur prompt complet, écrit et validé à l'époque : prompt brut voulu.
         if cat == "texture":
-            out.append({"type": "sol", "origine": "nuit", "titre": s["id"], "modele": "zimage", "brut": True,
+            out.append({"type": "sol", "origine": "nuit", "titre": s["id"], "modele": "qwen_precis", "brut": True,
                         "params": {"description": s.get("description", s["id"]), "prompt_brut": s.get("prompt", ""),
                                    "graine": 7}})
         elif cat in ("concept", "portrait"):

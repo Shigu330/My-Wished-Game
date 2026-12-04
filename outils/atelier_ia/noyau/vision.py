@@ -36,8 +36,8 @@ DEFAUT = {"controle": "api", "prompts": "desactive"}
 # Pas de traducteur local : sans crédit, la description part telle quelle (le modèle d'image lit le français).
 CHOIX_DE = {"controle": ("api", "local", "desactive"), "prompts": ("api", "desactive")}
 MODE_CREDITS = {"api": "auto", "local": "local", "desactive": "desactive"}
-MAX_IMAGES = 5  # image de référence + 4 vues
-VUES = ("face", "dos", "profil", "dessus")
+MAX_IMAGES = 6  # image de référence + 4 vues + les gros plans de la tête
+VUES = ("face", "dos", "profil", "dessus", "tete")
 _local = threading.local()  # ce que le contrôle en cours concerne (lu par le fournisseur local)
 _attente = queue.Queue()
 _fil = {"lance": False}

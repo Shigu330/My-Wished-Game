@@ -224,6 +224,9 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
         plan = dict(res.get("plan") or {}, **modif)
         briques, _ = tout_en_un.etapes_de_reprise(res, plan, {"etapes": etapes, "suite": suite,
                                                               "dos_seul": bool(d.get("dos_seul"))}, modif)
+        if not briques:  # vu le 02/12 : « Squelette » sur un bipède finissait « 0 étape(s) » sans rien dire
+            raise ValueError("rien à faire pour ce sujet : " + (plan.get("raison_squelette") or "étape inconnue pour lui")
+                             if "squelette" in etapes else "rien à faire pour ce sujet avec ces étapes")
         return {"briques": briques, "suite": suite,
                 "id": file.ajouter("tout_en_un", d.get("titre") or f"{sujet} ("
                                    + ("repeindre le dos" if d.get("dos_seul") else f"refaire {', '.join(etapes)}") + ")",
@@ -248,7 +251,7 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
             plan["dos"] = t_modele3d.mode_dos(plan["dos"])
         for cle, genre in (("modele_image", "image"), ("modele_3d", "modele3d"), ("modele_icone", "image"),
                            ("modele_son", "bruitage")):
-            plan[cle] = registre.verifier(genre, plan.get(cle))  # modèle inconnu ou indisponible : refusé ici
+            plan[cle] = registre.verifier(genre, plan.get(cle), pour_icone=(cle == "modele_icone"))  # modèle inconnu ou indisponible : refusé ici
         if not str(_objet(plan.get("criteres"), "plan.criteres").get("description") or "").strip():
             raise ValueError("Tout-en-un : la description est vide (criteres.description)")
         inconnues = [e for e in plan.get("etapes") or [] if e not in tout_en_un.ETAPES]

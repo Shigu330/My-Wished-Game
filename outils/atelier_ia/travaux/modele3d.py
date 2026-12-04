@@ -104,6 +104,132 @@ def _effacer(*fichiers, sauf=""):
             os.remove(f)
 
 
+OEIL_MARGE = 1.8  # l'œil éloigné est effacé jusqu'à tant de fois le rayon donné (paupière et sourcil compris)
+
+
+DETOURAGE_PERTE = 0.85   # le détourage du moteur est remplacé s'il garde moins que cette part du sujet
+DETOURAGE_BORD = 0.02    # le fond de chaque ligne est lu sur cette part de la largeur, à gauche et à droite
+
+
+def detourage_sur_fond(reference, taille):
+    """Transparence d'après le fond de l'image de référence : le fond d'une ligne (souvent un dégradé gris clair vers
+    le sol) est lu sur ses deux bords ; un pixel est du sujet selon son écart à ce fond (fondu entre 0,04 et 0,16 :
+    une ombre douce reste à demi transparente, et l'étape de l'ombre l'enlève ensuite)."""
+    import numpy as np
+    with Image.open(reference) as im:
+        ref = np.asarray(im.convert("RGB").resize(taille, Image.LANCZOS), np.float32) / 255
+    b = max(2, int(ref.shape[1] * DETOURAGE_BORD))
+    fond = np.median(np.concatenate([ref[:, :b], ref[:, -b:]], 1), axis=1)  # une couleur par ligne
+    from PIL import ImageFilter
+    fond = np.asarray(Image.fromarray((fond[:, None, :] * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(9)),
+                      np.float32)[:, 0, :] / 255
+    ecart = np.abs(ref - fond[:, None, :]).max(-1)
+    alpha = np.clip((ecart - 0.04) / 0.12, 0.0, 1.0)
+    # Un trou au milieu du sujet (plastron blanc du héron, aussi clair que le fond) n'est pas du fond : seul compte
+    # le fond relié aux bords de l'image.
+    libre = alpha <= 0.5
+    fond_relie = np.zeros_like(libre)
+    fond_relie[0], fond_relie[-1], fond_relie[:, 0], fond_relie[:, -1] = libre[0], libre[-1], libre[:, 0], libre[:, -1]
+    for _ in range(4000):  # le fond gagne de proche en proche depuis les bords
+        g = fond_relie.copy()
+        g[1:] |= fond_relie[:-1]; g[:-1] |= fond_relie[1:]; g[:, 1:] |= fond_relie[:, :-1]; g[:, :-1] |= fond_relie[:, 1:]
+        g &= libre
+        if (g == fond_relie).all():
+            break
+        fond_relie = g
+    trou = libre & ~fond_relie
+    alpha = np.where(trou, 1.0, alpha)
+    return ref, alpha
+
+
+def corriger_detourage(image, reference):
+    """Le détourage de TripoSG (rembg) rend parfois transparentes de grandes parties claires du sujet (02/12, héron :
+    ses ailes grises presque effacées ; la texture n'avait plus que le corps, silhouette calée à 0,18). Quand il garde
+    nettement moins du sujet que le détourage d'après le fond (detourage_sur_fond), l'image lue par la texture est
+    refaite avec ce dernier. Rend la part gardée par le moteur, ou None si rien n'est comparé."""
+    if not (os.path.isfile(image) and reference and os.path.isfile(reference)):
+        return None
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32) / 255
+    ref, alpha = detourage_sur_fond(reference, (a.shape[1], a.shape[0]))
+    sujet = alpha > 0.5
+    if sujet.sum() < 100:
+        return None
+    garde = float(((a[..., 3] > 0.5) & sujet).sum() / sujet.sum())
+    if garde >= DETOURAGE_PERTE:
+        return garde
+    shutil.copy(image, image[:-4] + ".avant_detourage.png")
+    a = np.dstack([ref, np.maximum(alpha, a[..., 3])])  # ce que le moteur gardait reste gardé (corps clair, plastron)
+    Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(image)
+    return garde
+
+
+OMBRE_BAS = 0.15        # l'ombre au sol n'est cherchée que dans le bas du sujet (cette part de sa hauteur)
+OMBRE_ALPHA = 0.65      # … parmi les pixels à demi transparents (le détourage garde souvent l'ombre ainsi)
+OMBRE_SATURATION = 0.12  # … et sans couleur (gris)
+
+
+def enlever_ombre(image):
+    """L'ombre portée au sol que le détourage a gardée sous les pieds (02/12) est rendue transparente avant la
+    projection : sinon elle se peint sur le dessous des pattes. Seulement des pixels gris, à demi transparents, dans
+    le bas du sujet : une patte grise opaque n'est pas touchée. Rend le nombre de pixels effacés."""
+    if not os.path.isfile(image):
+        return 0
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32) / 255
+    al = a[..., 3]
+    ys = np.nonzero(al > 0.5)[0]
+    if not len(ys):
+        return 0
+    bas = ys.max() - (ys.max() - ys.min()) * OMBRE_BAS
+    rgb = a[..., :3]
+    sat = (rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1e-6)
+    Y = np.arange(a.shape[0])[:, None]
+    ombre = (al > 0.01) & (al < OMBRE_ALPHA) & (sat < OMBRE_SATURATION) & (Y > bas)
+    n = int(ombre.sum())
+    if n:
+        a[..., 3] = np.where(ombre, 0.0, al)
+        Image.fromarray((a * 255).astype(np.uint8), "RGBA").save(image)
+    return n
+
+
+def effacer_oeil_eloigne(image):
+    """L'œil du côté éloigné d'une image de trois quarts est effacé de l'image que la texture va lire (02/12, loup :
+    un « troisième œil » sur le chanfrein). Le modèle 3D n'a pas tout à fait la forme de l'image : cet œil, dessiné
+    au bord du museau, tombait sur le haut du museau. L'œil éloigné du modèle est ensuite peint en miroir de l'œil
+    proche (peinture du dos). Les yeux sont repérés par le contrôle par vision (API) ; sans lui, rien ne change.
+    L'image d'origine reste à côté (<nom>.avant_yeux.png) ; le repérage est écrit dans <nom>.yeux.json."""
+    if simulation.active() or not os.path.isfile(image) or vision.reglages()["controle"] == "desactive":
+        return None
+    c = vision.credits()
+    if c is None or not hasattr(c, "reperer_yeux"):
+        return None
+    r = c.reperer_yeux(image)
+    ecrire_json(image[:-4] + ".yeux.json", r)
+    loin = [e for e in (r.get("yeux") or []) if r.get("fait") and e.get("cote") == "eloigne"]
+    if not loin:
+        return r
+    import numpy as np
+    with Image.open(image) as im:
+        a = np.asarray(im.convert("RGBA"), np.float32)
+    shutil.copy(image, image[:-4] + ".avant_yeux.png")
+    h, w = a.shape[:2]
+    Y, X = np.mgrid[:h, :w]
+    for e in loin:
+        x, y, rayon = e["x"] * w / 1000, e["y"] * h / 1000, max(2.0, e["rayon"] * w / 1000 * OEIL_MARGE)
+        dist = np.hypot(X - x, Y - y)
+        anneau = (dist > rayon) & (dist < rayon * 1.5) & (a[..., 3] > 127)
+        if not anneau.any():
+            continue
+        couleur = np.median(a[anneau][:, :3], 0)
+        poids = np.clip((rayon * 1.15 - dist) / (rayon * 0.3), 0, 1)[..., None]
+        a[..., :3] = a[..., :3] * (1 - poids) + couleur * poids
+    Image.fromarray(a.astype(np.uint8), "RGBA").save(image)
+    return r
+
+
 def _forme(moteur, ref, d):
     final = os.path.join(d, "modele.glb")
     brut = os.path.join(d, "forme.glb")
@@ -117,6 +243,9 @@ def _forme(moteur, ref, d):
         out = lancer([python_venv("venv_triposg"), os.path.join(C["local"], "lancer_triposg_lot.py"), lot], 1800)
         if not os.path.exists(brut):
             raise RuntimeError("TripoSG : " + out[-300:])
+        corriger_detourage(brut + ".rgba.png", ref)
+        enlever_ombre(brut + ".rgba.png")
+        effacer_oeil_eloigne(brut + ".rgba.png")
     if moteur == "triposg":
         out = lancer([C["python_outils"], "-I", os.path.join(C["nuit"], "projeter_texture.py"), brut,
                       brut + ".rgba.png", final, "20000", "2048"], 1800)
@@ -510,7 +639,8 @@ def miniature(glb, dossier, lacet=None):
     """Les quatre vues de contrôle (face, dos, profil, dessus) et leur planche. `lacet` (voir lacet_connu) : le sens
     d'un modèle SANS squelette ; sans lui, l'avant est supposé en +Z, ce qui n'est vrai que d'un modèle animé par
     l'Atelier (un SPAR3D brut regarde ailleurs : ses vues « face » et « dos » étaient échangées)."""
-    _effacer(*(os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus", "miniature")))
+    _effacer(*(os.path.join(dossier, f"{v}.png") for v in ("face", "dos", "profil", "dessus", "miniature", "tete",
+                                                             "tete_face", "tete_3q_gauche", "tete_3q_droit")))
     with file.processeur():
         if simulation.active():
             simulation.miniature(glb, dossier, lacet)
@@ -525,6 +655,13 @@ def miniature(glb, dossier, lacet=None):
             planche.paste(im.convert("RGB"), ((k % 2) * 320, (k // 2) * 320))
     sortie = os.path.join(dossier, "miniature.png")
     planche.save(sortie)
+    tetes = [os.path.join(dossier, f"tete_{v}.png") for v in ("3q_gauche", "face", "3q_droit")]
+    if all(os.path.exists(v) for v in tetes):  # les trois gros plans de la tête, côte à côte (contrôle des yeux)
+        bande = Image.new("RGB", (960, 320), "white")
+        for k, v in enumerate(tetes):
+            with Image.open(v) as im:
+                bande.paste(im.convert("RGB").resize((320, 320)), (k * 320, 0))
+        bande.save(os.path.join(dossier, "tete.png"))
     return sortie
 
 

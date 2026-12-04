@@ -632,7 +632,7 @@ def relancer(projet, cle, prompt, origine="page"):
     if genre == "sol":
         return file.ajouter("sol", f"{nom} (nouvelle version)",
                             {"description": nom, "palette": "", "froid": nom.endswith("froid"), "graine": g,
-                             "prompt_brut": prompt, "version_de": cle}, p["id"], origine, "zimage")
+                             "prompt_brut": prompt, "version_de": cle}, p["id"], origine, "qwen_precis")
     fmt = "paysage" if genre == "concept" else "carre"
     return file.ajouter("image", f"{nom} (nouvelle version)",
                         {"description": nom, "eviter": "", "format": fmt, "nombre": 1, "graine": g,

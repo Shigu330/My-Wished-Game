@@ -139,7 +139,13 @@ def categorie_prompt(c):
         return "decor"
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
         return c["mouvement"]
+    # Amphibien (jonathan, 02/12 : une rainette recevait « queue, fourrure, griffes ou sabots » du modèle des animaux).
+    if c.get("nature") in ("animal", "", None) and re.search(AMPHIBIENS, (c.get("description") or "").lower()):
+        return "amphibien"
     return "creature"
+
+
+AMPHIBIENS = r"\b(grenouilles?|rainettes?|crapauds?|frogs?|toads?|salamandres?|tritons?|axolotls?)\b"
 
 
 def prompt_de(plan, p, traduire=False):
@@ -359,11 +365,26 @@ def etapes_de_reprise(res, plan, q, modif):
     voulues = set(q.get("etapes") or [])
     if "prompt" in voulues and (modif.get("prompt") or "").strip():
         voulues.add("image")  # un prompt récrit sert à refaire l'image : « l'image seule » = prompt + image
+    # Les briques d'avant qui MANQUENT sont ajoutées (jonathan, 02/12 : « il faut surtout permettre de travailler le
+    # sujet même si on n'a fait que l'image et le modèle 3D, ou même juste l'image »). Un sujet du premier jet (image
+    # + 3D) lance sa finition seule ; un sujet qui n'a que l'image lance sa 3D d'abord. Rien de ce qui existe n'est
+    # refait : une image ou une 3D déjà là est reprise telle quelle. Une 3D ajoutée ainsi (absente ou rangée aux
+    # archives) entraîne sa suite comme si on l'avait demandée : ses parties, son squelette et sa finition sont refaits.
+    faites = res.get("etapes", {})
+    a_3d = bool((faites.get("3d") or {}).get("glb")) and not (faites.get("3d") or {}).get("archivee")
+    a_image = bool((faites.get("image") or {}).get("reference"))
+    # Sauf sur une image refusée : elle ne part jamais seule en 3D (la reprise est refusée avec la raison, voir faire ;
+    # « Lancer la 3D quand même » nomme la brique « 3d »).
+    image_refusee = bool((faites.get("image") or {}).get("refusee"))
+    if voulues & {"parties", "squelette", "finition"} and not a_3d and not image_refusee:
+        voulues.add("3d")
     if q.get("suite", True):
         permises = set(modif["etapes"]) if isinstance(modif.get("etapes"), list) else \
             set(res.get("etapes", {})) | set(plan.get("etapes") or [])
         for e in list(voulues):
             voulues |= set(suite.get(e, [])) & permises
+    if "3d" in voulues and not a_image:
+        voulues |= {"prompt", "image"}
     forme_refaite = "3d" in voulues and not q.get("dos_seul")  # « Repeindre le dos » garde la forme
     if forme_refaite and "retourner" not in modif:
         plan.pop("retourner", None)  # le demi-tour valait pour l'ancienne forme
@@ -454,6 +475,12 @@ def remettre_version(d, r, e, n):
 # demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
 PREMIER_JET = ("prompt", "image", "3d")
 
+# Réessais d'image après un refus (voir fabriquer) : modèle lent, angle changé, prompt négatif contre les défauts vus.
+REESSAI_IMAGE = "qwen_normal"
+ANGLES_REESSAI = ("side view, full profile", "front view, facing the viewer")
+NEGATIF_REESSAI = ("extra limbs, extra wings, four wings, duplicated wings, extra legs, extra heads, two heads, "
+                   "extra tails, ground, shadow, rocks, sand")
+
 
 def premier_jet(t, q, plan):
     """Vrai si cette demande est un premier jet (voir PREMIER_JET)."""
@@ -511,7 +538,10 @@ def faire(t, p):
     premier = premier_jet(t, q, plan)
     if premier and not reprise:
         etapes = [e for e in etapes if e in PREMIER_JET]
-    sans_boucle = premier or plan.get("boucle") is False  # un seul essai d'image, un seul moteur 3D
+    # Premier jet : un seul moteur 3D, mais l'image garde ses 3 essais (règle de jonathan, 02/12 : une image refusée
+    # est refaite avec une image neuve, jamais passée à la 3D).
+    sans_boucle = premier or plan.get("boucle") is False  # un seul moteur 3D
+    une_image = plan.get("boucle") is False  # un seul essai d'image (boucle coupée à la main)
     n = len(etapes)
     fichier = os.path.join(d, "resultat.json")
     ref = os.path.join(d, "reference.png")
@@ -557,7 +587,7 @@ def faire(t, p):
     # demandée « quand même » (vu sur le PC le 02/12 : la 3D partait après trois images refusées, comme avec
     # `forcer_3d`, sans que personne l'ait demandé).
     nommees = q.get("etapes") or []
-    expres = bool(q.get("forcer_3d") or premier or (reprise and "3d" in nommees and "image" not in nommees))
+    expres = bool(q.get("forcer_3d") or (reprise and "3d" in nommees and "image" not in nommees))
 
     # La suite demandée en toutes lettres sur une forme déjà là (« Lancer la suite quand même », « Refaire le
     # squelette », « Repeindre le dos ») part même si le contrôle a refusé cette forme ; celle qui ne fait que suivre
@@ -605,11 +635,25 @@ def faire(t, p):
             def fabriquer(essai, ajout):
                 # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
                 g = graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
-                return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                if essai == 1:
+                    return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
+                # Réessai après un refus (choix de jonathan, 02/12 : « moteur lent + prompt reformulé ») : Qwen-Image
+                # Lightning redonnait presque la même image quelle que soit la graine. Le réessai passe au modèle lent
+                # (30 pas, prompt négatif utilisé), les consignes tirées du défaut viennent EN TÊTE, et l'angle de vue
+                # change d'un essai à l'autre.
+                lent = REESSAI_IMAGE if registre.entree(REESSAI_IMAGE).get("disponible") else modele
+                vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
+                # Le réessai repart de la description TRADUITE (nom anglais exact de l'espèce et ses traits) quand le
+                # sujet n'a pas de prompt imposé : les sujets lancés avant la traduction (02/12, lot de la phase 1)
+                # gardaient leur prompt en français et rataient l'espèce (rainette dessinée en félin).
+                base = pr if plan.get("prompt") else (prompt_de(plan, p, traduire=True) or pr)
+                texte = ", ".join(list(ajout) + [base.replace("three-quarter front view from slightly above", vue)])
+                neg = ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
+                return travail_image.generer(lent, texte, neg, 1024, 1024, g), g
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if sans_boucle else None,
+                essais_max=1 if une_image else None,
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
             fait(e, dict(fiche, reference=ref, modele=modele))
             if not fiche.get("refusee"):
@@ -646,7 +690,8 @@ def faire(t, p):
 
                 def vues(glb, dossier):
                     modele3d.miniature(glb, dossier, modele3d.avant_du_dos(glb))
-                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES]
+                    return [ref] + [os.path.join(dossier, v + ".png") for v in vision.VUES
+                                    if os.path.isfile(os.path.join(dossier, v + ".png"))]
                 rang = etapes.index(e)
                 fait(e, boucle.forme_3d(
                     boucle.moteurs_3d(registre.verifier("modele3d", plan.get("modele_3d")), not sans_boucle),
@@ -712,7 +757,7 @@ def faire(t, p):
             pr = plan.get("prompt_icone") or (
                 f"game inventory icon of {c['description']}, {ELEMENTS_EN.get(c.get('element', ''), '')}, "
                 + (projets.prompts(p).get("icone") or "single subject centered, plain flat background, no text"))
-            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone")), pr, "", 1024, 1024, graine)
+            img = travail_image.generer(registre.verifier("image", plan.get("modele_icone"), pour_icone=True), pr, "", 1024, 1024, graine)
             img.save(os.path.join(d, "icone_grande.png"))
             img.resize((256, 256)).save(os.path.join(d, "icone.png"))
             fait(e, {"icone": os.path.join(d, "icone.png"), "prompt": pr, "graine": graine})

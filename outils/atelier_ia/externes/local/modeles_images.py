@@ -110,8 +110,12 @@ def _qwen(lightning):
         p.load_lora_weights(hf_hub_download("lightx2v/Qwen-Image-Lightning",
                                             "Qwen-Image-Lightning-8steps-V2.0-bf16.safetensors",
                                             cache_dir=CACHE, local_files_only=True))
+    # Copies vers la carte en parallèle du calcul (use_stream) : mesuré le 02/12, la carte attendait ses poids la
+    # moitié du temps (50 % d'utilisation). Réglables pour la mesure (installateursitesseench_qwen.py).
     tr.enable_group_offload(onload_device=torch.device("cuda"), offload_device=torch.device("cpu"),
-                            offload_type="block_level", num_blocks_per_group=1, use_stream=False)
+                            offload_type="block_level",
+                            num_blocks_per_group=int(os.environ.get("QWEN_BLOCS_GROUPE", "1")),
+                            use_stream=os.environ.get("QWEN_FLUX_PARALLELE", "0") == "1")
     p.vae.to("cuda")
     cache = {}
 
@@ -129,7 +133,54 @@ def _qwen(lightning):
 
     pas, cfg_negatif = (8, 2.5) if lightning else (30, 4.0)
 
-    def gen(pr, neg, w, h, g):
+    retouches = {}
+
+    def retoucheur(masque):
+        """Image-à-image (sans masque) ou retouche d'une zone (avec masque), sur les MÊMES modules que le pipeline
+        principal, déjà chargés. Pas de from_pipe : il finit par `.to(dtype=float32)` sur tous les modules (essai du
+        02/12 : 26 Go demandés à une carte de 12 Go, l'encodeur float8 et le transformer GGUF repassés en float32)."""
+        from diffusers import QwenImageImg2ImgPipeline, QwenImageInpaintPipeline
+        cls = QwenImageInpaintPipeline if masque else QwenImageImg2ImgPipeline
+        if cls not in retouches:
+            retouches[cls] = cls(scheduler=p.scheduler, vae=p.vae, text_encoder=p.text_encoder, tokenizer=p.tokenizer,
+                                 transformer=p.transformer)
+        return retouches[cls]
+
+    def encodage_en_boucle(pipe):
+        """Pendant une image-à-image « en rouleau », l'image source est encodée entourée d'elle-même (64 px pris du
+        bord opposé, de chaque côté), puis le bord de l'encodage est retiré. Sans cela, les bords de l'encodage (le
+        VAE les calcule contre du vide) passaient au milieu de l'image en tournant : fines lignes en grille sur les
+        textures CC0 repeintes du 02/12."""
+        brut = type(pipe)._encode_vae_image
+
+        def encoder_vae(image, generator):
+            m = 64
+            image = torch.cat([image[..., -m:], image, image[..., :m]], dim=-1)
+            image = torch.cat([image[..., -m:, :], image, image[..., :m, :]], dim=-2)
+            q = m // 8
+            return brut(pipe, image, generator)[..., q:-q, q:-q]
+        return encoder_vae
+
+    def rouleau(w, h, g):
+        """Texture répétable dès la génération (02/12) : après chaque pas, l'image latente est décalée d'un bout pris
+        au hasard, en la faisant tourner sur elle-même (ce qui sort d'un côté rentre de l'autre). La couture entre
+        le bord droit et le bord gauche passe ainsi chaque fois ailleurs, au milieu de l'image, où le modèle la
+        répare comme le reste : à la fin, l'image se raccorde d'un bord à l'autre sans fondu ni retouche."""
+        gh, gw = h // 16, w // 16  # grille des jetons (latent 8×, jetons de 2×2)
+        hasard = torch.Generator("cpu").manual_seed(int(g) + 1)
+
+        def pas(pipe, i, t, kw):
+            lat = kw["latents"]
+            b, n, c = lat.shape
+            dy = int(torch.randint(0, gh, (1,), generator=hasard))
+            dx = int(torch.randint(0, gw, (1,), generator=hasard))
+            kw["latents"] = lat.view(b, gh, gw, c).roll((dy, dx), (1, 2)).reshape(b, n, c)
+            return kw
+        return pas
+
+    def gen(pr, neg, w, h, g, retouche=None):
+        """`retouche` : {image (PIL), force (0-1), masque (PIL, blanc = à refaire ; facultatif), repetable (bool :
+        texture qui se raccorde d'un bord à l'autre, voir rouleau)}."""
         e, m = encoder(pr)
         kw = dict(prompt_embeds=e.cuda(), prompt_embeds_mask=m.cuda() if m is not None else None,
                   num_inference_steps=pas, true_cfg_scale=1.0, height=h, width=w,
@@ -138,5 +189,20 @@ def _qwen(lightning):
             ne, nm = encoder(neg)
             kw.update(true_cfg_scale=cfg_negatif, negative_prompt_embeds=ne.cuda(),
                       negative_prompt_embeds_mask=nm.cuda() if nm is not None else None)
+        if retouche and retouche.get("repetable"):
+            kw.update(callback_on_step_end=rouleau(w, h, g), callback_on_step_end_tensor_inputs=["latents"])
+        if retouche and retouche.get("image") is not None:
+            masque = retouche.get("masque")
+            kw.update(image=retouche["image"].convert("RGB").resize((w, h)), strength=float(retouche.get("force", 0.6)))
+            if masque is not None:
+                kw["mask_image"] = masque.convert("L").resize((w, h))
+            r = retoucheur(masque is not None)
+            if retouche.get("repetable") and masque is None:
+                r._encode_vae_image = encodage_en_boucle(r)
+            try:
+                with torch.no_grad():
+                    return r(**kw).images[0]
+            finally:
+                r.__dict__.pop("_encode_vae_image", None)
         return p(**kw).images[0]
     return gen
