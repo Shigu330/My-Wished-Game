@@ -69,6 +69,14 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 #suite .quoi{flex:1;min-width:220px}#suite .quoi b{display:block;font-size:15px}#suite .quoi span{color:var(--doux);font-size:12.5px}
 #suite .boutons{display:flex;gap:6px;flex-wrap:wrap}#suite .principal{width:auto;padding:8px 16px;font-size:14px}
 #suite.finie{border-color:var(--v)}
+#essais{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px}
+#essais h3{margin:0 0 2px;font-size:14px}#essais p{margin:0 0 8px;color:var(--doux);font-size:12.5px}
+#essais .rang{display:flex;gap:10px;flex-wrap:wrap}
+#essais figure{margin:0;width:176px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+#essais img{width:176px;height:176px;object-fit:contain;background:#fff;border-radius:8px;border:2px solid var(--trait);cursor:zoom-in}
+#essais figure.gardee img{border-color:var(--or)}
+#essais figcaption b{display:block}#essais figcaption span{color:var(--doux);display:block;overflow-wrap:anywhere}
+#essais .refus{color:var(--r)}#essais .bon{color:var(--v)}
 .etape.clic{cursor:pointer}.etape.clic:hover{color:var(--or2)}.etape.vise{font-weight:700;text-decoration:underline}
 .etape.non{opacity:.45}
 .resultat-brut{width:100%;height:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:12px;overflow:auto}.resultat-brut img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;flex:1 1 40%;min-width:0}.resultat-brut model-viewer{width:100%;height:100%}.resultat-brut audio{width:min(520px,90%)}
@@ -183,6 +191,7 @@ pre{background:var(--creux);border:1px solid var(--trait);border-radius:8px;padd
   <div id="etapes"></div>
   <div id="scene" class="sombre"><div id="vide"><b>Ton résultat s'affichera ici</b>Suis les numéros 1, 2 et 3 à gauche, puis clique sur le bouton doré. Pour revoir une ancienne création, ouvre « Historique » à droite.</div></div>
   <div id="suite" hidden></div>
+  <div id="essais" hidden></div>
   <div id="fiche" hidden>
     <div><h1 id="f-titre"></h1><div class="sous" id="f-sous"></div><div class="mesures" id="f-mesures"></div></div>
     <div class="jugement" id="f-jugement"></div>
@@ -216,6 +225,7 @@ pre{background:var(--creux);border:1px solid var(--trait);border-radius:8px;padd
 // commande et les sessions Claude le font par la même route. tests/test_studio.py le vérifie.
 const $ = id => document.getElementById(id);
 const echap = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tempsEnCours = t => [t.ecoule_s >= 5 ? 'depuis ' + duree(t.ecoule_s) : '', t.depasse ? 'plus long que prévu' : t.reste_s ? 'encore ' + duree(t.reste_s) + ' environ' : '', t.essais_refuses ? `${t.essais_refuses} essai${t.essais_refuses > 1 ? 's' : ''} refusé${t.essais_refuses > 1 ? 's' : ''} par le contrôle` : ''].filter(Boolean).join(' · ');
 const duree = s => s == null ? '' : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`;
 const milliers = n => Number(n).toLocaleString('fr-FR');
 async function api(methode, chemin, corps) {
@@ -450,7 +460,7 @@ function dessinerFile() {
   $('n-file').hidden = !actifs.length; $('n-file').textContent = actifs.length;
   $('b-pause').textContent = E.pause ? 'Reprendre la file' : 'Pause';
   $('liste-file').innerHTML = E.file.map(t => { const classe = 'e-' + t.etat.split(' ')[0], choisi = E.choisi?.genre === 'travail' && E.choisi.id === t.id;
-    const quand = t.etat === 'en cours' ? (t.reste_s ? 'encore ' + duree(t.reste_s) : '') : t.etat === 'en attente' ? `n° ${t.position} · dans ${duree(t.fin_estimee_s)}` : (t.fin && t.debut ? duree(t.fin - t.debut) : '');
+    const quand = t.etat === 'en cours' ? tempsEnCours(t) : t.etat === 'en attente' ? `n° ${t.position} · dans ${duree(t.fin_estimee_s)}` : (t.fin && t.debut ? duree(t.fin - t.debut) : '');
     return `<div class="travail${choisi ? ' choisi' : ''}" data-id="${echap(t.id)}" tabindex="0" role="button"><div class="t">${echap(t.titre)}</div>
       <div class="s"><span class="${classe}">${echap(t.etat)}</span><span>${echap(t.type.replace(/_/g, '-'))}</span><span class="origine ${echap(t.origine)}">${echap(t.origine)}</span><span>${quand}</span></div>
       ${t.etat === 'en cours' && t.etape ? `<div class="s">${echap(t.etape)}</div><div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div>` : ''}
@@ -512,11 +522,30 @@ function guiderDepart() {
   if (!$('description').value.trim()) guider(`Tu as choisi « ${nom} ». Décris-le en une phrase, dans la case n° 2 à gauche.`);
   else guider(`Clique sur le bouton doré « ${$('generer').textContent} », en bas à gauche.`);
 }
+// Les essais d'image de référence, gardés ou refusés par le contrôle, avec la raison du refus. « Utiliser cette
+// image » reprend un essai refusé comme image de référence (POST /api/tout_en_un/image) : la 3D peut alors partir.
+function dessinerEssais(sujet, d) {
+  const es = d.essais_image || [], z = $('essais');
+  z.hidden = !(es.length > 1 || es.some(x => x.ok === false));
+  if (z.hidden) return;
+  const occupe = E.file.some(t => ['en cours', 'en attente'].includes(t.etat) && t.params?.reprendre === sujet);
+  z.innerHTML = `<h3>Les essais d'image</h3><p>Le contrôle automatique a jugé chaque essai. Si une image refusée te paraît bonne, clique sur « Utiliser cette image » : elle devient l'image du sujet et tu peux continuer.</p>
+    <div class="rang">${es.map(x => `<figure class="${x.gardee ? 'gardee' : ''}"><img src="${echap(x.image)}" alt="Essai ${x.essai}" loading="lazy" data-n="${x.essai}">
+      <figcaption><b>Essai ${x.essai}${x.gardee ? ' · image du sujet' : ''}</b>${x.en_cours ? '<span>pas encore jugé</span>' : x.ok ? `<span class="bon">accepté par le contrôle${x.note != null ? ' (' + x.note + '/10)' : ''}</span>` : `<span class="refus">refusé${x.note != null ? ' (' + x.note + '/10)' : ''}</span><span>${echap(x.raison)}</span>`}</figcaption>
+      ${x.gardee || x.en_cours || occupe ? '' : `<button data-n="${x.essai}">Utiliser cette image</button>`}</figure>`).join('')}</div>`;
+  z.querySelectorAll('img').forEach(i => i.onclick = () => window.open(i.src, '_blank'));
+  z.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    try { await api('POST', '/api/tout_en_un/image', {projet: E.projet, sujet, essai: Number(b.dataset.n)});
+      dire(`L'essai ${b.dataset.n} est maintenant l'image du sujet. Clique sur « Continuer » pour faire la suite.`, 'ok');
+      await chargerGalerie(); if (E.galerie.some(x => x.cle === '3d:' + sujet)) choisirElement('3d:' + sujet); else dessinerSuite(sujet);
+    } catch (x) { dire(x.message, 'erreur'); } });
+}
 async function dessinerSuite(sujet, vise) {
   suiteVue = sujet;
   let d;
   try { d = await api('GET', `/api/tout_en_un/etapes?projet=${encodeURIComponent(E.projet)}&sujet=${encodeURIComponent(sujet)}`); } catch (e) { $('suite').hidden = true; return; }
   if (suiteVue !== sujet) return;
+  dessinerEssais(sujet, d);
   const occupe = E.file.find(t => ['en cours', 'en attente'].includes(t.etat) && t.params?.reprendre === sujet);
   const classe = {'faite': 'faite', 'à refaire': 'rate', 'impossible': 'non', 'facultative': 'non'};
   $('etapes').innerHTML = d.etapes.filter(x => x.etape !== 'prompt' && (x.etape !== 'parties' || x.etat === 'faite')).map(x => `<div class="etape clic ${classe[x.etat] || ''}${x.etape === (vise || d.suivante) ? ' vise' : ''}${x.etape === d.suivante && !vise ? ' cours' : ''}" data-e="${x.etape}" title="${echap(x.etat + (x.raison ? ' : ' + x.raison : ''))}">${echap(COURT[x.etape] || x.nom)}</div>`).join('');
@@ -555,7 +584,7 @@ async function montrerTravail(id) {
   let t = E.file.find(x => x.id === id);
   if (!t) return;
   if (t.prive) return dire('Cette demande vient d\'un projet privé : elle ne se regarde que dans son projet.');
-  $('suite').hidden = true; suiteVue = '';
+  $('suite').hidden = true; $('essais').hidden = true; suiteVue = '';
   if (t.etat === 'fini') {
     const d = await api('GET', '/api/demandes/' + id).catch(() => null);
     // Une demande finie montre TOUJOURS son résultat (jonathan, 04/12). D'abord sa fiche de Galerie, cherchée aussi
@@ -588,7 +617,7 @@ async function montrerTravail(id) {
   const texte = t.etat === 'en attente' ? `En attente, n° ${t.position} dans la file. Départ dans ${duree(t.fin_estimee_s)} environ.` : t.etat === 'en cours' ? (t.etape || 'En cours…') : t.etat === 'échec' ? 'Échec : ' + (t.message || 'voir le journal') : t.etat;
   scene(`<div id="vide"><b>${echap(t.titre)}</b>${echap(texte)}</div>${t.etat === 'en cours' ? `<div class="avance">${echap(t.etape || 'En cours…')}${t.reste_s ? ' · encore ' + duree(t.reste_s) : ''}<div class="barre"><i style="width:${Math.round(100 * (t.progression || 0))}%"></i></div></div>` : ''}`, true);
   if (t.etat === 'en attente') guider(`Ta demande attend son tour (n° ${t.position}). Le résultat s'affichera ici tout seul.`, 'attendre');
-  else if (t.etat === 'en cours') guider(`L'Atelier travaille${t.reste_s ? ' : encore ' + duree(t.reste_s) + ' environ' : ''}. Le résultat s'affichera ici tout seul.`, 'attendre');
+  else if (t.etat === 'en cours') guider(`L'Atelier travaille${tempsEnCours(t) ? ' : ' + tempsEnCours(t) : ''}. Le résultat s'affichera ici tout seul.`, 'attendre');
   else if (t.etat === 'échec') guider('Clique sur « Relancer » sous l\'aperçu. Si ça rate encore, montre le « Journal » à Claude.', 'rate');
   else if (t.etat === 'annulé') guider('Cette demande a été annulée. Clique sur « Relancer » pour la refaire, ou recommence à gauche.');
   $('fiche').hidden = false; $('f-titre').textContent = t.titre; $('note').hidden = true;
@@ -644,7 +673,7 @@ function choisirElement(cle) {
   $('f-jugement').querySelectorAll('[data-s]').forEach(x => x.onclick = () => avis(e, x.dataset.s));
   $('f-jugement').querySelector('[data-a=commande]').onclick = () => montrerCommande('Donner un avis : commande équivalente', `python atelier.py avis ${e.cle} --statut a_refaire --note "…"` + (E.projet ? ' --projet ' + E.projet : ''), 'POST', '/api/validation', {projet: E.projet, cle: e.cle, statut: 'à refaire', note: '…'});
   const rep = $('f-jugement').querySelector('[data-a=reprendre]');
-  if (sujet) dessinerSuite(e.cle.slice(3)); else { $('suite').hidden = true; suiteVue = '';
+  if (sujet) dessinerSuite(e.cle.slice(3)); else { $('suite').hidden = true; $('essais').hidden = true; suiteVue = '';
     guider(e.statut === 'à juger' ? 'Donne ton avis en dessous : « Valider », « À refaire » ou « Rejeter ».' : `Tu as déjà donné ton avis (${e.statut}). Pour créer autre chose, clique sur « Nouvelle création » à gauche.`, e.statut === 'à juger' ? '' : 'bien'); }
   if (rep) rep.onclick = () => { $('description').value = e.titre; changer(); $('description').focus(); dire('Description reprise : complète-la puis « Générer ».'); };
 }

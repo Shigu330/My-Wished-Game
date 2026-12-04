@@ -33,6 +33,7 @@ _A = [
     ("etapes", "générer", "Étape par étape : où en est un sujet et quelle est l'étape suivante (rien n'est lancé ; --suivante la lance)", "GET", "/api/tout_en_un/etapes",
      "etapes SUJET --suivante", None),
     ("depuis_lire", "générer", "Proposition pour refaire un élément existant en sujet complet", "GET", "/api/tout_en_un/depuis", "appel GET \"/api/tout_en_un/depuis?cle=3d:…\"", None),
+    ("image_choisir", "générer", "Reprendre un essai d'image, même refusé par le contrôle, comme image de référence d'un sujet", "POST", "/api/tout_en_un/image", "etapes <sujet> --image 2", {"sujet": "tout_…", "essai": 2}),
     ("depuis_lancer", "générer", "Refaire un élément existant en sujet complet", "POST", "/api/tout_en_un/depuis", "appel POST /api/tout_en_un/depuis --json \"{…}\"", {"cle": "3d:…", "etapes": ["finition"]}),
     ("file", "suivre", "File : en cours, en attente, dernières terminées", "GET", "/api/file", "file", None),
     ("suivi", "suivre", "Attendre un changement de la file (sans interroger en boucle)", "GET", "/api/suivi", "etat <id> --attendre", None),

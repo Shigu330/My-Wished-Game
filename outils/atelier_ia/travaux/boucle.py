@@ -208,6 +208,14 @@ def juger_image(p, cle, image, description, essai, demande=""):
                          else "bords seulement : " + str(v.get("raison") or "vision indisponible"))}
 
 
+def pourquoi_refuse(essai):
+    """En quelques mots, ce qui a fait refuser un essai (affiché dans la file à côté de « essai 2 sur 3 »)."""
+    graves = [x for x in essai.get("defauts") or [] if x not in (essai.get("mineurs") or ())]
+    note = essai.get("note")
+    return (essai.get("erreur") or " ; ".join(graves or essai.get("defauts") or [])
+            or (f"note {note}/10" if note is not None else "refusé par le contrôle"))[:140]
+
+
 def _rang(essai):
     """Le meilleur essai : accepté, puis bords propres, puis la meilleure note ; à égalité, le premier."""
     return (essai["ok"], essai["bords_ok"], essai["note"] if essai["note"] is not None else NOTE_MIN, -essai["essai"])
@@ -225,7 +233,7 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
     essais, ajout = [], []
     for n in range(1, maxi + 1):
         if annoncer:
-            annoncer(f"essai {n} sur {maxi}" + (" (corrigé d'après le contrôle)" if ajout else ""))
+            annoncer(f"essai {n} sur {maxi}" + (f" (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
         img, graine = fabriquer(n, ajout)
         fichier = os.path.join(d, f"essai_{n}.png")
         img.save(fichier)
@@ -348,7 +356,7 @@ def forme_3d(moteurs, fabriquer, vues, fichiers, dossier, p, cle, description, d
         ranger()
         if annoncer:
             annoncer(f"essai {n} sur {len(moteurs)} ({registre.entree(modele).get('nom') or modele})"
-                     + (", avec un autre moteur" if essais else ""))
+                     + (f", avec un autre moteur (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
         en_place_avant, en_place = en_place, None  # le moteur efface le modèle en place dès qu'il a la carte
         try:
             glb, chaine, dos = fabriquer(modele)
@@ -497,7 +505,7 @@ def texture_de_sol(fabriquer, base, p, cle, description, demande="", essais_max=
     essais, ajout = [], []
     for n in range(1, maxi + 1):
         if annoncer:
-            annoncer(f"essai {n} sur {maxi}" + (" (corrigé d'après le contrôle)" if ajout else ""))
+            annoncer(f"essai {n} sur {maxi}" + (f" (essai {n - 1} refusé : {pourquoi_refuse(essais[-1])})" if essais else ""))
         b = os.path.join(d, f"{os.path.basename(base)}_essai{n}")
         graine = fabriquer(n, list(ajout), b)
         essai = dict(juger_texture(p, cle, b + ".png", b + "_3x3.png", description, n, maxi, demande), essai=n,

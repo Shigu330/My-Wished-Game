@@ -62,7 +62,7 @@ def tableau_file():
         if t["etat"] == "en cours":
             ou = " (sur la carte)" if t.get("sur_la_carte") else " (attend la carte)" if t.get("attend_la_carte") else ""
             et = f"▶ en cours{ou}{(' · ' + t['etape']) if t.get('etape') else ''}"
-            temps = f"encore ~{t.get('reste_s', 0)} s"
+            temps = "plus long que prévu" if t.get("depasse") else f"encore ~{t.get('reste_s', 0)} s"
         elif t["etat"] == "en attente":
             et, temps = f"en attente (n° {t['position']})", f"fini dans ~{t['fin_estimee_s']} s"
         else:

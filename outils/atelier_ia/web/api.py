@@ -33,6 +33,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/trouvailles    PUT /api/trouvailles {cle: {actif, parametres}}   solutions utiles à la génération
   GET    /api/galerie/dossiers   PUT {dossiers: […]}   dossiers du jeu dont la Galerie montre les modèles (lecture seule)
   GET    /api/tout_en_un/etapes?projet&sujet  étape par étape : état de chaque étape d'un sujet, et la suivante
+  POST   /api/tout_en_un/image              {projet, sujet, essai} : jonathan reprend un essai d'image, même refusé
   POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
   POST   /api/controles                     {projet, cle}                 -> contrôle cet élément maintenant
@@ -682,6 +683,33 @@ def etapes_du_sujet(projet: str = "", sujet: str = ""):
         return tout_en_un.etat_etapes(projets.charger(projet or None), sujet)
     except ValueError as e:
         _erreur(e)
+
+
+@routeur.post("/tout_en_un/image")
+def choisir_image_du_sujet(req: Request, corps=Depends(corps_json)):
+    """{projet, sujet, essai} : cet essai d'image (même refusé par le contrôle) devient l'image de référence du
+    sujet, et la 3D peut partir de lui. Rien n'est lancé : la réponse est l'état des étapes (GET …/etapes), avec
+    l'étape suivante. Refusé tant qu'une demande de ce sujet est dans la file."""
+    _toucher()
+    d = _objet(corps)
+    sujet = str(d.get("sujet") or "")
+    try:
+        if not re.fullmatch(r"[\w.-]{1,80}", sujet):
+            raise ValueError("il faut le nom du sujet (sujet), tel que le rend la demande Tout-en-un")
+        p = projets.charger(d.get("projet") or None)
+        with file.verrou:
+            occupe = any(t.get("etat") in ("en attente", "en cours") and t.get("type") == "tout_en_un"
+                         and t.get("projet") == p["id"]
+                         and sujet in ((t.get("params") or {}).get("reprendre"), (t.get("faites") or {}).get("ident"))
+                         for t in file.travaux)
+        if occupe:
+            raise ValueError("une étape de ce sujet est encore dans la file : attends sa fin (ou annule-la), puis "
+                             "choisis l'image")
+        r = tout_en_un.choisir_image(p, sujet, d.get("essai"), auteur_de(req, d.get("auteur"), "validé"))
+    except ValueError as e:
+        _erreur(e)
+    galerie.oublier_cache()
+    return r
 
 
 @routeur.get("/tout_en_un/depuis")

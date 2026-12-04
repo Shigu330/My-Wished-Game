@@ -28,6 +28,7 @@ Ce que la file garantit :
 - JOURNAL : chaque demande a son journal complet (noyau/journal.py)."""
 import contextlib
 import os
+import re
 import subprocess
 import threading
 import time
@@ -296,9 +297,31 @@ def du_lot(lot):
         return [dict(t) for t in travaux if t.get("lot") == lot]
 
 
+_ESSAI = re.compile(r"^(.*?)\bessai (\d+) sur (\d+)")
+
+
+def _compter_essai(t, etape):
+    """Une étape qui recommence (« essai 2 sur 3 » : le contrôle a refusé l'essai d'avant) allonge la durée prévue
+    du temps qu'a pris l'essai refusé (jonathan, 04/12 : la file disait « encore 81 s » depuis dix minutes, parce
+    que l'estimation ne comptait qu'un essai). À appeler sous `verrou`."""
+    m = _ESSAI.match(etape)
+    if not m:
+        return
+    cle, maintenant = f"{m.group(1)}{m.group(2)}", time.time()
+    avant = t.get("essai_en_cours") or {}
+    if avant.get("cle") == cle:
+        return
+    if int(m.group(2)) > 1 and avant.get("debut") and avant.get("cle", "").startswith(m.group(1)):
+        dure = max(0.0, maintenant - avant["debut"] - (_carte.attente_de(t["id"], maintenant) - avant.get("attente", 0.0)))
+        t["rallonge_s"] = round(float(t.get("rallonge_s") or 0.0) + dure, 1)
+        t["essais_refuses"] = int(t.get("essais_refuses") or 0) + 1
+    t["essai_en_cours"] = {"cle": cle, "debut": maintenant, "attente": _carte.attente_de(t["id"], maintenant)}
+
+
 def progresser(t, etape, progression):
     """Appelé par les travaux à plusieurs étapes : affiché dans la file et dans l'API."""
     with verrou:
+        _compter_essai(t, str(etape))
         t["etape"], t["progression"] = etape, round(float(progression), 3)
         _signaler()
         if time.time() - _etat["derniere_sauvegarde"] > 2.0:  # l'avancement n'a pas besoin d'une écriture à chaque pas
@@ -457,10 +480,17 @@ def reste_estime(t, maintenant=None):
     """Ce qu'il reste à un travail en cours : son estimation moins le travail déjà fait. Le temps passé à ATTENDRE
     la carte n'est pas du travail fait (P-119 : en série, un sujet qui attend son tour tombait à « 5 s » restantes
     sans avoir commencé). Un travail qui dépasse son estimation garde au moins 15 % de celle-ci."""
+    return avancement(t, maintenant)[0]
+
+
+def avancement(t, maintenant=None):
+    """(reste, écoulé, dépassé) d'un travail en cours, en secondes. La durée prévue compte les essais refusés et
+    refaits (`rallonge_s`, voir _compter_essai). « dépassé » : le travail a déjà duré plus que prévu ; le reste n'est
+    alors plus qu'un ordre de grandeur pour la suite de la file, et les pages ne l'affichent pas."""
     maintenant = maintenant or time.time()
-    e = estimation(t)
-    fait = (maintenant - (t.get("debut") or maintenant)) - _carte.attente_de(t["id"], maintenant)
-    return max(e - max(fait, 0.0), 0.15 * e, 5.0)
+    e = estimation(t) + float(t.get("rallonge_s") or 0.0)
+    fait = max((maintenant - (t.get("debut") or maintenant)) - _carte.attente_de(t["id"], maintenant), 0.0)
+    return max(e - fait, 0.15 * e, 5.0), fait, fait > e
 
 
 def etat_file(projet=None, limite=40):
@@ -475,7 +505,8 @@ def etat_file(projet=None, limite=40):
         for t in actifs:
             en_cours.append((t, reste_estime(t, maintenant)))
         for (t, reste), fin in zip(en_cours, _fins_en_cours(en_cours)):
-            out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(fin),
+            _, ecoule, depasse = avancement(t, maintenant)
+            out.append(dict(t, reste_s=round(reste), fin_estimee_s=round(fin), ecoule_s=round(ecoule), depasse=depasse,
                             sur_la_carte=_carte.tenue_par == t["id"], attend_la_carte=t["id"] in _carte.attente))
         attente = sorted((x for x in travaux if x["etat"] == "en attente"), key=_rang)
         for pos, (t, fin) in enumerate(zip(attente, _fins(en_cours, attente)), 1):
@@ -589,7 +620,7 @@ def cles_vision(ident):
 
 
 PRIVE = "Demande d'un projet privé"
-_VISIBLE_EN_PRIVE = ("id", "type", "etat", "origine", "position", "reste_s", "fin_estimee_s", "sur_la_carte",
+_VISIBLE_EN_PRIVE = ("id", "type", "etat", "origine", "position", "reste_s", "ecoule_s", "depasse", "fin_estimee_s", "sur_la_carte",
                      "attend_la_carte", "progression", "cree", "debut", "fin")
 
 

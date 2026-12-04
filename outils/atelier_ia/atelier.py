@@ -334,6 +334,9 @@ def cli(argv):
         sujet = _un(pos, "le nom du sujet")
         etat = appel("GET", "/api/tout_en_un/etapes?" + urlencode(
             {"sujet": sujet, "projet": o["projet"] if isinstance(o.get("projet"), str) else ""}))
+        if o.get("image"):  # reprendre un essai d'image (même refusé par le contrôle) comme image de référence
+            etat = appel("POST", "/api/tout_en_un/image", {"sujet": sujet, "essai": o["image"],
+                                                           "projet": o["projet"] if isinstance(o.get("projet"), str) else ""})
         if not o.get("suivante"):
             return sortir(etat, lisible)
         if not etat.get("suivante"):

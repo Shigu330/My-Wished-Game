@@ -12,6 +12,8 @@ import os
 import pytest
 from PIL import Image, ImageDraw
 
+from conftest import Refus
+
 from noyau import controle
 from travaux import boucle
 
@@ -660,3 +662,74 @@ def test_premier_jet_des_series(atelier_neuf):
                    criteres=dict(NAIN, description="un martinet noir, espèce simulée fausse"))
     sj = sujet_de(t)
     assert len(sj["etapes"]["image"]["essais"]) == 3 and "3d" not in sj["etapes"]
+
+
+def test_jonathan_reprend_une_image_refusee_par_le_controle(atelier_neuf):
+    """jonathan, 04/12 : « il faudrait que je puisse voir les images échouées au contrôle : si elle était bonne, je
+    reprends celle-là ». Chaque essai reste visible avec la raison de son refus ; celui qu'on choisit devient l'image
+    du sujet, et la 3D part de lui sans « quand même »."""
+    a = atelier_neuf()
+    a.demarrer()
+    t = a.demander("tout_en_un", **PAGE, criteres=dict(NAIN, description="un nain têtu, cadre simulé tenace"))
+    s = sujet_de(t)
+    ident = s["ident"]
+    etat = a.appel("GET", f"/api/tout_en_un/etapes?projet=pacte_de_cendre&sujet={ident}")
+    essais = etat["essais_image"]
+    assert [e["essai"] for e in essais] == [1, 2, 3] and not any(e["ok"] for e in essais)
+    assert all("cadre ou décor" in e["raison"] for e in essais), "la raison du refus est donnée pour chaque essai"
+    assert [e["gardee"] for e in essais] == [True, False, False]
+    for e in essais:
+        assert a.appel("GET", e["image"], brut=True)[:4] == b"\x89PNG", "chaque essai refusé se regarde"
+    # Seul jonathan choisit (la page, ou un script qui transmet son oui) ; un essai inconnu est refusé.
+    with pytest.raises(Refus) as x:
+        a.appel("POST", "/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 3})
+    assert "seul jonathan" in x.value.detail
+    with pytest.raises(Refus) as x:
+        a.clic("/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 7})
+    assert "n'existe pas" in x.value.detail
+    apres = a.clic("/api/tout_en_un/image", {"projet": "pacte_de_cendre", "sujet": ident, "essai": 3})
+    assert [e["gardee"] for e in apres["essais_image"]] == [False, False, True] and apres["suivante"] == "3d"
+    assert next(e for e in apres["etapes"] if e["etape"] == "image")["raison"] == "", "l'image n'est plus dite refusée"
+    img = sujet_de(t)["etapes"]["image"]
+    assert img["garde"] == 3 and "refusee" not in img and img["refus_du_controle"].startswith("image de référence refusée")
+    assert img["choisie"]["par"] == "jonathan" and img["choisie"]["acceptee_par_le_controle"] is False
+    assert octets(img["reference"]) == octets(img["essais"][2]["fichier"]) != octets(img["essais"][0]["fichier"])
+    assert "attente" not in sujet_de(t)
+    # La suite part de cette image, comme d'une image acceptée.
+    t2 = a.demander("tout_en_un", **PAGE, reprendre=ident, etapes=["3d"], suite=False)
+    assert t2["etat"] == "fini" and os.path.isfile(sujet_de(t2)["etapes"]["3d"]["glb"]), t2.get("message")
+    code, cli, err = a.cli("etapes", ident, "--image", "1", "--projet", "pacte_de_cendre")
+    assert code != 0 and "seul jonathan" in (err + str(cli)), "la commande ne choisit pas à la place de jonathan"
+
+
+def test_le_temps_restant_compte_les_essais_refuses_et_dit_quand_il_est_depasse(monkeypatch):
+    """jonathan, 04/12 : la file disait « encore 81 s » depuis plus de dix minutes pendant le troisième essai d'une
+    image. Chaque essai refait allonge la durée prévue du temps de l'essai refusé ; au-delà, le travail est dit
+    « dépassé » (les pages n'affichent alors plus de chiffre) et le temps écoulé est toujours donné."""
+    from noyau import file
+    monkeypatch.setattr(file, "_signaler", lambda: None)
+    monkeypatch.setattr(file, "sauver", lambda: None)
+    monkeypatch.setattr(file.journal, "ecrire", lambda *a, **k: None)
+    monkeypatch.setattr(file.outils, "point_de_controle", lambda: None)
+    monkeypatch.setattr(file, "durees", lambda: {})
+    horloge = [1000.0]
+    monkeypatch.setattr(file.time, "time", lambda: horloge[0])
+    t = {"id": "essai001", "type": "tout_en_un", "modele": None, "params": {"estimation_s": 540}, "debut": 1000.0}
+    reste, ecoule, depasse = file.avancement(t)
+    assert (round(reste), round(ecoule), depasse) == (540, 0, False)
+    file.progresser(t, "2/8 · Image de référence : essai 1 sur 3", 0.125)
+    horloge[0] += 200
+    file.progresser(t, "2/8 · Image de référence : essai 2 sur 3 (essai 1 refusé : pose repliée)", 0.125)
+    assert t["rallonge_s"] == 200 and t["essais_refuses"] == 1
+    file.progresser(t, "2/8 · Image de référence : essai 2 sur 3 (essai 1 refusé : pose repliée)", 0.125)
+    assert t["rallonge_s"] == 200, "la même annonce ne compte pas deux fois"
+    horloge[0] += 250
+    file.progresser(t, "2/8 · Image de référence : essai 3 sur 3 (essai 2 refusé : deux sujets)", 0.125)
+    assert t["rallonge_s"] == 450 and t["essais_refuses"] == 2
+    reste, ecoule, depasse = file.avancement(t)
+    assert (round(reste), round(ecoule), depasse) == (540, 450, False), "les deux essais refaits ne mangent pas la suite"
+    file.progresser(t, "3/8 · Modèle 3D texturé : essai 1 sur 2 (SPAR3D)", 0.25)
+    assert t["rallonge_s"] == 450, "le premier essai d'une autre étape n'allonge rien"
+    horloge[0] += 2000
+    reste, ecoule, depasse = file.avancement(t)
+    assert depasse and round(ecoule) == 2450 and reste > 0
