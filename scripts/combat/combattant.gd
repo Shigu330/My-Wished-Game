@@ -196,6 +196,10 @@ func ajouter_effet(effet: Dictionary, pendant_son_tour: bool) -> void:
 	var copie := effet.duplicate()
 	copie.id = id
 	copie.neuf = pendant_son_tour
+	# Un effet venu d'un mod sans durée (« tours ») ne doit pas faire planter le combat (audit C-5) :
+	# il dure alors une action, comme le plus court des effets du jeu.
+	if not copie.get("jusqu_au_tour", false):
+		copie.tours = int(copie.get("tours", 1))
 	effets.append(copie)
 
 
@@ -212,8 +216,8 @@ func fin_tour() -> void:
 		if e.neuf:
 			e.neuf = false
 		else:
-			e.tours -= 1
-	effets = effets.filter(func(e): return e.get("jusqu_au_tour", false) or e.tours > 0)
+			e.tours = int(e.get("tours", 1)) - 1
+	effets = effets.filter(func(e): return e.get("jusqu_au_tour", false) or int(e.get("tours", 0)) > 0)
 
 
 ## Texte court d'un effet, ex. « ATQ +30 % (3) ».
