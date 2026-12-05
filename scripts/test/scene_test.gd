@@ -97,6 +97,9 @@ func _construire_decor() -> void:
 
 	# Les cinq arbres morts autour du Cercle : le gris qui gagne (la quête d'Ysolde les fait compter).
 	for p in [Vector3(11.5, 0.0, -14.5), Vector3(12.5, 0.0, -20.5), Vector3(9.5, 0.0, -25.0), Vector3(4.0, 0.0, -25.5), Vector3(11.0, 0.0, -9.5)]:
+		# P-243 : chaque arbre lit son contour de tronc (collision) : on souffle entre deux (construction en marchant).
+		if not await souffler():
+			return
 		_poser("arbre_mort", p, p.x * 0.7, {"hauteur": 4.2, "gris": 0.8}, true)
 
 	# Une gravure des bâtisseurs, derrière le Cercle.

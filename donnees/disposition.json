@@ -147,11 +147,11 @@
 				},
 				{
 					"nom": "haie_cendre",
-					"_doc": "Au nord-est, le bois grise : buissons roux et arbres de cendre.",
+					"_doc": "Au nord-est, le bois grise : buissons roux et arbres de cendre. P-243 : des arbres morts (un arbre tordu au feuillage grisé virait au presque noir), assez écartés pour que leurs couronnes ne se traversent pas.",
 					"centre": [15.0, -18.0],
-					"rayon": 4.0,
+					"rayon": 5.0,
 					"couches": [
-						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7], "feuillage": [0.48, 0.48, 0.46], "anneau": [0.0, 0.9]},
+						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [0.8, 1.1], "feuillage": [0.48, 0.48, 0.46], "anneau": [0.0, 1.0], "sorte": "arbre_mort", "ecart": 2.4},
 						{"modele": "buisson_roux", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
 						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.7]}
 					]
