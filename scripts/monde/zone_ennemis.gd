@@ -237,6 +237,14 @@ func _tableau_chasse(pos: Vector3) -> void:
 	planche.mesh = bpl
 	planche.position = Vector3(0.0, 1.35, 0.0)
 	corps.add_child(planche)
+	# é19 : le tableau de chasse Meshy (avis vers +Z) habille les poteaux et la planche ; les feuilles des 4 chasses
+	# (rouges une fois finies) restent devant lui.
+	var devant := 0.045
+	var habit := _modele_ajuste("tableau_chasse", corps, Vector3.ZERO, 0.0, Vector3(1.6, 1.9, 0.0))
+	if habit:
+		cacher_formes(corps)
+		# La planche du modèle est près de son centre (mesuré sur le PC le 05/12) : les feuilles s'y collent.
+		devant = 0.08
 	var papier := _materiau(Color(0.86, 0.80, 0.64))
 	var k := 0
 	for id in Chasses.de_l_etage(id_etage):
@@ -245,7 +253,7 @@ func _tableau_chasse(pos: Vector3) -> void:
 		bf.size = Vector3(0.3, 0.36, 0.02)
 		bf.material = papier if Chasses.etat(str(id)) != "finie" else _materiau(Color(0.45, 0.20, 0.18))
 		feuille.mesh = bf
-		feuille.position = Vector3(-0.54 + k * 0.36, 1.35 + (0.06 if k % 2 == 0 else -0.06), 0.045)
+		feuille.position = Vector3(-0.54 + k * 0.36, 1.35 + (0.06 if k % 2 == 0 else -0.06), devant)
 		feuille.rotation.z = (k % 3 - 1) * 0.08
 		corps.add_child(feuille)
 		k += 1

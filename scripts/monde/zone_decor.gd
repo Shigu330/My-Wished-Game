@@ -343,6 +343,61 @@ func _batiment(nom: String, pos: Vector3, angle: float, couleur: Color, reglages
 	return n
 
 
+## é19 (P-240) : un modèle du catalogue mis à la taille exacte d'une forme simple, pour l'habiller.
+## « taille » : largeur (x), hauteur (y) et profondeur (z) voulues, en mètres, dans le repère du modèle (son avant
+## regarde +Z) ; un axe à 0 ou moins suit les autres (même facteur). Le modèle est posé au sol, centré en « pos »
+## (local à « parent »), tourné de « angle ». Décor seul : l'appelant garde ses collisions. Rend null sans modèle
+## (l'appelant garde alors ses formes simples, le repli).
+func _modele_ajuste(nom: String, parent: Node3D, pos: Vector3, angle: float, taille: Vector3, reglages := {}) -> Node3D:
+	var m := Modeles.instancier(nom, 0, reglages.merged({"centrer": true}))
+	if m == null:
+		return null
+	m.scale = facteurs_ajustes(m.get_meta("taille") as Vector3, taille)
+	m.position = pos
+	m.rotation.y = angle
+	m.set_meta("habille", nom)
+	parent.add_child(m)
+	return m
+
+
+## Facteurs d'échelle par axe pour passer de la taille « t » à la taille « voulu » ; un axe voulu à 0 ou moins
+## prend la moyenne des autres facteurs (1 s'il n'y en a aucun).
+## é19 : le lit (1,1 × 2,1 m) ne doit pas entrer dans le mur des trophées (2,6 × 0,8 m, tourné vers −Z) :
+## s'il le chevauche, il recule vers la pièce (−Z), juste devant le mur.
+static func lit_hors_du_mur(lit: Vector3, mur: Vector3) -> Vector3:
+	var demi_x := 1.3 + 0.55 + 0.1
+	var demi_z := 0.4 + 1.05 + 0.1
+	if absf(lit.x - mur.x) < demi_x and absf(lit.z - mur.z) < demi_z:
+		lit.z = mur.z - demi_z
+	return lit
+
+
+static func facteurs_ajustes(t: Vector3, voulu: Vector3) -> Vector3:
+	var f := Vector3.ZERO
+	var somme := 0.0
+	var n := 0
+	for i in 3:
+		if voulu[i] > 0.0 and t[i] > 0.0001:
+			f[i] = voulu[i] / t[i]
+			somme += f[i]
+			n += 1
+	var moyen := somme / n if n > 0 else 1.0
+	for i in 3:
+		if f[i] <= 0.0:
+			f[i] = moyen
+	return f
+
+
+## Cache les formes simples d'un nœud (MeshInstance3D, lui et ses enfants) quand un modèle les habille ;
+## les collisions et les lumières restent.
+static func cacher_formes(n: Node) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).visible = false
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+
+
 func _ajouter_bande(centre: Vector3, taille: Vector2, couleur: Color) -> void:
 	# Bande de sol colorée (chemin, route), sans collision.
 	var bande := MeshInstance3D.new()
@@ -385,10 +440,12 @@ func _objet_a_lire(type: String, pos: Vector3, tourne := 0.0) -> Node3D:
 			for k in 4:
 				_piece(corps, BoxMesh, Vector3(0.5 - (k % 2) * 0.18, 0.06, 0.02), Vector3(0.0, 0.6 + k * 0.22, 0.16), runes)
 		"table":
-			_piece(corps, BoxMesh, Vector3(1.6, 0.08, 0.9), Vector3(0.0, 0.78, 0.0), bois)
-			for x in [-0.7, 0.7]:
-				for z in [-0.36, 0.36]:
-					_piece(corps, BoxMesh, Vector3(0.08, 0.76, 0.08), Vector3(x, 0.38, z), bois_sombre)
+			# é19 : la table Meshy à la place des planches (repli sans modèle).
+			if _modele_ajuste("table", corps, Vector3.ZERO, 0.0, Vector3(1.6, 0.8, 0.9)) == null:
+				_piece(corps, BoxMesh, Vector3(1.6, 0.08, 0.9), Vector3(0.0, 0.78, 0.0), bois)
+				for x in [-0.7, 0.7]:
+					for z in [-0.36, 0.36]:
+						_piece(corps, BoxMesh, Vector3(0.08, 0.76, 0.08), Vector3(x, 0.38, z), bois_sombre)
 			var lettre := _piece(corps, BoxMesh, Vector3(0.32, 0.01, 0.24), Vector3(-0.2, 0.83, 0.05), papier)
 			lettre.rotation.y = 0.3
 			_piece(corps, CylinderMesh, Vector3(0.04, 0.03, 0.04), Vector3(-0.12, 0.845, 0.08), _materiau(Color(0.62, 0.12, 0.14), false))
@@ -401,8 +458,10 @@ func _objet_a_lire(type: String, pos: Vector3, tourne := 0.0) -> Node3D:
 			_piece(corps, SphereMesh, Vector3(0.04, 0.07, 0.04), Vector3(0.5, 1.04, -0.2), flamme)
 			rayon_col = 0.8
 		"panneau":
-			_piece(corps, CylinderMesh, Vector3(0.08, 1.8, 0.08), Vector3(0.0, 0.9, 0.0), bois_sombre)
-			_piece(corps, BoxMesh, Vector3(1.0, 0.35, 0.06), Vector3(0.2, 1.5, 0.0), bois)
+			# é19 : le poteau indicateur Meshy (flèches dans son plan XY, comme l'ancienne planche).
+			if _modele_ajuste("panneau", corps, Vector3.ZERO, 0.0, Vector3(0.0, 2.0, 0.0)) == null:
+				_piece(corps, CylinderMesh, Vector3(0.08, 1.8, 0.08), Vector3(0.0, 0.9, 0.0), bois_sombre)
+				_piece(corps, BoxMesh, Vector3(1.0, 0.35, 0.06), Vector3(0.2, 1.5, 0.0), bois)
 			rayon_col = 0.2
 		"pupitre":
 			_piece(corps, CylinderMesh, Vector3(0.1, 1.0, 0.1), Vector3(0.0, 0.5, 0.0), bois_sombre)

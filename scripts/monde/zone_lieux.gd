@@ -303,8 +303,13 @@ func _cristal_palier(pos: Vector3) -> void:
 	l.omni_range = 6.0
 	l.position.y = 1.6
 	corps.add_child(l)
-	var tw := create_tween().set_loops()
-	tw.tween_property(cristal, "rotation:y", TAU, 6.0).from(0.0)
+	# é19 : le cristal sur socle Meshy habille le cylindre et le prisme (même emprise, mêmes collisions).
+	if _modele_ajuste("cristal_socle", corps, Vector3.ZERO, 0.0, Vector3(1.6, 2.6, 1.6)):
+		socle.visible = false
+		cristal.visible = false
+	else:
+		var tw := create_tween().set_loops()
+		tw.tween_property(cristal, "rotation:y", TAU, 6.0).from(0.0)
 	carte.append({"type": "passage", "pos": pos, "texte": "Palier", "ouvert": true})
 	_ajouter_lieu("Cristal de palier", PackedStringArray(), pos, "E : voyager", func(): await _voyager(id_etage), 2.6)
 	# Après le reste de la zone (feu de camp compris) : la scène à écouter se pose à l'écart (SUIVI P-82).

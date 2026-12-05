@@ -94,6 +94,7 @@ Héros : de 1,65 m (Kael, Sena) à 1,85 m (Aren). Soldats impériaux : 1,78 m. L
 | Petites constructions | 1,5 à 4 m | puits 2,4, étal 2,6, tente 2,3, kiosque 3,2 |
 | Galeries de mine | 3 à 5 m | mur de galerie, pilier et étai 4 |
 | Bâtiments | 4 à 10 m ; porte de 2 m, étage de 2,5 à 3 m | maison-souche 6, auberge 6,5, clocher 9 |
+| Architecture de racine | 3 à 12 m | porte de la Montée 4,4, escalier 4,4, racine creuse 6,5, pilier de palier 3,7 à 11,7 |
 | Repère d'étage | ce qui se voit de partout, 20 m et plus | racine maîtresse |
 
 ### 5b. Les textures
