@@ -281,7 +281,17 @@ func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := f
 		var corps := StaticBody3D.new()
 		corps.add_child(modele)
 		noeud = corps
-		if solide:
+		if solide and bool(Modeles.entree(nom).get("tronc", false)):
+			# P-242 : un arbre solide arrête au tronc, comme ceux de la lisière (_ajouter_arbre), et non sur toute sa
+			# couronne : la boîte d'un grand chêne Meshy couvrait le haut de la colline et la Pierre des cerfs.
+			var col_t := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = maxf(0.04 * t.y, 0.25)
+			cyl.height = 2.0
+			col_t.shape = cyl
+			col_t.position.y = 1.0
+			corps.add_child(col_t)
+		elif solide:
 			var col := CollisionShape3D.new()
 			var boite := BoxShape3D.new()
 			boite.size = Vector3(t.x * 0.9, maxf(t.y, 1.5), t.z * 0.9)

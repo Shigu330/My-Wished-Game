@@ -198,7 +198,11 @@ func _verifier_lieu(z: Node3D) -> void:
 		for n in z.find_children("*", "Node3D", true, false):
 			# Les objets posés : un modèle nommé, ou un corps solide qui en porte un (arbre, roche…). Le sol, le relief
 			# et le bord de l'eau (qui retient le héros) ne sont pas des objets posés.
-			var porte_modele: bool = n.has_meta("modele") or n.get_children().any(func(c): return c.has_meta("modele"))
+			# P-242 : un « habit » Meshy (é19, Zone._modele_ajuste, meta « habille ») prend la place et la taille d'une
+			# forme simple déjà vérifiée ici : le nénuphar habille la fleur, les pierres plates le gué. Il n'est pas un
+			# objet posé de plus et ne compte pas.
+			var porte_modele: bool = (n.has_meta("modele") and not n.has_meta("habille")) or n.get_children().any(
+				func(c): return c.has_meta("modele") and not c.has_meta("habille"))
 			if not porte_modele:
 				continue
 			var p: Vector3 = z.global_transform.affine_inverse() * n.global_position
