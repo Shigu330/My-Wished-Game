@@ -12,6 +12,9 @@ var echecs: PackedStringArray = []
 var sautes := 0
 var M
 var Meshy
+## P-245 : rôles écartés des héros de jonathan parce que leur clip dérive (Meshy.DERIVE, mort à 0,59-0,73 de la taille
+## pour un seuil de 0,6) et qu'aucun autre clip de mort n'est dans leur fichier : l'animation commune joue à la place.
+const ECARTES_P245 := {"aren": [], "kael": ["Death"], "lys": ["Death"], "sena": ["Death"]}
 
 
 func verifier(nom: String, condition: bool, detail := "") -> void:
@@ -286,11 +289,11 @@ func _derouler() -> void:
 		verifier("Accessoires Meshy : Meshy désactivé, l'ancien objet revient", Meshy.accessoire({"objet": k0}).objet == k0)
 		Meshy.desactive = false
 	# Lot 5b (03/12) : textures Meshy compressées en mémoire vidéo (tests/outils/textures_meshy.gd). L'outil reconnaît la
-	# carte de relief à son nom (suffixe « _2 », gardé même quand Blender réordonne les images) : on le vérifie sur
-	# chaque .glb, puis que chaque image extraite est réglée en compression « VRAM ».
+	# carte de relief à son nom (suffixe « _2 », gardé même quand Blender réordonne les images ; « _normal » pour les fichiers
+	# animés sur le site Meshy, P-245) : on le vérifie sur chaque .glb, puis que chaque image extraite est réglée en compression « VRAM ».
 	var glbs := _fichiers_meshy("res://assets/meshy", ".glb")
 	if glbs.is_empty():
-		sauter("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2  (fichiers Meshy absents)")
+		sauter("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2 ou _normal  (fichiers Meshy absents)")
 		sauter("Textures Meshy : chaque image extraite est compressée en mémoire vidéo  (fichiers Meshy absents)")
 	else:
 		var mal_nommees: Array = []
@@ -306,9 +309,9 @@ func _derouler() -> void:
 						continue
 					var src := int(tex[int(cartes[sorte].index)].get("source", -1))
 					var nom := str(ims[src].get("name", src)) if src >= 0 and src < ims.size() and ims[src].get("name") != null else str(src)
-					if (sorte == "relief") != nom.ends_with("2"):
+					if (sorte == "relief") != (nom.ends_with("2") or nom.ends_with("_normal")):
 						mal_nommees.append("%s (%s : %s)" % [g.get_file(), sorte, nom])
-		verifier("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2 (%d modèles)" % glbs.size(), mal_nommees.is_empty(), str(mal_nommees.slice(0, 5)))
+		verifier("Textures Meshy : la carte de relief de chaque modèle porte le suffixe _2 ou _normal (%d modèles)" % glbs.size(), mal_nommees.is_empty(), str(mal_nommees.slice(0, 5)))
 		var non_compressees: Array = []
 		var imports := _fichiers_meshy("res://assets/meshy", ".png.import") + _fichiers_meshy("res://assets/meshy", ".jpg.import")
 		for f in imports:
@@ -444,8 +447,17 @@ func _squelettes_1(D, Mo, Pers) -> void:
 		Pers._cache[chemin_k] = faux_k
 		var k: Node3D = Pers.creer("kael")
 		Pers._cache.erase(chemin_k)
+		# P-245 : la ligne « repli » de Kael est maintenant son ancien squelette Meshy (avec ses clips) : on vérifie que le
+		# modèle vient du fichier de la ligne « repli » (avant : un modèle fixe, donc « sans clips propres »).
+		var repli_k := str(D.entree("meshy", "apparences", "kael").get("repli", {}).get("fichier", ""))
+		var du_repli_k := false
+		if k:
+			for mi in k.find_children("*", "MeshInstance3D", true, false):
+				var m_k: Mesh = (mi as MeshInstance3D).mesh
+				if m_k and repli_k != "" and m_k.resource_path.contains(repli_k.get_file()):
+					du_repli_k = true
 		verifier("Squelettes : héros au squelette faux : modèle d'avant gardé (ligne « repli »)",
-			k != null and not k.has_meta("clips_propres") and Pers.meshy_importe(k))
+			k != null and du_repli_k and Pers.meshy_importe(k), "repli %s, modèle du repli %s" % [repli_k.get_file(), str(du_repli_k)])
 		if k:
 			k.free()
 	var bon := "aren"
@@ -554,7 +566,7 @@ func _squelettes_2(D, Mo, Pers) -> void:
 	var e_k: Dictionary = D.entree("meshy", "apparences", "kael")
 	if not ResourceLoader.exists(str(e_l.get("fichier", ""))) or not ResourceLoader.exists(str(e_k.get("fichier", ""))):
 		sauter("Squelettes 2 : Lys joue ses clips propres, à sa hauteur, l'épée dans la main droite")
-		sauter("Squelettes 2 : Kael (kael_v4) joue ses clips propres, à sa hauteur, l'épée en main, droit au repos")
+		sauter("Squelettes 2 : Kael joue ses clips propres, à sa hauteur, l'épée en main, droit au repos (tête pas penchée en avant)")
 		sauter("Squelettes 2 : un clip de repos qui plie le buste ou la tête est refusé (modèle d'avant gardé)")
 	else:
 		var p: Node3D = Pers.creer("lys")
@@ -565,7 +577,7 @@ func _squelettes_2(D, Mo, Pers) -> void:
 		var main := p.find_child("Attache_RightHand", true, false)
 		var haut := _hauteur_en_jeu(p)
 		verifier("Squelettes 2 : Lys joue ses clips propres, à sa hauteur, l'épée dans la main droite",
-			["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_j) and absf(haut - float(e_l.hauteur)) < 0.2 and main != null and main.get_child_count() > 0,
+			["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_j or r in ECARTES_P245.lys) and absf(haut - float(e_l.hauteur)) < 0.2 and main != null and main.get_child_count() > 0,
 			"rôles %s, %.2f m, main %s" % [str(roles_j), haut, str(main)])
 		p.free()
 		var clip_k := str(e_k.roles.Idle)
@@ -585,11 +597,20 @@ func _squelettes_2(D, Mo, Pers) -> void:
 			lk.play("Idle")
 			for _i in 20:
 				await process_frame
-			mes = load("res://tests/outil_posture.gd").mesurer(k2.find_children("*", "Skeleton3D", true, false)[0])
-		verifier("Squelettes 2 : Kael (kael_v4) joue ses clips propres, à sa hauteur, l'épée en main, droit au repos",
-			d_k == "" and ["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_k)
+			var sq_k: Skeleton3D = k2.find_children("*", "Skeleton3D", true, false)[0]
+			mes = load("res://tests/outil_posture.gd").mesurer(sq_k)
+			# P-245 : le défaut de P-147 était la tête basse, penchée en avant (29°). Le repos de kael_0512 tourne la tête sur
+			# le côté (9 à 28° de la verticale au fil du clip, regard naturel) : on juge l'inclinaison vers l'avant (< 18°),
+			# et l'angle total ne passe pas 35° (un cou cassé reste refusé, comme par Personnages.defaut_squelette).
+			var cou_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Neck"))
+			var tete_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Head"))
+			var v_k := tete_k.origin - cou_k.origin
+			var avant_k := k2.global_transform.basis.z.normalized()
+			mes["tete_avant"] = snappedf(rad_to_deg(atan2(v_k.dot(avant_k), v_k.dot(Vector3.UP))), 0.1)
+		verifier("Squelettes 2 : Kael joue ses clips propres, à sa hauteur, l'épée en main, droit au repos (tête pas penchée en avant)",
+			d_k == "" and ["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_k or r in ECARTES_P245.kael)
 				and absf(haut_k - float(e_k.hauteur)) < 0.2 and main_k != null and main_k.get_child_count() > 0
-				and float(mes.get("buste", 99.0)) < 8.0 and float(mes.get("tete", 99.0)) < 18.0,
+				and float(mes.get("buste", 99.0)) < 8.0 and float(mes.get("tete_avant", 99.0)) < 18.0 and float(mes.get("tete", 99.0)) < 35.0,
 			"« %s », rôles %s, %.2f m, main %s, posture %s" % [d_k, str(roles_k), haut_k, str(main_k), str(mes)])
 		if k2:
 			k2.free()
@@ -647,6 +668,58 @@ func _squelettes_2(D, Mo, Pers) -> void:
 			if n:
 				n.free()
 		verifier("Squelettes 2 : les 6 habitants jouent leur repos par leur squelette (pas de repli)", hf.is_empty(), str(hf))
+	# P-245 (05/12) : les 4 héros refaits par jonathan (fichiers « *_0512.glb », squelette Mixamo, 20 clips chacun) :
+	# chaque héros charge son nouveau fichier (pas sa ligne « repli ») et joue ses 6 rôles par ses clips propres.
+	var heros_0512 := ["aren", "kael", "lys", "sena"]
+	var nom_p245 := "P-245 : les 4 héros chargent leur nouveau fichier et jouent leurs 6 rôles (clip propre, ou animation commune pour une mort qui dérive)"
+	if not heros_0512.all(func(h): return ResourceLoader.exists(str(D.entree("meshy", "apparences", h).get("fichier", "")))):
+		sauter(nom_p245)
+	else:
+		var fautes_h: Array = []
+		for h in heros_0512:
+			var e_h: Dictionary = D.entree("meshy", "apparences", h)
+			var p_h: Node3D = Pers.creer(h)
+			if p_h == null:
+				fautes_h.append("%s : rien" % h)
+				continue
+			var du_fichier := false
+			for mi in p_h.find_children("*", "MeshInstance3D", true, false):
+				var m_h: Mesh = (mi as MeshInstance3D).mesh
+				if m_h and m_h.resource_path.contains(str(e_h.fichier).get_file()):
+					du_fichier = true
+			var roles_h: Array = (p_h.get_meta("clips_propres", {}) as Dictionary).values()
+			var manque: Array = ["Idle", "Walk", "Run", "Attack", "Hit", "Death"].filter(func(r): return not r in roles_h)
+			# Un rôle écarté (clip qui dérive) garde l'animation commune : seuls ceux de ECARTES_P245 le sont, jamais un autre.
+			var lect_h: AnimationPlayer = Pers.animations_de(p_h)
+			var communs_ok: bool = lect_h != null and manque.all(func(r): return Meshy.ROLES_COMMUNS[r].any(func(c): return lect_h.has_animation(c)))
+			var ecartes_h: Array = p_h.get_meta("clips_ecartes", [])
+			if not str(e_h.fichier).ends_with("_0512.glb") or not du_fichier or manque != ECARTES_P245[h] or ecartes_h != ECARTES_P245[h] or not communs_ok:
+				fautes_h.append("%s : fichier %s, du fichier %s, rôles manquants %s, écartés %s" % [h, str(e_h.fichier).get_file(),
+					str(du_fichier), str(manque), str(p_h.get_meta("clips_ecartes", []))])
+			p_h.free()
+		verifier(nom_p245, fautes_h.is_empty(), str(fautes_h))
+	# P-245 : si le nouveau fichier manque sur la machine (export incomplet), la ligne « repli » (le modèle d'avant) revient.
+	var e_a: Dictionary = D.entree("meshy", "apparences", "aren")
+	var nom_repli := "P-245 : fichier absent : la ligne « repli » (modèle d'avant) est reprise"
+	if not ResourceLoader.exists(str(e_a.get("repli", {}).get("fichier", ""))):
+		sauter(nom_repli)
+	else:
+		var essai: Dictionary = e_a.duplicate(true)
+		essai["fichier"] = "res://assets/meshy/heros/absent_p245.glb"
+		D.ajouter("meshy", "apparences", "essai_p245", essai)
+		var vu: Dictionary = Meshy.entree("apparences", "essai_p245")
+		var p_r: Node3D = Pers.creer("essai_p245")
+		var du_repli := false
+		if p_r:
+			for mi in p_r.find_children("*", "MeshInstance3D", true, false):
+				var m_r: Mesh = (mi as MeshInstance3D).mesh
+				if m_r and m_r.resource_path.contains(str(e_a.repli.fichier).get_file()):
+					du_repli = true
+		verifier(nom_repli, str(vu.get("fichier", "")) == str(e_a.repli.fichier) and du_repli,
+			"entrée %s, modèle du repli %s" % [str(vu.get("fichier", "")), str(du_repli)])
+		if p_r:
+			p_r.free()
+		D.table("meshy", "apparences").erase("essai_p245")
 
 func _paliers_detail(D, Mo) -> void:
 	var pal: Array = Meshy.paliers({"paliers": {"3000": "res://absent_3k.glb", "10000": str(D.entree("meshy", "modeles", "maison").get("paliers", {}).get("10000", ""))}})

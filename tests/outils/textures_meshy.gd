@@ -49,13 +49,14 @@ func _parcourir(dossier: String, tailles: Dictionary) -> void:
 			_regler(dossier.path_join(f), taille)
 
 
-## Une image extraite d'un .glb Meshy : <modèle>_<n>.<ext> ; n = 2 est la carte de relief (normalTexture).
+## Une image extraite d'un .glb Meshy : <modèle>_<n>.<ext> ; n = 2 est la carte de relief (normalTexture). Les fichiers
+## animés sur le site Meshy (héros de jonathan, P-245) nomment leurs images « texture_0 », « …_normal » : le relief finit par « _normal ».
 func _regler(chemin: String, taille: int) -> void:
 	var c := ConfigFile.new()
 	if c.load(chemin) != OK or str(c.get_value("remap", "importer", "")) != "texture":
 		return
 	var base := chemin.get_file().trim_suffix(".import").get_basename()
-	var relief := base.ends_with("_2")
+	var relief := base.ends_with("_2") or base.ends_with("_normal")
 	var voulu := {"compress/mode": 2, "compress/normal_map": 1 if relief else 0, "process/size_limit": taille,
 		"mipmaps/generate": true}
 	if verifier:
