@@ -220,3 +220,14 @@ def test_le_champ_cache_d_un_moteur_reste_dans_son_cadre():
     assert re.search(r"\.moteur input\{[^}]*top:0;left:0", page), "le champ caché reste dans le cadre"
     assert "html{overflow:hidden}" in page, "la fenêtre elle-même ne défile jamais"
     assert "Moteur de l'étape" in page and "plan_modifie: planModifie" in page
+
+
+def test_le_nom_du_moteur_de_l_etape_n_est_plus_coupe_et_l_affinage_est_propose():
+    """Vu sur le PC le 04/12 : dans « Moteur de l'étape », le nom du moteur était coupé (« (recom… ») par une largeur
+    maximale de 250 px. La liste prend sa propre ligne et toute la largeur. Chaque essai d'image propose aussi
+    « Affiner en qualité max » (décision du 04/12), par sa route du catalogue."""
+    with open(os.path.join(ATELIER, "statique", "studio.html"), encoding="utf-8") as f:
+        page = f.read()
+    assert "max-width:250px" not in page
+    assert re.search(r"#suite \.moteur-etape\{[^}]*flex-basis:100%", page), "la liste du moteur a sa propre ligne"
+    assert "Affiner en qualité max" in page and "'/api/tout_en_un/affiner'" in page

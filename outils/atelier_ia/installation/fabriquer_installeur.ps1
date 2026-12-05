@@ -22,8 +22,17 @@ if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory -Force "$tmp\contenu\atelier", "$tmp\paquet" | Out-Null
 
 # Le code, sans caches, sans journaux, sans tests, sans le journal d'une installation précédente.
-robocopy $ATELIER "$tmp\contenu\atelier" /E /XD __pycache__ tests .pytest_cache /XF *.pyc *.log *.err atelier_log.txt journal_installation.txt *_ancien.py | Out-Null
+# config.json n'est pas copié : celui d'un Atelier installé porte les chemins et les réglages du PC (vu le 04/12).
+robocopy $ATELIER "$tmp\contenu\atelier" /E /XD __pycache__ tests .pytest_cache /XF *.pyc *.log *.err atelier_log.txt journal_installation.txt *_ancien.py config.json | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "La copie du code a échoué (robocopy $LASTEXITCODE)." }
+# À sa place, celui du dépôt (réglages par défaut), lu par git. Passé par cmd : il écrit les octets tels quels.
+$configDefaut = "$tmp\contenu\atelier\config.json"
+$git = Get-Command git -ErrorAction SilentlyContinue
+if ($git) { cmd /c "git -C `"$ATELIER`" show HEAD:./config.json > `"$configDefaut`" 2>nul" }
+if (-not $git -or $LASTEXITCODE -ne 0 -or -not (Test-Path $configDefaut) -or (Get-Item $configDefaut).Length -eq 0) {
+    Copy-Item (Join-Path $ATELIER 'config.json') $configDefaut -Force
+    Write-Host "  config.json pris tel quel (pas de dépôt git ici) : fabrique l'installeur depuis un code propre, jamais depuis l'Atelier installé." -ForegroundColor Yellow
+}
 Copy-Item (Join-Path $PSScriptRoot 'INSTALLER.cmd') "$tmp\contenu\INSTALLER.cmd"
 
 # Contrôle : aucun secret ni poids de modèle ne doit partir.
@@ -106,7 +115,8 @@ SourceFiles0=$tmp\paquet\
 "@
         $fichierSed = Join-Path $tmp 'installeur.sed'
         [IO.File]::WriteAllText($fichierSed, $sed, [Text.Encoding]::Default)
-        Start-Process $iexpress -ArgumentList '/N', '/Q', "`"$fichierSed`"" -Wait
+        # Le chemin seul : des guillemets en plus font échouer IExpress (code 1, vu sur le PC le 04/12).
+        Start-Process $iexpress -ArgumentList '/N', '/Q', "$fichierSed" -Wait
         if (Test-Path $exe) { Ranger $exe 'AtelierIA_Installeur.exe' }
         else { Write-Host "  IExpress n'a pas produit l'exe : l'archive .zip reste utilisable." -ForegroundColor Yellow }
     }

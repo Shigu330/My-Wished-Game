@@ -69,10 +69,10 @@ details>div{padding:2px 12px 12px}details label{margin-top:7px}
 #suite .quoi{flex:1;min-width:220px}#suite .quoi b{display:block;font-size:15px}#suite .quoi span{color:var(--doux);font-size:12.5px}
 #suite .boutons{display:flex;gap:6px;flex-wrap:wrap}#suite .principal{width:auto;padding:8px 16px;font-size:14px}
 #suite.finie{border-color:var(--v)}
-#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;max-width:250px;padding:3px 6px;font-size:12.5px}#suite .taille i{font-style:normal}
+#suite .taille{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--doux);font-size:12.5px}#suite .taille select{width:auto;max-width:100%;padding:3px 6px;font-size:12.5px}#suite .moteur-etape{flex-basis:100%}#suite .moteur-etape select{flex:1 1 auto;min-width:0}#suite .taille i{font-style:normal}
 #essais{flex:none;margin:0 18px 12px;background:var(--carte);border:1px solid var(--trait);border-radius:var(--rayon);padding:10px 14px}
 #essais h3{margin:0 0 2px;font-size:14px}#essais p{margin:0 0 8px;color:var(--doux);font-size:12.5px}
-#essais .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}#essais figure button{flex:none;align-self:stretch}
+#essais .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}#essais figure button{flex:none;align-self:stretch}#essais figure button.second{background:transparent;font-size:12px;padding:4px 8px}
 #essais figure{margin:0;width:176px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
 #essais img{width:176px;height:176px;object-fit:contain;background:#fff;border-radius:8px;border:2px solid var(--trait);cursor:zoom-in}
 #essais figure.gardee img{border-color:var(--or)}
@@ -530,12 +530,20 @@ function dessinerEssais(sujet, d) {
   z.hidden = !(es.length > 1 || es.some(x => x.ok === false));
   if (z.hidden) return;
   const occupe = E.file.some(t => ['en cours', 'en attente'].includes(t.etat) && t.params?.reprendre === sujet);
-  z.innerHTML = `<h3>Les essais d'image</h3><p>Le contrôle automatique a jugé chaque essai. Si une image refusée te paraît bonne, clique sur « Utiliser cette image » : elle devient l'image du sujet et tu peux continuer.</p>
+  z.innerHTML = `<h3>Les essais d'image</h3><p>Le contrôle automatique a jugé chaque essai. Si une image refusée te paraît bonne, clique sur « Utiliser cette image » : elle devient l'image du sujet et tu peux continuer. « Affiner en qualité max » refait une image avec le moteur lent (plus de détails, environ 5 minutes) : elle s'ajoute aux essais, tu la gardes si elle te plaît.</p>
     <div class="rang">${es.map(x => `<figure class="${x.gardee ? 'gardee' : ''}"><img src="${echap(x.image)}" alt="Essai ${x.essai}" loading="lazy" data-n="${x.essai}">
-      <figcaption><b>Essai ${x.essai}${x.gardee ? ' · image du sujet' : ''}</b>${x.en_cours ? '<span>pas encore jugé</span>' : x.ok ? `<span class="bon">accepté par le contrôle${x.note != null ? ' (' + x.note + '/10)' : ''}</span>` : `<span class="refus">refusé${x.note != null ? ' (' + x.note + '/10)' : ''}</span><span>${echap(x.raison)}</span>`}</figcaption>
-      ${x.gardee || x.en_cours || occupe ? '' : `<button data-n="${x.essai}">Utiliser cette image</button>`}</figure>`).join('')}</div>`;
+      <figcaption><b>Essai ${x.essai}${x.gardee ? ' · image du sujet' : ''}</b>${x.affine ? `<span>qualité max${x.affine_depuis ? ', d\'après l\'essai ' + x.affine_depuis : ''}</span>` : ''}${x.en_cours ? '<span>pas encore jugé</span>' : x.ok ? `<span class="bon">accepté par le contrôle${x.note != null ? ' (' + x.note + '/10)' : ''}</span>` : `<span class="refus">refusé${x.note != null ? ' (' + x.note + '/10)' : ''}</span><span>${echap(x.raison)}</span>`}</figcaption>
+      ${x.gardee || x.en_cours || occupe ? '' : `<button data-n="${x.essai}" data-a="utiliser">Utiliser cette image</button>`}
+      ${x.en_cours || x.affine || occupe ? '' : `<button data-n="${x.essai}" data-a="affiner" class="second">Affiner en qualité max</button>`}</figure>`).join('')}</div>`;
   z.querySelectorAll('img').forEach(i => i.onclick = () => window.open(i.src, '_blank'));
-  z.querySelectorAll('button').forEach(b => b.onclick = async () => {
+  // « Affiner en qualité max » (décision du 04/12) : l'essai est refait avec le moteur lent, dans la file.
+  z.querySelectorAll('button[data-a=affiner]').forEach(b => b.onclick = async () => {
+    try { await api('POST', '/api/tout_en_un/affiner', {projet: E.projet, sujet, essai: Number(b.dataset.n)});
+      dire(`L'essai ${b.dataset.n} est refait en qualité max. Il apparaîtra ici comme un nouvel essai, dans 5 minutes environ.`, 'ok');
+      try { const r = await api('GET', `/api/suivi?depuis=-1&limite=30&vue=${encodeURIComponent(E.projet)}`); E.file = r.file; dessinerFile(); } catch {}
+      dessinerSuite(sujet);
+    } catch (x) { dire(x.message, 'erreur'); } });
+  z.querySelectorAll('button[data-a=utiliser]').forEach(b => b.onclick = async () => {
     try { await api('POST', '/api/tout_en_un/image', {projet: E.projet, sujet, essai: Number(b.dataset.n)});
       dire(`L'essai ${b.dataset.n} est maintenant l'image du sujet. Clique sur « Continuer » pour faire la suite.`, 'ok');
       await chargerGalerie(); if (E.galerie.some(x => x.cle === '3d:' + sujet)) choisirElement('3d:' + sujet); else dessinerSuite(sujet);

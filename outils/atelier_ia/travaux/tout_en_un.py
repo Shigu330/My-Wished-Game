@@ -139,7 +139,11 @@ def categorie_prompt(c):
     if c.get("nature") == "humain":
         return "humain"
     if c.get("nature") in ("objet",):
-        return "objet"
+        # « Objet ou décor » : une stèle, un soufflet de forge ou un mur est un élément de décor (« stylized JRPG 3D
+        # game prop »), pas un petit objet d'inventaire ; la description le dit (voir MOTS_CATEGORIE).
+        # Un grand objet aussi (un « grand » coffre de la forge n'est pas un objet d'inventaire).
+        return "decor" if (deviner_categorie(c.get("description")) == "decor"
+                           or c.get("taille") in ("grand", "gigantesque")) else "objet"
     if c.get("mouvement") == "immobile" or (c.get("nature") == "plante" and not c.get("mouvement")):
         return "decor"
     if c.get("mouvement") in ("volant", "nageur", "rampant"):
@@ -168,11 +172,11 @@ MOTS_CATEGORIE = (
                 r"rues?|vallees?|landscapes?|sceneries|scenery|towns?|caves?"),
     ("decor", r"auberges?|maisons?|tours?|murs?|ponts?|portes?|portails?|batiments?|temples?|ruines?|forges?|moulins?|"
               r"puits|fontaines?|statues?|steles?|arbres?|rochers?|cabanes?|tentes?|escaliers?|colonnes?|piliers?|"
-              r"palissades?|autels?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
+              r"palissades?|autels?|soufflets?|huttes?|granges?|chateaux?|echoppes?|etals?|feux? de camp|barrieres?|clotures?|"
               r"houses?|inns?|towers?|walls?|bridges?|gates?|buildings?|trees?|rocks?|pillars?"),
     ("objet", r"epees?|armes?|boucliers?|coffres?|potions?|cles?|clefs?|lanternes?|tonneaux?|caisses?|livres?|anneaux?|"
               r"casques?|haches?|arcs?|batons?|sacs?|gemmes?|cristaux|cristal|outils?|marteaux?|enclumes?|"
-              r"soufflets?|torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
+              r"torches?|bougies?|meubles?|tables?|chaises?|lits?|dagues?|lances?|armures?|bottes?|amulettes?|"
               r"swords?|shields?|chests?|barrels?|crates?|keys?|lanterns?|books?|rings?|helmets?|axes?"),
     ("humain", r"hommes?|femmes?|guerriers?|guerrieres?|mages?|gardes?|soldats?|marchands?|marchandes?|heros|heroines?|"
                r"filles?|garcons?|villageois|villageoises?|forgerons?|chevaliers?|pretres?|pretresses?|archers?|"
@@ -252,11 +256,32 @@ NEGATIF_PAS_ACCROUPI = ("sitting pose", "crouching", "tucked legs")
 NEGATIF_AMPHIBIEN = ("jumping", "leaping", "mid-air", "legs hidden under the belly", "flattened on the ground")
 
 
-def negatif_de(p, c, cle="negatif_3d"):
-    """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif."""
+# Ce que le négatif commun interdit pour les corps (pose repliée, membres, armes et socles des personnages) : un objet
+# ou un décor ne le reçoit pas. « pedestal, base, stand » refusait le socle d'une stèle, « weapon, sword, shield »
+# l'objet lui-même quand c'en est un.
+NEGATIF_CORPS = ("extra limbs", "extra legs", "extra fingers", "missing limbs", "deformed anatomy",
+                 "fur color bleeding into the eyes", "merged eyes", "two tails", "duplicated body parts",
+                 "second character", "child", "oversized head", "fused fingers", "weapon", "sword", "shield", "cape",
+                 "cloak", "pedestal", "base", "stand", "turned head", "twisted body", "coiled body", "curled up body",
+                 "spiral body", "sitting pose", "crouching", "folded wings", "tucked legs", "crossed limbs",
+                 "limbs touching the body", "curled tail", "overlapping body parts", "cropped body")
+OBJETS = ("objet", "decor")
+
+
+def genre_du_sujet(c, categorie=None):
+    """« objet » (objet ou décor : ni pose ni anatomie), « amphibien », ou "" (les autres corps)."""
+    cat = categorie or categorie_prompt(c or {})
+    return "objet" if cat in OBJETS else ("amphibien" if cat == "amphibien" else "")
+
+
+def negatif_de(p, c, cle="negatif_3d", categorie=None):
+    """Le prompt négatif d'un sujet : celui du projet, plus ce que sa description disait en négatif. `categorie` :
+    celle du prompt, quand elle n'est pas celle des critères (image ou modèle 3D seul)."""
     from noyau.config import C
     negatif = projets.prompts(p).get(cle, "")
-    if c and categorie_prompt(c) == "amphibien":
+    if genre_du_sujet(c, categorie) == "objet":
+        negatif = ", ".join(m for m in (x.strip() for x in negatif.split(",")) if m and m not in NEGATIF_CORPS)
+    elif genre_du_sujet(c, categorie) == "amphibien":
         # Grenouille, rainette, crapaud (jonathan, 04/12) : la pose demandée est légèrement accroupie, donc le
         # négatif commun ne doit plus l'interdire ; c'est le saut qu'on écarte.
         mots = [m.strip() for m in negatif.split(",")]
@@ -636,7 +661,10 @@ def essais_image(d, brique):
                         "raison": "" if e.get("ok") else (" ; ".join(graves or e.get("defauts") or [])
                                                           or (f"note {e.get('note')}/10" if e.get("note") is not None
                                                               else "refusé par le contrôle")),
-                        "gardee": brique.get("garde") == n} if e else {"en_cours": True, "gardee": False})})
+                        "gardee": brique.get("garde") == n,
+                        # « Affiner en qualité max » : proposé sur un essai jugé, pas sur un essai déjà affiné.
+                        "affine": e.get("modele") == AFFINAGE_IMAGE, "affine_depuis": e.get("affine_depuis")}
+                     if e else {"en_cours": True, "gardee": False})})
     return out
 
 
@@ -676,6 +704,72 @@ def choisir_image(p, ident, essai, auteur="jonathan"):
     modifier_json(fichier, {}, maj)
     shutil.copy(source, os.path.join(d, "reference.png"))
     return etat_etapes(p, ident)
+
+
+def essai_a_affiner(p, ident, essai):
+    """(dossier du sujet, fiche de l'essai) d'un essai d'image qu'on veut affiner ; refuse ce qui ne peut pas l'être
+    (sujet ou essai inconnu, essai pas encore jugé, essai déjà fait avec le moteur lent)."""
+    d = os.path.join(p["resultats"], "tout_en_un", str(ident))
+    res = lire_json(os.path.join(d, "resultat.json"), None)
+    if not isinstance(res, dict):
+        raise ValueError(f"sujet Tout-en-un introuvable dans le projet {p['id']} : {ident}")
+    try:
+        essai = int(essai)
+    except (TypeError, ValueError):
+        raise ValueError("il faut le numéro de l'essai (essai), tel que le donne GET /api/tout_en_un/etapes")
+    if not os.path.isfile(os.path.join(d, "essais_image", f"essai_{essai}.png")):
+        raise ValueError(f"l'essai d'image n° {essai} n'existe pas pour ce sujet")
+    b = (res.get("etapes") or {}).get("image")
+    fiche = next((x for x in (b.get("essais") or []) if isinstance(x, dict) and x.get("essai") == essai), None) \
+        if isinstance(b, dict) else None
+    if fiche is None:
+        raise ValueError(f"l'essai n° {essai} n'est pas encore jugé : attends la fin de l'étape en cours")
+    if fiche.get("modele") == AFFINAGE_IMAGE:
+        raise ValueError(f"l'essai n° {essai} est déjà fait avec le moteur le plus fin : rien à affiner")
+    return d, res, fiche
+
+
+def affiner_image(t, p, q):
+    """« Affiner en qualité max » (décision du 04/12) : refait un essai d'image avec le moteur lent (AFFINAGE_IMAGE,
+    30 étapes), même prompt et même graine. Le résultat est un essai de plus, jugé par le contrôle comme les autres
+    (critères inchangés) ; l'image du sujet ne change pas : jonathan le garde ou non (« Utiliser cette image »)."""
+    ident = q["reprendre"]
+    d, res, fiche = essai_a_affiner(p, ident, q["affiner"])
+    modele = registre.verifier("image", AFFINAGE_IMAGE)
+    plan = res.get("plan") or {}
+    n = int(fiche["essai"])
+    pr = (res.get("etapes", {}).get("prompt") or {}).get("prompt") or prompt_de(plan, p)
+    texte, neg = (fiche["prompt"], fiche.get("negatif", "")) if fiche.get("prompt") else \
+        texte_essai(plan, p, pr, n, fiche.get("consignes") or [], negatif_de(p, plan.get("criteres") or {}))
+    graine = int(fiche.get("graine") if fiche.get("graine") is not None else graine_essai(int(plan.get("graine", 7)), n))
+    fichier_res = os.path.join(d, "resultat.json")
+
+    def fabriquer():
+        dossier = os.path.join(d, "essais_image")
+        pris = [int(m.group(1)) for f in os.listdir(dossier) for m in [re.fullmatch(r"essai_(\d+)\.png", f)] if m]
+        nouveau = max(pris + [x.get("essai") or 0 for x in res["etapes"]["image"].get("essais") or []]) + 1
+        file.progresser(t, f"1/1 · Affiner l'essai {n} en qualité max", 0.1)
+        img = travail_image.generer(modele, texte, neg, 1024, 1024, graine)
+        sortie = os.path.join(dossier, f"essai_{nouveau}.png")
+        img.save(sortie)
+        file.progresser(t, f"1/1 · Affiner l'essai {n} : contrôle de l'image", 0.8)
+        juge = dict(boucle.juger_image(p, f"3d:{ident}#image", sortie, (plan.get("criteres") or {}).get("description", ""),
+                                       nouveau, t["id"], genre_du_sujet(plan.get("criteres"))),
+                    essai=nouveau, graine=graine, fichier=sortie, consignes=list(fiche.get("consignes") or []),
+                    prompt=texte, negatif=neg, modele=modele, affine_depuis=n)
+
+        def noter(r):
+            b = r.setdefault("etapes", {}).setdefault("image", {})
+            b["essais"] = [x for x in b.get("essais") or [] if x.get("essai") != nouveau] + [juge]
+            return r
+        modifier_json(fichier_res, {}, noter)
+        return juge
+    juge = file.etape(t, "affiner", fabriquer)
+    verdict = "accepté par le contrôle" if juge.get("ok") else "refusé par le contrôle"
+    return ({"dossier": d, "resultat": fichier_res, "page": f"/tout_en_un/{ident}?projet={p['id']}",
+             "cle": "3d:" + ident, "image": juge["fichier"], "essai": juge["essai"], "alertes": []},
+            f"essai {n} affiné en qualité max : essai {juge['essai']}, {verdict}. Clique sur « Utiliser cette image » "
+            "pour le garder.")
 
 
 # Le moteur de chaque étape qui en a un : étape -> (clé du plan, genre de moteur du registre). jonathan, 04/12 :
@@ -785,11 +879,35 @@ def remettre_version(d, r, e, n):
 # demande ou le plan rend la chaîne complète. Le sujet se complète ensuite brique par brique (squelette, finition…).
 PREMIER_JET = ("prompt", "image", "3d")
 
-# Réessais d'image après un refus (voir fabriquer) : modèle lent, angle changé, prompt négatif contre les défauts vus.
-REESSAI_IMAGE = "qwen_normal"
+# Réessais d'image après un refus (voir fabriquer) : le moteur de l'étape (Lightning par défaut, environ 3 minutes),
+# l'angle changé, le prompt reformulé et un négatif contre les défauts vus. Décision du 04/12 (11 h 40), qui remplace
+# la règle du 02/12 « réessai en moteur lent » : comme les outils du même genre, on produit vite plusieurs essais,
+# puis on affine celui qu'on choisit (« Affiner en qualité max », voir affiner_image) avec le moteur lent.
+AFFINAGE_IMAGE = "qwen_normal"
 ANGLES_REESSAI = ("side view, full profile", "front view, facing the viewer")
 NEGATIF_REESSAI = ("extra limbs, extra wings, four wings, duplicated wings, extra legs, extra heads, two heads, "
                    "extra tails, ground, shadow, rocks, sand")
+
+
+def graine_essai(graine, essai):
+    """Un nouvel essai change de graine (sinon la même image reviendrait)."""
+    return graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
+
+
+def texte_essai(plan, p, pr, essai, ajout, negatif):
+    """(prompt, négatif) de l'essai d'image n° `essai` d'un sujet. Le premier essai : le prompt de l'étape et les
+    consignes. Un réessai après un refus : les consignes tirées du défaut EN TÊTE, l'angle de vue qui change d'un
+    essai à l'autre, et le négatif contre les défauts vus (lu par le moteur lent seulement). Lightning redonnait
+    presque la même image d'une graine à l'autre : c'est l'angle et le prompt reformulé qui font la différence."""
+    if essai == 1:
+        return ", ".join([pr] + list(ajout)), negatif
+    vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
+    # Le réessai repart de la description TRADUITE (nom anglais exact de l'espèce et ses traits) quand le sujet n'a
+    # pas de prompt imposé : les sujets lancés avant la traduction (02/12, lot de la phase 1) gardaient leur prompt en
+    # français et rataient l'espèce (rainette dessinée en félin).
+    base = pr if plan.get("prompt") else (prompt_de(plan, p, traduire=True) or pr)
+    texte = ", ".join(list(ajout) + [base.replace("three-quarter front view from slightly above", vue)])
+    return texte, ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
 
 
 def premier_jet(t, q, plan):
@@ -803,6 +921,8 @@ def premier_jet(t, q, plan):
 def faire(t, p):
     q = t["params"]
     reprise = q.get("reprendre")
+    if reprise and q.get("affiner"):  # « Affiner en qualité max » : un essai de plus, rien d'autre ne change
+        return affiner_image(t, p, q)
     if reprise:  # « Refaire seulement cette étape » : on repart du sujet existant
         d = os.path.join(p["resultats"], "tout_en_un", reprise)
         res = lire_json(os.path.join(d, "resultat.json"), None)
@@ -942,29 +1062,22 @@ def faire(t, p):
             modele = registre.verifier("image", plan.get("modele_image"))
             negatif = negatif_de(p, plan["criteres"])
 
+            textes = {}
+
             def fabriquer(essai, ajout):
-                # Un nouvel essai change de graine (sinon la même image reviendrait) et reçoit les consignes.
-                g = graine if essai == 1 else (graine + 7919 * (essai - 1)) % 2 ** 31
-                if essai == 1:
-                    return travail_image.generer(modele, ", ".join([pr] + list(ajout)), negatif, 1024, 1024, g), g
-                # Réessai après un refus (choix de jonathan, 02/12 : « moteur lent + prompt reformulé ») : Qwen-Image
-                # Lightning redonnait presque la même image quelle que soit la graine. Le réessai passe au modèle lent
-                # (30 pas, prompt négatif utilisé), les consignes tirées du défaut viennent EN TÊTE, et l'angle de vue
-                # change d'un essai à l'autre.
-                lent = REESSAI_IMAGE if registre.entree(REESSAI_IMAGE).get("disponible") else modele
-                vue = ANGLES_REESSAI[(essai - 2) % len(ANGLES_REESSAI)]
-                # Le réessai repart de la description TRADUITE (nom anglais exact de l'espèce et ses traits) quand le
-                # sujet n'a pas de prompt imposé : les sujets lancés avant la traduction (02/12, lot de la phase 1)
-                # gardaient leur prompt en français et rataient l'espèce (rainette dessinée en félin).
-                base = pr if plan.get("prompt") else (prompt_de(plan, p, traduire=True) or pr)
-                texte = ", ".join(list(ajout) + [base.replace("three-quarter front view from slightly above", vue)])
-                neg = ", ".join(x for x in (negatif, NEGATIF_REESSAI) if x)
-                return travail_image.generer(lent, texte, neg, 1024, 1024, g), g
+                # Tous les essais avec le moteur de l'étape (décision du 04/12, voir AFFINAGE_IMAGE) ; le prompt et
+                # le négatif de chaque essai sont notés, pour qu'« Affiner en qualité max » le refasse à l'identique.
+                g = graine_essai(graine, essai)
+                texte, neg = texte_essai(plan, p, pr, essai, ajout, negatif)
+                textes[essai] = {"prompt": texte, "negatif": neg, "modele": modele}
+                return travail_image.generer(modele, texte, neg, 1024, 1024, g), g
             rang = etapes.index(e)
             fiche = boucle.image_de_reference(
                 fabriquer, d, ref, p, f"3d:{ident}#image", plan["criteres"].get("description", ""), t["id"],
-                essais_max=1 if une_image else None,
+                essais_max=1 if une_image else None, genre=genre_du_sujet(plan.get("criteres")),
                 annoncer=lambda texte: file.progresser(t, f"{rang + 1}/{n} · {NOMS_ETAPES[e]} : {texte}", rang / max(n, 1)))
+            for x in fiche.get("essais") or []:
+                x.update(textes.get(x.get("essai"), {}))
             fait(e, dict(fiche, reference=ref, modele=modele))
             if not fiche.get("refusee"):
                 ecrire(oublier_attente)
