@@ -233,11 +233,15 @@ func _menu() -> void:
 	await process_frame
 
 
-## Compte les erreurs du moteur (P-222).
+## Compte les erreurs du moteur (P-222). Un fichier absent ou illisible (modèle .vrm du portrait 3D, sans Git LFS sur
+## la vérification GitHub) n'est pas une erreur du menu : les erreurs du chargement des fichiers (« core/io/ ») ne
+## comptent pas, comme les tests du vrai modèle sont sautés.
 class CapteurErreurs extends Logger:
 	var erreurs := 0
 
-	func _log_error(_fonction: String, _fichier: String, _ligne: int, _code: String, _raison: String, _editeur: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+	func _log_error(_fonction: String, fichier: String, _ligne: int, code: String, raison: String, _editeur: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		if fichier.begins_with("core/io/") or code.contains("Failed loading resource") or raison.contains("Failed loading resource"):
+			return
 		erreurs += 1
 
 	func _log_message(_message: String, _erreur: bool) -> void:
