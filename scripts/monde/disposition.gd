@@ -206,7 +206,8 @@ static func _groupe(zone: Node3D, g: Dictionary, hasard: RandomNumberGenerator) 
 			match nom:
 				"arbre":
 					var feuille := _couleur(couche.get("feuillage"), Color(0.24, 0.42, 0.26))
-					zone._ajouter_arbre(pos, t, zone._materiau(Color(0.36, 0.26, 0.18)), zone._materiau(feuille))
+					# « sorte » (P-243) : le modèle d'arbre imposé (« arbre_mort »…), sinon tiré du feuillage.
+					zone._ajouter_arbre(pos, t, zone._materiau(Color(0.36, 0.26, 0.18)), zone._materiau(feuille), str(couche.get("sorte", "")))
 				"rocher":
 					zone._ajouter_roche(pos, t, zone._materiau(Color(0.52, 0.52, 0.55)))
 				_:

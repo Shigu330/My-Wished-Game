@@ -160,7 +160,8 @@ func cotes_exterieurs() -> Array:
 	return liste
 
 
-func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material) -> void:
+## « sorte_voulue » (P-243, couche « sorte » de disposition.json) : impose le modèle au lieu de le tirer du feuillage.
+func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_mat: Material, sorte_voulue := "") -> void:
 	if pres_du_coeur(pos, 4.0):
 		return
 	taille *= ECHELLE_ARBRES
@@ -171,6 +172,8 @@ func _ajouter_arbre(pos: Vector3, taille: float, tronc_mat: Material, feuille_ma
 	var gris := clampf((0.32 - feuilles.s) / 0.22, 0.0, 0.9)
 	var graine := hash(Vector2i(roundi(pos.x * 10.0), roundi(pos.z * 10.0)))
 	var sorte := ("arbre_mort" if graine % 3 != 0 else "arbre_tordu") if gris > 0.4 else ("arbre" if graine % 3 != 0 else "pin")
+	if sorte_voulue != "":
+		sorte = sorte_voulue
 	var hauteur := 5.6 * taille * (1.15 if sorte == "pin" else 1.0)
 	var modele := Modeles.instancier(sorte, graine / 3, {"hauteur": hauteur, "gris": gris})
 	if modele:
@@ -284,12 +287,19 @@ func _poser(nom: String, pos: Vector3, angle := 0.0, reglages := {}, solide := f
 		if solide and bool(Modeles.entree(nom).get("tronc", false)):
 			# P-242 : un arbre solide arrête au tronc, comme ceux de la lisière (_ajouter_arbre), et non sur toute sa
 			# couronne : la boîte d'un grand chêne Meshy couvrait le haut de la colline et la Pierre des cerfs.
+			# P-243 : la forme suit le pied visible (Modeles.contour_pied) ; le cylindre reste le repli.
 			var col_t := CollisionShape3D.new()
-			var cyl := CylinderShape3D.new()
-			cyl.radius = maxf(0.04 * t.y, 0.25)
-			cyl.height = 2.0
-			col_t.shape = cyl
-			col_t.position.y = 1.0
+			var pied := Modeles.contour_pied(modele, 3.0)
+			if pied.is_empty():
+				var cyl := CylinderShape3D.new()
+				cyl.radius = maxf(0.04 * t.y, 0.25)
+				cyl.height = 2.0
+				col_t.shape = cyl
+				col_t.position.y = 1.0
+			else:
+				var convexe := ConvexPolygonShape3D.new()
+				convexe.points = pied
+				col_t.shape = convexe
 			corps.add_child(col_t)
 		elif solide:
 			var col := CollisionShape3D.new()

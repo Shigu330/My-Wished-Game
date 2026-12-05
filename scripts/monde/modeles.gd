@@ -874,6 +874,82 @@ static func englobant(n: Node3D) -> AABB:
 	return boite
 
 
+## P-243 : contour du pied d'un arbre (tronc, racines hautes), pour une collision qui suit le tronc visible : un tronc
+## Meshy creux et large (arbre mort du Bois) dépassait de plus d'un mètre le cylindre de 0,25 m, et le héros y
+## entrait. Pour chaque secteur de 22,5° autour de l'axe (l'origine de « racine »), le sommet le plus éloigné entre
+## 0,05 et 1,9 m au-dessus du sol et à moins de « rayon_max » de l'axe ; chacun est posé en bas (0) et en haut (2 m)
+## d'un prisme, dans le repère du parent de « racine » (son échelle propre comprise). Les paliers de détail ne comptent
+## pas. Les sommets d'un fichier ne sont lus qu'une fois (au plus ~20 000, un sur n) : ensuite, un arbre du même
+## modèle ne coûte presque rien. Rend un tableau vide si moins de 3 secteurs ont un tronc.
+const SECTEURS_PIED := 16
+const TRANCHES_PIED := 24
+static var _pieds := {}
+static func contour_pied(racine: Node3D, rayon_max: float) -> PackedVector3Array:
+	var maillages: Array = []
+	var cle := ""
+	for mi in racine.find_children("*", "MeshInstance3D", true, false):
+		var palier := false
+		var x: Node = mi
+		while x != racine and x != null:
+			if str(x.name).begins_with("Palier"):
+				palier = true
+			x = x.get_parent()
+		var m := (mi as MeshInstance3D).mesh
+		if palier or m == null:
+			continue
+		var t := _transform_vers(mi as Node3D, racine)
+		maillages.append([t, m])
+		cle += "%d %s;" % [m.get_instance_id(), str(t)]
+	var e := racine.transform.basis.get_scale().y
+	if maillages.is_empty() or e <= 0.0:
+		return PackedVector3Array()
+	# Dans le repère de « racine » : la bande et le rayon voulus, divisés par son échelle propre.
+	cle += "%.3f" % (rayon_max / e)
+	var cellules: Dictionary = _pieds.get(cle, {})
+	if not _pieds.has(cle):
+		var total := 0
+		for paire in maillages:
+			for s in (paire[1] as Mesh).get_surface_count():
+				total += (paire[1] as Mesh).surface_get_array_len(s)
+		var pas := maxi(1, total / 20000)
+		var r_max := rayon_max / e
+		var tranche := 2.0 / e / TRANCHES_PIED
+		for paire in maillages:
+			var t: Transform3D = paire[0]
+			var m: Mesh = paire[1]
+			for s in m.get_surface_count():
+				var sommets: PackedVector3Array = m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+				for i in range(0, sommets.size(), pas):
+					var p: Vector3 = t * sommets[i]
+					var k := floori(p.y / tranche)
+					if k < 0 or k >= TRANCHES_PIED:
+						continue
+					var d := Vector2(p.x, p.z)
+					var r := d.length()
+					if r > r_max or r < 0.001:
+						continue
+					var c := Vector2i(int(posmod(floori(d.angle() / TAU * SECTEURS_PIED), SECTEURS_PIED)), k)
+					if r > (cellules.get(c, Vector3.ZERO) as Vector3).length():
+						cellules[c] = p
+		_pieds[cle] = cellules
+	var loin: Array = []
+	loin.resize(SECTEURS_PIED)
+	loin.fill(Vector2.ZERO)
+	for c in cellules:
+		var p: Vector3 = racine.transform * (cellules[c] as Vector3)
+		if p.y < 0.05 or p.y > 1.9:
+			continue
+		var d := Vector2(p.x - racine.position.x, p.z - racine.position.z)
+		if d.length() > (loin[(c as Vector2i).x] as Vector2).length():
+			loin[(c as Vector2i).x] = d
+	var points := PackedVector3Array()
+	for d in loin:
+		if (d as Vector2).length() > 0.0:
+			points.append(Vector3(d.x + racine.position.x, 0.0, d.y + racine.position.z))
+			points.append(Vector3(d.x + racine.position.x, 2.0, d.y + racine.position.z))
+	return points if points.size() >= 6 else PackedVector3Array()
+
+
 ## Transformation d'un nœud vers l'espace de « base », sans passer par l'arbre de scène.
 static func _transform_vers(n: Node3D, base: Node) -> Transform3D:
 	var t := Transform3D.IDENTITY

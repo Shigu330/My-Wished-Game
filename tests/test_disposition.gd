@@ -195,16 +195,19 @@ func _verifier_lieu(z: Node3D) -> void:
 	if lieu == "etang":
 		var Etang = load("res://scripts/monde/zones/etang.gd")
 		var mouilles: Array = []
+		var corps_habilles := 0
 		for n in z.find_children("*", "Node3D", true, false):
 			# Les objets posés : un modèle nommé, ou un corps solide qui en porte un (arbre, roche…). Le sol, le relief
 			# et le bord de l'eau (qui retient le héros) ne sont pas des objets posés.
 			# P-242 : un « habit » Meshy (é19, Zone._modele_ajuste, meta « habille ») prend la place et la taille d'une
-			# forme simple déjà vérifiée ici : le nénuphar habille la fleur, les pierres plates le gué. Il n'est pas un
-			# objet posé de plus et ne compte pas.
+			# forme simple (le nénuphar habille la fleur, les pierres plates le gué) : seul ce nœud habit ne compte pas.
+			# P-243 (M1 de la relecture v39) : un corps solide qui porte un habit (la racine creuse) reste compté.
 			var porte_modele: bool = (n.has_meta("modele") and not n.has_meta("habille")) or n.get_children().any(
-				func(c): return c.has_meta("modele") and not c.has_meta("habille"))
+				func(c): return c.has_meta("modele") and (n is StaticBody3D or not c.has_meta("habille")))
 			if not porte_modele:
 				continue
+			if n is StaticBody3D and n.get_children().any(func(c): return c.has_meta("habille")):
+				corps_habilles += 1
 			var p: Vector3 = z.global_transform.affine_inverse() * n.global_position
 			var e: float = Vector2((p.x - Etang.EAU.x) / Etang.RAYON_EAU.x, (p.z - Etang.EAU.z) / Etang.RAYON_EAU.y).length()
 			var sur_ilot: bool = Vector2(p.x - Etang.EAU.x, p.z - Etang.EAU.z).length() < Etang.ILOT
@@ -212,6 +215,11 @@ func _verifier_lieu(z: Node3D) -> void:
 			if (e < 0.95 and not sur_ilot) or Vector2(p.x - fleur.x, p.z - fleur.z).length() < 1.2:
 				mouilles.append("%s %s (%.1f, %.1f)" % [n.name, str(n.get_meta("modele", "")), p.x, p.z])
 		verifier("etang : rien de solide dans l'eau hors de l'îlot, rien sur le nénuphar d'aube", mouilles.is_empty(), str(mouilles))
+		# P-243 (M1) : la racine creuse, corps solide habillé par son modèle Meshy, reste surveillée.
+		if meshy_la:
+			verifier("etang : un corps solide habillé (la racine creuse) reste surveillé (%d)" % corps_habilles, corps_habilles >= 1)
+		else:
+			sauter("etang : un corps solide habillé (la racine creuse) reste surveillé", "modèles Meshy absents, hors Git")
 		# L'îlot se lit comme une île : une berge de terre qui sort de l'eau, plus large que son dessus d'herbe.
 		var berge := z.get_children().any(func(n): return n is MeshInstance3D and n.mesh is CylinderMesh 			and (n.mesh as CylinderMesh).bottom_radius > Etang.ILOT + 0.5 and (n.mesh as CylinderMesh).height >= 0.3)
 		verifier("etang : l'îlot du vieux saule a sa berge (pas un disque plat)", berge)
@@ -240,6 +248,14 @@ func _verifier_lieu(z: Node3D) -> void:
 		var maisons: Array = z.portes.filter(func(p): return str(p.modele) in ["maison_souche", "maison_pierre", "auberge", "tronc_creux"])
 		var relies := maisons.filter(func(p): return z.sur_chemin(p.pos + (p.avant as Vector3) * (float(p.profondeur) / 2.0 + 0.4), 0.0))
 		verifier("souchebrune : chaque maison a un sentier devant sa porte (%d/%d)" % [relies.size(), maisons.size()], maisons.size() >= 5 and relies.size() == maisons.size())
+	# P-243 (M2 de la relecture v39) : le héros n'entre dans aucun tronc d'arbre solide (le vieux chêne de la clairière,
+	# les arbres morts du Bois). Avant, un cylindre de 0,25 m laissait le héros au milieu des troncs creux Meshy.
+	if lieu in ["scene_test", "clairiere"] and not modeles_la:
+		sauter("%s : le héros n'entre dans aucun tronc d'arbre solide" % lieu)
+	elif lieu in ["scene_test", "clairiere"]:
+		var res := _troncs_traverses(z)
+		verifier("%s : le héros n'entre dans aucun tronc d'arbre solide (%d arbres, 8 directions)" % [lieu, res[1]],
+			res[1] > 0 and (res[0] as Array).is_empty(), str(res[0]))
 	# Règle 6 : habitants jamais l'un dans l'autre, ni dans un objet solide.
 	var lieux := {}
 	for e in z.carte:
@@ -259,3 +275,59 @@ func _verifier_lieu(z: Node3D) -> void:
 			if bool(e.get("solide", false)) and e.get("noeud") != null and Vector2(p.position.x - e.pos.x, p.position.z - e.pos.z).length() < float(e.rayon) * 0.6:
 				dedans.append("%s dans %s" % [p.nom, e.nom])
 	verifier("%s : aucun habitant dans un objet solide" % lieu, dedans.is_empty(), str(dedans))
+
+
+## P-243 : pour chaque arbre solide à « tronc » posé par le catalogue, une capsule de la taille du héros (0,35 × 1,7 m)
+## marche à pas de 5 cm vers l'axe depuis 8 directions (à 3,5 m) et s'arrête au premier contact. Là, aucun sommet du
+## modèle (entre 0,4 et 1,7 m au-dessus du pied, sans les paliers de détail) n'est à l'intérieur de son corps, à 15 cm
+## près (le contour de collision suit le tronc, pas chaque brindille). Rend [les arbres traversés, le nombre d'arbres].
+func _troncs_traverses(z: Node3D) -> Array:
+	var corps := CharacterBody3D.new()
+	var forme := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.7
+	forme.shape = capsule
+	forme.position.y = 0.85
+	corps.add_child(forme)
+	z.add_child(corps)
+	var traverses: Array = []
+	var nb_arbres := 0
+	for e in z.emprises:
+		var arbre = e.get("noeud")
+		if not (arbre is StaticBody3D) or not bool(e.get("solide", false)) or not bool(Modeles.entree(str(e.nom)).get("tronc", false)):
+			continue
+		nb_arbres += 1
+		var centre: Vector3 = (arbre as Node3D).global_position
+		var points := PackedVector2Array()
+		for mi in (arbre as Node).find_children("*", "MeshInstance3D", true, false):
+			var palier := false
+			var x: Node = mi
+			while x != arbre:
+				palier = palier or str(x.name).begins_with("Palier")
+				x = x.get_parent()
+			if palier or (mi as MeshInstance3D).mesh == null:
+				continue
+			var m: Mesh = (mi as MeshInstance3D).mesh
+			var g: Transform3D = (mi as MeshInstance3D).global_transform
+			for s in m.get_surface_count():
+				for v in m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					var p: Vector3 = g * v
+					if p.y - centre.y >= 0.4 and p.y - centre.y <= 1.7 and Vector2(p.x - centre.x, p.z - centre.z).length() < 3.5:
+						points.append(Vector2(p.x, p.z))
+		for sec in 8:
+			var dir := Vector3(cos(deg_to_rad(sec * 45.0)), 0.0, sin(deg_to_rad(sec * 45.0)))
+			corps.global_position = centre + dir * 3.5 + Vector3.UP * 0.4
+			for _pas in 80:
+				var reste := Vector3(centre.x - corps.global_position.x, 0.0, centre.z - corps.global_position.z)
+				if reste.length() < 0.05 or corps.move_and_collide(reste.normalized() * 0.05):
+					break
+			var axe := Vector2(corps.global_position.x, corps.global_position.z)
+			var profond := 0.0
+			for q in points:
+				profond = maxf(profond, 0.35 - q.distance_to(axe))
+			if profond > 0.15:
+				traverses.append("%s (%.1f, %.1f) depuis %d° : le tronc entre de %.2f m dans le héros (arrêté à %.2f m de l'axe)" % [
+					e.nom, centre.x, centre.z, sec * 45, profond, axe.distance_to(Vector2(centre.x, centre.z))])
+	corps.free()
+	return [traverses, nb_arbres]
