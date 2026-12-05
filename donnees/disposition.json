@@ -151,7 +151,7 @@
 					"centre": [15.0, -18.0],
 					"rayon": 4.0,
 					"couches": [
-						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7], "feuillage": [0.48, 0.48, 0.46]},
+						{"modele": "arbre", "couche": "grand", "nombre": 2, "taille": [1.2, 1.7], "feuillage": [0.48, 0.48, 0.46], "anneau": [0.0, 0.9]},
 						{"modele": "buisson_roux", "couche": "moyen", "nombre": 3, "taille": [0.8, 1.1]},
 						{"modele": "fougere", "couche": "petit", "nombre": 4, "taille": [0.5, 0.7]}
 					]

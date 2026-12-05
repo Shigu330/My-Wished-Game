@@ -177,13 +177,16 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		return
 	# é19 : le sureau Meshy porte ses grappes ; le buisson fleuri et ses sphères restent en repli.
-	var fleuri := _poser("sureau", p, p.z) if Modeles.existe("sureau") else null
+	# P-242 : le buisson fleuri est toujours posé, et le sureau l'« habille » (Zone._modele_ajuste) quand son fichier
+	# est là : le décor demande le même modèle avec ou sans Meshy (tests des récoltes et des modèles par étage).
+	var fleuri := _poser("buisson_fleuri", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 	var grappes := Node3D.new()
 	grappes.position = p
-	if fleuri == null:
-		fleuri = _poser("buisson_fleuri", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
-	else:
+	var habit := _modele_ajuste("sureau", self, p, p.z, Vector3(0.0, 1.6, 0.0))
+	if habit:
 		grappes.visible = false
+		if fleuri:
+			fleuri.visible = false
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.12, 0.08, 0.16)
 	mat.roughness = 0.3
@@ -206,6 +209,8 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 		grappes.queue_free()
 		if is_instance_valid(fleuri):
 			fleuri.queue_free()
+		if is_instance_valid(habit):
+			habit.queue_free()
 		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		ref.lieu.queue_free(), 0.0)
 
