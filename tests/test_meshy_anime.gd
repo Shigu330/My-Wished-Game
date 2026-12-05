@@ -12,9 +12,10 @@ var echecs: PackedStringArray = []
 var sautes := 0
 var M
 var Meshy
-## P-245 : rôles écartés des héros de jonathan parce que leur clip dérive (Meshy.DERIVE, mort à 0,59-0,73 de la taille
-## pour un seuil de 0,6) et qu'aucun autre clip de mort n'est dans leur fichier : l'animation commune joue à la place.
-const ECARTES_P245 := {"aren": [], "kael": ["Death"], "lys": ["Death"], "sena": ["Death"]}
+## P-245 : rôles écartés des héros de jonathan parce que leur clip dérive (Meshy.DERIVE) : l'animation commune joue à la
+## place. P-248 (A-19, oui de jonathan) : leurs morts (0,59-0,73 de la taille pour un seuil de 0,6) sont jouées sur place
+## (« en_place » : Death), plus aucune n'est écartée.
+const ECARTES_P245 := {"aren": [], "kael": [], "lys": [], "sena": []}
 
 
 func verifier(nom: String, condition: bool, detail := "") -> void:
@@ -571,6 +572,11 @@ func _squelettes_2(D, Mo, Pers) -> void:
 	else:
 		var p: Node3D = Pers.creer("lys")
 		root.add_child(p)
+		# P-248 : le repos de Lys est maintenant la garde de Sena (choix de jonathan) : hanches tournées et genoux fléchis,
+		# la tête 21 cm plus bas. La taille (le contrôle d'échelle) se mesure donc en marchant, debout, et plus au repos.
+		var l_lys: AnimationPlayer = Pers.animations_de(p)
+		if l_lys and l_lys.has_animation("Walk"):
+			l_lys.play("Walk")
 		for _i in 4:
 			await process_frame
 		var roles_j: Array = (p.get_meta("clips_propres", {}) as Dictionary).values()
@@ -594,23 +600,44 @@ func _squelettes_2(D, Mo, Pers) -> void:
 		var lk: AnimationPlayer = Pers.animations_de(k2) if k2 else null
 		var mes := {}
 		if lk and lk.has_animation("Idle"):
+			# P-248 (relecture v43, M2) : la posture est mesurée sur tout le clip de repos (24 instants), pas à un seul
+			# instant. Le défaut de P-147 était une tête basse tout le temps (29° vers l'avant) : la moyenne vers l'avant
+			# reste sous 18° (kael_0512 : 14°). Un coup d'œil vers le bas est permis, pas plus de 30° (kael_0512 : 27° vers
+			# 2 s). Bornes ajoutées : 30° sur le côté (26°), 15° en arrière (0°), 35° au total (30°) ; le buste reste sous 8°
+			# à chaque instant (7°). Les valeurs mesurées vont au journal (ligne « MESURE »).
 			lk.play("Idle")
-			for _i in 20:
-				await process_frame
 			var sq_k: Skeleton3D = k2.find_children("*", "Skeleton3D", true, false)[0]
-			mes = load("res://tests/outil_posture.gd").mesurer(sq_k)
-			# P-245 : le défaut de P-147 était la tête basse, penchée en avant (29°). Le repos de kael_0512 tourne la tête sur
-			# le côté (9 à 28° de la verticale au fil du clip, regard naturel) : on juge l'inclinaison vers l'avant (< 18°),
-			# et l'angle total ne passe pas 35° (un cou cassé reste refusé, comme par Personnages.defaut_squelette).
-			var cou_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Neck"))
-			var tete_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Head"))
-			var v_k := tete_k.origin - cou_k.origin
 			var avant_k := k2.global_transform.basis.z.normalized()
-			mes["tete_avant"] = snappedf(rad_to_deg(atan2(v_k.dot(avant_k), v_k.dot(Vector3.UP))), 0.1)
+			var cote_k := k2.global_transform.basis.x.normalized()
+			var duree_k := lk.get_animation("Idle").length
+			var somme_av := 0.0
+			mes = {"buste": 0.0, "tete": 0.0, "tete_avant_max": -99.0, "tete_arriere_max": 0.0, "tete_cote_max": 0.0}
+			for i in 24:
+				lk.seek(duree_k * i / 24.0, true)
+				await process_frame
+				await process_frame
+				var m_i: Dictionary = load("res://tests/outil_posture.gd").mesurer(sq_k)
+				var cou_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Neck"))
+				var tete_k := sq_k.global_transform * sq_k.get_bone_global_pose(sq_k.find_bone("Head"))
+				var v_k := tete_k.origin - cou_k.origin
+				var av := rad_to_deg(atan2(v_k.dot(avant_k), v_k.dot(Vector3.UP)))
+				var co := absf(rad_to_deg(atan2(v_k.dot(cote_k), v_k.dot(Vector3.UP))))
+				somme_av += av
+				mes.buste = maxf(mes.buste, float(m_i.buste))
+				mes.tete = maxf(mes.tete, float(m_i.tete))
+				mes.tete_avant_max = maxf(mes.tete_avant_max, av)
+				mes.tete_arriere_max = maxf(mes.tete_arriere_max, -av)
+				mes.tete_cote_max = maxf(mes.tete_cote_max, co)
+			mes["tete_avant_moyenne"] = somme_av / 24.0
+			for c in mes:
+				mes[c] = snappedf(float(mes[c]), 0.1)
+			print("MESURE  Kael, posture sur tout le repos (%.1f s, 24 instants) : %s" % [duree_k, str(mes)])
 		verifier("Squelettes 2 : Kael joue ses clips propres, à sa hauteur, l'épée en main, droit au repos (tête pas penchée en avant)",
 			d_k == "" and ["Idle", "Walk", "Run", "Attack", "Hit", "Death"].all(func(r): return r in roles_k or r in ECARTES_P245.kael)
 				and absf(haut_k - float(e_k.hauteur)) < 0.2 and main_k != null and main_k.get_child_count() > 0
-				and float(mes.get("buste", 99.0)) < 8.0 and float(mes.get("tete_avant", 99.0)) < 18.0 and float(mes.get("tete", 99.0)) < 35.0,
+				and float(mes.get("buste", 99.0)) < 8.0 and float(mes.get("tete_avant_moyenne", 99.0)) < 18.0
+				and float(mes.get("tete_avant_max", 99.0)) < 30.0 and float(mes.get("tete_arriere_max", 99.0)) < 15.0
+				and float(mes.get("tete_cote_max", 99.0)) < 30.0 and float(mes.get("tete", 99.0)) < 35.0,
 			"« %s », rôles %s, %.2f m, main %s, posture %s" % [d_k, str(roles_k), haut_k, str(main_k), str(mes)])
 		if k2:
 			k2.free()
@@ -698,6 +725,130 @@ func _squelettes_2(D, Mo, Pers) -> void:
 					str(du_fichier), str(manque), str(p_h.get_meta("clips_ecartes", []))])
 			p_h.free()
 		verifier(nom_p245, fautes_h.is_empty(), str(fautes_h))
+	# P-248 (A-19, oui de jonathan) : Kael, Lys et Sena jouent leur propre mort (dying_backwards,
+	# Fall_Dead_from_Abdominal_Injury, Electrocuted_Fall), sur place : l'os racine ne bouge plus au sol (x, z fixes),
+	# le corps tombe sans glisser. Leur entrée le demande (« en_place » : Death).
+	var nom_p248 := "P-248 : Kael, Lys et Sena jouent leur propre mort, sur place (le corps ne glisse plus au sol)"
+	if not heros_0512.all(func(h): return ResourceLoader.exists(str(D.entree("meshy", "apparences", h).get("fichier", "")))):
+		sauter(nom_p248)
+	else:
+		var fautes_m: Array = []
+		for h in ["kael", "lys", "sena"]:
+			var e_m: Dictionary = D.entree("meshy", "apparences", h)
+			var p_m: Node3D = Pers.creer(h)
+			if p_m == null:
+				fautes_m.append("%s : rien" % h)
+				continue
+			var joues: Dictionary = p_m.get_meta("clips_propres", {})
+			var l_m: AnimationPlayer = Pers.animations_de(p_m)
+			var sq_m: Skeleton3D = p_m.find_children("*", "Skeleton3D", true, false)[0]
+			var d_m: Vector2 = Meshy.derive(l_m.get_animation("Death01"), sq_m) if l_m and l_m.has_animation("Death01") else Vector2.ONE
+			if not "Death" in e_m.get("en_place", []) or joues.get("Death01", "") != "Death" or d_m.length() > 0.001:
+				fautes_m.append("%s : en_place %s, Death01 = %s, glissement %s" % [h, str(e_m.get("en_place", [])), str(joues.get("Death01", "commune")), str(d_m)])
+			p_m.free()
+		verifier(nom_p248, fautes_m.is_empty(), str(fautes_m))
+	# P-248 (A-19, choix de jonathan du 05/12) : le repos de Lys est celui de Sena (« sena_0512.glb::Idle_5 », même
+	# squelette) : il joue chez Lys, ses hanches recalées sur le repos de Lys (même place au sol), et il passe le contrôle de
+	# posture du jeu (Personnages.defaut_squelette). Sans le fichier de Sena, Lys garde le repos commun.
+	var nom_emprunt := "P-248 : Lys joue le repos de Sena (clip emprunté, même squelette), à sa place, posture droite"
+	var e_ly: Dictionary = D.entree("meshy", "apparences", "lys")
+	if not ResourceLoader.exists(str(e_ly.get("fichier", ""))) or not ResourceLoader.exists("res://assets/meshy/heros/sena_0512.glb"):
+		sauter(nom_emprunt)
+	else:
+		var f_e: Array = []
+		var brut_ly: Node = (load(str(e_ly.fichier)) as PackedScene).instantiate()
+		var d_ly: String = Pers.defaut_squelette(brut_ly, str(e_ly.roles.Idle))
+		var sq_ly: Skeleton3D = brut_ly.find_children("*", "Skeleton3D", true, false)[0]
+		var a_e: Animation = Pers.clip_emprunte(str(e_ly.roles.Idle), sq_ly)
+		var hanches_ok := false
+		if a_e:
+			for i in a_e.get_track_count():
+				if a_e.track_get_type(i) == Animation.TYPE_POSITION_3D and a_e.track_get_path(i).get_concatenated_subnames() == "Hips":
+					var p0: Vector3 = a_e.track_get_key_value(i, 0)
+					# Place au sol (x, z) : celle du repos de Lys ; la hauteur, elle, suit la garde (genoux fléchis).
+					var r0: Vector3 = sq_ly.get_bone_rest(sq_ly.find_bone("Hips")).origin
+					hanches_ok = Vector2(p0.x - r0.x, p0.z - r0.z).length() < 0.06
+		brut_ly.free()
+		var p_ly: Node3D = Pers.creer("lys")
+		var joues_ly: Dictionary = p_ly.get_meta("clips_propres", {}) if p_ly else {}
+		var l_ly: AnimationPlayer = Pers.animations_de(p_ly) if p_ly else null
+		if str(e_ly.roles.Idle) != "res://assets/meshy/heros/sena_0512.glb::Idle_5" or d_ly != "" or a_e == null or not hanches_ok 				or joues_ly.get("Idle", "") != "Idle" or l_ly == null or absf(l_ly.get_animation("Idle").length - a_e.length) > 0.01:
+			f_e.append("rôle %s, défaut « %s », clip %s, hanches %s, joués %s" % [str(e_ly.roles.Idle), d_ly, str(a_e), str(hanches_ok), str(joues_ly)])
+		if p_ly:
+			p_ly.free()
+		verifier(nom_emprunt, f_e.is_empty(), str(f_e))
+	# P-248 (relecture v43, I1) : le bâton de Lys (1,2 m) traversait son corps à la mort. Il tombe maintenant de la main
+	# (« lacher_mort ») : à plat, au sol, à côté d'elle, hors du corps qui tombe sur place ; il revient en main, à sa
+	# place d'avant, quand elle est relevée.
+	var nom_lacher := "P-248 : à la mort, le bâton de Lys tombe à plat au sol à côté d'elle, et revient en main quand elle est relevée"
+	if not ResourceLoader.exists(str(D.entree("meshy", "apparences", "lys").get("fichier", ""))):
+		sauter(nom_lacher)
+	else:
+		var l_p: Node3D = Pers.creer("lys")
+		root.add_child(l_p)
+		await process_frame
+		var baton: Node3D = null
+		for n in l_p.find_children("*", "Node3D", true, false):
+			if str(n.get_meta("lacher_mort", "")) == "objet":
+				baton = n
+		var fautes_l: Array = []
+		if baton == null or not baton.get_parent() is BoneAttachment3D:
+			fautes_l.append("pas de bâton en main")
+		else:
+			var attache: Node = baton.get_parent()
+			var avant_l := baton.transform
+			Pers.lacher_armes(l_p)
+			await create_timer(Pers.LACHER_DUREE + 0.2).timeout
+			var g := baton.global_transform
+			var plat := absf(g.basis.y.normalized().y)
+			var haut := g.origin.y - l_p.global_position.y
+			var ecart := Vector2(g.origin.x - l_p.global_position.x, g.origin.z - l_p.global_position.z).length()
+			if baton.get_parent() != l_p or plat > 0.05 or absf(haut) > 0.1 or ecart < 0.5:
+				fautes_l.append("lâché : parent %s, axe vertical %.2f, hauteur %.2f m, écart %.2f m" % [baton.get_parent().name, plat, haut, ecart])
+			Pers.reprendre_armes(l_p)
+			if baton.get_parent() != attache or not baton.transform.is_equal_approx(avant_l) or l_p.has_meta("armes_lachees"):
+				fautes_l.append("repris : parent %s" % baton.get_parent().name)
+		l_p.free()
+		verifier(nom_lacher, fautes_l.is_empty(), str(fautes_l))
+	# P-248 : le corps Meshy de Lys n'a pas de doigts (28 os) : la prise « poing » ne s'applique pas et le bâton était
+	# tenu en son milieu, sa moitié basse dans la jupe. Sa « position » le remonte : la main le tient près du bas.
+	var nom_prise := "P-248 : Lys tient son bâton près du bas (rien ne pend sous la main jusque dans la jupe)"
+	if not ResourceLoader.exists(str(D.entree("meshy", "apparences", "lys").get("fichier", ""))):
+		sauter(nom_prise)
+	else:
+		var b_p: Node3D = Pers.creer(Pers.apparence_combattant("lys"), false, "lys")
+		root.add_child(b_p)
+		await process_frame
+		var pts_b := PackedVector3Array()
+		var main_b := Vector3.INF
+		for n in b_p.find_children("*", "Node3D", true, false):
+			if str(n.get_meta("lacher_mort", "")) == "objet" and n.get_parent() is BoneAttachment3D:
+				main_b = (n.get_parent() as Node3D).global_position
+				for m in n.find_children("*", "MeshInstance3D", true, false):
+					var mi_b := m as MeshInstance3D
+					for s in mi_b.mesh.get_surface_count():
+						for x in mi_b.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+							pts_b.append(mi_b.global_transform * x)
+		var bas_b := INF
+		var haut_b := 0.0
+		if not pts_b.is_empty() and main_b != Vector3.INF:
+			# Les deux bouts : le point le plus loin du centre, puis le plus loin de lui ; on garde leur distance à la main.
+			var c_b := Vector3.ZERO
+			for x in pts_b:
+				c_b += x
+			c_b /= pts_b.size()
+			var b1 := pts_b[0]
+			for x in pts_b:
+				if x.distance_to(c_b) > b1.distance_to(c_b):
+					b1 = x
+			var b2 := pts_b[0]
+			for x in pts_b:
+				if x.distance_to(b1) > b2.distance_to(b1):
+					b2 = x
+			bas_b = minf(b1.distance_to(main_b), b2.distance_to(main_b))
+			haut_b = maxf(b1.distance_to(main_b), b2.distance_to(main_b))
+		b_p.free()
+		verifier(nom_prise, bas_b < 0.3 and haut_b > 0.8, "bout près de la main %.2f m, bout loin %.2f m" % [bas_b, haut_b])
 	# P-245 : si le nouveau fichier manque sur la machine (export incomplet), la ligne « repli » (le modèle d'avant) revient.
 	var e_a: Dictionary = D.entree("meshy", "apparences", "aren")
 	var nom_repli := "P-245 : fichier absent : la ligne « repli » (modèle d'avant) est reprise"

@@ -477,8 +477,12 @@ static func defaut_squelette(racine: Node, clip_repos := "") -> String:
 	# Squelettes 2 (03/12) : un squelette juste au repos peut recevoir des clips qui lui plient la tête
 	# (kael_v2 : tête à 99° de la verticale dans son « Idle », 70 à 107° dans les autres). On juge le clip de repos.
 	var lecteurs := racine.find_children("*", "AnimationPlayer", true, false)
-	if clip_repos != "" and not lecteurs.is_empty() and (lecteurs[0] as AnimationPlayer).has_animation(clip_repos):
-		var anim := (lecteurs[0] as AnimationPlayer).get_animation(clip_repos)
+	var anim: Animation = null
+	if clip_repos.contains("::"):
+		anim = clip_emprunte(clip_repos, sq)
+	elif clip_repos != "" and not lecteurs.is_empty() and (lecteurs[0] as AnimationPlayer).has_animation(clip_repos):
+		anim = (lecteurs[0] as AnimationPlayer).get_animation(clip_repos)
+	if anim != null:
 		var t := minf(0.5, anim.length / 2.0)
 		var cou := _os_anime(sq, anim, t, sq.find_bone("Neck"))
 		var tete := _os_anime(sq, anim, t, sq.find_bone("Head"))
@@ -534,6 +538,16 @@ static func clips_propres(racine: Node, roles: Dictionary, en_place: Array = [])
 	var ecartes: Array = []
 	for role in roles:
 		var nom := str(roles[role])
+		if nom.contains("::"):
+			# P-248 : clip emprunté à un autre fichier (« <fichier>::<clip> »), jugé comme un clip propre.
+			var e := clip_emprunte(nom, squelette)
+			if e != null and role in en_place:
+				Meshy.en_place(e, squelette)
+			if e != null and Meshy.clip_valide_anim(e, str(role), squelette):
+				r[role] = e
+			else:
+				ecartes.append(role)
+			continue
 		if role in en_place and lecteur.has_animation(nom):
 			var a := lecteur.get_animation(nom).duplicate(true)
 			Meshy.en_place(a, squelette)
@@ -546,6 +560,44 @@ static func clips_propres(racine: Node, roles: Dictionary, en_place: Array = [])
 			ecartes.append(role)
 	racine.set_meta("clips_ecartes", ecartes)
 	return r
+
+
+## P-248 : un rôle peut prendre le clip d'un autre fichier Meshy au même squelette (meshy.json › apparences › roles :
+## « <fichier>::<clip> » ; ex. le repos de Sena pour Lys, choix de jonathan du 05/12). Les pistes de position (hanches)
+## sont recalées sur le repos de ce squelette-ci : le corps garde sa place et sa hauteur. Rend une copie, ou null si le
+## fichier, son squelette ou le clip manque. Le clip est lu une fois par fichier et par squelette.
+static var _empruntes := {}
+
+static func clip_emprunte(nom: String, squelette: Skeleton3D) -> Animation:
+	var morceaux := nom.split("::")
+	if morceaux.size() != 2 or squelette == null or not ResourceLoader.exists(morceaux[0]):
+		return null
+	var cle := "%s|%d|%s" % [nom, squelette.get_bone_count(), str(squelette.get_bone_rest(0).origin)]
+	if not _empruntes.has(cle):
+		var sc := _charger(morceaux[0])
+		var autre: Node = sc.instantiate() if sc else null
+		if autre == null:
+			return null
+		var lecteurs := autre.find_children("*", "AnimationPlayer", true, false)
+		var sq_autre := _squelette(autre)
+		var anim: Animation = null
+		if not lecteurs.is_empty() and sq_autre != null and (lecteurs[0] as AnimationPlayer).has_animation(morceaux[1]):
+			anim = (lecteurs[0] as AnimationPlayer).get_animation(morceaux[1]).duplicate(true)
+			for i in anim.get_track_count():
+				if anim.track_get_type(i) != Animation.TYPE_POSITION_3D:
+					continue
+				var os_nom := anim.track_get_path(i).get_concatenated_subnames()
+				var a := sq_autre.find_bone(os_nom)
+				var b := squelette.find_bone(os_nom)
+				if a == -1 or b == -1:
+					continue
+				var ecart: Vector3 = squelette.get_bone_rest(b).origin - sq_autre.get_bone_rest(a).origin
+				for k in anim.track_get_key_count(i):
+					anim.track_set_key_value(i, k, (anim.track_get_key_value(i, k) as Vector3) + ecart)
+		autre.free()
+		_empruntes[cle] = anim
+	var r = _empruntes[cle]
+	return (r as Animation).duplicate(true) if r != null else null
 
 
 ## Remplace dans la bibliothèque du lecteur les animations communes de chaque rôle (Meshy.ROLES_COMMUNS) par le
@@ -659,6 +711,8 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false,
 		var objet := _objet(acc)
 		if objet == null:
 			continue
+		if acc.get("lacher_mort", false):
+			objet.set_meta("lacher_mort", "partie" if acc.has("partie_de") else "objet")
 		if objet.has_meta("fichier"):
 			objets_charges.append(str(acc.get("nom", "")))
 		var repos: Transform3D = vers_racine * squelette.get_bone_global_rest(idx)
@@ -687,6 +741,80 @@ static func ajouter_accessoires(racine: Node3D, liste: Array, au_repos := false,
 
 ## Os du buste où l'on range un objet dans le dos.
 const OS_DOS := ["Spine", "Chest", "UpperChest"]
+
+
+## P-248 : à la mort, l'objet tenu marqué « lacher_mort » (apparences.json : le bâton, 1,2 m, traversait le corps qui
+## tombe) quitte la main et tombe à plat sur le sol en LACHER_DUREE secondes, à LACHER_ECART mètres du côté de la main
+## qui le tenait, couché dans l'axe du corps : le corps qui tombe sur place ne passe pas dessus. Ses parties dessinées à
+## part (« partie_de », sans le fichier du modèle) sont cachées. Il reste enfant du modèle et disparaît avec lui ;
+## reprendre_armes le remet en main (allié relevé).
+const LACHER_DUREE := 0.35
+const LACHER_ECART := 0.6
+
+static func lacher_armes(modele: Node3D) -> void:
+	if modele == null or not modele.is_inside_tree():
+		return
+	var sq := _squelette(modele)
+	var lachees: Array = modele.get_meta("armes_lachees", [])
+	for n in modele.find_children("*", "Node3D", true, false):
+		var o := n as Node3D
+		if not o.has_meta("lacher_mort") or not o.get_parent() is BoneAttachment3D:
+			continue
+		lachees.append([o, o.get_parent(), o.transform, o.visible])
+		modele.set_meta("armes_lachees", lachees)
+		if str(o.get_meta("lacher_mort")) == "partie":
+			o.visible = false
+			continue
+		var depart := o.global_transform
+		# Côté de la main qui le tenait, pris sur le squelette au repos (la main peut être n'importe où à cet instant).
+		var cote := modele.global_transform.basis.x.normalized()
+		var os_main := sq.find_bone((o.get_parent() as BoneAttachment3D).bone_name) if sq else -1
+		if os_main != -1:
+			var main_repos := sq.global_transform * sq.get_bone_global_rest(os_main).origin
+			if (modele.global_transform.affine_inverse() * main_repos).x < 0.0:
+				cote = -cote
+		var avant := modele.global_transform.basis.z
+		avant.y = 0.0
+		avant = avant.normalized() if avant.length() > 0.01 else Vector3.FORWARD
+		# Couché : son axe (Y de l'objet) dans l'axe avant-arrière du corps, la même extrémité vers l'avant qu'en main.
+		var axe := avant if depart.basis.y.dot(avant) >= 0.0 else -avant
+		var x := axe.cross(Vector3.UP).normalized()
+		var echelle := depart.basis.get_scale()
+		var couche := Basis(x, axe, x.cross(axe)).scaled(echelle)
+		var arrivee := Transform3D(couche, modele.global_position + cote * LACHER_ECART + Vector3.UP * 0.03)
+		o.get_parent().remove_child(o)
+		modele.add_child(o)
+		o.global_transform = depart
+		var q0 := depart.basis.get_rotation_quaternion()
+		var q1 := couche.get_rotation_quaternion()
+		var tw := o.create_tween()
+		tw.tween_method(func(k: float):
+			if is_instance_valid(o):
+				o.global_transform = Transform3D(Basis(q0.slerp(q1, k)).scaled(echelle), depart.origin.lerp(arrivee.origin, k * k)),
+			0.0, 1.0, LACHER_DUREE)
+		o.set_meta("tween_lacher", tw)
+
+
+## Remet en main les objets lâchés à la mort (lacher_armes), à leur place d'avant. Sans objet lâché, ne fait rien.
+static func reprendre_armes(modele: Node3D) -> void:
+	if modele == null or not modele.has_meta("armes_lachees"):
+		return
+	for x in modele.get_meta("armes_lachees"):
+		var o: Node3D = x[0]
+		var attache: Node = x[1]
+		if not is_instance_valid(o) or not is_instance_valid(attache):
+			continue
+		var tw_l = o.get_meta("tween_lacher", null)
+		if tw_l is Tween and (tw_l as Tween).is_valid():
+			(tw_l as Tween).kill()
+		if o.has_meta("tween_lacher"):
+			o.remove_meta("tween_lacher")
+		if o.get_parent() != attache:
+			o.get_parent().remove_child(o)
+			attache.add_child(o)
+		o.transform = x[2]
+		o.visible = x[3]
+	modele.remove_meta("armes_lachees")
 
 
 ## Sommets du corps (tous les maillages du modèle), dans l'espace de la racine au repos.
