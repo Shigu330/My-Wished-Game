@@ -185,9 +185,10 @@ func _foyer_trophees(pos: Vector3) -> void:
 	if panneau:
 		cacher_formes(corps)
 		avant = -(panneau.get_meta("taille") as Vector3).z * panneau.scale.z / 2.0 - 0.03
-		# Les bois et les crânes du modèle occupent le haut (jusqu'à 2,3 m) : les plaques vont sur le bois libre.
-		haut_plaques = 1.4
-		pas_plaques = 0.3
+		# Les bois, la tête de cerf et la rangée de petits crânes du modèle occupent le haut (jusqu'à 1,5 m, mesuré
+		# sur le PC le 05/12) : les plaques vont plus bas, sur la fourrure.
+		haut_plaques = 1.05
+		pas_plaques = 0.25
 	var col := CollisionShape3D.new()
 	var bf := BoxShape3D.new()
 	bf.size = Vector3(2.6, 2.2, 0.3)
@@ -199,10 +200,14 @@ func _foyer_trophees(pos: Vector3) -> void:
 		if Chasses.etat(str(id)) == "finie":
 			finies.append(str(id))
 	finies.sort()
-	for i in mini(finies.size(), 28):
+	var nb := mini(finies.size(), 28)
+	for i in nb:
 		var c := Chasses.chasse(finies[i])
 		var mat := _materiau(Elements.couleur(str(c.get("element", "neutre"))))
-		_piece(corps, BoxMesh, Vector3(0.24, 0.24, 0.05), Vector3(-1.05 + (i % 7) * 0.35, haut_plaques - (i / 7) * pas_plaques, avant), mat)
+		# Chaque rangée (7 plaques au plus) est centrée sur le panneau.
+		var dans_rang := mini(7, nb - (i / 7) * 7)
+		var x := ((i % 7) - (dans_rang - 1) / 2.0) * 0.35
+		_piece(corps, BoxMesh, Vector3(0.24, 0.24, 0.05), Vector3(x, haut_plaques - (i / 7) * pas_plaques, avant), mat)
 	var noms: PackedStringArray = []
 	for id in finies:
 		noms.append(str(Chasses.chasse(id).get("nom", id)))
