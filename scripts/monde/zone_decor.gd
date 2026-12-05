@@ -362,6 +362,16 @@ func _modele_ajuste(nom: String, parent: Node3D, pos: Vector3, angle: float, tai
 
 ## Facteurs d'échelle par axe pour passer de la taille « t » à la taille « voulu » ; un axe voulu à 0 ou moins
 ## prend la moyenne des autres facteurs (1 s'il n'y en a aucun).
+## é19 : le lit (1,1 × 2,1 m) ne doit pas entrer dans le mur des trophées (2,6 × 0,8 m, tourné vers −Z) :
+## s'il le chevauche, il recule vers la pièce (−Z), juste devant le mur.
+static func lit_hors_du_mur(lit: Vector3, mur: Vector3) -> Vector3:
+	var demi_x := 1.3 + 0.55 + 0.1
+	var demi_z := 0.4 + 1.05 + 0.1
+	if absf(lit.x - mur.x) < demi_x and absf(lit.z - mur.z) < demi_z:
+		lit.z = mur.z - demi_z
+	return lit
+
+
 static func facteurs_ajustes(t: Vector3, voulu: Vector3) -> Vector3:
 	var f := Vector3.ZERO
 	var somme := 0.0

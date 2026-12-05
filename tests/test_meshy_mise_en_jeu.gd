@@ -91,6 +91,13 @@ func _derouler() -> void:
 	var f3: Vector3 = Decor.facteurs_ajustes(Vector3(1.0, 1.0, 1.0), Vector3.ZERO)
 	verifier("Sans taille voulue, l'échelle reste 1", f3.is_equal_approx(Vector3.ONE), str(f3))
 
+	# 3 bis. Captures du PC (05/12) : le lit n'entre plus dans le mur des trophées, et reste où il est s'il est libre.
+	var lit: Vector3 = Decor.lit_hors_du_mur(Vector3(1.4, 0.0, 0.73), Vector3.ZERO)
+	verifier("Un lit qui chevauche le mur des trophées recule vers la pièce, juste devant lui", is_equal_approx(lit.z, -1.55)
+		and is_equal_approx(lit.x, 1.4), str(lit))
+	verifier("Un lit loin du mur ne bouge pas", Decor.lit_hors_du_mur(Vector3(2.4, 0.0, -1.0), Vector3.ZERO)
+		.is_equal_approx(Vector3(2.4, 0.0, -1.0)))
+
 	# 4. Habiller une forme : le modèle prend la taille voulue ; sans modèle, rien n'est posé (repli).
 	var zone: Node3D = Decor.new()
 	root.add_child(zone)

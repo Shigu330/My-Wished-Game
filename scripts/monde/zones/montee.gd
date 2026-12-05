@@ -509,13 +509,15 @@ func _enigme_lianes() -> void:
 	_objet_a_lire("stele", PALIER_2 + Vector3(-3.0, 0.0, 2.8))
 	if ouvert:
 		return
-	# Trois nœuds de lianes contre la paroi, dans le désordre.
+	# Trois nœuds de lianes contre la paroi, dans le désordre. é19 (captures du PC, 05/12) : resserrés pour ne plus
+	# entrer dans le rocher du coin (−3,3 ; −3,3), et le vert « souple » tire sur le jaune pour ne plus se confondre
+	# avec le vert sombre des feuilles.
 	var noeuds := [
-		{"id": "feuille", "nom": "Nœud couvert de feuilles", "pos": Vector3(-3.0, 0.0, -3.4), "couleur": Color(0.36, 0.56, 0.30),
+		{"id": "feuille", "nom": "Nœud couvert de feuilles", "pos": Vector3(-1.9, 0.0, -3.4), "couleur": Color(0.18, 0.48, 0.22),
 			"texte": "Un nœud de lianes couvert de petites feuilles. Tu tires dessus."},
 		{"id": "racine", "nom": "Nœud brun et épais", "pos": Vector3(0.0, 0.0, -3.4), "couleur": Color(0.36, 0.26, 0.18),
 			"texte": "Un nœud brun, épais comme un bras, qui sort de l'écorce. Tu tires dessus."},
-		{"id": "tige", "nom": "Nœud vert et souple", "pos": Vector3(3.0, 0.0, -3.4), "couleur": Color(0.30, 0.44, 0.25),
+		{"id": "tige", "nom": "Nœud vert et souple", "pos": Vector3(1.9, 0.0, -3.4), "couleur": Color(0.52, 0.60, 0.20),
 			"texte": "Un nœud de lianes vertes et souples. Tu tires dessus."},
 	]
 	for nd in noeuds:

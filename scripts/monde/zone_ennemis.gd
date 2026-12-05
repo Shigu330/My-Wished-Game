@@ -243,7 +243,8 @@ func _tableau_chasse(pos: Vector3) -> void:
 	var habit := _modele_ajuste("tableau_chasse", corps, Vector3.ZERO, 0.0, Vector3(1.6, 1.9, 0.0))
 	if habit:
 		cacher_formes(corps)
-		devant = (habit.get_meta("taille") as Vector3).z * habit.scale.z / 2.0 + 0.02
+		# La planche du modèle est près de son centre (mesuré sur le PC le 05/12) : les feuilles s'y collent.
+		devant = 0.08
 	var papier := _materiau(Color(0.86, 0.80, 0.64))
 	var k := 0
 	for id in Chasses.de_l_etage(id_etage):

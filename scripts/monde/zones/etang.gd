@@ -12,6 +12,8 @@ const EAU := Vector3(2.0, 0.0, 6.0)
 const RAYON_EAU := Vector2(11.0, 8.0)
 ## Le gué : trois pierres plates, de la rive nord à l'îlot du vieux saule (au centre de l'étang).
 const ILOT := 2.6
+## Le nénuphar d'aube, au bord nord (é19, 05/12 : 0,4 m plus à l'ouest pour ne plus passer sous la 1re pierre du gué).
+const NENUPHAR_AUBE := EAU + Vector3(-1.4, 0.0, -RAYON_EAU.y + 0.5)
 const GUE := [Vector3(2.0, 0.0, -0.9), Vector3(2.0, 0.0, 1.1), Vector3(2.0, 0.0, 3.0)]
 ## Les pierres emportées par la crue, sur les rives.
 const PIERRES := [Vector3(21.0, 0.0, -5.5), Vector3(-17.5, 0.0, 17.0), Vector3(-2.5, 0.0, 21.5)]
@@ -80,11 +82,11 @@ func _construire_decor() -> void:
 
 	# Le nénuphar d'aube, au bord nord de l'étang : il luit faiblement (Maëlle le cherche).
 	# Son nom flottant reste après la cueillette : « Nénuphar d'aube (pris) » (P-171).
-	_nom_recoltable("etang_nenuphar", "nenuphar_aube", EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5), 1.0)
+	_nom_recoltable("etang_nenuphar", "nenuphar_aube", NENUPHAR_AUBE, 1.0)
 	if not Quetes.ramasse("etang_nenuphar"):
-		var fleur := _nenuphar(EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5))
+		var fleur := _nenuphar(NENUPHAR_AUBE)
 		var ref := {}
-		ref.lieu = _ajouter_lieu("Nénuphar d'aube", PackedStringArray(), EAU + Vector3(-1.0, 0.0, -RAYON_EAU.y + 0.5), "E : cueillir", func():
+		ref.lieu = _ajouter_lieu("Nénuphar d'aube", PackedStringArray(), NENUPHAR_AUBE, "E : cueillir", func():
 			await Quetes.ramasser(self, "etang_nenuphar", "nenuphar_aube", 1, "Une fleur d'eau pâle, à portée de main. Elle luit doucement entre tes doigts.")
 			fleur.queue_free()
 			ref.lieu.queue_free(), 0.0)
@@ -482,13 +484,15 @@ func _racine_creuse() -> void:
 		dalle.position = Vector3(-RAYON_RACINE, 1.5, 0.0)
 		corps.add_child(dalle)
 		# é19 : le sceau de cristal Meshy, face gravée vers l'ouest (dehors).
-		if _modele_ajuste("sceau_cristal", corps, Vector3(-RAYON_RACINE, 0.0, 0.0), -PI / 2.0, Vector3(2.6, 3.0, 0.0)):
+		# Captures du PC (05/12) : l'arche de la racine Meshy fait environ 4,5 m sur 4 : le sceau la bouche en entier.
+		var sceau := _modele_ajuste("sceau_cristal", corps, Vector3(-RAYON_RACINE, 0.0, 0.0), -PI / 2.0, Vector3(4.5, 4.0, 0.0))
+		if sceau:
 			dalle.visible = false
 		var col_d := CollisionShape3D.new()
 		var fd := BoxShape3D.new()
-		fd.size = Vector3(0.6, 3.0, 2.8)
+		fd.size = Vector3(0.6, 4.0, 4.7) if sceau else Vector3(0.6, 3.0, 2.8)
 		col_d.shape = fd
-		col_d.position = dalle.position
+		col_d.position = Vector3(-RAYON_RACINE, 2.0, 0.0) if sceau else dalle.position
 		corps.add_child(col_d)
 		_ajouter_lieu("Racine creuse", PackedStringArray(), entree + Vector3(-1.4, 0.0, 0.0), "E : examiner", func():
 			if not _fragment_d_en_haut():
