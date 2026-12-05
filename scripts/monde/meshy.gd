@@ -58,14 +58,15 @@ const ROLES_COMMUNS := {"Idle": ["Idle"], "Walk": ["Walk"], "Run": ["Jog_Fwd", "
 
 
 ## L'entrée Meshy de « cle » dans la table « table » (apparences ou modeles), ou {} si elle n'existe pas
-## ou si son fichier manque sur cette machine.
+## ou si son fichier manque sur cette machine. P-245 : si le fichier manque mais que celui de sa ligne « repli »
+## (le modèle Meshy d'avant) est là, c'est cette ligne qui sert (ex. un nouveau héros oublié par un export).
 static func entree(table: String, cle: String) -> Dictionary:
 	if desactive or cle == "":
 		return {}
 	var e := Donnees.entree("meshy", table, cle)
 	var f := str(e.get("fichier", ""))
 	if f == "" or not ResourceLoader.exists(f):
-		return {}
+		return _repli(e)
 	return e
 
 
