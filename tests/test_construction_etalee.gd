@@ -79,7 +79,12 @@ static func noeuds(n: Node3D) -> Array:
 	for x in n.find_children("*", "", true, false):
 		var cle := x.get_class()
 		var nombres := PackedFloat64Array()
-		if x is Node3D:
+		# P-169 : ce qu'un squelette porte (os, objet tenu en main) suit l'animation du moment, pas la construction :
+		# sans les fichiers Meshy, les habitants de la Route sont des modèles de repli animés. On compare son type et
+		# sa visibilité, pas sa pose ; le personnage lui-même reste comparé à sa place.
+		if x is Node3D and _porte_par_squelette(x, n):
+			cle += " vis" if (x as Node3D).visible else " cache"
+		elif x is Node3D:
 			var t: Transform3D = inv * (x as Node3D).global_transform
 			var e := t.basis.get_scale()
 			var a := t.basis.get_euler()
@@ -91,6 +96,15 @@ static func noeuds(n: Node3D) -> Array:
 			cle += " maillage %d" % (x as MeshInstance3D).mesh.get_surface_count()
 		r.append([cle, nombres])
 	return r
+
+
+static func _porte_par_squelette(x: Node, racine: Node) -> bool:
+	var p := x.get_parent()
+	while p != null and p != racine:
+		if p is Skeleton3D:
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Tolérances de la comparaison (P-172, 04/12). Le même tronçon bâti deux fois donne parfois des nombres qui ne
