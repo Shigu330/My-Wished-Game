@@ -51,7 +51,7 @@ func verifier(nom: String, condition: bool, detail := "") -> void:
 
 func sauter(nom: String) -> void:
 	sautes += 1
-	print("SAUTÉ  %s  (fichier Meshy absent : licence privée, seulement sur le PC)" % nom)
+	print("SAUTÉ  %s  (modèle absent : fichiers Meshy seulement sur le PC, ou dépôt sans Git LFS)" % nom)
 
 
 func _initialize() -> void:
@@ -97,7 +97,9 @@ func _derouler() -> void:
 	var voulu := Vector3(1.6, 0.8, 0.9)
 	var m: Node3D = zone._modele_ajuste("table", zone, Vector3(1.0, 0.0, 2.0), 0.0, voulu)
 	if m == null:
-		sauter("Habillage d'une table du dépôt (aucune table présente)")
+		# Sans Git LFS (vérification GitHub), aucune table ne se charge : les deux vérifications sont sautées.
+		sauter("Le modèle habille à la taille voulue (aucune table présente)")
+		sauter("… posé à la place demandée et marqué « habillé » (aucune table présente)")
 	else:
 		var t: Vector3 = (m.get_meta("taille") as Vector3) * m.scale
 		verifier("Le modèle habille à la taille voulue (table 1,6 × 0,8 × 0,9 m)", t.is_equal_approx(voulu), str(t))
