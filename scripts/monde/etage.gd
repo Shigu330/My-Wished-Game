@@ -186,7 +186,9 @@ func _creer_tour() -> void:
 		cyl.cap_bottom = false
 		cyl.flip_faces = true
 		# Pierre plus sombre que la voûte : en caméra basse, la paroi se détache de l'horizon clair.
-		cyl.material = _materiau_paroi()
+		# Paroi en vraie roche à deux échelles, plus sombre et moussue en bas (é18 b, T-3) quand l'étage le demande.
+		var falaise := _materiau_falaise(centre.y)
+		cyl.material = falaise if falaise else _materiau_paroi()
 		paroi.mesh = cyl
 		paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
@@ -211,7 +213,9 @@ func _creer_tour() -> void:
 		var veine := _materiau_paroi() as StandardMaterial3D
 		veine.albedo_color = Color(0.30, 0.37, 0.39) * (2.0 if veine.detail_enabled else 1.0)
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
-		var pierre := _materiau_paroi(0.85)
+		var pierre: Material = _materiau_falaise(centre.y, 0.85)
+		if pierre == null:
+			pierre = _materiau_paroi(0.85)
 		for i in 24:
 			var a := TAU * i / 24.0
 			var dir := Vector3(cos(a), 0.0, sin(a))
@@ -1212,6 +1216,11 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 uniform vec4 couleur : source_color = vec4(0.8, 0.94, 0.94, 1.0);
 uniform float force = 0.28;
+// Axe de la colonne (x, z du centre, y de son pied), rayons en bas et en haut, hauteur : pour savoir si la
+// caméra est dedans (P-231).
+uniform vec3 pied = vec3(0.0);
+uniform vec2 rayons = vec2(6.0, 7.5);
+uniform float haut = 88.0;
 varying vec3 pos_monde;
 void vertex() {
 	pos_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1219,9 +1228,18 @@ void vertex() {
 void fragment() {
 	// Plus dense en haut (la voûte), s'efface au sol ; bords doux ; lente poussière qui descend.
 	float h = UV.y;
-	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.6);
+	float bord = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.4);
 	float pous = 0.75 + 0.25 * sin(pos_monde.y * 0.35 + TIME * 0.8 + sin(pos_monde.x * 0.7) * 2.0);
-	float a = bord * smoothstep(1.0, 0.75, h) * mix(1.0, 0.35, h) * pous;
+	// Le haut se fond dans la voûte au lieu de s'arrêter net (P-231 : bout arrondi vu d'en dessous).
+	float a = bord * smoothstep(0.0, 0.1, h) * smoothstep(1.0, 0.75, h) * mix(1.0, 0.35, h) * pous;
+	// Caméra dans la colonne (P-231, grand lot v30 : voile vert laiteux sur tout l'écran près de la stèle de la
+	// Clairière) : on est dans la lumière, on ne voit plus la colonne, seulement un reste ; et rien ne s'allume à
+	// moins de quelques mètres de la caméra.
+	vec3 cam = CAMERA_POSITION_WORLD;
+	float r_cam = mix(rayons.x, rayons.y, clamp((cam.y - pied.y) / max(haut, 1.0), 0.0, 1.0));
+	float dedans = 1.0 - smoothstep(r_cam * 0.8, r_cam * 1.15, length(cam.xz - pied.xz));
+	a *= mix(1.0, 0.2, dedans);
+	a *= smoothstep(1.5, 8.0, distance(cam, pos_monde));
 	ALBEDO = couleur.rgb * force * a;
 }
 """
@@ -1236,11 +1254,15 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	mat.shader = _shader_puits
 	mat.set_shader_parameter("couleur", couleur)
 	mat.set_shader_parameter("force", force)
+	var r_haut := rayon_haut if rayon_haut > 0.0 else rayon * 1.25
+	mat.set_shader_parameter("pied", to_global(pos) if is_inside_tree() else pos)
+	mat.set_shader_parameter("rayons", Vector2(rayon, r_haut))
+	mat.set_shader_parameter("haut", haut)
 	var colonne := MeshInstance3D.new()
 	if nom != "":
 		colonne.name = nom
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = rayon_haut if rayon_haut > 0.0 else rayon * 1.25
+	cyl.top_radius = r_haut
 	cyl.bottom_radius = rayon
 	cyl.height = haut
 	cyl.radial_segments = 32
@@ -1262,6 +1284,56 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	tache.shadow_enabled = false
 	Rendu.styliser_puits(tache, Rendu.style_etage(id_etage))
 	add_child(tache)
+
+
+const SHADER_PAROI := preload("res://shaders/paroi.gdshader")
+
+
+## Paroi en vraie falaise (plan studio é18 b, T-3 ; SUIVI P-202) : quand « roche_paroi » de l'étage donne une
+## « seconde » échelle, la roche est mêlée à deux échelles (« taille » et « seconde », m), avec les mêmes strates
+## que l'ancienne paroi, un bas plus sombre et moussu (« mousse », « hauteur_mousse » m, « force_mousse ») et un haut
+## un peu plus clair. « gris » : la texture est en niveaux de gris (moyenne 0,5), teintée par « teinte ».
+## Sans « seconde », null : l'ancien matériau (_materiau_paroi) reste.
+func _materiau_falaise(sol_y: float, teinte := 1.0) -> ShaderMaterial:
+	var r: Dictionary = Etages.etage(id_etage).get("roche_paroi", {})
+	var chemin := str(r.get("couleur", ""))
+	if not r.has("seconde") or chemin == "" or not ResourceLoader.exists(chemin):
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_PAROI
+	m.set_shader_parameter("roche", load(chemin))
+	m.set_shader_parameter("gris", bool(r.get("gris", false)))
+	var c := Color.html(str(r.get("teinte", "#ffffff"))).srgb_to_linear() * teinte * float(r.get("clarte", 1.0))
+	c.a = 1.0
+	m.set_shader_parameter("teinte", c)
+	m.set_shader_parameter("taille", maxf(float(r.get("taille", 6.0)), 0.1))
+	m.set_shader_parameter("seconde", maxf(float(r.get("seconde", 1.5)), 0.1))
+	m.set_shader_parameter("part_seconde", clampf(float(r.get("part_seconde", 0.45)), 0.0, 1.0))
+	var normale := str(r.get("normale", ""))
+	if normale != "" and ResourceLoader.exists(normale):
+		m.set_shader_parameter("roche_normale", load(normale))
+		m.set_shader_parameter("avec_normale", true)
+		m.set_shader_parameter("force_relief", float(r.get("relief", 1.0)))
+	# Les strates de l'ancienne paroi, douces (0,7 à 1,15) : elles ne font que varier la roche.
+	var bruit := FastNoiseLite.new()
+	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	bruit.frequency = 0.02
+	bruit.fractal_octaves = 4
+	var strates := NoiseTexture2D.new()
+	strates.width = 512
+	strates.height = 512
+	strates.seamless = true
+	strates.noise = bruit
+	var rampe := Gradient.new()
+	rampe.set_color(0, Color(0.7, 0.68, 0.66))
+	rampe.set_color(1, Color(1.15, 1.12, 1.08))
+	strates.color_ramp = rampe
+	m.set_shader_parameter("strates", strates)
+	m.set_shader_parameter("sol_y", sol_y)
+	m.set_shader_parameter("mousse", Color.html(str(r.get("mousse", "#33452a"))).srgb_to_linear())
+	m.set_shader_parameter("hauteur_mousse", float(r.get("hauteur_mousse", 7.0)))
+	m.set_shader_parameter("force_mousse", clampf(float(r.get("force_mousse", 0.6)), 0.0, 1.0))
+	return m
 
 
 ## Pierre de la paroi : strates horizontales et taches de roche (bruit), plus sombre en bas.
