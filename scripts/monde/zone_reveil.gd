@@ -175,6 +175,13 @@ func _foyer_trophees(pos: Vector3) -> void:
 	_piece(corps, BoxMesh, Vector3(2.6, 1.8, 0.15), Vector3(0.0, 1.3, 0.0), bois)
 	for x in [-1.1, 1.1]:
 		_piece(corps, BoxMesh, Vector3(0.15, 2.2, 0.15), Vector3(x, 1.1, 0.05), bois)
+	# é19 : le panneau de trophées Meshy (trophées vers +Z) tourné vers la pièce (−Z) ; les plaques des chasses
+	# finies restent devant lui.
+	var avant := -0.1
+	var panneau := _modele_ajuste("trophees", corps, Vector3.ZERO, PI, Vector3(2.6, 2.4, 0.0))
+	if panneau:
+		cacher_formes(corps)
+		avant = -(panneau.get_meta("taille") as Vector3).z * panneau.scale.z / 2.0 - 0.03
 	var col := CollisionShape3D.new()
 	var bf := BoxShape3D.new()
 	bf.size = Vector3(2.6, 2.2, 0.3)
@@ -189,7 +196,7 @@ func _foyer_trophees(pos: Vector3) -> void:
 	for i in mini(finies.size(), 28):
 		var c := Chasses.chasse(finies[i])
 		var mat := _materiau(Elements.couleur(str(c.get("element", "neutre"))))
-		_piece(corps, BoxMesh, Vector3(0.24, 0.24, 0.05), Vector3(-1.05 + (i % 7) * 0.35, 2.0 - (i / 7) * 0.4, -0.1), mat)
+		_piece(corps, BoxMesh, Vector3(0.24, 0.24, 0.05), Vector3(-1.05 + (i % 7) * 0.35, 2.0 - (i / 7) * 0.4, avant), mat)
 	var noms: PackedStringArray = []
 	for id in finies:
 		noms.append(str(Chasses.chasse(id).get("nom", id)))
@@ -260,6 +267,9 @@ func _foyer_lit(pos: Vector3) -> void:
 	_piece(corps, BoxMesh, Vector3(1.0, 0.35, 2.0), Vector3(0.0, 0.18, 0.0), _materiau(Color(0.42, 0.30, 0.19)))
 	_piece(corps, BoxMesh, Vector3(0.9, 0.12, 1.85), Vector3(0.0, 0.41, 0.0), _materiau(Color(0.78, 0.70, 0.50)))
 	_piece(corps, BoxMesh, Vector3(0.6, 0.12, 0.35), Vector3(0.0, 0.52, 0.7), _materiau(Color(0.88, 0.85, 0.76)))
+	# é19 : le lit Meshy (long selon Z, tête vers +Z comme l'oreiller) à la place des trois planches.
+	if _modele_ajuste("lit", corps, Vector3.ZERO, 0.0, Vector3(1.1, 0.0, 2.1)):
+		cacher_formes(corps)
 	var col := CollisionShape3D.new()
 	var bf := BoxShape3D.new()
 	bf.size = Vector3(1.0, 0.6, 2.0)

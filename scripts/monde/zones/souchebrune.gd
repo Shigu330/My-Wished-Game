@@ -119,6 +119,16 @@ func _construire_decor() -> void:
 	cristal.mesh = prisme
 	cristal.position = sanct + Vector3(0.0, 1.0, 0.0)
 	add_child(cristal)
+	# é19 : le cristal Meshy flotte à la place de l'ancien prisme (0,4 à 1,8 m) ; il garde la lueur du sanctuaire.
+	var habit := _modele_ajuste("cristal_sanctuaire", self, sanct + Vector3(0.0, 0.4, 0.0), 0.0, Vector3(0.0, 1.4, 0.0))
+	if habit:
+		cristal.visible = false
+		var lueur := OmniLight3D.new()
+		lueur.light_color = Color(0.62, 0.89, 0.88)
+		lueur.light_energy = 1.0
+		lueur.omni_range = 4.0
+		lueur.position = sanct + Vector3(0.0, 1.2, 0.0)
+		add_child(lueur)
 	_marquer_bati(sanct, Vector2(3.2, 3.2), Color(0.45, 0.47, 0.50), true)
 	_ajouter_lieu("Sanctuaire du hameau", PackedStringArray([
 		"Un éclat de cristal, posé là par les bâtisseurs. Il bat doucement, comme un cœur.",

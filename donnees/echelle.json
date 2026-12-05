@@ -61,7 +61,10 @@
 				"barque",
 				"gravats",
 				"pelle",
-				"charrette"
+				"charrette",
+				"oeil_seve",
+				"graine_lumiere",
+				"noeud_lianes"
 			]
 		},
 		"meubles_hauts": {
@@ -75,7 +78,10 @@
 				"etagere",
 				"torche",
 				"cheminee",
-				"chariot"
+				"chariot",
+				"cristal_sanctuaire",
+				"panneau",
+				"tableau_chasse"
 			]
 		},
 		"vegetation_basse": {
@@ -97,7 +103,9 @@
 			"max": 2.0,
 			"modeles": [
 				"fougere",
-				"lierre"
+				"lierre",
+				"sureau",
+				"roseaux"
 			]
 		},
 		"arbres": {
@@ -119,7 +127,8 @@
 				"rocher",
 				"pierre_taillee",
 				"rocher_anguleux",
-				"dalles"
+				"dalles",
+				"pierres_gue"
 			]
 		},
 		"petites_betes": {
@@ -195,7 +204,10 @@
 				"tente",
 				"kiosque",
 				"poulailler",
-				"banniere"
+				"banniere",
+				"abri_etang",
+				"cristal_socle",
+				"trophees"
 			]
 		},
 		"galeries": {
@@ -225,6 +237,20 @@
 				"tronc_creux",
 				"tour_cloche"
 			]
+		},
+		"architecture_racine": {
+			"nom": "Architecture de racine (portes, escaliers, piliers de palier, racines creuses, sceaux, rideaux de lianes)",
+			"min": 3.0,
+			"max": 12.0,
+			"modeles": [
+				"porte_racine",
+				"chaines_cadenas",
+				"escalier_racine",
+				"palier_racine",
+				"racine_creuse",
+				"sceau_cristal",
+				"rideau_lianes"
+			]
 		}
 	},
 	"regles": {
@@ -249,7 +275,8 @@
 		"tapis": "posé à plat, sans hauteur",
 		"racine_mere": "Mère-Racine : décision à part de jonathan (P-174)",
 		"mere_racine_tronc": "Mère-Racine : décision à part de jonathan (P-174)",
-		"mere_racine": "Mère-Racine : décision à part de jonathan (P-174)"
+		"mere_racine": "Mère-Racine : décision à part de jonathan (P-174)",
+		"nenuphar": "posé à plat sur l'eau, sans hauteur"
 	},
 	"ecarts_a_corriger": {
 		"_doc": "Écarts trouvés par le test et pas encore corrigés, avec leur point du plan. Le test échoue si un écart n'est pas listé ici, et aussi si un écart listé a disparu (il faut alors l'enlever de la liste)."

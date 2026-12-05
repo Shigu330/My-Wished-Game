@@ -153,6 +153,15 @@ func _etang() -> void:
 
 
 func _roseaux(p: Vector3, h: RandomNumberGenerator) -> void:
+	# é19 : une touffe de roseaux Meshy. Elle tire autant de hasard que les tiges du repli (20 tirages) :
+	# le reste de l'étang ne bouge pas, avec ou sans le modèle.
+	if Modeles.existe("roseaux"):
+		var haut := h.randf_range(1.0, 1.5)
+		var angle := h.randf() * TAU
+		for i in 18:
+			h.randf()
+		_modele_ajuste("roseaux", self, p, angle, Vector3(0.0, haut, 0.0))
+		return
 	var mat := _materiau(Color(0.44, 0.52, 0.28), false)
 	var brun := _materiau(Color(0.36, 0.24, 0.15), false)
 	for k in 4:
@@ -273,6 +282,9 @@ func _nenuphar(p: Vector3) -> Node3D:
 	lumiere.omni_range = 2.5
 	lumiere.position.y = 0.4
 	n.add_child(lumiere)
+	# é19 : le nénuphar Meshy habille la feuille et les pétales ; la lueur reste.
+	if _modele_ajuste("nenuphar", n, Vector3.ZERO, 0.0, Vector3(0.9, 0.0, 0.9)):
+		cacher_formes(n)
 	add_child(n)
 	return n
 
@@ -374,7 +386,11 @@ func _pierres_en_main() -> int:
 	return n - int(Partie.drapeaux.get("gue_posees", 0))
 
 
-func _pierre_plate(p: Vector3, mat: Material, rayon: float) -> MeshInstance3D:
+func _pierre_plate(p: Vector3, mat: Material, rayon: float) -> Node3D:
+	# é19 : la pierre plate Meshy, à la même emprise ; le disque reste en repli.
+	var habit := _modele_ajuste("pierres_gue", self, p, 0.0, Vector3(rayon * 2.2, 0.16, rayon * 1.76))
+	if habit:
+		return habit
 	var m := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = rayon
@@ -445,6 +461,10 @@ func _racine_creuse() -> void:
 		toit.position = Vector3(0.0, 5.2 + k * 0.3, 0.0)
 		toit.rotation = Vector3(PI / 2.0, TAU * k / 8.0, 0.0)
 		corps.add_child(toit)
+	# é19 : la racine creuse Meshy habille l'anneau et le toit (son entrée, vers +Z, tournée à l'ouest) ;
+	# les collisions de l'anneau restent.
+	if _modele_ajuste("racine_creuse", corps, Vector3.ZERO, -PI / 2.0, Vector3(RAYON_RACINE * 2.4, 6.5, RAYON_RACINE * 2.4)):
+		cacher_formes(corps)
 	_marquer_bati(RACINE, Vector2(RAYON_RACINE * 2.0, RAYON_RACINE * 2.0), Color(0.33, 0.25, 0.18))
 	var entree := RACINE + Vector3(-RAYON_RACINE, 0.0, 0.0)
 	if not ouvert:
@@ -461,6 +481,9 @@ func _racine_creuse() -> void:
 		dalle.mesh = b
 		dalle.position = Vector3(-RAYON_RACINE, 1.5, 0.0)
 		corps.add_child(dalle)
+		# é19 : le sceau de cristal Meshy, face gravée vers l'ouest (dehors).
+		if _modele_ajuste("sceau_cristal", corps, Vector3(-RAYON_RACINE, 0.0, 0.0), -PI / 2.0, Vector3(2.6, 3.0, 0.0)):
+			dalle.visible = false
 		var col_d := CollisionShape3D.new()
 		var fd := BoxShape3D.new()
 		fd.size = Vector3(0.6, 3.0, 2.8)

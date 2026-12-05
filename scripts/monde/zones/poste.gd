@@ -375,9 +375,21 @@ func _porte_montee() -> void:
 	noir.position = PORTE + vers * 0.25 + Vector3(0.0, 1.8, 0.0)
 	noir.look_at_from_position(noir.position, noir.position + vers, Vector3.UP)
 	add_child(noir)
+	# é19 : la porte de racines Meshy (face vers +Z) tournée vers le camp, à la place du cadre et du vide noir.
+	var angle := atan2(vers.x, vers.z)
+	var porte := _modele_ajuste("porte_racine", self, PORTE, angle, Vector3(3.6, 4.4, 0.0))
+	if porte:
+		cadre.visible = false
+		noir.visible = false
 	if not "poste_dabrel" in Partie.ennemis_vaincus:
+		# é19 : les chaînes et le cadenas Meshy, en croix devant la porte (repli : deux barres).
+		var profondeur: float = 0.3
+		if porte:
+			profondeur = (porte.get_meta("taille") as Vector3).z * porte.scale.z / 2.0
+		var chaines := _modele_ajuste("chaines_cadenas", self, PORTE + vers * (profondeur + 0.08) + Vector3(0.0, 0.5, 0.0),
+			angle, Vector3(3.0, 3.0, 0.0))
 		var fer := _materiau(Color(0.20, 0.20, 0.22))
-		for k in 2:
+		for k in (0 if chaines else 2):
 			var chaine := MeshInstance3D.new()
 			var bch := BoxMesh.new()
 			bch.size = Vector3(3.4, 0.18, 0.18)

@@ -184,6 +184,9 @@ func _palier(haut: Vector3, taille: Vector2, ouvertures: Dictionary) -> void:
 		pilier.mesh = c
 		pilier.position.y = -haut.y / 2.0 - 0.3
 		corps.add_child(pilier)
+		# é19 : le pilier de racines torsadées Meshy, du sol au dessous du plancher (plateau caché dedans).
+		if _modele_ajuste("palier_racine", corps, Vector3(0.0, -haut.y, 0.0), 0.0, Vector3(6.0, haut.y - 0.3, 6.0)):
+			pilier.visible = false
 		var col := CollisionShape3D.new()
 		var f := CylinderShape3D.new()
 		f.radius = 2.6
@@ -361,6 +364,11 @@ func _enigme_lumiere() -> void:
 		oeil.mesh = so
 		oeil.position = Vector3(0.0, HAUTEUR_RAI, -0.2)
 		_voile.add_child(oeil)
+		# é19 : l'œil de sève Meshy (disque d'écorce, l'œil vers +Z) tourné vers les cristaux ; la sphère
+		# devient sa pupille, qui s'allume quand le rai l'atteint.
+		if _modele_ajuste("oeil_seve", _voile, Vector3(0.0, HAUTEUR_RAI - 0.5, -0.2), PI, Vector3(1.0, 1.0, 0.0)):
+			oeil.scale = Vector3.ONE * 0.4
+			oeil.position.z = -0.42
 		var col := CollisionShape3D.new()
 		var f := BoxShape3D.new()
 		f.size = Vector3(LARGEUR_RAMPE, 3.0, 0.5)
@@ -489,6 +497,9 @@ func _enigme_lianes() -> void:
 		col.shape = f
 		col.position.y = 1.6
 		rideau.add_child(col)
+		# é19 : le rideau de lianes Meshy (dans son plan XY), tourné en travers de la rampe.
+		if _modele_ajuste("rideau_lianes", rideau, Vector3.ZERO, PI / 2.0, Vector3(LARGEUR_RAMPE, 3.2, 0.3)):
+			cacher_formes(rideau)
 		add_child(rideau)
 		_marquer_bati(bord, Vector2(0.6, LARGEUR_RAMPE), Color(0.30, 0.44, 0.25))
 	_ajouter_lieu("Écorce gravée", PackedStringArray([
@@ -517,6 +528,11 @@ func _enigme_lianes() -> void:
 		boule.mesh = s
 		boule.position = pos + Vector3(0.0, 0.9, 0.0)
 		add_child(boule)
+		# é19 : le nœud de lianes Meshy, teinté comme l'ancienne boule (l'indice de l'énigme reste lisible).
+		var c: Color = nd.couleur
+		var teinte := [lerpf(0.85, c.r * 2.4, 0.5), lerpf(0.85, c.g * 2.4, 0.5), lerpf(0.85, c.b * 2.4, 0.5)]
+		if _modele_ajuste("noeud_lianes", self, pos + Vector3(0.0, 0.45, 0.0), 0.0, Vector3(0.9, 0.9, 0.0), {"teinte": teinte}):
+			boule.visible = false
 		var id: String = nd.id
 		_ajouter_lieu(nd.nom, PackedStringArray([nd.texte]), pos, "E : tirer", func(): await _tirer_liane(id))
 
@@ -594,6 +610,15 @@ func _apres_victoire(place: Vector3, sort: String) -> void:
 			graine.mesh = s
 			graine.position = place + Vector3(0.0, 0.5, 0.0)
 			add_child(graine)
+			# é19 : la graine Meshy (cosse d'écorce et cœur d'ambre), avec une lueur verte.
+			if _modele_ajuste("graine_lumiere", self, place, 0.0, Vector3(0.0, 0.9, 0.0)):
+				graine.visible = false
+				var lueur := OmniLight3D.new()
+				lueur.light_color = Color(0.62, 0.89, 0.62)
+				lueur.light_energy = 1.2
+				lueur.omni_range = 4.0
+				lueur.position = place + Vector3(0.0, 0.6, 0.0)
+				add_child(lueur)
 			_ajouter_lieu("Graine de la Mère-Racine", PackedStringArray([
 				"Elle dort dans sa graine. Tu sens qu'elle répondra une fois, quand tu en auras besoin.",
 			]), place, "E : regarder", Callable())
@@ -625,6 +650,7 @@ func _apres_victoire(place: Vector3, sort: String) -> void:
 func _escalier(ouvert: bool) -> void:
 	var depart := SOMMET + Vector3(-TAILLE_SOMMET.x / 2.0, 0.0, 0.0)
 	var marches := 10
+	var marches_faites: Array[Node3D] = []
 	for k in marches:
 		var corps := StaticBody3D.new()
 		corps.position = depart + Vector3(-0.8 * k - 0.4, 0.35 * (k + 1), 0.0)
@@ -640,6 +666,13 @@ func _escalier(ouvert: bool) -> void:
 		for cote in [-1.0, 1.0]:
 			_boite(corps, Vector3(0.8, 1.2, 0.3), Vector3(0.0, 0.5, cote * 1.65), _mousse)
 		add_child(corps)
+		marches_faites.append(corps)
+	# é19 : l'escalier de racines Meshy (bas vers +Z, haut vers −Z) tourné pour monter vers l'ouest, à la place
+	# des pavés ; leurs collisions (rampes) et la pente invisible restent.
+	if _modele_ajuste("escalier_racine", self, depart + Vector3(-0.4 * marches, 0.0, 0.0), PI / 2.0,
+			Vector3(3.6, 0.35 * marches + 0.9, 0.8 * marches + 0.2)):
+		for corps in marches_faites:
+			cacher_formes(corps)
 	var haut := depart + Vector3(-0.8 * marches, 0.35 * marches, 0.0)
 	# La pente : du sol du sommet (un peu avant la 1re marche) au palier du haut.
 	var bas := depart + Vector3(0.6, 0.0, 0.0)

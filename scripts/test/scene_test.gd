@@ -176,9 +176,14 @@ func _sureau(p: Vector3, id_lieu: String) -> void:
 	if Quetes.ramasse(id_lieu):
 		_poser("buisson", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
 		return
-	var fleuri := _poser("buisson_fleuri", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
+	# é19 : le sureau Meshy porte ses grappes ; le buisson fleuri et ses sphères restent en repli.
+	var fleuri := _poser("sureau", p, p.z) if Modeles.existe("sureau") else null
 	var grappes := Node3D.new()
 	grappes.position = p
+	if fleuri == null:
+		fleuri = _poser("buisson_fleuri", p, p.z, {"teinte": [0.75, 0.85, 0.7], "hauteur": 1.1})
+	else:
+		grappes.visible = false
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.12, 0.08, 0.16)
 	mat.roughness = 0.3
