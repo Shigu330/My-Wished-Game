@@ -104,6 +104,11 @@ static func chemins_relief(m: ShaderMaterial, bandes: Array, demi: float, id_eta
 	m.set_shader_parameter("bandes", v)
 	m.set_shader_parameter("demi_troncon", demi)
 	m.set_shader_parameter("chemin_bord", couleur_chemin_commune(id_etage, m.get_shader_parameter("chemin_couleur")))
+	# Méandres et largeur qui varie (é20, V-4) : etages.json › sol_varie › chemin › « sinueux », « onde », « largeur_varie ».
+	var r: Dictionary = Etages.etage(id_etage).get("sol_varie", {}).get("chemin", {}) if id_etage != "" else {}
+	m.set_shader_parameter("chemin_sinueux", clampf(float(r.get("sinueux", 0.0)), 0.0, 4.0))
+	m.set_shader_parameter("chemin_onde", clampf(float(r.get("onde", 26.0)), 8.0, 80.0))
+	m.set_shader_parameter("chemin_largeur_varie", clampf(float(r.get("largeur_varie", 0.0)), 0.0, 0.5))
 
 
 ## Les bandes [centre x, z ; demi-côtés x, z], les bouts au bord du tronçon prolongés de 2 m au-delà.

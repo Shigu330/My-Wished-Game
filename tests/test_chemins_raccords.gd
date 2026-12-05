@@ -86,7 +86,14 @@ func _derouler() -> void:
 	verifier("Le relief calcule ses chemins à chaque point (2 bandes posées)", int(m.get_shader_parameter("nb_bandes")) == 2 and (m.get_shader_parameter("bandes") as PackedVector4Array).size() == 2)
 	verifier("Le relief connaît le demi-côté de son tronçon", is_equal_approx(float(m.get_shader_parameter("demi_troncon")), 30.0))
 	verifier("Le relief reçoit la teinte commune des chemins de l'étage", (m.get_shader_parameter("chemin_bord") as Color).is_equal_approx(commune))
-	verifier("Le shader du sol a ses chemins calculés (part_chemin)", load("res://shaders/sol.gdshader").code.contains("float part_chemin(vec2 q)"))
+	# Chemins sinueux (é20, V-4) : l'étage 1 courbe ses chemins, un étage sans réglage les garde droits.
+	verifier("Étage 1 : les chemins se courbent (méandres) et leur largeur varie", float(m.get_shader_parameter("chemin_sinueux")) > 0.5
+		and float(m.get_shader_parameter("chemin_largeur_varie")) > 0.0, "%s, %s" % [m.get_shader_parameter("chemin_sinueux"), m.get_shader_parameter("chemin_largeur_varie")])
+	var m2: ShaderMaterial = Sol.materiau_sol([{"centre": Vector2.ZERO, "demi": 30.0, "couleur": Color(0.3, 0.4, 0.25), "feuilles": 0.3}], Color(0.3, 0.38, 0.25))
+	Sol.peindre_relief(m2, Color(0.5, 0.4, 0.3))
+	Sol.chemins_relief(m2, [{"pos": Vector3(0, 0, 0), "taille": Vector2(4, 32)}], 30.0, "etage_2")
+	verifier("Étage 2 (sans réglage) : les chemins restent droits", is_equal_approx(float(m2.get_shader_parameter("chemin_sinueux")), 0.0))
+	verifier("Le shader du sol a ses chemins calculés (part_chemin)", load("res://shaders/sol.gdshader").code.contains("float part_chemin(vec2 q, vec2 p)"))
 
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	quit(1 if echecs.size() > 0 else 0)
