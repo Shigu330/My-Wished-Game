@@ -70,6 +70,23 @@ const VUES := [
 	["bancs_refuge", "res://scenes/zones/fracture_refuge.tscn", Vector3(-6.0, 0.0, -1.0), Vector3(0.0, 0.0, 7.0)],
 	["barrieres_village", "res://scenes/zones/faite_village.tscn", Vector3(22.0, 0.0, -4.0), Vector3(0.0, 0.0, -7.0)],
 	["charrette_caravane", "res://scenes/zones/route.tscn", Vector3(2.2, 0.0, 12.6), Vector3(4.0, 0.0, -4.0)],
+	# é19 (05/12, P-240) : modèles Meshy du lot de la nuit, là où le jeu les pose (sans eux, on voit la forme simple).
+	["e19_porte_chaines", "res://scenes/zones/poste.tscn", Vector3(-17.3, 0.0, 24.1), Vector3(6.3, 0.0, -2.9)],
+	["e19_porte_biais", "res://scenes/zones/poste.tscn", Vector3(-17.3, 0.0, 24.1), Vector3(3.0, 0.0, -6.0)],
+	["e19_table_poste", "res://scenes/zones/poste.tscn", Vector3(-2.0, 0.0, -10.3), Vector3(3.0, 0.0, 4.0)],
+	["e19_pilier_palier", "res://scenes/zones/montee.tscn", Vector3(-14.0, 0.0, -13.0), Vector3(7.0, 0.0, 7.0)],
+	["e19_rideau_noeuds", "res://scenes/zones/montee.tscn", Vector3(-9.1, 4.0, -13.0), Vector3(-4.5, 0.0, 2.0)],
+	["e19_oeil_seve", "res://scenes/zones/montee.tscn", Vector3(10.0, 8.0, -8.4), Vector3(0.0, 0.0, -4.5)],
+	["e19_escalier", "res://scenes/zones/montee.tscn", Vector3(-9.0, 12.0, 12.0), Vector3(7.0, 0.0, 2.0)],
+	["e19_gue_nenuphar", "res://scenes/zones/etang.tscn", Vector3(2.0, 0.0, 1.0), Vector3(6.0, 0.0, -6.0)],
+	["e19_roseaux", "res://scenes/zones/etang.tscn", Vector3(13.0, 0.0, 6.0), Vector3(3.0, 0.0, -6.0)],
+	["e19_racine_sceau", "res://scenes/zones/etang.tscn", Vector3(19.0, 0.0, 19.0), Vector3(-9.0, 0.0, 0.0)],
+	["e19_racine_dos", "res://scenes/zones/etang.tscn", Vector3(19.0, 0.0, 19.0), Vector3(-5.0, 0.0, -8.0)],
+	["e19_sanctuaire", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, -14.0), Vector3(0.0, 0.0, 7.0)],
+	["e19_cristal_socle", "res://scenes/zones/souchebrune.tscn", Vector3(4.5, 0.0, -12.0), Vector3(5.0, 0.0, 4.0)],
+	["e19_panneau", "res://scenes/zones/souchebrune.tscn", Vector3(-24.0, 0.0, 3.0), Vector3(1.0, 0.0, -5.0)],
+	["e19_tableau_chasse", "res://scenes/zones/faite_village.tscn", Vector3(19.1, 0.0, -2.2), Vector3(0.0, 0.0, 5.0)],
+	["e19_sureau", "res://scenes/test/scene_test.tscn", Vector3(-5.5, 0.0, 6.0), Vector3(3.0, 0.0, 3.0)],
 ]
 var vues: Array = VUES.duplicate()
 const Aide := preload("res://tests/aide_capture.gd")

@@ -497,8 +497,8 @@ func _enigme_lianes() -> void:
 		col.shape = f
 		col.position.y = 1.6
 		rideau.add_child(col)
-		# é19 : le rideau de lianes Meshy (dans son plan XY), tourné en travers de la rampe.
-		if _modele_ajuste("rideau_lianes", rideau, Vector3.ZERO, PI / 2.0, Vector3(LARGEUR_RAMPE, 3.2, 0.3)):
+		# é19 : le rideau de lianes Meshy (dans son plan XY), tourné en travers de la rampe, face au 2e palier (−X).
+		if _modele_ajuste("rideau_lianes", rideau, Vector3.ZERO, -PI / 2.0, Vector3(LARGEUR_RAMPE, 3.2, 0.3)):
 			cacher_formes(rideau)
 		add_child(rideau)
 		_marquer_bati(bord, Vector2(0.6, LARGEUR_RAMPE), Color(0.30, 0.44, 0.25))
