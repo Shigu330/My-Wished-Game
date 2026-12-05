@@ -80,7 +80,7 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	var r := e.duplicate(true)
 	for k in CHAMPS_DU_PACK:
 		r.erase(k)
-	r["fichiers"] = [str(m.fichier)]
+	r["fichiers"] = fichiers_variantes(m)
 	r["meshy"] = true
 	r["contour"] = CONTOUR
 	r["teinte"] = [LUMIERE, LUMIERE, LUMIERE]
@@ -92,7 +92,8 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 	if m.has("anime") and not bool(m.anime):
 		r["mouvement_fixe"] = true
 	# Paliers de détail (meshy.json › paliers) : fichiers plus légers au-delà d'une distance, en tailles du modèle.
-	var pal := paliers(m)
+	# Les paliers sont ceux du fichier d'origine : avec des variantes, ils montreraient une autre forme au loin.
+	var pal := paliers(m) if r["fichiers"] == [str(m.fichier)] else []
 	if not pal.is_empty():
 		r["paliers"] = pal
 	var biais := biais_lod(str(m.fichier))
@@ -104,6 +105,20 @@ static func catalogue(nom: String, e: Dictionary) -> Dictionary:
 		r["roles_requis"] = m.get("roles_requis", ROLES_REQUIS)
 		r["en_place"] = m.get("en_place", [])
 	return r
+
+
+## Les fichiers d'une entrée (é19) : ses variantes présentes sur la machine (meshy.json › modeles › variantes,
+## les remplaçants refaits), sinon son fichier d'origine. Le catalogue choisit l'une d'elles par objet posé
+## (graine du lieu), comme pour les fichiers d'un pack. Une variante absente est ignorée : sans aucune variante
+## sur la machine, l'ancien modèle reste, avec ses paliers.
+static func fichiers_variantes(m: Dictionary) -> Array:
+	var r: Array = []
+	var v = m.get("variantes", [])
+	if v is Array:
+		for f in v:
+			if not str(f) in r and ResourceLoader.exists(str(f)):
+				r.append(str(f))
+	return r if not r.is_empty() else [str(m.get("fichier", ""))]
 
 
 ## Les paliers d'une entrée, du plus détaillé au plus léger : [[distance en tailles du modèle, chemin], …].
