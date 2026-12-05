@@ -299,7 +299,7 @@ func _garder_dans_ecran() -> void:
 		if not is_instance_valid(x):
 			continue
 		var e := x as Label3D
-		if not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
+		if not e.is_inside_tree() or not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
 			continue
 		var r := rect_ecran(cam, e, e.offset)
 		var r2 := _dans_ecran(r, ecran)
@@ -310,7 +310,7 @@ func _garder_dans_ecran() -> void:
 	# leur place à chaque image : revenu dans l'écran, le nom reprend sa place au-dessus de la tête.
 	for x in get_tree().get_nodes_in_group("etiquettes_pnj"):
 		var e := x as Label3D
-		if e == null or e.get_viewport() != vue or not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
+		if e == null or not e.is_inside_tree() or e.get_viewport() != vue or not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
 			continue
 		var r := rect_ecran(cam, e, Vector2.ZERO)
 		var r2 := _dans_ecran(r, ecran)
@@ -412,7 +412,7 @@ static func _tracer(toile: Control) -> void:
 		if not is_instance_valid(x):
 			continue
 		var e := x as Label3D
-		if not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
+		if not e.is_inside_tree() or not e.is_visible_in_tree() or cam.is_position_behind(e.global_position):
 			continue
 		if not besoin_trait(cam, e):
 			continue

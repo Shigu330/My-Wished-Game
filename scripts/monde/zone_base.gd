@@ -15,6 +15,8 @@ var construction_urgente := false
 var _souffle_debut := 0
 var _souffle_attente := 0
 var _souffle_images := 0
+## Images sur lesquelles le décor (_construire_decor) s'est posé, en construction étalée (P-169, test).
+var images_decor := 0
 
 
 ## Laisse passer une image si le budget de l'image est épuisé (ou toujours, « entre_phases »), seulement pour un
@@ -59,8 +61,14 @@ func _ready() -> void:
 		if not await souffler(true):
 			return
 		t = Time.get_ticks_usec()
-		_construire_decor()
-		travail[1] = Time.get_ticks_usec() - t
+		var attente_decor := _souffle_attente
+		var images_avant := _souffle_images
+		# Un décor lourd (la Route) peut souffler lui-même entre ses morceaux (souffler()) : on ne compte que le travail.
+		await _construire_decor()
+		if not is_inside_tree():
+			return
+		travail[1] = Time.get_ticks_usec() - t - (_souffle_attente - attente_decor)
+		images_decor = _souffle_images - images_avant + 1
 		if not await souffler(true):
 			return
 		# Disposition : elle souffle elle-même entre deux objets posés ; on ne compte que le travail.
@@ -85,6 +93,9 @@ func _ready() -> void:
 		travail[4] = Time.get_ticks_usec() - t
 		Journal.info("Mesure %s : sol %.1f ms, décor %.1f ms, disposition %.1f ms, relief %.1f ms, bordures %.1f ms (%d images)." % [id_troncon,
 			travail[0] / 1000.0, travail[1] / 1000.0, travail[2] / 1000.0, travail[3] / 1000.0, travail[4] / 1000.0, _souffle_images + 1])
+		# P-169 : les bordures et l'apparition du tronçon (premier affichage) ne tombent plus dans la même image.
+		if not await souffler(true):
+			return
 		if etage_parent.has_method("troncon_construit"):
 			etage_parent.troncon_construit(self)
 		# La vie (herbes, fleurs, bêtes) vient ensuite, étalée sur plusieurs images.

@@ -13,7 +13,8 @@ extends SceneTree
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options.
 
-const TRONCONS := ["clairiere", "bois"]
+## La Route (P-169, 05/12) : son décor coûtait 52 à 55 ms en une image, soldat et marchand compris.
+const TRONCONS := ["clairiere", "bois", "route"]
 
 var ok := 0
 var echecs: PackedStringArray = []
@@ -243,6 +244,9 @@ func _ready() -> void:
 		verifier("%s bâti en marchant : sur plusieurs images, puis visible et jouable" % id,
 			not _pret.is_empty() and images > 3 and b.visible and b.process_mode == Node.PROCESS_MODE_INHERIT and et._charges.get(id) == b,
 			"%d images, prêt %s" % [images, str(not _pret.is_empty())])
+		if id == "route":
+			verifier("Route bâtie en marchant : son décor se pose sur plusieurs images (avant : 52 à 55 ms en une seule)",
+				b.images_decor >= 2, "%d image(s)" % b.images_decor)
 		if not _pret.is_empty():
 			var emp_b: Array = _pret[0][1]
 			var diff: Array = differences(emp_a[0], emp_b[0]).slice(0, 3)

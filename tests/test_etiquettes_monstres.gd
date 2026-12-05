@@ -250,6 +250,40 @@ func _lancer() -> void:
 		_verifier_objets(z, str(chemin).get_file().get_basename())
 		z.queue_free()
 		await process_frame
+	# 9. P-169 (05/12) : un tronçon retiré (le héros s'éloigne) quitte la scène avant d'être libéré ; ses noms de
+	# monstres restent dans la liste des noms placés jusqu'à la mise en page suivante. Ils ne sont plus lus :
+	# avant, chaque nom donnait une erreur par image (« !is_inside_tree() », avec sa pile), 75 à 83 ms d'à-coup
+	# au retrait de l'étang et du Poste en marchant vers le Bois.
+	var capteur := CapteurErreurs.new()
+	OS.add_logger(capteur)
+	var cam_r := Camera3D.new()
+	root.add_child(cam_r)
+	cam_r.current = true
+	cam_r.global_position = Vector3(0.0, 2.0, 8.0)
+	var troncon := Node3D.new()
+	root.add_child(troncon)
+	var nom := Label3D.new()
+	nom.text = "Loup de cendre · Niv 4"
+	nom.offset = Vector2(0.0, 400.0)
+	troncon.add_child(nom)
+	var gestion: Node = E.new()
+	root.add_child(gestion)
+	var toile := Control.new()
+	root.add_child(toile)
+	await process_frame
+	E._places = [nom]
+	root.remove_child(troncon)
+	capteur.erreurs = 0
+	gestion._garder_dans_ecran()
+	E._tracer(toile)
+	verifier("Tronçon retiré : ses noms de monstres ne sont plus lus (aucune erreur, pas d'à-coup)", capteur.erreurs == 0,
+		"%d erreur(s)" % capteur.erreurs)
+	OS.remove_logger(capteur)
+	E._places = []
+	troncon.free()
+	for x in [gestion, toile, cam_r]:
+		x.queue_free()
+	await process_frame
 	print("\n%d tests OK, %d échec(s)." % [ok, echecs.size()])
 	for x in echecs:
 		print("  ÉCHEC : ", x)
@@ -289,3 +323,14 @@ func _verifier_objets(z: Node3D, lieu: String) -> void:
 				sans.append("%s (sans nom)" % c.name)
 	verifier("%s : %d objets interactifs, %d coffre(s), %d récoltable(s), chacun avec un nom non vide affiché" % [lieu, nb, coffres, recoltables],
 		nb > 0 and sans.is_empty(), str(sans))
+
+
+## Compte les erreurs du moteur (P-169).
+class CapteurErreurs extends Logger:
+	var erreurs := 0
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, _code: String, _raison: String, _editeur: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		erreurs += 1
+
+	func _log_message(_message: String, _erreur: bool) -> void:
+		pass

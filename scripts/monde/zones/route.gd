@@ -63,6 +63,8 @@ func _construire_decor() -> void:
 			barre.look_at_from_position(barre.position, suivant + Vector3(0.0, 0.75, 0.0), Vector3.UP)
 			add_child(barre)
 
+	if not await souffler():
+		return
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = 451
 	for i in 26:
@@ -70,12 +72,18 @@ func _construire_decor() -> void:
 		if (absf(pos.x) < 7.0 and pos.z > -7.0) or (absf(pos.z) < 7.0 and pos.x > -7.0):
 			continue
 		_ajouter_arbre(pos, hasard.randf_range(0.9, 1.4), tronc_mat, feuille_mat)
+		if not await souffler():
+			return
+	if not await souffler():
+		return
 	for i in 12:
 		var pos := Vector3(hasard.randf_range(-26.0, 26.0), 0.0, hasard.randf_range(-26.0, 26.0))
 		if (absf(pos.x) < 6.0 and pos.z > -6.0) or (absf(pos.z) < 6.0 and pos.x > -6.0):
 			continue
 		_ajouter_roche(pos, hasard.randf_range(0.4, 1.0), roche_mat)
 
+	if not await souffler():
+		return
 	# Bastien n'a plus rien à vendre : il demande un éclat du Poste, puis rouvre sa charrette.
 	_ajouter_pnj("Bastien, marchand ambulant", PackedStringArray(), Vector3(-2.0, 0.0, 6.0), Color(0.70, 0.55, 0.25), 0.0, "pnj_bastien",
 		"E : parler", func():
@@ -90,6 +98,8 @@ func _construire_decor() -> void:
 	_poser("sacs", Vector3(-1.0, 0.0, 7.6), 1.2)
 	_poser("caisse", Vector3(-4.6, 0.0, 5.2), 0.3)
 
+	if not await souffler():
+		return
 	# La hache de Tobie, lâchée au bord de la route quand il a fui la patrouille.
 	if not Quetes.ramasse("route_hache") and not Quetes.finie("hache_tobie"):
 		var hache := _poser("hache", Vector3(-5.6, 0.0, 17.0), 1.9)
@@ -102,14 +112,22 @@ func _construire_decor() -> void:
 				hache.queue_free()
 			ref.lieu.queue_free(), 1.2)
 
+	if not await souffler():
+		return
 	_caravane()
 
+	if not await souffler():
+		return
 	# Au nord-ouest, loin de la route, un ratel a fait son terrier sous la borne.
 	_elite("route_eveille", Vector3(-17.0, 0.0, -15.0), "eveille_route", {"griffe_ratel": 1, "baume": 1, "eclats": 70})
 
+	if not await souffler():
+		return
 	# La patrouille tient le virage, là où la route part vers le Poste.
 	_ajouter_ennemi("route_patrouille_1", Vector3(9.0, 0.0, 0.0), "patrouille_imperiale")
 
+	if not await souffler():
+		return
 	# Une borne des bâtisseurs, loin de la route, dans le coin nord-ouest.
 	_gravure("route", Vector3(-21.0, 0.0, -20.0), 0.8)
 
