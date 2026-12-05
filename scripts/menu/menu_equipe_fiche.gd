@@ -1,5 +1,5 @@
 extends "res://scripts/menu/menu_equipe_stats.gd"
-## Menu Équipe, couche 6 : la fiche du personnage choisi (portrait, formation du héros et de sa créature, nom, alignement, stade, apparence). Voir menu_equipe_base.gd.
+## Menu Équipe, couche 6 : la fiche du personnage choisi (portrait, formation du héros et de sa créature, nom, alignement, stade). Voir menu_equipe_base.gd.
 
 
 func _maj_portrait() -> void:
@@ -116,86 +116,6 @@ func _maj_portrait() -> void:
 		_portrait.add_child(br)
 
 
-# --- Apparence (héros) : couleurs choisies dans les palettes de apparences.json › personnalisation ---
-
-
-func _onglet_apparence() -> void:
-	var id := _heros_sel()
-	if id == "":
-		return
-	var regles := Personnages.regles_personnalisation()
-	var parties: Dictionary = regles.get("parties", {})
-	var choix := Partie.apparence_heros(id)
-	var aide := _label("Couleurs des cheveux, des yeux et de la tenue de %s. Rien ne change en combat : c'est l'apparence seulement. Le portrait montre le résultat tout de suite." % Partie.nom_heros(id), 13, Charte.couleur("brume"))
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_contenu.add_child(aide)
-	var premier: Button = null
-	for p in Personnages.parties_personnalisables(Personnages.apparence_combattant(id)):
-		var partie: String = str(p)
-		var def: Dictionary = parties[partie]
-		_contenu.add_child(_espace(6))
-		var tete := HBoxContainer.new()
-		tete.add_child(_label(str(def.get("nom", partie)).to_upper(), 12, Charte.couleur("brume"), "chiffres"))
-		var actuel := _nom_couleur(id, partie)
-		var la := _label("  ·  " + actuel, 12, Charte.couleur("or_pale"), "chiffres")
-		tete.add_child(la)
-		_contenu.add_child(tete)
-		var ligne := HFlowContainer.new()
-		ligne.add_theme_constant_override("h_separation", 6)
-		ligne.add_theme_constant_override("v_separation", 6)
-		_contenu.add_child(ligne)
-		if bool(def.get("interrupteur", false)):
-			var visible_ : bool = not (typeof(choix.get(partie, true)) == TYPE_BOOL and choix.get(partie, true) == false)
-			for v in [true, false]:
-				var val: bool = v
-				var b := _bouton_choix("Visible" if val else "Caché", visible_ == val, null)
-				b.tooltip_text = str(def.get("desc", ""))
-				b.pressed.connect(func(): _choisir_apparence(id, partie, val))
-				ligne.add_child(b)
-				if premier == null:
-					premier = b
-			continue
-		var origine := _bouton_choix("D'origine", str(choix.get(partie, "")) == "", null)
-		origine.tooltip_text = "La couleur du modèle de départ."
-		origine.pressed.connect(func(): _choisir_apparence(id, partie, ""))
-		ligne.add_child(origine)
-		if premier == null:
-			premier = origine
-		for c in regles.get("palettes", {}).get(str(def.get("palette", "")), []):
-			var id_c := str(c.get("id", ""))
-			var b := _bouton_choix("", str(choix.get(partie, "")) == id_c, Color(str(c.get("couleur", "#ffffff"))))
-			b.tooltip_text = str(c.get("nom", id_c))
-			b.focus_entered.connect(func(): _detail.text = "%s : %s" % [str(def.get("nom", partie)), str(c.get("nom", id_c))])
-			b.mouse_entered.connect(func(): _detail.text = "%s : %s" % [str(def.get("nom", partie)), str(c.get("nom", id_c))])
-			b.pressed.connect(func(): _choisir_apparence(id, partie, id_c))
-			ligne.add_child(b)
-	_contenu.add_child(_espace(10))
-	var tout := _bouton_choix("Tout remettre d'origine", choix.is_empty(), null)
-	tout.pressed.connect(func():
-		for p in parties:
-			Partie.changer_apparence(id, str(p), "")
-		_apparence_changee = true
-		_maj_portrait()
-		_maj_contenu())
-	_contenu.add_child(tout)
-	_detail.text = "Survoler une couleur : son nom. Les choix sont gardés dans la sauvegarde."
-	if premier:
-		premier.grab_focus.call_deferred()
-
-
-## Nom de la couleur choisie pour une partie (ou « D'origine », « Visible », « Caché »).
-func _nom_couleur(id: String, partie: String) -> String:
-	var r := Personnages.regles_personnalisation()
-	var def: Dictionary = r.get("parties", {}).get(partie, {})
-	var v = Partie.apparence_heros(id).get(partie, "")
-	if bool(def.get("interrupteur", false)):
-		return "Caché" if typeof(v) == TYPE_BOOL and v == false else "Visible"
-	for c in r.get("palettes", {}).get(str(def.get("palette", "")), []):
-		if str(c.get("id", "")) == str(v):
-			return str(c.get("nom", v))
-	return "D'origine"
-
-
 ## Bouton d'un choix : une pastille de couleur, ou un texte ; liseré or s'il est choisi.
 func _bouton_choix(texte: String, choisi: bool, couleur) -> Button:
 	var b := Button.new()
@@ -219,14 +139,6 @@ func _bouton_choix(texte: String, choisi: bool, couleur) -> Button:
 	if couleur is Color:
 		b.custom_minimum_size = Vector2(34, 28)
 	return b
-
-
-func _choisir_apparence(id: String, partie: String, valeur) -> void:
-	Partie.changer_apparence(id, partie, valeur)
-	_apparence_changee = true
-	Sons.jouer("ui_valider", 0.0)
-	_maj_portrait()
-	_maj_contenu()
 
 
 # --- Renommer (héros, créature liée, créature portée ou en réserve) ---

@@ -424,8 +424,6 @@ func _maj_contenu() -> void:
 			_onglet_voies()
 		"Équipement":
 			_onglet_equipement()
-		"Apparence":
-			_onglet_apparence()
 		"Réserve":
 			_onglet_reserve()
 		"Sac":
@@ -489,10 +487,5 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func fermer() -> void:
 	get_tree().paused = false
-	# L'apparence a changé : le héros sur la carte la prend tout de suite.
-	if _apparence_changee:
-		var zone := get_parent()
-		if zone and zone.has_method("rafraichir_apparence_heros"):
-			zone.rafraichir_apparence_heros()
 	ferme.emit()
 	queue_free()

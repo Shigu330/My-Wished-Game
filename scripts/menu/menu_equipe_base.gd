@@ -35,9 +35,11 @@ const AutoEquiper := preload("res://scripts/systeme/auto_equiper.gd")
 const Alterations := preload("res://scripts/interface/alterations.gd")
 const Sons := preload("res://scripts/systeme/sons.gd")
 
-const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Apparence", "Réserve", "Sac", "Journal", "Codex"]
+const ONGLETS := ["Statistiques", "Compétences", "Évolution", "Voies", "Équipement", "Pacte", "Réserve", "Sac", "Journal", "Codex"]
 ## Une même fiche pour les héros et les créatures : mêmes deux premiers onglets, puis ce qui leur est propre.
-const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte", "Apparence"]
+## L'onglet Apparence est retiré (P-222, décision de jonathan du 05/12) : les modèles des héros ne montrent pas ces
+## choix. Les choix déjà faits restent dans la sauvegarde (Partie.apparence_heros) ; le nom se change toujours (Renommer).
+const FICHE_HEROS := ["Statistiques", "Compétences", "Voies", "Équipement", "Pacte"]
 const FICHE_CREATURE := ["Statistiques", "Compétences", "Évolution", "Équipement"]
 ## Onglets communs au groupe : ils prennent toute la largeur.
 const GROUPE := ["Réserve", "Sac", "Journal", "Codex"]
@@ -82,11 +84,10 @@ var _aide: Label
 
 ## Titre de la barre selon l'onglet : on sait toujours où l'on est.
 const TITRES := {"Statistiques": "Équipe", "Compétences": "Équipe", "Évolution": "Équipe", "Voies": "Équipe", "Équipement": "Équipe",
-	"Pacte": "Équipe", "Apparence": "Équipe", "Réserve": "Réserve", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
+	"Pacte": "Équipe", "Réserve": "Réserve", "Sac": "Sac", "Journal": "Journal", "Codex": "Codex"}
 
 const Personnages := preload("res://scripts/monde/personnages.gd")
 
-var _apparence_changee := false
 
 ## Familles de stats (comme les fiches des grands RPG) : une couleur et une icône par stat.
 const FAMILLES_STATS := [

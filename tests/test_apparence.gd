@@ -1,4 +1,4 @@
-## Tests de l'apparence choisie par le joueur (menu Équipe › Apparence, apparences.json › personnalisation).
+## Tests de l'apparence des héros (apparences.json › personnalisation, choix gardés dans la sauvegarde) ; depuis P-222, plus d'onglet Apparence au menu Équipe.
 ## Lancer : godot --headless --path . -s tests/test_apparence.gd
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options (Partie.sans_sauvegarde = true).
@@ -165,28 +165,84 @@ func _modele() -> void:
 	P.reinitialiser()
 
 
-## Le vrai menu : onglet Apparence, clic sur une couleur, le choix est gardé.
+## P-222 (décision de jonathan du 05/12) : le menu Équipe n'a plus d'onglet Apparence (les modèles des héros ne
+## montraient pas ces choix). Remplace les 6 tests de l'onglet (pastilles, clic, casque, héros refait à la fermeture) :
+## l'onglet n'existe plus, la navigation le saute, le nom se change toujours (E-3), et une partie qui a d'anciens
+## choix d'apparence se relit et s'ouvre sans erreur, sans rien perdre.
 func _menu() -> void:
+	var capteur := CapteurErreurs.new()
+	OS.add_logger(capteur)
 	P.reinitialiser()
 	P.equipe = ["kael"]
+	# Une partie d'avant P-222 : des couleurs choisies, un nom donné, de l'argent ; écrite puis relue comme une sauvegarde.
+	for partie in {"cheveux": "noir", "haut": "sapin"}:
+		P.changer_apparence("kael", partie, {"cheveux": "noir", "haut": "sapin"}[partie])
+	P.renommer_heros("kael", "Tison")
+	P.argent = 123
+	var ancienne: Dictionary = JSON.parse_string(JSON.stringify({"version_format": P.VERSION_FORMAT, "zone": "", "equipe": ["kael"],
+		"argent": P.argent, "heros": P.heros}))
+	P.reinitialiser()
+	capteur.erreurs = 0
+	P.appliquer(ancienne)
+	verifier("Ancienne sauvegarde avec des choix d'apparence : relue sans erreur, rien de perdu (nom, argent, choix gardés)",
+		capteur.erreurs == 0 and P.nom_heros("kael") == "Tison" and P.argent == 123 and P.apparence_heros("kael").get("cheveux", "") == "noir",
+		"%d erreur(s), nom %s, argent %d, choix %s" % [capteur.erreurs, P.nom_heros("kael"), P.argent, str(P.apparence_heros("kael"))])
 	var racine := Node.new()
 	root.add_child(racine)
 	var menu = load("res://scripts/menu/menu_equipe.gd").new()
+	# Un raccourci d'avant (onglet de départ « Apparence ») ouvre la fiche sur Statistiques.
 	menu.onglet_depart = "Apparence"
 	racine.add_child(menu)
 	await process_frame
-	verifier("Menu : onglet Apparence sur la fiche d'un héros", menu.ONGLETS[menu._onglet] == "Apparence")
-	var pastilles: Array = menu._contenu.find_children("*", "Button", true, false).filter(func(b): return b.tooltip_text == "Bleu nuit")
-	verifier("Menu : pastilles de couleur (teintures)", pastilles.size() >= 3, str(pastilles.size()))
-	if not pastilles.is_empty():
-		pastilles[0].pressed.emit()
-		await process_frame
-		verifier("Menu : la couleur cliquée est gardée", not P.apparence_heros("kael").is_empty(), str(P.apparence_heros("kael")))
-		verifier("Menu : le héros sur la carte sera refait à la fermeture", menu._apparence_changee)
-	var cache: Array = menu._contenu.find_children("*", "Button", true, false).filter(func(b): return b.text == "Caché")
-	verifier("Menu : choix du casque visible ou caché", cache.size() == 1)
+	verifier("Menu : plus d'onglet Apparence (barre, fiche d'un héros, fiche d'une créature)",
+		not "Apparence" in menu.ONGLETS and not "Apparence" in menu.FICHE_HEROS and not "Apparence" in menu.FICHE_CREATURE)
+	var boutons: Array = menu._onglets.get_children().filter(func(b): return b is Button and b.text == "Apparence")
+	verifier("Menu : aucun bouton « Apparence » dans la barre des onglets", boutons.is_empty(), str(boutons.size()))
+	verifier("Menu : ouvert sur l'ancien onglet « Apparence », il s'ouvre sur Statistiques", menu.ONGLETS[menu._onglet] == "Statistiques",
+		menu.ONGLETS[menu._onglet])
+	verifier("Menu : la fiche d'un héros qui a d'anciens choix d'apparence s'ouvre sans erreur", capteur.erreurs == 0, "%d erreur(s)" % capteur.erreurs)
+	# Tab (action « carte ») : de Pacte, le dernier onglet de la fiche d'un héros, on passe à Réserve.
+	menu._choisir_onglet(menu.ONGLETS.find("Pacte"))
+	await process_frame
+	var tab := InputEventAction.new()
+	tab.action = "carte"
+	tab.pressed = true
+	menu._unhandled_input(tab)
+	await process_frame
+	verifier("Menu : Tab depuis Pacte passe à Réserve", menu.ONGLETS[menu._onglet] == "Réserve", menu.ONGLETS[menu._onglet])
+	# Un tour complet au Tab, depuis Statistiques : chaque onglet d'un héros une fois, jamais Apparence.
 	menu._choisir_onglet(0)
-	verifier("Menu : pas d'onglet Apparence pour une créature", not menu.FICHE_CREATURE.has("Apparence"))
+	await process_frame
+	var vus: Array = [menu.ONGLETS[menu._onglet]]
+	for k in menu.ONGLETS.size():
+		# Un appui par image, comme au clavier.
+		menu._unhandled_input(tab)
+		await process_frame
+		if menu.ONGLETS[menu._onglet] == "Statistiques":
+			break
+		vus.append(menu.ONGLETS[menu._onglet])
+	verifier("Menu : un tour au Tab passe par chaque onglet d'un héros, sans Apparence", vus == menu.FICHE_HEROS + menu.GROUPE, str(vus))
+	# Renommer marche toujours (E-3) : le nom donné par la fiche du héros est gardé.
+	menu._renommer(menu._entree(), "Braise")
+	await process_frame
+	verifier("Menu : renommer un héros marche toujours (E-3)", P.nom_heros("kael") == "Braise", P.nom_heros("kael"))
+	verifier("Menu : rien n'a produit d'erreur (onglets, Tab, renommer)", capteur.erreurs == 0, "%d erreur(s)" % capteur.erreurs)
+	OS.remove_logger(capteur)
 	paused = false
 	racine.queue_free()
 	await process_frame
+
+
+## Compte les erreurs du moteur (P-222). Un fichier absent ou illisible (modèle .vrm du portrait 3D, sans Git LFS sur
+## la vérification GitHub) n'est pas une erreur du menu : les erreurs du chargement des fichiers (« core/io/ ») ne
+## comptent pas, comme les tests du vrai modèle sont sautés.
+class CapteurErreurs extends Logger:
+	var erreurs := 0
+
+	func _log_error(_fonction: String, fichier: String, _ligne: int, code: String, raison: String, _editeur: bool, _type: int, _piles: Array[ScriptBacktrace]) -> void:
+		if fichier.begins_with("core/io/") or code.contains("Failed loading resource") or raison.contains("Failed loading resource"):
+			return
+		erreurs += 1
+
+	func _log_message(_message: String, _erreur: bool) -> void:
+		pass
