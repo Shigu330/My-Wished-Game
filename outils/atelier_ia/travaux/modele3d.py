@@ -47,7 +47,8 @@ def reference(t, p, d):
     prompt = vision.prompt_traduit(q, q.get("prompt_brut") or (q["description"] + ", " + pr.get(cat, pr.get(
         "creature", ""))).strip(", "))
     m_img = registre.verifier("image", q.get("modele_image"))
-    img = travail_image.generer(m_img, prompt, pr.get("negatif_3d", ""), 1024, 1024, int(q.get("graine", 7)))
+    img = travail_image.generer(m_img, prompt, q.get("negatif_assemble") or pr.get("negatif_3d", ""), 1024, 1024,
+                                int(q.get("graine", 7)))
     img.save(ref)
     return ref, prompt
 

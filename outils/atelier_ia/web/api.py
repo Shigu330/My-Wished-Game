@@ -34,6 +34,7 @@ les scripts (atelier.py en ligne de commande, lots, file de nuit) passent par el
   GET    /api/galerie/dossiers   PUT {dossiers: […]}   dossiers du jeu dont la Galerie montre les modèles (lecture seule)
   GET    /api/tout_en_un/etapes?projet&sujet  étape par étape : état de chaque étape d'un sujet, et la suivante
   POST   /api/tout_en_un/image              {projet, sujet, essai} : jonathan reprend un essai d'image, même refusé
+  POST   /api/tout_en_un/affiner            {projet, sujet, essai} : refait cet essai d'image en qualité max (moteur lent)
   POST   /api/tout_en_un/taille             {projet, sujet, taille} : change la taille d'un sujet commencé (hauteur, squelette)
   POST   /api/outils/glb                    {glb, maillage_seul, sans_socle, hauteur_m} : outils sur un .glb, sans carte
   GET    /api/controles?projet&defauts=true verdicts du contrôle par vision, par clé de Galerie
@@ -71,7 +72,9 @@ ACTIVITE = {"t": time.time()}  # dernière requête d'une page ou d'un script (w
 PARAMS_DEFAUT = {
     "image": {"description": "", "format": "carre", "nombre": 1, "eviter": ""},
     "sol": {"description": "", "palette": "", "froid": False},
-    "modele3d": {"description": "", "squelette": "", "hauteur": 1.0, "categorie": "creature"},
+    # Pas de catégorie imposée : sans choix, la description décide (essai du 04/12 : « une stèle » ou « un tonneau »
+    # en « Modèle 3D seul » recevait la pose d'un quadrupède debout, « standing on all four legs »).
+    "modele3d": {"description": "", "squelette": "", "hauteur": 1.0, "categorie": ""},
     "squelette": {"glb": "", "squelette": "fox"},
     "musique": {"description": "", "ambiance": "", "duree": 60, "bouclable": True},
     "bruitage": {"description": "", "duree": 2.0},
@@ -93,9 +96,15 @@ def categorie_de(d, params):
     une image demandée sans catégorie ni critères (prompt libre : la description seule)."""
     cat = d.get("categorie") or params.get("categorie") or ""
     crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
+    desc = str(crit.get("description") or params.get("description") or "")
+    espece = tout_en_un.categorie_prompt({"nature": "animal", "description": desc})
+    if cat == "creature" and crit.get("nature") in ("animal", "", None) and espece != "creature":
+        # Une grenouille, une rainette ou un crapaud (ou une salamandre) n'est pas un quadrupède debout : comme le
+        # Tout-en-un, l'image ou le modèle 3D seul prend le modèle de son espèce, même si « creature » vient de la
+        # catégorie par défaut d'un modèle 3D ou d'un choix fait sans y penser (essai du PC du 04/12).
+        return espece
     if cat or (d.get("type") == "image" and not crit):
         return cat
-    desc = str(crit.get("description") or params.get("description") or "")
     if crit.get("nature") or crit.get("mouvement"):
         return tout_en_un.categorie_prompt(dict(crit, description=desc))
     return tout_en_un.deviner_categorie(desc) or ("concept" if d.get("type") == "image" else "creature")
@@ -118,7 +127,7 @@ def prompt_final(d, params, p, traduire=False):
             return (t_image.prompt_image(p, crit["description"], params.get("format", "carre"), traduire),
                     pr.get("negatif_image", ""))
         return (tout_en_un.assembler(p, crit, cat, traduire),
-                tout_en_un.negatif_de(p, crit, "negatif_3d" if type_ == "modele3d" else "negatif_image"))
+                tout_en_un.negatif_de(p, crit, "negatif_3d" if type_ == "modele3d" else "negatif_image", cat))
     if type_ == "tout_en_un":
         return tout_en_un.assembler(p, crit, traduire=traduire), tout_en_un.negatif_de(p, crit)
     if type_ == "sol":
@@ -229,6 +238,8 @@ def creer_demande(d, origine_defaut="Claude", lot=None):
             # demande une traduction, c'est le travail qui la fait (vision.prompt_traduit), pas cette requête.
             params["prompt_brut"], neg = prompt_final(d, params, p)
             params["prompt_assemble"] = True
+            if neg:
+                params["negatif_assemble"] = neg
             if type_ != "sol":
                 crit = d.get("criteres") if isinstance(d.get("criteres"), dict) else {}
                 cat = d.get("categorie") or params.get("categorie")
@@ -720,6 +731,34 @@ def choisir_image_du_sujet(req: Request, corps=Depends(corps_json)):
         _erreur(e)
     galerie.oublier_cache()
     return r
+
+
+@routeur.post("/tout_en_un/affiner")
+def affiner_image_du_sujet(req: Request, corps=Depends(corps_json)):
+    """{projet, sujet, essai} : « Affiner en qualité max ». Cet essai d'image est refait avec le moteur lent
+    (Qwen-Image normal, 30 étapes), même prompt et même graine, et le résultat devient un essai de plus, jugé par le
+    contrôle comme les autres. L'image du sujet ne change pas : « Utiliser cette image » la reprend si elle plaît.
+    Rend {id} de la demande ajoutée à la file. Refusé tant qu'une demande de ce sujet est dans la file."""
+    _toucher()
+    d = _objet(corps)
+    sujet = str(d.get("sujet") or "")
+    try:
+        if not re.fullmatch(r"[\w.-]{1,80}", sujet):
+            raise ValueError("il faut le nom du sujet (sujet), tel que le rend la demande Tout-en-un")
+        p = projets.charger(d.get("projet") or None)
+        _sujet_libre(p, sujet, "affine l'image")
+        _, _, fiche = tout_en_un.essai_a_affiner(p, sujet, d.get("essai"))
+        modele = registre.verifier("image", tout_en_un.AFFINAGE_IMAGE)
+        if modele != tout_en_un.AFFINAGE_IMAGE:
+            raise ValueError("le moteur lent (Qwen-Image normal) n'est pas disponible sur ce PC : rien à affiner")
+        estime = float(registre.entree(modele).get("temps_moyen_s") or 240) + 90  # chargement du modèle et contrôle
+        origine = "page" if auteur_de(req) == "jonathan" else "Claude"
+        ident = file.ajouter("tout_en_un", f"{sujet} (affiner l'essai {fiche['essai']} en qualité max)",
+                             {"reprendre": sujet, "affiner": int(fiche["essai"]), "etapes": ["image"],
+                              "estimation_s": round(estime)}, p["id"], origine)
+    except ValueError as e:
+        _erreur(e)
+    return {"id": ident, "essai": int(fiche["essai"]), "modele": modele, "estimation_s": round(estime)}
 
 
 def _sujet_libre(p, sujet, quoi):

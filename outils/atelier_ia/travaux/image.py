@@ -59,7 +59,8 @@ def faire_image(t, p):
     desc = q.get("description", "")
     prompt = vision.prompt_traduit(q, q.get("prompt_brut") or prompt_image(p, desc, q.get("format", "carre"),
                                                                            traduire=True))
-    neg = q.get("eviter") or projets.prompts(p).get("negatif_image", "")
+    # Le négatif assemblé avec le prompt (celui d'un objet n'interdit ni socle ni arme), sinon celui du projet.
+    neg = q.get("eviter") or q.get("negatif_assemble") or projets.prompts(p).get("negatif_image", "")
     dossier = os.path.join(p["resultats"], "images")
     nombre = max(1, int(q.get("nombre", 1) or 1))
     sorties = []

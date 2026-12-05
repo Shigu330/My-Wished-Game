@@ -163,10 +163,25 @@ CORRECTIONS = (
 )
 
 
-def consignes(defauts):
-    """Consignes (blocs anglais fixes) à ajouter au prompt pour corriger ces défauts, sans doublon, dans l'ordre."""
+# Consignes qui parlent d'un corps : un objet ou un décor ne les reçoit jamais (un défaut qui parle du « bois » d'un
+# soufflet ou du « bras » d'une stèle donnait « correct anatomy, the right number of limbs » au réessai, et le modèle
+# d'images en faisait une créature). La grenouille garde sa pose légèrement accroupie (règle de jonathan, 04/12).
+CORPS = ("correct anatomy, the right number of limbs, well-formed head and eyes",
+         "body stretched out to its full length, every limb held well apart from the body")
+POSE_ACCROUPIE = "neutral slightly crouched pose, all four legs clearly separate and held away from the body"
+
+
+def consignes(defauts, genre=""):
+    """Consignes (blocs anglais fixes) à ajouter au prompt pour corriger ces défauts, sans doublon, dans l'ordre.
+    `genre` : « objet » (objet ou décor : aucune consigne de corps) ou « amphibien » (pose légèrement accroupie à la
+    place du corps étiré)."""
     texte = " ".join(str(d) for d in defauts).lower()
-    return [bloc for mots, bloc in CORRECTIONS if any(m in texte for m in mots)]
+    blocs = [bloc for mots, bloc in CORRECTIONS if any(m in texte for m in mots)]
+    if genre == "objet":
+        return [b for b in blocs if b not in CORPS]
+    if genre == "amphibien":
+        return [POSE_ACCROUPIE if b == CORPS[1] else b for b in blocs]
+    return blocs
 
 
 def _local_direct(images, description, contexte):
@@ -178,7 +193,7 @@ def _local_direct(images, description, contexte):
     return controle_vision.regarder_direct(fiche, images, description, contexte)
 
 
-def juger_image(p, cle, image, description, essai, demande=""):
+def juger_image(p, cle, image, description, essai, demande="", genre=""):
     """Un essai d'image de référence : bords (sans IA) puis contrôle par vision. Rend la fiche de l'essai :
     {ok, bords_ok, bords, note, defauts, mineurs, controle}. `note` vaut None quand la vision n'a pas regardé.
     `defauts` : tout ce qui est signalé, les bloquants d'abord ; `mineurs` : ceux qui n'empêchent pas la 3D.
@@ -188,7 +203,9 @@ def juger_image(p, cle, image, description, essai, demande=""):
     contexte = ("Résultat de l'Atelier IA : image de référence d'un sujet, qui servira à fabriquer son modèle 3D "
                 f"(essai {essai} sur {ESSAIS_MAX}). Le sujet doit être seul, entier et bien détaché sur un fond blanc "
                 "uni, sans sol dessiné, sans décor et sans cadre. " + GRAVITE + " "
-                + vision.regles_du_projet(p, "image", [image], description=description)).strip()
+                # La règle de pose parle des corps (créatures, personnages) : un objet ou un décor ne la reçoit pas.
+                + vision.regles_du_projet(p, "image", [image], description=None if genre == "objet" else description)
+                ).strip()
     reglage = vision.reglages()["controle"]
     if reglage == "desactive":
         v = {"fait": False, "raison": "contrôle par vision désactivé dans les réglages"}
@@ -199,7 +216,7 @@ def juger_image(p, cle, image, description, essai, demande=""):
     bon, note, bloquants, inconnus, mineurs, _ = _verdict(v)
     # Règle de pose (jonathan, 03/12) : une pose repliée que le contrôleur décrit dans son résumé, même s'il l'a
     # trouvée « acceptable » (essai du PC du 04/12), refuse l'image.
-    repliee = controle.pose_repliee_dans(v.get("resume"), description) if vu else ""
+    repliee = controle.pose_repliee_dans(v.get("resume"), description) if vu and genre != "objet" else ""
     if repliee and not any(controle.est_defaut_de_pose(d) for d in bloquants):
         bon, bloquants = False, bloquants + [repliee]
     return {"ok": bool(b["ok"] and bon), "bords_ok": bool(b["ok"]), "bords": b["mesures"], "note": note,
@@ -222,7 +239,7 @@ def _rang(essai):
 
 
 def image_de_reference(fabriquer, dossier, reference, p, cle, description, demande="", essais_max=None,
-                       annoncer=None):
+                       annoncer=None, genre=""):
     """Fabrique l'image de référence d'un sujet avec la boucle. `fabriquer(essai, consignes)` rend (image PIL,
     graine). Le meilleur essai est copié sous `reference` ; tous restent dans `dossier`\\essais_image\\.
     Rend la fiche de la brique : {graine, essais: [...], garde: n, refusee: raison (si aucun essai n'est accepté)}."""
@@ -237,7 +254,7 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
         img, graine = fabriquer(n, ajout)
         fichier = os.path.join(d, f"essai_{n}.png")
         img.save(fichier)
-        essai = dict(juger_image(p, cle, fichier, description, n, demande), essai=n, graine=graine, fichier=fichier,
+        essai = dict(juger_image(p, cle, fichier, description, n, demande, genre), essai=n, graine=graine, fichier=fichier,
                      consignes=list(ajout))
         essais.append(essai)
         if essai["ok"]:
@@ -245,7 +262,7 @@ def image_de_reference(fabriquer, dossier, reference, p, cle, description, deman
         # Les consignes s'ajoutent d'un essai à l'autre : un défaut corrigé ne doit pas revenir. Les défauts mineurs
         # n'en donnent pas : une consigne de plus pour une ombre légère ferait bouger ce qui était bon.
         graves = [x for x in essai["defauts"] if x not in essai.get("mineurs", ())]
-        ajout = ajout + [c for c in consignes(graves) if c not in ajout]
+        ajout = ajout + [c for c in consignes(graves, genre) if c not in ajout]
     garde = max(essais, key=_rang)
     shutil.copy(garde["fichier"], reference)
     fiche = {"graine": garde["graine"], "essais": essais, "garde": garde["essai"]}
