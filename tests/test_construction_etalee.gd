@@ -13,7 +13,8 @@ extends SceneTree
 ## Affiche chaque test « OK » ou « ÉCHEC », puis le total ; code de sortie 1 s'il y a un échec.
 ## Ne touche ni à la sauvegarde ni aux options.
 
-const TRONCONS := ["clairiere", "bois"]
+## La Route (P-169, 05/12) : son décor coûtait 52 à 55 ms en une image, soldat et marchand compris.
+const TRONCONS := ["clairiere", "bois", "route"]
 
 var ok := 0
 var echecs: PackedStringArray = []
@@ -78,7 +79,12 @@ static func noeuds(n: Node3D) -> Array:
 	for x in n.find_children("*", "", true, false):
 		var cle := x.get_class()
 		var nombres := PackedFloat64Array()
-		if x is Node3D:
+		# P-169 : ce qu'un squelette porte (os, objet tenu en main) suit l'animation du moment, pas la construction :
+		# sans les fichiers Meshy, les habitants de la Route sont des modèles de repli animés. On compare son type et
+		# sa visibilité, pas sa pose ; le personnage lui-même reste comparé à sa place.
+		if x is Node3D and _porte_par_squelette(x, n):
+			cle += " vis" if (x as Node3D).visible else " cache"
+		elif x is Node3D:
 			var t: Transform3D = inv * (x as Node3D).global_transform
 			var e := t.basis.get_scale()
 			var a := t.basis.get_euler()
@@ -90,6 +96,15 @@ static func noeuds(n: Node3D) -> Array:
 			cle += " maillage %d" % (x as MeshInstance3D).mesh.get_surface_count()
 		r.append([cle, nombres])
 	return r
+
+
+static func _porte_par_squelette(x: Node, racine: Node) -> bool:
+	var p := x.get_parent()
+	while p != null and p != racine:
+		if p is Skeleton3D:
+			return true
+		p = p.get_parent()
+	return false
 
 
 ## Tolérances de la comparaison (P-172, 04/12). Le même tronçon bâti deux fois donne parfois des nombres qui ne
@@ -243,6 +258,9 @@ func _ready() -> void:
 		verifier("%s bâti en marchant : sur plusieurs images, puis visible et jouable" % id,
 			not _pret.is_empty() and images > 3 and b.visible and b.process_mode == Node.PROCESS_MODE_INHERIT and et._charges.get(id) == b,
 			"%d images, prêt %s" % [images, str(not _pret.is_empty())])
+		if id == "route":
+			verifier("Route bâtie en marchant : son décor se pose sur plusieurs images (avant : 52 à 55 ms en une seule)",
+				b.images_decor >= 2, "%d image(s)" % b.images_decor)
 		if not _pret.is_empty():
 			var emp_b: Array = _pret[0][1]
 			var diff: Array = differences(emp_a[0], emp_b[0]).slice(0, 3)
