@@ -534,6 +534,11 @@ func _geste_humanoide(c, role: String, retour: bool) -> bool:
 		return false
 	lecteur.play(nom, 0.12)
 	c.noeud.set_meta("geste", nom)
+	# P-248 : un objet marqué « lacher_mort » (le bâton) tombe de la main à la mort, et revient en main si l'allié est relevé.
+	if role == "Death":
+		Personnages.lacher_armes(c.noeud.get_meta("modele"))
+	else:
+		Personnages.reprendre_armes(c.noeud.get_meta("modele"))
 	if retour and role != "Death" and role != "Idle":
 		var repos := str(Donnees.valeur("animations_combat", "repos", "Idle"))
 		var tw: Tween = (c.noeud as Node).create_tween()
