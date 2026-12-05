@@ -2,12 +2,12 @@
 
 RPG 3D au tour par tour sous Godot 4.7 (GDScript). Démo gratuite pour Windows sur itch.io : la première tour enterrée, ses 7 étages et toutes les mécaniques de base.
 Le propriétaire, jonathan, est francophone. Il ne code pas et ne modélise pas : l'IA fait tout le travail et lui décide, joue et teste.
-Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (README en index), dans `docs/suivi/SUIVI.md` (plan, idées, essais) et dans la mémoire du projet Claude.
+Ce fichier est court exprès. Le détail se trouve dans `docs/conception/` (README en index), dans `docs/suivi/SUIVI.md` (plan, idées, essais et décisions) et, hors dépôt, dans la mémoire et le pilotage de Claude sur le PC de jonathan (D-12).
 
 ## Règles du jeu (à respecter partout)
 
 - Tout est en français : textes, commits, comptes rendus.
-- **La difficulté de base ne baisse jamais.** Le confort, oui ; la facilité, non. Les tutoriels se font « à la dure » : jamais de main tenue, de pop-up bloquante ni de combat guidé.
+- **La difficulté de base ne baisse jamais.** Le confort, oui ; la facilité, non. Les tutoriels sont permis, mais légers, et jamais imposés au joueur (D-11).
 - Les stats sont complètes et transparentes : rien de caché, de vrais pourcentages, jamais de dés.
 - **Les tours sont enterrées** : on monte de l'étage 1 jusqu'au sommet pour sortir à la surface, le Dehors.
 - Le clavier utilise les touches physiques, affichées selon la disposition (ZQSD en AZERTY), sans doublon W/Z.
