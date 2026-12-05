@@ -186,7 +186,9 @@ func _creer_tour() -> void:
 		cyl.cap_bottom = false
 		cyl.flip_faces = true
 		# Pierre plus sombre que la voûte : en caméra basse, la paroi se détache de l'horizon clair.
-		cyl.material = _materiau_paroi()
+		# Paroi en vraie roche à deux échelles, plus sombre et moussue en bas (é18 b, T-3) quand l'étage le demande.
+		var falaise := _materiau_falaise(centre.y)
+		cyl.material = falaise if falaise else _materiau_paroi()
 		paroi.mesh = cyl
 		paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		paroi.position = centre + Vector3(0.0, 45.0, 0.0)
@@ -211,7 +213,9 @@ func _creer_tour() -> void:
 		var veine := _materiau_paroi() as StandardMaterial3D
 		veine.albedo_color = Color(0.30, 0.37, 0.39) * (2.0 if veine.detail_enabled else 1.0)
 		# Contreforts : la même roche en strates que la paroi, un peu plus sombre.
-		var pierre := _materiau_paroi(0.85)
+		var pierre: Material = _materiau_falaise(centre.y, 0.85)
+		if pierre == null:
+			pierre = _materiau_paroi(0.85)
 		for i in 24:
 			var a := TAU * i / 24.0
 			var dir := Vector3(cos(a), 0.0, sin(a))
@@ -1280,6 +1284,56 @@ func _puits_de_lumiere(pos: Vector3, rayon: float, couleur: Color, haut := 88.0,
 	tache.shadow_enabled = false
 	Rendu.styliser_puits(tache, Rendu.style_etage(id_etage))
 	add_child(tache)
+
+
+const SHADER_PAROI := preload("res://shaders/paroi.gdshader")
+
+
+## Paroi en vraie falaise (plan studio é18 b, T-3 ; SUIVI P-202) : quand « roche_paroi » de l'étage donne une
+## « seconde » échelle, la roche est mêlée à deux échelles (« taille » et « seconde », m), avec les mêmes strates
+## que l'ancienne paroi, un bas plus sombre et moussu (« mousse », « hauteur_mousse » m, « force_mousse ») et un haut
+## un peu plus clair. « gris » : la texture est en niveaux de gris (moyenne 0,5), teintée par « teinte ».
+## Sans « seconde », null : l'ancien matériau (_materiau_paroi) reste.
+func _materiau_falaise(sol_y: float, teinte := 1.0) -> ShaderMaterial:
+	var r: Dictionary = Etages.etage(id_etage).get("roche_paroi", {})
+	var chemin := str(r.get("couleur", ""))
+	if not r.has("seconde") or chemin == "" or not ResourceLoader.exists(chemin):
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = SHADER_PAROI
+	m.set_shader_parameter("roche", load(chemin))
+	m.set_shader_parameter("gris", bool(r.get("gris", false)))
+	var c := Color.html(str(r.get("teinte", "#ffffff"))).srgb_to_linear() * teinte * float(r.get("clarte", 1.0))
+	c.a = 1.0
+	m.set_shader_parameter("teinte", c)
+	m.set_shader_parameter("taille", maxf(float(r.get("taille", 6.0)), 0.1))
+	m.set_shader_parameter("seconde", maxf(float(r.get("seconde", 1.5)), 0.1))
+	m.set_shader_parameter("part_seconde", clampf(float(r.get("part_seconde", 0.45)), 0.0, 1.0))
+	var normale := str(r.get("normale", ""))
+	if normale != "" and ResourceLoader.exists(normale):
+		m.set_shader_parameter("roche_normale", load(normale))
+		m.set_shader_parameter("avec_normale", true)
+		m.set_shader_parameter("force_relief", float(r.get("relief", 1.0)))
+	# Les strates de l'ancienne paroi, douces (0,7 à 1,15) : elles ne font que varier la roche.
+	var bruit := FastNoiseLite.new()
+	bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	bruit.frequency = 0.02
+	bruit.fractal_octaves = 4
+	var strates := NoiseTexture2D.new()
+	strates.width = 512
+	strates.height = 512
+	strates.seamless = true
+	strates.noise = bruit
+	var rampe := Gradient.new()
+	rampe.set_color(0, Color(0.7, 0.68, 0.66))
+	rampe.set_color(1, Color(1.15, 1.12, 1.08))
+	strates.color_ramp = rampe
+	m.set_shader_parameter("strates", strates)
+	m.set_shader_parameter("sol_y", sol_y)
+	m.set_shader_parameter("mousse", Color.html(str(r.get("mousse", "#33452a"))).srgb_to_linear())
+	m.set_shader_parameter("hauteur_mousse", float(r.get("hauteur_mousse", 7.0)))
+	m.set_shader_parameter("force_mousse", clampf(float(r.get("force_mousse", 0.6)), 0.0, 1.0))
+	return m
 
 
 ## Pierre de la paroi : strates horizontales et taches de roche (bruit), plus sombre en bas.
