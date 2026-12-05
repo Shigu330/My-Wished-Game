@@ -11,7 +11,9 @@ var sortie := "user://"
 var i := 0
 var t0 := 0
 ## [nom, zone, bâtiment visé, place du héros par rapport à lui] (coordonnées de la zone). La caméra suit
-## le héros de dos et regarde le bâtiment.
+## le héros de dos et regarde le bâtiment. Le bâtiment visé peut être un nom de modèle : celui que
+## Zone._modele_ajuste a posé (méta « habille ») ; absent (repli sans le fichier Meshy), on vise le centre.
+## La table habillée (é19) se voit dans « refuge_table ».
 const VUES := [
 	# Lots 1 à 4 (validation pilotée) : Tobie à son poste de bûcheron, après 15 s pour qu'il y joue son geste.
 	# Lot 5a (03/12) : grands décors Meshy là où le jeu les pose.
@@ -73,11 +75,10 @@ const VUES := [
 	# é19 (05/12, P-240) : modèles Meshy du lot de la nuit, là où le jeu les pose (sans eux, on voit la forme simple).
 	["e19_porte_chaines", "res://scenes/zones/poste.tscn", Vector3(-17.3, 0.0, 24.1), Vector3(6.3, 0.0, -2.9)],
 	["e19_porte_biais", "res://scenes/zones/poste.tscn", Vector3(-17.3, 0.0, 24.1), Vector3(3.0, 0.0, -6.0)],
-	["e19_table_poste", "res://scenes/zones/poste.tscn", Vector3(-2.0, 0.0, -10.3), Vector3(3.0, 0.0, 4.0)],
 	["e19_pilier_palier", "res://scenes/zones/montee.tscn", Vector3(-14.0, 0.0, -13.0), Vector3(7.0, 0.0, 7.0)],
 	["e19_rideau_noeuds", "res://scenes/zones/montee.tscn", Vector3(-9.1, 4.0, -13.0), Vector3(-4.5, 0.0, 2.0)],
 	["e19_oeil_seve", "res://scenes/zones/montee.tscn", Vector3(10.0, 8.0, -8.4), Vector3(0.0, 0.0, -4.5)],
-	["e19_escalier", "res://scenes/zones/montee.tscn", Vector3(-9.0, 12.0, 12.0), Vector3(7.0, 0.0, 2.0)],
+	["e19_escalier", "res://scenes/zones/montee.tscn", Vector3(-9.0, 12.0, 12.0), Vector3(5.0, 0.0, -3.4)],
 	["e19_gue_nenuphar", "res://scenes/zones/etang.tscn", Vector3(2.0, 0.0, 1.0), Vector3(6.0, 0.0, -6.0)],
 	["e19_roseaux", "res://scenes/zones/etang.tscn", Vector3(13.0, 0.0, 6.0), Vector3(3.0, 0.0, -6.0)],
 	["e19_racine_sceau", "res://scenes/zones/etang.tscn", Vector3(19.0, 0.0, 19.0), Vector3(-9.0, 0.0, 0.0)],
@@ -85,7 +86,8 @@ const VUES := [
 	["e19_sanctuaire", "res://scenes/zones/souchebrune.tscn", Vector3(0.0, 0.0, -14.0), Vector3(0.0, 0.0, 7.0)],
 	["e19_cristal_socle", "res://scenes/zones/souchebrune.tscn", Vector3(4.5, 0.0, -12.0), Vector3(5.0, 0.0, 4.0)],
 	["e19_panneau", "res://scenes/zones/souchebrune.tscn", Vector3(-24.0, 0.0, 3.0), Vector3(1.0, 0.0, -5.0)],
-	["e19_tableau_chasse", "res://scenes/zones/faite_village.tscn", Vector3(19.1, 0.0, -2.2), Vector3(0.0, 0.0, 5.0)],
+	# Le tableau de chasse est posé sur une place libre près de l'enclume : la vue le cherche par son nom (« habillé »).
+	["e19_tableau_chasse", "res://scenes/zones/faite_village.tscn", "tableau_chasse", Vector3(0.0, 0.0, 5.0)],
 	["e19_sureau", "res://scenes/test/scene_test.tscn", Vector3(-5.5, 0.0, 6.0), Vector3(3.0, 0.0, 3.0)],
 ]
 var vues: Array = VUES.duplicate()
@@ -147,6 +149,27 @@ func _ecart_degage(sc: Node3D, zone: Node3D, vise: Vector3, ecart: Vector3) -> V
 	return meilleur
 
 
+## Le point visé par une vue : une position, ou le modèle de ce nom posé par Zone._modele_ajuste.
+func _vise(zone: Node3D, v) -> Vector3:
+	if v is Vector3:
+		return v
+	for c in zone.find_children("*", "Node3D", true, false):
+		if str(c.get_meta("habille", "")) == str(v):
+			var p: Vector3 = zone.global_transform.affine_inverse() * (c as Node3D).global_position
+			return Vector3(p.x, 0.0, p.z)
+	print("DECOR %s : modèle « %s » absent (repli), vue au centre de la zone" % [vues[i][0], str(v)])
+	return Vector3.ZERO
+
+
+## Pose le héros sur le premier sol sous « p » (de 2 m au-dessus à 3 m en dessous), sans chercher ailleurs.
+func _poser_en_hauteur(h: CharacterBody3D, p: Vector3) -> void:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0.0, 2.0, 0.0), p - Vector3(0.0, 3.0, 0.0))
+	q.exclude = [h.get_rid()]
+	var r := h.get_world_3d().direct_space_state.intersect_ray(q)
+	h.global_position = (r.position if not r.is_empty() else p) + Vector3(0.0, 0.05, 0.0)
+	h.velocity = Vector3.ZERO
+
+
 func _process(_d: float) -> bool:
 	n += 1
 	if n > 6000:
@@ -167,8 +190,15 @@ func _process(_d: float) -> bool:
 		return false
 	var t := n - t0
 	if t == 60:
-		var ecart: Vector3 = _ecart_degage(sc, zone, vues[i][2], vues[i][3])
-		Aide.poser_heros(sc.heros, zone.global_transform * (vues[i][2] + ecart), 0.8)
+		var vise := _vise(zone, vues[i][2])
+		var ecart: Vector3 = vues[i][3]
+		if vise.y > 0.5:
+			# é19 : une vue en hauteur (paliers de la Montée). Aide.sol passe à travers les corps hauts (pris pour des
+			# toits) : on pose le héros sur ce qui est juste sous sa place, à la hauteur donnée.
+			_poser_en_hauteur(sc.heros, zone.global_transform * (vise + ecart))
+		else:
+			ecart = _ecart_degage(sc, zone, vise, vues[i][3])
+			Aide.poser_heros(sc.heros, zone.global_transform * (vise + ecart), 0.8)
 		Cam.inclinaison = 18.0
 		Cam.angle = atan2(ecart.x, ecart.z)
 	# 5e champ facultatif d'une vue : attente en images avant la capture (un habitant qui rejoint son poste).
